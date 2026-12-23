@@ -15,6 +15,6 @@ export default {
     [[6, 10, 0.72, 0, 0, 'bowler', 'lantern', 70], [4, 8, -0.72, 0.1, 270, 'top', 'glove', -60], [9, 7, 0.1, -0.72, 180, 'bonnet', 'lantern', 40], [3, 5, 0, 0.72, 0, 'boater', 'glove', 95], [8, 3, -0.72, 0, 270, 'cap', 'lantern', -35], [11, 4, 0.72, 0, 90, 'bowler', 'glove', 20], [1, 11, 0, -0.72, 180, 'top', 'lantern', -80]].forEach(([i, j, dx, dz, ry, hat, holds, point]) => { const p = at(i, j); put('topiary', p.x + dx, p.z + dz, ry, { kind: 'person', hat, holds, point, w: 0.55, d: 0.55 }); });
     // and three who are still in the hedge: [cell, the way out of the leaves, hat, where the arm lies]
     [[5, 9, 'cap', 86], [8, 8, 'bonnet', -86], [2, 6, 'bowler', 86]].forEach(([i, j, hat, point], k) => { const p = at(i, j), [dx, dz, ry] = [[-1, 0, 270], [1, 0, 90], [0, -1, 180], [0, 1, 0]].find(([x, z]) => !MAZE.isOpen(i, j, i + x, j + z)); put('loose', p.x + dx * 1.14, p.z + dz * 1.14, ry, { id: 'mz_guest_' + (k + 1), hat, point, h: 1.9 }); });
-    for (const id of ['mz_hedges', 'mz_haunts', 'mz_giants', 'mz_prints']) put('loose', c.x, c.z, 0, { id }); put('loose', -17.2, -48.4, 180, { id: 'mz_bag' });
+    for (const id of ['mz_hedges', 'mz_topiary', 'mz_haunts', 'mz_giants', 'mz_prints']) put('loose', c.x, c.z, 0, { id }); put('loose', -17.2, -48.4, 180, { id: 'mz_bag' });
   },
 };

@@ -29,10 +29,11 @@ export function createPanels(root, { send, audio, ui } = {}) {
     // A hero is a close-up of the thing itself with the dark room behind it. The rest are papers you hold.
     const shut = h('button.hh-back.hp-x', { 'aria-label': 'Close', onclick: () => { audio?.sfx?.('ui_back'); close(); } }, icon('close')), kind = cur.hero ? 'section.hp-hero' : 'section.hh-paper.hp-card'; setCls(layer, 'dark', !!cur.hero); dread.open();
     layer.replaceChildren(dread.behind, h(kind + (cur.cls ? '.' + cur.cls : ''), { role: 'dialog', 'aria-label': cur.title, style: cur.w && !cur.hero ? '--w:' + cur.w : '' }, cur.hero ? shut : h('header', h('h2', cur.title), shut), h('div.hp-body', h('div.hp-main', cur.el), cur.side)), dread.edge);
-    layer.hidden = false; ui?.block?.(true); draw(); return true;
+    layer.hidden = false; setCls(root.closest('.hh') ?? root.querySelector('.hh') ?? root, 'mapped', cur.cls === 'hp-plan'); ui?.block?.(true); draw(); return true;
   }
+  const held = [];
   function drop() { cur?.off?.(); cur = null; clearTimeout(soon); soon = 0; }
-  function close() { if (!cur) return; drop(); layer.hidden = true; layer.replaceChildren(); ui?.block?.(false); }
+  function close() { if (!cur) return; drop(); layer.hidden = true; layer.replaceChildren(); ui?.block?.(false); for (const t of held.splice(0)) ui?.toast?.(t); }
   function draw() { if (!cur) return; const s = JSON.stringify(cur.sig(view.state)); if (s !== sig) { sig = s; cur.draw(view.state); } }
   layer.addEventListener('click', e => { if ((e.target === layer || e.target.matches('.hp-hero,.hp-hero .hp-body')) && performance.now() - openT > 350) close(); });
   addEventListener('keydown', e => { if (e.code === 'KeyM' && !e.repeat && !/INPUT|TEXTAREA/.test(e.target?.tagName) && (cur ? k === 'plan' : !root.classList.contains('busy'))) { cur ? close() : openMap(); return; } if (!cur || e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyE' && !['piano', 'musicbox'].includes(k)) { e.stopPropagation(); close(); } else if (/^Digit\d$/.test(e.code)) cur.num?.(+e.code[5] - 1 < 0 ? 9 : +e.code[5] - 1); }, true);
@@ -47,7 +48,7 @@ export function createPanels(root, { send, audio, ui } = {}) {
     },
     event(e) {
       cur?.event?.(e);
-      if (e.t === 'plan') { mapB.classList.add('new'); } else if (e.t === 'gain') gain.show(e.k); else if (e.t === 'first') ui?.toast?.({ text: words('first_' + e.k), icon: FIRST_ICON[e.k], dur: 5.5 });
+      if (e.t === 'plan') { mapB.classList.add('new'); } else if (e.t === 'gain') gain.show(e.k); else if (e.t === 'first') { const t = { text: words('first_' + e.k), icon: FIRST_ICON[e.k], dur: 5.5 }; if (cur) held.push(t); else ui?.toast?.(t); }   // it can wait until they look up
       if (e.t === 'puzzle' && e.open) { const { t, k: id, open: _, to, ...data } = e; open(id, data); }
       else if (e.t === 'note') { if (e.to) open('note', { id: e.id }); else ui?.toast?.('Casebook: ' + titleOf(e.id), 'sheet'); }
       else if (e.t === 'keepsake') ui?.toast?.('Found: ' + (KEEPSAKES[e.k]?.name ?? 'something odd'), 'star');

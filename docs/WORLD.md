@@ -86,6 +86,11 @@ Each milestone ships with a screenshot sheet of every room at 844x390 in every l
 ## 6. Agreements with the other threads
 - Puzzle spots live in `src/shared/anchors.puzzles.js` (puzzles thread writes ids, the world thread may move positions). `src/shared/anchors.js` spreads them in. `type` names the prop to model there. Nobody hard-codes a position.
 - Every player-facing word painted in the world (signs, plaques, room names) lives in `src/shared/text/world.js`, keyed by id.
-- **The Den** (approved): above the nursery, floor y 10, reached by the dumbwaiter hatch on the kitchen's west wall at z -10.2.
+- **The Den** (approved): above the nursery, floor y 10, reached by the dumbwaiter hatch on the kitchen's west wall at z -10.2. Narrow boards on every side, each side its own colour; the eaves are the dark end. A colander lamp over the rug and the fairy lights are lit whatever the power does.
+- **The Hedge Maze** (`grounds_clipped.js`, `grounds_maze.js`): clipped walls with square corner posts and a lid of snow, in which about two lengths in three have gone wrong (belly, lean, uncut top, claws, somebody standing up inside). A clipped head faces the garden door with the first lantern burning behind its teeth; the mouth is a window, the way in is the arch on its left. Eleven shapes on the posts (teapot, key, moon, crow, boot, screw, balls, crown, fish, pawn, candle) and a pair of hares name the corners and turn their flat side to you. The three arches with a court behind them lead to the sundial.
 - **Cases** (docs/CASES.md): the Signs of each resident are ours. Each truth object and gold replay needs a clear 4 by 4 m patch beside it.
 - How to model: docs/PROPS.md.
+
+## Memory
+
+Safari closes a page that holds too much. The house gives its own copies back once the GPU has them: room and part geometry, pattern arrays and the paint sheet's canvas. So never read `geometry.attributes.*.array` of a room or part after `world.ready`; paint again with `P.repaint`, which sends only that picture. If the GPU context is lost, the page reloads. `node tools/memory.mjs` prints what the built game holds, chapter by chapter.

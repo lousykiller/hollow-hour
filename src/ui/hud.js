@@ -4,11 +4,12 @@ import { icon, dial, ring, iconFor } from './icons.js';
 import { portrait } from './portraits.js';
 import { place } from './place.js';
 import { CHARS, PHRASE, EMOTES, itemName } from './text.js';
+import { ROOMS } from '../shared/mapdata.js';
 import { signOf } from '../shared/foes.js';
 
 const SLEEP = 20, MAX_PROMPTS = 2, HEAD = 2.05;
 export const SLOT_COLOURS = ['#f0b148', '#7fc6a6', '#ee8d74', '#bfa3ea'];
-const CTX = ['brace', 'slam'];            // prompt icons that live on the big thumb button, not in the world
+const CTX = ['brace', 'slam', 'throw', 'crawl'], TAP = { slam: 'SLAM', throw: 'THROW', crawl: 'CRAWL ON' };            // prompt icons that live on the big thumb button, not in the world
 const EMOTE_NAMES = Object.fromEntries(EMOTES);
 const short = (s, n = 18) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '.' : s; };
 export const nameOf = p => short(p?.name || CHARS[p?.char]?.name || 'Friend');
@@ -70,7 +71,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const ctxDown = () => {
     if (!ctx) return; const c = ctx;
     if (c.kind === 'breath') { breathOn = true; emit('breath', { on: true }); return; }
-    if (c.kind === 'slam') { emit('slam', { id: c.id }); return; }
+    if (TAP[c.kind]) { emit('slam', { id: c.id }); return; }
     if (c.mash) { emit('mash', { id: c.id }); ctxB.classList.remove('hit'); void ctxB.offsetWidth; ctxB.classList.add('hit'); }
     if (!c.on) { c.on = true; emit('brace', { id: c.id, on: true }); } ctxOff = 0; c.held = true;
   };
@@ -129,7 +130,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   // ---- friends
   const rows = new Map(), arrows = new Map(), bubbles = [];
   const bearing = (view, me, p) => { const yaw = view.input?.yaw ?? inp.input.yaw, dx = p.x - (me?.x ?? 0), dz = p.z - (me?.z ?? 0); return Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw)); };
-  function face(q, p) { const c = charOf(p), z = p.st === 'asleep', k = c + z; if (q.k !== k) { q.k = k; q.face.replaceChildren(portrait(c, { asleep: z })); } setVar(q.el, '--c', colourOf(p)); }
+  function face(q, p) { if (p.call) { if (!q.k) { q.k = 'call'; q.face.replaceChildren(icon('candle')); } return; } const c = charOf(p), z = p.st === 'asleep', k = c + z; if (q.k !== k) { q.k = k; q.face.replaceChildren(portrait(c, { asleep: z })); } setVar(q.el, '--c', colourOf(p)); }
   function drawStrip(state, meId) {
     const others = Object.entries(state.players || {}).filter(([id]) => id !== meId).sort((a, b) => (a[1].slot ?? 9) - (b[1].slot ?? 9)).slice(0, 3);
     const seen = new Set();
@@ -148,18 +149,21 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   }
   function drawArrows(others, view, me, area, solids, wakePrompt) {
     const seen = new Set(), t = view.state.t || 0; let pull = false;
-    for (const [id, p] of others) {
+    // Somebody at the dollhouse is showing us a room.
+    const call = view.state.puz?.dollhouse?.call, R = call && call.by !== view.me && me?.room !== call.r && !view.state.chase && ROOMS[call.r], extra = R ? [['call', { call: 1, st: 'ok', x: (R.b[0] + R.b[2]) / 2, y: R.y + 0.6, z: (R.b[1] + R.b[3]) / 2, name: R.name }]] : [];
+    for (const [id, p] of [...others, ...extra]) {
       if (p.st === 'away' || !me || me.st === 'asleep') continue;
       const down = p.st === 'asleep', dist = Math.hypot(p.x - me.x, p.z - me.z), a = proj(view, p.x, p.y + (down ? 0.9 : 1.4), p.z);
       const m = 10, on = a && !a.behind && a.x > area.x + m && a.x < area.x + area.w - m && a.y > area.y + m && a.y < area.y + area.h - m;
-      if (down ? wakePrompt : on || dist < 5) continue;
+      if (p.call ? false : down ? wakePrompt : on || dist < 5) continue;
       seen.add(id); let q = arrows.get(id);
       if (!q || q.down !== down) {
         q?.el.remove(); const f = h('i.face'), pt = h('i.pt'), tx = h('b'), sec = h('em');
-        q = { el: h(down ? 'div.hh-pull' : 'div.hh-arrow', { 'data-solid': true }, pt, h('i.cameo', f), down && h('span', tx, sec)), face: f, pt, tx, sec, down, w: 0 }; arrows.set(id, q); world.append(q.el);
+        q = { el: h(down ? 'div.hh-pull' : p.call ? 'div.hh-arrow.call' : 'div.hh-arrow', { 'data-solid': true }, pt, h('i.cameo', f), (down || p.call) && h('span', tx, sec)), face: f, pt, tx, sec, down, w: 0 }; arrows.set(id, q); world.append(q.el);
       }
       face(q, p);
       if (down) { pull = true; const s = `WAKE ${nameOf(p).split(' ').pop().toUpperCase()}`; if (q.tx._t !== s) q.w = 0; setText(q.tx, s); setText(q.sec, `${Math.ceil(sleepLeft(p, t))} s`); }
+      if (p.call && q.tx._t !== p.name) { q.w = 0; setText(q.tx, p.name); }
       if (!q.w) { q.w = q.el.offsetWidth; q.h = q.el.offsetHeight; }
       const ang = bearing(view, me, p), cx = area.x + area.w / 2, cy = area.y + area.h / 2; let x, y;
       if (on) { x = a.x; y = a.y - q.h; } else { const sx = Math.sin(ang), sy = -Math.cos(ang), k = Math.min(area.w / 2 / Math.max(1e-3, Math.abs(sx)), area.h / 2 / Math.max(1e-3, Math.abs(sy))); x = cx + sx * k; y = cy + sy * k; }
@@ -250,12 +254,12 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     setCls(sprintB, 'using', stamShow > 0); setCls(sprintB, 'low', stam < 0.25); setVar(sprintB, '--p', stam.toFixed(2)); setVar(torchB, '--p', batt.toFixed(2)); setCls(torchB, 'low', batt < 0.2);
 
     // the big thumb button
-    const all = (!asleep && !scene && view.prompts) || [], cp = all.find(p => CTX.includes(p.icon)), vault = all.find(p => p.icon === 'vault');
+    const all = (!asleep && !scene && view.prompts) || [], cp = all.find(p => CTX.includes(p.icon) && !p.id.startsWith('powers:in:')), vault = all.find(p => p.icon === 'vault');
     let want = cp ? { kind: cp.icon, id: cp.id, p: cp.p, label: cp.label } : st === 'hidden' ? { kind: 'breath', id: 'breath', p: me?.breath } : null;
     if (want?.id !== ctx?.id || want?.kind !== ctx?.kind) { const was = ctx; ctxDrop(); if (want) { ctx = { ...want, on: false, held: false }; ctxB.querySelector('.ico').replaceWith(icon(want.kind)); } if (!was !== !want) dirty = 0; }
     if (ctx) {
       const strain = want.p ?? 0; ctx.mash = ctx.kind === 'brace' && (strain > 0.55 || !!cp?.mash);
-      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? 'HOLD BREATH' : ctx.kind === 'slam' ? 'SLAM' : ctx.mash ? 'MASH!' : ctx.on ? 'HOLD IT!' : 'BRACE');
+      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? 'HOLD BREATH' : TAP[ctx.kind] ? TAP[ctx.kind] : ctx.mash ? 'MASH!' : ctx.on ? 'HOLD IT!' : 'BRACE');
       setVar(ctxB, '--p', ctx.kind === 'brace' ? clamp(1 - strain, 0, 1).toFixed(2) : (want.p ?? 1)); setCls(ctxB, 'shake', ctx.on || ctx.mash); setCls(ctxB, 'calm', ctx.kind === 'breath');
       if (ctxOff > 0 && !ctx.held) { ctxOff -= dt; if (ctxOff <= 0) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } }
     }
@@ -288,7 +292,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     // floating things
     dirty -= dt; if (dirty <= 0) measure();
     const solids = rects.slice(); if (s.on) solids.push({ x: s.x - r - 8, y: s.y - r - 8, w: r * 2 + 16, h: r * 2 + 16 });
-    const list = all.filter(p => p !== vault && !CTX.includes(p.icon));
+    const list = all.filter(p => p !== vault && (!CTX.includes(p.icon) || p.id.startsWith('powers:in:')));
     drawPrompts(list, view, me, area, solids, dt);
     drawArrows(others, view, me, area, solids, list.some(p => p.icon === 'wake'));
     drawBubbles(state, view, area, solids, dt);

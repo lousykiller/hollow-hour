@@ -1,5 +1,6 @@
 // The puzzle screens. Each is make(ctx, data) -> { title, at, el, side?, cls?, w?, sig(state), draw(state) }. State only ever changes through ctx.send.
 import { h, svg, setText, setCls, setVar } from '../dom.js';
+import { MARGIN } from '../../shared/powers.js';
 import { icon } from '../icons.js';
 import { portrait } from '../portraits.js';
 import { badgeShelf } from './badges.js';
@@ -22,7 +23,9 @@ const first = t => (Array.isArray(t) ? t[0] : t) ?? '';
 let second = false; export const rewritten = v => { second = v; };
 export const words = id => (second && AGAIN[id]) || first(SCRIPT[id]?.text ?? LINES[id]?.text);
 export const titleOf = id => LINES[id]?.title ?? (id.startsWith('ge_note') ? 'A note pushed through the wall' : 'A note');
-const clue = (s, id) => (s.found.includes(id) ? h('p.hp-clue', h('b', titleOf(id)), words(id)) : null);
+// Sage's pencil line in the margin: on her phone only, an observation and never the answer (shared/powers.js).
+const margin = (ctx, s, id) => (MARGIN[id] && s.players[ctx.me()]?.char === 'sage' ? h('span.hp-pencil', MARGIN[id]) : null);
+const clue = (ctx, s, id) => (s.found.includes(id) ? h('p.hp-clue', h('b', titleOf(id)), words(id), margin(ctx, s, id)) : null);
 const nameItem = id => ITEMS[id]?.name ?? id;
 /** Choose a thing, then choose where it goes, or drag it there. Tapping a full place takes the thing back. Places carry data-spot. */
 function carry(ctx, { prefix, put, take }) {
@@ -51,7 +54,7 @@ function places(ctx, d) {
       const z = s.puz.places.seats; c.draw(s, k => h('button.hp-chip.hp-card3', WHO[k])); const now = Object.values(z).filter(Boolean).length, lit = !!s.puz.places.lit;
       for (const k in slots) { const v = z[k], b = slots[k]; b._full = !!v; b.replaceChildren(v ? h('b.hp-tent', WHO[v]) : h('span', SEAT_NAME[k])); setCls(b, 'full', !!v); setCls(b, 'want', !v && !!c.sel); }
       if (was !== null && now === 4 && was < 4 && !lit) { el.classList.remove('gutter'); void el.offsetWidth; el.classList.add('gutter'); } was = now; setCls(el, 'lit', lit);
-      side.replaceChildren(h('h3', 'Place cards'), c.tray, clue(s, 'note_portrait') ?? h('p.hp-tip', 'Somebody in this house painted a family supper once.')); if (s.flags.places_done) ctx.closeSoon(2400);
+      side.replaceChildren(h('h3', 'Place cards'), c.tray, clue(ctx, s, 'note_portrait') ?? h('p.hp-tip', 'Somebody in this house painted a family supper once.')); if (s.flags.places_done) ctx.closeSoon(2400);
     } }; c.redraw = () => p.draw(ctx.state()); return p;
 }
 
@@ -84,7 +87,7 @@ function piano(ctx) {
 }
 function musicbox(ctx) {
   const K = keyboard(ctx, 'musicbox'), hint = h('div'), el = h('div.hp-music', { style: 'display:grid;gap:10px;justify-items:center;width:100%' }, K.played, K.row, hint);
-  return { title: 'The music box', hero: 1, event: e => K.event(e, 'musicbox'), at: 'nu_musicbox', el, w: '620px', num: K.num, sig: s => [s.puz.musicbox, s.found.length], danger: 1, draw(s) { K.draw(s.puz.musicbox); hint.replaceChildren(...[clue(s, 'note_stars') ?? h('p.hp-tip', 'It wants the song you already know.')]); if (s.puz.musicbox.ok) ctx.closeSoon(700); } };
+  return { title: 'The music box', hero: 1, event: e => K.event(e, 'musicbox'), at: 'nu_musicbox', el, w: '620px', num: K.num, sig: s => [s.puz.musicbox, s.found.length], danger: 1, draw(s) { K.draw(s.puz.musicbox); hint.replaceChildren(...[clue(ctx, s, 'note_stars') ?? h('p.hp-tip', 'It wants the song you already know.')]); if (s.puz.musicbox.ok) ctx.closeSoon(700); } };
 }
 
 // ---- fuse box
@@ -96,7 +99,7 @@ function fuses(ctx) {
       const z = s.puz.fuses; c.draw(s, k => h('button.hp-chip', h(`i.hp-fuse.${k}`), k[0].toUpperCase() + k.slice(1)));
       for (const k in slots) { const b = slots[k]; b._full = !!z[k]; b.replaceChildren(h('b', k), z[k] ? h(`i.hp-fuse.${z[k]}`) : h('span', 'empty')); setCls(b, 'want', !z[k] && !!c.sel); }
       setVar(g, '--p', Math.min(1, z.steam / 14).toFixed(2)); const n = [z.K, z.G, z.U].filter(Boolean).length;
-      side.replaceChildren(h('p.hp-clue', h('b', 'Painted on the lid'), words('note_fusebox').replace(/"/g, '')), h('h3', 'Fuses'), c.tray, h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', 'All three are in. Somebody hold the valve, somebody throw the lever.')] : [])); if (s.flags.power_on) ctx.closeSoon();
+      side.replaceChildren(h('p.hp-clue', h('b', 'Painted on the lid'), words('note_fusebox').replace(/"/g, ''), margin(ctx, s, 'note_fusebox')), h('h3', 'Fuses'), c.tray, h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', 'All three are in. Somebody hold the valve, somebody throw the lever.')] : [])); if (s.flags.power_on) ctx.closeSoon();
     } }; c.redraw = () => p.draw(ctx.state()); return p;
 }
 
@@ -107,9 +110,10 @@ const HUNT = ['hush', 'suet', 'nettle', 'thorne', 'latch', 'keeper'];
 const roomAt = f => Object.keys(ROOM).find(k => { const r = ROOMS[k], b = r.b; return f.x >= b[0] && f.x <= b[2] && f.z >= b[1] && f.z <= b[3] && Math.abs(f.y - r.y) < 3.2; });
 const puppet = (art, cls = '') => h('i.hp-pup' + cls, svg(art));
 function dollhouse(ctx) {
+  const pals = s => Object.entries(s.players).filter(([id, q]) => q.st !== 'away' && id !== ctx.me()), out = s => HUNT.some(k => { const f = s.foes?.[k]; return f && f.vis !== 0 && !calm(f); }) || !!s.foes_near;
   const c = carry(ctx, { prefix: 'doll_', put: (room, k) => ctx.send({ doll: k, room }), take: room => { const z = ctx.state().puz.dollhouse.dolls, k = Object.keys(z).find(d => z[d] === room); if (k) ctx.send({ doll: k, room: null }); } }), B = {}, side = h('div.hp-side'), pups = h('div.hp-pups'), P = {}; let done = null, fin = 0, mark = null, gasp = null, look = 0, off = [];
   const pct = k => { const [x, y, w, q] = RECT[k]; return `left:${x / HOUSE_W * 100}%;top:${y / HOUSE_H * 100}%;width:${w / HOUSE_W * 100}%;height:${q / HOUSE_H * 100}%`; };
-  for (const k in ROOM) B[k] = h('button.hp-room', { 'data-spot': k, style: pct(k), onclick: () => c.spot(k, B[k]._full) }, h('span', ROOM[k]), h('i.hp-cand', icon('candle')));
+  for (const k in ROOM) B[k] = h('button.hp-room', { 'data-spot': k, style: pct(k), onclick: () => { if (!c.sel && !B[k]._full && pals(ctx.state()).length) { ctx.sfx('ui_tap'); ctx.send({ call: k }); } else c.spot(k, B[k]._full); } }, h('span', ROOM[k]), h('i.hp-cand', icon('candle')));
   B.clock = h('button.hp-clockface', { 'data-spot': 'clock', style: pct('clock'), 'aria-label': 'The little clock', onclick: () => { const z = ctx.state().puz.dollhouse; if (!z.face) { ctx.sfx('tiny_creak'); ctx.send({ face: 1 }); } else c.spot('clock', B.clock._full); } });
   const pic = svg(HOUSE()), el = h('div.hp-scene.hp-house', { style: '--ar:1.939' }, pic, ...Object.keys(ROOM).map(k => B[k]), B.clock, pups), lamps = Object.fromEntries([...pic.querySelectorAll('.room')].map(g => [g.dataset.r, g]));
   /** Stand a puppet in a room, u across (0 to 1). Walks if the room is the same, blinks over if not. */
@@ -119,15 +123,15 @@ function dollhouse(ctx) {
     if (q.room !== room || Math.abs(left - q.left) > 0.35) { setCls(e, 'walk', q.room === room); clearTimeout(q.t); q.t = setTimeout(() => setCls(e, 'walk', false), 420); e.style.left = left + '%'; e.style.top = top + '%'; e.style.setProperty('--h', (at ? 0.42 : size) * 138 / HOUSE_H * 100 + '%'); q.left = left; q.room = room; }
   }
   const U = { pip: 0.5, nettle: 0.72, odette: 0.55, alistair: 0.5 };
-  const p = { title: 'The dollhouse', hero: 1, at: 'nu_dollhouse', el, side, off: () => off.forEach(clearTimeout), sig: s => [{ ...s.puz.dollhouse, win: s.puz.dollhouse.win?.left }, s.satchel, s.found.length, s.flags.dollhouse_done, Object.values(s.players).map(q => q.st)],
+  const p = { title: 'The dollhouse', hero: 1, at: 'nu_dollhouse', el, side, off: () => off.forEach(clearTimeout), sig: s => [{ ...s.puz.dollhouse, win: s.puz.dollhouse.win?.left }, s.satchel, s.found.length, s.flags.dollhouse_done, Object.values(s.players).map(q => q.st), out(s)],
     live(s) { // everybody in the house, where they are right now. Including what should not be.
       const t = performance.now(); if (t < look) return; look = t + 160; const seen = new Set();
       for (const [id, q] of Object.entries(s.players)) { const r = q.st !== 'away' && roomAt(q); if (r) seen.add(r); const b = r && ROOMS[r].b; stand('p' + id, () => { const e = puppet(KID(colourOf(q)), '.kid'); e.append(h('i', portrait(q.char))); return e; }, r, b ? (q.x - b[0]) / (b[2] - b[0]) : 0, 0.56); if (P['p' + id]) { setCls(P['p' + id].el, 'asleep', q.st !== 'ok'); setCls(P['p' + id].el, 'me', id === (mark ?? ctx.me())); } }
       for (const k of HUNT) { const f = s.foes?.[k], r = f && f.vis !== 0 && !calm(f) && roomAt(f), b = r && ROOMS[r].b; stand('f' + k, () => puppet(DOLLART.five(), '.five'), r, b ? (f.x - b[0]) / (b[2] - b[0]) : 0, 0.78); if (r) seen.add('!' + r); }
-      for (const k in lamps) { setCls(lamps[k], 'on', seen.has(k)); setCls(lamps[k], 'bad', seen.has('!' + k)); }
+      const nr = s.foes_near?.x !== undefined && roomAt({ y: 0, ...s.foes_near }), cl = s.puz.dollhouse.call?.r;   // the room she is about to step into, a few seconds early
+      for (const k in lamps) { setCls(lamps[k], 'on', seen.has(k)); setCls(lamps[k], 'bad', seen.has('!' + k)); setCls(lamps[k], 'soon', nr === k && !seen.has('!' + k)); if (B[k]) setCls(B[k], 'called', cl === k); }
       // A candle in a window means go there alone. Whoever is watching the dollhouse sees what is in the room with them.
-      const w = s.puz.dollhouse.win, lit = windows.lit(s); setCls(el, 'calling', lit.length > 0); for (const k in ROOM) { setCls(B[k], 'cand', lit.includes(k)); setCls(B[k], 'lean', !!s.puz.dollhouse.win?.at[k]?.say); setCls(lamps[k], 'cand', lit.includes(k)); } if (w && !done) { const r = Object.keys(w.at)[0], a = r && w.at[r], q = a && s.players[a.p], b = r && ROOMS[r].b, u = q ? (q.x - b[0]) / (b[2] - b[0]) : 0, side = u > 0.5 ? -1 : 1; if (a && a.p !== gasp) ctx.sfx('sting_soft'); gasp = a?.p ?? null; stand('five', () => puppet(DOLLART.five(), '.five'), q ? r : null, q ? Math.min(1, Math.max(0, u + side * (0.62 - 0.44 * Math.floor(a.t / CANDLE_S * 4) / 4))) : 0, 0.8); }
-      if (done && !fin) { const me = s.players[ctx.me()], r = me && roomAt(me), b = r && ROOMS[r].b; stand('five', () => puppet(DOLLART.five(), '.five'), r, b ? Math.min(1, (me.x - b[0]) / (b[2] - b[0]) + 0.16) : 0, 0.82); }
+      const w = s.puz.dollhouse.win, lit = windows.lit(s); setCls(el, 'calling', lit.length > 0); for (const k in ROOM) { setCls(B[k], 'cand', lit.includes(k)); setCls(B[k], 'lean', !!s.puz.dollhouse.win?.at[k]?.say); setCls(lamps[k], 'cand', lit.includes(k)); } if (w && !done) { const r = Object.keys(w.at)[0], a = r && w.at[r], q = a && s.players[a.p], b = r && ROOMS[r].b, u = q ? (q.x - b[0]) / (b[2] - b[0]) : 0, side = u > 0.5 ? -1 : 1; if (a && a.p !== gasp) ctx.sfx('sting_soft'); gasp = a?.p ?? null; stand('pale', () => puppet(DOLLART.five(), '.five.pale'), q ? r : null, q ? Math.min(1, Math.max(0, u + side * (0.62 - 0.44 * Math.floor(a.t / CANDLE_S * 4) / 4))) : 0, 0.8); }
     },
     draw(s) {
       const z = s.puz.dollhouse, now = !!s.flags.dollhouse_done; c.draw(s, k => h('button.hp-chip.hp-dollchip', puppet(DOLLART[k](), '.still'), DOLL[k]));
@@ -135,10 +139,11 @@ function dollhouse(ctx) {
       for (const d in DOLL) stand('d' + d, () => puppet(DOLLART[d]()), z.dolls[d], U[d]);
       setCls(B.clock, 'open', !!z.face); B.clock.replaceChildren(z.face ? '' : icon('clock')); setCls(el, 'duck', !!z.duck);
       if (now && done === false) finale(s); done = now;
-      const pals = Object.entries(s.players).filter(([id, q]) => q.st !== 'away' && id !== ctx.me());
-      side.replaceChildren(...(now ? [h('p.hp-tip', 'Everyone is where they were at 3:07.')] : z.win ? [h('p.hp-tip', 'A candle in a window. Send somebody there, alone.')] : [h('h3', 'Dolls'), c.tray]), ...['note_watch', 'note_diary', 'note_order', 'note_photo'].map(n => (now || z.win ? null : clue(s, n))).filter(Boolean),
-        h('h3', 'There is a tiny you in here'), h('div.hp-row', ...pals.map(([id, q]) => h('button.hp-flick', { style: `--c2:${colourOf(q)}`, 'aria-label': 'Flick ' + nameOf(q), onclick: () => ctx.send({ poke: id }) }, portrait(q.char))),
-          h('button.hp-chip', { onclick: () => { el.classList.remove('shaking'); void el.offsetWidth; el.classList.add('shaking'); ctx.send({ shake: 1 }); } }, icon('warn'), 'Shake it'), s.satchel.includes('duck') && !z.duck ? h('button.hp-chip', { onclick: () => ctx.send({ duck: 1 }) }, icon('duck'), 'Put the duck in') : null));
+      const L = pals(s), hot = out(s);
+      side.replaceChildren(...(z.win && !now ? [h('p.hp-tip', 'A candle in a window. Send somebody there, alone.')] : now ? [] : [h('h3', 'Dolls'), c.tray]), ...['note_watch', 'note_diary', 'note_order', 'note_photo'].map(n => (now || z.win ? null : clue(ctx, s, n))).filter(Boolean),
+        // Somebody can stay here and guide the others. With her about, a friend's face warns them. With nobody about, it is a finger.
+        ...(L.length ? [h('h3', hot ? 'She is out. Tap a friend to warn them' : 'There is a tiny you in here'), h('div.hp-row' + (hot ? '.hot' : ''), ...L.map(([id, q]) => h('button.hp-flick', { style: `--c2:${colourOf(q)}`, 'aria-label': (hot ? 'Warn ' : 'Flick ') + nameOf(q), onclick: () => { if (hot) ctx.sfx('ui_tap'); ctx.send(hot ? { warn: id } : { poke: id }); } }, portrait(q.char)))), h('p.hp-tip', 'Tap a room to light the way there.')] : now ? [h('p.hp-tip', 'Everybody in the house is in here too. Everybody.')] : []),
+        s.satchel.includes('duck') && !z.duck ? h('button.hp-chip', { onclick: () => ctx.send({ duck: 1 }) }, icon('duck'), 'Put the duck in') : '');
     } };
   /** The lamps go out one room at a time. The nursery comes back on, and there are five. */
   function finale(s) {
@@ -159,7 +164,7 @@ function library(ctx) {
     draw(s) {
       const z = s.puz.library; c.draw(s, k => h('button.hp-chip.book', { style: `--b:${BOOK[k][2]}` }, BOOK[k][0]));
       B.forEach((b, i) => { const k = z.slots[i]; b._full = !!k; b.replaceChildren(...(k ? [h('span', BOOK[k][0]), h('span', { style: 'font-weight:500' }, BOOK[k][1])] : [h('span', ['First', 'Second', 'Third', 'Last'][i])])); setCls(b, 'full', !!k); if (k) setVar(b, '--b', BOOK[k][2]); setCls(b, 'want', !k && !!c.sel); });
-      side.replaceChildren(h('h3', 'Books that hum'), c.tray, clue(s, 'note_riddle') ?? h('p.hp-tip', 'There is a riddle carved somewhere in this room.')); if (s.flags.library_done) ctx.closeSoon();
+      side.replaceChildren(h('h3', 'Books that hum'), c.tray, clue(ctx, s, 'note_riddle') ?? h('p.hp-tip', 'There is a riddle carved somewhere in this room.')); if (s.flags.library_done) ctx.closeSoon();
     } }; c.redraw = () => p.draw(ctx.state()); return p;
 }
 
@@ -181,7 +186,7 @@ function phone(ctx) {
   const dial = k => { if (performance.now() < busy || n.length > 6) return; clearTimeout(timer); const steps = k === 0 ? 10 : k, ms = 160 + steps * 22; busy = performance.now() + ms; n += k; setText(line, n); ring.classList.remove('back'); ring.style.transform = `rotate(${steps * 27 + 20}deg)`; ctx.sfx('dial'); setTimeout(() => { ring.classList.add('back'); ring.style.transform = ''; }, 170); timer = setTimeout(call, 4000); };
   ring.append(...[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((k, i) => { const a = (-60 - i * 30) * Math.PI / 180; return h('button.hp-num', { style: `--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)}`, onclick: () => dial(k) }, String(k)); }));
   const side = h('div.hp-side'); return { title: 'The telephone', hero: 1, at: 'fo_phone', el: h('div.hp-dial', ring, h('i.hp-stop')), side, w: '560px', off: () => clearTimeout(timer), num: i => dial((i + 1) % 10), sig: s => [s.found.length],
-    draw(s) { side.replaceChildren(line, h('button.hh-btn.primary', { onclick: call }, icon('phone'), 'Call'), h('button.hp-chip', { onclick: () => { n = ''; setText(line, ''); clearTimeout(timer); } }, icon('close'), 'Start again'), clue(s, 'note_flyer') ?? h('p.hp-tip', 'It has a dial tone. In 1926 it probably had fewer ghosts on the line.')); } };
+    draw(s) { side.replaceChildren(line, h('button.hh-btn.primary', { onclick: call }, icon('phone'), 'Call'), h('button.hp-chip', { onclick: () => { n = ''; setText(line, ''); clearTimeout(timer); } }, icon('close'), 'Start again'), clue(ctx, s, 'note_flyer') ?? h('p.hp-tip', 'It has a dial tone. In 1926 it probably had fewer ghosts on the line.')); } };
 }
 
 // ---- the jars
@@ -203,7 +208,7 @@ function choice(ctx, d) {
   const id = d.case, T = CASES[id], btns = {}, who = {}, tip = h('p.hp-tip'), z0 = ctx.state().puz.case[id];
   for (const k of z0.order) btns[k] = h('button.hh-btn', { onclick: () => { ctx.sfx('ui_tap'); ctx.send({ pick: k }, 'cases'); } }, h('span', T.picks[k]), who[k] = h('i.hp-votes'));
   let open = false; const note = h('div'), look = h('button.hp-chip.hp-look', { onclick: () => { open = !open; ctx.sfx('ui_tap'); p.draw(ctx.state()); } }, icon('book'), 'What did we find?'), p = { title: T.ask, hero: 1, cls: 'hp-choice', at: null, el: h('div.hp-picks', h('div.hp-ask', h('h2', T.ask), look), note, ...z0.order.map(k => btns[k]), tip), sig: s => [s.puz.case[id]],
-    draw(s) { const n0 = clue(s, 'note_case_' + id); look.hidden = !n0; setCls(look, 'on', open); note.replaceChildren(...(open && n0 ? [n0] : [])); const z = s.puz.case[id], v = z.votes ?? {}, n = Object.keys(v).length; for (const k in who) { const ps = Object.keys(v).filter(p => v[p] === k); who[k].replaceChildren(...ps.map(p => portrait(s.players[p]?.char))); setCls(btns[k], 'mine', v[ctx.me()] === k); } const many = Object.values(s.players).filter(p => p.st !== 'away').length > 1; tip.hidden = !many; setText(tip, z.tie ? 'It is a tie. Somebody change their mind.' : v[ctx.me()] ? 'Waiting for the others.' : n ? 'Your friends have chosen. What do you think?' : 'Everyone here gets a say.'); if (z.done || z.ready) ctx.closeSoon(); },
+    draw(s) { const n0 = clue(ctx, s, 'note_case_' + id); look.hidden = !n0; setCls(look, 'on', open); note.replaceChildren(...(open && n0 ? [n0] : [])); const z = s.puz.case[id], v = z.votes ?? {}, n = Object.keys(v).length; for (const k in who) { const ps = Object.keys(v).filter(p => v[p] === k); who[k].replaceChildren(...ps.map(p => portrait(s.players[p]?.char))); setCls(btns[k], 'mine', v[ctx.me()] === k); } const many = Object.values(s.players).filter(p => p.st !== 'away').length > 1; tip.hidden = !many; setText(tip, z.tie ? 'It is a tie. Somebody change their mind.' : v[ctx.me()] ? 'Waiting for the others.' : n ? 'Your friends have chosen. What do you think?' : 'Everyone here gets a say.'); if (z.done || z.ready) ctx.closeSoon(); },
     event(e) { if (e.t === 'puzzle' && e.k === 'case' && !e.open) { for (const k in btns) { btns[k].disabled = true; setCls(btns[k], k === e.pick ? 'picked' : 'gone', true); } ctx.closeSoon(800); } } }; return p;
 }
 
@@ -219,14 +224,14 @@ function guestbook(ctx) {
   const list = h('div.hp-list', { 'data-scroll': true }); return { title: 'The guest book', at: 'fo_book', el: list, w: '600px', sig: s => [s.puz.case, s.flags, s.puz.book, s.act], draw(s) { list.replaceChildren(...guestPages(s)); } };
 }
 const sheet = (ctx, s, id) => (id === 'note_sheet' ? h('div.hp-scraps.hp-loose', ...pages(ctx, s)) : null);
-function note(ctx, d) { const el = h('div', h('p.hp-note', words(d.id))); return { title: titleOf(d.id), at: null, el, w: '560px', sig: s => [d.id === 'note_sheet' && halves(s, ctx.me())], draw(s) { if (d.id === 'note_sheet') el.replaceChildren(sheet(ctx, s, d.id), h('p.hp-note', words(d.id))); } }; }
+function note(ctx, d) { const el = h('div', h('p.hp-note', words(d.id)), margin(ctx, ctx.state(), d.id)); return { title: titleOf(d.id), at: null, el, w: '560px', sig: s => [d.id === 'note_sheet' && halves(s, ctx.me())], draw(s) { if (d.id === 'note_sheet') el.replaceChildren(sheet(ctx, s, d.id), h('p.hp-note', words(d.id)), margin(ctx, s, d.id)); } }; }
 function casebook(ctx, d) {
   let tab = d.tab ?? 'notes'; const list = h('div.hp-list', { 'data-scroll': true }), tabs = h('div.hp-tabs', { role: 'tablist' });
   const T = { notes: 'Notes', guests: 'Guests', keeps: 'Finds', pets: 'Pets', hints: 'Hints', badges: 'Badges' };
   const p = { title: 'Casebook', at: null, el: h('div', { style: 'display:grid;gap:8px;width:100%' }, tabs, list), w: '700px', sig: s => [s.found, s.puz.hint, s.puz.case, s.puz.ducks.got.length, s.puz.pets?.have, s.puz.pets?.out, tab],
     draw(s) {
       tabs.replaceChildren(...Object.keys(T).map(k => h(`button${k === tab ? '.on' : ''}`, { role: 'tab', onclick: () => { tab = k; ctx.sfx('ui_tap'); p.draw(ctx.state()); list.scrollTop = 0; } }, T[k])));
-      if (tab === 'notes') { const n = s.found.filter(i => !i.startsWith('k_')).reverse(); list.replaceChildren(...(n.length ? n.map((i, j) => { const e = h('details', h('summary', icon('sheet'), titleOf(i)), sheet(ctx, s, i), h('p', words(i))); if (j < 2) e.open = true; return e; }) : [h('p.hp-tip', 'Nothing yet. Anything you read in the house is kept here for everybody.')])); }
+      if (tab === 'notes') { const n = s.found.filter(i => !i.startsWith('k_')).reverse(); list.replaceChildren(...(n.length ? n.map((i, j) => { const e = h('details', h('summary', icon('sheet'), titleOf(i)), sheet(ctx, s, i), h('p', words(i)), margin(ctx, s, i)); if (j < 2) e.open = true; return e; }) : [h('p.hp-tip', 'Nothing yet. Anything you read in the house is kept here for everybody.')])); }
       if (tab === 'guests') list.replaceChildren(...guestPages(s));
       if (tab === 'keeps') list.replaceChildren(h('div.hp-keeps', ...Object.keys(KEEPSAKES).map(k => (s.found.includes(k) ? h('div', h('b', KEEPSAKES[k].name), KEEPSAKES[k].text) : h('div.no', h('b', 'Not found'), 'Somebody lost something.')))), h('p.hp-tip', `Ducks: ${s.puz.ducks.got.length} of 8.`));
       if (tab === 'pets') { const z = s.puz.pets, have = z?.have ?? []; list.replaceChildren(h('p.hp-tip', have.length ? PETS.tip : PETS.none), ...have.map(k => h(`button.hp-pet${z.out === k ? '.on' : ''}`, { onclick: () => { ctx.sfx('ui_tap'); ctx.send({ out: z.out === k ? null : k }, 'pets'); } }, icon('paw'), h('span', h('b', PETS[k].name), PETS[k].text), z.out === k && h('small', PETS.out)))); }

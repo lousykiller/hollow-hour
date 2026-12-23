@@ -320,20 +320,23 @@ const BOOK = [[0.25, 0.03, 0.03], [0.03, 0.12, 0.09], [0.04, 0.06, 0.2], [0.3, 0
 export function bookshelf(C, F, a, b, y0, y1, depth = 0.34, seed = 1) {
   const B = C.B; let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   F.patch(B, 'panel', a, b, y0, y1, 0.02, { color: [0.3, 0.25, 0.2], nv: 6 });
-  const n = Math.max(1, Math.round((b - a) / 1.15)), w = (b - a) / n, rows = Math.floor((y1 - y0 - 0.2) / 0.52), rh = (y1 - y0 - 0.2) / rows;
+  const n = Math.max(1, Math.round((b - a) / 1.15)), w = (b - a) / n, rows = Math.floor((y1 - y0 - 0.2) / 0.52), rh = (y1 - y0 - 0.2) / rows; const ax = Math.abs(F.T[0]) > 0.5 ? 'x' : 'z', fwd = F.T[0] + F.T[2] > 0, lo = fwd ? ax : ax.toUpperCase(), hi = fwd ? ax.toUpperCase() : ax; // box faces at the start and the end of a book, seen along the wall
   for (let i = 0; i <= n; i++) F.box(B, 'panel', Math.max(a, a + i * w - 0.045), Math.min(b, a + i * w + 0.045), y0, y1, 0, depth + 0.03);
   F.box(B, 'panel', a, b, y1 - 0.08, y1 + 0.06, 0, depth + 0.1, { color: [1.3, 1.1, 0.95] }); F.box(B, 'panel', a, b, y0, y0 + 0.14, 0, depth + 0.06);
   for (let r = 0; r < rows; r++) {
     const y = y0 + 0.14 + r * rh; F.box(B, 'panel', a, b, y - 0.035, y, 0, depth, { color: [1.2, 1.0, 0.85] });
     for (let i = 0; i < n; i++) {
-      let p = a + i * w + 0.07; const end = a + (i + 1) * w - 0.07;
+      let p = a + i * w + 0.07; const end = a + (i + 1) * w - 0.07, row = [];
       while (p < end - 0.05) {
         if (R() < 0.07) { p += 0.12 + R() * 0.15; continue; }
         const bw = Math.min(0.06 + R() * 0.09, end - p), bh = rh * (0.55 + R() * 0.32), d1 = depth - 0.03 - R() * 0.05, col = BOOK[(R() * BOOK.length) | 0];
-        F.box(B, 'linen', p, p + bw - 0.006, y, y + bh, 0.02, d1, { color: col, cell: 3 });
-        if (R() < 0.6) F.box(B, 'brass', p + 0.008, p + bw - 0.014, y + bh * 0.74, y + bh * 0.8, d1, d1 + 0.004, { cell: 3 });
-        p += bw;
+        row.push({ p, q: p + bw - 0.006, h: bh, d1, col, gilt: R() < 0.6 }); p += bw;
       }
+      row.forEach((k, j) => { // only the faces somebody can see: no undersides, no tops above eye level, no side pressed against a taller neighbour
+        const l = row[j - 1], n2 = row[j + 1], hid = (m, gap) => m && gap < 0.02 && m.h > k.h - 0.03 && m.d1 > k.d1 - 0.02, skip = 'y' + (y + k.h > 1.75 ? 'Y' : '') + (hid(l, l && k.p - l.q) ? lo : '') + (hid(n2, n2 && n2.p - k.q) ? hi : '');
+        F.box(B, 'linen', k.p, k.q, y, y + k.h, 0.02, k.d1, { color: k.col, cell: 3, skip });
+        if (k.gilt) F.patch(B, 'brass', k.p + 0.008, k.q - 0.008, y + k.h * 0.74, y + k.h * 0.8, k.d1 + 0.004, { nu: 1, nv: 1 });
+      });
     }
   }
   C.solidWall(F, a, b, y0, y1, 0, depth);
@@ -449,6 +452,7 @@ function dress(C, id, r, st, shell) {
         }
       }
       hearth(C, S('E'), at('E', 8), H, { paper: 'panel' });
+      for (const [side, p, q] of [['N', 12.6, 20.5], ['E', 1.4, 6.45], ['E', 9.62, 15.48], ['W', 3.3, 15.5]]) { const F = S(side), u = at(side, p), v = at(side, q), lo = Math.min(u, v), hi = Math.max(u, v); C.solidWall(F, lo, hi, 2.4, 3.45, 0, 1.25); const k = F.p(lo, 2.5, 0.4), m = F.p(hi, 2.54, 1.15); C.solid(...[0, 1, 2].map(i => Math.min(k[i], m[i])), ...[0, 1, 2].map(i => Math.max(k[i], m[i]))); } // the upper walks (prop bookwalk): the camera stays out, and they shade what is under them
       beams(C, r, 3, 3, 0.2, 0.18); rose(C, cx, top, cz, 0.8); chandelier(C, cx, 3.3, cz, top, 0.75, 8, 1.0);
       rug(C, 10.4, 4.6, 17.6, 11.4, 0, 'carpet', [0.9, 1.2, 1.0]);
      
@@ -556,7 +560,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const B = new Builder(0.55); B.uvScale = matlib.tileSizes();
   const ids = Object.keys(ROOMS), index = Object.fromEntries(ids.map((k, i) => [k, i]));
   const out = { ids, index, lamps: [], flames: [], halos: [], embers: [], cold: new Set(), solids: {}, fixtures: [], dials: [], animated: [], doors: {}, rooms: {}, extraLamps: [], meshes: [], furniture: {}, propBase: FURNITURE.map(f => f.y) };
-  { const at = Object.fromEntries(FURNITURE.map((f, i) => [f.id, i])); for (const c of COLLIDERS) if (!c.flag) (out.furniture[c.room] ||= []).push([...c.b, 0, at[c.id], FURNITURE[at[c.id]]?.type === '_block' && c.b[3] - c.b[0] > 6]); } // [8]: an invisible barrier along a wall, no shadow
+  { const at = Object.fromEntries(FURNITURE.map((f, i) => [f.id, i])); for (const c of COLLIDERS) if (!c.flag && !c.on) (out.furniture[c.room] ||= []).push([...c.b, 0, at[c.id], FURNITURE[at[c.id]]?.type === '_block' && c.b[3] - c.b[0] > 6]); } // [8]: an invisible barrier along a wall, no shadow
   const C = {
     B, id: null, ramps: RAMPS,
     // Before the power is back the house is moon blue and ink black. Fires, candles and gas wake with the power (channel 1); a hearth keeps a red

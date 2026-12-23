@@ -7,7 +7,7 @@ import { fuses, bells } from './features/act2.js';
 import { herCatches } from './features/scenes.js';
 import { dollhouse, musicbox, wren } from './features/act3.js';
 import { frontdoor, panes, lamps } from './features/act4.js';
-import { library, gallery, goodnight } from './features/act5.js';
+import { library, gallery, goodnight, wind, WINDERS } from './features/act5.js';
 import { cylinders, film, gift, greatbells, letgo } from './features/act6.js';
 import { cases, phase, caseNow } from './features/cases.js';
 import { plan } from './features/plan.js';
@@ -74,6 +74,9 @@ export const STEPS = [
   { id: 'a5_latch', lines: [[3, 'new_mirror'], [30, 'a5_pip_morning']], done: api => F(api).latch_pinned, solve: wait('ba_latch') },
   { id: 'a5_night', lines: [[2, 'new_goodnight']], done: api => F(api).goodnights && F(api).latch_rest, back: api => !F(api).latch_pinned && !api.state.puz.case.latch.done && 'a5_latch', solve: api => (phase(api, 'latch') === 'goodnight' ? goodnight.solve(api) : cases.solve(api, 'latch')), exit(api) { api.give('cyl_3'); api.toast('cyl_3'); sayLater(api, [2, 'a5_cylinder']); } },
 
+  // The great clock will not open until the house is wound, and that takes three clocks at once.
+  { id: 'a5_wind', lines: [[29, 'a5_wind_pip']], done: api => F(api).house_wound, solve: wind.solve },
+
   { id: 'a6_clock', done: api => F(api).cylinders_in, solve: cylinders.solve, exit: api => { open(api, 'd_clock'); sayLater(api, [2, 'a6_clock_open']); } },
   { id: 'a6_film', during(api) { if (api.state.cp !== 'n_workshop' && anyIn(api, 'workshop')) api.checkpoint('n_workshop'); }, done: api => F(api).film_done && !api.state.scene, solve: film.solve, exit(api) { const c = herCatches(api.state); api.scene(c.length ? 'truth' : 'truth_free', 0, { c }); } },
   { id: 'a6_give', done: api => F(api).hush_voice, solve: gift.solve, exit: api => api.scene(F(api).gerald_found ? 'odette_ger' : 'odette', 0, { pid: F(api).giver }) },
@@ -120,6 +123,7 @@ const JOBS = {
   a2_fuses: api => seek(api, 'a2_fuses', ['fuse_copper', 'fuse_glass', 'fuse_iron']) ?? ['a2_fuses_set', 'ce_fusebox'],
   a3_dolls: api => (api.state.puz.dollhouse.win ? ['a3_dolls_lit', null] : seek(api, 'a3_dolls_find', ['doll_pip', 'doll_nettle', 'doll_odette', 'doll_alistair']) ?? ['a3_dolls', 'nu_dollhouse']),
   a4_maze: api => (api.state.puz.items.garden_key ? ['a4_maze', 'gh_flower', { find: 1 }] : ['a4_maze', 'mz_in']),
+  a5_wind: api => (api.state.puz.wind.read ? ['a5_wind', WINDERS[api.state.puz.wind.left.findIndex(v => v <= 0)] ?? null, { find: 2 }] : ['a5_wind_go', 'fo_cyl']),
   a5_books: api => seek(api, 'a5_books_find', ['book_escapements', 'book_songs', 'book_nurse', 'book_mornings']) ?? ['a5_books', 'li_shelf'],
 };
 export function setObjective(api) {
@@ -150,7 +154,11 @@ function strays(api) {
 }
 export function step(api) {
   const S = api.state;
-  if (S.puz.later.length && !S.scene) { const due = S.puz.later.filter(l => l.at <= api.t); if (due.length) { S.puz.later = S.puz.later.filter(l => l.at > api.t); for (const l of due) if (api.t - l.at < 25 && (!l.st || l.st === S.step)) api.say(l.id, l.o); } }
+  if (S.puz.later.length && !S.scene) { // each waits for the one before it, and nobody tells a story while they run for their lives
+    if (S.chase?.ph === 'run') { for (const l of S.puz.later) if (l.st !== S.step) l.at += api.dt || 0.05; }
+    S.puz.later = S.puz.later.filter(l => l.at > api.t || api.t - l.at < 25 && (!l.st || l.st === S.step)); const due = S.puz.later.filter(l => l.at <= api.t).sort((a, b) => a.at - b.at)[0];
+    if (due && api.quiet()) { S.puz.later.splice(S.puz.later.indexOf(due), 1); api.say(due.id, due.o); }
+  }
   const s = BY[S.step]; if (!s) return; strays(api); s.during?.(api);
   const b = s.back?.(api); if (b) { goto(api, b); return; }
   if (s.done(api)) { s.exit?.(api); if (S.step === s.id) { let n = s.i + 1; while (STEPS[n].side) n++; goto(api, STEPS[n].id); } return; }

@@ -60,7 +60,7 @@ export const watering = {
 };
 
 // Her own stone. Once Thorne is at rest Pip is standing by it, in the quiet, and says whose it is. Nobody is stopped: you watch, or you walk past.
-// It starts when the title of the act has gone. z.t: seconds since somebody came near. It waits for them for as long as they are out here.
+// It starts when the title of the act has gone and nobody is talking. z.t: seconds since somebody came near. It waits for them for as long as they are out here.
 const G = { near: 9, secs: 14.8, turn: 5.4, go: 10.6 };
 export const grave = {
   id: 'grave',
@@ -70,7 +70,7 @@ export const grave = {
     if (z.t >= 0 && !is(api, 'a5_open')) { z.done = 1; if (!s.npcs.pip?.case) delete s.npcs.pip; sayLater(api, [2, 'a5_voice_back']); return; } if (!is(api, 'a5_open') || s.chase || s.scene) return;
     if (P_(api).some(p => HOUSE(p.room))) { if (z.t < 0 || z.t > G.secs) { z.done = 1; delete s.npcs.pip; sayLater(api, [1, 'a4_gate_back'], [8.5, 'a5_voice_back']); return; } }
     if (z.t > G.secs) return; const n = s.npcs.pip, near = P_(api).filter(p => p.room === 'maze').map(p => [Math.hypot(p.x - g.x, p.z - g.z), p]).sort((a, b) => a[0] - b[0])[0];
-    if (z.t < 0) { if (s.stepT < 7.5 || !near || near[0] > G.near) return; z.t = 0; s.npcs.pip = { kind: 'pip', x: g.x - 0.75, y: 0, z: g.z + 0.35, yaw: -0.75, mode: 'idle' }; api.sfx('ghost_arrive', g.x, 1, g.z); }
+    if (z.t < 0) { if (s.stepT < 7.5 || !near || near[0] > G.near || !api.quiet()) return; z.t = 0; s.npcs.pip = { kind: 'pip', x: g.x - 0.75, y: 0, z: g.z + 0.35, yaw: -0.75, mode: 'idle' }; api.sfx('ghost_arrive', g.x, 1, g.z); }
     const was = z.t; z.t += dt; const at = v => was < v && z.t >= v; if (!n) return;
     if (at(2.2)) api.say('a4_pip_mine_1'); if (at(6.2)) api.say('a4_pip_mine_2');
     if (z.t > G.turn && z.t < G.go - 0.6 && near) n.yaw = ease(n.yaw, Math.atan2(-(near[1].x - n.x), -(near[1].z - n.z)), dt); // she turns to whoever is nearest to tell them the rest

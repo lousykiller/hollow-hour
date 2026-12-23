@@ -13,7 +13,7 @@ export const plan = {
     const S = api.state, z = S.puz.plan; if (z.got) return; z.got = 1; delete S.puz.items.floor_plan; api.emit({ t: 'plan', pid: pid ?? null }); if (!is(api, 'a1_plan')) return;
     S.puz.later = S.puz.later.filter(l => l.id !== 'host_plan'); const w = Math.max(1, ...S.puz.later.filter(l => l.st === 'a1_plan').map(l => l.at - api.t + 3)); sayLater(api, [w, 'host_pip_1', null, 'a1_plan'], [w + 5.5, 'host_pip_2', null, 'a1_plan']); z.go = api.t + w + 11;
   },
-  done: api => { const z = api.state.puz.plan; return !!z.got && api.t > z.go; },
+  done: api => { const z = api.state.puz.plan; return !!z.got && api.t > z.go && (api.t > z.go + 12 || api.quiet() && !api.state.puz.later.some(l => l.st === 'a1_plan')); },
   step(api) {
     const S = api.state, z = (S.puz.plan ??= { got: 0, go: 0, rooms: {} }); if (S.act > 0) for (const p of Object.values(S.players)) if (p.st === 'ok' && p.room) z.rooms[p.room] = 1;
     if (!z.got && S.act > 0 && (!is(api, 'a1_plan') || S.stepT > PLAN_S)) plan.give(api, null);   // nobody bent down for it, or a chapter was skipped: it comes to them

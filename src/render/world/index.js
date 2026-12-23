@@ -195,6 +195,11 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       home.remove(m); const low = r.low ?? r.y, pad = 0.15 + (BENDS[m.userData.room] ?? 0.17) * 1.2 + (r.outdoor ? 0.8 : 0);
       for (const c of chunkMesh(m, pad, m.name === 'foyer:solid:props' ? 6800 : undefined)) { if (c.castShadow) thriftyShadow(c, r); c.casts = c.castShadow; home.add(c); (pieces[m.userData.room] ||= []).push(c); }
     }
+    // The GPU keeps its own copy of the house. Ours goes as soon as a mesh has been drawn once (about 60 MB); a lost context reloads the page (main.js).
+    const drop = a => { if (a && !a.isInstancedBufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function () { this.array = new this.array.constructor(0); }); };
+    for (const list of Object.values(pieces)) for (const m of list) { for (const a of Object.values(m.geometry.attributes)) drop(a); if (m.geometry.index?.array) drop(m.geometry.index); }
+    group.traverse(m => { if (m.isBatchedMesh && m.name.startsWith('parts:')) { for (const a of Object.values(m.geometry.attributes)) drop(a); drop(m.geometry.index); } });
+    paint.seal(renderer);
     say(1, 'ready');
     return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), filled: +paint.filled.toFixed(2) };
   })();

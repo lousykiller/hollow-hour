@@ -1,5 +1,6 @@
 // node tools/build.mjs [--dev]  -> dist/ (static site)
 import { build } from 'esbuild'; import { cpSync, mkdirSync, existsSync, writeFileSync, readFileSync, statSync } from 'node:fs';
+import { lines } from './lines.mjs'; lines();
 const dev = process.argv.includes('--dev');
 mkdirSync('dist', { recursive: true });
 if (existsSync('public')) cpSync('public', 'dist', { recursive: true });

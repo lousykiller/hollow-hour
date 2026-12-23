@@ -30,7 +30,7 @@ export default {
     put('lv_harp', 15.3, 6.3, 14, { id: 'lv_harp' }); put('lv_frontrow', 14.6, 10.3, -3, { id: 'lv_frontrow', col: [[-0.78, 0, 0.44, 0.42], [0, 0, 0.36, 0.38], [0.78, 0, 0.44, 0.42]] });
     put('lv_scarf', 17, 8, 0, { id: 'lv_scarf_room', part: 'room' }); put('lv_knitting', 18.0, 10.95, 200, { id: 'lv_knitting' });
     W('lv_gownrail', 10.25, { id: 'lv_gowns' }); N('lv_hatboxes', 15.0, { id: 'lv_hatboxes' }); put('lv_june', 20.75, 5.3, 60, { id: 'lv_june' });
-    W('lv_peel', 14.0, { y: 6.35, w: 1.1, h: 1.7 }); W('wardrobe', 12.45, { id: 'od_hide' }); put('trunk', 12.32, 12.45, 270, { id: 'pw_block_1', flag: 'pw_block_1', w: 1.25, h: 0.85, d: 0.62 }); /* too heavy for anyone but Dex, and in the way of the wardrobe */ put('lv_plaster', 13.4, 2.9, 30, { id: 'lv_od_plaster' });
+    W('lv_peel', 14.0, { y: 6.35, w: 1.1, h: 1.7 }); W('wardrobe', 12.45, { id: 'od_hide' }); put('trunk', 12.32, 12.45, 270, { id: 'pw_block_1', flag: 'pw_block_1', w: 1.25, h: 0.85, d: 0.62 }); /* too heavy for anyone but Dex, and in the way of the wardrobe */ put('trunk', 11.75, 14.55, 262, { id: 'pw_block_1b', on: 'pw_block_1', w: 1.25, h: 0.85, d: 0.62 }); /* where Dex shoves it to */ put('lv_plaster', 13.4, 2.9, 30, { id: 'lv_od_plaster' });
   },
   piproom({ put, N, S, W, E }) {
     E('lv_gap', -6.55, { id: 'gap_piproom' });
