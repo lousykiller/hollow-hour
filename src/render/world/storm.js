@@ -57,6 +57,6 @@ export function stillFlakes() {
       void main(){ float r = length(vQ), a = atan(vQ.y, vQ.x), f = abs(mod(a + 0.5236, 1.0472) - 0.5236); vec2 q = r * vec2(cos(f), sin(f)); // one twelfth of a paper snowflake
         float d = q.y - 0.055; d = min(d, abs((q.x - 0.45) * 0.866 - q.y * 0.5 + 0.0) - 0.05 + step(0.26, q.y)); d = min(d, abs((q.x - 0.68) * 0.866 - q.y * 0.5) - 0.045 + step(0.17, q.y)); d = min(d, q.x * 0.97 + q.y * 0.26 - 0.2); d = max(d, r - 0.95);
         float cut = smoothstep(0.03, -0.01, d), dotty = smoothstep(0.75, 0.15, r), k = mix(dotty, cut, vW) * vA; if (k < 0.02) discard; gl_FragColor = vec4(vC, k); }` }));
-  m.frustumCulled = false; m.renderOrder = 10; let from = null;
+  m.frustumCulled = false; m.renderOrder = 10; m.name = 'stillsnow'; let from = null;
   return { mesh: m, tick(t, players, dawn) { U.uT.value = t; if (!dawn) from = null; else from ??= t + 1.5; U.uDrop.value = from === null ? 0 : Math.max(0, t - from); let i = 0; for (const p of Object.values(players || {})) if (i < 4) P[i++].set(p.x, p.y, p.z); for (; i < 4; i++) P[i].y = -99; } };
 }
