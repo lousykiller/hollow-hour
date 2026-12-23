@@ -6,6 +6,8 @@ export const doorPos = id => ({ x: DOOR[id].x, y: DOOR[id].y, z: DOOR[id].z });
 export const pos = (api, a) => (typeof a === 'string' ? api.anchors[a] : a);
 export const dist = (p, a) => Math.hypot(p.x - a.x, p.z - a.z, (p.y - a.y) * 0.8);
 export const nearP = (api, pid, a, r) => { const p = api.state.players[pid], q = pos(api, a); return !!p && !!q && dist(p, q) <= r; };
+// Loud while standing still or creeping can only be a real voice. Feet that quiet make under 4 metres.
+export const aloud = p => p.st === 'ok' && p.noise > 4 && (p.anim === 'idle' || p.anim === 'sneak');
 export const okP = (api, pid) => api.state.players[pid]?.st === 'ok';
 export const is = (api, ...steps) => steps.includes(api.state.step);
 export const stepT = api => api.state.stepT;

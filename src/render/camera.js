@@ -85,7 +85,7 @@ export function createRig(mapdata, mansion) {
       fpK += ((fp ? 1 : 0) - fpK) * (snap ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs((fp ? 1 : 0) - fpK) < 0.01) fpK = fp ? 1 : 0;
       const fov = camera.aspect < 1 ? 78 + 6 * fpK : 62 + 13 * fpK;
       let f = fov;
-      if (relT > 0 && from) { const u = 1 - (relT -= dt) / relD, k = u >= 1 ? 1 : u * u * (3 - 2 * u); f = from.f + (fov - from.f) * k; camera.position.lerpVectors(from.p, camera.position, k); camera.quaternion.slerpQuaternions(from.q, camera.quaternion.clone(), k); if (k < 0.9) { this.fade = 1; this.firstPerson = false; } }
+      if (relT > 0 && from) { const u = 1 - (relT -= dt) / relD, k = u >= 1 ? 1 : u * u * (3 - 2 * u); f = from.f + (fov - from.f) * k; camera.position.lerpVectors(from.p, camera.position, k); camera.quaternion.slerpQuaternions(from.q, camera.quaternion.clone(), k); if (k < 0.995) { const far = Math.hypot(camera.position.x - p.x, camera.position.y - (sy ?? p.y) - 1.5, camera.position.z - p.z); this.fade = Math.max(this.fade, Math.min(1, Math.max(0, (far - 1.1) / 0.8))); if (far > 1.1) this.firstPerson = false; } }
       if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); }
       return { yaw, pitch, forward: [fx, fy, fz] };
     },

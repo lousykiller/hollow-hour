@@ -27,7 +27,7 @@ const all = go => () => [{ go, who: 'all' }];
 const open = (api, ...ids) => ids.forEach(id => { api.unlock(id, true); api.openDoor(id); });
 
 export const STEPS = [
-  { id: 'a0_van', lines: [], done: api => P(api).some(p => p.z < 29.5), solve: all('yd_porch') },
+  { id: 'a0_van', lines: [], during(api) { const p = P(api).find(p => p.char === 'milo'); if (p && p.z < 34 && !F(api).bigfoot) { F(api).bigfoot = true; api.say('in_van_2', { who: p.pid }); } }, done: api => P(api).some(p => p.z < 29.5), solve: all('yd_porch') },
   { id: 'a0_porch', lines: [[3, 'a0_wren_cold'], [9, 'a0_snow']], done: api => api.all('porch', id => porch(api.state.players[id]) || api.state.players[id].room === 'foyer'), solve: all('yd_porch'), exit: api => open(api, 'd_front') },
   { id: 'a0_enter', done: api => api.all('enter', id => { const p = api.state.players[id]; return p.room === 'foyer' && p.z < 14.6; }), solve: all('fo_biscuit'),
     exit(api) { P(api).forEach((p, i) => { if (p.st !== 'away' && p.room !== 'foyer') { const s = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(Object.keys(api.state.players)[i], s.x, s.y, s.z, 0); } }); api.lock('d_front', 'story'); api.checkpoint('n_foyer'); api.scene('title'); } },
@@ -86,7 +86,7 @@ export function goal(api) { const id = caseNow(api), ph = id && phase(api, id); 
 export const HINT_AT = [35, 80, 130]; // seconds in a step before each hint may be asked for
 
 function setObjective(api) {
-  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
+  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = (!api.state.chase && OBJECTIVES[id + '_back']) || OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
 }
 export function goto(api, id) {
   const s = BY[id]; if (!s) return; const S = api.state; S.step = id; S.stepT = 0; S.act = id === 'end' ? 8 : id === 'end_minute' ? 7 : +id[1]; S.puz.hint = { n: 0, shown: [], k: goal(api), t: 0 };

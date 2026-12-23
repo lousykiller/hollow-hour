@@ -1,5 +1,5 @@
 // Lights out: the dollhouse, the music box, the wardrobe fort.
-import { P, key, panel, nearP, shuffle, SONG, flag, holding, is, fling, cool, danger } from './lib.js';
+import { P, key, panel, nearP, shuffle, SONG, flag, holding, is, fling, cool, danger, aloud } from './lib.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { KEYS, playSong, songProgress, nextNote } from './act1.js';
 
@@ -22,7 +22,8 @@ export const windows = {
       const inn = ps.filter(p => s.players[p].room === r), p = inn.length === 1 || easy ? inn.find(q => easy || !w.been.includes(q)) : null, a = w.at[r];
       if (!p || !(looking || easy) || s.players[p].hold) { delete w.at[r]; continue; }
       if (a?.p !== p) { w.at[r] = { p, t: 0 }; api.sfx('tiny_creak', undefined, undefined, undefined, { to: p }); api.say('dh_wait', { to: p }); continue; }
-      a.t += dt; if (a.t < CANDLE_S) continue; const q = s.players[p];
+      a.t += dt; const q = s.players[p]; if (aloud(q)) { a.say = 1; if (!w.heard?.includes(p)) { (w.heard ??= []).push(p); api.sfx('whisper', undefined, undefined, undefined, { to: p }); api.say('dh_heard', { to: p }); } } else a.say = 0;
+      if (a.t < CANDLE_S) continue;
       delete w.at[r]; w.left = w.left.filter(v => v !== r); w.been.push(p); w.ok++; w.last = api.t; w.who = p; api.sfx('candle', q.x, q.y + 1, q.z); api.sfx('breath', undefined, undefined, undefined, { to: p }); api.say('dh_behind', { to: p }); if (w.left.length) api.say('dh_next', { vars: { name: q.name || q.char } });
       if (!w.left.length) { windows.end(api); return; }
     }

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { cueAt, SCENES } from '../../../shared/scenes.js';
 import { getWorld } from '../../../sim/index.js';
-import { EASE, mix, smooth } from '../kit.js';
+import { EASE, mix, smooth, trail } from '../kit.js';
 import { figure } from './shapes.js';
 
 const SAMPLE = [{ x: 1.6, y: 0, z: 10.4 }, { x: -13.4, y: 0, z: 10.2 }, { x: -12.5, y: 0, z: -2.6 }], HER = [0, -2.5], SHEET = [0, 1.66, -13.5]; // SAMPLE: for looking at this without a game
@@ -69,7 +69,7 @@ export default function truth(c) {
       const heat = smooth(FLOOR + 1.6, MOVE, T) * (1 - smooth(GONE + 0.15, GONE + 0.8, T)); crack.material.opacity = heat * (T < HAND ? 0.4 : 0.8); crack.visible = heat > 0.01; if (heat > 0.01) c.light(HOLE[0], 0.4, HOLE[1], 0xff7a30, 9 * heat, 5.5);
       if (T >= FLOOR) c.light(hx + 1.6, 2.6, hz - 2.4, 0xffc890, 2.2, 7);
       // Wren, in the fist
-      if (T >= HAND + 0.16 && T < GONE + 0.4) { const g = c.anchor('fist', 'hand'), w = c.root('wren'), f = c.root('fist'); if (g && w) { f.updateWorldMatrix(true, true); const k = EASE.out(Math.min(1, (T - HAND - 0.16) / 0.12)); g.getWorldPosition(_v); w.position.set(mix(w.position.x, _v.x, k), mix(w.position.y, _v.y - 0.6, k), mix(w.position.z, _v.z - 0.02, k)); held = [w.position.x, w.position.y + 1.22, w.position.z]; } }
+      if (T >= HAND + 0.16 && T < GONE + 0.4) { const g = c.anchor('fist', 'hand'), w = c.root('wren'), f = c.root('fist'); if (g && w) { f.updateWorldMatrix(true, true); const k = EASE.out(Math.min(1, (T - HAND - 0.16) / 0.12)); g.getWorldPosition(_v); w.position.set(mix(w.position.x, _v.x, k), mix(w.position.y, _v.y - 0.6, k), mix(w.position.z, _v.z - 0.02, k)); held = trail(held, [w.position.x, w.position.y + 1.22, w.position.z], dt); } }
       if (T >= LAST) c.light(0.6, 2.4, -4.0, 0xa8bcff, 4, 6);
     },
     fade: T => T < R[0] ? 1 : 0,

@@ -85,10 +85,6 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07080c;overscroll-beh
 .hh-objective.announce{animation:announce 3.1s cubic-bezier(.3,0,.2,1) both}@keyframes announce{0%{opacity:0;transform:translate(-50%,54px) scale(1.15)}10%,74%{opacity:1;transform:translate(-50%,54px) scale(1.32);color:#eae2cd}100%{transform:translate(-50%,0)}}
 .hh-objective.announce{max-width:calc((100% - 2*(max(var(--m-l),var(--m-r)) + 142px))/1.32)}.calm .hh-objective.announce{animation:fadein .4s}@keyframes fadein{from{opacity:0}}
 .hh-objective.chase{font:400 21px/1.1 var(--display);color:#ede6d4;background:linear-gradient(90deg,transparent,rgba(96,12,6,.82) 14%,rgba(96,12,6,.82) 86%,transparent);padding-bottom:7px}
-.chasebar{display:none;position:relative;height:26px;width:210px;margin:3px auto 0;font:800 12px/1 var(--text);color:#eae2cd}.chase .chasebar{display:block}
-.chasebar .line{position:absolute;left:4px;right:22px;top:11px;height:0;border-top:2px dotted rgba(234,226,205,.55)}.chasebar .you{position:absolute;right:-2px;top:0;color:var(--chalk)}.chasebar .hand{position:absolute;left:0;right:26px;top:-1px;transform:translateX(calc(var(--g,0)*100%));transition:transform .2s linear}.chasebar .hand .ico{transform:translateX(-100%) rotate(90deg);color:#120806;fill:#120806;stroke:#ff8f6e;stroke-width:1.3}
-.chasebar em{position:absolute;left:0;right:0;top:25px;text-align:center;font-style:normal;letter-spacing:.02em}.chasebar{margin-bottom:12px}
-.chasebar em{white-space:nowrap}
 
 .hh-strip{position:absolute;left:var(--m-l);top:calc(var(--m-t) + 54px);display:grid;gap:5px}.hh-strip.none{visibility:hidden}
 .hh-strip .row{display:flex;align-items:center;gap:7px;height:36px;--c:#fff}
@@ -259,10 +255,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07080c;overscroll-beh
 
 .caught>*:not(.hh-black):not(.hh-cine):not(.hh-live){visibility:hidden!important}.caught>*:not(.hh-black):not(.hh-cine):not(.hh-live) *{visibility:inherit!important}
 .jump.nudge{animation:beat .6s ease-in-out infinite alternate}
-.hh-fps{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99;padding:3px 10px 5px;background:#000c;color:#9f9;font:700 14px/1.3 monospace;white-space:pre;pointer-events:none;text-align:left}
+.hh-fps{position:fixed;left:0;top:36%;pointer-events:none;z-index:99;max-width:100vw;box-sizing:border-box;padding:2px 6px 3px;background:#0009;color:#9f9;font:700 min(11px,2.7vw)/1.3 monospace;white-space:pre;text-align:left}
 /* the eyelids are wider than the screen: nothing may ever scroll the interface sideways to reach them */
 .hh,.hh-black{overflow:hidden;overflow:clip}
 .hh-round.back{right:calc(var(--m-r) + var(--jump) + 20px);bottom:calc(var(--m-b) + var(--low) + var(--mini) + 12px);display:none}.hh-round.back.on{display:grid}.lefty .hh-round.back{left:calc(var(--m-l) + var(--jump) + 20px)}
 .hh:not(.tall) .hh-topr .view{position:absolute;top:54px;right:56px}.lefty:not(.tall) .hh-topr .view{position:fixed;right:auto;left:var(--m-l);top:calc(var(--m-t) + 54px)}
 .hh:not(.tall) .sets>.set:last-child{grid-column:1/-1;grid-template-columns:minmax(0,.5fr) minmax(0,1fr)}
 .mic .hh-ear{opacity:1}.mic .hh-ear::after{content:"";position:absolute;right:1px;top:3px;width:9px;height:9px;border-radius:50%;background:#e2452f;box-shadow:0 0 0 2px #100b08}
+/* a message from Wren's lost phone: the one clean, modern thing in the game */
+.hh-text{position:absolute;left:50%;top:calc(var(--m-t) + 4px);width:min(340px,calc(100% - var(--m-l) - var(--m-r) - 16px));transform:translate(-50%,-160%);display:flex;gap:11px;align-items:center;padding:10px 14px 11px 11px;background:rgba(236,238,244,.96);color:#14161c;border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.55);font:500 16px/1.25 -apple-system,system-ui,sans-serif;pointer-events:none;visibility:hidden;transition:transform .32s cubic-bezier(.2,1.1,.4,1),visibility 0s .32s;z-index:4}
+.hh-text.on{transform:translate(-50%,0);visibility:visible;transition:transform .42s cubic-bezier(.2,1.25,.4,1)}.hh-text .pic{width:38px;height:38px;flex:none;border-radius:10px;background:#f0c419;display:grid;place-items:center;color:#14161c}.hh-text .pic svg{width:24px;height:24px}.hh-text>span{display:block;flex:1;min-width:0}.hh-text b{font-weight:700;font-size:15px}.hh-text small{float:right;opacity:.55;font-size:13px}.hh-text p{margin:1px 0 0}
