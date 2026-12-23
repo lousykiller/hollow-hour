@@ -10,7 +10,7 @@ The lead (thread "Build haunted mansion co-op game") owns everything not listed 
 | Lighting | src/render/world/{lights,sky,fx,tower_light}.js (falling snow is storm.js and light under doors is doorlight.js, both Mansion 3D), src/render/world/dark/**, the light parts of materials.js, the ambient table at the top of bake.js |
 | Lived-in rooms | src/shared/props/lived.js, src/render/world/props/lived_*.js, the `lived` block in src/shared/text/world.js |
 | Monsters | src/sim/foes/**, src/render/characters/** (everyone but the four players), src/render/scares/**, src/shared/foes.js, src/render/dev/chars.js, tests/foes |
-| Player characters | src/render/characters/kids/** (Milo, Sage, Dex, Ivy), first person hands in src/render/characters/eyes.js |
+| Player characters | src/render/characters/kids/** (Milo, Sage, Dex, Ivy), first person hands in src/render/characters/eyes.js; the ghost guide: src/render/characters/host.js, src/sim/features/host.js, tests/features/host.mjs |
 | Puzzles and comedy | src/sim/features/**, src/sim/quest.js, src/ui/panels/**, tests/features |
 | Character powers | src/shared/powers.js, src/sim/features/powers.js, src/render/powers.js, tests/features/powers.mjs, tests/play/powers.mjs |
 | Menu and character select | src/front/** (title, join, host, line-up, loading, the live stage behind them), src/render/dev/front.js |
@@ -50,6 +50,7 @@ badge(k, pid), stat(pid, key, add)
 
 ## State additions to TECH.md
 `epoch, deaths, chase:{id,leg,gap,t}|null, boss:{...}|null, scene:{k,t0,dur,data}|null, catches:[{pid,by,room,x,y,z,t}]` (max 60), and per player `wear, stam, tpN, rtt, carry, seen (state.t of last pose)`. st adds `'away'`.
+`voice:{id,at,end,was?}` is the last line the Voice said to everybody, written by `api.say`. `npcs.host` is the ghost guide, there only while his lamp is lit; to have him seen saying a line, add its id to BEAT in src/sim/features/host.js, and a new place to stand to SPOTS.
 
 ## Players and movement (lead)
 Client moves itself; host reads poses. `p.noise` is a radius in metres, `p.sneak`, `p.stam` 0..1. Slam and brace are doors.js: intents slam/brace; foes ask `api.world.doorBlocks(state, id)` and call `api.pound(id, dt)`, which returns true when it bursts.

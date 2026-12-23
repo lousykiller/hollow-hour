@@ -96,7 +96,7 @@ void main(){
   float side = 0.5 + 0.5 * dot(N, normalize(vec3(-0.45, 0.6, 0.65))), tone = clamp((0.25 + 0.75 * side) * (0.35 + 0.65 * lum) + 0.18 * (n - 0.5), 0.0, 1.0);
   float c = (vO.y + vO.x * 0.45 + vO.z * 0.3) * 62.0 + 0.5 * sin(vO.x * 21.0), w = fwidth(c), hatch = abs(fract(c) - 0.5) * 2.0, ink = mix(smoothstep(1.0 - tone - w * 2.0, 1.0 - tone + w * 2.0, hatch), tone, smoothstep(0.35, 0.8, w)); // drawn in light, the way everything else is drawn in ink
   vec3 gold = mix(vec3(0.95, 0.42, 0.08), vec3(1.0, 0.8, 0.42), clamp(tone * 0.8 + f * 0.5, 0.0, 1.0));
-  float body = uBody * (0.16 + 0.62 * ink * (0.3 + 0.7 * lum)), rim = uLine * f * (1.0 + 0.25 * uTalk); vec3 col = gold * (body + rim * 1.15); float al = clamp(uBody * (0.3 + 0.28 * ink) + rim * 0.5, 0.0, 0.8);
+  float body = uBody * (0.16 + 0.62 * ink * (0.3 + 0.7 * lum)), rim = uLine * f * (1.0 + 0.25 * uTalk); vec3 col = gold * (body + rim * 1.15); float al = clamp(uBody * (0.46 + 0.28 * ink) + rim * 0.7, 0.0, 0.86);
   if (vE > 0.01) { col = vC * vec3(1.0, 0.78, 0.4) * vE * (0.35 + 0.65 * max(uBody, uLine * 0.5)); al = 0.9 * max(uBody, uLine * 0.4); }
   col *= mix(0.42, 0.7, step(0.01, vE)); // the house's own film lifts what glows in the dark; this keeps the drawing in him
   gl_FragColor = vec4(col * a * uGlow, al * a * uGlow); }`;
