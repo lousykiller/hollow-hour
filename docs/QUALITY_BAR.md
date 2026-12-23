@@ -41,7 +41,7 @@ Real frame rate and heat on real phones, joining over mobile data, whether it sc
 They did not get far. The reasons are now rules for every act, not only the first rooms.
 
 Five principles:
-1. Players always know where to go and what to do next.
+1. Players always know where to go and what kind of thing to do there. Finding the way is free. Solving the puzzle is theirs: no goal line, mark, light or guide ever names the step that solves it.
 2. No threat appears before its rule has been taught.
 3. Motion is smooth. The puppet look comes from how things are made and posed, never from dropped frames.
 4. Guidance is strong in the first rooms and fades as players learn.
@@ -50,7 +50,7 @@ Five principles:
 ### Hard gates added
 | Gate | Pass |
 |---|---|
-| Never lost | At every quest step the objective names a verb and a place, and the goal is marked on the map. In acts 0 to 2 something in the world (warm light, an opening door, the guide) also points at it within 10 s of the step starting. A test walks every step and checks all three exist |
+| Never lost | At every quest step the objective names a place and the problem there, never the object to use or the step that solves it, and the place is marked on the map. In acts 0 to 2 something in the world (warm light, an opening door, the guide) also points at it within 10 s of the step starting. A test walks every step and checks all three exist |
 | Map | One tap opens a map of the house: rooms found, you and your friends, locked doors and what they need, and the goal marked in acts 0 to 2 |
 | Taught first | Every verb that can save you (run, hide, look behind, sneak, stay quiet) and every foe's rule gets a safe lesson before the first time it can cost you. The sim refuses to start a chase or a boss whose lesson flag is not set |
 | First scare | One small scare within the first 2 minutes of control, before the first lesson, so players know what kind of game this is |
@@ -60,7 +60,7 @@ Five principles:
 | Chapter jump | For testing, settings can start any act with the right items, flags and checkpoint |
 
 ### Scored category added
-15. Guidance (8+): a first-time player who reads nothing outside the game gets through the first three rooms without asking where to go or what to do. One guide introduces the house and its rules, speaks less each act, and is almost silent by act 5. Hints arrive when a player stalls, not before.
+15. Guidance (8+): a first-time player who reads nothing outside the game gets through the first three rooms without asking where to go or what to do. One guide introduces the house and its rules, speaks less each act, and is almost silent by act 5. Hints arrive when a player stalls, not before, start vague, and only the last one a player asks for may give the answer.
 
 ### How scores are taken from now on
 Stills cannot score controls, motion, sound or guidance. Those four need a person playing on a phone, or a recording with sound. A review that could not test them says so and leaves them unscored.
