@@ -21,7 +21,10 @@ export const phone = {
 // Speaking tubes. Somebody at the other end always knows what you are in the middle of. A line exists for a step and a room, `tube_<step>_<room>` in script.js (then _2, _3),
 // each is heard once, and a tube with nothing new to say has no button.
 const TUBES = { foyer: 'fo_tube', parlor: 'pa_tube', westhall: 'wh_tube', glasshouse: 'gh_tube', library: 'li_tube' };
-export function tubeLine(s, room) { for (const n of ['', '_2', '_3']) { const id = `tube_${s.step}_${room}${n}`; if (!SCRIPT[id]) return null; if (!s.puz.tubes?.heard[id]) return id; } return null; }
+export function tubeLine(s, room) {
+  const step = room === 'glasshouse' && s.step === 'a4_sundial' ? 'a4_lamps' : s.step;
+  for (const n of ['', '_2', '_3']) { const id = `tube_${step}_${room}${n}`; if (!SCRIPT[id]) return null; if (s.puz.tubes?.heard[id] || SCRIPT[id].who === 'stranger' && s.flags.gerald_found) continue; return id; } return null;
+}
 export const tubes = {
   id: 'tubes',
   init(api) { api.state.puz.tubes = { heard: {}, t: -99 }; },

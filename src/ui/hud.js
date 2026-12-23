@@ -27,6 +27,9 @@ function proj(view, x, y, z) {
   return { x: px, y: py, behind: !!(r.behind || r.on === false || r.visible === false || r.z > 1) };
 }
 
+// One button in the world at a time. A second only when it matters too, and is about something else.
+export const worth = list => list.filter((p, i) => !i || p.pri >= 2 && p.id.split(':')[0] !== list[0].id.split(':')[0]).slice(0, MAX_PROMPTS);
+
 export function createHud({ root, settings, emit, inp, audio, act }) {
   const S = settings, el = h('div.hh-hud');
   const solid = (sel, p, ...k) => h(sel, { 'data-solid': true, ...p }, ...k);
@@ -92,9 +95,8 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   function letGo(q) { if (!q.held) return; q.held = false; q.t = 0; emit('hold', { id: q.id, on: false }); }
   function drawPrompts(list, view, me, area, solids, dt) {
     const seen = new Set(); let n = 0;
-    for (const p of list) {
-      if (n >= MAX_PROMPTS) break;
-      if (n && !(p.pri >= 2 && p.id.split(':')[0] !== list[0].id.split(':')[0])) continue; n++;   // one button at a time. A second only when it matters too, and is about something else
+    for (const p of worth(list)) {
+      n++;
       const q = pill(p); seen.add(p.id); q.hold = +p.hold || 0;
       const lab = short(p.label, 26); if (q.lab !== lab) { q.lab = lab; setText(q.label, lab); q.el.setAttribute('aria-label', lab); q.w = 0; }
       if (q.ico !== p.icon) { q.ico = p.icon; q.pic.replaceChildren(icon(p.icon || (q.hold ? 'hold' : 'use'))); }

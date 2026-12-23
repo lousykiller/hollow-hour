@@ -87,7 +87,7 @@ export const kdoor = {
   prompts(api, pid, out) {
     const l = api.state.doors.d_kitchen; if (!l?.locked) return; const p = { ...doorPos('d_kitchen'), h: 1.2 };
     if (is(api, 'a1_hunt')) { if (kdoor.ready(api)) P(api, pid, out, 'kdoor', 'force', p, 'FORCE THE KEY', { hold: 4, icon: 'key', pri: 9 }); return; }
-    P(api, pid, out, 'kdoor', 'try', p, api.has('kitchen_key') ? 'Unlock' : 'Locked', { icon: api.has('kitchen_key') ? 'key' : 'lock', pri: 3 });
+    P(api, pid, out, 'kdoor', 'try', p, api.has('kitchen_key') ? 'Unlock the kitchen' : 'Kitchen: locked', { icon: api.has('kitchen_key') ? 'key' : 'lock', pri: 3 });
   },
   ready: api => !!api.state.flags.c1_door || (!api.state.chase && stepT(api) > 4),
   use(api, pid, pr) {
