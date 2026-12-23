@@ -4,7 +4,7 @@ import { shared } from './materials.js';
 
 /** The clock tower takes the sky over while it is in view (tower.js writes this every frame). Anything else falls back to the plain night or dawn.
  *  hold: frames left; moon, sun: directions; day 0..1; r: moon size; blur 0..1 smears the sun into a band from angle a0 to a1 on its arc, tilt: how high the arc climbs; spin: star wheel; cloud: drift. */
-export const SKY = { hold: 0, moon: [0, 1, 0], sun: [0, 0, -1], day: 0, r: 0.0021, blur: 0, a0: 0, a1: 0, tilt: 0.5, spin: 0, cloud: 0 };
+export const SKY = { k: 0.5, hold: 0, moon: [0, 1, 0], sun: [0, 0, -1], day: 0, r: 0.0021, blur: 0, a0: 0, a1: 0, tilt: 0.5, spin: 0, cloud: 0 };
 
 export function createSky() {
   const V = () => new THREE.Vector3(), u = { uTime: shared.uTime, uFlash: shared.uFlash, uMoon: { value: V().set(-0.38, 0.4, -0.83).normalize() }, uSun: { value: V() }, uDay: { value: 0 }, uR: { value: 0.0006 }, uBlur: { value: 0 }, uArc: { value: new THREE.Vector3() }, uSpin: { value: 0 }, uCloud: { value: 0 }, uK: { value: 1 } };
@@ -31,7 +31,7 @@ export function createSky() {
         // day: blue when the sun is high, fire when it is low
         float low = 1.0 - smoothstep(0.12, 0.5, uSun.y), at = max(dot(normalize(d.xz + 1e-4), normalize(uSun.xz + 1e-4)), 0.0);
         vec3 blue = mix(vec3(0.30, 0.46, 0.70), vec3(0.05, 0.14, 0.46), smoothstep(0.0, 0.7, y));
-        vec3 fire = mix(mix(vec3(0.62, 0.26, 0.24), vec3(1.05, 0.46, 0.15), at), mix(vec3(0.07, 0.11, 0.32), vec3(0.17, 0.27, 0.52), at), smoothstep(0.0, 0.5, y));
+        vec3 fire = mix(mix(vec3(0.62, 0.26, 0.24), vec3(1.05, 0.46, 0.15), at), mix(vec3(0.07, 0.11, 0.32), vec3(0.17, 0.27, 0.52), at), smoothstep(0.0, 0.66, y));
         vec3 day = mix(blue, fire, low);
         day = mix(day, mix(vec3(0.66), vec3(1.1, 0.55, 0.34), low), cl * 0.55);
         day += vec3(0.95, 0.5, 0.2) * pow(max(b, 0.0), 28.0) * (0.25 + 0.75 * low) * (1.0 - uBlur);
@@ -47,6 +47,6 @@ export function createSky() {
     const S = SKY, on = S.hold > 0; if (on) S.hold--;
     u.uMoon.value.set(...(on ? S.moon : moon)).normalize(); u.uDay.value = on ? S.day : dawn; u.uR.value = on ? S.r : 0.0006;
     if (on) u.uSun.value.set(...S.sun).normalize(); else u.uSun.value.set(moon[0], 0.08, moon[2]).normalize();
-    u.uBlur.value = on ? S.blur : 0; u.uArc.value.set(S.a0, S.a1, S.tilt); u.uSpin.value = on ? S.spin : 0; u.uCloud.value = on ? S.cloud : 0; u.uK.value = on ? 0.5 : 1;
+    u.uBlur.value = on ? S.blur : 0; u.uArc.value.set(S.a0, S.a1, S.tilt); u.uSpin.value = on ? S.spin : 0; u.uCloud.value = on ? S.cloud : 0; u.uK.value = on ? SKY.k : 1;
   } };
 }

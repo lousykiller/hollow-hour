@@ -22,7 +22,7 @@ float hhThrough(vec3 p, vec3 d){
   float a = atan(-r.x, r.y) * 1.9098593, f = (fract(a + 0.5) - 0.5) * 0.5235988 * l; // distance to the nearest hour line
   float dark = max(hhBar(l - 0.72, 0.014, w), hhBar(l - 0.3, 0.014, w)); dark = max(dark, hhBar(f, 0.012, w) * step(0.3, l) * step(l, 0.72)); dark = max(dark, hhBar(f, 0.055, w) * hhBar(l - 0.85, 0.075, w) * 0.8);
   dark = max(dark, 1.0 - smoothstep(0.075 - w, 0.075 + w, l)); dark = max(dark, max(hhHand(r, uClock.x, 0.52, 0.03, w), hhHand(r, uClock.y, 0.86, 0.022, w)));
-  return open_ * (1.0 - dark * (1.0 - uSoft * 0.7)) * (l > 0.74 ? 0.72 : 1.0);
+  return open_ * (1.0 - dark * (1.0 - sqrt(uSoft) * 0.85)) * mix(l > 0.74 ? 0.72 : 1.0, 0.86, uSoft);
 }
 vec3 hhSun(vec3 p, vec3 n){
   float nl = clamp((dot(n, uLightD) + 0.08) / 1.08, 0.0, 1.0); if (nl <= 0.0 || uLightC.x + uLightC.z < 0.002) return vec3(0.0);

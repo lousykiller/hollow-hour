@@ -143,14 +143,14 @@ export function towerFrame(S) {
   // light
   const LC = U.uLightC.value, LD = U.uLightD.value; let glow = [0.26, 0.38, 0.72];
   if (Y) {
-    wv.set(mix(1, 0.32, Y.day) * Y.candle + 0.12, 0, Y.day * mix(0.42, 0.62, Y.gold), 0); tv.set(...Y.tint); shared.uFlash.value = 0;
+    wv.set(mix(1, 0.32, Y.day) * Y.candle + 0.12, 0, Y.day * mix(0.42, 0.9, Y.gold), 0); tv.set(...Y.tint); shared.uFlash.value = 0;
     const sun = Y.lightCol, mk = Y.moonK * 1.5; LC.set(sun[0] + 0.3 * mk, sun[1] + 0.5 * mk, sun[2] + mk); if (mk > sun[0]) LD.set(Math.cos(Y.a + Math.PI), Math.sin(Y.a + Math.PI) * 0.6, -Math.sin(Y.a + Math.PI) * 0.8).normalize(); else LD.set(...Y.light).normalize(); U.uSoft.value = Y.soft;
-    glow = [0, 1, 2].map(i => mix(glow[i], [0.42, 0.27, 0.14][i] * Y.tint[i], Y.day)); G.uGlowD.value.set(...(Y.day > 0.3 ? Y.sun : Y.moon)).normalize(); G.uDay.value = Y.day; G.uStorm.value = Y.snow; G.uFrost.value = Y.frost;
-    U.uAge.value = Y.age; U.uDust.value = Y.dust; Object.assign(SKY, { hold: 2, moon: Y.moon, sun: Y.sun, day: Y.day, r: 0.0017, blur: Y.blur, a0: Y.trail[0], a1: Y.trail[1], tilt: Y.tilt, spin: Y.spin, cloud: Y.cloud });
+    glow = [0, 1, 2].map(i => mix(glow[i], [mix(0.42, 0.78, Y.gold), mix(0.27, 0.42, Y.gold), 0.14][i] * Y.tint[i], Y.day)); G.uGlowD.value.set(...(Y.day > 0.3 ? Y.sun : Y.moon)).normalize(); G.uDay.value = Y.day; G.uStorm.value = Y.snow; G.uFrost.value = Y.frost;
+    U.uAge.value = Y.age; U.uDust.value = Y.dust; Object.assign(SKY, { hold: 2, moon: Y.moon, sun: Y.sun, day: Y.day, r: 0.0017, blur: Y.blur, a0: Y.trail[0], a1: Y.trail[1], tilt: Y.tilt, spin: Y.spin, cloud: Y.cloud, k: 0.5 + 0.28 * Y.gold });
     U.uHaze.value.set(mix(0.014, 0.34, Y.day) * Y.tint[0], mix(0.026, 0.2, Y.day) * Y.tint[1], mix(0.07, 0.11, Y.day) * Y.tint[2]);
   } else {
     const k = 0.55 + 0.45 * Math.min(1, wv.x); LD.set(0.075, 0.6, -0.79).normalize(); LC.set(0.75 * k, 1.2 * k, 2.6 * k); if (shared.uFlash.value > 0.02) LC.multiplyScalar(1 + shared.uFlash.value * 1.2); U.uSoft.value = 0; U.uAge.value = 0; U.uDust.value = 0;
-    G.uGlowD.value.set(...MOON_REST); G.uDay.value = 0; G.uStorm.value = freed ? 0.4 : 1; G.uFrost.value = 1; U.uHaze.value.set(0.014, 0.026, 0.07); Object.assign(SKY, { hold: 2, moon: MOON_REST, sun: [0.1, -0.5, -1], day: 0, r: 0.0017, blur: 0, tilt: 0.29, spin: 0, cloud: 0 });
+    G.uGlowD.value.set(...MOON_REST); G.uDay.value = 0; G.uStorm.value = freed ? 0.4 : 1; G.uFrost.value = 1; U.uHaze.value.set(0.014, 0.026, 0.07); Object.assign(SKY, { hold: 2, k: 0.5, moon: MOON_REST, sun: [0.1, -0.5, -1], day: 0, r: 0.0017, blur: 0, tilt: 0.29, spin: 0, cloud: 0 });
   }
   G.uOpal.value.set(...glow); W.snow.material.uniforms.uLit.value.set(0.6 + LC.x * 0.08, 0.74 + LC.y * 0.04, 1.05);
   W.leaf.uGrow.value = Y ? Y.grow : 0; W.leaf.uDrop.value = Y ? Y.drop * 1.5 : 0; if (Y) W.leaf.uLeaf.value.set(...Y.leaf); W.ivy.visible = !!Y && Y.grow > 0.001; W.melt.uGrow.value = Y ? Y.snow : 1; W.drift.visible = W.melt.uGrow.value > 0.01;
