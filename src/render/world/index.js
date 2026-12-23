@@ -6,13 +6,17 @@ import { createPaint } from './paint.js';
 import { makeLit, shared } from './materials.js';
 import { buildMansion } from './mansion.js';
 import { bake } from './bake.js';
-import { createPast } from './past.js';
+import { createPast, PAST_ROOM } from './past.js';
 import { createRoomLights, createDynamicLights, buildSprites } from './lights.js';
 import { createFx } from './fx.js';
+import { inkScale } from '../style.js';
 import { createSky } from './sky.js';
 import { YARD_MOON, TOWER_MOON } from './exterior.js';
 import { dialTexture } from './dial.js';
 import { ANCHORS } from '../../shared/anchors.js';
+
+// how much each room leans; tall rooms and rooms you can climb in lean less
+const BENDS = { foyer: 0.06, yard: 0.07, tower: 0.03, ballroom: 0.1, maze: 0.14, cellar: 0.12 };
 
 /** opts: { renderer, scene, quality 0|1|2, map, syncBake, only:[rooms] (dev) } */
 export function createWorldView({ renderer, scene, quality = 2, map, syncBake = false, only = null }) {
@@ -31,6 +35,8 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
   const sprites = buildSprites(mansion); group.add(sprites.mesh);
   const fx = createFx(group, mansion), roomLights = createRoomLights(mansion.ids, ROOMS), dyn = createDynamicLights(group, { shadowSize: quality >= 2 ? 1024 : 512 }), sky = createSky(); group.add(sky.mesh);
 
+  for (const [id, r] of Object.entries(ROOMS)) shared.uRoomB.value[mansion.index[id]]?.set(r.low ?? r.y, BENDS[id] ?? 0.17);
+  shared.uRoomB.value[PAST_ROOM].copy(shared.uRoomB.value[mansion.index.ballroom]);
   const past = mansion.past && createPast(mansion.past.group, mansion.past.plane);
 
   // boxes the camera must stay out of: walls and fittings from the shell, plus furniture taller than a person's chest
@@ -145,7 +151,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     sprites.end();
     dyn.flush(camera.position);
     fx.sparkle(view.interact || view.prompts);
-    const size = renderer.getDrawingBufferSize(_v2);
+    const size = renderer.getDrawingBufferSize(_v2); inkScale(size.y);
     fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewHeight: size.y, fov: camera.fov, quality, ground: me.y });
     first = false;
     return { here };
