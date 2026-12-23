@@ -6,6 +6,7 @@ import { wax } from './art.js';
 import { NOTICES, ACTS, PLACES, ORDINAL } from './text.js';
 import { HAS } from './settings.js';
 import { nameOf } from './hud.js';
+import { full } from './full.js';
 import { createFront } from '../front/index.js';
 export { CODE_LETTERS } from '../front/index.js';
 
@@ -53,7 +54,9 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
       const sw = (k, label, note) => seg(k, label, [[false, 'Off'], [true, 'On']], note);
       const sl = (k, label, min, max, fmt) => { const out = h('output', fmt(S[k])), i = h('input', { type: 'range', min, max, step: 0.05, value: S[k], 'aria-label': label, oninput: () => { setSetting(k, +i.value); setText(out, fmt(+i.value)); paint(); } }), paint = () => i.style.setProperty('--f', (i.value - min) / (max - min)); paint(); return h('div.set', h('label', label), h('div.slide', i, out)); };
       const pc = v => Math.round(v * 100) + '%';
+      const fullRow = d => { const b = h('button', { onclick: tapped(() => full.toggle(() => openOver('full_how', { from: 'settings', d, code: d.code || d.d?.code }))) }); full.watch(on => { setText(b, on ? 'Exit full screen' : 'Full screen'); return b.isConnected || !b._was ? (b._was = b.isConnected, true) : false; }); return h('div.set', h('label', 'Screen', h('small', 'Hides the browser bars')), h('div.seg', b)); };
       const s = sheet('Settings', '.settings', h('div.sets', { 'data-scroll': true },
+        !full.app && fullRow(d),
         sl('master', 'Volume', 0, 1, pc), sl('music', 'Music', 0, 1, pc),
         sl('brightness', 'Brightness', 0, 1, pc),
         seg('scares', 'Scares', [['full', 'Full'], ['gentle', 'Gentle']], 'Gentle: no loud stings, no faces in your face'),
@@ -70,6 +73,14 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
     },
   };
   // For testing: start at any act with everything before it done. Not part of the game, so it says so at the top.
+  // for phones where a button cannot do it
+  V.full_how = d => {
+    const touch = matchMedia('(pointer: coarse)').matches, code = d.code || data.code, s = sheet('Full screen', '.fullhow', h('p', touch ? 'An iPhone hides the browser bars only when the game has its own icon.' : 'This browser would not do it. Try its own full screen key or menu.'),
+      touch && h('ol', h('li', 'Tap ', h('b', 'Share'), ' ', icon('share'), ', the square with the arrow. On newer iPhones it is behind the ', h('b', '...'), ' button by the address.'), h('li', 'Scroll down and tap ', h('b', 'Add to Home Screen'), ', then ', h('b', 'Add'), '. If it asks, leave ', h('b', 'Open as Web App'), ' on.'), h('li', 'Open ', h('b', 'Hollow Hour'), ' from your Home Screen.')),
+      touch && h('p.code', code ? h('span', 'To get back to this party there, tap ', h('b', 'Join code'), ' and write ', h('b.big', code), '.') : h('span', 'An invite link still opens in the browser. In the icon version, tap ', h('b', 'Join code'), ' and write the four letters instead.')),
+      touch && h('p.fine', 'No Add to Home Screen there? Open this page in Safari first.'));
+    s._back = () => d.from === 'settings' ? openOver('settings', d.d || {}) : closeOver(); return s;
+  };
   V.chapters = d => {
     const inGame = !name, who = h('div.seg', { role: 'radiogroup', 'aria-label': 'Who is playing' }), pick = v => { alone = v; [...who.children].forEach((b, i) => { b.classList.toggle('on', !i === v); b.setAttribute('aria-checked', !i === v); }); };
     who.append(...[['Alone', true], ['With friends', false]].map(([t, v]) => h('button', { role: 'radio', onclick: tapped(() => pick(v)) }, t))); pick(alone);
