@@ -72,7 +72,7 @@ const FACE = {
   sad: { browIn: 0.9, frown: 0.65, press: 0.2, squint: 0.15 }, tired: { browIn: 0.25, frown: 0.2 }, sing: { browIn: 0.35, funnel: 0.5, jaw: 0.2 }, smug: { smileR: 0.7, smileL: 0.12, browUpL: 0.7, browDown: 0.15, squint: 0.25 },
 };
 const OWN = {
-  dex: { neutral: { smileR: 0.3, smileL: 0.08, browUpL: 0.18, browDown: 0.12 }, smile: { smileL: 0.7, smileR: 1, browUpL: 0.5 }, scared: { ...FACE.scared, sneer: 0.25, lower: 0.6 } },
+  dex: { neutral: { smileR: 0.3, smileL: 0.08, browUpL: 0.18, browDown: 0.06, wide: 0.18 }, smug: { smileR: 0.8, smileL: 0.12, browUpL: 0.75, browDown: 0.06, wide: 0.22 }, smile: { smileL: 0.7, smileR: 1, browUpL: 0.5 }, scared: { ...FACE.scared, sneer: 0.25, lower: 0.6 } },
   milo: { neutral: { smileL: 0.22, smileR: 0.12, browIn: 0.35 }, scared: { ...FACE.scared, smileL: 0.55, smileR: 0.45, stretch: 0.7, upper: 0.35 } }, // the laugh he can't stop
   sage: { neutral: { press: 0.12, browUpR: 0.12 }, scared: { ...FACE.scared, press: 0.35, jaw: 0.05, stretch: 0.3 } },
   ivy: { neutral: { browIn: 0.75, frown: 0.06 }, talk: { browIn: 0.7 }, tired: { browIn: 0.8, frown: 0.2 }, smile: { smileL: 0.5, smileR: 0.6, browIn: 0.7, squint: 0.2 }, scared: { ...FACE.scared, jaw: 0.08, lower: 0.15, stretch: 0.2, browIn: 1.7 } },
