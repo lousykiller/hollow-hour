@@ -13,5 +13,5 @@ float hhGloom(vec3 p){ float g = 1.0;
   return g; }
 /** electric light is not safety: some bulbs are dead, some buzz. Smooth over space, so it reads as pools and never as a seam. */
 float hhBulb(vec3 p, int r){ float s = float(r) * 2.4, a = sin(p.x * 0.52 + s) * sin(p.z * 0.47 + s * 1.7), b = sin(p.x * 0.33 - p.z * 0.41 + s * 3.1);
-  return mix(1.0, uBuzz.x, smoothstep(0.15, 0.55, a)) * mix(1.0, uBuzz.y, smoothstep(0.15, 0.55, -a)) * mix(1.0, 0.45, smoothstep(0.55, 0.85, b)); }
+  return mix(1.0, uBuzz.x, smoothstep(0.15, 0.55, a)) * mix(1.0, uBuzz.y, smoothstep(0.15, 0.55, -a)) * mix(1.0, 0.12, smoothstep(0.30, 0.65, b)); }
 `;

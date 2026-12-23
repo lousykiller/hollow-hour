@@ -81,9 +81,9 @@ vTint = HH_COLOR; vTex = uv;
   float warm = smoothstep(0.02, 0.35, (e0.r - e0.b) / max(max(e0.r, e0.b), 0.004)), live = mix(1.0, hhGloom(hhW.xyz), D);
   float k = 1.0 - smoothstep(uSee.x, uSee.y, distance(hhW.xyz, uEye)), patch_ = smoothstep(0.35, 1.2, dot(e0, LM) * w.x);
   float moon = mix(1.0, max(k * uSee.z, patch_ * uPatch) * uSee.w * (0.25 + 0.75 * live), D);
-  float pool = mix(1.0, (0.16 + 0.94 * smoothstep(0.03, 0.50, dot(e1, LM))) * hhBulb(hhW.xyz, ri) * live, D);
+  float pool = mix(1.0, (0.05 + 1.05 * smoothstep(0.14, 0.70, dot(e1, LM))) * hhBulb(hhW.xyz, ri) * live, D);
   // with the power back a lit room has a floor: warm light off the walls, so a chair outside every pool keeps its colour. Dead near her like any bulb.
-  vec3 fill = vec3(0.20, 0.135, 0.08) * D * live * w.y * (0.8 + 0.3 * hhN.y) * (0.35 + 0.65 * smoothstep(0.0, 0.12, dot(e1, LM)));
+  vec3 fill = vec3(0.17, 0.12, 0.08) * D * live * w.y * (0.22 + 0.78 * k) * (0.8 + 0.3 * hhN.y) * (0.35 + 0.65 * smoothstep(0.0, 0.12, dot(e1, LM)));
   vSight = vec2(mix(1.0, max(k * max(uSee.z, 0.5), 0.10), D), min(1.0, w.y + w.z) * live);
   // before the power, a pool of moon on one big shape. Part of the room itself, so it shows from the doorway and takes no lamp away from the guiding flame. Hardly any on ceilings.
   vec3 hero = vec3(0.0); { float hi = uHeroI[ri] * D * live; if (hi > 0.001) { vec3 hd = uHero[ri].xyz - hhW.xyz, hn = normalize(mat3(modelMatrix) * hhN); float hl = max(length(hd), 0.01), hf = 1.0 - min(1.0, hl / uHero[ri].w);

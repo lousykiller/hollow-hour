@@ -8,6 +8,8 @@ import { moodOf } from './guide.js';
 import { GLOOMS } from './glsl.js';
 import { PAST_ROOM } from '../past.js';
 import { CHASES } from '../../../shared/foes.js';
+import { ANCHORS } from '../../../shared/anchors.js';
+import { ROOMS } from '../../../shared/mapdata.js';
 
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = v => v * v * (3 - 2 * v);
 //             near  far  level   metres and strength of moonlight for your eyes
@@ -18,6 +20,8 @@ const DEPTH = { tower: 0.35, yard: 1, glasshouse: 0.8, maze: 0.78 };
 const FAR = { foyer: [0, 8.1, 2.2, 0x9dbcff, 7, 5.5], westhall: [-9, 6.6, -7.4, 0x7ea6ff, 7, 5.5], servstair: [-8.25, 8.2, -10.2, 0x7ea6ff, 6, 6], cellarstair: [-20.5, -4.1, -8.4, 0xff5a2a, 3, 3.6], cellar: [-14, -3.4, 6.2, 0xffb35c, 6, 5] };
 /** And every big room shows one shape before the torch finds it, also from the next room: the stairs, pot cloud, tablecloth, piano lid, dollhouse. [x, y, z, metres, strength]. Always moon cold, because warm means the way in. */
 const SHAPE = { foyer: [0, 3.4, 5, 8, 2.2], kitchen: [-14, 1.9, -12, 4.2, 5], dining: [-13, 2.5, -2, 4.2, 15], parlor: [-15.6, 2.7, 7, 3.9, 20], nursery: [-16, 7.4, 10.6, 4.2, 2] };
+/** Once the power is on the same pool moves to the room's hiding place, a step out into the room: between the lamps it is dark again, and that is the one thing you must find in a hurry. */
+const HIDE = {}; for (const a of Object.values(ANCHORS)) if (a.type === 'hide' && !HIDE[a.room] && ROOMS[a.room] && !ROOMS[a.room].outdoor) { const b = ROOMS[a.room].b, dx = (b[0] + b[2]) / 2 - a.x, dz = (b[1] + b[3]) / 2 - a.z, d = Math.hypot(dx, dz) || 1; HIDE[a.room] = [a.x + dx / d * 1.6, a.y + 2.1, a.z + dz / d * 1.6, 3.2, 3.2]; }
 const HUNTS = /^(hush|understudy)/;
 
 /** One light that dips now and then. rate = dips a minute, depth = how far down. Dips are at least half a second apart. */
@@ -49,9 +53,11 @@ export function createSight(rooms, ids, { plain = false } = {}) {
     /** 0..1: the torch loses its warmth while she hunts you, because warm light means safe */
     get cold() { return cold; },
     /** [strength, metres] of the pale lines the pen scratches into solid dark (post.js) */
-    get scratch() { return [cur.here * (1 - 0.95 * cur.lit) * (0.85 + 0.9 * cur.level + 0.5 * young), 6 + cur.far * 1.2 + 4 * young]; },
+    get scratch() { return [cur.here * (1 - 0.6 * cur.lit) * (0.85 + 0.9 * cur.level + 0.5 * young), 6 + cur.far * 1.2 + 4 * young]; },
     /** 0..1: how much of the room light on something at this spot reaches these eyes. Characters use it, so a figure in the dark is a darker shape until a beam finds it. */
     at(x, y, z, room) { const D = shared.uRoomD.value[ids.indexOf(room)] ?? 1, e = shared.uEye.value, d = Math.hypot(x - e.x, y - e.y, z - e.z), k = 1 - ease(clamp((d - cur.near) / (cur.far - cur.near))); const v = mix(1, k * cur.level, D); return api.unlit(room) ? v : Math.max(v, 0.75 * api.gloom(x, y, z)); }, // the light floor of a powered room is for people too
+    /** the least light on a friend: whoever is within about 4 m keeps a face, however dark the room */
+    friend(x, y, z) { const e = shared.uEye.value; return 0.4 + 0.45 * (1 - ease(clamp((Math.hypot(x - e.x, y - e.y, z - e.z) - 4) / 3))); },
     update(dt, t, { view, state, me, here, camera, snap, lights, reduceFlash }) {
       const on = !!me.torch && me.st !== 'hidden', calm = !!reduceFlash, gentle = !!view.gentle, foes = Object.values(state.foes || {}).filter(f => f.x !== undefined && f.vis !== false && f.vis !== 0);
       modes = lights;
@@ -76,7 +82,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
 
       // how much of the dark each room takes
       const all = view.dark ?? (view.menu ? 0 : view.cine || view.shot ? 0.4 : 1); dark = snap ? all : dark + (all - dark) * Math.min(1, dt * 3);
-      ids.forEach((id, i) => { const m = lights?.[id]; shared.uRoomD.value[i] = dark * (DEPTH[id] ?? 1) * (m === 'dawn' ? 0 : 1); const S = SHAPE[id]; if (S) { shared.uHero.value[i].set(S[0], S[1], S[2], S[3]); shared.uHeroI.value[i] = api.unlit(id) ? S[4] * (0.5 + 0.5 * cloud) * (1 - 0.6 * chill) : 0; } });
+      ids.forEach((id, i) => { const m = lights?.[id]; shared.uRoomD.value[i] = dark * (DEPTH[id] ?? 1) * (m === 'dawn' ? 0 : 1); const un = api.unlit(id), S = un ? SHAPE[id] : m === 'dawn' ? null : HIDE[id]; if (S) shared.uHero.value[i].set(S[0], S[1], S[2], S[3]); shared.uHeroI.value[i] = !S ? 0 : un ? S[4] * (0.5 + 0.5 * cloud) * (1 - 0.6 * chill) : S[4]; });
 
       cur.here = shared.uRoomD.value[ids.indexOf(here)] ?? dark; // no pale lines where it is morning, and hardly any where the power is on
       const lit = here && !api.unlit(here) && rooms[here] && !rooms[here].outdoor ? api.gloom(me.x, me.y + 1.5, me.z) : 0; cur.lit = snap ? lit : cur.lit + (lit - cur.lit) * Math.min(1, dt * (lit < cur.lit ? 5 : 1.5)); // back at once when she kills the lamps round you
