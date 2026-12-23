@@ -34,7 +34,7 @@ export const INK_GLSL = /* glsl */`
     float half1 = 1.0 - smoothstep(0.10, 0.50, tone), half2 = 1.0 - smoothstep(0.05, 0.20, tone), deep = 1.0 - smoothstep(0.015, 0.085, tone);
     float s = half1 > 0.01 ? hhStroke(q, vec2(0.62, 0.785), 0.56 * half1, crawl) : 0.0;
     if (half2 > 0.02) s = max(s, hhStroke(q, vec2(-0.80, 0.60), 0.46 * half2, crawl) * 0.9);
-    c = mix(c, c * 0.16 + vec3(0.0006, 0.0008, 0.002), s * 0.9 * (1.0 - deep * 0.85));
+    c = mix(c, c * 0.16 + vec3(0.0006, 0.0008, 0.002), s * (0.9 - 0.4 * smoothstep(0.28, 0.6, al)) * (1.0 - deep * 0.85)); // pale walls take a lighter hand
     c += (albedo * 0.5 + vec3(0.05, 0.07, 0.13)) * (0.013 + 0.030 * s) * deep; // scratches of light in solid ink
     // silhouette: a dry pen line where a round form turns away
     float edge = 1.0 - smoothstep(0.08, 0.26, ndv + brush * 0.05); c = mix(c, c * 0.12, edge * 0.8 * smoothstep(0.05, 0.25, tone));

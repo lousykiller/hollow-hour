@@ -241,7 +241,8 @@ export function shaftMaterial() {
       void main(){ float e = smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x) * pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.06, vUv.y);
         float n = 0.8 + 0.2 * sin(vUv.x * 23.0 + sin(uTime * 0.2) * 3.0) * sin(vUv.x * 9.0 - uTime * 0.13);
         float near = smoothstep(0.4, 2.2, distance(vP, cameraPosition));
-        gl_FragColor = vec4(vC * e * n * near * (1.0 + uFlash * 3.0), 1.0); }`,
+        vec3 face = cross(dFdx(vP), dFdy(vP)); float flat_ = smoothstep(0.03, 0.3, abs(dot(face, normalize(cameraPosition - vP))) / max(length(face), 1e-9)); // seen edge on, a sheet of light would be a hard line
+        gl_FragColor = vec4(vC * e * n * near * flat_ * (1.0 + uFlash * 3.0), 1.0); }`,
   });
 }
 /** Glow for moving parts: one shared batch, so no room attribute. Colour comes from vertices times the part's own colour. */

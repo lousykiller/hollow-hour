@@ -144,8 +144,8 @@ function porch(C, F) {
   icicles(B, [-4.1, 4.02, 19.0], [4.1, 4.02, 19.0], 30, 0.55, 31);
   // door surround
   const dz = 16 + T + 0.03;
-  for (const x of [-1.55, 1.55]) box(C, 'stone', x - 0.22, 0, dz, x + 0.22, 3.4, dz + 0.2, stone);
-  box(C, 'stone', -1.95, 3.4, dz, 1.95, 3.78, dz + 0.3, stone);
+  for (const x of [-1.55, 1.55]) box(C, 'stone', x - 0.22, 0, dz, x + 0.22, 3.4, dz + 0.2, stone.map(c => c * 0.66));
+  box(C, 'stone', -1.95, 3.4, dz, 1.95, 3.78, dz + 0.3, stone.map(c => c * 0.66));
   for (const x of [-1.3, 1.3]) B.quad('stone', [x, 0, x < 0 ? dz : 16], [0, 0, x < 0 ? 16 - dz : dz - 16], [0, 3.4, 0], { color: [0.4, 0.4, 0.45] });
   // hanging lantern
   const y = 3.45, z = 17.9;

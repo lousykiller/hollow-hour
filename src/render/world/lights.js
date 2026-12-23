@@ -121,7 +121,7 @@ export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
   const tex = cookie(), mat = beamMat();
   const coneGeo = new THREE.ConeGeometry(Math.tan(0.34), 1, 24, 8, true); coneGeo.translate(0, -0.5, 0); coneGeo.rotateX(Math.PI / 2);
   const spots = [0, 1, 2, 3].map(i => {
-    const s = new THREE.SpotLight(0xffe9c4, 0, 17, i ? 0.42 : 0.46, 0.55, 1.15); scene.add(s, s.target);
+    const s = new THREE.SpotLight(0xffe9c4, 0, 17, i ? 0.44 : 0.5, 0.95, 0.7); scene.add(s, s.target);
     if (!i) { s.castShadow = true; s.shadow.mapSize.set(shadowSize, shadowSize); s.shadow.bias = -0.0008; s.shadow.normalBias = 0.03; s.shadow.camera.near = 0.15; s.shadow.camera.far = 18; s.map = tex; }
     const cone = new THREE.Mesh(coneGeo, mat); cone.visible = false; cone.renderOrder = 9; cone.frustumCulled = false; scene.add(cone);
     return { light: s, cone };
@@ -136,7 +136,7 @@ export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
       [local, ...[0, 1, 2].map(i => others[i])].forEach((t, i) => {
         const s = spots[i];
         if (!t) { s.light.intensity = 0; s.cone.visible = false; return; }
-        s.light.intensity = i ? 9 : 15; s.light.position.set(t.x, t.y, t.z); s.light.target.position.set(t.x + t.dx * 5, t.y + t.dy * 5, t.z + t.dz * 5);
+        s.light.intensity = i ? 8.5 : 15; s.light.position.set(t.x, t.y, t.z); s.light.target.position.set(t.x + t.dx * 5, t.y + t.dy * 5, t.z + t.dz * 5);
         s.cone.visible = true; s.cone.position.set(t.x, t.y, t.z); _d.set(t.x + t.dx, t.y + t.dy, t.z + t.dz); s.cone.lookAt(_d); s.cone.scale.set(t.len || 6, t.len || 6, t.len || 6);
       });
     },
