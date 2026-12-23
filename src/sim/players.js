@@ -1,7 +1,7 @@
 // Joining, leaving, going down, waking, hiding, checkpoints.
 import { ANCHORS } from '../shared/anchors.js';
 import { newPlayer } from './state.js';
-export const RULES = { sleep: 20, wakeHold: 3, soloWake: 8, black: 2.5, keepAway: 120, maxSpeed: 8 };
+export const RULES = { sleep: 20, wakeHold: 3, soloWake: 8, black: 3.5, keepAway: 120, maxSpeed: 8 };
 const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide');
 
 export function playersApi(api) {

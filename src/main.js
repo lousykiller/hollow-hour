@@ -95,7 +95,7 @@ function frame(t) {
         view.project = (x, y, z) => project(x, y, z); view.snap = snap; snap = false; view.chase = s.chase?.ph === 'run' ? s.chase : null;
         ui.block(!!panels.isOpen()); panels.update(view); view.focus = panels.focus?.() || null;
         if (s.act !== lastAct) { if (lastAct !== null) ui.show('card', { act: s.act }); lastAct = s.act; }
-        if (p.st !== wasSt) { if (p.st === 'waking') ui.show('wake', { deaths: p.deaths }); wasSt = p.st; }
+        if (p.st !== wasSt && !(p.st === 'waking' && actors.wakeHeld?.(view))) { if (p.st === 'waking') ui.show('wake', { deaths: p.deaths }); wasSt = p.st; }
         if ((s.scene?.k === 'credits' || s.step === 'credits') && !credits) { credits = true; clearSave(); ui.show('credits', { minutes: s.t / 60, deaths: Object.values(s.players).reduce((n, q) => n + (q.deaths || 0), 0), keepsakes: s.flags.keepsakes?.length || 0, awards: s.flags.awards || [] }); }
       }
     }

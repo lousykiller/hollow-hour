@@ -57,7 +57,9 @@ export const CAM = {
     s.light({ p0: [0.18, 0.1, -0.08], c0: [1.7, 1.55, 1.4], p1: [0.6, 0.5, -0.2], c1: [0.5, 0.7, 1.5], amb: [0.05, 0.05, 0.07], rim: [0.35, 0.45, 0.95], gain: key(t, [0, 0.35], [0.9, 1], [2.2, 1], [2.6, 0.4]), far: 0.6 }); s.room(key(t, [0, 1], [0.8, 0.5], [2.1, 0.5], [2.6, 1])); s.edge(key(t, [0, 0], [0.9, 0.55], [2.2, 0.55], [2.7, 0]), [0.01, 0.01, 0.03]);
   } },
   // The lamp gutters. Nine tenths of a second of black ink, and only their eyes in it.
-  faces_dark: { dur: 1.15, keep: true, pri: 1, sfx: [[0.02, 'scare_lamp_out'], [0.9, 'scare_gear_ticks']], frame(t, s) { s.black(t < 0.08 ? 0.75 : t < 0.14 ? 0.1 : t < 0.9 ? 0.9 : t < 0.95 ? 0.2 : t < 1.0 ? 0.6 : 0); s.view.fov = key(t, [0, 0], [0.85, -7], [0.93, 5, 'o'], [1.15, 0]); s.shake([[0.92, 0.5, 0.6, 0.5]]); } },
+  faces_dark: { dur: 1.5, keep: true, pri: 1, sfx: [[0.02, 'scare_lamp_out'], [0.3, 'scare_eye_click'], [0.62, 'scare_eye_click'], [0.94, 'scare_eye_click'], [1.22, 'scare_gear_ticks']], frame(t, s) { // one at a time, and each pair nearer. Then the lamp comes back
+    s.black(t < 0.07 ? 0.8 : t < 0.12 ? 0.1 : t < 1.22 ? 0.93 : t < 1.27 ? 0.15 : t < 1.33 ? 0.7 : 0); s.lens(s.camera); s.view.fov = key(t, [0, 0], [1.2, -9], [1.25, 7, 'o'], [1.5, 0]); s.shake([[0.94, 0.35, 0.8, 0.4], [1.24, 0.9, 0.6, 0.6]]);
+  } },
   // Something at your heels gives way, like a stitch.
   shadow_taken: { dur: 1.7, keep: true, pri: 2, sfx: [[0, 'scare_shadow_rip'], [0.5, 'scare_shadow_go']], frame(t, s) { s.view.fov = key(t, [0, 0], [0.4, -6], [0.52, 9, 'o'], [1.6, 0]); s.view.pitch = key(t, [0, 0], [0.35, -0.2], [0.52, -0.05, 'o'], [1.5, 0]); s.view.roll = key(t, [0, 0], [0.42, 0.05], [0.52, -0.08, 'o'], [1.5, 0]); s.shake([[0.02, 0.35, 0.3, 1], [0.5, 1.1, 0.8, 0.5, 0.08]]); s.edge(key(t, [0, 0], [0.4, 0.6], [1.7, 0]), [0.05, 0.02, 0.12]); } },
   // Snip. Right by your ear. Something of yours falls past your eyes.
@@ -67,11 +69,10 @@ export const CAM = {
     s.view.roll = -d * key(t, [0, 0], [0.09, 0.09, 'o'], [0.7, 0]); s.view.yaw = -d * key(t, [0, 0], [0.1, 0.07, 'o'], [0.7, 0]); s.shake([[0.065, 0.7, 0.5, 0.6, 0.04]]);
     s.light({ p0: [0.1, 0.2, -0.1], c0: [1.7, 1.9, 2.5], p1: [0.5, 0.4, -0.2], c1: [0.8, 1, 1.8], amb: [0.08, 0.1, 0.14], gain: 1, far: 0.6 }); s.room(1);
   } },
-  hush_balcony: { dur: 4.2, keep: true, pri: 0, soft: true, frame(t, s) { s.view.fov = key(t, [0, 0], [2.2, -5], [4.2, 0]); s.edge(key(t, [0, 0], [1, 0.35], [3.2, 0.35], [4.2, 0]), [0, 0, 0.01]); } },
   // Nothing. The picture only gets a little closer. No sound, on purpose.
   hush_behind: { dur: 9, keep: true, pri: 0, soft: true, frame(t, s) { s.view.fov = key(t, [0, 0], [7, -6], [9, 0]); s.edge(key(t, [0, 0], [3, 0.4], [7, 0.4], [9, 0]), [0, 0, 0.01]); } },
   brass_hand: { dur: 3.4, keep: true, pri: 0, soft: true, frame(t, s) { s.view.fov = key(t, [0, 0], [2.4, -5], [2.55, 5, 'o'], [3.4, 0]); s.shake([[2.42, 0.5, 0.4, 1]]); } },
-  cold_door: { dur: 4, keep: true, pri: 0, soft: true, frame(t, s) { s.view.fov = key(t, [0, 0], [3, -5], [4, 0]); s.edge(key(t, [0, 0], [2, 0.35], [4, 0]), [0.02, 0.04, 0.07]); } },
+  cold_door: { dur: 4, keep: true, pri: 0, soft: true, frame(t, s, o) { const w = key(t, [0.2, 0], [2.0, 1], [3.2, 1], [4, 0]), r = o.rel || 0; s.view.fov = -15 * w; s.view.yaw = Math.abs(r) < 1.2 ? r * 0.6 * w : 0; s.edge(0.4 * w, [0.02, 0.04, 0.07]); } },
   window_face: { dur: 0.9, keep: true, pri: 1, sfx: [[0.02, 'scare_window']], frame(t, s, o) {
     s.view.yaw = clamp(o.rel || 0, -0.5, 0.5) * key(t, [0, 0], [0.06, 1, 'o'], [0.35, 1], [0.8, 0]); s.view.fov = key(t, [0, 0], [0.05, -13, 'o'], [0.32, -10], [0.9, 0]); s.white(pulse(t, 0, 0.034) * 0.4 + pulse(t, 0.26, 0.017) * 0.25, [3.4, 4, 5.4]); s.shake([[0.03, 0.8, 0.6, 0.6, 0.06]]);
   } },
@@ -87,6 +88,7 @@ export const CAM = {
   hand_shoulder: { dur: 2.7, keep: true, pri: 2, soft: true, sfx: [[0.1, 'scare_hand_creep'], [1.45, 'scare_hand_grip'], [2.05, 'scare_hand_gone']], frame(t, s) {
     s.lens(s.camera); const p = s.aspect < 1, h = s.extra('shoulder', () => hand('bone', 1)), gone = key(t, [2.0, 0], [2.2, 1, 'i']), tap = Math.max(0, Math.sin((t - 0.95) * 11)) * (t > 0.95 && t < 1.4 ? 1 : 0);
     s.view.fov = key(t, [0, 0], [1.3, -5], [1.46, -9, 'o'], [2.05, -9], [2.3, 0, 'o']); s.shake([[1.46, 0.35, 0.3, 1], [2.05, 0.7, 0.8, 0.4]]);
+    if (s.third) { s.edge(key(t, [0, 0], [1.2, 0.35], [2.1, 0.35], [2.6, 0]), [0, 0, 0.01]); return; } // seen from behind yourself, the hand is in the room: WORLD.hand_shoulder
     if (t < 2.3) s.prop(h, { x: key(t, [0, p ? 1.75 : 1.45], [0.95, p ? 0.72 : 0.74]) + gone * 0.9, y: key(t, [0, -1.35], [0.95, -0.72], [1.4, -0.76], [1.5, -0.86, 'o']) - gone * 0.7, z: 0.34, roll: 0.95 - 0.12 * smooth(0, 1, t) - gone * 0.8, yaw: 2.75, pitch: 0.65, curl: key(t, [0, 0.02], [0.8, 0.1], [1.4, 0.16], [1.5, 0.42, 'o'], [2.0, 0.44], [2.15, 0.1]) + tap * 0.07, s: p ? 0.62 : 0.82 });
     s.light({ p0: [0.02, 0.22, -0.1], c0: [0.75, 0.85, 1.25], p1: [0.5, -0.1, -0.3], c1: [0.9, 0.55, 0.3], amb: [0.05, 0.06, 0.1], rim: [0.5, 0.6, 1.1], gain: 1, far: 0.6 }); s.room(key(t, [0, 1], [1.2, 0.55], [2.05, 0.5], [2.4, 1]));
     s.edge(key(t, [0, 0], [1.2, 0.5], [2.1, 0.5], [2.6, 0]), [0, 0, 0.01]);
@@ -95,14 +97,34 @@ export const CAM = {
   wardrobe_pip: { dur: 3.6, pri: 2, soft: true, sfx: [[0.1, 'scare_coats'], [1.0, 'scare_pip_giggle']], frame(t, s) {
     s.lens(s.camera); const p = s.aspect < 1, pip = s.actor('pip'), open = key(t, [0.25, 0], [1.25, 1], [2.7, 1], [3.3, 0]);
     pip.setFace?.('smile'); const pop = key(t, [0.3, -0.42], [1.05, 0, 'b'], [2.75, 0], [3.3, -0.4]);
-    pip.pose({ x: 0.02 * Math.sin(t * 2), y: -1.05 + pop, z: p ? -0.92 : -0.72, yaw: PI + 0.18 * Math.sin(t * 1.3), anim: t > 1.25 && t < 2.6 ? 'wave' : 'idle', lit: 0.45, look: { x: 0, y: 0, z: 0 } }, t); s.cast.push(pip.root);
+    pip.pose({ x: 0.02 * Math.sin(t * 2), y: -1.05 + pop, z: p ? -0.92 : -0.72, yaw: PI + 0.18 * Math.sin(t * 1.3), anim: t > 1.25 && t < 2.6 ? 'wave' : 'idle', lit: 0.2, look: { x: 0, y: 0, z: 0 } }, t); s.cast.push(pip.root);
     for (const d of [-1, 1]) { const c = s.extra('coat' + d, () => coat(d)), w = s.tan * s.aspect * 0.5; c.position.set(d * (w * 0.5 + open * Math.min(w * (p ? 1.05 : 0.62), 0.36)) + 0.012 * Math.sin(t * 3 + d) * open, 0, -0.5); c.rotation.set(0, d * open * 0.5, d * 0.05 * open); c.scale.set(Math.max(1, w * 2.4) * (1 - 0.35 * open), 1, 1); if (c.parent !== s.root) s.root.add(c); s.cast.push(c); }
     s.light({ p0: [0, -0.1, lerp(-0.85, -0.62, open)], c0: [2.6, 1.6, 0.75], p1: [0, 0.6, 0.1], c1: [0.14, 0.18, 0.4], amb: [0.05, 0.045, 0.06], rim: [0.5, 0.32, 0.15], gain: key(t, [0, 0.35], [0.9, 1.1], [2.8, 1], [3.4, 0.3]), far: 0.2 });
     s.room(0.02, [0.012, 0.007, 0.004]); s.black(key(t, [0, 1], [0.22, 0], [3.2, 0], [3.55, 1])); s.edge(0.6, [0, 0, 0]);
   } },
+  // You lean in to see what is on the screen. That is all. Turn your head and it lets you.
+  projector_shadow: { dur: 13, keep: true, pri: 0, soft: true, frame(t, s) { const c = s.camera.position, a = ANCHORS.ws_screen, r = Math.atan2(c.x - a.x, c.z - a.z) - s.look0.y, on = Math.max(0, 1 - Math.abs(Math.atan2(Math.sin(r), Math.cos(r))) * 1.6); s.view.fov = key(t, [1, 0], [7, -17], [11, -17], [13, 0]) * on; } },
+  // You are through, and the door is shut. Your eye goes to its edge by itself.
+  fingers_door: { dur: 3.2, keep: true, pri: 0, soft: true, frame(t, s, o) { const w = key(t, [0.1, 0], [0.7, 1], [2.4, 1], [3.1, 0]), r = o.rel || 0; s.view.fov = -17 * w; s.view.yaw = Math.abs(r) < 1.3 ? r * 0.7 * w : 0; s.edge(0.4 * w, [0, 0, 0.01]); } },
+  // The first time anybody sees her.
+  hush_balcony: { dur: 4.1, keep: true, pri: 1, soft: true, frame(t, s, o) { // she walks over your head, so your head goes up. Most of the way; you can still look away
+    const f = s.foe?.('hush'), c = s.camera.position, x = f?.x ?? lerp(-4.6, 4.6, t / 4.1), y = (f?.y ?? 5) + 1.9, z = f?.z ?? 14.5, d = Math.hypot(x - c.x, z - c.z), e = s.look0, far = Math.atan2(Math.sin(Math.atan2(c.x - x, c.z - z) - e.y), Math.cos(Math.atan2(c.x - x, c.z - z) - e.y)), w = key(t, [0.15, 0], [1.0, 1], [3.3, 1], [4.1, 0]) * (Math.abs(far) < 2 ? 1 : 0) * (s.gentle ? 0.5 : 1);
+    s.view.pitch = (Math.atan2(y - c.y, d) - e.x) * 0.82 * w; s.view.yaw = far * 0.7 * w * (s.gentle ? 5 : 1); s.view.fov = -27 * w; s.edge(0.45 * w, [0, 0, 0.01]);
+  } },
+  // It was never your friend. Something up in the dark pulls every string at once.
+  understudy_up: { dur: 0.75, keep: true, pri: 2, sfx: [[0, 'scare_strings_up'], [0.5, 'scare_shoe_drop']], frame(t, s) {
+    s.lens(s.camera); const p = s.aspect < 1, up = key(t, [0.05, 0], [0.12, 0.1, 'i'], [0.17, 0.12], [0.38, 1, 'i']), y = lerp(p ? 0.35 : 0.42, 3.3, up), kick = Math.sin(t * 52);
+    if (t < 0.4) for (const d of [-1, 1]) s.prop(s.extra('uleg' + d, kidLeg), { x: d * (p ? 0.24 : 0.17) + 0.05 * kick, y: y + (d > 0 ? 0.16 : 0), z: 0.44, roll: PI + d * 0.14 + 0.16 * kick * d, pitch: 0.12 + 0.3 * Math.sin(t * 47 + d), s: p ? 0.62 : 0.66 });
+    if (t > 0.44) s.prop(s.extra('ushoe', shoe), { x: 0.22 + (t - 0.44) * 0.5, y: lerp(1.6, -2.4, (t - 0.44) / 0.27), z: 0.42, roll: 1 + t * 14, pitch: t * 9, s: p ? 0.6 : 0.62 }); // one of them comes back down
+    const L = s.extra('strings', strings); L.position.set(0, 0, -0.5); L.children.forEach((m, i) => { const f = Math.sin(t * (90 + i * 13) + i) * (0.004 + 0.02 * smooth(0.36, 0.42, t)) * smooth(0.75, 0.4, t), low = t < 0.36 ? (y - 0.3) * s.tan * 0.5 + (i % 3) * 0.05 : key(t, [0.36, 0.1], [0.5, -0.1 - 0.09 * (i % 4), 'o'], [0.74, 1.0, 'i']); m.position.set((i - 3) * 0.045 * (p ? 0.8 : 1.2) + f, low + 0.75, 0); m.rotation.z = (i - 3) * -0.035 + f * 2; }); if (L.parent !== s.root) s.root.add(L); s.cast.push(L);
+    s.view.pitch = key(t, [0.05, 0], [0.3, 0.34, 'o'], [0.75, 0]); s.view.fov = key(t, [0, 0], [0.1, -5], [0.3, 12, 'o'], [0.75, 0]); s.shake([[0.06, 1.3, 0.1, 1, 0.12]]);
+    s.light({ p0: [0.1, 0.5, 0.1], c0: [1.5, 1.6, 2.1], p1: [-0.4, -0.3, -0.1], c1: [0.8, 0.5, 0.3], amb: [0.06, 0.07, 0.1], rim: [0.5, 0.6, 1.1], gain: 1, far: 0.7 }); s.room(1 - 0.45 * Math.sin(Math.min(1, t / 0.6) * PI)); s.edge(key(t, [0, 0], [0.1, 0.6], [0.7, 0]), [0, 0, 0.01]);
+  } },
   // Something crosses between you and the light.
-  shadow_pass: { dur: 0.8, keep: true, pri: 0, soft: true, frame(t, s, o) {
-    s.lens(s.camera); const m = s.extra('shade', shade), d = (o.x ?? 0) % 0.02 > 0.01 ? 1 : -1; m.position.set(d * lerp(-1.6, 1.6, t / 0.8) * s.tan * s.aspect * 0.8, -0.06, -0.8); m.rotation.set(0, 0, -d * 0.12); m.scale.setScalar(1); if (m.parent !== s.root) s.root.add(m); s.cast.push(m); s.room(1);
+  shadow_pass: { dur: 0.95, keep: true, pri: 0, soft: true, sfx: [[0.05, 'scare_cloth_pass']], frame(t, s, o) {
+    s.lens(s.camera); const m = s.extra('shade', shade), d = (o.x ?? 0) % 0.02 > 0.01 ? 1 : -1, q = t / 0.95, step = Math.floor(q * 9) / 9, w = s.tan * s.aspect * 0.62; // it goes by in steps, like everything else here
+    m.position.set(d * lerp(-1, 1, step) * (w + 0.3), -0.02 + 0.012 * (Math.floor(q * 9) % 2), -0.62); m.rotation.set(0, 0, -d * 0.1); m.scale.set(d * 1.12, 1.12, 1); if (m.parent !== s.root) s.root.add(m); s.cast.push(m); s.room(1 - 0.55 * Math.sin(q * PI));
+    s.edge(0.55 * Math.sin(q * PI), [0, 0, 0.01]); s.view.roll = -d * 0.012 * Math.sin(q * PI);
   } },
   // Someone breathes out, just behind your ear.
   breath_neck: { dur: 1.5, keep: true, pri: 0, soft: true, frame(t, s) {
@@ -130,7 +152,7 @@ export const CAM = {
   } },
 };
 // sound only: answered, so nobody thinks they are missing
-export const QUIET = new Set(['steps_behind', 'whisper_name', 'knock_wall', 'chairs', 'fingers_door']);
+export const QUIET = new Set(['projector_shadow', 'steps_behind', 'whisper_name', 'knock_wall', 'chairs', 'fingers_door']);
 /** Scares that should not get the general jolt (screen shake, fear flash, buzz). */
 export const SOFT = new Set([...Object.entries(CAM).filter(([, d]) => d.soft).map(([k]) => k), ...QUIET, 'snag', 'snag_free']);
 
@@ -145,6 +167,11 @@ export function snagFrame(s, t, k, tear, jolt) {
   s.room(1 - 0.35 * k * (1 - e), [0, 0, 0]); s.edge((0.35 + 0.45 * k) * (1 - e), [0.012, 0.02, 0.012]); s.view.y -= 0.06 * k * (1 - e); s.view.roll += 0.03 * Math.sin(t * 1.7) * k + jolt * 0.03 - e * (1 - e) * 0.2; s.view.fov += e * (1 - e) * 24;
 }
 
+function shoe() { const o = new THREE.Group(); o.add(heroMesh([{ g: surface(30, 20, (u, v) => { const a = u * TAU, e = (v - 0.5) * PI; return [Math.sin(a) * Math.cos(e) * 0.24, Math.sin(e) * 0.2, 0.1 + Math.cos(a) * Math.cos(e) * 0.46]; }), k: K.cloth, rough: 0.7, color: '#b83a3a' }, { g: torus(0.3, 0.07, 30, 8).rotateX(PI / 2).scale(0.82, 0.7, 1.5), p: [0, 0.16, 0.1], color: '#f0ece2', rough: 0.7 }], {}, 1002)); return o; }
+function strings() { const o = new THREE.Group(), g = new THREE.PlaneGeometry(0.0028, 1.5), m = new THREE.MeshBasicMaterial({ color: 0xcfd6ea, transparent: true, depthTest: false, depthWrite: false }); for (let i = 0; i < 7; i++) { const q = new THREE.Mesh(g, m); q.renderOrder = 1000; q.frustumCulled = false; o.add(q); } return o; }
+function sleeve() { // black, and a torn cuff, so that the hand is what you see
+  return heroMesh([{ g: surface(26, 30, (u, v) => { const a = u * TAU, y = lerp(-0.86 + 0.09 * Math.sin(a * 5) + 0.05 * Math.sin(a * 9), -7, v), r = lerp(0.115, 0.2, v) + 0.012 * Math.sin(v * 40 + a * 2); return [Math.sin(a) * r, y, Math.cos(a) * r]; }), k: K.cloth, rough: 0.95, color: '#0d0f18' }], {});
+}
 function coat(d) { // half a rail of hanging coats: heavy folds, a lapel and a few buttons
   const geo = m => surface(64, 26, (u, v) => { const x = (u - 0.5) * 0.62, y = 0.6 - v * 1.25, f = Math.sin(u * 40 + d) * 0.02 + Math.sin(u * 17 + v * 2 + d * 2) * 0.035 + Math.sin(u * 71) * 0.006; return [x, y, f * (0.6 + 0.6 * v)]; }, { closed: false });
   const cols = d < 0 ? ['#4a2028', '#28323e', '#5a4a34'] : ['#33402f', '#57302a', '#2c2a44'];
@@ -152,9 +179,17 @@ function coat(d) { // half a rail of hanging coats: heavy folds, a lapel and a f
     ...[0, 1, 2].map(i => ({ g: torus(0.011, 0.006, 14, 6), color: '#c8a050', metal: 0.9, rough: 0.3, k: K.metal, p: [-d * 0.2, 0.12 - i * 0.16, 0.055] }))], {}, 1002);
   const o = new THREE.Group(); o.add(g); return o;
 }
-function shade() { // a soft upright smear, about the size of a person
-  const t = once('tex:shade', () => { const c = makeCanvas(128, 256), g = c.getContext('2d'); g.filter = 'blur(10px)'; g.fillStyle = 'rgba(0,0,0,0.94)'; g.beginPath(); g.ellipse(64, 52, 20, 26, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(64, 160, 34, 88, 0, 0, 7); g.fill(); return new THREE.CanvasTexture(c); });
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.75, 1.5), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false })); m.renderOrder = 1003; m.frustumCulled = false; return m;
+function shade() { // somebody tall in a long coat, cut out of black card. The edge is nearly sharp: it is that close
+  const t = once('tex:shade', () => { const c = makeCanvas(256, 512), g = c.getContext('2d'), S = [[96, 512], [88, 380], [70, 300], [74, 210], [92, 168], [112, 152], [104, 118], [106, 76], [124, 50], [146, 50], [162, 74], [164, 100], [174, 112], [160, 124], [150, 150], [172, 172], [190, 220], [204, 300], [222, 342], [214, 356], [196, 330], [184, 292], [186, 390], [200, 512]]; g.filter = 'blur(3px)'; g.fillStyle = '#000'; g.beginPath(); S.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.closePath(); g.fill(); return new THREE.CanvasTexture(c); });
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 1.24), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide, transparent: true, depthWrite: false, depthTest: false })); m.renderOrder = 1003; m.frustumCulled = false; return m;
+}
+function hushShadow() { // the shape of hush.js from the front, standing: hair, long arms at her sides, the cage of the skirt with the cradle toys hung in it
+  return once('tex:hushshadow', () => { const S = 512, c = makeCanvas(S, S), g = c.getContext('2d'), X = x => S / 2 + x * 180, Y = y => S - (y - 0.02) * 180, poly = (P, mode) => { g.globalCompositeOperation = mode || 'source-over'; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); g.fill(); }; const both = P => [...P, ...P.slice().reverse().map(([x, y]) => [-x, y])]; g.filter = 'blur(1.6px)'; g.fillStyle = '#000'; g.strokeStyle = '#000'; g.lineCap = 'round'; const line = (P, w) => { g.globalCompositeOperation = 'source-over'; g.lineWidth = w * 180; g.beginPath(); P.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.stroke(); };
+    g.beginPath(); g.ellipse(X(0), Y(2.6), 0.165 * 180, 0.25 * 180, 0, 0, 7); g.fill(); poly(both([[0.05, 2.84], [0.17, 2.7], [0.2, 2.4], [0.22, 1.9], [0.19, 1.5], [0.13, 1.55], [0.1, 1.9], [0.0, 2.2]])); poly(both([[0.045, 2.4], [0.045, 2.1], [0.17, 2.03], [0.19, 1.9], [0.12, 1.45], [0.125, 1.35]])); poly(both([[0.125, 1.4], [0.2, 1.15], [0.3, 0.75], [0.42, 0.32], [0.6, 0.03]]));
+    g.fillStyle = '#000'; poly([[-0.03, 1.12], [0.05, 1.12], [0.15, 0.62], [0.27, 0.16], [-0.24, 0.16], [-0.12, 0.6]], 'destination-out'); for (const x of [-0.12, 0.02, 0.15]) line([[x * 0.3, 1.12], [x, 0.6], [x * 1.55, 0.14]], 0.016); for (const [y, r] of [[0.86, 0.13], [0.6, 0.17], [0.36, 0.23], [0.15, 0.3]]) line([[-r, y], [0, y - 0.02], [r, y]], 0.016);
+    g.globalCompositeOperation = 'source-over'; for (const [x, y] of [[-0.06, 0.74], [0.06, 0.48]]) { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * TAU - PI / 2, q = (i % 2 ? 0.024 : 0.055) * 180; g.lineTo(X(x) + Math.cos(a) * q, Y(y) + Math.sin(a) * q); } g.fill(); } g.beginPath(); g.arc(X(-0.01), Y(0.62), 11, 0.7, TAU - 0.7); g.arc(X(0.025), Y(0.62), 8, TAU - 1.1, 1.1, true); g.fill(); g.fillRect(X(-0.1), Y(0.5), 11, 18);
+    for (const d of [-1, 1]) { line([[d * 0.18, 1.98], [d * 0.225, 1.43], [d * 0.24, 0.9]], 0.05); for (let i = 0; i < 4; i++) line([[d * (0.225 + i * 0.012), 0.92], [d * (0.215 + i * 0.022), 0.72], [d * (0.21 + i * 0.026), 0.44 + 0.03 * Math.abs(i - 1.5)]], 0.013); poly([[d * 0.19, 1.75], [d * 0.27, 1.45], [d * 0.36, 0.95], [d * 0.25, 1.12], [d * 0.2, 1.4]]); }
+    const t = new THREE.CanvasTexture(c); t.anisotropy = 4; return t; });
 }
 function breath() { const t = once('tex:breath', () => { const c = makeCanvas(128, 128), g = c.getContext('2d'), R = seeded(4); for (let i = 0; i < 18; i++) { const x = 34 + R() * 60, y = 34 + R() * 60, r = 14 + R() * 20, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(255,255,255,0.22)'); q.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); } return new THREE.CanvasTexture(c); });
   const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.8), new THREE.MeshBasicMaterial({ map: t, color: 0xb8c8e8, transparent: true, depthWrite: false, depthTest: false })); m.renderOrder = 1003; m.frustumCulled = false; return m; }
@@ -171,18 +206,20 @@ const lit = (R, cam, at, off, c0, c1, amb = [0.05, 0.06, 0.1]) => { // light a p
   const p = at.clone().add(off).applyMatrix4(cam.matrixWorldInverse); R.uP0.value.copy(p); R.uC0.value.setRGB(...c0); R.uP1.value.copy(at.clone().add(V(0.3, 1.2, 0.4)).applyMatrix4(cam.matrixWorldInverse)); R.uC1.value.setRGB(...c1); R.uAmb.value.setRGB(...amb); };
 
 // where the glass is (centres along each wall; the same list world/mansion.js cuts its openings from)
-const PANES = { foyer: { S: [-4.2, 4.2] }, parlor: { S: [-15.8, -10.4], W: [7, 13] }, dining: { W: [-5.3, 1.3] }, kitchen: { N: [-16.6, -12.2] }, westhall: { S: [-9] }, nursery: { S: [-20, -14.5], W: [9] }, piproom: { W: [-6, -1], N: [-17] }, easthall: { S: [9], N: [9] }, odette: { S: [14, 20], E: [3.5, 12.5], N: [17] }, library: { S: [11, 17] }, gallery: { N: [9], W: [-17.2] } };
+const PANES = { foyer: { S: [-4.2, 4.2] }, parlor: { S: [-15.8, -10.4], W: [7, 13] }, dining: { W: [-5.3, 1.3] }, kitchen: { N: [-12.2] }, westhall: { S: [-9] }, nursery: { S: [-20, -14.5], W: [9] }, piproom: { W: [-6, -1], N: [-17] }, easthall: { S: [9], N: [9] }, odette: { S: [14, 20], E: [3.5, 12.5], N: [17] }, library: { S: [11, 17] }, gallery: { N: [9], W: [-17.2] } };
 export const WORLD = {
   hush_balcony(W, o) { // the simulation walks her across; without it, she walks herself
     const own = !W.foe('hush'), h = own && W.make('hush'), a = V(-4.6, 5, 14.5), b = V(4.6, 5, 14.5);
-    return { update(t, dt) { const head = t > 1.5 && t < 3.1; if (own) h.update(dt, { x: lerp(a.x, b.x, t / 4.1), y: a.y, z: a.z, yaw: -PI / 2, mode: 'patrol', speed: 2.2, lit: 0.55, look: head ? W.eye : null }); W.look('hush', head ? 1 : 0); return t < 4.1; }, dispose() { h?.dispose?.(); W.look('hush', null); } };
+    return { update(t, dt) { const head = t > 1.5 && t < 3.1; if (own) h.update(dt, { x: lerp(a.x, b.x, t / 4.1), y: a.y, z: a.z, yaw: -PI / 2, mode: 'patrol', speed: 2.2, lit: 0.55, look: head ? W.eye : null }); W.look('hush', head ? 1 : 0); W.light('hush', 1.7); return t < 4.1; }, dispose() { h?.dispose?.(); W.look('hush', null); W.light('hush', null); } };
   },
   toy_eyes(W, o) { // they stay open until she has gone by
     const e = eyes(W, [1.5, 0.62, 0.08]), S = o.stay || 24; e.mesh.position.set(o.x, o.y, o.z);
     return { update(t) { e.look(t % 7 > 5 ? 0.8 : 0); e.open((t < 0.35 ? Math.floor(smooth(0.08, 0.3, t) * 4) / 4 : smooth(S, S - 0.3, t)) * ((t % 5.3) > 5.15 ? 0 : 1)); return t < S; }, dispose: e.dispose };
   },
   faces_dark(W) { // while the lamp is out, their eyes are the only light, and they are not where you left them
-    const L = new Map(); return { update(t) { for (const f of W.foes('face')) { let e = L.get(f); if (!e) { e = eyes(W, [2.6, 0.5, 0.05]); e.mesh.scale.setScalar(1.25); L.set(f, e); } e.mesh.position.set(f.x - Math.sin(f.yaw || 0) * 0.3, (f.y || 0) + 1.32, f.z - Math.cos(f.yaw || 0) * 0.3); e.open(t > 0.1 && t < 0.92 ? 1 : 0); } return t < 1; }, dispose() { for (const e of L.values()) e.dispose(); } };
+    const L = new Map(), at = V(), dir = V(); let last = null; const pair = () => { const e = eyes(W, [3.4, 0.62, 0.06]); e.mesh.renderOrder = 3100; e.mesh.material.depthTest = false; return e; }; // over the dark, not behind it
+    return { update(t, dt, cam) { const on = t > 0.12 && t < 1.22; let i = 0; for (const f of W.foes('face')) { let e = L.get(f); if (!e) L.set(f, e = pair()); at.set(f.x - Math.sin(f.yaw || 0) * 0.3, (f.y || 0) + 1.32, f.z - Math.cos(f.yaw || 0) * 0.3); const d = at.distanceTo(cam.position), n = i++ % 3; e.mesh.position.copy(at).lerp(cam.position, on ? [0, 0.18, 0.34][Math.min(2, Math.floor(t / 0.42))] : 0); e.mesh.scale.setScalar(1.25 * Math.max(1, d / 4.5)); e.open(on && t > 0.3 + n * 0.16 ? 1 : 0); }
+      last ||= pair(); cam.getWorldDirection(dir); at.set(0, 1, 0).cross(dir).normalize(); last.mesh.position.copy(cam.position).addScaledVector(dir, 0.95).addScaledVector(at, cam.aspect < 1 ? 0.14 : 0.42); last.mesh.position.y -= 0.1; last.mesh.scale.setScalar(cam.aspect < 1 ? 0.85 : 1.2); last.open(t > 0.94 && t < 1.22 ? 1 : 0); return t < 1.3; }, dispose() { last?.dispose(); for (const e of L.values()) e.dispose(); } };
   },
   shadow_taken(W, o) { // your shadow, stood up without you, and on its way
     const k = W.meChar() || { kind: 'milo' }, c = W.make(k.kind, k), m = bodyMaterial({ ghost: true, glow: 0x1a0c38, rim: 0x7a50e0, rimAmt: 0.9, side: THREE.DoubleSide }); m.color.set(0x030208); const was = []; c.root.traverse(q => { if (q.isMesh || q.isSprite) { was.push([q, q.material, q.castShadow, q.visible, q.renderOrder]); if (q.isSkinnedMesh) { q.material = m; q.castShadow = false; q.renderOrder = 3; } else q.visible = false; } }); c.use(m);
@@ -204,10 +241,18 @@ export const WORLD = {
     const ax = d.axis === 'x', across = ax ? W.eye.z - d.z : W.eye.x - d.x, N = ax ? V(0, 0, Math.sign(across) || 1) : V(Math.sign(across) || 1, 0, 0);
     const e = o.edge || (ax ? Math.sign(W.eye.x - d.x) : Math.sign(W.eye.z - d.z)) || 1, E = (ax ? V(d.x, 0, d.z) : V(d.x, 0, d.z)).add((ax ? V(1, 0, 0) : V(0, 0, 1)).multiplyScalar(e * d.w / 2)), A = (ax ? V(1, 0, 0) : V(0, 0, 1)).multiplyScalar(-e);
     const g = [], X = A.clone().cross(N.clone().negate()), M = new THREE.Matrix4().makeBasis(X, A, N.clone().negate()); let R;
-    [[1.95, 0.06, 1], [1.38, -0.1, 0.94]].forEach(([y, roll, s], i) => { const h = hand('bone', i ? -1 : 1, { arm: 0 }); if (i) h.mesh.scale.x = -1; const q = new THREE.Group(); q.add(h); q.quaternion.setFromRotationMatrix(M); q.position.copy(E).addScaledVector(N, 0.1); q.position.y = d.y + y; h.scale.setScalar(U * s * 1.3); h.rotation.z = roll + (i ? 0.05 : -0.12); W.scene.add(q); g.push([h, q]); });
+    [[1.95, 0.06, 1], [1.38, -0.1, 0.94]].forEach(([y, roll, s], i) => { const h = hand('bone', i ? -1 : 1, { arm: 0 }); if (i) h.mesh.scale.x = -1; const q = new THREE.Group(); q.add(h); q.quaternion.setFromRotationMatrix(M); q.position.copy(E).addScaledVector(N, 0.1); q.position.y = d.y + y; h.scale.setScalar(U * s * 1.75); h.rotation.z = roll + (i ? 0.05 : -0.12); W.scene.add(q); g.push([h, q]); });
     const all = new THREE.Group(); g.forEach(([, q]) => all.add(q)); W.scene.add(all); R = ownRig(all);
     return { update(t, dt, cam) { g.forEach(([h], i) => { const t0 = t - i * 0.22, out = key(t0, [0, -0.62], [0.3, 0, 'o'], [2.1 + i * 0.2, 0], [2.75 + i * 0.2, -0.66, 'i']); h.position.y = out; h.children[0].material.uniforms.uM.value = clamp(key(t0, [0, 0], [0.28, 0.0], [0.42, 0.15, 'b'], [1.0, 0.1], [1.15, 0.19, 'b'], [2.0, 0.16], [2.3, 0]) + 0.012 * Math.sin(t * 9 + i), 0, 1); });
-      lit(R, cam, E.clone().setY(d.y + 1.7), N.clone().multiplyScalar(0.45).addScaledVector(A, 0.35), [1.15, 1.1, 1.35], [0.4, 0.55, 1.2]); return t < 3.3; }, dispose() { W.scene.remove(all); } };
+      lit(R, cam, E.clone().setY(d.y + 1.7), N.clone().multiplyScalar(0.45).addScaledVector(A, 0.35), [1.9, 1.75, 1.8], [0.5, 0.65, 1.3]); return t < 3.3; }, dispose() { W.scene.remove(all); } };
+  },
+  // From behind your own back you see it before you feel it: a long arm out of the dark, and a hand laid on your shoulder. Lightly. Checking.
+  hand_shoulder(W) {
+    const m0 = W.meNow(); if (!m0 || Math.hypot(W.eye.x - m0.x, W.eye.z - m0.z) < 0.9) return null; const h = hand('bone', 1, { arm: 7 }), g = new THREE.Group(), R0 = V(), F = V(), D = V(), Z = V(), X = V(), M = new THREE.Matrix4(); g.add(h); h.scale.setScalar(U * 1.6); h.add(sleeve()); W.scene.add(g); const R = ownRig(g);
+    return { update(t, dt, cam) { const m = W.meNow() || m0; cam.getWorldDirection(F); F.y = 0; F.normalize(); R0.set(-F.z, 0, F.x); const reach = key(t, [0.1, 1], [0.5, 0.4, 'o'], [0.95, 0.36], [1.35, 0.12, 's'], [1.45, 0, 'o'], [2.0, 0], [2.3, 1.15, 'i']), tap = t > 1.45 && t < 2 ? 0.012 * Math.sin(t * 30) * Math.exp(-(t - 1.45) * 5) : 0;
+      D.copy(R0).multiplyScalar(-0.62).addScaledVector(F, 0.8); D.y = -0.05; // from beside you, where you were not looking
+      D.normalize(); Z.set(0, -0.62, 0).addScaledVector(F, 0.78); Z.addScaledVector(D, -Z.dot(D)).normalize(); X.crossVectors(D, Z); g.quaternion.setFromRotationMatrix(M.makeBasis(X, D, Z)); g.position.set(m.x, (m.y || 0) + (m.sneak ? 0.82 : 1.12) + tap, m.z).addScaledVector(R0, 0.15).addScaledVector(F, -0.15).addScaledVector(D, -reach * 1.5);
+      h.curl(key(t, [0, 0.02], [1.2, 0.05], [1.45, 0.24, 'o'], [2.0, 0.28], [2.15, 0.04]) + 0.03 * Math.floor(3 * Math.max(0, Math.sin(t * 5))) * (t < 1.2 ? 1 : 0)); lit(R, cam, g.position, R0.clone().multiplyScalar(0.25).addScaledVector(F, -0.35).add(V(0, 0.35, 0)), [1.6, 1.4, 1.3], [0.45, 0.6, 1.2]); return t < 2.35; }, dispose() { W.scene.remove(g); } };
   },
   // It comes out of the picture, slowly, feeling for you.
   brass_hand(W, o) {
@@ -218,19 +263,36 @@ export const WORLD = {
   // Pressed to the glass for as long as the lightning lasts. The hand stays longer.
   window_face(W, o) {
     let P = null, n = null, bd = 1e9; for (const [room, sides] of Object.entries(PANES)) { const [x0, z0, x1, z1] = ROOMS[room].b, ry = ROOMS[room].y; if (Math.abs((o.y || 0) - ry) > 4.5) continue; for (const [sd, at] of Object.entries(sides)) for (const c of at) { const p = sd === 'S' ? V(c, 0, z1) : sd === 'N' ? V(c, 0, z0) : sd === 'W' ? V(x0, 0, c) : V(x1, 0, c), nn = sd === 'S' ? V(0, 0, -1) : sd === 'N' ? V(0, 0, 1) : sd === 'W' ? V(1, 0, 0) : V(-1, 0, 0), dd = p.distanceTo(V(o.x, 0, o.z)) + ((W.eye.x - p.x) * nn.x + (W.eye.z - p.z) * nn.z > 0 ? 0 : 50); if (dd < bd) { bd = dd; P = p; n = nn; } } }
-    if (!P || bd > 9) return null; P.addScaledVector(n, 0.15);
-    const h = W.hero('heroHush'), y = Math.floor((o.y || 0) / 5 + 0.2) * 5 + (P.z < -19 && P.x < -11 ? 2.3 : 1.85), yaw = Math.atan2(n.x, n.z), g = h.group; if (!W.busy()) { h.set({ open: 0.55, eye: 1.8, calm: false }); }
+    if (!P || bd > 9) return null; P.addScaledVector(n, 0.15); { const r = V(n.z, 0, -n.x), a = W.meNow() || W.eye, u = (W.eye.x - P.x) * r.x + (W.eye.z - P.z) * r.z, v = (a.x - P.x) * r.x + (a.z - P.z) * r.z, q = (W.eye.x - P.x) * n.x + (W.eye.z - P.z) * n.z, k = (a.x - P.x) * n.x + (a.z - P.z) * n.z, hid = q - k > 0.5 ? u + (v - u) * q / (q - k) : u > 0 ? -1 : 1; P.addScaledVector(r, hid > 0 ? -0.34 : 0.34); } // the pane beside your own head, not behind it
+    const h = W.hero('heroHush'), y = Math.floor((o.y || 0) / 5 + 0.2) * 5 + (P.z < -19 && P.x < -11 ? 2.45 : 2.3), yaw = Math.atan2(n.x, n.z), g = h.group; if (!W.busy()) { h.set({ open: 0.5, eye: 1.8, lids: 0 }); }
+    const over = on => { for (const q of [g, h.hl, h.hr]) q.traverse(m => { if (m.isMesh) m.material.transparent = on; }); }; // drawn after the moonlight that falls through the glass, or it washes her out
+    const sh = new THREE.Shape(); [[-0.1, 0.02], [-0.16, -0.2], [-0.36, -0.3], [-0.42, -0.62], [-0.5, -1.5], [0.5, -1.5], [0.42, -0.62], [0.36, -0.3], [0.16, -0.2], [0.1, 0.02]].forEach((p, i) => i ? sh.lineTo(...p) : sh.moveTo(...p)); // the rest of her, black against the storm
+    const body = new THREE.Mesh(new THREE.ShapeGeometry(sh), new THREE.MeshBasicMaterial({ color: 0x07080f, transparent: true, side: THREE.DoubleSide, depthWrite: false })); body.position.copy(P).addScaledVector(n, -0.04).setY(y); body.rotation.y = yaw; body.renderOrder = 900; body.visible = false; W.scene.add(body);
     const pr = new THREE.Mesh(new THREE.PlaneGeometry(0.34, 0.34), new THREE.MeshBasicMaterial({ map: handprintTexture(), color: 0xc8dcff, transparent: true, depthWrite: false, opacity: 0 })); pr.position.copy(P).addScaledVector(n, 0.06).add(V(n.z * 0.42, y - 0.12, -n.x * 0.42)); pr.rotation.y = yaw; pr.renderOrder = 6; W.scene.add(pr); W.flash();
-    const show = on => { if (W.busy()) return; if (on) { if (g.parent !== W.scene) W.scene.add(g); g.visible = true; g.position.copy(P).addScaledVector(n, -0.02).setY(y); g.rotation.set(0.05, yaw, 0.16); g.scale.setScalar(0.23); for (const [q, d] of [[h.hl, -1], [h.hr, 1]]) { if (q.parent !== W.scene) W.scene.add(q); q.visible = true; q.position.copy(P).addScaledVector(n, 0.06).add(V(n.z * d * 0.42, y - 0.1, -n.x * d * 0.42)); q.rotation.set(0.55, yaw, -d * 0.2); q.scale.setScalar(0.22 * (q.userData.s || 1)); q.curl(0.03); } } else { g.visible = h.hl.visible = h.hr.visible = false; } };
+    const show = on => { if (W.busy()) return; over(on); body.visible = on; if (on) { if (g.parent !== W.scene) W.scene.add(g); g.visible = true; g.position.copy(P).addScaledVector(n, -0.02).setY(y); g.rotation.set(0.05, yaw, 0.16); g.scale.setScalar(0.27); for (const [q, d] of [[h.hl, -1], [h.hr, 1]]) { if (q.parent !== W.scene) W.scene.add(q); q.visible = true; q.position.copy(P).addScaledVector(n, 0.06).add(V(n.z * d * 0.46, y - 0.34, -n.x * d * 0.46)); q.rotation.set(0.55, yaw, -d * 0.2); q.scale.setScalar(0.25 * (q.userData.s || 1)); q.curl(0.03); } } else { g.visible = h.hl.visible = h.hr.visible = false; } };
     let on = false;
-    return { update(t, dt, cam) { const vis = t < 0.31; if (vis && !W.busy()) { show(on = true); W.rigged = true; rig.uFar.value = 0; rig.uFlat.value = 0; const at = P.clone().setY(y), f = t < 0.05 ? 1.8 : t < 0.12 ? 0.6 : t < 0.26 ? 1.5 : 0.3; rig.uGain.value = f; lit(rig, cam, at, n.clone().multiplyScalar(0.55).add(V(0.25, 0.25, 0)), [3.4, 4.0, 5.4], [2, 2.5, 4], [0.1, 0.12, 0.2]); rig.uRimC.value.setRGB(0.6, 0.8, 1.4); } else if (on) { show(false); on = false; W.rigged = false; h.group.scale.setScalar(U); }
-      pr.material.opacity = t < 0.1 ? 0 : 0.5 * smooth(5, 1.2, t); return t < 5; }, dispose() { W.rigged = false; if (on) show(false); g.scale.setScalar(U); W.scene.remove(pr); pr.material.dispose(); pr.geometry.dispose(); } };
+    return { update(t, dt, cam) { const vis = t < 0.52; if (vis && !W.busy()) { show(on = true); W.rigged = true; rig.uFar.value = 0; rig.uFlat.value = 0; const at = P.clone().setY(y), f = t < 0.05 ? 0.5 : t < 0.12 ? 1.1 : t < 0.2 ? 0.5 : t < 0.46 ? 1.15 : 0.35; rig.uGain.value = f; lit(rig, cam, at, n.clone().multiplyScalar(0.55).add(V(0.25, 0.25, 0)), [2.6, 2.5, 2.5], [0.8, 1.0, 1.7], [0.05, 0.05, 0.08]); rig.uRimC.value.setRGB(0.4, 0.55, 1.0); } else if (on) { show(false); on = false; W.rigged = false; h.group.scale.setScalar(U); }
+      pr.material.opacity = t < 0.1 ? 0 : 0.5 * smooth(5, 1.2, t); return t < 5; }, dispose() { W.rigged = false; if (on) show(false); body.visible = false; g.scale.setScalar(U); W.scene.remove(pr, body); body.geometry.dispose(); body.material.dispose(); pr.material.dispose(); pr.geometry.dispose(); } };
   },
   // Cold air on the floor. Behind it, something very big stands up.
-  cold_door(W, o) {
-    const a = nearAnchor(o, 2.5), n = facing(a?.ry ?? 180), own = !W.foe('suet'), c = own && W.make('suet'), B = V(o.x, o.y || 0, o.z), bits = Array.from({ length: 34 }, (_, i) => ({ u: (i * 0.618) % 1 * 2 - 1, d: (i * 0.377) % 1, v: 0.5 + (i * 0.731) % 1 * 0.8 }));
-    return { update(t, dt) { if (own) c.update(dt, { x: B.x - n.x * 0.9, y: B.y - 0.9 * smooth(2.6, 0.6, t), z: B.z - n.z * 0.9, yaw: Math.atan2(-n.x, -n.z), mode: t < 1.4 ? 'sit' : 'idle', lit: 0.02, tint: 0x203050 });
-      const f = smooth(0, 0.8, t) * smooth(6, 4, t); for (const b of bits) { const k = (b.d + t * 0.22 * b.v) % 1, x = k * 3.4; W.puffs.add(B.x + n.x * x + n.z * b.u * (0.5 + k), B.y + 0.12 + 0.5 * k * k * b.v, B.z + n.z * x - n.x * b.u * (0.5 + k), 0.7 + k * 1.3, 0.42, 0.52, 0.68, 0.2 * f * Math.min(1, k * 5) * (1 - k)); } return t < 6; }, dispose() { c?.dispose?.(); } };
+  cold_door(W, o) { // o.ry: which way the door faces the players, in degrees. Light under it, and two feet that stop the light
+    const n = facing(o.ry ?? nearAnchor(o, 2.5)?.ry ?? 180), B = V(o.x, o.y || 0, o.z), yaw = Math.atan2(n.x, n.z), g = new THREE.Group(), bits = Array.from({ length: 34 }, (_, i) => ({ u: (i * 0.618) % 1 * 2 - 1, d: (i * 0.377) % 1, v: 0.5 + (i * 0.731) % 1 * 0.8 })), W0 = o.w || 1.5;
+    const flat = (w, l, c, blend) => { const s = new THREE.Shape(); s.moveTo(-w / 2, 0); s.lineTo(w / 2, 0); s.lineTo(w * 0.62, l); s.lineTo(-w * 0.62, l); const m = new THREE.Mesh(new THREE.ShapeGeometry(s), new THREE.MeshBasicMaterial({ color: c, transparent: true, depthWrite: false, opacity: 0, side: THREE.DoubleSide, blending: blend })); m.rotation.x = PI / 2; m.renderOrder = 2; return m; };
+    const light = flat(W0, 1.15, 0x9fc4ee, THREE.AdditiveBlending), feet = [-1, 1].map(d => { const f = flat(0.34, 1.2, 0x02030a, THREE.NormalBlending); f.renderOrder = 3; f.position.y = 0.004; f.userData.d = d; return f; }), slit = new THREE.Mesh(new THREE.PlaneGeometry(W0, 0.035), new THREE.MeshBasicMaterial({ color: 0xcfe4ff, transparent: true, opacity: 0, depthWrite: false })); slit.position.set(0, 0.03, 0.02);
+    const pr = new THREE.Mesh(new THREE.PlaneGeometry(0.6, 0.6), new THREE.MeshBasicMaterial({ map: handprintTexture(), color: 0xd6e8ff, transparent: true, depthWrite: false, opacity: 0 })); pr.position.set(0.3, 1.62, 0.035); pr.renderOrder = 4; g.add(light, ...feet, slit, pr); g.position.copy(B).addScaledVector(n, 0.13); g.position.y += 0.035; g.rotation.y = yaw; W.scene.add(g);
+    return { update(t) { const f = smooth(0, 0.7, t) * smooth(6.5, 5.2, t), hit = t > 2.05 ? 1 : 0; light.material.opacity = 0.4 * f; slit.material.opacity = f; // the feet arrive one after the other, and stay
+      for (const q of feet) { const d = q.userData.d, on = t > (d < 0 ? 1.1 : 1.55) && t < 5.4; q.material.opacity = on ? 0.9 * f : 0; q.position.x = d * 0.27; } pr.material.opacity = hit * 0.75 * smooth(6.5, 4.5, t);
+      for (const b of bits) { const k = (b.d + t * 0.22 * b.v) % 1, x = 0.5 + k * 3.0; W.puffs.add(B.x + n.x * (x + 0.2) + n.z * b.u * (0.5 + k), B.y + 0.1 + 0.4 * k * k * b.v, B.z + n.z * (x + 0.2) - n.x * b.u * (0.5 + k), 0.4 + k * 0.9, 0.42, 0.54, 0.76, 0.11 * f * Math.min(1, k * 5) * (1 - k)); } return t < 6.5; }, dispose() { W.scene.remove(g); g.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); } };
+  },
+  // Act 6. Somebody turns the crank. There is a tall shadow on the screen that is not in the film, because she is standing in the light behind you.
+  projector_shadow(W, o) {
+    const a = ANCHORS.ws_screen, n = facing(a.ry), w = 2.7, h = 2.5, film = () => W.film?.() || null, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uS: { value: hushShadow() }, uA: { value: 0 }, uK: { value: 0 }, uT: { value: 0 }, uL: { value: o.light === false ? 0 : 1 } },
+      vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: `uniform sampler2D uS; uniform float uA, uK, uT, uL; varying vec2 vU; float h(float n){ return fract(sin(n * 91.3) * 47453.5); }
+        void main(){ float f = floor(uT * 16.0); vec2 q = vU + vec2(0.0, 0.004 * (h(f) - 0.5)); float s = 1.0 - (1.0 - texture2D(uS, q).a) , b = max(abs(vU.x - 0.5), abs(vU.y - 0.5)), e = smoothstep(0.5, 0.485, b);
+          float scr = step(0.9975, h(floor(vU.x * 260.0) + f * 3.0)), lum = (0.62 + 0.16 * h(f + 5.0)) * (1.0 - 0.7 * dot(vU - 0.5, vU - 0.5)) + 0.25 * scr; vec3 c = vec3(1.0, 0.86, 0.62) * lum; float k = s * uK;
+          gl_FragColor = vec4(mix(c, vec3(0.012, 0.01, 0.02), k), e * uA * max(uL * 0.8, k * 0.93)); }` })); m.position.set(a.x, (a.y || 0) + 1.72, a.z).addScaledVector(n, 0.14); m.rotation.y = Math.atan2(n.x, n.z); m.renderOrder = 4; W.scene.add(m); let A = 0;
+    return { update(t, dt) { const z = film(), run = z ? (z.run ? 1 : 0) : 1; A += (run - A) * Math.min(1, dt * 6); const u = m.material.uniforms; u.uA.value = A; u.uK.value = 0.96 * smooth(0.4, 4.5, t); if (run) u.uT.value = t; return t < 60 && (!z || z.p < 1) && !(o.until && o.until()); }, dispose() { W.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } };
   },
   // Your reflection is a little behind. Then it waves first.
   mirror_late(W, o) {

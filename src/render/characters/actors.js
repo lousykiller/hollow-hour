@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import { createCharacter, createCleaver, createWaltzers, ghostly, HUMANS } from './index.js';
 import { clamp, lerp, smooth } from './core.js';
 import { createScares, SOFT } from '../scares/index.js';
+import { hushTurn } from '../scares/hush4.js';
 import { createTaken } from '../scares/taken.js';
 import { createPuffs, createBits } from '../scares/fx.js';
 import { levels, lodStep, simplify, shadowBefore, shadowAfter } from '../scares/lod.js';
 import { createEyes } from './eyes.js';
+import { createStrings, HUNG } from './strings.js';
 import { hand, ownRig } from '../scares/kit.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
@@ -29,7 +31,7 @@ const now = () => performance.now();
 export function createActors(scene, opts = {}) {
   const render = opts.render || null, renderer = opts.renderer || render?.renderer || null, q0 = () => clamp(render?.quality ?? opts.quality ?? 2, 0, 2);
   const live = new Map(), pool = new Map(), born = {}, bad = new Set(), marks = {}, talk = {}, wakeT = {}; let view = null, T = 0, frame = 0, cost = 0, act = -1, waltzHold = false, warmQ = [], warmAt = 0, seenCtx = null, cine = false, auto = !!render?.onFrame;
-  const eyes = createEyes(); scene.add(eyes.quad, eyes.collar); let own = false;
+  const eyes = createEyes(); scene.add(eyes.quad, eyes.collar); let own = false; const strings = createStrings(scene), ts = [];
   const puffs = createPuffs(scene, 260), bits = createBits(scene, 200), eye = new THREE.Vector3(), v = new THREE.Vector3(), sph = new THREE.Sphere(), fr = new THREE.Frustum(), pm = new THREE.Matrix4();
 
   // ---------------------------------------------------------------- making and keeping bodies
@@ -108,7 +110,7 @@ export function createActors(scene, opts = {}) {
   // ---------------------------------------------------------------- where people look, and how frightened they are
   function interest(e, x, y, z, yaw, pid, s) {
     let best = null, bw = 0.12; const go = (o, w, h) => { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz); if (d < 0.35 || d > 11 || Math.abs((o.y || 0) - y) > 3) return; const a = Math.abs(wrap(Math.atan2(-dx, -dz) - yaw)); if (a > 1.75) return; const q = w / (1 + d * 0.28) * (a > 1.2 ? 0.5 : 1) * (e.lookId === o ? 1.2 : 1); if (q > bw) { bw = q; best = { x: o.x, y: (o.y || 0) + h, z: o.z, o }; } };
-    for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined) go(f, STILL.has(f.mode) ? 1.4 : 3, (TALL[f.kind] || 1.8) * 0.8);
+    for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && !f.only) go(f, STILL.has(f.mode) ? 1.4 : 3, (TALL[f.kind] || 1.8) * 0.8);
     for (const [id, p] of Object.entries(s.players || {})) if (id !== pid && p.st !== 'away' && p.st !== 'hidden') go(p, p.emote ? 2.2 : talk[id] > T ? 1.4 : p.st === 'asleep' ? 0.9 : 0.35, p.st === 'asleep' ? 0.5 : 1.35);
     for (const [id, p] of Object.entries(s.npcs || {})) if (p.x !== undefined && p.on !== pid && id !== e.npc && p.vis !== 0) go(p, talk[id] > T ? 2 : id === 'biscuit' || id === 'willow' || id === 'roadie' ? 0.8 : 1, (TALL[p.kind || id] || 1.55) * 0.82);
     return best;
@@ -146,8 +148,24 @@ export function createActors(scene, opts = {}) {
   // nothing in here may stop the game: a problem is reported once and the frame goes on
   const said = new Set(), oops = (k, err) => { if (!said.has(k)) { said.add(k); console.warn('actors:', k, err?.stack?.split('\n').slice(0, 3).join(' ') || err); } }, safe = (k, f) => { try { return f(); } catch (err) { oops(k, err); } };
   const update = (...a) => { safe('update', () => frameOf(...a)); };
+  // When nobody is left to wake you, the rules put you back to bed in the same instant as the catch. The picture may not know that yet:
+  // while a catch plays you are still where she found you, and the black waits its turn.
+  let spot = null, held = false, stWas = null, flipT = -9, shown = false;
+  /** true from the instant you are caught until the catch has finished playing: the hit lands a breath after the rules have moved on */
+  function wakeHeld(vw) {
+    const s = vw?.state, me = s?.players?.[vw.me]; if (!me || me.st !== 'waking' || !spot || vw.cine) return false; if (scares.busy) return true;
+    if (stWas !== 'waking') { const c = s.catches?.[s.catches.length - 1]; return (stWas === 'ok' || stWas === 'hidden') && !!c && s.catches.some(q => q.pid === vw.me && Math.abs((s.t ?? q.t) - q.t) < 2); }
+    return !shown && T - flipT < 0.7;
+  }
+  function hold(vw, s) {
+    const id = vw.me, me = s.players?.[id]; if (!me || vw.cine) { spot = null; held = false; stWas = null; return; } const w = wakeHeld(vw), st = me.st; if (scares.busy) shown = true;
+    if (st !== stWas) { if (st === 'waking') { flipT = w ? T : -9; shown = scares.busy; } stWas = st; }
+    if (st !== 'waking') { if (me.x !== undefined && !scares.busy) spot = { p: me, yaw: vw.input?.yaw ?? me.yaw, pitch: vw.input?.pitch ?? 0, lights: s.lights }; held = false; return; }
+    if (w) { held = true; vw.fade = 0; s.players[id] = { ...spot.p, st: 'held' }; s.lights = spot.lights; vw.input = { ...vw.input, yaw: spot.yaw, pitch: spot.pitch }; } else if (held) { held = false; vw.snap = true; }
+  }
   function frameOf(vw, dt, camera, visible, ctx) {
     const t0 = now(); view = vw; const s = vw?.state; if (!s) return; dt = Math.min(dt, 0.1); T += dt; frame++;
+    hold(vw, s);
     if (vw.cine) { if (!cine) { cine = true; for (const e of live.values()) { e.c.root.visible = false; if (e.c.taken) taken.close(e.c); } for (const m of extras()) if (m) m.visible = false; scares.clear(); } puffs.begin(); return; } cine = false; // a cutscene brings its own cast
     ctx ||= seenCtx; const pid0 = vw.me, me = s.players?.[pid0]; if (visible && !visible.has) visible = new Set(visible);
     camera.updateMatrixWorld(); camera.getWorldPosition(eye); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); puffs.begin(); if (s.act !== undefined && s.act !== act) { act = s.act; plan(act); }
@@ -160,7 +178,7 @@ export function createActors(scene, opts = {}) {
     for (const [id, p] of Object.entries(s.players || {})) if (p.st !== 'away' && p.x !== undefined) add('p:' + id, p.char || 'milo', p, 'p', id, roomOf(p));
     for (const [id, n] of Object.entries(s.npcs || {})) if (n && n.x !== undefined && n.vis !== 0 && n.vis !== false) add('n:' + id, n.kind || id, n, 'n', id, roomOf(n));
     else if (n?.on && s.players?.[n.on]) add('n:' + id, n.kind || id, { ...n, ...pick(s.players[n.on]) }, 'n', id, roomOf(s.players[n.on]));
-    for (const [id, f] of Object.entries(s.foes || {})) if (f && f.vis !== 0 && f.vis !== false && f.x !== undefined && f.kind !== 'arms') add('f:' + id, f.kind || id, f, 'f', id, roomOf(f));
+    for (const [id, f] of Object.entries(s.foes || {})) if (f && f.vis !== 0 && f.vis !== false && f.x !== undefined && f.kind !== 'arms' && (!f.only || f.only.includes(pid0))) add('f:' + id, f.who ? s.players[f.who]?.char || 'milo' : f.kind || id, f, 'f', id, roomOf(f));
     topiary(s, add); for (const [id, e] of live) if (!e.seen) gone(id);
 
     // who can be seen, and how much they deserve
@@ -172,9 +190,17 @@ export function createActors(scene, opts = {}) {
     // Wren rides on a back and Roadie in somebody's arms
     for (const e of list) e.ride = (e.kind === 'wren' || e.kind === 'roadie') && e.r.on && live.get('p:' + e.r.on) || null; list.sort((a, b) => (a.ride ? 1 : 0) - (b.ride ? 1 : 0));
     for (const e of list) try { step(e, s, dt, camera, ctx, pid0, fade); } catch (err) { oops(e.kind + ':' + (e.r.mode || e.r.anim || e.r.st), err); e.c.root.position.set(e.r.x, e.r.y || 0, e.r.z); }
-    safe('prints', () => stepPrints(s)); safe('waltz', () => stepWaltz(s, dt, visible)); safe('boss', () => stepBoss(s, dt, camera)); bits.update(dt);
+    safe('strings', () => stepStrings(s, dt, camera, me, vw)); safe('prints', () => stepPrints(s)); safe('waltz', () => stepWaltz(s, dt, visible)); safe('boss', () => stepBoss(s, dt, camera)); bits.update(dt);
     if (me) scares.setSnag(me.st === 'ok' ? me.snag || 0 : 0, settings()); scares.setMe(me ? { ...me } : null);
     if (lodStep()) { /* one level set a frame */ } else if (dt < 0.04) idle(s); cost += (now() - t0 - cost) * 0.05;
+  }
+  // The threads: seen only where a torch falls on them. Freed means the promise is let go: they go slack and fall.
+  const freed = (s, k) => k === 'hush' ? !!s.flags?.hush_voice : k === 'keeper' ? !!s.flags?.keeper_rest || !!s.flags?.let_go : k === 'pip' ? !!s.flags?.morning : !!s.flags?.[k + '_rest'] || !!s.puz?.case?.[k]?.done;
+  function stepStrings(s, dt, camera, me, vw) {
+    ts.length = 0; const add = (p, yaw, pitch) => ts.push({ x: p.x + Math.cos(yaw) * 0.2, y: (p.y || 0) + 1.3, z: p.z - Math.sin(yaw) * 0.2, yaw, pitch }); if (me?.torch && me.st === 'ok') add(me, vw.shot ? me.yaw : camera.rotation.y, vw.shot ? me.pitch || 0 : camera.rotation.x);
+    for (const id in s.players) { const p = s.players[id]; if (p !== me && p.torch && p.st === 'ok') add(p, p.yaw || 0, p.pitch || 0); } const T_ = renderer?.domElement; strings.begin(dt, ts, T_?.width, T_?.height);
+    if (!scares.busy) for (const e of live.values()) if (e.r?.who && e.group === 'f') strings.add(e.c, e.key ||= 'f:' + e.pid, 'player', { up: 6.5, k: e.r.mode === 'hoist' ? 1.5 : 1, floor: e.r.y || 0 }); else if (e.group !== 'p' && HUNG[e.kind] && !e.r?.ghost && !e.r?.fake && (e.show || e.off < 8) && e.d < 40) strings.add(e.c, e.key ||= e.group + ':' + e.pid, e.kind, { loose: freed(s, e.kind), floor: e.r.y || 0, up: e.kind === 'keeper' ? 9 : 6.5 });
+    strings.end();
   }
   const pick = p => ({ x: p.x, y: p.y, z: p.z, yaw: p.face ?? p.yaw });
 
@@ -190,8 +216,9 @@ export function createActors(scene, opts = {}) {
     if (e.kind === 'cleaver') { c.root.position.set(r.x, r.y || 0, r.z); c.root.rotation.y = (r.yaw || 0) + PI / 2; c.u.uLit.value = e.lit; if (r.mode === 'stuck') c.spin.rotation.set(0, 0, -2.3 + 0.12 * Math.sin(e.mt * 60) * Math.exp(-e.mt * 7)); else c.spin.rotation.z = -T * 19; return; }
     if (e.kind === 'topiary') { c.update(d, { x: r.x, y: 0, z: r.z, yaw: r.yaw, grow: e.grow ??= s.flags?.topiary || 0, look: null, seen: true, lit: e.lit, tint: e.tint }); return; }
     if (c.briar) { poseBriar(e, r, d, camera); return; }
-    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: e.lit, tint, speed: e.sp };
+    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, marks[e.pid]?.lit || 0), tint, speed: e.sp };
 
+    if (r.who) { mimic(e, r, s, d, base); return; }
     if (e.group === 'p' || human.has(e.kind)) { // people
       if ((e.lookT -= d) < 0) { e.lookT = 0.22 + Math.random() * 0.12; e.npc = e.group === 'n' ? e.pid : null; const L = interest(e, r.x, y, r.z, yaw, e.group === 'p' ? e.pid : null, s); e.goal = L; e.lookId = L?.o; e.dread = dread(r.x, y, r.z, s); }
       if (e.goal) { const o = e.goal.o, gx = o?.x ?? e.goal.x, gz = o?.z ?? e.goal.z; e.look ||= { x: gx, y: e.goal.y, z: gz }; const k = Math.min(1, d * 7); e.look.x += (gx - e.look.x) * k; e.look.y += (e.goal.y - e.look.y) * k; e.look.z += (gz - e.look.z) * k; } else e.look = null;
@@ -220,6 +247,14 @@ export function createActors(scene, opts = {}) {
     const g = s.flags?.gag, gt = g?.k === 'roadie' ? (s.t ?? 0) - g.t : 9; if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
     if (r.ghost) ghostly(c, 0xffc070, smooth(0, 0.8, e.mt) * (r.mode === 'rest' ? 1 : smooth(7, 6, T - e.born)));
   }
+  // The Understudy: your friend's own puppet, but somebody else is moving it. Fewer poses, no torch, a head that is a little late.
+  function mimic(e, r, s, d, base) {
+    const c = e.c, up = r.mode === 'hoist' ? smooth(0.12, 1.45, e.mt) : 0, walk = r.mode === 'walk' && e.sp > 0.2; e.beat = (e.beat || 0) + d; e.held ??= 1;
+    if (e.beat < 1 / 6 && !e.held && !up) { c.root.position.set(r.x, base.y, r.z); return; } const n = nearest(s, r), t = Math.min(0.25, e.beat); e.beat = 0; e.held = 0;
+    c.update(t, { ...base, yaw: r.yaw ?? 0, anim: walk ? 'walk' : r.mode === 'beckon' ? 'idle' : 'idle', emote: r.mode === 'beckon' && !up ? 'wave' : null, torch: 0, speed: walk ? 1.6 : 0, scared: false, talk: talk[r.who] > T ? 0.5 : 0, look: n && !up ? { x: n.p.x, y: (n.p.y || 0) + 1.35, z: n.p.z } : null });
+    const B = c.rig?.by; if (B?.head) { nudge(B.head, 'z', up ? 0.5 * up : 0.17); if (B.shL && B.shR) { nudge(B.shL, 'z', -0.16 - 1.5 * smooth(0, 0.25, up)); nudge(B.shR, 'z', 0.16 + 1.5 * smooth(0, 0.25, up)); } if (up) nudge(B.head, 'x', -0.7 * smooth(0, 0.2, up)); }
+    c.root.position.set(r.x, base.y + up * up * 7 + (up ? 0.05 * Math.sin(e.mt * 40) * (1 - up) : 0), r.z);
+  }
   const BOSS = new Set(['keeper', 'latch', 'nettle', 'thorne', 'suet']);
   function flinch(c, r, g, k) { const a = Math.atan2(r.x - g.x, r.z - g.z), h = c.height || 2; c.root.position.x += Math.sin(a) * 0.17 * h * k; c.root.position.z += Math.cos(a) * 0.17 * h * k; const B = c.rig?.by; if (!B) return; for (const [n, x] of [['spine', 0.2], ['chest', 0.22], ['neck', 0.2], ['head', 0.25]]) if (B[n]) nudge(B[n], 'x', x * k); for (const [n, z] of [['shL', -0.7], ['shR', 0.7]]) if (B[n]) nudge(B[n], 'z', z * k); }
   const _c = new THREE.Color(), SKIP = new Set(['x', 'y', 'z', 'yaw', 'mode', 'anim', 'look', 'lit', 'tint', 'speed', 'kind', 'tgt']);
@@ -247,25 +282,33 @@ export function createActors(scene, opts = {}) {
 
   // ---------------------------------------------------------------- scares
   const settings = () => ({ gentle: view?.gentle, reduceFlash: view?.reduceFlash, reduceMotion: view?.reduceMotion });
-  const scares = createScares(scene, { onSfx: opts.onSfx, ctx: { renderer, puffs, bits, quality: q0, flash: () => render?.flash?.(), waltz: on => { waltzHold = on; }, foes: kind => Object.values(view?.state?.foes || {}).filter(f => f.kind === kind && f.vis !== 0 && f.x !== undefined), foe: id => { const f = view?.state?.foes?.[id]; return f && f.vis !== 0 ? f : null; }, mark: (id, k, val) => { (marks[id] ||= {})[k] = val; }, make } });
+  const scares = createScares(scene, { onSfx: opts.onSfx, ctx: { renderer, puffs, bits, quality: q0, flash: () => render?.flash?.(), film: () => view?.state && (view.state.step === 'a6_film' ? view.state.puz?.film : { run: 0, p: 1 }), waltz: on => { waltzHold = on; }, foes: kind => Object.values(view?.state?.foes || {}).filter(f => f.kind === kind && f.vis !== 0 && f.x !== undefined), foe: id => { const f = view?.state?.foes?.[id]; return f && f.vis !== 0 ? f : null; }, mark: (id, k, val) => { (marks[id] ||= {})[k] = val; }, make } });
   const shoot = (camera, dt) => { let on = false; try { on = scares.camera(camera, Math.min(dt, 0.1)); } catch (err) { oops('scare', err); safe('scare', () => scares.clear(camera)); } puffs.end(); return on; };
   render?.onFrame?.((vw, dt, c) => { seenCtx = c; if (auto) shoot(c.camera, dt); }); // works by itself; steps back as soon as somebody calls scareCamera
+  // Which of the four Hush catches it was is worked out from state.catches alone: her nth catch of a player always plays the same way,
+  // so every phone, and the replay in act 6, agrees. Remembered per record, because the list forgets its oldest after sixty.
+  const turns = new Map(), nth = {}; let lastC = null; const cKey = c => `${c.pid}|${c.t}|${Math.round(c.x * 10)}|${Math.round(c.z * 10)}`;
+  const learn = L => { const z = L?.[L.length - 1]; if (!z || cKey(z) === lastC) return; lastC = cKey(z); for (const c of L) if (c.by === 'hush' && !turns.has(cKey(c))) turns.set(cKey(c), hushTurn(c.pid, nth[c.pid] = (nth[c.pid] ?? -1) + 1)); };
+  function catchTurn(o) { // the event may beat the record here, or the record the event
+    const s = view?.state, pid = o.to || view?.me; if (!s?.catches || !pid) return undefined; learn(s.catches);
+    const c = s.catches.filter(c => c.pid === pid && c.by === 'hush').pop(); return c && (s.t ?? 0) - c.t < 4 && Math.hypot(c.x - (o.x ?? c.x), c.z - (o.z ?? c.z)) < 0.3 ? turns.get(cKey(c)) : hushTurn(pid, (nth[pid] ?? -1) + 1);
+  }
   const api = {
     update, scares,
     /** k is any name in scares.kinds. Fields of the scare event can be passed straight in. */
-    playScare(k, o = {}) { if (o.to && view?.me && o.to !== view.me) return false; if (k === 'snag' && typeof o.k !== 'number' && view) return true; return safe('playScare ' + k, () => scares.play(k, { ...settings(), ...o })) ?? false; },
+    playScare(k, o = {}) { if (o.to && view?.me && o.to !== view.me) return false; if (k === 'snag' && typeof o.k !== 'number' && view) return true; if (k === 'catch_hush' && o.v === undefined && o.seed === undefined) { const v = catchTurn(o); if (v !== undefined) o = { ...o, v }; } return safe('playScare ' + k, () => scares.play(k, { ...settings(), ...o })) ?? false; },
     /** LAST thing to touch the camera. True while a scare has it. */
     scareCamera(camera, dt) { auto = false; return shoot(camera, dt); },
-    get blackout() { return scares.blackout; }, get busy() { return scares.busy; }, isSoft: k => SOFT.has(k), ownsSound: k => scares.ownsSound(k),
+    get blackout() { return scares.blackout; }, get busy() { return scares.busy || held; }, wakeHeld, isSoft: k => SOFT.has(k), ownsSound: k => scares.ownsSound(k),
     /** one old catch from outside, by time alone: record is an entry of state.catches, t in seconds (about 4.2 long). False once it is over. */
-    replayCatch(record, o = {}) { const p = view?.state?.players?.[record.pid]; return scares.replay.frame(record, { kind: p?.char, variant: p?.variant, wear: p?.wear, ...o }); },
+    replayCatch(record, o = {}) { const p = view?.state?.players?.[record.pid]; if (view?.state) learn(view.state.catches); return scares.replay.frame(record, { v: record.v ?? turns.get(cKey(record)) ?? 0, kind: p?.char, variant: p?.variant, wear: p?.wear, ...o }); },
     event(e) { if (e?.t === 'say') { const who = e.who || e.pid; if (who) talk[who] = T + (e.dur || 2.4); } },
     prewarm, get ready() { return (api._ready ||= prewarm()); }, hazards: () => [],
     /** the live body for a player, npc or foe: 'p:<pid>', 'n:<id>', 'f:<id>' */
     body: id => live.get(id)?.c || null,
     stats() { let draws = 0, n = 0, full = 0; const t = o => { o.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) { draws++; const g = m.geometry, k = m.isPoints || !g ? 0 : (g.index ? Math.min(g.index.count, g.drawRange.count) : g.attributes.position.count) / 3; n += k * (m.isInstancedMesh ? m.count : 1); } }); }; for (const e of live.values()) if (e.c.root.visible) { t(e.c.root); if (e.lvl <= 0) full++; if (e.c.taken?.partner) t(e.c.taken.partner.root); } for (const m of [puffs.points, ...extras()]) if (m?.visible) t(m); return { actors: live.size, shown: [...live.values()].filter(e => e.show).length, full, draws, triangles: Math.round(n), ms: +cost.toFixed(2), createMs: { ...born }, pooled: [...pool.values()].reduce((a, b) => a + b.length, 0) }; },
-    clear() { for (const id of [...live.keys()]) gone(id); scares.clear(); bits.clear(); for (const m of extras()) if (m) m.visible = false; puffs.begin(); puffs.end(); for (const o of [marks, talk, wakeT]) for (const k in o) delete o[k]; act = -1; view = null; waltzHold = false; },
-    dispose() { auto = false; api.clear(); for (const f of pool.values()) for (const c of f) c.kill(); pool.clear(); scares.dispose(); puffs.dispose(); bits.dispose(); eyes.dispose(); rt?.dispose(); for (const m of extras()) if (m) scene.remove(m); },
+    clear() { for (const id of [...live.keys()]) gone(id); scares.clear(); bits.clear(); for (const m of extras()) if (m) m.visible = false; strings.clear(); puffs.begin(); puffs.end(); for (const o of [marks, talk, wakeT]) for (const k in o) delete o[k]; act = -1; view = null; waltzHold = false; turns.clear(); lastC = null; for (const k in nth) delete nth[k]; },
+    dispose() { auto = false; api.clear(); for (const f of pool.values()) for (const c of f) c.kill(); pool.clear(); scares.dispose(); puffs.dispose(); bits.dispose(); eyes.dispose(); strings.dispose(); rt?.dispose(); for (const m of extras()) if (m) scene.remove(m); },
   };
   return api;
 }

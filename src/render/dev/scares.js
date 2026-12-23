@@ -15,11 +15,13 @@ const scene = new THREE.Scene(); scene.background = new THREE.Color(0x02030a); c
 const me = { x: 0, y: 0, z: 0, yaw: 0, st: 'ok', char: 'milo' }; const scares = createScares(scene, { ctx: { renderer } }); scares.setMe(me); window.SC = scares;
 function base() { cam.near = 0.07; cam.position.set(0.45, 1.75, 2.6); cam.rotation.set(-0.08, 0, 0, 'YXZ'); cam.fov = cam.aspect < 1 ? 78 : 62; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
 window.play = (k, t = 0.3, o = {}) => { base(); renderer.info.reset(); scares.at(k, t, o, cam); post.uniforms.uFear.value = o.fear ?? Math.max(0, 0.9 - t * 0.9); post.render(scene, cam); return { draws: renderer.info.render.calls, tris: renderer.info.render.triangles }; };
+// one hero on the lens, held still: hero('heroHush', {open: 1, snap: 4}, {face: {yaw: .3}, light: {...}})
+window.hero = (name, set = {}, o = {}) => { base(); const S = scares.stage, h = S.hero(name); S.camera = cam; S.begin(cam, { t: o.t || 1 }); h.set(set); S.lens(cam); S.face(h, { s: 0.9, ...o.face }); if (o.light) S.light(o.light); S.room(0.05); for (const q of o.props || []) S.prop(h[q[0]], q[1]); S.end(cam); return shot(o); };
 const shot = o => { renderer.info.reset(); post.uniforms.uFear.value = o?.fear ?? 0; post.render(scene, cam); return { draws: renderer.info.render.calls, tris: renderer.info.render.triangles }; };
 const look = (x, y, z, tx, ty, tz, fov) => { cam.near = 0.07; cam.position.set(x, y, z); cam.lookAt(tx, ty, tz); if (fov) cam.fov = fov; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); };
 window.look = look;
 // a past catch from outside
-window.replay = (t, o = {}) => { base(); look(...(o.cam || [2.5, 1.6, -2.2, -0.2, 0.9, 0.3]), o.fov || 58); scares.replay.frame({ pid: 'a', by: 'hush', x: 0, y: 0, z: 0, t: 1, char: o.kind || 'milo' }, { t }); scares.W.bits.update(0.03); return shot(o); };
+let RV; window.replay = (t, o = {}) => { base(); scares.W.bits.clear(); look(...(o.cam || [2.7, 1.3, o.v === 3 ? 0.1 : -1.7, 0, 0.85, o.v === 3 ? 0.1 : -1.1]), o.fov || 74); if (o.fresh ?? RV !== o.v) scares.replay.close(); RV = o.v; scares.replay.frame({ pid: 'a', by: 'hush', x: 0, y: 0, z: 0, t: 1, char: o.kind || 'milo' }, { t, v: o.v }); scares.W.bits.update(0.03); return shot(o); };
 // asleep, by each resident: taken(by, kind, t, wake) ; wake = seconds since they were woken
 const lamp = new THREE.PointLight(0xffe2c0, 14, 9, 1.4); lamp.position.set(1.4, 2.6, -1.2); lamp.visible = false; scene.add(lamp);
 window.taken = (by, kind, t = 3, wake = -1, o = {}) => { for (const c of window.TK || []) { TKK.close(c); c.dispose(); } window.TKK ||= createTaken(scares.W); base(); const c = scares.W.make(kind); window.TK = [c]; const s = { x: 0, y: 0, z: 0, yaw: o.yaw ?? 0.35, lit: 0.8 };

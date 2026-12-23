@@ -43,6 +43,7 @@ vec4 nd(vec3 x){ // value noise with its gradient (xyz) so bumps need no screen 
 uniform mat3 normalMatrix;
 float smooth_(float x){ return smoothstep(-0.6, 0.8, x); }
 void main(){
+  if (vMt.x < -0.5) { gl_FragColor = vec4(vC, uAlpha); return; } // emit -1: a hole, no light finds it
   vec3 n = normalize(gl_FrontFacing ? vN : -vN), alb = vC, gr = vec3(0.0); float rough = vMt.y, metal = vMt.z, k = vMt.w, a = uAlpha;
   if (uHas > 0.5 && vU.x > -0.5) { vec4 m = texture2D(uMap, vU); alb *= m.rgb; }
   if (k < 0.5) {}
@@ -68,6 +69,7 @@ void main(){
   c += alb * uFlat;
   c *= uGain * exp(-max(0.0, -vV.z - 0.55) * uFar);
   c = mix(c, hhInk(c, alb, vP * 0.6, normalize(vNO), ndv, 0.0), uInkAmt * (1.0 - smoothstep(0.3, 1.0, vMt.x)));
+  if (uHas > 0.5) c *= mix(0.16, 1.0, smoothstep(0.03, 0.4, vC.r)); // painted-out hollows stay hollow
   c += mix(vC, alb, uHas) * vMt.x * uEmit + uGlow;
   gl_FragColor = vec4(c, a);
 }`;
@@ -180,7 +182,7 @@ export function teeth(n, at, { len = 0.14, r = 0.045, dir = 1, jag = 0.4, seed =
 // ---------------------------------------------------------------- hands
 // Right hand, wrist at the origin, fingers along +Y, palm toward +Z, thumb toward -X (as you see a right palm: mirror with scale.x = -1).
 const HAND = {
-  bone:  { palm: [0.17, 0.26, 0.07], len: [0.30, 0.24, 0.22], r: 0.040, joint: 1.28, tip: 0.16, color: '#c9c7d6', k: K.skin, rough: 0.5, nail: '#1c1420', arm: [0.085, 0.075], sp: 0.105, splay: 0.17 },
+  bone:  { palm: [0.17, 0.26, 0.07], len: [0.30, 0.24, 0.22], r: 0.040, joint: 1.28, tip: 0.16, color: '#c6bfae', k: K.skin, rough: 0.6, nail: '#3a3238', arm: [0.085, 0.075], sp: 0.105, splay: 0.17 },
   china: { palm: [0.16, 0.21, 0.07], len: [0.21, 0.17, 0.14], r: 0.040, joint: 1.0, tip: 0.55, color: '#efe6df', k: K.china, rough: 0.12, ball: '#b9aaa2', arm: [0.075, 0.085], sp: 0.092, splay: 0.2 },
   glove: { palm: [0.2, 0.25, 0.1], len: [0.24, 0.19, 0.16], r: 0.056, joint: 1.1, tip: 0.5, color: '#ebe6ee', k: K.glove, rough: 0.8, arm: [0.12, 0.15], sp: 0.115, splay: 0.2, cuff: '#0e0a18' },
   cook:  { palm: [0.3, 0.3, 0.15], len: [0.23, 0.18, 0.15], r: 0.094, joint: 1.12, tip: 0.75, color: '#c08468', k: K.skin, rough: 0.55, nail: '#6a4a34', arm: [0.2, 0.26], sp: 0.165, splay: 0.12 },
