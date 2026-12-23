@@ -55,6 +55,7 @@ export const CSS = `
 .hp-case{padding:8px 11px;background:rgba(255,250,232,.5);box-shadow:inset 0 0 0 1px rgba(138,106,59,.6);display:grid;gap:4px;font-size:16px;line-height:1.2;color:#3c2814}.hp-case b{font:400 16px/1.15 var(--display);color:#7a2f12}
 .hp-note{font-size:20px;line-height:1.35;color:#2f1f10!important;max-width:56ch;white-space:pre-line}
 /* the casebook button, and the dark while you ride in the dumbwaiter */
+.hp-pet{display:flex;align-items:center;gap:12px;width:100%;min-height:58px;padding:8px 14px;margin:0 0 8px;text-align:left;border:1.5px solid rgba(40,26,18,.35);border-radius:4px;background:rgba(255,255,255,.18);color:inherit;font:inherit}.hp-pet span{flex:1}.hp-pet b{display:block;font-size:1.1em}.hp-pet .ico{width:28px;height:28px}.hp-pet.on{border-color:#7a1f1c;background:rgba(122,31,28,.12)}.hp-pet.on small{color:#7a1f1c;font-weight:700}
 .hp-book{position:absolute!important;right:var(--m-r);top:calc(var(--m-t) + 54px)}.hp-book.new{background:#a86a1c!important}
 .hp-map{position:absolute!important;right:calc(var(--m-r) + 112px);top:calc(var(--m-t) + 54px)}.tall .hp-map,.lefty:not(.tall) .hp-map{right:calc(var(--m-r) + 56px)}.hp-map[hidden]{display:none!important}.hp-map.new{background:var(--lamp)!important;color:var(--ink)!important;animation:plnew .7s ease-in-out infinite alternate}@keyframes plnew{to{box-shadow:0 0 0 9px rgba(240,184,102,.28)}}.calm .hp-map.new{animation:none}
 .st-asleep .hp-map,.st-scene .hp-map,.st-hidden .hp-map,.blocked .hp-map,.chasing .hp-map{visibility:hidden}

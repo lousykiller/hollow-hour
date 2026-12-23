@@ -1,5 +1,6 @@
 // Doors: open, lock, slam, brace, burst.
-import { DOORS } from '../shared/mapdata.js';
+import { DOORS, ROOMS } from '../shared/mapdata.js';
+import { hunted } from './features/lib.js';
 const SLAM = { solo: 6, base: 3, each: 2, max: 9 };
 const passive = d => d.kind === 'arch' || d.kind === 'bookcase' || d.kind === 'clock';
 
@@ -41,8 +42,9 @@ export function doorPrompts(state, world, pid, out) {
   for (const d of DOORS) {
     if (passive(d) || Math.abs(p.y - d.y) > 1.5) continue; const s = state.doors[d.id], dist = Math.hypot(p.x - d.x, p.z - d.z); if (dist > 3) continue;
     const at = { x: d.x, y: d.y + 1.35, z: d.z, r: 2.4 };
-    if (s.locked) { if (s.locked !== 'story' && state.satchel.includes(s.locked)) out.push({ id: 'core:key:' + d.id, ...at, label: 'Unlock', icon: 'key', hold: 0.8 }); else out.push({ id: 'core:locked:' + d.id, ...at, label: 'Locked', icon: 'lock', hold: 0 }); continue; }
+    if (s.locked) { if (s.locked !== 'story' && state.satchel.includes(s.locked)) out.push({ id: 'core:key:' + d.id, ...at, label: 'Unlock', icon: 'key', hold: 0.8 }); else out.push({ id: 'core:locked:' + d.id, ...at, label: ROOMS[p.room === d.a ? d.b : d.a].name + ': locked', icon: 'lock', hold: 0 }); continue; }
     if (state.chase) { if (s.open) out.push({ id: 'core:slam:' + d.id, ...at, label: 'Slam', icon: 'slam', hold: 0, pri: 1 }); else { if (s.slam !== undefined || s.hp) out.push({ id: 'core:brace:' + d.id, ...at, label: 'Brace', icon: 'brace', hold: 99, pri: 1, p: s.hp ? Math.min(1, s.hp / (s.max || SLAM.solo)) : 0 }); out.push({ id: 'core:door:' + d.id, ...at, label: 'Open', icon: 'door', hold: 0 }); } continue; }
+    if (s.open && !hunted(state, p)) continue;   // nobody needs a button to close a door behind them
     out.push({ id: 'core:door:' + d.id, ...at, label: s.open ? 'Close' : 'Open', icon: 'door', hold: 0, pri: s.open ? -1 : 0 });
   }
 }

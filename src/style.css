@@ -261,7 +261,6 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 /* the eyelids are wider than the screen: nothing may ever scroll the interface sideways to reach them */
 .hh,.hh-black{overflow:hidden;overflow:clip}
 .hh-round.back{right:calc(var(--m-r) + var(--jump) + 20px);bottom:calc(var(--m-b) + var(--low) + var(--mini) + 12px);display:none}.hh-round.back.on{display:grid}.lefty .hh-round.back{left:calc(var(--m-l) + var(--jump) + 20px)}
-.hh:not(.tall) .hh-topr .view{position:absolute;top:54px;right:56px}.lefty:not(.tall) .hh-topr .view{position:fixed;right:auto;left:var(--m-l);top:calc(var(--m-t) + 54px)}
 .hh:not(.tall) .sets>.set:nth-last-child(-n+3){grid-column:1/-1;grid-template-columns:minmax(0,.5fr) minmax(0,1fr)}
 .mic .hh-ear{opacity:1}.mic .hh-ear::after{content:"";position:absolute;right:1px;top:3px;width:9px;height:9px;border-radius:50%;background:#e2452f;box-shadow:0 0 0 2px #100b08}
 /* a message from Wren's lost phone: the one clean, modern thing in the game */

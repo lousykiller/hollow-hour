@@ -55,4 +55,9 @@ export const nearest = (api, a, test = () => true) => { let best = null, bd = 1e
 // How close the nearest awake hunter is, up to r.
 const HUNT = ['hush', 'suet', 'nettle', 'thorne', 'latch', 'keeper'];
 export const calm = f => ['wait', 'sleep', 'rest', 'sit', 'unmasked', 'still'].includes(f.mode);
+// Is anything out for this player right now? Hide and Close are only worth a button then.
+export function hunted(s, p, r = 24) {
+  if (s.chase || s.boss || s.visit || s.lesson || s.arm) return true;
+  return HUNT.some(k => { const f = s.foes[k]; return f && f.vis !== 0 && !calm(f) && Math.hypot(f.x - p.x, f.z - p.z) < r && Math.abs(f.y - p.y) < 7; });
+}
 export const danger = (api, a, r) => { let d = r; for (const k of HUNT) { const f = api.state.foes[k]; if (f && f.vis !== 0 && !calm(f)) d = Math.min(d, dist(f, a)); } return d; };
