@@ -15,9 +15,16 @@ const HANDS = {
   brace: { L: [-0.2, -0.04, 0.4, 1.5, 1.35], R: [0.2, -0.04, 0.4, 1.5, 1.35] },
   hidden: { L: [-0.055, -0.15, 0.2, 1.5, 0.9], R: [0.2, -0.16, 0.34, 1.4, 1.2] }, // one hand over your own mouth, the other on the door
   gasp: { L: [-0.14, -0.13, 0.3, -1.4, 0.7], R: [0.14, -0.13, 0.3, -1.4, 0.7] }, // are these still my hands?
+  // being kept: each of them does something else to your hands
+  taken_hush: { L: [-0.13, -0.2, 0.36, 0.25, 0.1], R: [0.13, -0.2, 0.36, 0.25, 0.1] }, // laid neatly on the quilt
+  taken_suet: { L: [-0.24, -0.2, 0.42, 0.2, 0.05], R: [0.18, -0.13, 0.36, -0.7, 0.25] }, // one beside the plate, one with the spoon
+  taken_nettle: { L: [-0.15, -0.09, 0.32, -1.4, 0.95], R: [0.15, -0.07, 0.32, -1.4, 0.95] }, // held up: they do not feel like yours
+  taken_thorne: { L: [-0.27, 0.0, 0.4, 1.1, 1.0], R: [0.27, 0.06, 0.4, 1.1, 1.2] }, // trained outwards, like something on a wall
+  taken_latch: { L: [-0.36, -0.02, 0.4, 0.9, 0.5], R: [0.13, -0.12, 0.4, 0.3, 0.2] }, // one is held out, one is on a shoulder
   arms: { L: [-0.1, -0.27, 0.3, -0.9, 0.1], R: [0.1, -0.27, 0.3, -0.9, 0.1] },
 };
-const STANCE = { run: 'run', sneak: 'sneak', scared: 'fear', hold: 'hold', pet: 'hold', brace: 'brace', hidden: 'hidden', wakeGasp: 'gasp', carry: 'arms', dance: 'run', scream: 'fear' };
+const TAKEN = ['hush', 'suet', 'nettle', 'thorne', 'latch'];
+const STANCE = { ...Object.fromEntries(TAKEN.map(k => ['taken_' + k, 'taken_' + k])), run: 'run', sneak: 'sneak', scared: 'fear', hold: 'hold', pet: 'hold', brace: 'brace', hidden: 'hidden', wakeGasp: 'gasp', carry: 'arms', dance: 'run', scream: 'fear' };
 
 export function createEyes() {
   const at = {}, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), pq = new THREE.Quaternion(), ps = V(), F = V(), U = V(), R = V(), w = V(), sh = V(), el = V(), pole = V(), a = V(), b = V(), m = new THREE.Matrix4(), X = V(), Y = V(), Z = V();
@@ -44,7 +51,7 @@ export function createEyes() {
     const F0 = F.clone(), U0 = U.clone(), R0 = R.clone(), scale = c.body.scale.y || 1;
     for (const [S, d] of [['L', -1], ['R', 1]]) {
       const lit = S === 'R' && o.torch, G = lit ? HANDS.torch.R : fear > 0.45 && base === HANDS.low ? HANDS.fear[S] : base[S], h = at[S] ||= [...HANDS.low[S]];
-      for (let i = 0; i < 5; i++) h[i] += (G[i] - h[i]) * k;
+      for (let i = 0; i < 5; i++) h[i] += (G[i] - h[i]) * (o.by ? k * 0.35 : k); if (o.by === 'nettle' && o.t > 1.5) h[3] = -1.4 + 2.9 * smooth(0, 1, Math.floor((o.t - 1.5) * 7) / 7 / 1.4) * (d > 0 ? 1 : 0.92); // turned over for you, a click at a time
       const run = o.anim === 'run' ? 1 : 0, ph = beat + (d > 0 ? Math.PI : 0), sh1 = fear * 0.011 + (o.anim === 'wakeGasp' ? 0.006 : 0), jx = Math.sin(tick * 71 + d) * sh1, jy = Math.sin(tick * 83 + d * 2) * sh1; // held poses, so the shaking is a rattle and not a wobble
       const px = h[0] + jx + run * 0.02 * Math.sin(ph), py = h[1] + jy + (run ? 0.06 * Math.sin(ph) * (lit ? 0.5 : 1) : 0.006 * Math.sin(beat)) + (o.speed > 0.4 && !run ? 0.012 * Math.abs(Math.sin(beat)) : 0), pf = h[2] + (run ? 0.09 * Math.cos(ph) * (lit ? 0.4 : 1) : 0);
       w.copy(camera.position).addScaledVector(R0, px).addScaledVector(U0, py).addScaledVector(F0, pf);

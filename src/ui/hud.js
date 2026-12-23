@@ -230,7 +230,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   function update(view, dt) {
     const state = view.state || {}, meId = typeof view.me === 'string' ? view.me : view.me?.pid ?? view.me?.id, me = (typeof view.me === 'object' ? view.me : state.players?.[meId]) || null;
     const st = me?.st || 'ok', chase = view.chase ?? state.chase ?? null, asleep = st === 'asleep', scene = st === 'scene' || st === 'held';
-    setCls(root, 'st-asleep', asleep); setCls(root, 'st-scene', scene); setCls(root, 'st-hidden', st === 'hidden'); setCls(root, 'chasing', !!chase && !asleep);
+    setCls(root, 'st-asleep', asleep); setCls(root, 'taking', asleep && !!view.taking); setCls(root, 'st-scene', scene); setCls(root, 'st-hidden', st === 'hidden'); setCls(root, 'chasing', !!chase && !asleep);
     if (el._st !== st) { el._st = st; dirty = 0; }
 
     // controls

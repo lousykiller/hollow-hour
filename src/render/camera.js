@@ -54,13 +54,13 @@ export function createRig(mapdata, mansion) {
       // leaning in to a puzzle: ease the eyes to the real thing in about a third of a second, and back; in a chase, back at once
       if (focus) at = focus; lean = !focus && hurry ? 0 : lean + ((focus ? 1 : 0) - lean) * (snap ? 1 : 1 - Math.exp(-dt * 9)); if (lean < 0.004) lean = 0;
       if (lean && at) { const dx = at.x - p.x, dy = at.y - (p.y + 1.5), dz = at.z - p.z, w = Math.atan2(-dx, -dz) - yaw; yaw += Math.atan2(Math.sin(w), Math.cos(w)) * lean; pitch += (Math.max(-1, Math.min(0.8, Math.atan2(dy, Math.max(0.35, Math.hypot(dx, dz))))) - pitch) * lean; }
-      let zoom = input.zoom ?? 3.2; const out = p.st === 'asleep' || p.st === 'waking' || p.emote === 'dance' || !!p.dragged, fp = zoom < 0.7 && !out; // asleep, taken or dancing: step outside yourself
+      let zoom = input.zoom ?? 3.2; const out = (p.st === 'asleep' && !input.taking) || p.st === 'waking' || p.emote === 'dance' || !!p.dragged, fp = zoom < 0.7 && !out; // asleep, taken or dancing: step outside yourself
       if (zoom < 0.7 && out) zoom = 3.2;
       if (snap || sy === null || Math.hypot(p.x - px, p.z - pz) > 3 || Math.abs(p.y - sy) > 2) { sy = p.y; snap = true; }
       px = p.x; pz = p.z; sy += (p.y - sy) * Math.min(1, dt * 14);
       const fx = -Math.sin(yaw) * Math.cos(pitch), fy = Math.sin(pitch), fz = -Math.cos(yaw) * Math.cos(pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw);
       let pos;
-      if (fp) { pos = [p.x, sy + (p.st === 'asleep' ? 0.4 : p.sneak ? 1.15 : 1.52), p.z]; dist = 0; this.fade = 0;
+      if (fp) { pos = [p.x, sy + (input.taking ? input.taking : p.st === 'asleep' ? 0.4 : p.sneak ? 1.15 : 1.52), p.z]; dist = 0; this.fade = 0;
         if (lean && at) { const dx = at.x - p.x, dz = at.z - p.z, d = Math.hypot(dx, dz) || 1, g = march(pos, [dx / d, 0, dz / d], Math.max(0, Math.min(0.7, d - 0.75))) * lean; pos[0] += dx / d * g; pos[2] += dz / d * g; pos[1] += Math.max(-0.35, Math.min(0.2, (at.y + 0.35 - pos[1]) * 0.5)) * lean; }
         // a small bob, in time with the feet; Gentle and Reduce motion hold it still
         const v = p.st === 'ok' ? Math.min(1, (p.speed || 0) / 5.6) : 0; step += dt * (5 + 7 * v); const b = reduceMotion || gentle ? 0 : v; pos[1] += Math.abs(Math.sin(step)) * 0.045 * b - 0.02 * b; pos[0] += rx * Math.sin(step) * 0.022 * b; pos[2] += rz * Math.sin(step) * 0.022 * b;
