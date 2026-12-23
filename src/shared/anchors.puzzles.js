@@ -40,7 +40,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'ar_2', room: 'parlor', x: -18, y: 0, z: 7.4, ry: 270, type: 'armour_curtain', h: 1.2 },
   { id: 'ar_3', room: 'westhall', x: -7.6, y: 5, z: 15.2, ry: 0, type: 'armour_plant', h: 1.2 },
   { id: 'ar_4', room: 'library', x: 17.6, y: 0, z: 15.4, ry: 0, type: 'armour_coats', h: 1.2 },
-  { id: 'ar_5', room: 'ballroom', x: 27.4, y: 0, z: -18.8, ry: 90, type: 'armour_dancing', h: 1.2 },
+  { id: 'ar_5', room: 'ballroom', x: 14.4, y: 0, z: -16, ry: 200, type: 'armour_dancing', h: 1.2 },
   { id: 'ba_chair', room: 'ballroom', x: 26.6, y: 0, z: -10, ry: 90, type: 'gilt_chair', h: 0.6 },
   // Hidden ducks: eight of these fourteen are used each run
   ...[['cellar', -9, -5, -3.4, 0.6], ['foyer', 0, 5, 15.3, 0.1], ['parlor', -18.4, 0, 14, 2.1], ['dining', -13, 0, -1.2, 0.85], ['cellar', -20.8, -5, 5.2, 1.4], ['westhall', -7.5, 5, -7.8, 1.2], ['nursery', -13.4, 5, 7.2, 1.7],

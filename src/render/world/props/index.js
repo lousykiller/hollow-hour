@@ -50,7 +50,7 @@ export function buildProps(C, list, { parts, paint, only }) {
     props[f.id] = { ...f, parts: P.parts, sockets: P.sockets, redraw: null };
     const draw = () => { if (model) model(P); else { missing.add(f.type); P.B.bevel('linen', -f.w / 2, 0, -f.d / 2, f.w / 2, f.h, f.d / 2, 0.02, { color: [0.35, 0.3, 0.32] }); } };
     main.at(base, () => {
-      if (f.flag) { const n = P.part('all', [0, 0, 0], draw); P.update(S => { n.visible = !S.flags[f.flag]; }); }
+      if (f.flag || f.dyn) { const n = P.part('all', [0, 0, 0], draw); if (f.flag) P.update(S => { n.visible = !S.flags[f.flag]; }); } // dyn: the whole thing is one moving part
       else { draw(); if (f.solid && f.o.contact !== 0 && !MODELS[f.type]?.noContact) { const m = 0.3, w = f.w / 2, d = f.d / 2; main.surf('contact', (u, v) => [(u - 0.5) * 2 * (w + m), 0.012, -(v - 0.5) * 2 * (d + m)], 1, 1, { color: [w, d, 0.28], uv: (u, v) => [(u - 0.5) * 2 * (w + m), (v - 0.5) * 2 * (d + m)] }); } }
     });
     main.own = -1;
