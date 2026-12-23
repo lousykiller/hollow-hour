@@ -1,4 +1,5 @@
 // Furniture types used by several rooms: wardrobe, toyshelf, desk, chest, trunk, kidportrait, chalkwall, bowl.
+import { picback } from './picback.js';
 import { write, specks } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { fit, small, TAU, ROSE, CREAM, DUSK, GOLD, mul, grime, dot, eyes, TOYS, STILL, block, looking, visits, watchers } from './childhood_toys.js';
@@ -113,11 +114,11 @@ export default {
   /** A visitor's portrait, hung face to the wall. It turns round when nobody is watching, or when the tall lady passes. */
   kidportrait(P) {
     const { B, w, h } = P, no = /_(\d+)$/.exec(P.id), i = P.o.kid ?? (no ? (+no[1] * 5 + 1) % 7 : 1), gold = P.pick([[0.62, 0.46, 0.34], [0.42, 0.34, 0.3], [0.85, 0.72, 0.5]]);
-    const face = P.paint('kid' + i, ...fit(0.84, 92, 118, (g, W, H) => kid(g, W, H, i))), tag = P.paint('kidyear' + i, 104, 60, (g, W, H) => { write(g, T.kids[i], W / 2 + 1.5, 44, 34, { align: 'center', width: 5.5, color: 'rgba(24,12,8,.75)', wobble: 0.5 }); write(g, T.kids[i], W / 2, 42, 34, { align: 'center', width: 4.6, color: '#f4ead0', wobble: 0.5 }); });
+    const face = P.paint('kid' + i, ...fit(0.84, 92, 118, (g, W, H) => kid(g, W, H, i))), tag = P.paint('kidyear' + i, 104, 60, (g, W, H) => { g.fillStyle = '#e6d9b4'; g.fillRect(-3, -3, W + 6, H + 6); write(g, T.kids[i], W / 2, 42, 32, { align: 'center', width: 4.4, color: '#4a2a22', wobble: 0.5 }); });
     B.tube('brass', [[0, h - 0.02, 0.028, 0.004], [0, h + 0.09, 0.028, 0.004]], 3); B.lathe('brass', 0, h + 0.09, 0.02, [[0, -0.014], [0.014, 0], [0, 0.014]], 6);
     const f = 0.055, pic = P.part('pic', [0, h / 2, 0.012], b => {
       const X = w / 2, Y = h / 2; for (const [a, c, e, g] of [[-X, Y - f, X, Y], [-X, -Y, X, -Y + f], [-X, -Y + f, -X + f, Y - f], [X - f, -Y + f, X, Y - f]]) b.bevel('wood', a, c, -0.022, e, g, 0.012, 0.012, { color: gold }); b.card('paint', face, 0, 0, -0.008, w - 2 * f + 0.01, h - 2 * f + 0.01);
-      b.surf('parchment', (u, v) => [(u - 0.5) * (w - f), (v - 0.5) * (h - f), 0.008], 1, 1, { color: [0.46, 0.3, 0.19] }); b.card('paint', tag, 0, -0.05, 0.0105, 0.36, 0.208, { flip: true }); for (const s of [-1, 1]) b.at({ x: s * X * 0.62, y: -Y * 0.72, z: 0.0112, rz: s * 38 }, () => b.box('linen', -0.05, -0.012, 0, 0.05, 0.012, 0.0008, { color: [0.95, 0.85, 0.6], skip: 'z' })); b.tube('brass', [[-X * 0.7, Y * 0.45, 0.014, 0.003], [0, Y * 0.72, 0.016, 0.003], [X * 0.7, Y * 0.45, 0.014, 0.003]], 3);
+      b.at({ z: 0.006, ry: 180 }, () => picback(b, w - f, h - f, { seed: i, nail: h / 2 + 0.09, tag, tw: 0.2, th: 0.115 }));
     });
     const kw = (w - 2 * f + 0.01) / 92, kh = (h - 2 * f + 0.01) / 118, iris = i === 6 ? null : (() => { const n = P.part('iris', [0, h / 2 + (0.5 - 0.43) * 118 * kh, 0], b => { for (const s of [-1, 1]) { dot(b, 'soot', s * 8.5 * kw, 0, 0, 2.9 * kw, [0.5, 0.42, 0.35], 8); dot(b, 'glowA', s * 8.5 * kw - 0.004, 0.005, -0.001, 0.0034, [0.6, 0.55, 0.45], 4); } }); return n; })();
     const trip = visits(), [X, , Z] = B.world(0, 0, 0), a = P.ry * Math.PI / 180, luck = P.rnd(); let out = false, near = false;

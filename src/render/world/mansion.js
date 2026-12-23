@@ -7,6 +7,8 @@ import { buildYard } from './exterior.js';
 import { buildTower } from './tower.js';
 import { buildWorkshop } from './props/works_shop.js';
 import { buildDoor } from './doors.js';
+import { shelfRow } from './books.js';
+import { kitchenSoil, glazeSoil, tileFloor, baldWall } from './wear.js';
 import { stairVault, brokenCeiling, galleryArches, cellarStep } from './halls.js';
 import { buildGlasshouse } from './glasshouse.js';
 import { buildMaze } from './maze.js';
@@ -27,16 +29,16 @@ export const STYLE = {
   grand: { paper: 'damaskOx', wains: 1.7, floor: 'marble', ceil: 'plaster', trim: [1.1, 1, 0.95], curtain: [0.34, 0.02, 0.04] },
   parlor: { paper: 'damaskGreen', wains: 1.0, floor: 'oak', ceil: 'plaster', curtain: [0.3, 0.02, 0.05] },
   dining: { paper: 'damaskOx', wains: 1.45, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.11, 0.09] },
-  kitchen: { paper: 'plaster', wains: 2.0, wmat: 'tile', floor: 'tile', ceil: 'plaster', paperTint: [0.9, 0.86, 0.74], curtain: [0.3, 0.22, 0.1] },
+  kitchen: { paper: 'plaster', wains: 2.0, wmat: 'tile', floor: 'tile', ceil: 'plaster', paperTint: [0.94, 0.89, 0.8], soil: kitchenSoil, curtain: [0.3, 0.22, 0.1] },
   service: { paper: 'plaster', wains: 1.1, floor: 'flag', ceil: 'plaster', paperTint: [0.62, 0.58, 0.5] },
   servstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.4, 0.36, 0.34] }, // the panelling climbs with the steps instead: props/below_flight.js
   cellarstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.5, 0.48, 0.44] },
   cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.8, 0.8, 0.84] },
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
-  nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.35, 1.1, 0.95], ceil: 'plaster', paperTint: [0.5, 0.37, 0.4], trim: [1.54, 1.43, 1.22], wainsMat: 'linen', curtain: [0.3, 0.1, 0.11] },
+  nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.05, 0.92, 0.86], ceil: 'plaster', paperTint: [0.2, 0.4, 0.95], trim: [1.6, 1.52, 1.38], wainsMat: 'linen', curtain: [0.95, 0.5, 0.09] },
   piproom: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.95, 1.0], trim: [1.68, 1.47, 1.40], wainsMat: 'linen', curtain: [0.45, 0.12, 0.16] },
   easthall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', paperTint: [2.6, 1.6, 0.7], trim: [0.85, 0.85, 0.95], curtain: [0.09, 0.08, 0.14] },
-  odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [7.5, 3.4, 1.7], trim: [1.19, 1.08, 1.22], wainsMat: 'linen', curtain: [0.3, 0.24, 0.36] },
+  odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [4.6, 2.1, 2.6], trim: [1.3, 1.2, 1.25], wainsMat: 'linen', curtain: [0.3, 0.24, 0.36] },
   library: { paper: 'panel', wains: 0, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.1, 0.07] },
   gallery: { paper: 'damaskGreen', wains: 0.95, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.62, 0.95], trim: [0.62, 0.58, 0.62], curtain: [0.22, 0.02, 0.05] },
   ballroom: { paper: 'damaskBlue', wains: 1.2, floor: 'oakGloss', ceil: 'plaster', paperTint: [2.1, 2.0, 1.7], trim: [1.50, 1.39, 1.16], wainsMat: 'linen', curtain: [0.05, 0.05, 0.26] },
@@ -109,7 +111,7 @@ export function cornice(sh, H, color, big = 1) { sh.mould('stone', H - 0.3 * big
 export function wainscot(C, sh, F, st, y0 = 0) {
   const B = C.B, h = st.wains, trim = st.trim || [1, 1, 1];
   if (!h) return;
-  if (st.wmat === 'tile') { sh.band('tile', y0, y0 + h, 0.012); sh.mould('panel', y0 + h, [[0.012, 0], [0.055, 0.02], [0.055, 0.07], [0.012, 0.09]]); return; }
+  if (st.wmat === 'tile') { sh.band('tile', y0, y0 + h, 0.012, { color: glazeSoil, cell: 0.3 }); baldWall(B, F, sh, F.T[0] ? (F.T[0] > 0 ? 'N' : 'S') : (F.T[2] > 0 ? 'E' : 'W'), y0, y0 + h); sh.mould('panel', y0 + h, [[0.012, 0], [0.055, 0.02], [0.055, 0.07], [0.012, 0.09]]); return; }
   const mat = st.wainsMat || 'panel';
   sh.band(mat, y0, y0 + h, 0.018, { color: trim.map(v => v * 0.72) });
   for (const [a, b] of sh.gaps(y0 + 0.2, y0 + h - 0.05)) {
@@ -150,7 +152,7 @@ export function rug(C, x0, z0, x1, z1, y, mat = 'carpet', color) {
 export function floor(C, r, st) {
   const B = C.B, [x0, z0, x1, z1] = r.b;
   let a = z0 + T, b = z1 - T;
-  if (C.id === 'cellarstair') b = -17.5;
+  if (C.id === 'cellarstair') b = -17.5; if (st.floor === 'tile') return tileFloor(B, r, T);
   B.quad(st.floor, [x0 + T, r.y, b], [x1 - x0 - 2 * T, 0, 0], [0, 0, a - b], { color: st.floorTint });
 }
 
@@ -177,9 +179,9 @@ export function shellRoom(C, id, r, st, doors) {
     const sh = makeShell(C, F, ops); shells[side] = { F, sh, ops };
     const split = st.wains, pc = st.paperTint;
     // wallpaper with grime near the floor and a darker top
-    const tint = p => { const h = p[1] - walls.y, g = 0.74 + 0.26 * Math.min(1, Math.max(0, (h - split) / 0.9)) - (h > walls.H - 0.8 ? (h - walls.H + 0.8) * 0.18 : 0); const c = pc || [1, 1, 1]; return [c[0] * g, c[1] * g * 0.99, c[2] * g * 0.97]; };
+    const tint = p => { const h = p[1] - walls.y, g = 0.74 + 0.26 * Math.min(1, Math.max(0, (h - split) / 0.9)) - (h > walls.H - 0.8 ? (h - walls.H + 0.8) * 0.18 : 0); const c = pc || [1, 1, 1], w = st.soil ? st.soil(p) : [1, 1, 1]; return [c[0] * g * w[0], c[1] * g * 0.99 * w[1], c[2] * g * 0.97 * w[2]]; };
     const tile = C.B.uvScale[st.paper]; if (st.paperTile) C.B.uvScale[st.paper] = st.paperTile; // metres one repeat covers, for a room that wants its bricks brick-sized
-    sh.band(st.paper, split, walls.H, 0, { color: tint }); C.B.uvScale[st.paper] = tile;
+    sh.band(st.paper, split, walls.H, 0, { color: tint, cell: st.soil ? 0.26 : undefined }); C.B.uvScale[st.paper] = tile;
     if (split) sh.band('panel', 0, split, -0.001, { color: [0.4, 0.35, 0.3], cell: 1.5 });
     wainscot(C, sh, F, st);
     if (id !== 'cellar') { baseboard(sh, st.wainsMat || 'panel', 0, st.trim); cornice(sh, walls.H, [0.85, 0.8, 0.72], r.h > 6 ? 1.5 : 1); }
@@ -318,29 +320,15 @@ function hands(B, mat, x, y, z, R, h, m, color) {
   }
 }
 
-const BOOK = [[0.25, 0.03, 0.03], [0.03, 0.12, 0.09], [0.04, 0.06, 0.2], [0.3, 0.17, 0.05], [0.12, 0.07, 0.05], [0.35, 0.3, 0.2], [0.14, 0.02, 0.1]];
-export function bookshelf(C, F, a, b, y0, y1, depth = 0.34, seed = 1) {
+/** near [x, z, metres]: bays round this spot have somebody's nose in them, so their shelves get curved spines and bands. */
+export function bookshelf(C, F, a, b, y0, y1, depth = 0.34, seed = 1, near = null) {
   const B = C.B; let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   F.patch(B, 'panel', a, b, y0, y1, 0.02, { color: [0.3, 0.25, 0.2], nv: 6 });
-  const n = Math.max(1, Math.round((b - a) / 1.15)), w = (b - a) / n, rows = Math.floor((y1 - y0 - 0.2) / 0.52), rh = (y1 - y0 - 0.2) / rows; const ax = Math.abs(F.T[0]) > 0.5 ? 'x' : 'z', fwd = F.T[0] + F.T[2] > 0, lo = fwd ? ax : ax.toUpperCase(), hi = fwd ? ax.toUpperCase() : ax; // box faces at the start and the end of a book, seen along the wall
-  for (let i = 0; i <= n; i++) F.box(B, 'panel', Math.max(a, a + i * w - 0.045), Math.min(b, a + i * w + 0.045), y0, y1, 0, depth + 0.03);
+  const n = Math.max(1, Math.round((b - a) / 1.15)), w = (b - a) / n, rows = Math.floor((y1 - y0 - 0.2) / 0.52), rh = (y1 - y0 - 0.2) / rows, wood = [1.25, 1.05, 0.9];
+  for (let i = 0; i <= n; i++) F.box(B, 'panel', Math.max(a, a + i * w - 0.045), Math.min(b, a + i * w + 0.045), y0, y1, 0, depth + 0.03, { color: wood });
   F.box(B, 'panel', a, b, y1 - 0.08, y1 + 0.06, 0, depth + 0.1, { color: [1.3, 1.1, 0.95] }); F.box(B, 'panel', a, b, y0, y0 + 0.14, 0, depth + 0.06);
-  for (let r = 0; r < rows; r++) {
-    const y = y0 + 0.14 + r * rh; F.box(B, 'panel', a, b, y - 0.035, y, 0, depth, { color: [1.2, 1.0, 0.85] });
-    for (let i = 0; i < n; i++) {
-      let p = a + i * w + 0.07; const end = a + (i + 1) * w - 0.07, row = [];
-      while (p < end - 0.05) {
-        if (R() < 0.07) { p += 0.12 + R() * 0.15; continue; }
-        const bw = Math.min(0.06 + R() * 0.09, end - p), bh = rh * (0.55 + R() * 0.32), d1 = depth - 0.03 - R() * 0.05, col = BOOK[(R() * BOOK.length) | 0];
-        row.push({ p, q: p + bw - 0.006, h: bh, d1, col, gilt: R() < 0.6 }); p += bw;
-      }
-      row.forEach((k, j) => { // only the faces somebody can see: no undersides, no tops above eye level, no side pressed against a taller neighbour
-        const l = row[j - 1], n2 = row[j + 1], hid = (m, gap) => m && gap < 0.02 && m.h > k.h - 0.03 && m.d1 > k.d1 - 0.02, skip = 'y' + (y + k.h > 1.75 ? 'Y' : '') + (hid(l, l && k.p - l.q) ? lo : '') + (hid(n2, n2 && n2.p - k.q) ? hi : '');
-        F.box(B, 'linen', k.p, k.q, y, y + k.h, 0.02, k.d1, { color: k.col, cell: 3, skip });
-        if (k.gilt) F.patch(B, 'brass', k.p + 0.008, k.q - 0.008, y + k.h * 0.74, y + k.h * 0.8, k.d1 + 0.004, { nu: 1, nv: 1 });
-      });
-    }
-  }
+  for (let r = 0; r < rows; r++) { const y = y0 + 0.14 + r * rh; F.box(B, 'panel', a, b, y - 0.035, y, 0, depth, { color: [1.35, 1.12, 0.95] }); }
+  const [x, , z] = F.p(0, 0, 0); B.at({ x, y: F.o[1], z, ry: Math.atan2(-F.T[2], F.T[0]) * 180 / Math.PI }, () => { for (let i = 0; i < n; i++) { const c = F.p(a + (i + 0.5) * w, 0, 0), close = near && Math.hypot(c[0] - near[0], c[2] - near[1]) < near[2]; for (let r = 0; r < rows; r++) { const y = y0 + 0.14 + r * rh; shelfRow(B, R, a + i * w + 0.05, a + (i + 1) * w - 0.05, y, rh - 0.05, 0.02, depth - 0.03, { round: close && y < 2.4, low: y + rh < 1.9, pull: close && r === 2 && i === 0 ? a + w * 0.5 : undefined }); } } });
   C.solidWall(F, a, b, y0, y1, 0, depth);
 }
 
@@ -432,16 +420,15 @@ function dress(C, id, r, st, shell) {
       // paper moon and star mobile
       const mx = cx + 2.4, mz = cz - 1.6; B.tube('brass', [[mx - 0.8, top - 0.5, mz, 0.008], [mx + 0.8, top - 0.5, mz, 0.008]], 3); B.tube('brass', [[mx, top - 0.5, mz, 0.006], [mx, top, mz, 0.006]], 3);
       for (let i = 0; i < 5; i++) { const x = mx - 0.8 + i * 0.4, y = top - 0.85 - (i % 2) * 0.3; B.tube('brass', [[x, top - 0.5, mz, 0.003], [x, y, mz, 0.003]], 3); B.lathe('glowB', x, y, mz, [[0, -0.09], [0.075 + (i === 2) * 0.04, 0], [0, 0.09]], 5, { color: [0.9, 0.65, 0.25] }); }
-      if (id === 'nursery') { for (let i = 0; i < 9; i++) B.lathe('linen', cx, r.y + 0.004, cz, [[2.7 - i * 0.29, 0], [2.68 - i * 0.29, 0.016], [2.44 - i * 0.29, 0.016]], 36, { color: i % 3 === 0 ? [0.5, 0.13, 0.13] : i % 3 === 1 ? [1.25, 1.12, 0.92] : [0.26, 0.33, 0.46] }); // braided rag rug
-        sc('N', -20); sc('N', -13.5); sc('E', 13); sc('E', 5); }
+      if (id === 'nursery') { for (let i = 0; i < 9; i++) B.lathe('linen', cx, r.y + 0.004, cz, [[2.7 - i * 0.29, 0], [2.68 - i * 0.29, 0.016], [2.44 - i * 0.29, 0.016]], 36, { color: i % 3 === 0 ? [0.95, 0.5, 0.08] : i % 3 === 1 ? [1.25, 1.15, 1.0] : [0.13, 0.28, 0.46] }); // braided rag rug
+        sc('N', -20); sc('N', -13.5); sc('E', 13); sc('E', 5); for (const x of [-18.4, -13.8]) C.lamp(x, r.y + 2.0, 11.4, [1, 0.84, 0.64], 2.6, 4.4, 1); } // over the row of beds
       else { rug(C, cx - 2.2, cz - 2.2, cx + 2.2, cz + 2.2, r.y, 'carpet', [1.8, 1.4, 1.5]); sc('S', -21); sc('S', -13.5); sc('E', -7); sc('E', 0); }
       break;
     }
     case 'odette': {
       hearth(C, S('E'), at('E', 8), H, { paper: st.paper });
       beams(C, r, 2, 3, 0.16, 0.14); rose(C, cx, top, cz, 0.9); chandelier(C, cx, r.y + 3.2, cz, top, 0.78, 8, 0.95);
-      sc('W', 3.5); sc('W', 12.5); sc('N', 15.3); sc('N', 18.6); sc('S', 17);
-     
+      sc('W', 3.5); sc('W', 12.5); sc('N', 15.3); sc('N', 18.6); sc('S', 17); C.lamp(19.4, 7.3, 3.0, [1, 0.68, 0.5], 2.8, 4.6, 1); // the swan bed, seen from the door
       break;
     }
     case 'library': {
@@ -450,13 +437,15 @@ function dress(C, id, r, st, shell) {
         for (const [a, b] of sh.gaps(0, 3.9, 0.3)) {
           let segs = [[a, b]];
           if (side === 'E') { const h = at('E', 8); segs = [[a, Math.min(b, h - 1.45)], [Math.max(a, h + 1.45), b]]; }
-          for (const [p, q] of segs) if (q - p > 0.7) bookshelf(C, F, p + 0.04, q - 0.04, 0, 3.75, 0.32, Math.floor(p * 97) + side.charCodeAt(0) * 31);
+          for (const [p, q] of segs) if (q - p > 0.7) bookshelf(C, F, p + 0.04, q - 0.04, 0, 3.75, 0.32, Math.floor(p * 97) + side.charCodeAt(0) * 31, [8, 2, 3.7]);
         }
       }
       hearth(C, S('E'), at('E', 8), H, { paper: 'panel' });
       for (const [side, p, q] of [['N', 12.6, 20.5], ['E', 1.4, 6.45], ['E', 9.62, 15.48], ['W', 3.3, 15.5]]) { const F = S(side), u = at(side, p), v = at(side, q), lo = Math.min(u, v), hi = Math.max(u, v); C.solidWall(F, lo, hi, 2.4, 3.45, 0, 1.25); const k = F.p(lo, 2.5, 0.4), m = F.p(hi, 2.54, 1.15); C.solid(...[0, 1, 2].map(i => Math.min(k[i], m[i])), ...[0, 1, 2].map(i => Math.max(k[i], m[i]))); } // the upper walks (prop bookwalk): the camera stays out, and they shade what is under them
       beams(C, r, 3, 3, 0.2, 0.18); rose(C, cx, top, cz, 0.8); chandelier(C, cx, 3.3, cz, top, 0.75, 8, 1.0);
       rug(C, 10.4, 4.6, 17.6, 11.4, 0, 'carpet', [0.9, 1.2, 1.0]);
+      sc('N', 7.58, 2.3, { i: 2.4, r: 5.5 }); bareBulb(C, 15.75, 2.12, 1.0, 2.38, 3.2, true); C.lamp(14.6, 1.7, 2.3, ELEC, 1.8, 4.5, 1); // two pools: the case by the door, and the alcove under the upper walk where the ladder stands
+      C.lamp(18.1, 1.5, 8, WARM, 2.6, 5.5, 1); C.lamp(19.2, 1.7, 13, ELEC, 2.6, 5, 1); // the two chairs by the fire, and the little desk in the far corner
      
       break;
     }
@@ -497,7 +486,7 @@ function dress(C, id, r, st, shell) {
 function nurseryPaper(C, st, shells) {
   for (const [side, { F, sh, ops }] of Object.entries(shells)) {
     const w = 0.4, n = Math.round(F.L / w);
-    for (let i = 0; i < n; i += 2) { const a = i * F.L / n, b = a + 0.17, H = 4.1, cut = ops.filter(q => q.s1 + 0.16 > a && q.s0 - 0.16 < b); let y = st.wains + 0.09; for (const q of cut) { if (q.y0 - 0.1 > y) F.patch(C.B, 'linen', a, b, y, q.y0 - 0.1, 0.003, { color: [0.82, 0.68, 0.62], nu: 1 }); y = q.y1 + 0.28; } if (y < H) F.patch(C.B, 'linen', a, b, y, H, 0.003, { color: [0.82, 0.68, 0.62], nu: 1 }); }
+    for (let i = 0; i < n; i += 2) { const a = i * F.L / n, b = a + 0.17, H = 4.1, cut = ops.filter(q => q.s1 + 0.16 > a && q.s0 - 0.16 < b); let y = st.wains + 0.09; for (const q of cut) { if (q.y0 - 0.1 > y) F.patch(C.B, 'linen', a, b, y, q.y0 - 0.1, 0.003, { color: [0.55, 0.72, 0.98], nu: 1 }); y = q.y1 + 0.28; } if (y < H) F.patch(C.B, 'linen', a, b, y, H, 0.003, { color: [0.55, 0.72, 0.98], nu: 1 }); }
     const r = C.paint?.('parade', 288, 40, parade); if (!r) continue;
     const door = side === 'N' ? sOf(F, -17, F.o[2]) : side === 'W' ? F.L : side === 'E' ? 0 : F.L / 2; // nearest way to the door
     for (const [a, b] of sh.gaps(1.1, 1.5, 0.2)) { const k = Math.max(1, Math.round((b - a) / 1.7)); for (let i = 0; i < k; i++) { const p = a + (b - a) * i / k, q = p + (b - a) / k, right = (p + q) / 2 < door; F.patch(C.B, 'decal', p, q, 1.13, 1.13 + (q - p) / 288 * 40, 0.006, { nu: 3, nv: 1, uv: (u, v) => [right ? r[0] + (r[2] - r[0]) * u : r[2] - (r[2] - r[0]) * u, r[1] + (r[3] - r[1]) * v] }); } }
