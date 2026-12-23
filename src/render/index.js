@@ -15,8 +15,6 @@ export function createRender(canvas, opts = {}) {
   const mobile = /Mobi|Android|iPhone|iPad/.test(navigator.userAgent), weak = (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
   const light = opts.light || 0; let tier = light ? 0 : auto ? (weak ? 0 : mobile ? 1 : 2) : +opts.quality;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
-  // A phone may take the GPU away while the page sleeps. The house keeps no second copy to send again (world/index.js), so the page starts over.
-  canvas.addEventListener('webglcontextrestored', () => opts.onLost ? opts.onLost() : location.reload());
   renderer.info.autoReset = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x02030a);
   const camera = new THREE.PerspectiveCamera(62, 1, 0.07, 220); camera.rotation.order = 'YXZ';
