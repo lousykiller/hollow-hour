@@ -15,10 +15,11 @@ function box(C, mat, x0, y0, z0, x1, y1, z1, color, cell = 1.2, skip) { C.B.box(
 // exterior window: stone frame, pane (lit or dark), mullions
 function extWindow(C, F, s, y, w, h, lit, arch = true) {
   const B = C.B, r = w / 2, spring = arch ? y + h - r : y + h;
-  const col = lit === 2 ? [2.1, 1.15, 0.42] : lit === 1 ? [0.85, 0.42, 0.13] : [0.035, 0.07, 0.16];
-  B.surf('glowA', (u, v) => { const x = s - r + w * u, top = arch ? spring + Math.sqrt(Math.max(0, r * r - (x - s) ** 2)) : y + h; return F.p(x, y + (top - y) * v, 0.04); }, arch ? 8 : 1, 3,
+  const col = lit >= 2 ? [2.1, 1.15, 0.42] : lit === 1 ? [0.85, 0.42, 0.13] : [0.035, 0.07, 0.16];
+  const glass = lit === 3 ? 'glowA' : lit ? 'glowW' : 'glowA'; // 3: the one window that is awake before the power is back
+  B.surf(glass, (u, v) => { const x = s - r + w * u, top = arch ? spring + Math.sqrt(Math.max(0, r * r - (x - s) ** 2)) : y + h; return F.p(x, y + (top - y) * v, 0.04); }, arch ? 8 : 1, 3,
     { color: p => { const k = 0.55 + 0.6 * (1 - Math.min(1, (p[1] - F.o[1] - y) / h)); return col.map(c => c * k); } });
-  if (lit) for (const e of [-1, 1]) B.surf('glowA', (u, v) => { const x = s + e * (r * (0.995 - (e > 0 ? 1 - u : u) * (0.36 + 0.24 * (1 - v) ** 2 * (v > 0.3 ? 1 : 0.55)))), top = arch ? spring + Math.sqrt(Math.max(0, r * r - (x - s) ** 2)) : y + h; return F.p(x, y + (top - y) * v, 0.046); }, 5, 4, { color: p => { const k = 0.5 + 0.35 * Math.sin((p[0] - s) * 55); return [col[0] * 0.3 * k, col[1] * 0.14 * k, col[2] * 0.16 * k]; } });
+  if (lit) for (const e of [-1, 1]) B.surf(glass, (u, v) => { const x = s + e * (r * (0.995 - (e > 0 ? 1 - u : u) * (0.36 + 0.24 * (1 - v) ** 2 * (v > 0.3 ? 1 : 0.55)))), top = arch ? spring + Math.sqrt(Math.max(0, r * r - (x - s) ** 2)) : y + h; return F.p(x, y + (top - y) * v, 0.046); }, 5, 4, { color: p => { const k = 0.5 + 0.35 * Math.sin((p[0] - s) * 55); return [col[0] * 0.3 * k, col[1] * 0.14 * k, col[2] * 0.16 * k]; } });
   F.box(B, 'soot', s - 0.035, s + 0.035, y, y + h - 0.04, 0.04, 0.075); for (const yy of [y + h * 0.36, y + h * 0.68]) F.box(B, 'soot', s - r, s + r, yy - 0.03, yy + 0.03, 0.04, 0.075);
   const st = [0.75, 0.76, 0.85];
   F.box(B, 'stone', s - r - 0.16, s - r, y, spring, 0, 0.14, { color: st }); F.box(B, 'stone', s + r, s + r + 0.16, y, spring, 0, 0.14, { color: st });
@@ -62,7 +63,7 @@ function facade(C) {
   const c = wall(-8.6, 8.6, 11, z + 0.01, true);
   const sx = x => x + 8.6;
   for (const x of [-4.4, 4.4]) extWindow(C, c, sx(x), 0.9, 1.3, 2.8, 2, true);
-  for (const x of [-6.9, -4.2, 4.2, 6.9]) extWindow(C, c, sx(x), 6.0, 1.35, 2.7, Math.abs(x) < 5 ? 1 : 0);
+  for (const x of [-6.9, -4.2, 4.2, 6.9]) extWindow(C, c, sx(x), 6.0, 1.35, 2.7, x === 4.2 ? 3 : x === -4.2 ? 1 : 0);
   extWindow(C, c, sx(0), 6.0, 2.2, 3.2, 2);
   roof(C, -8.6, 8.6, 6, z, 11, 3.6, 'z');
   { const F = new Wall([-1.2, 0, z + 0.05], [1, 0, 0], 2.4); disc(B, 'glowA', F, 1.2, 12.4, 0, 0.62, [0.035, 0.07, 0.16], 0); B.tube('stone', Array.from({ length: 17 }, (_, i) => { const a = i / 16 * TAU; return [Math.cos(a) * 0.72, 12.4 + Math.sin(a) * 0.72, z + 0.1, 0.13]; }), 6, { color: stone }); F.box(B, 'soot', 1.17, 1.23, 11.8, 13.0, 0, 0.09); F.box(B, 'soot', 0.6, 1.8, 12.37, 12.43, 0, 0.09); }
@@ -74,7 +75,7 @@ function facade(C) {
     const ex = sg < 0 ? -21 : 21; // corner turrets
     B.lathe('brick', ex, 0, 15.2, [[1.7, 0], [1.6, 11]], 12, { color: [0.5, 0.45, 0.55] }); B.lathe('stone', ex, 10.8, 15.2, [[1.62, 0], [1.95, 0.25], [1.95, 0.5]], 12, { color: stone });
     B.lathe('roof', ex, 11.3, 15.2, [[1.95, 0], [0.9, 2.6], [0.02, 5.4]], 12); B.lathe('brass', ex, 16.6, 15.2, [[0.08, 0], [0.02, 0.4], [0.1, 0.6], [0, 1.2]], 6);
-    for (const y of [2.2, 6.4]) { const a = sg < 0 ? 0.35 : -0.35, x = ex + Math.sin(a) * 1.68, zz = 15.2 + Math.cos(a) * 1.68; box(C, 'glowA', x - 0.18, y, zz - 0.05, x + 0.18, y + 1.1, zz + 0.02, y > 4 ? [1.4, 0.75, 0.25] : [0.04, 0.08, 0.18]); }
+    for (const y of [2.2, 6.4]) { const a = sg < 0 ? 0.35 : -0.35, x = ex + Math.sin(a) * 1.68, zz = 15.2 + Math.cos(a) * 1.68; box(C, y > 4 ? 'glowW' : 'glowA', x - 0.18, y, zz - 0.05, x + 0.18, y + 1.1, zz + 0.02, y > 4 ? [1.4, 0.75, 0.25] : [0.04, 0.08, 0.18]); }
     // chimneys
     for (const x of [sg * 12, sg * 17.5]) { box(C, 'brick', x - 0.45, 10, 11.4, x + 0.45, 14.6, 12.6, [0.45, 0.38, 0.4]); box(C, 'stone', x - 0.55, 14.6, 11.3, x + 0.55, 14.85, 12.7, stone); for (const dz of [-0.3, 0.3]) B.lathe('copper', x, 14.85, 12 + dz, [[0.17, 0], [0.13, 0.6], [0.17, 0.64]], 8); }
   }
@@ -86,7 +87,7 @@ function facade(C) {
   C.dial(0, ty, tz + 0.08, 2.05, [0, 0, 1], { glow: 1.0 });
   B.tube('brass', Array.from({ length: 29 }, (_, i) => { const a = i / 28 * TAU; return [Math.cos(a) * 2.16, ty + Math.sin(a) * 2.16, tz + 0.12, 0.15]; }), 6);
   for (const [a, L, w] of [[(3 + 7 / 60) / 12 * TAU, 1.15, 0.12], [7 / 60 * TAU, 1.75, 0.08]]) B.tube('soot', [[-Math.sin(a) * 0.3, ty - Math.cos(a) * 0.3, tz + 0.18, w], [Math.sin(a) * L, ty + Math.cos(a) * L, tz + 0.18, w * 0.3]], 4);
-  C.halo(0, ty, tz + 0.6, 9, 'base', 0.24);
+  C.halo(0, ty, tz + 0.6, 9, 'moon', 0.24); C.halo(4.2, 7.3, z + 0.5, 3.4, 'moon', 0.4);
   B.lathe('roof', 0, 24.1, 10, [[5.3, 0], [2.5, 3.4], [0.95, 7.6], [0.05, 11.5]], 4, {}); B.lathe('brass', 0, 35.4, 10, [[0.1, 0], [0.04, 0.6], [0.25, 0.9], [0.03, 1.2], [0, 2.6]], 8);
   icicles(B, [-3.7, 15.6, tz + 0.36], [3.7, 15.6, tz + 0.36], 22, 0.8, 5); icicles(B, [-8.5, 10.55, z + 0.34], [8.5, 10.55, z + 0.34], 46, 0.9, 8);
   for (const sg of [-1, 1]) {
@@ -213,7 +214,7 @@ export function buildYard(C, r, mapdata) {
   const iron = [0.5, 0.52, 0.65];
   for (const sg of [-1, 1]) {
     const gx = sg * 6.2, gz = 36;
-    pier(C, gx, gz, sg); B.lathe('brass', gx + sg * 0.12, 4.62, gz, [[0.16, 0], [0.05, 0.1], [0.1, 0.22]], 6); B.lathe('glowA', gx + sg * 0.12, 4.84, gz, [[0.09, 0], [0.19, 0.5]], 6, { color: [2.4, 1.4, 0.55] }); B.lathe('brass', gx + sg * 0.12, 5.34, gz, [[0.26, 0], [0.09, 0.14], [0.03, 0.42], [0, 0.6]], 6); for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.78; B.tube('iron', [[gx + sg * 0.12 + Math.sin(a) * 0.12, 4.82, gz + Math.cos(a) * 0.12, 0.014], [gx + sg * 0.12 + Math.sin(a) * 0.23, 5.38, gz + Math.cos(a) * 0.23, 0.014]], 4); }
+    pier(C, gx, gz, sg); B.lathe('brass', gx + sg * 0.12, 4.62, gz, [[0.16, 0], [0.05, 0.1], [0.1, 0.22]], 6); B.lathe('glowE', gx + sg * 0.12, 4.84, gz, [[0.09, 0], [0.19, 0.5]], 6, { color: [2.4, 1.4, 0.55] }); B.lathe('brass', gx + sg * 0.12, 5.34, gz, [[0.26, 0], [0.09, 0.14], [0.03, 0.42], [0, 0.6]], 6); for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.78; B.tube('iron', [[gx + sg * 0.12 + Math.sin(a) * 0.12, 4.82, gz + Math.cos(a) * 0.12, 0.014], [gx + sg * 0.12 + Math.sin(a) * 0.23, 5.38, gz + Math.cos(a) * 0.23, 0.014]], 4); }
     C.halo(gx + sg * 0.12, 5.08, gz, 2, 'base', 0.5); C.lamp(gx - sg * 0.3, 4.9, gz + 0.3, WARM, 2.0, 9, 0, { flick: true });
     for (let x = 6.9, i = 0; x < 14; x += 0.3, i++) { const h = 2.3 + 0.55 * Math.sin(i * 1.9 + sg) * Math.sin(i * 0.7), l = 0.07 * Math.sin(i * 2.7 + sg), b = 0.06 * Math.sin(i * 3.9); B.tube('iron', [[sg * x, 0, gz, 0.026], [sg * x + b, h * 0.55, gz, 0.022], [sg * x + l, h, gz, 0.026]], 4, { color: iron }); B.lathe('iron', sg * x + l, h, gz, [[0.026, 0], [0.06, 0.08], [0, 0.34]], 4, { color: iron }); }
     for (const y of [0.35, 1.95]) B.tube('iron', Array.from({ length: 6 }, (_, i) => [sg * (6.7 + i * 1.46), y + 0.05 * Math.sin(i * 2 + y), gz, 0.034]), 5, { color: iron });
@@ -228,7 +229,7 @@ export function buildYard(C, r, mapdata) {
   for (const [x, z, rx] of [[-7, 17, 2.4], [7.5, 17.2, 2.8], [-14, 17, 3], [15, 17.3, 3.4], [-5.4, 36.8, 1.4], [6.8, 36.6, 1.6]]) B.surf('snow', (u, v) => { const a = u * TAU, k = 1 - v; return [x + Math.cos(a) * rx * k, -0.05 + Math.sin(v * Math.PI / 2) * 0.55, z - Math.sin(a) * rx * 0.42 * k]; }, 16, 4);
   for (const [x, z, e] of [[-3.8, 27, 1], [3.8, 31, -1]]) { // lamp posts: too thin, bent over the drive like someone listening
     const pt = t => [x + e * (0.16 * Math.sin(t * 5) - 0.1 * t + 0.75 * Math.max(0, t - 0.72) ** 1.5 * 6), 3.9 * t - 1.9 * Math.max(0, t - 0.86), z + 0.07 * Math.sin(t * 7)]; B.tube('iron', Array.from({ length: 15 }, (_, i) => [...pt(i / 14), 0.055 - 0.03 * i / 14]), 6, { color: iron }); for (let k = 0; k < 3; k++) { const a = k * 2.1; B.tube('iron', [[x, 0.42, z, 0.03], [x + Math.sin(a) * 0.17, 0.16, z + Math.cos(a) * 0.17, 0.024], [x + Math.sin(a) * 0.32, 0, z + Math.cos(a) * 0.32, 0.01]], 4, { color: iron }); }
-    const [lx, ly, lz] = pt(1), y = ly - 0.62; B.tube('iron', [[lx, ly, lz, 0.012], [lx, y + 0.52, lz, 0.012]], 4); B.lathe('glowA', lx, y, lz, [[0.07, 0], [0.17, 0.36]], 6, { color: [2.2, 1.3, 0.5] }); B.lathe('brass', lx, y + 0.35, lz, [[0.23, 0], [0.07, 0.1], [0, 0.26]], 6); B.lathe('iron', lx, y - 0.1, lz, [[0, 0], [0.05, 0.05], [0.1, 0.11]], 6); C.halo(lx, y + 0.2, lz, 2, 'base', 0.45); C.lamp(lx, y + 0.1, lz, WARM, 2.1, 9, 0, { flick: true }); }
+    const [lx, ly, lz] = pt(1), y = ly - 0.62; B.tube('iron', [[lx, ly, lz, 0.012], [lx, y + 0.52, lz, 0.012]], 4); B.lathe('glowE', lx, y, lz, [[0.07, 0], [0.17, 0.36]], 6, { color: [2.2, 1.3, 0.5] }); B.lathe('brass', lx, y + 0.35, lz, [[0.23, 0], [0.07, 0.1], [0, 0.26]], 6); B.lathe('iron', lx, y - 0.1, lz, [[0, 0], [0.05, 0.05], [0.1, 0.11]], 6); C.halo(lx, y + 0.2, lz, 2, 'base', 0.45); C.lamp(lx, y + 0.1, lz, WARM, 2.1, 9, 0, { flick: true }); }
   stillSnow(C);
   // moonlight, sky ambient
   C.lamp(0, 0, 0, MOON, 0.55, 0, 0, { sun: [0.42, 0.62, 0.66] });
@@ -332,7 +333,7 @@ export function buildTower(C, r) {
     const m = new THREE.Mesh(g.geometries()[0].geometry, C.matlib.get('brass', true)); m.position.set(0, top - 0.8, zb - 0.9); m.scale.z = 0.45; C.animate(m, t => { m.rotation.z = Math.sin(t * 1.6) * 0.22; }); }
   // lanterns
   for (const [x, z] of [[-9.6, -10], [9.6, -10], [-9.6, -27.5], [9.6, -27.5], [-9.6, -19], [9.6, -19]]) {
-    box(C, 'brass', x - 0.12, y + 2.0, z - 0.12, x + 0.12, y + 2.06, z + 0.12); B.lathe('glowA', x, y + 2.06, z, [[0.09, 0], [0.11, 0.3]], 6, { color: [2.6, 1.4, 0.45] }); B.lathe('brass', x, y + 2.36, z, [[0.16, 0], [0, 0.18]], 6);
+    box(C, 'brass', x - 0.12, y + 2.0, z - 0.12, x + 0.12, y + 2.06, z + 0.12); B.lathe('glowE', x, y + 2.06, z, [[0.09, 0], [0.11, 0.3]], 6, { color: [2.6, 1.4, 0.45] }); B.lathe('brass', x, y + 2.36, z, [[0.16, 0], [0, 0.18]], 6);
     B.tube('soot', [[x < 0 ? xa : xb, y + 2.02, z, 0.025], [x, y + 2.02, z, 0.025]], 3);
     C.halo(x, y + 2.2, z, 1.8, 'base', 0.5); C.lamp(x + (x < 0 ? 0.4 : -0.4), y + 2.4, z, WARM, 1.7, 8, 0, { flick: true });
   }

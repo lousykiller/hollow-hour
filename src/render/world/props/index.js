@@ -11,6 +11,8 @@ import grand from './grand.js';          // east hall, Odette, library, gallery,
 import works from './works.js';          // workshop, tower
 import grounds from './grounds.js';      // yard, glasshouse, maze
 
+/** Furniture whose warm light burns before the power is back. Warm means safe, or look here, so keep this list short. A placement can ask for it with o.awake. */
+const AWAKE = new Set(['nightlight', 'dollhouse', 'fort', 'glowjar']);
 export const MODELS = { ...common, ...entry, ...below, ...childhood, ...grand, ...works, ...grounds };
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 1) % 2147483646 + 1; };
 
@@ -28,15 +30,15 @@ export function buildProps(C, list, { parts, paint, only }) {
     const model = MODELS[f.id] || MODELS[f.type]; if (model === null) return; // null = the shell already draws it
     C.id = f.room; const main = C.B; main.setRoom(f.room, C.index[f.room]); main.own = own;
     let seed = hash(f.id); const base = { x: f.x, y: f.y, z: f.z, ry: f.ry };
-    let node = null; // the part being drawn, if any
+    let node = null; const keep = AWAKE.has(f.type) || !!f.o.awake; // node: the part being drawn, if any
     const wp = (x, y, z) => P.B.world(x, y, z);
     const P = {
       B: main, id: f.id, type: f.type, room: f.room, w: f.w, h: f.h, d: f.d, o: f.o, pos: [f.x, f.y, f.z], ry: f.ry, paint: paint.add, repaint: paint.redo, parts: {}, sockets: {},
       rnd: (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; },
       pick: a => a[Math.floor(P.rnd() * a.length) % a.length],
-      lamp(x, y, z, c, i, r, ch = 0, o = {}) { if (node) return; const [X, Y, Z] = wp(x, y, z); C.lamp(X, Y, Z, c, i, r, ch, o); },
-      flame(x, y, z, size = 0.11, channel = 'base') { if (node) { node.flames.push({ x, y, z, size }); return; } const [X, Y, Z] = wp(x, y, z); C.flame(X, Y, Z, size, channel); },
-      halo(x, y, z, size = 1, channel = 'base', k = 0.5) { if (node) { node.halos.push({ x, y, z, size, c: channel === 'electric' ? [k * 0.5, k * 0.33, k * 0.17] : [k * 0.52, k * 0.27, k * 0.09] }); return; } const [X, Y, Z] = wp(x, y, z); C.halo(X, Y, Z, size, channel, k); },
+      lamp(x, y, z, c, i, r, ch = 0, o = {}) { if (node) return; const [X, Y, Z] = wp(x, y, z); C.lamp(X, Y, Z, c, i, r, ch, keep ? { ...o, keep } : o); },
+      flame(x, y, z, size = 0.11, channel = 'base') { if (node) { node.flames.push({ x, y, z, size }); return; } const [X, Y, Z] = wp(x, y, z); C.flame(X, Y, Z, size, keep && channel === 'base' ? 'moon' : channel); },
+      halo(x, y, z, size = 1, channel = 'base', k = 0.5) { if (node) { node.halos.push({ x, y, z, size, c: channel === 'electric' ? [k * 0.5, k * 0.33, k * 0.17] : [k * 0.52, k * 0.27, k * 0.09] }); return; } const [X, Y, Z] = wp(x, y, z); C.halo(X, Y, Z, size, keep && channel === 'base' ? 'moon' : channel, k); },
       ember(p) { if (!node) C.ember(wp(...p)); }, solid() {}, solidWall() {}, cold() {},
       /** A lit candle standing at (x,y,z): wax h tall, r thick. lamp = light strength, 0 for none. */
       candle(x, y, z, { h = 0.16, r = 0.024, lamp = 0.5, reach = 4, halo = 0.7 } = {}) { P.B.lathe('porcelain', x, y, z, [[r * 1.5, 0], [r, r * 0.6], [r * 0.95, h], [0, h - r * 0.3]], 6, { color: [1, 0.93, 0.78] }); P.flame(x, y + h + 0.05, z, 0.1); if (halo) P.halo(x, y + h + 0.06, z, halo, 'base', 0.45); if (lamp) P.lamp(x, y + h + 0.25, z, WARM, lamp, reach, 0, { flick: true }); },

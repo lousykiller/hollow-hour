@@ -16,7 +16,7 @@ import { dialTexture } from './dial.js';
 import { ANCHORS } from '../../shared/anchors.js';
 
 // how much each room leans; tall rooms and rooms you can climb in lean less
-const BENDS = { foyer: 0.06, yard: 0.07, tower: 0.03, ballroom: 0.1, maze: 0.14, cellar: 0.12 };
+const BENDS = { foyer: 0.06, yard: 0.07, tower: 0.03, ballroom: 0.1, maze: 0.14, cellar: 0.12, servstair: 0.03, cellarstair: 0.03 };
 
 /** opts: { renderer, scene, quality 0|1|2, map, syncBake, only:[rooms] (dev) } */
 export function createWorldView({ renderer, scene, quality = 2, map, syncBake = false, only = null }) {

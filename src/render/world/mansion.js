@@ -531,7 +531,12 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   { const at = Object.fromEntries(FURNITURE.map((f, i) => [f.id, i])); for (const c of COLLIDERS) if (!c.flag) (out.furniture[c.room] ||= []).push([...c.b, 0, at[c.id]]); }
   const C = {
     B, id: null, ramps: RAMPS,
-    lamp(x, y, z, c, i, r, ch, o = {}) { out.lamps.push({ room: C.id, x, y, z, c, i, r, ch, ...o }); },
+    // Before the power is back the house is moon blue and ink black. Fires, candles and gas wake with the power (channel 1); a hearth keeps a red
+    // breath of coals. o.keep: a warm light that always burns. Only night-lights and the things players are meant to find get one.
+    lamp(x, y, z, c, i, r, ch, o = {}) {
+      const L = { room: C.id, x, y, z, c, i, r, ch, ...o }; if (ch || o.keep || o.window || o.sun || c[0] <= c[2]) { out.lamps.push(L); return; }
+      out.lamps.push({ ...L, ch: 1 }); if (o.hearth) out.lamps.push({ ...L, c: [1, 0.2, 0.05], i: i * 0.2, r: r * 0.6 });
+    },
     flame(x, y, z, size, channel) { out.flames.push({ room: C.id, x, y, z, size, channel }); },
     halo(x, y, z, size, channel, k = 0.5) { out.halos.push({ room: C.id, x, y, z, size, channel, k }); },
     ember(p) { out.embers.push({ room: C.id, x: p[0], y: p[1], z: p[2] }); },
@@ -560,7 +565,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const addMesh = (room, name, geometry, prop) => {
     const m = new THREE.Mesh(geometry, matlib.get(name)); m.matrixAutoUpdate = false; m.userData = { room, mat: name }; m.name = room + ':' + name + (prop ? ':props' : '');
     m.receiveShadow = !UNLIT.has(name); m.castShadow = name === 'solid' && (prop || CAST.has(room)); m.renderOrder = { shaft: 6, mirror: 2, decal: 1, glass: 4 }[name] || 0;
-    out.rooms[room].add(m); out.meshes.push(m); return m;
+    out.rooms[room].add(m); out.meshes.push(m); if (m.castShadow) thriftyShadow(m, ROOMS[room]); return m;
   };
   for (const g of B.geometries()) addMesh(g.room, g.mat, g.geometry);
   // furniture: standing pieces merge per room, moving pieces and door leaves go into shared batches
@@ -587,4 +592,17 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   parts.finish(group);
   out.group = group;
   return out;
+}
+
+/** A flashlight shadow does not need every triangle: floors, snow, crumbs under 3 cm and anything far overhead stay out of it. Casting triangles go to the front of the index. */
+function thriftyShadow(m, r) {
+  const g = m.geometry, ix = g.index?.array, p = g.attributes.position.array; if (!ix) return;
+  const base = r.low ?? r.y, tall = r.outdoor ? base + 4.6 : base + 9, cast = [], rest = [];
+  for (let i = 0; i < ix.length; i += 3) {
+    const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, low = Math.min(p[a + 1], p[b + 1], p[c + 1]), high = Math.max(p[a + 1], p[b + 1], p[c + 1]);
+    const e = (u, v) => Math.max(Math.abs(p[u] - p[v]), Math.abs(p[u + 1] - p[v + 1]), Math.abs(p[u + 2] - p[v + 2])), flat = high - base < 0.06 || r.outdoor && high < 0.6 && high - low < 0.12 && e(a, b) > 0.6;
+    (low > tall || flat || Math.max(e(a, b), e(b, c), e(a, c)) < 0.03 ? rest : cast).push(ix[i], ix[i + 1], ix[i + 2]);
+  }
+  ix.set(cast); ix.set(rest, cast.length); if (!cast.length) { m.castShadow = false; return; }
+  m.onBeforeShadow = () => g.setDrawRange(0, cast.length); m.onAfterShadow = () => g.setDrawRange(0, Infinity);
 }
