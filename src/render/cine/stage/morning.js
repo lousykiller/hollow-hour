@@ -7,7 +7,7 @@ import { carry, Y } from './years.js';
 
 export default function morning(c) {
   const at = id => cueAt('morning', id), END = SCENES.morning.dur, ASK = at('a7_keeper_long'), LONG = at('a7_pip_long'), SORRY = at('a7_keeper_sorry'), PUT = at('a7_pip_minute'), FALL = at('string_fall'), PETS = at('a7_pip_pets'), WREN = at('a7_pip_wren'), GOOD = at('a7_keeper_goodnight'), LAST = at('a7_odette_morning');
-  const DOWN = PETS - 0.35, WALK = GOOD - 3.0, GONE = LAST + 1.5, n = c.party.length, LIT = 0.5, OD = c.state.flags?.gerald_found ? -2.4 : -2.75, ger = !!c.state.flags?.gerald_found, cast = {};
+  const DOWN = PETS - 0.35, WALK = GOOD - 3.0, GONE = LAST + 1.5, n = c.party.length, LIT = 0.5, OD = c.state.flags?.gerald_found ? -2.4 : -3.2, ger = !!c.state.flags?.gerald_found, cast = {};
   const PA = [-1.72, -22.25], PIP = [-2.5, -22.1], SPOT = [[-5.0, -23.0], [-5.65, -23.3], [-4.45, -22.95], [-6.25, -22.9]], WR = [-3.85, -22.45], GER = [-3.2, -23.3], LIGHT = [0.2, -28.2], face = (x, z, X, Z) => Math.atan2(-(X - x), -(Z - z)) * 180 / Math.PI;
   c.party.forEach((p, i) => { const [x, z] = SPOT[i], a = face(x, z, ...PIP), b = face(x, z, ...LIGHT); cast['p' + i] = { kind: p.char, variant: p.variant, wear: p.wear, y: Y, path: [[0, x, z, a], [WALK + 1.2 + i * 0.3, x, z, a], [WALK + 2.4 + i * 0.3, x, z, b < a - 180 ? b + 360 : b]],
     acts: [[0, { look: 'pip', face: 'neutral' }], [LONG + 1, { look: 'pip', face: 'sad' }], [PETS + 3.8 + i * 0.2, { look: i % 2 ? 'willow' : 'roadie', face: 'neutral' }], [WREN, { look: 'pip', face: 'sad' }], [GONE + 2.2, { look: 'sun', face: 'neutral' }]] }; });
