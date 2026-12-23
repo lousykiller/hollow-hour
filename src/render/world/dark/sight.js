@@ -48,7 +48,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
     far(id) { const f = FAR[id]; if (!f || !api.unlit(id)) return null; const k = dark * (1 - chill) * api.gloom(f[0], f[1], f[2]); return [f[0], f[1], f[2], f[3], f[4] * k * (f[3] === 0xff5a2a ? 1 : 0.4 + 0.6 * cloud), f[5]]; },
     /** 1 = lights live at this spot, 0 = she has killed them */
     gloom(x, y, z) { let k = 1; for (const q of g) if (q.r > 0.05) k = Math.min(k, ease(clamp((Math.hypot(x - q.x, (y - q.y) * 1.7, z - q.z) - q.r * 0.55) / (q.r * 0.45)))); return k; },
-    unlit: id => /^(dim|off)?$/.test(modes?.[id] || ''),
+    unlit: id => /^(dim|off|film)?$/.test(modes?.[id] || ''),
     get outside() { return cur.out; },
     /** 0..1: the torch loses its warmth while she hunts you, because warm light means safe */
     get cold() { return cold; },
