@@ -41,19 +41,16 @@ export default {
       S.glow(P.pos[0] + 0.14, P.pos[1] + 3.98, P.pos[2] - 0.5, 1.3, 0.12 + 0.16 * k, 0.07 + 0.09 * k, 0.02 + 0.03 * k); });
   },
 
-  /** The train that drives the striking: one wheel taller than a grown-up, teeth like a jaw, a barrel wound with rope, and nothing moving. */
+  /** What the big wheels hang on (works_train.js draws those): iron legs that lean together like a gallows, a barrel wound with rope, and the weight at the end of it. o.bare: legs only, there is a window behind. */
   clockworks(P) {
-    const { B, w, h, d } = P, R = Math.min(1.5, w / 2 - 0.08, h / 2 - 0.2), cy = R + 0.36, m = P.o.mirror ? -1 : 1;
-    for (const z of [-d / 2 + 0.12, d / 2 - 0.12]) for (const s of [-1, 1]) limb(B, 'iron', [[s * (w / 2 - 0.04), 0, z, 0.1], [s * (w / 2 - 0.3), 0.5, z, 0.07], [s * 0.5, cy, z, 0.09], [s * 0.36, h - 0.5, z, 0.06], [s * 0.1, h - 0.06, z, 0.1]], DARK, 6); // legs that lean together like a gallows
-    for (const s of [-1, 1]) B.pillow('iron', s * (w / 2 - 0.12), 0.05, 0, 0.3, 0.12, d - 0.04, { nu: 8, nv: 4, e: 0.6, color: DARK });
-    B.tube('iron', [[0, cy, -d / 2 - 0.02, 0.11], [0, cy, d / 2, 0.11]], 8, { color: DARK }); B.lathe('oak', 0, 0, 0, [[0, 0]], 3);
-    P.part('big', [0, cy, -d / 2 + 0.3], b => b.at({ ry: 180 }, () => cog(b, 'brass', R, 27, { th: 0.13, spokes: 6, color: m > 0 ? OLD : [0.54, 0.4, 0.3], seed: 7 + m, back: false, seg: 24 })), { rz: 8 * m });
-    P.part('small', [m * 0.62, h - 0.62, -d / 2 + 0.16], b => b.at({ ry: 180 }, () => cog(b, 'brass', 0.5, 12, { th: 0.09, spokes: 4, color: GOLD, back: false, seg: 14 })), { rz: 20 }); limb(B, 'iron', [[m * 0.62, h - 0.62, -d / 2 + 0.05, 0.05], [m * 0.62, h - 0.62, d / 2 - 0.1, 0.05]], DARK);
-    B.at({ y: cy, z: 0.12, rx: 90 }, () => { B.lathe('oak', 0, -0.05, 0, [[0.4, 0], [0.4, 0.02], [0.34, 0.03], [0.34, 0.28], [0.4, 0.29], [0.4, 0.31]], 14, { color: TIM }); for (let i = 0; i < 4; i++) B.tube('linen', Array.from({ length: 11 }, (_, j) => { const a = j / 10 * TAU; return [Math.sin(a) * 0.36, 0.0 + i * 0.066 + j * 0.005, Math.cos(a) * 0.36, 0.034]; }), 3, { color: [0.3, 0.22, 0.14] }); });
-    B.tube('linen', [[m * -0.36, cy, 0.2, 0.024], [m * -0.37, 0.62, 0.2, 0.024]], 4, { color: [0.3, 0.22, 0.14] }); B.lathe('iron', m * -0.37, 0.1, 0.2, [[0, 0], [0.13, 0.02], [0.15, 0.12], [0.1, 0.4], [0.05, 0.5], [0, 0.52]], 10, { color: DARK });
-    for (let i = 0; i < 9; i++) { const a = 0.7 + (i % 3) * 0.16 + Math.floor(i / 3) * 2.1, r = R * (0.3 + 0.2 * (i % 3)), q = a + 0.62; B.tube('linen', [[Math.cos(a) * r, cy + Math.sin(a) * r, -d / 2 + 0.2, 0.003], [Math.cos((a + q) / 2) * r * 0.86, cy + Math.sin((a + q) / 2) * r * 0.86 - 0.04, -d / 2 + 0.17, 0.003], [Math.cos(q) * r, cy + Math.sin(q) * r, -d / 2 + 0.2, 0.003]], 3, { color: [0.22, 0.23, 0.27] }); } // webs across the spokes nobody has turned
-    P.lamp(0, cy + 0.5, -d / 2 - 0.9, [0.3, 0.46, 1.0], 4.5, 6, 0); P.lamp(m * 0.9, cy - 0.6, -d / 2 - 0.7, [1, 0.6, 0.3], 1.4, 4, 0);
-    const { big, small } = P.parts, b0 = big.rotation.z, s0 = small.rotation.z; let a = 0, v = 0; P.update(S => { v += ((S.flags.let_go || S.flags.morning ? 1 : 0) - v) * Math.min(1, S.dt * 0.6); a += v * S.dt * 0.2 * m; big.rotation.z = b0 + a; small.rotation.z = s0 - a * 2.25; });
+    const { B, w, h, d } = P, cy = P.o.hub || 2, m = P.o.mirror ? -1 : 1;
+    for (const z of [-d / 2 + 0.46, d / 2 - 0.12]) for (const s of [-1, 1]) limb(B, 'iron', [[s * (w / 2 - 0.04), 0, z, 0.1], [s * (w / 2 - 0.3), 0.5, z, 0.07], [s * 0.42, cy, z, 0.08], [s * 0.36, h - 0.5, z, 0.06], [s * 0.1, h - 0.06, z, 0.1]], DARK, 6);
+    for (const s of [-1, 1]) B.pillow('iron', s * (w / 2 - 0.12), 0.05, 0.1, 0.3, 0.12, d - 0.24, { nu: 8, nv: 4, e: 0.6, color: DARK });
+    B.tube('iron', [[0, cy, -d / 2 + 0.05, 0.11], [0, cy, d / 2, 0.11]], 8, { color: DARK });
+    if (P.o.bare) return;
+    B.at({ y: cy, z: 0.12, rx: 90 }, () => { B.lathe('oak', 0, -0.05, 0, [[0.5, 0], [0.5, 0.02], [0.42, 0.03], [0.42, 0.28], [0.5, 0.29], [0.5, 0.31]], 14, { color: TIM }); for (let i = 0; i < 4; i++) B.tube('linen', Array.from({ length: 11 }, (_, j) => { const a = j / 10 * TAU; return [Math.sin(a) * 0.44, 0.0 + i * 0.066 + j * 0.005, Math.cos(a) * 0.44, 0.034]; }), 3, { color: [0.3, 0.22, 0.14] }); });
+    B.tube('linen', [[m * -0.44, cy, 0.2, 0.024], [m * -0.45, 0.62, 0.2, 0.024]], 4, { color: [0.3, 0.22, 0.14] }); B.lathe('iron', m * -0.45, 0.1, 0.2, [[0, 0], [0.13, 0.02], [0.15, 0.12], [0.1, 0.4], [0.05, 0.5], [0, 0.52]], 10, { color: DARK });
+    P.lamp(0, cy + 0.5, -d / 2 - 0.9, [0.3, 0.46, 1.0], 4.5, 6, 0);
   },
 
   /** A stooping bird of a machine: two reels for eyes, a brass beak, a chimney for a crest, and three thin legs. */

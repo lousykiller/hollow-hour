@@ -14,28 +14,28 @@ function couple() {
     for (let i = 0; i < n; i++) { col.set(c, i * 3); hd[i * 2] = head; hd[i * 2 + 1] = bob; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aHead', new THREE.BufferAttribute(hd, 2)); out.push(g);
   };
-  const lathe = (p, z, c, s = 14, head = 0, sx = 1, sz = 1) => { const g = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), s); g.scale(sx, 1, sz); g.translate(0, 0, z); g.computeVertexNormals(); add(g, c, head); };
-  const limb = (a, b, r0, r1, c) => { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), g = new THREE.CylinderGeometry(r1, r0, D.length(), 7, 1); g.translate(0, D.length() / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.clone().normalize())); g.translate(...a); add(g, c); };
+  const lathe = (p, z, c, s = 10, head = 0, sx = 1, sz = 1) => { const g = new THREE.LatheGeometry(p.map(q => new THREE.Vector2(q[0], q[1])), s); g.scale(sx, 1, sz); g.translate(0, 0, z); g.computeVertexNormals(); add(g, c, head); };
+  const limb = (a, b, r0, r1, c) => { const A = new THREE.Vector3(...a), D = new THREE.Vector3(...b).sub(A), g = new THREE.CylinderGeometry(r1, r0, D.length(), 5, 1, true); g.translate(0, D.length() / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), D.clone().normalize())); g.translate(...a); add(g, c); };
   const SKIN = [0.92, 0.86, 0.76], TAIL = [0.05, 0.045, 0.06], W = -0.24, M = 0.24; // she stands at -z, he at +z, facing each other
   // her: long bias-cut gown, bare shoulders, bobbed hair with a band
-  lathe([[0.44, 0.02], [0.4, 0.1], [0.27, 0.55], [0.2, 0.85], [0.155, 1.02], [0.17, 1.16], [0.16, 1.3], [0.05, 1.38], [0, 1.39]], W, [1, 1, 1], 18, 0, 1, 0.92);
-  lathe([[0.05, 1.33], [0.045, 1.46], [0, 1.47]], W, SKIN, 8);
+  lathe([[0.44, 0.02], [0.4, 0.1], [0.27, 0.55], [0.2, 0.85], [0.155, 1.02], [0.17, 1.16], [0.16, 1.3], [0.05, 1.38], [0, 1.39]], W, [1, 1, 1], 13, 0, 1, 0.92);
+  lathe([[0.05, 1.33], [0.045, 1.46], [0, 1.47]], W, SKIN, 6);
   const face = (z, y, dir, hd) => { // an egg of a face with two hollows and no mouth
-    const g = new THREE.SphereGeometry(0.105, 12, 10); g.scale(0.88, 1.18, 0.95); g.translate(0, y, z); add(g, SKIN, hd);
-    for (const s of [-1, 1]) { const e = new THREE.SphereGeometry(0.02, 7, 6); e.scale(1, 1.15, 0.4); e.translate(s * 0.036, y + 0.018, z + dir * 0.093); add(e, [0.01, 0.008, 0.012], hd); }
+    const g = new THREE.SphereGeometry(0.105, 9, 7); g.scale(0.88, 1.18, 0.95); g.translate(0, y, z); add(g, SKIN, hd);
+    for (const s of [-1, 1]) { const e = new THREE.SphereGeometry(0.02, 6, 4); e.scale(1, 1.15, 0.4); e.translate(s * 0.036, y + 0.018, z + dir * 0.093); add(e, [0.01, 0.008, 0.012], hd); }
   };
-  face(W, 1.55, 1, 1); { const g = new THREE.SphereGeometry(0.122, 12, 9, 0, 7, 0, 1.75); g.scale(0.95, 1.12, 0.98); g.rotateX(-0.42); g.translate(0, 1.56, W - 0.014); add(g, [0.12, 0.07, 0.05], 1); const b = new THREE.TorusGeometry(0.113, 0.012, 5, 16); b.rotateX(Math.PI / 2 - 0.2); b.translate(0, 1.605, W); add(b, [1.4, 1.1, 0.5], 1); }
+  face(W, 1.55, 1, 1); { const g = new THREE.SphereGeometry(0.122, 9, 6, 0, 7, 0, 1.75); g.scale(0.95, 1.12, 0.98); g.rotateX(-0.42); g.translate(0, 1.56, W - 0.014); add(g, [0.12, 0.07, 0.05], 1); const b = new THREE.TorusGeometry(0.113, 0.012, 3, 12); b.rotateX(Math.PI / 2 - 0.2); b.translate(0, 1.605, W); add(b, [1.4, 1.1, 0.5], 1); }
   // him: tails, white front, trousers
-  lathe([[0.13, 0.92], [0.155, 1.0], [0.19, 1.25], [0.205, 1.4], [0.13, 1.5], [0, 1.52]], M, TAIL, 12, 0, 1.08, 0.72);
+  lathe([[0.13, 0.92], [0.155, 1.0], [0.19, 1.25], [0.205, 1.4], [0.13, 1.5], [0, 1.52]], M, TAIL, 9, 0, 1.08, 0.72);
   for (const s of [-1, 1]) { limb([s * 0.1, 0.02, M + s * 0.04], [s * 0.08, 0.95, M], 0.062, 0.085, TAIL); const t = new THREE.BoxGeometry(0.12, 0.62, 0.025); t.translate(s * 0.075, 0.72, M + 0.13); add(t, TAIL); }
   { const f = new THREE.BoxGeometry(0.13, 0.34, 0.02); f.translate(0, 1.27, M - 0.142); add(f, [1.1, 1.05, 0.95]); }
-  lathe([[0.05, 1.48], [0.048, 1.6], [0, 1.61]], M, SKIN, 8); face(M, 1.71, -1, 2);
-  { const g = new THREE.SphereGeometry(0.116, 12, 8, 0, 7, 0, 1.45); g.scale(0.92, 1.12, 1); g.rotateX(0.35); g.translate(0, 1.722, M + 0.01); add(g, [0.03, 0.025, 0.03], 2); }
+  lathe([[0.05, 1.48], [0.048, 1.6], [0, 1.61]], M, SKIN, 6); face(M, 1.71, -1, 2);
+  { const g = new THREE.SphereGeometry(0.116, 9, 6, 0, 7, 0, 1.45); g.scale(0.92, 1.12, 1); g.rotateX(0.35); g.translate(0, 1.722, M + 0.01); add(g, [0.03, 0.025, 0.03], 2); }
   // arms: one pair held out, one round the back
   limb([0.15, 1.3, W], [0.42, 1.24, W + 0.12], 0.036, 0.03, SKIN); limb([0.42, 1.24, W + 0.12], [0.58, 1.43, -0.02], 0.03, 0.024, SKIN);
   limb([0.2, 1.4, M], [0.42, 1.24, M - 0.06], 0.052, 0.045, TAIL); limb([0.42, 1.24, M - 0.06], [0.58, 1.43, 0.02], 0.045, 0.034, TAIL);
   limb([-0.15, 1.3, W], [-0.24, 1.3, M - 0.06], 0.036, 0.026, SKIN); limb([-0.2, 1.4, M], [-0.25, 1.16, -0.02], 0.052, 0.042, TAIL); limb([-0.25, 1.16, -0.02], [-0.06, 1.12, W - 0.15], 0.042, 0.034, TAIL);
-  { const h = new THREE.SphereGeometry(0.04, 7, 6); h.translate(0.59, 1.45, 0); add(h, SKIN); }
+  { const h = new THREE.SphereGeometry(0.04, 5, 4); h.translate(0.59, 1.45, 0); add(h, SKIN); }
   return mergeGeometries(out);
 }
 
