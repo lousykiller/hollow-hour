@@ -11,6 +11,7 @@ import { OnlineTransport } from './net/transport.js';
 
 const q = new URLSearchParams(location.search), canvas = document.getElementById('view');
 const audio = createAudio(), ui = createUI(document.getElementById('ui'), { audio });
+audio.loadVoices();
 const testBrokers = location.hostname === '127.0.0.1' && q.get('brokers')?.split(','); // tests only
 const QUALITY = { auto: 'auto', low: 0, medium: 1, high: 2 };
 let render = null, actors = null, panels = null, game = null, ready = false, mode = 'title', last = 0, room = null, solo = false, scene = null, lastAct = null, me = loadMe(), started = false, credits = null, wasChase = 0, lock = null;

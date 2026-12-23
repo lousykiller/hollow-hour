@@ -1,6 +1,6 @@
 # Technical contract
 
-Three.js 0.187 (pinned), plain ES modules, esbuild to one bundle. No other runtime dependency. No image, model or audio files: geometry, textures and sound are generated in code. Fonts self-hosted woff2. Works on iOS Safari 16+ and Android Chrome.
+Three.js 0.187 (pinned), plain ES modules, esbuild to one bundle. No other runtime dependency. No image or model files: geometry and textures are generated in code. Sound effects and music are generated in code too; spoken lines and a few recorded effects are small .m4a files in public/vo, made ahead of time by tools/voices, listed in public/vo/index.json, streamed when needed, with the built-in babble as fallback. No key or service is ever called by the game. Fonts self-hosted woff2. Works on iOS Safari 16+ and Android Chrome.
 
 ## Layers (imports only go downward)
 main -> ui, render, audio, net -> sim -> shared

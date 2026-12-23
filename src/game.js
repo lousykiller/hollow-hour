@@ -14,14 +14,14 @@ const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight
 
 /** Looks a line up: story script first, then puzzle text, then the id itself. */
 export function line(id, ev = {}) {
-  const e = SCRIPT[id] || TEXT.get(id); const raw = e?.text ?? (ev.text || ''), text = Array.isArray(raw) ? raw[(ev.r || 0) % raw.length] : raw;
+  const e = SCRIPT[id] || TEXT.get(id); const raw = e?.text ?? (ev.text || ''), v = Array.isArray(raw) ? (ev.r || 0) % raw.length : 0, text = Array.isArray(raw) ? raw[v] : raw;
   const vars = ev.vars || {}; const who = ev.who || e?.who || 'house';
-  return { id, who, name: SPEAKERS[who] ?? '', dur: e?.dur, tag: e?.tag, text: text.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; return typeof v === 'number' ? NUM[v] ?? String(v) : v ?? ''; }), missing: !e };
+  return { id, v, who, char: ev.char, name: SPEAKERS[who] ?? '', dur: e?.dur, tag: e?.tag, text: text.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; return typeof v === 'number' ? NUM[v] ?? String(v) : v ?? ''; }), missing: !e };
 }
 
 export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, transport: given, settings = {}, onStatus, onRoster }) {
   let mover = createMover(me.char); const world = getWorld(), interp = createInterp();
-  let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, lastSt = null, charNow = me.char, hitT = {}, musicNow = null, others = {};
+  let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, lastSt = null, charNow = me.char, hitT = {}, musicNow = null, others = {}, voAct = null;
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
   const session = createSession({ transport, me, create: create || solo,
     createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: { lobby: 1, ...settings } }); game.sim = sim; return sim; },
@@ -33,7 +33,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
 
   function onEvent(e) {
     switch (e.t) {
-      case 'say': { const l = line(e.id, e); ui.say(l); break; }
+      case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; ui.say(l); break; }
       case 'sfx': audio.sfx(e.k, { x: e.x, y: e.y, z: e.z, vol: e.vol, rate: e.rate }); break;
       case 'shake': render.shake(e.a); break;
       case 'scare': { const wait = audio.sfx(e.sfx || 'scare_' + e.k, { x: e.x, y: e.y, z: e.z }) || 0; setTimeout(() => { if (closed) return; actors.playScare?.(e.k, e); render.playScare(e.k, { gentle: gentle() }); navigator.vibrate?.(gentle() ? 40 : [80, 40, 200]); }, wait * 1000); break; }
@@ -86,7 +86,8 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     }
     // dread rises with whatever is hunting nearby
     let near = 99; for (const f of Object.values(V.foes)) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && Math.abs(f.y - mover.y) < 3) { const d = Math.hypot(f.x - mover.x, f.z - mover.z); if (['chase', 'charge', 'reach', 'hunt', 'lunge'].includes(f.mode)) near = Math.min(near, d); else near = Math.min(near, d * 2 + 4); }
-    const want = Math.max(0, Math.min(1, 1 - (near - 1.5) / 14)); fear += (want - fear) * Math.min(1, dt * 2.5); audio.heartbeat(p.st === 'ok' || p.st === 'hidden' ? fear : 0); if (state.chase) audio.closeness(want);
+    const want = Math.max(0, Math.min(1, 1 - (near - 1.5) / 14)); fear += (want - fear) * Math.min(1, dt * 2.5); audio.heartbeat(p.st === 'ok' || p.st === 'hidden' ? fear : 0); if (state.chase) audio.closeness(Math.max(want * 0.6, state.chase.heat ?? want));
+    if (state.act !== voAct) { voAct = state.act; audio.preloadVoices?.(`a${voAct}_`); }
     const m = state.flags.music || (state.lobby ? 'title' : 'explore1'); if (m !== musicNow) { musicNow = m; audio.music(m); }
     audio.ambience(world.roomAt(mover.x, mover.y + 0.2, mover.z) || 'foyer', { light: state.lights[p.room] });
   }
