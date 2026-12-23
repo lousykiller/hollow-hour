@@ -4,16 +4,19 @@ export { STEP, ANCHORS, getWorld };
 export const W = getWorld();
 const CH = ['milo', 'sage', 'dex', 'ivy'];
 export function rig(n, seed = 1, skill = 0.6) {
-  const sim = createSim({ seed }); sim.strict = true; const s = sim.state, ev = []; let r = (seed * 7919) >>> 0; const R = () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  let sim = createSim({ seed }), s = sim.state; sim.strict = true; const ev = []; let r = (seed * 7919) >>> 0; const R = () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   for (const id in s.doors) if (!s.doors[id].locked) s.doors[id].open = 0; const bots = [];
   for (let i = 0; i < n; i++) { sim.addPlayer('p' + i, { slot: i, char: CH[i] }); bots.push({ pid: 'p' + i, i, m: createMover(CH[i]), think: 0, wait: 0, path: null, skill, torch: true, mem: {}, out: {} }); }
-  const g = { sim, s, bots, R, ev, log: [], put(at, spread = 0.7) { bots.forEach((b, i) => sim.api.tp(b.pid, at.x + (i % 2 ? spread : 0), at.y, at.z + (i > 1 ? spread : 0), 0)); g.flush(); },
+  const g = { get sim() { return sim; }, get s() { return s; },
+    // the host's phone dies: another phone carries on from the state it had
+    swap(clean = q => q) { sim = createSim({ state: clean(JSON.parse(JSON.stringify(s))) }); sim.strict = true; s = sim.state; },
+    bots, R, ev, log: [], put(at, spread = 0.7) { bots.forEach((b, i) => sim.api.tp(b.pid, at.x + (i % 2 ? spread : 0), at.y, at.z + (i > 1 ? spread : 0), 0)); g.flush(); },
     flush() { for (const e of sim.drain()) { e.at = s.t; ev.push(e); for (const b of bots) { if (e.to !== b.pid) continue; if (e.t === 'tp') { b.m.teleport(e); b.path = null; } else if (e.t === 'knock') b.m.knock(e); else if (e.t === 'stumble') b.m.stumble = 0.8; } } },
     intent(b, i) { sim.intent(b.pid, i); }, me: b => s.players[b.pid], prompts: b => getPrompts(s, W, b.pid), dist: (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
     // walk toward a point along a real path, opening doors on the way. Returns input.
     walk(b, to, o = {}) {
       const p = g.me(b), m = b.m; b.think -= STEP; if (b.think <= 0 || !b.goal || Math.hypot(b.goal.x - to.x, b.goal.z - to.z) > 0.7) { b.path = W.path(m, to, s, { through: id => !s.doors[id].locked || s.doors[id].locked === 'stuck', avoid: o.avoid }); b.think = 0.8; b.goal = { x: to.x, z: to.z }; b.k = 0; }
-      const L = b.path; if (!L) return {}; while (b.k < L.length - 1 && Math.hypot(L[b.k].x - m.x, L[b.k].z - m.z) < 0.25) b.k++; const q = L[b.k] || to; if (b.k >= L.length - 1 && Math.hypot(q.x - m.x, q.z - m.z) < (o.stop ?? 0.4)) return { there: true };
+      const L = b.path; if (!L) return { mx: 0, mz: 1, yaw: Math.atan2(-(to.x - m.x), -(to.z - m.z)) }; while (b.k < L.length - 1 && Math.hypot(L[b.k].x - m.x, L[b.k].z - m.z) < 0.25) b.k++; const q = L[b.k] || to; if (b.k >= L.length - 1 && Math.hypot(q.x - m.x, q.z - m.z) < (o.stop ?? 0.4)) return { there: true };
       for (const d of W.DOORS) if (!s.doors[d.id].open && !s.doors[d.id].locked && d.kind !== 'arch' && Math.hypot(d.x - m.x, d.z - m.z) < 1.6 && Math.abs(d.y - m.y) < 1.2 && L.slice(b.k, b.k + 4).some(z => Math.hypot(z.x - d.x, z.z - d.z) < 1.3) && s.t - (b.mem[d.id] || -9) > 0.6) { b.mem[d.id] = s.t; g.intent(b, { t: 'use', id: 'core:door:' + d.id }); }
       return { mx: 0, mz: 1, yaw: Math.atan2(-(q.x - m.x), -(q.z - m.z)), sprint: !!o.sprint, sneak: !!o.sneak, jump: !!o.jump };
     },

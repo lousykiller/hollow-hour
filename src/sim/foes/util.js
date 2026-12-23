@@ -88,7 +88,7 @@ export function hear(api, f, gain = 1, pick) {
 }
 // Foes react to gags: one pause per gag. Returns true while pausing.
 export function gagged(api, f, dt, kinds) {
-  const g = api.state.flags.gag; if (g && f._gag !== g.t && api.t - g.t < 1.5 && kinds.includes(g.k) && near(f, g, 14)) { f._gag = g.t; f._gagT = g.k === 'petdog' ? 3 : 2.2; }
+  const g = api.state.flags.gag; if (g && f._gag !== g.t && api.t - g.t < 1.5 && kinds.includes(g.k) && near(f, g, 14)) { f._gag = g.t; f._gagT = g.k === 'petdog' || g.k === 'roadie' ? 3 : 2.2; }
   if (f._gagT > 0) { f._gagT -= dt; return true; } return false;
 }
 
@@ -117,6 +117,11 @@ export function blow(api, p, from, kind, power = 7) {
   h.n = api.t - h.t > 14 ? 1 : h.n + 1; h.t = api.t; if (h.n >= 2) { h.n = 0; caught(api, null, p, kind); return true; }
   api.emit({ t: 'scare', k: 'hit', to: p.pid, x: from.x, y: from.y ?? p.y, z: from.z }); knock(api, p, from, power, 4, 0.8); return true;
 }
+// The cases (docs/CASES.md). After the last boss stage a resident waits, harmless, until the party has chosen what they need.
+export const caseOf = (s, id) => s.puz.case?.[id] || null;
+export const released = (s, id, old) => s.puz.case ? !!s.puz.case[id]?.done : !!old;
+// Play the release: lines = [[seconds, id, who]]. True once it is over.
+export function release(api, f, dt, lines, secs) { if (f._rel === undefined) { f._rel = 0; for (const [d, id, who] of lines) later(api, d, id, who); api.music('calm'); } f._rel += dt; return f._rel >= secs; }
 // Say something a little later. The queue is state, so a new host still says it.
 export const later = (api, sec, id, who) => { (api.state.lines ||= []).push({ at: api.t + sec, id, who }); };
 export function stepLines(api) { const q = api.state.lines; if (!q?.length) return; for (const l of q) if (l.at <= api.t) api.say(l.id, { who: l.who }); api.state.lines = q.filter(l => l.at > api.t); }

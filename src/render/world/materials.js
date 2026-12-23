@@ -1,6 +1,7 @@
 // One light model for everything. The house carries baked light on its vertices; doors, moving parts and people read the same light from a 3D probe grid.
 // Per-room uniforms scale it live (off, dim, on, flicker, red, dawn), and three.js adds the flashlights.
 import * as THREE from 'three';
+import { INK_GLSL, INK_UNIFORMS, BEND } from '../style.js';
 import { DEF, MATS } from './matnames.js';
 
 export const MAX_ROOMS = 24;
@@ -10,7 +11,8 @@ export const shared = {
   uRoomT: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector3(1, 1, 1)) },
   uProbe0: { value: blank3d() }, uProbe1: { value: blank3d() }, uProbe2: { value: blank3d() },
   uProbeMin: { value: new THREE.Vector3() }, uProbeStep: { value: new THREE.Vector3(1, 1, 1) },
-  uTime: { value: 0 }, uFlash: { value: 0 },
+  uTime: { value: 0 }, uFlash: { value: 0 }, uGust: { value: 0 }, ...INK_UNIFORMS,
+  uRoomB: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector2(0, 0)) }, // floor height, bend
 };
 
 // Packed house vertices: aCol = colour as sqrt(c / 4) so it can exceed 1, aMat = (material row, room, -, -), aL0..aL2 = baked light, with the main light's direction in their fourth bytes.
@@ -20,7 +22,8 @@ attribute vec4 aCol; attribute vec4 aMat;
 #define HH_ROOM int(aMat.y + 0.5)
 `;
 const VERT_HEAD = /* glsl */`
-uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];
+uniform vec2 uRoomB[${MAX_ROOMS}];
+${BEND}uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];
 varying vec3 vBaked; varying vec3 vHW; varying vec3 vLDir;
 #ifdef HH_PACKED
 ${PACKED}
@@ -45,6 +48,9 @@ hhW = instanceMatrix * hhW; hhN = mat3(instanceMatrix) * hhN;
 #endif
 hhW = modelMatrix * hhW; vHW = hhW.xyz;
 #ifdef HH_PACKED
+mvPosition.xyz += mat3(viewMatrix) * hhBend(hhW.xyz, uRoomB[HH_ROOM]); gl_Position = projectionMatrix * mvPosition;
+#endif
+#ifdef HH_PACKED
 vTint = HH_COLOR; vTex = uv;
 #endif
 #ifdef HH_HOUSE
@@ -68,6 +74,7 @@ vTint = HH_COLOR; vTex = uv;
 }
 `;
 const FRAG_HEAD = /* glsl */`
+${INK_GLSL}
 varying vec3 vBaked; varying vec3 vHW; varying vec3 vLDir; uniform vec3 uRimColor;
 #ifdef HH_PACKED
 varying vec3 vTint; varying vec2 vTex;
@@ -141,9 +148,13 @@ export function makeLit(material, opts = {}) {
         outgoingLight += vBaked * HH_SHEEN * fr * 0.4;
         #endif
         outgoingLight += uRimColor * HH_RIM * fr * (0.15 + vBaked);
+        vec3 hhDrawn = hhInk(outgoingLight, diffuseColor.rgb, vHW, inverseTransformDirection(HH_GEO, viewMatrix), saturate(dot(normal, normalize(vViewPosition))), 0.0);
+        // floors and snow near your feet keep fewer lines, so friends and small items stand out
+        float hhFloor = smoothstep(0.6, 0.9, inverseTransformDirection(HH_GEO, viewMatrix).y) * (1.0 - smoothstep(3.5, 9.0, length(vViewPosition)));
+        outgoingLight = mix(hhDrawn, outgoingLight, hhFloor * 0.7);
       }
       #include <opaque_fragment>`);
-    sh.fragmentShader = f;
+    sh.fragmentShader = f.replaceAll('HH_GEO', house ? 'hhGeo' : 'normal');
   };
   material.customProgramCacheKey = () => `hh${+baked}${+packed}${+!!house}${+!!snow}`;
   return material;
@@ -157,10 +168,10 @@ export function houseMaterial(textures, { baked = true, lambert = false, gloss =
 }
 
 // --- emissive and special materials (unlit, but they follow the room's light) ---
-const ROOM_V = `uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];\n` + PACKED;
+const ROOM_V = `${BEND}uniform vec2 uRoomB[${MAX_ROOMS}]; uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];\n` + PACKED;
 /** Glowing surfaces, still or moving. aMat.x: 0 follows candles, 1 follows electric light, 2 always. */
 export function glowMaterial() {
-  return new THREE.ShaderMaterial({ uniforms: { uRoomW: shared.uRoomW, uRoomT: shared.uRoomT },
+  return new THREE.ShaderMaterial({ uniforms: { uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT },
     vertexShader: ROOM_V + `#include <batching_pars_vertex>
       varying vec3 vC; void main(){
       #include <batching_vertex>
@@ -172,13 +183,13 @@ export function glowMaterial() {
       #ifdef USE_BATCHING
       p = batchingMatrix * p;
       #endif
-      gl_Position = projectionMatrix * modelViewMatrix * p; }`,
+      p.xyz += hhBend(p.xyz, uRoomB[HH_ROOM]); gl_Position = projectionMatrix * modelViewMatrix * p; }`,
     fragmentShader: `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }` });
 }
 /** Painted pictures lit from inside: lampshades, screens, dials. */
 export function glowPaintMaterial(map) {
-  return new THREE.ShaderMaterial({ uniforms: { uMap: { value: map } },
-    vertexShader: PACKED + `#include <batching_pars_vertex>
+  return new THREE.ShaderMaterial({ uniforms: { uRoomB: shared.uRoomB, uMap: { value: map } },
+    vertexShader: BEND + `uniform vec2 uRoomB[${MAX_ROOMS}];` + PACKED + `#include <batching_pars_vertex>
       varying vec3 vC; varying vec2 vU; void main(){
       #include <batching_vertex>
       vC = HH_COLOR; vU = uv; vec4 p = vec4(position, 1.0);
@@ -188,15 +199,15 @@ export function glowPaintMaterial(map) {
       #ifdef USE_BATCHING
       p = batchingMatrix * p;
       #endif
-      gl_Position = projectionMatrix * modelViewMatrix * p; }`,
+      p.xyz += hhBend(p.xyz, uRoomB[HH_ROOM]); gl_Position = projectionMatrix * modelViewMatrix * p; }`,
     fragmentShader: `uniform sampler2D uMap; varying vec3 vC; varying vec2 vU; void main(){ vec4 t = texture2D(uMap, vU); if (t.a < 0.5) discard; gl_FragColor = vec4(t.rgb * vC, 1.0); }` });
 }
 /** Night sky with falling snow and a tree line, seen through window openings. uv: metres across/up the pane. */
 export function windowMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime, uFlash: shared.uFlash },
+    uniforms: { uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime, uFlash: shared.uFlash },
     vertexShader: ROOM_V + `varying vec2 vUv; varying vec3 vP; varying float vDawn; varying vec3 vC;
-      void main(){ vDawn = uRoomW[HH_ROOM].z; vC = HH_COLOR; vUv = uv; vec4 p = modelMatrix * vec4(position,1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+      void main(){ vDawn = uRoomW[HH_ROOM].z; vC = HH_COLOR; vUv = uv; vec4 p = modelMatrix * vec4(position,1.0); vP = p.xyz; p.xyz += hhBend(p.xyz, uRoomB[HH_ROOM]); gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `uniform float uTime; uniform float uFlash; varying vec2 vUv; varying vec3 vP; varying float vDawn; varying vec3 vC;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float flakes(vec2 p, float s, float spd){ vec2 q = p * s; q.y += uTime * spd; q.x += sin(uTime * 0.6 + q.y * 0.7) * 0.4 + uTime * spd * 0.35;
@@ -217,11 +228,11 @@ export function windowMaterial() {
 /** Soft additive light shaft. uv.x across, uv.y 0 at window, 1 at far end. */
 export function shaftMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime, uFlash: shared.uFlash },
+    uniforms: { uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime, uFlash: shared.uFlash },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: ROOM_V + `varying vec2 vUv; varying vec3 vP; varying vec3 vC;
       void main(){ int r = HH_ROOM; vec4 w = uRoomW[r]; vC = (vec3(0.09, 0.15, 0.30) * min(1.0, w.x) * (1.0 - 0.5 * min(1.0, w.y)) * uRoomT[r] + vec3(0.55, 0.36, 0.16) * w.z) * HH_COLOR;
-        vUv = uv; vec4 p = modelMatrix * vec4(position,1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+        vUv = uv; vec4 p = modelMatrix * vec4(position,1.0); vP = p.xyz; p.xyz += hhBend(p.xyz, uRoomB[HH_ROOM]); gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `uniform float uTime; uniform float uFlash; varying vec2 vUv; varying vec3 vP; varying vec3 vC;
       void main(){ float e = smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x) * pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.06, vUv.y);
         float n = 0.8 + 0.2 * sin(vUv.x * 23.0 + sin(uTime * 0.2) * 3.0) * sin(vUv.x * 9.0 - uTime * 0.13);

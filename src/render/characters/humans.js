@@ -4,6 +4,7 @@ import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, torus, Rig, 
   bodyMaterial, depthOnlyMaterial, halo, jointY, makeCanvas } from './core.js';
 import { Face, facePatch } from './face.js';
 import { Character } from './base.js';
+import { createPuppet, PUPPETS } from './puppet.js';
 import { attachHats } from './hats.js';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -584,7 +585,7 @@ export function poseHuman(c, P, anim, t, at, s) {
     }
     case 'hold': {
       base(false); const w = Math.sin(t * 4) * 0.06;
-      armPose(P, 'R', 0.95 + w, -0.25, 0.02, 0.85); armPose(P, 'L', 0.95 - w, -0.25, 0.02, 0.85);
+      armPose(P, 'R', 0.95 + w, 0.25, 0.02, 0.85); armPose(P, 'L', 0.95 - w, 0.25, 0.02, 0.85);
       P.rot('spine', -0.18); P.rot('head', -0.1); P.mov('hips', 0, -0.08, 0); legPose(P, 'L', 0.55, -0.9, 0.35, 0.05); legPose(P, 'R', 0.35, -0.75, 0.4, 0.05);
       break;
     }
@@ -599,7 +600,25 @@ export function poseHuman(c, P, anim, t, at, s) {
     case 'hidden': {
       P.mov('hips', 0, -0.4, 0.04); legPose(P, 'L', 1.95, -2.35, 0.4, 0.04); legPose(P, 'R', 1.95, -2.35, 0.4, 0.04);
       P.rot('spine', -0.3); P.rot('chest', -0.22 + br * 0.02); P.rot('head', 0.22 + Math.sin(t * 0.9) * 0.05, Math.sin(t * 0.7) * 0.55, 0);
-      armPose(P, 'R', 1.0, -0.6, 0.05, 1.35); armPose(P, 'L', 1.0, -0.6, 0.05, 1.35);
+      armPose(P, 'R', 0.95, 0.75, 0.1, 1.3); armPose(P, 'L', 0.95, 0.75, 0.1, 1.3);
+      break;
+    }
+    case 'radio': { // the walkie by the mouth, listening with the whole head
+      base(false); const w = Math.sin(t * 1.7) * 0.03;
+      armPose(P, 'R', 0.62 + w, 0.32, 0.04, 1.95, 0.05); armPose(P, 'L', 0.12, 0.2, 0.1, 0.35);
+      P.rot('neck', -0.08); P.rot('head', -0.12, -0.14 + w, -0.08); P.rot('chest', -0.04); P.mov('hips', 0.01, -0.006, 0);
+      break;
+    }
+    case 'phone': { // reading a phone at chest height
+      base(false); const w = Math.sin(t * 6) * 0.015 * (Math.sin(t * 0.8) > 0 ? 1 : 0);
+      armPose(P, 'R', 0.55, 0.45, 0.02, 1.7 + w, 0.15); armPose(P, 'L', 0.2, 0.3, 0.06, 0.6);
+      P.rot('neck', -0.22); P.rot('head', -0.3, -0.12, 0.03); P.rot('chest', -0.08);
+      break;
+    }
+    case 'cold': { // arms hugged round the chest, shoulders up, shivering
+      const q = Math.sin(t * 38) * 0.012 * (0.6 + 0.4 * Math.sin(t * 1.3));
+      armPose(P, 'R', 0.62, 1.15, 0.02 + q, 1.95); armPose(P, 'L', 0.5, 1.15, 0.02 - q, 1.95); P.mov('shR', 0, 0.03, 0); P.mov('shL', 0, 0.03, 0);
+      P.rot('spine', -0.1); P.rot('chest', -0.12 + q, 0, q); P.rot('head', -0.06 - q, Math.sin(t * 0.6) * 0.25, q * 2); legPose(P, 'L', 0.06, -0.12, 0.06, -0.03); legPose(P, 'R', 0.02, -0.1, 0.08, -0.03); P.mov('hips', 0, -0.012, 0);
       break;
     }
     case 'held': {
@@ -779,9 +798,15 @@ function zShape() {
   return [zGeo, zMat];
 }
 
-const AUTO_FACE = { asleep: 'asleep', scared: 'scared', held: 'scared', hidden: 'scared', scream: 'scared', fall: 'scared', dance: 'smile', wave: 'smile', dragged: 'scared', thrown: 'scared', ragdoll: 'scared', wakeGasp: 'scared', carried: 'scared', carry: 'grit', brace: 'grit', vault: 'grit', stumble: 'scared', pet: 'smile', come: 'smile', hold: 'grit' };
+const AUTO_FACE = { asleep: 'asleep', cold: 'sad', scared: 'scared', held: 'scared', hidden: 'scared', scream: 'scared', fall: 'scared', dance: 'smile', wave: 'smile', dragged: 'scared', thrown: 'scared', ragdoll: 'scared', wakeGasp: 'scared', carried: 'scared', carry: 'grit', brace: 'grit', vault: 'grit', stumble: 'scared', pet: 'smile', come: 'smile', hold: 'grit' };
 
-export function createHuman(kind, { variant = 0, quality = 2, headphones: headphonesAt = 'neck' } = {}) {
+// the Zs over a sleeper
+function sleepers(c, on, zs, scale) {
+  if (!on) { zs?.forEach(z => { z.visible = false; }); return zs; } if (!zs) { const [g, m] = zShape(); zs = [0, 1, 2].map(() => { const z = new THREE.Mesh(g, m); z.renderOrder = 5; c.root.add(z); return z; }); }
+  zs.forEach((z, i) => { const k = (c.time * 0.34 + i / 3) % 1; z.visible = true; z.position.set(-0.55 * scale - k * 0.25 + Math.sin(k * 7) * 0.08, 0.55 + k * 0.85, 0); z.scale.setScalar((0.035 + k * 0.05) * Math.min(1, (1 - k) * 4) * Math.min(1, k * 6)); z.rotation.z = Math.sin(k * 6) * 0.3; }); return zs;
+}
+export function createHuman(kind, o = {}) { return PUPPETS.includes(kind) && !o.old ? createPuppet(kind, o, { pose: poseHuman, autoFace: AUTO_FACE, armPose, clearArm, sleepers }) : createFirst(kind, o); }
+function createFirst(kind, { variant = 0, quality = 2, headphones: headphonesAt = 'neck' } = {}) {
   const pal = { ...LOOKS[kind] };
   if (variant && !pal.ghost) {
     const sig = ['top']; if (kind === 'odette') sig.push('pants');
@@ -854,10 +879,7 @@ export function createHuman(kind, { variant = 0, quality = 2, headphones: headph
     face.update(dt, AUTO_FACE[anim] || (s.scared ? 'scared' : 'neutral'), anim === 'scream' || anim === 'dragged' ? 1 : anim === 'wakeGasp' && c.animT > 0.3 && c.animT < 2.2 ? 0.8 : (s.talk || 0), ex, ey);
     if (face.forced === 'scare') face.forced = 'scared';
     c.light(s, dt);
-    if (anim === 'asleep') {
-      if (!zs) { const [g, m] = zShape(); zs = [0, 1, 2].map(() => { const z = new THREE.Mesh(g, m); z.renderOrder = 5; c.root.add(z); return z; }); }
-      zs.forEach((z, i) => { const k = (c.time * 0.34 + i / 3) % 1; z.visible = true; z.position.set(-0.55 * scale - k * 0.25 + Math.sin(k * 7) * 0.08, 0.55 + k * 0.85, 0); z.scale.setScalar((0.035 + k * 0.05) * Math.min(1, (1 - k) * 4) * Math.min(1, k * 6)); z.rotation.z = Math.sin(k * 6) * 0.3; });
-    } else if (zs) zs.forEach(z => z.visible = false);
+    zs = sleepers(c, anim === 'asleep', zs, scale);
   };
   c.update(0, {});
   return c;

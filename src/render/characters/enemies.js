@@ -541,7 +541,7 @@ function createNettle() {
   c.anchor('head', rig.by.head, 0, dy, 0); c.anchor('face', rig.by.head, 0, dy, -0.22); c.anchor('handL', rig.by.haL, 0, -0.05, 0); c.anchor('handR', rig.by.haR, 0, -0.05, 0);
   attachHats(c, rig.by.head, dy, 0.9);
   const P = new Poser(rig, 12);
-  const modes = ['idle', 'watched', 'frozen', 'scuttle', 'curtsy', 'rest', 'lunge', 'grab'];
+  const modes = ['idle', 'watched', 'frozen', 'inspect', 'lean', 'scuttle', 'curtsy', 'rest', 'lunge', 'grab'];
   let poseN = 0, last = '', crk = 0, openK = 0, sk = 1;
   c.after = (mode, dt) => { // the stiff skirt folds instead of sinking through the floor
     sk += ((mode === 'rest' ? 0.13 : mode === 'scuttle' ? 0.6 : 1) - sk) * Math.min(1, dt * 10);
@@ -571,6 +571,16 @@ function createNettle() {
         P.rot('neck', 0.8); P.rot('head', 0.75, 0, (tick % 3 - 1) * 1.1);
         both((S, d) => { const w = Math.sin(ph) * d, l = Math.max(0, Math.cos(ph) * d); arms(P, S, 1.25 + w * 0.55 + l * 0.2, 0, 0.75 + l * 0.2, 0.55 + l * 0.6, -0.5, -0.5); legs(P, S, 1.0 - w * 0.5, -1.1 - l * 0.7, 0.5, 0.75); });
         break;
+      }
+      case 'inspect': { // down the line of beds: hands folded behind, tiny steps, only the head goes from child to child
+        c.phase += dt * (1.5 + c.speed * 5); const ph = c.phase, l = Math.floor(t * 0.8), peck = smooth(0, 0.08, t * 0.8 % 1);
+        P.mov('hips', Math.sin(ph) * 0.012, Math.abs(Math.sin(ph)) * 0.012, 0); P.rot('spine', -0.16 + br * 0.01); P.rot('neck', 0.1); both((S, d) => { arms(P, S, -0.5, 0.75, 0.1, 0.55, 0, 0.3); legs(P, S, Math.sin(ph) * d * 0.16, -0.05 - Math.max(0, Math.cos(ph) * d) * 0.2, 0, 0.04); });
+        P.rot('head', -0.24, lerp([0.5, -0.4, 0.15, -0.6][l % 4], [-0.4, 0.15, -0.6, 0.5][l % 4], peck), lerp([0.1, 0.35, -0.2, 0.5][l % 4], [0.35, -0.2, 0.5, 0.1][l % 4], peck)); break;
+      }
+      case 'lean': { // folds in half until her face is level with yours, slowly, then tilts
+        const k = smooth(0, 1.1, at), w = smooth(1.3, 1.7, at);
+        P.mov('hips', 0, -0.06 * k, 0.22 * k); P.rot('hips', -0.34 * k); P.rot('spine', -0.62 * k); P.rot('chest', -0.24 * k); P.rot('neck', 0.55 * k, 0, 0); P.rot('head', 0.4 * k, 0, 0.95 * w + br * 0.02);
+        both((S) => arms(P, S, -0.45 - 0.15 * k, 0.75, 0.1, 0.55, 0, 0.3)); both((S) => legs(P, S, 0.36 * k, -0.04 * k)); break;
       }
       case 'curtsy': {
         const k = smooth(0, 0.6, at) * smooth(2.4, 1.7, at);

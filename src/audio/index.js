@@ -2,12 +2,13 @@
 import { render, release, cached, noiseBuffer, rng, shaperCurve, stats as synthStats } from './synth.js';
 import { SFX as BASE } from './sfx.js';
 import { INTENSE } from './sfx_intense.js';
+import { COMEDY } from './sfx_comedy.js';
 import { INST, instBuffer } from './inst.js';
 import { TRACKS } from './music.js';
 import { ROOM_AMB, AMB_SFX } from './ambience.js';
 import { VOICES, plan, build } from './babble.js';
 
-export const SFX = { ...BASE, ...INTENSE };
+export const SFX = { ...COMEDY, ...BASE, ...INTENSE };
 SFX.sting_big = { ...SFX.sting_big, scare: true };
 export const SFX_KEYS = Object.keys(SFX), MUSIC_KEYS = Object.keys(TRACKS), VOICE_KEYS = Object.keys(VOICES), ROOM_KEYS = Object.keys(ROOM_AMB);
 const MAX_VOICES = 24;
@@ -122,7 +123,8 @@ export function createAudio(opts = {}) {
   function soften(k, s, o) { return gentle && s.soft ? { vol: (o.vol ?? 1) * (s.scare || k.startsWith('sting') ? 0.1 : 0.55), lowpass: 2200 } : null; }
   function sfx(k, o = {}) {
     if (!ac || !unlocked) return;
-    const s = recipe(k); if (!s) return;
+    const rec = vo.index?.fx?.[k], s = recipe(k) || (rec && { p: k.startsWith('scare_') ? 9 : 6, w: 0.2, j: 0.03, v: 1, scare: k.startsWith('scare_') && !k.startsWith('scare_nettle_lean'), soft: k.startsWith('scare_') }); if (!s) return;
+    if (rec) return recorded(k, rec, s, o);
     const variant = Math.floor(rand() * s.v), r = getSfx(k, variant, false, true);
     const jolt = s.scare && !gentle, lead = jolt ? o.lead ?? LEAD : 0, wait = (o.delay || 0) + lead;
     const t = wait ? ac.currentTime + wait : undefined;
@@ -131,6 +133,21 @@ export function createAudio(opts = {}) {
     when(r.buf, r.ready, buf => playBuf(buf, { ...o, t, rate: (o.rate || 1) * (1 + (rand() * 2 - 1) * s.j), prio: s.p, wet: s.w, ...near, ...soften(k, s, o) }), 0.4 + lead);
     return lead; // seconds until the hit, so the picture can land with it
   }
+  // A recorded effect (public/vo, "fx") beats the generated one of the same name. Scares are fetched and decoded up front so they are never late.
+  function recorded(k, [file, , level], s, o) {
+    const jolt = s.scare && !gentle, lead = jolt ? o.lead ?? LEAD : 0, wait = (o.delay || 0) + lead, asked = ac.currentTime, soft = soften(k, s, o) || {};
+    if (jolt) silenceUntil(asked + wait);
+    const near = jolt ? { bus: G.scare, x: undefined, z: undefined, occluded: false } : null;
+    fxBuf(file).then(buf => { if (!buf || disposed || ac.currentTime - asked > 0.6 + lead) return; playBuf(buf, { ...o, t: Math.max(ac.currentTime, asked + wait), rate: (o.rate || 1) * (1 + (rand() * 2 - 1) * s.j), prio: s.p, wet: s.w, ...near, ...soft, vol: (soft.vol ?? o.vol ?? 1) * level * 1.1 }); });
+    return lead;
+  }
+  const fxBufs = new Map();
+  function fxBuf(file) {
+    let p = fxBufs.get(file); if (p) return p;
+    p = fetch(vo.base + file + '?v=' + (vo.index.v || 0)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { fxBufs.delete(file); return null; });
+    fxBufs.set(file, p); return p;
+  }
+  async function preloadFx() { const f = Object.entries(vo.index?.fx || {}).sort(([a], [b]) => b.startsWith('scare_') - a.startsWith('scare_')); for (const [, [file]] of f) { if (disposed) return; await fxBuf(file); } }
   // pull everything else away, then let it creep back once the hit has rung out
   function silenceUntil(at) {
     const p = G.hush.gain, t = ac.currentTime;
@@ -288,7 +305,7 @@ export function createAudio(opts = {}) {
   }
   // Recorded lines: public/vo/index.json is { v, lines: { '<id>.<variant>' or '<id>.<variant>.<char>': [file, seconds] }, fx: { key: [file, seconds, volume] } }.
   const vo = { index: null, base: opts.voBase ?? 'vo/', bufs: new Map(), now: new Map() };
-  async function loadVoices(url = vo.base + 'index.json') { try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); } catch { /* no recordings: babble */ } }
+  async function loadVoices(url = vo.base + 'index.json') { try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); if (vo.waiting && ac) preloadFx(); } catch { /* no recordings: babble */ } }
   const voKey = l => { const t = vo.index?.lines; if (!t || !l?.id) return null; const k = `${l.id}.${l.v || 0}`; return t[`${k}.${l.char}`] ? `${k}.${l.char}` : t[k] ? k : null; };
   function voBuf(file) {
     let p = vo.bufs.get(file); if (p) { vo.bufs.delete(file); vo.bufs.set(file, p); return p; }
@@ -302,9 +319,15 @@ export function createAudio(opts = {}) {
     voBuf(file).then(buf => {
       if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
       const prev = vo.now.get(who + ':v'); if (prev) prev.kill(ac.currentTime);
-      const v = playBuf(buf, { ...o, prio: 9, bus: G.voice, wet: 0.08 }); if (v) { vo.now.set(who + ':v', v); duck(0.55, secs); }
+      const v = playBuf(buf, { ...o, prio: 9, bus: l.radio ? radio() : G.voice, wet: l.radio ? 0 : 0.08 }); if (v) { vo.now.set(who + ':v', v); duck(0.55, secs); }
     });
     return secs;
+  }
+  // the walkie-talkie: recordings are clean, so the same voice can be on the radio now and beside you later
+  function radio() {
+    if (G.radio) return G.radio; const hp = ac.createBiquadFilter(), sh = ac.createWaveShaper(), lp = ac.createBiquadFilter(), g = ac.createGain(), c = new Float32Array(1024);
+    hp.type = 'highpass'; hp.frequency.value = 480; lp.type = 'lowpass'; lp.frequency.value = 3100; for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(3.2 * x) * 0.7; } sh.curve = c;
+    hp.connect(sh); sh.connect(lp); lp.connect(g); g.connect(G.voice); return (G.radio = hp);
   }
   /** Fetch the lines we will need soon, quietly, a few at a time. prefix 'a2_' loads act 2. */
   function preloadVoices(prefix, max = 14) { if (!ac || !vo.index) return; const f = Object.entries(vo.index.lines).filter(([k]) => k.startsWith(prefix)).slice(0, max).map(e => e[1][0]); (async () => { for (const x of f) await voBuf(x); })(); }
@@ -344,7 +367,7 @@ export function createAudio(opts = {}) {
     if (wantAmb) ambience(wantAmb.room, wantAmb.state);
     if (wantMusic) setMusic(wantMusic.k, { fade: wantMusic.fade });
     for (const [id, e] of loops) startLoop(e, id);
-    if (!offline) preload();
+    if (!offline) preload(); if (vo.index) preloadFx(); else vo.waiting = 1;
   }
   // background warm-up, one buffer per slice, commonest first
   function preload() {
