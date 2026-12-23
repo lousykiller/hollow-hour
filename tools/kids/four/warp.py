@@ -15,7 +15,7 @@ def warp(P,A): # A: anchors in the same units as P. Works on points and on point
             c1,d1,k1=sg_(h,kn); c2,d2,k2=sg_(kn,an); near=d1<d2; c=np.where(near[:,None],c1,c2); top=1-ss(-.02,.10,(P0[:,2]-h[2])/u); am=np.where(near,1-.25*k1,(.75+.35*np.sin(np.pi*np.clip(k2*1.5,0,1)))*(1-ss(.72,.98,k2)))*top*on
             P=P+(P0-c)*np.array([1,1,0])*((t['leg']-1)*am)[:,None]; P[:,0]+=sg*t.get('stance',0)*u*top*on*ss(0,.05,np.abs(P0[:,0])/u)
     for e in A['eye']:
-        d=P-e; r=np.linalg.norm(d*[1,.8,1],axis=1)/u; k=1-ss(.013,.060,r); sg=np.sign(e[0]); P=e+d*(1+(t['eye']-1)*k)[:,None]+np.array([sg*.0040,-.0045,-.001])*u*k[:,None]
+        d=P-e; r=np.linalg.norm(d*[1,.8,1],axis=1)/u; k=1-ss(.013,t.get('soft',.060),r); sg=np.sign(e[0]); P=e+d*(1+(t['eye']-1)*k)[:,None]+np.array([sg*.0040,-.0045,-.001])*u*k[:,None]
     if t.get('arm'): # bulk: thicker arms and neck, a deeper chest, shoulders further out
         P0=P.copy(); sh,nk,pl=A['sh'],A['neck'],A['pel']; inarm=np.zeros(len(P))
         for s,e,h in zip(sh,A['el'],A['hand']):
@@ -26,7 +26,10 @@ def warp(P,A): # A: anchors in the same units as P. Works on points and on point
         P[:,0]+=np.sign(P0[:,0])*t['out']*u*ss(.02,.17,np.abs(P0[:,0])/u)*np.maximum(ss(.35,.85,z)*(1-ss(1.0,1.15,z)),inarm); k=np.exp(-((P0[:,2]-nk[2]-.03*u)/(.055*u))**2)*(np.abs(P0[:,0])<.12*u)*ss(-.075,-.035,(P0[:,1]-A['head'][1])/u); P=P+(P0-nk)*np.array([1,.7,0])*((t['neck']-1)*k)[:,None]
     m=(A['eye'][0]+A['eye'][1])/2; n=m+np.array([0,-.018,-.034])*u; r=np.linalg.norm((P-n)/np.array([1,1.3,1.15]),axis=1)/u; k=1-ss(.012,.034,r); P=P+(P-n)*((t.get('nose',1)-1)*k)[:,None] # a smaller nose
     c=m+np.array([0,0,-.085])*u; k=np.exp(-((P[:,2]-c[2])/(.030*u))**2)*(P[:,1]<A['head'][1]+.05*u)*(np.abs(P[:,0])<.12*u); P=P+np.c_[P[:,0]*(t.get('jaw',1)-1)*k,0*k,0*k] # and a squarer jaw
-    h=A['head']; q=P[:,2]-h[2]+.55*np.clip(-(P[:,1]-h[1]),-.02*u,.12*u); w=ss(-.075*u,.015*u,q)*(np.abs(P[:,0])<.2*u); P=P+(P-(h-np.array([0,0,.03*u])))*((t['head']-1)*w)[:,None]
+    if t.get('trap'): # the muscle that slopes from neck to shoulder, so the head grows out of him
+        x=np.abs(P[:,0])/u; q=A['neck']; P=P+np.c_[0*P[:,:2],t['trap']*u*ss(.045,.085,x)*(1-ss(.10,.20,x))*ss(q[2]-.10*u,q[2]-.02*u,P[:,2])*(1-ss(q[2]+.05*u,q[2]+.10*u,P[:,2]))*np.exp(-((P[:,1]-q[1]-.02*u)/(.07*u))**2)]
+    lf=t.get('lift',0)*u; nk=A['neck']; P=P+np.c_[0*P[:,:2],lf*ss(nk[2]-.02*u,A['head'][2]-.005*u,P[:,2]+.30*np.clip(-(P[:,1]-A['head'][1]),0,.12*u))*(1-ss(.10,.16,np.abs(P[:,0])/u))] # a longer neck: the whole head goes up
+    h=A['head']+np.array([0,0,lf]); q=P[:,2]-h[2]+.55*np.clip(-(P[:,1]-h[1]),-.02*u,.12*u); w=ss(-.075*u,.015*u,q)*(np.abs(P[:,0])<.2*u); P=P+(P-(h-np.array([0,0,.03*u])))*((t['head']-1)*w)[:,None]
     for h,e in zip(A['hand']+np.array([[1.,0,0],[-1.,0,0]])*t.get('out',0)*u,A['el']+np.array([[1.,0,0],[-1.,0,0]])*t.get('out',0)*u):
         a=(h-e)/np.linalg.norm(h-e); s=((P-h)@a)/u; near=(np.linalg.norm(P-h,axis=1)<.32*u)*(P[:,0]*np.sign(h[0])>abs(h[0])-.13*u); w=ss(-.05,.03,s)*near; P=P+(P-h)*((t['hand']-1)*w)[:,None]
     for a,toe in zip(np.array(A['ank'])+np.array([[1.,0,0],[-1.,0,0]])*t.get('stance',0)*u,A['toe']): # bigger shoes, still flat on the floor
