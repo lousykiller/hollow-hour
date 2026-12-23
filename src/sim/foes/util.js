@@ -23,6 +23,8 @@ export const roomOf = (api, o) => api.world.roomAt(o.x, o.y + 0.3, o.z);
 // Doors: what a foe may walk through (it opens anything not locked), and what light and sight pass through right now.
 export const passable = s => id => !s.doors[id]?.locked; // foes deal with any door that is not locked
 export const clear = (api, a, b, ha = 1.6, hb = 1.2) => api.world.ray(a.x, a.y + ha, a.z, b.x, b.y + hb, b.z, api.state, { low: false }) >= 0.99;
+/** did this hidden player make any sound this tick: out of breath, or (voice mode) a real one */
+export const heardIn = (api, p) => api.noises.some(n => n.pid === p.pid && n.r > 0);
 export const canCatch = (api, p) => (p.st === 'ok' || p.st === 'hidden') && !(p.safe > api.t);
 
 export function setMode(f, mode) { if (f.mode !== mode) { f.mode = mode; f.modeT = 0; } }
