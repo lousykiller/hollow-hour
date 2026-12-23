@@ -82,8 +82,8 @@ export const STEPS = [
   { id: 'a7_p2', lines: [[2, 'new_faces']], done: api => F(api).keeper_p2, solve: wait('to_regulator') },
   { id: 'a7_p3', lines: [[2, 'new_glass']], done: api => F(api).keeper_p3, solve: wait('to_hush') },
   { id: 'a7_p4', done: api => api.state.puz.greatbells.ok, solve: greatbells.solve },
-  { id: 'a7_letgo', done: api => F(api).let_go && (F(api).keeper_rest || api.t - (F(api).let_go_t ??= api.t) > 25) && !api.state.scene, solve: letgo.solve, exit: api => { flag(api, 'dawn'); api.scene('years', 26); } }, // a hundred years of days and nights
-  { id: 'end_minute', side: 1, enter: api => { api.scene('minute', 16); sayLater(api, [1, 'end_stay_1'], [5, 'end_stay_2'], [20, 'end_stay_retry'], [25, 'end_stay_wren']); }, done: () => false, solve: letgo.solve },
+  { id: 'a7_letgo', done: api => F(api).let_go && (F(api).keeper_rest || api.t - (F(api).let_go_t ??= api.t) > 25) && !api.state.scene, solve: letgo.solve, exit: api => { flag(api, 'dawn'); api.scene('years'); } }, // a hundred years of days and nights
+  { id: 'end_minute', side: 1, enter: api => { api.scene('minute'); }, done: () => false, solve: letgo.solve },
   { id: 'a7_dawn', enter(api) { /* the party is moved when the years stop */ }, done: api => F(api).morning && !api.state.scene && leaving(api), solve: api => [{ go: 'yd_porch', who: 'all' }] },
   { id: 'end', enter(api) { api.broadcast({ t: 'end' }); const S = api.state, n = S.puz.awards.plates; flag(api, 'ending', S.flags.gerald_found ? 'home' : 'morning'); api.say(n >= 10 ? 'end_all' : n ? 'end_some' : 'end_0', { vars: { n: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] } }); if (S.flags.pizza) sayLater(api, [6, 'end_pizza']); api.emit({ t: 'end', awards: S.puz.awards });
     S.flags.awards = S.puz.awards.list.map(a => ({ ...a, char: S.players[a.pid]?.char, name: S.players[a.pid]?.name, line: a.text })); S.flags.keepsakes = S.found.filter(f => f.startsWith('k_')); },
@@ -173,7 +173,9 @@ export function hint(api, pid) {
   h.shown.push(t[h.n]); h.n++; api.emit({ t: 'hint', n: h.n, of: t.length, text: h.shown.at(-1) });
 }
 export function sceneEnd(api, k) {
-  if (k !== 'years') return; const S = api.state; flag(api, 'morning'); api.lightsAll('dawn'); S.foes = {}; for (const id in S.doors) { S.doors[id].locked = 0; S.doors[id].open = 1; } for (const k of ['willow', 'roadie', 'pip', 'wren']) delete S.npcs[k];
+  if (k === 'minute') { sayLater(api, [0.8, 'end_stay_retry', 0, 'end_minute'], [8, 'end_stay_wren', 0, 'end_minute']); return; }
+  if (k === 'years') { api.scene('morning'); return; } if (k !== 'morning') return; // time has caught up, and now somebody has to say goodbye
+  const S = api.state; flag(api, 'morning'); api.lightsAll('dawn'); S.foes = {}; for (const id in S.doors) { S.doors[id].locked = 0; S.doors[id].open = 1; } for (const k of ['benny', 'willow', 'roadie', 'pip', 'wren']) delete S.npcs[k];
   for (const [id, p] of Object.entries(S.players)) if (p.st !== 'away') { api.setSt(id, 'ok'); p.wear ??= null; const a = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(id, a.x, a.y, a.z, Math.PI / 2); }   // facing breakfast, with the open door beside them
   const v = api.anchors.yd_van; S.npcs.willow = { kind: 'willow', x: v.x, y: v.y, z: v.z, yaw: 0, mode: 'sit', living: 1, stay: 1, high: 1 }; S.npcs.roadie = { kind: 'roadie', x: v.x - 1.6, y: v.y, z: v.z - 1.2, yaw: 0, mode: 'idle', living: 1, stay: 1, on: null, shiver: 0 };
   sayLater(api, [5, 'ep_latch_door'], [12, 'ep_wren_dare'], [16, 'ep_dex'], [19, 'ep_wren_five']);

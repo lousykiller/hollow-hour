@@ -43,5 +43,5 @@ const dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 /** A light with a direction (the one flashlight that casts shadows), as a stand-in player. at, to: points. */
 export function keyLight(at, to) {
   const dx = to[0] - at[0], dy = to[1] - at[1], dz = to[2] - at[2], l = Math.hypot(dx, dy, dz) || 1, yaw = yawTo(dx, dz), pitch = Math.asin(dy / l), d = [dx / l, dy / l, dz / l];
-  return { x: at[0] - Math.cos(yaw) * 0.22 - d[0] * 0.2, y: at[1] - 1.25 - d[1] * 0.2, z: at[2] + Math.sin(yaw) * 0.22 - d[2] * 0.2, yaw, pitch, torch: 1, st: 'cine' };
+  return { x: at[0] - Math.cos(yaw) * 0.22 - d[0] * 0.2, y: at[1] - 1.25 - d[1] * 0.2, z: at[2] + Math.sin(yaw) * 0.22 - d[2] * 0.2, yaw, pitch, torch: 1, lamp: 0.55, st: 'cine' }; // lamp: softer than a real flashlight, or faces close to it burn out
 }

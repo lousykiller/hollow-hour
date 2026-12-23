@@ -14,9 +14,10 @@ const FRONT = DOORS.find(d => d.id === 'd_front'), LANTERN = [0, 3.4, 17.9]; // 
 // It shows the way, never the answer. state.objective comes from the solver, so its spot can be a hidden card or the right bell: only steps listed as 'open' may use it.
 // An anchor: the place the puzzle belongs to. ['room']: lead them to the room and say nothing more. Not listed: no light.
 const PLACE = { a1_cards: 'di_table', a1_piano: 'pa_piano', a1_door: 'open', a1_hunt: 'open', a2_sneak: 'ce_fusebox', a2_fuses: 'ce_fusebox', a2_valve: 'ce_fusebox', a2_chase: 'open', a2_boss: ['kitchen'], a2_soup: ['kitchen'], a3_up: 'open', a3_dolls: 'nu_dollhouse', a3_nettle: ['nursery'], a3_wren: ['piproom'], a3_carry: 'open' };
-function placeOf(o) {
-  if (/_back$/.test(o.id)) return o; if (/^case_/.test(o.id)) return null; const p = PLACE[o.id];
-  return !p ? null : p === 'open' ? o : Array.isArray(p) ? middle(p[0]) : A[p] || null;
+function placeOf(o, step) {
+  if (/^case_/.test(o.id)) return null; if (o.x !== undefined && !o.find) return o;                   // the goal says exactly where: it only does that for doors, stairs and people
+  const p = PLACE[step]; if (Array.isArray(p)) return middle(p[0]); if (p && p !== 'open') return A[p] || null; // while they search, the light stays with the puzzle itself
+  return o.x === undefined ? null : { ...o, vague: true };
 }
 const middle = id => { const { b, y } = ROOMS[id]; return { x: (b[0] + b[2]) / 2, y, z: (b[1] + b[3]) / 2, room: id, vague: true }; };
 export const guideLevel = state => typeof state.guide === 'number' ? state.guide : !state.step || state.step === 'none' ? 0 : FADE[state.act] ?? 0;
@@ -46,7 +47,7 @@ export function signpost(state, me) {
   }
   const porch = { x: LANTERN[0], y: LANTERN[1], z: LANTERN[2], lamp: true, door: FRONT };
   if (me.room === 'yard' && /^a0_/.test(state.step || '')) return porch; // whatever the words say, the way in is the porch
-  const o = state.objective && placeOf(state.objective); if (!o || o.x === undefined || !me.room) return null;
+  const o = state.objective && placeOf(state.objective, state.step); if (!o || o.x === undefined || !me.room) return null;
   const goal = { x: o.x, y: o.y || 0, z: o.z, room: o.room || roomOf(o) }, at = DOORS.find(q => Math.abs(q.y - goal.y) < 1.5 && Math.hypot(q.x - goal.x, q.z - goal.z) < 1); if (at) goal.rooms = [at.a, at.b]; // the goal is a door: either side of it will do
   const here = goal.rooms ? goal.rooms.includes(me.room) : goal.room === me.room; if (here && o.vague) return null;
   const d = here ? at : nextDoor(me, goal, state.doors);
