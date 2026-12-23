@@ -106,6 +106,19 @@ The owner's rule: a new idea is introduced by a voice, smaller things by words o
 | 7 | Wren, shouting | `new_bell`, `new_faces`, `new_glass`: the tower's three rules |
 
 The host teaches rules that suit him. Wren and Pip notice things that set people free. Players should feel that change without being told.
+**Every danger shows its rule once before it can hurt anybody.** One safe beat each, with one line:
+
+| Who | What players see | Line |
+|---|---|---|
+| The Hush | Her first visit | `host_coming`, `host_found` |
+| Suet | A pan falls across the kitchen, and he goes to it, not to you | `a2_voice_cook` |
+| Nettle | A sound behind you. You look. She is closer | `new_blink` |
+| Thorne | Through a gap in the hedge, he walks along old footprints one by one, past somebody standing off the trail, and stops where they stop | `new_tracks` |
+| Latch | He bows to a dancer across the floor. A breath later the dancer is gone | `teach_latch` |
+| The Keeper | His hand comes down where its shadow has been growing | `teach_hand` |
+
+Thorne does not hunt light. Lit lanterns slow and calm him, because they mean nobody is lost.
+
 2. **On screen only** (`first_`): night-lights, song lines, cylinders, the casebook, keepsakes, holding your breath, and what a case is.
 3. **After a puzzle** (`won_`): one card, two lines. The story line is in script.js and the plain gain is in text/puzzles.js. Never in a chase, a boss fight or a scene, and never after LET GO, where nothing should explain itself.
 
