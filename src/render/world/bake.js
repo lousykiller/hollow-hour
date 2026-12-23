@@ -104,6 +104,7 @@ export async function bake(mansion, mapdata, onProgress, { slice = 14, sync = fa
     const L = [0, 1, 2].map(() => new Uint8Array(n * 4));
     for (let i = 0; i < n; i++) {
       const o = i * 3, w = i * 4; skip = own ? own[i] : -1; const v = shade(R, p[o], p[o + 1], p[o + 2], nr[w] / 127, nr[w + 1] / 127, nr[w + 2] / 127, false);
+      if (skip < 0 && !R.outdoor && nr[w + 1] < -90) for (let q = 0; q < 9; q++) v[q] *= q < 6 ? 0.45 : 0.8; // the ceiling is the darkest thing in a room
       if (skip >= 0) { const k = (0.6 + 0.4 * Math.min(1, Math.max(0, p[o + 1] - tops[skip]) / 0.7)) * (nr[w + 1] < -50 ? 0.5 : 1); if (k < 1) for (let q = 0; q < 9; q++) v[q] *= k; }
       for (let c = 0; c < 3; c++) { L[c][w] = enc(v[c * 3]); L[c][w + 1] = enc(v[c * 3 + 1]); L[c][w + 2] = enc(v[c * 3 + 2]); L[c][w + 3] = 127.5 + 127 * v[9 + c]; }
       if ((i & 255) === 255) { done = (count + i) / total * 0.85; await yieldNow(); }
