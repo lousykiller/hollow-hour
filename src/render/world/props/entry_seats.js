@@ -30,6 +30,14 @@ function diningchair(P) {
   });
 }
 
+const chair = crooked(diningchair, { from: 0.5, tall: 1.5, top: 0.14, foot: 0.12, lean: 0.07, back: 0.12 });
+/** The four chairs that matter slide back, a little, when their card is right. On Nanny's, a cushion has been waiting since 1926. */
+const KEYS = { di_seat_1: ['n', 'alistair'], di_seat_2: ['s', 'odette'], di_seat_3: ['w', 'nettle'], di_seat_4: ['e', 'pip'] };
+function keychair(P) {
+  const k = KEYS[P.id]; if (!k) return chair(P); const all = P.part('all', [0, 0, 0], () => chair(P)); let out = 0; P.update(S => { const ok = S.flags.places_done || S.puz.places?.seats?.[k[0]] === k[1]; out = S.snap ? +!!ok : out + ((ok ? 1 : 0) - out) * Math.min(1, S.dt * 2.5); all.position.z = out * 0.13; all.rotation.y = out * (k[0] === 'e' ? -0.22 : 0.12); });
+  if (k[0] !== 'w') return; const c = P.part('whoopee', [0, 0.5, -0.03], b => { b.pillow('leather', 0, 0.02, 0, 0.27, 0.07, 0.27, { e: 0.9, nu: 12, nv: 5, color: [0.42, 0.2, 0.2] }); b.tube('leather', [[0, 0.02, -0.12, 0.022], [0.01, 0.015, -0.18, 0.016], [0.015, 0.0, -0.22, 0.028]], 6, { color: [0.36, 0.16, 0.16] }); }); P.update(S => { const z = S.puz.cushion; c.visible = !z || z.at === 'di_seat_3'; c.scale.y = z?.sat ? 0.35 : 1 + 0.06 * Math.sin(S.t * 2); });
+}
+
 /** Wing chair. o.worn: a hundred years of the same person. Otherwise kept new for somebody who never sits down. */
 function wingchair(P) {
   const { B, w, d } = P, worn = P.o.worn ?? P.rnd() < 0.4, base = P.o.tint || P.pick([MOSS, OX, INK]), wood = WALNUT;
@@ -117,6 +125,6 @@ function stool(P) {
   const top = P.part('top', [0, h - 0.1, 0], seat); let sp = 0.7; P.update(S => { sp += ((S.near(3.2) ? 0 : 0.7) - sp) * Math.min(1, S.dt * 1.5); top.rotation.y += sp * S.dt; });
 }
 export default {
-  diningchair: crooked(diningchair, { from: 0.5, tall: 1.5, top: 0.14, foot: 0.12, lean: 0.07, back: 0.12 }), wingchair: crooked(wingchair, { from: 0.55, tall: 1.38, top: 0.16, foot: 0.14, lean: 0.08 }), sofa: crooked(sofa, { from: 0.5, tall: 1.4, top: 0.03, foot: 0.06, lean: 0.05 }),
+  diningchair: keychair, wingchair: crooked(wingchair, { from: 0.55, tall: 1.38, top: 0.16, foot: 0.14, lean: 0.08 }), sofa: crooked(sofa, { from: 0.5, tall: 1.4, top: 0.03, foot: 0.06, lean: 0.05 }),
   hallchair: crooked(hallchair, { from: 0.48, tall: 1.55, top: 0.22, foot: 0.14, lean: 0.08, back: 0.1 }), bench: crooked(bench, { top: 0.04, foot: 0.1, lean: 0.04, wob: 0.016 }), stool: crooked(stool, { top: 0.1, foot: 0.12, lean: 0.03, wob: 0.014 }),
 };

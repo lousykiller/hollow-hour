@@ -76,7 +76,7 @@ export function hearth(C, F, s, H, o = {}) {
     B.surf('copper', (u, v) => F.p(a + 0.1 + (b - a - 0.2) * u + (u - 0.5) * -0.7 * v, 2.2 + v * 0.9, d + 0.45 - 0.4 * v), 6, 3);
     for (let i = 0; i < 5; i++) { const [x, y, z] = F.p(a + 0.4 + i * 0.45, 2.12, d + 0.42); B.lathe('copper', x, y - 0.34, z, [[0, 0], [0.13, 0.01], [0.15, 0.18], [0.16, 0.19]], 8); B.tube('brass', [[x, y - 0.16, z, 0.008], [x, y + 0.08, z, 0.008]], 3); }
   } else { // mantel clock and candlesticks
-    const [x, y, z] = F.p(s, oh + 0.45, d * 0.8); B.lathe('brass', x, y, z, [[0.14, 0], [0.11, 0.05], [0.13, 0.2], [0.08, 0.3], [0, 0.33]], 8);
+    const [x, y, z] = F.p(s, oh + 0.45, d * 0.8); if (!o.bare) B.lathe('brass', x, y, z, [[0.14, 0], [0.11, 0.05], [0.13, 0.2], [0.08, 0.3], [0, 0.33]], 8);
     for (const e of [-0.8, 0.8]) { const [px, py, pz] = F.p(s + e, oh + 0.45, d * 0.8); B.lathe('brass', px, py, pz, [[0.07, 0], [0.02, 0.05], [0.018, 0.2], [0.04, 0.23]], 6); B.lathe('porcelain', px, py, pz, [[0.022, 0.23], [0.022, 0.38], [0, 0.38]], 5); C.flame(px, py + 0.44, pz, 0.1, 'base'); }
   }
 }

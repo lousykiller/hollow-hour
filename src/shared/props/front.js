@@ -36,10 +36,12 @@ export default {
   dining({ put, N, S, W, E }) {
     N('_hearth', -11.55, { id: 'di_hearth' });
     put('dintable', -13, -2, 0, { id: 'di_table' });
-    put('diningchair', -13, -4.75, 180, { id: 'di_seat_1' }); put('diningchair', -13, 0.75, 0, { id: 'di_seat_2' });
-    [-3.4, -2, -0.6].forEach((z, i) => { put('diningchair', -14.35, z, 270, i === 1 ? { id: 'di_seat_3' } : {}); put('diningchair', -11.65, z, 90, i === 1 ? { id: 'di_seat_4' } : {}); });
+    put('diningchair', -13, -4.75, 180, { id: 'di_seat_1', arms: true }); put('diningchair', -13, 0.75, 0, { id: 'di_seat_2', arms: true });
+    [-3.7, -2.85, -2, -1.15, -0.3].forEach((z, i) => { put('diningchair', -14.35, z, 270, i === 2 ? { id: 'di_seat_3' } : {}); put('diningchair', -11.65, z, 90, i === 2 ? { id: 'di_seat_4', kid: true } : {}); }); // twelve chairs, four that matter
+    put('mantelclock', -11.55, -7.5, 180, { id: 'di_clock', y: 1.6 }); put('coalbox', -9.6, -7.4, 180, { id: 'di_coal' });
     E('sideboard', -2.7, { id: 'di_sideboard' }); W('cupboard', -2.8, { id: 'di_hide' }); W('console', -7.1, { w: 0.9 }); W('console', 1.3, { h: 0.76 });
-    S('chinacab', -17.3); for (const x of [-16, -9.9]) S('diningchair', x); put('nightlight', -8.2, -6.6, 0, { id: 'n_kitchen' });
-    put('bowl', -9.0, 3.3, 0, { id: 'di_bowl' }); put('hatch', -16.9, -7.78, 180);
+    S('chinacab', -17.3); put('nightlight', -8.2, -6.6, 0, { id: 'n_kitchen' });
+    put('bowl', -9.0, 3.3, 0, { id: 'di_bowl' }); put('hatch', -16.9, -7.76, 180, { y: 0.95 });
+    put('portrait', -11.55, -7.4, 180, { y: 2.5, w: 1.25, h: 1.55, who: 'uncle' }); E('portrait', -2.7, { y: 1.9, w: 1.3, h: 1.05, who: 'twins' }); W('portrait', 3.3, { y: 1.75, w: 0.75, h: 1, who: 'bride' }); S('portrait', -10.75, { y: 1.8, w: 1.1, h: 1.4, who: 'judge' }); E('portrait', -6.4, { y: 1.8, w: 0.8, h: 1.05, who: 'empty' });
   },
 };
