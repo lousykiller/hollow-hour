@@ -32,7 +32,7 @@ export function createPanels(root, { send, audio, ui } = {}) {
   addEventListener('keydown', e => { if (!cur || e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyE' && !['piano', 'musicbox'].includes(k)) { e.stopPropagation(); close(); } else if (/^Digit\d$/.test(e.code)) cur.num?.(+e.code[5] - 1 < 0 ? 9 : +e.code[5] - 1); }, true);
 
   return {
-    open, close, isOpen: () => !!cur,
+    open, close, isOpen: () => !!cur, /** The anchor of the thing you are leaning in to, or null. For the camera. */ focus: () => (cur?.hero && cur.at && spotOf(cur.at)) || null,
     update(v) {
       view = v; const s = v.state, p = s.players[v.me], n = s.found.length; if (!p) return; if (seen === null || cur && k === 'casebook') seen = n; setCls(book, 'new', n > seen);
       if (!cur) return; const a = cur.at && spotOf(cur.at);
