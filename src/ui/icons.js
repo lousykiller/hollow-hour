@@ -2,6 +2,7 @@
 import { svg } from './dom.js';
 import { GLYPHS } from './panels/glyphs.js';
 const I = {
+  phone: 'M7 3h10v18H7zM10.5 18.4h3M10 5.4h4',
   menu: 'M4 6.5h16M4 12h16M4 17.5h16',
   up: 'M5 14l7-7 7 7M5 19.5l7-7 7 7',
   sprint: 'M13 8l-3 5 4 3-1 5M10 13l-2.3 4.4H4M13 8l-4-.6L6.5 10.5M13 8l2.6 3.2 3.2.2M2.5 7h3M2 13.5h3|c14.8 4.3 1.9',

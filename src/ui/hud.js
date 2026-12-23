@@ -108,7 +108,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       if (!a || a.behind) { const b = bearing(view, me, p); a = { x: b < 0 ? area.x : area.x + area.w, y: area.y + area.h * 0.55 }; off = true; }
       let w = q.w, at = place(a.x - w / 2, a.y - q.h / 2, w, q.h, area, solids);
       if (!at) at = place(a.x - 26, a.y - q.h / 2, w = q.h, q.h, area, solids); // crowded: shrink to its picture
-      setCls(q.el, 'mini', at && w !== q.w);
+      if (at && q.held && p.id === 'film:crank') { const lo = { x: area.x + area.w / 2 - q.h / 2, y: area.y + area.h - q.h }; at = lo; w = q.h; } setCls(q.el, 'mini', at && w !== q.w); // the film is the thing to look at
       if (!at) { q.el.style.visibility = 'hidden'; continue; }
       q.el.style.visibility = '';
       const k = q.x === null || view.reduceMotion ? 1 : 1 - Math.exp(-dt * 26); q.x = q.x === null ? at.x : q.x + (at.x - q.x) * k; q.y = k === 1 ? at.y : q.y + (at.y - q.y) * k;
@@ -170,11 +170,11 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   }
 
   // ---- speech bubbles: only phrases and emotes we ship, never raw text from a peer
-  function bubble(pid, { say, emote } = {}) {
+  function bubble(pid, { say, emote, at } = {}) {
     const text = say && PHRASE[say], em = emote && EMOTE_NAMES[emote]; if (!text && !em) return;
     for (const b of bubbles) if (b.pid === pid) b.t = 99;
     const e = h('div.hh-bubble', em && icon(emote), h('span', text || em)); if (say === 'run' || say === 'behind' || say === 'help' || emote === 'scream') e.classList.add('loud');
-    bubblesEl.append(e); bubbles.push({ pid, el: e, t: 0, w: 0 });
+    bubblesEl.append(e); bubbles.push({ pid, el: e, t: 0, w: 0, at });
     const r = rows.get(pid); if (r) { r.says = 3; r.line = text || em; }
   }
   const lastEmote = new Map();
@@ -182,7 +182,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     for (const [id, p] of Object.entries(state.players || {})) { const k = p.emote && (p.emote.k || p.emote); if (k !== lastEmote.get(id)) { lastEmote.set(id, k); if (k) bubble(id, { emote: String(k) }); } }
     for (const r of rows.values()) if (r.says > 0) r.says -= dt;
     for (let i = bubbles.length - 1; i >= 0; i--) {
-      const b = bubbles[i], p = state.players?.[b.pid]; b.t += dt;
+      const b = bubbles[i], p = state.players?.[b.pid] && (b.at || state.players[b.pid]); // at: something that is not your friend, saying it from somewhere else b.t += dt;
       if (b.t > 3.2 || !p) { b.el.remove(); bubbles.splice(i, 1); continue; }
       const a = proj(view, p.x, p.y + HEAD, p.z); if (!b.w) { b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; }
       const on = a && !a.behind && a.x > area.x - 20 && a.x < area.x + area.w + 20 && a.y > area.y - 20 && a.y < area.y + area.h + 40;
@@ -229,7 +229,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   let clockKey = '', beat = 0, stamShow = 0, wasSolo = null;
   function update(view, dt) {
     const state = view.state || {}, meId = typeof view.me === 'string' ? view.me : view.me?.pid ?? view.me?.id, me = (typeof view.me === 'object' ? view.me : state.players?.[meId]) || null;
-    const st = me?.st || 'ok', chase = view.chase ?? state.chase ?? null, asleep = st === 'asleep', scene = st === 'scene' || st === 'held';
+    const st = me?.st || 'ok', chase = view.chase ?? (state.chase?.ph === 'dread' ? null : state.chase) ?? null, asleep = st === 'asleep', scene = st === 'scene' || st === 'held';
     setCls(root, 'st-asleep', asleep); setCls(root, 'st-scene', scene); setCls(root, 'st-hidden', st === 'hidden'); setCls(root, 'chasing', !!chase && !asleep);
     if (el._st !== st) { el._st = st; dirty = 0; }
 

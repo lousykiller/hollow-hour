@@ -259,10 +259,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07080c;overscroll-beh
 
 .caught>*:not(.hh-black):not(.hh-cine):not(.hh-live){visibility:hidden!important}.caught>*:not(.hh-black):not(.hh-cine):not(.hh-live) *{visibility:inherit!important}
 .jump.nudge{animation:beat .6s ease-in-out infinite alternate}
-.hh-fps{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99;padding:3px 10px 5px;background:#000c;color:#9f9;font:700 14px/1.3 monospace;white-space:pre;pointer-events:none;text-align:left}
+.hh-fps{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 2px);transform:translateX(-50%);z-index:99;max-width:100vw;box-sizing:border-box;padding:2px 6px 3px;background:#000b;color:#9f9;font:700 min(12px,2.9vw)/1.3 monospace;white-space:pre;text-align:left}
 /* the eyelids are wider than the screen: nothing may ever scroll the interface sideways to reach them */
 .hh,.hh-black{overflow:hidden;overflow:clip}
 .hh-round.back{right:calc(var(--m-r) + var(--jump) + 20px);bottom:calc(var(--m-b) + var(--low) + var(--mini) + 12px);display:none}.hh-round.back.on{display:grid}.lefty .hh-round.back{left:calc(var(--m-l) + var(--jump) + 20px)}
 .hh:not(.tall) .hh-topr .view{position:absolute;top:54px;right:56px}.lefty:not(.tall) .hh-topr .view{position:fixed;right:auto;left:var(--m-l);top:calc(var(--m-t) + 54px)}
 .hh:not(.tall) .sets>.set:last-child{grid-column:1/-1;grid-template-columns:minmax(0,.5fr) minmax(0,1fr)}
 .mic .hh-ear{opacity:1}.mic .hh-ear::after{content:"";position:absolute;right:1px;top:3px;width:9px;height:9px;border-radius:50%;background:#e2452f;box-shadow:0 0 0 2px #100b08}
+/* a message from Wren's lost phone: the one clean, modern thing in the game */
+.hh-text{position:absolute;left:50%;top:calc(var(--m-t) + 4px);width:min(340px,calc(100% - var(--m-l) - var(--m-r) - 16px));transform:translate(-50%,-160%);display:flex;gap:11px;align-items:center;padding:10px 14px 11px 11px;background:rgba(236,238,244,.96);color:#14161c;border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.55);font:500 16px/1.25 -apple-system,system-ui,sans-serif;pointer-events:none;visibility:hidden;transition:transform .32s cubic-bezier(.2,1.1,.4,1),visibility 0s .32s;z-index:4}
+.hh-text.on{transform:translate(-50%,0);visibility:visible;transition:transform .42s cubic-bezier(.2,1.25,.4,1)}.hh-text .pic{width:38px;height:38px;flex:none;border-radius:10px;background:#f0c419;display:grid;place-items:center;color:#14161c}.hh-text .pic svg{width:24px;height:24px}.hh-text>span{display:block;flex:1;min-width:0}.hh-text b{font-weight:700;font-size:15px}.hh-text small{float:right;opacity:.55;font-size:13px}.hh-text p{margin:1px 0 0}

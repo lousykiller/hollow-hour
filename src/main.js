@@ -5,7 +5,6 @@ import { createAudio } from './audio/index.js';
 import { createRender } from './render/index.js';
 import { createActors } from './render/actors.js';
 import { createMenuScene } from './front/scene.js';
-import { takePhotos } from './front/photos.js';
 import { createCinema } from './render/cine/index.js';
 import { createMic } from './audio/mic.js';
 import { createFps } from './ui/fps.js';
@@ -26,14 +25,19 @@ function loadMe() { try { const m = JSON.parse(localStorage.getItem('hh.me')); i
 function saveMe() { try { localStorage.setItem('hh.me', JSON.stringify(me)); } catch { /* private mode */ } }
 
 // ---- the 3D world is built once, behind the title or the loading clock
-let building = null, progress = 0;
+let building = null, progress = 0; const boot = {}, breath = () => new Promise(r => setTimeout(r, 0)); // boot: when each part was done, for ?fps
+// pictures of the puppets for the posters, taken by tools/photos.mjs and shipped with the game: taking them on the phone froze it for seconds
+const photos = fetch('photos.json').then(r => r.ok ? r.json() : null).catch(() => null);
 function build() {
   return building ||= (async () => {
     await new Promise(r => setTimeout(r, 30)); // let the screen paint first
     const { getWorld } = await import('./sim/index.js');
     render = createRender(canvas, { quality: q.has('q') ? +q.get('q') : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
-    await render.ready; actors = createActors(render, { onSfx: (k, o) => audio.sfx(k, { x: o?.x, y: o?.y, z: o?.z, lead: 0 }) }); await actors.ready; cinema = createCinema({ render, audio, ui, line, send: i => game?.send(i), host: document.querySelector('.hh') || document.body }); createMenuScene(render); render.update({ snap: true, state: {} }, 0.016); ready = true; progress = 1; ui.front.ready(takePhotos(render, actors, canvas)); if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData());
+    boot.house = performance.now(); await render.ready; boot.light = performance.now(); await render.warm(); boot.shaders = performance.now();
+    actors = createActors(render, { onSfx: (k, o) => audio.sfx(k, { x: o?.x, y: o?.y, z: o?.z, lead: 0 }) }); await actors.ready; boot.people = performance.now();
+    cinema = createCinema({ render, audio, ui, line, send: i => game?.send(i), host: document.querySelector('.hh') || document.body }); createMenuScene(render); await breath(); render.update({ snap: true, state: {} }, 0.016); boot.first = performance.now();
+    ready = true; progress = 1; ui.front.ready(await photos); if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData());
   })().catch(e => { console.error(e); building = null; ui.show('closed', { title: 'The house would not open', text: 'This phone could not draw the 3D world. Close other tabs, then try again.' }); throw e; });
 }
 
@@ -102,7 +106,7 @@ function frame(t) {
         view.project = (x, y, z) => project(x, y, z); view.snap = snap; snap = false; view.chase = s.chase?.ph === 'run' ? s.chase : null;
         ui.block(!!panels.isOpen()); panels.update(view); view.focus = panels.focus?.() || null;
         if (s.act !== lastAct) { if (lastAct !== null) ui.show('card', { act: s.act }); lastAct = s.act; }
-        if (p.st !== wasSt && !(p.st === 'waking' && actors.wakeHeld?.(view))) { if (p.st === 'waking') ui.show('wake', { deaths: p.deaths }); wasSt = p.st; }
+        if (p.st !== wasSt && !(p.st === 'waking' && actors.wakeHeld?.(view))) { if (p.st === 'waking') { ui.show('wake', { deaths: p.deaths }); audio.sfx('blanket'); } wasSt = p.st; }
         if ((s.scene?.k === 'credits' || s.step === 'credits') && !credits) { credits = true; clearSave(); ui.show('credits', { minutes: s.t / 60, deaths: Object.values(s.players).reduce((n, q) => n + (q.deaths || 0), 0), keepsakes: s.flags.keepsakes?.length || 0, awards: s.flags.awards || [] }); }
       }
     }
@@ -111,7 +115,7 @@ function frame(t) {
   if (render && ready && view) { const v = view.menu ? view : cinema.update(view, dt); actors.update(v, dt, render.camera, render.visibleRooms); v.fade = Math.max(v.fade || 0, actors.blackout || 0); render.update(v, dt); const b = !!actors.busy; if (b !== caught) ui.caught(caught = b); } // a cutscene swaps in its own cast and camera
   ui.update(view && !view.menu ? view : {}, dt); fps?.((t - fpsLast) / 1000, performance.now() - began); fpsLast = t;
 }
-const fps = q.has('fps') ? createFps(() => ready ? render : null) : null; let fpsLast = 0;
+const fps = q.has('fps') ? createFps(() => ready ? render : null, boot) : null; let fpsLast = 0;
 let wasSt = 'ok', menu = false;
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && mode === 'play') { audio.unlock?.(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
 // snagged by a hedge: any tap tears at it
@@ -122,4 +126,4 @@ for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventLi
 const invited = normalizeRoomCode(location.hash.slice(1));
 if (invited) start({ code: invited }); else title();
 requestAnimationFrame(frame);
-window.__hh = { get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, ui, audio, start };
+window.__hh = { get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };
