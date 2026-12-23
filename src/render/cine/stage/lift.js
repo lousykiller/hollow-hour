@@ -3,7 +3,7 @@ import { cueAt, SCENES } from '../../../shared/scenes.js';
 import { mix, smooth } from '../kit.js';
 
 export default function lift(c) {
-  const at = id => cueAt('lift', id), END = SCENES.lift.dur, STOP = at('ratchet_stop'), GATE = at('gate_creak'), EYE = at('clock_strike'), SAY = at('a7_keeper_start_1'), PALM = SAY + 3.2, Y = 20, cast = {}, n = c.party.length;
+  const at = id => cueAt('lift', id), END = SCENES.lift.dur, STOP = at('clock_unlock'), GATE = at('gate_creak'), EYE = at('clock_strike'), SAY = at('a7_keeper_start_1'), PALM = SAY + 3.2, Y = 20, cast = {}, n = c.party.length;
   c.party.forEach((p, i) => { const x = -9.3 - (i >> 1) * 0.72, z = -21 + (n === 1 ? 0 : (i % 2 ? 0.42 : -0.42)), X = -6.5 + (i === 3 ? 0.7 : 0) - (i % 2) * 0.1, Z = [-22, -21, -20, -21.2][i];
     cast['p' + i] = { kind: p.char, variant: p.variant, wear: p.wear, y: Y, path: [[0, x, z, 270], [GATE + 0.7 + i * 0.12, x, z, 270], [GATE + 1.9 + i * 0.12, n === 1 ? -6.5 : X, n === 1 ? -21 : Z, 270], [END, n === 1 ? -6.5 : X, n === 1 ? -21 : Z, 270]],
       acts: [[0, { look: 'above', face: 'scared' }], [1.6 + i * 0.3, { look: i % 2 ? 'above' : 'mates', face: 'scared' }], [STOP + 0.1, { look: 'dial', face: 'scared' }], [GATE + 0.6, { look: 'ahead', face: 'scared' }], [EYE + 0.15, { look: 'keeper', face: 'scared', anim: 'scared' }], [EYE + 1.5, { look: 'keeper', face: 'scared' }], [PALM + 0.5, { look: 'wren', face: 'scared' }]] }; });

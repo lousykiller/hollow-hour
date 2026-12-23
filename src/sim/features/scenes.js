@@ -4,7 +4,7 @@ import { SCENES, START } from '../../shared/scenes.js';
 import { CHASES } from '../../shared/foes.js';
 import { PRESENT_S } from '../api.js';
 import { spawn } from '../foes/util.js';
-import { flag } from './lib.js';
+import { flag, sayLater } from './lib.js';
 
 export const WAIT_FIRST = 60, WAIT_REST = 20, CUT_S = 0.5; // seconds: for the first phone to load, for the others after it, and to fade out after a skip
 const awake = (api, p) => p.st === 'scene' && api.t - p.seen < PRESENT_S;
@@ -28,6 +28,10 @@ export const scenes = {
     const end = ev.t === 'sceneEnd' && ev.k, face = (room, q) => { for (const [id, p] of Object.entries(api.state.players)) if (p.st === 'ok' && p.room === room) api.tp(id, p.x, p.y, p.z, Math.atan2(-(q.x - p.x), -(q.z - p.z))); }; // the picture leaves you staring at somebody, so that is where you are looking
     if (end === 'power') face('cellar', CHASES.c2.hs);
     if (end === 'truth' || end === 'truth_free') { const h = api.anchors.ws_hush; delete api.state.npcs.wren; spawn(api.state, 'hush', 'hush', { x: h.x, y: h.y, z: h.z, ry: 0 }, 'still'); face('workshop', h); if (api.state.flags.gerald_found) api.say('ge_film', { d: 3 }); }
+    if (end === 'lift') { // he has put her down by the night light, where he can see her
+      const h = api.anchors.n_tower ?? { x: 0, y: 20, z: -9.2 }; api.state.npcs.wren = { kind: 'wren', x: h.x - 1.5, y: h.y, z: h.z - 0.3, yaw: 0, mode: 'sit', on: null, stay: 1 };
+      sayLater(api, [1.2, 'a7_keeper_start_2', 0, 'a7_p1'], [6.5, 'a7_wren_no', 0, 'a7_p1']);
+    }
     if (end === 'odette' || end === 'odette_ger') delete api.state.foes.hush; // she has gone on ahead
   },
   /** A phone says its picture is up, and whether it has shown this scene before. */

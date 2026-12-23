@@ -106,7 +106,7 @@ export default function intro(c) {
     fade: T => T < W.phone ? 1 : T > W.tear + 0.5 && T < W.van ? 1 : T >= W.van && T < W.van + 0.6 ? 1 - (T - W.van) / 0.6 : 0,
     handover: 1.2,
     /** Lit windows, in the order the front takes them: left wing, right wing, ground floor, upstairs, tower. The phone saw a house with its lights on. A minute later there is one. */
-    windows: T => T < W.tear + 0.5 ? undefined : [0, 0, 0, 0, undefined],
+    windows: T => T < W.van ? undefined : [...[0, 1, 3, 2].map(i => 1 - smooth(W.van + 0.3 + i * 0.16, W.van + 0.4 + i * 0.16, T)), undefined], // they go as the picture comes back: you only half see it
     fear: T => T > DARK - 2.3 && T < DARK + 0.1 ? 0.5 : 0,
     grade: T => inPhone(T) ? 'contrast(1.18) saturate(.72) brightness(1.18)' : '',
     screen(T) {
