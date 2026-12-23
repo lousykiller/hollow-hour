@@ -58,7 +58,8 @@ export function createStage({ gentle = () => false, still = () => false, noflash
   }
   function mark(name, w, h) {
     if (name === 'line') { // all four and the gap, inside the part of the page nothing else covers
-      const [l, r, feet] = free || [0, w, h * 0.8], a = w / h, wide = clamp01((a - 0.8) / 0.6), W = 5.4 * w / Math.max(120, r - l), H = W / a, far = lerp(7.2, 5.4, wide);
+      const [l, r, feet, head = 0] = free || [0, w, h * 0.8], a = w / h, wide = clamp01((a - 0.8) / 0.6), fit = 5.4 * w / Math.max(120, r - l), W = Math.max(fit, 1.95 * w / Math.max(60, feet - head)), H = W / a, // as large as the room across allows, or the room up and down
+        far = lerp(7.2, 5.4, wide);
       const mid = BOOT[0] + (0.5 - (l + r) / 2 / w) * W; return { pos: [mid - 0.3 * wide, 1.35, LINE_Z + far], look: [mid, (feet / h - 0.5) * H, LINE_Z], fov: Math.atan(H / 2 / far) * 360 / Math.PI };
     }
     const m = MARK[name] || MARK.title; if (m.pos) return m;
@@ -116,7 +117,7 @@ export function createStage({ gentle = () => false, still = () => false, noflash
     unwatched() { drift = Math.min(4, drift + 1); },
     pointer(x, y) { tx = x; ty = y; idle = 0; },
     get idle() { return idle; },
-    /** The part of the page the line of people may use: [left, right, where the feet go], px. */
+    /** The part of the page the line of people may use: [left, right, where the feet go, where the heads stop], px. */
     room(f) { free = f; },
     /** Upright title: the page heights, px, for the tower clock and the lit window. null = the wide picture. */
     sky(f) { gap = f; },

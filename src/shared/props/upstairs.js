@@ -1,11 +1,11 @@
 // West Hall, Nursery, Pip's Room, East Hall, Odette's Room (all at y 5), and the Den above the nursery (y 10)
 export default {
   westhall({ put, N, S, W, E }) {
-    W('wardrobe', 15.1, { id: 'wh_hide', w: 1.2 }); E('closet', -1.5, { id: 'wh_toilet' }); put('nightlight', -7.5, 11.5, 90, { id: 'n_west' }); // the wall across from it stays bare from z 9 to 14.4: Roadie's wolf shadow falls there (anchor wh_wolf)
+    W('wardrobe', 15.1, { id: 'wh_hide', w: 1.2 }); E('closet', -1.5, { id: 'wh_toilet' }); put('nightlight', -7.5, 11.5, 90, { id: 'n_west' }); // keep the middle of the end wall (z 15.4) flat: Roadie's wolf shadow falls round the window
     put('palm', -7.42, 15.6, 0, { w: 0.44, d: 0.44, h: 1.9 });
     E('console', 6.35, { w: 1.0, d: 0.36 }); E('wigform', 7.05, { id: 'wh_wig' }); put('wasdoor', -7.215, 7.9, 90, { id: 'wh_wall' }); put('tubes', -10.75, 6, 270, { id: 'wh_tubes', y: 5.62 }); W('bench', 3, { w: 1.3, d: 0.42 }); E('sidetable', -4, { id: 'wh_table' }); W('pram', -7.4, { id: 'wh_pram' });
     put('loose', -10.62, 3.3, 270, { id: 'wh_doll', y: 5.5 }); E('bracket', -7.8, { id: 'wh_bracket', y: 6.0 });
-    for (const [z, kid] of [[5.0, 1], [4.1, 4], [1.2, 2], [0.2, 5], [-0.8, 0]]) put('kidportrait', -10.8, z, 270, { y: 6.3, kid }); for (const z of [3.05, 2.15, -1.8]) put('paleframe', -10.84, z, 270, { y: 6.3 });
+    for (const [z, kid] of [[12.9, 0], [11.9, 3], [5.0, 1], [4.1, 4], [1.2, 2], [0.2, 5], [-0.8, 0]]) put('kidportrait', -10.8, z, 270, { y: 6.3, kid }); for (const z of [3.05, 2.15, -1.8]) put('paleframe', -10.84, z, 270, { y: 6.3 });
     put('kidportrait', -7.2, 4, 90, { id: 'wh_portrait', y: 6.3, kid: 6 }); for (const [z, kid] of [[10.4, 4], [8.9, 1], [3, 5], [0.6, 2], [-5.2, 3], [-6.3, 0]]) put('kidportrait', -7.2, z, 90, { y: 6.3, kid }); for (const z of [9.65, -0.3]) put('paleframe', -7.16, z, 90, { y: 6.3 });
   },
   nursery({ put, N, S, W, E }) {
@@ -36,7 +36,7 @@ export default {
     E('_hearth', 8); put('_candelabra', 22.5, 1.0); put('pearlrug', 17, 8, 0, { id: 'od_rug' });
     N('canopybed', 20.7, { id: 'od_bed' }); N('sidetable', 19.25, { id: 'od_bedside' }); N('trimirror', 13.3, { id: 'od_mirror' }); N('frozencurtain', 17, { id: 'od_window' });
     S('vanity', 17, { id: 'od_vanity' }); put('stool', 17, 14.6, 0); S('sidetable', 12.0, { id: 'od_tray' }); S('honeytray', 12.0, { id: 'od_honeytray', y: 5.685, d: 0.36 }); put('dressform', 21.7, 14.6, 45, { id: 'od_gown' }); put('chaise', 18.8, 9.6, 60); put('loose', 18.8, 9.6, 60, { id: 'od_laid', y: 5.46 });
-    W('desk', 3.6, { id: 'od_desk' }); W('letterheap', 3.6, { id: 'od_letters', y: 5.8, d: 0.5 }); W('trunk', 12.2); put('birdcage', 21.9, 11.2, 0, { y: 7.2, id: 'od_cage' });
+    W('desk', 3.6, { id: 'od_desk' }); W('letterheap', 3.6, { id: 'od_letters', y: 5.8, d: 0.5 }); W('trunk', 14.1); put('birdcage', 21.9, 11.2, 0, { y: 7.2, id: 'od_cage' });
     S('bouquets', 15.3, { id: 'od_flowers_1' }); S('bouquets', 18.75, { id: 'od_flowers_2' }); put('showbill', 11.2, 5.9, 270, { id: 'od_poster', y: 6.0 }); put('cobweb', 11.85, 15.15, 270, { y: 8.2, w: 1.4, d: 1.4, h: 1.2 });
   },
   den({ put, N, S, W, E }) {

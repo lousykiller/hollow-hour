@@ -43,7 +43,8 @@ export default {
     N('_hearth', -11.55, { id: 'di_hearth' });
     put('dintable', -13, -2, 0, { id: 'di_table' });
     put('diningchair', -13, -4.75, 180, { id: 'di_seat_1', arms: true }); put('diningchair', -13, 0.75, 0, { id: 'di_seat_2', arms: true });
-    const tuck = { col: [[0, -0.09, 0.42, 0.34]] }; [-4, -3.22, -2, -0.78, 0].forEach((z, i) => { put('diningchair', -14.35, z, 270, i === 2 ? { id: 'di_seat_3' } : tuck); put('diningchair', -11.65, z, 90, i === 2 ? { id: 'di_seat_4', kid: true } : tuck); }); // twelve chairs, four that matter
+    const tuck = { col: [[0, -0.09, 0.42, 0.34]] }; [-4, -3.22, -2, -0.78, 0].forEach((z, i) => { put('diningchair', -14.35, z, 270, i === 2 ? { id: 'di_seat_3' } : tuck); if (i) put('diningchair', -11.65, z, 90, i === 2 ? { id: 'di_seat_4', kid: true } : tuck); }); // twelve chairs, four that matter
+    put('diningchair', -7.75, -5.2, 20); // the twelfth is pulled up to the night-light, so nothing stands between the hall door and the kitchen door
     put('mantelclock', -11.55, -7.5, 180, { id: 'di_clock', y: 1.6 }); put('coalbox', -9.6, -7.4, 180, { id: 'di_coal' });
     E('sideboard', -2.7, { id: 'di_sideboard' }); W('cupboard', -2.8, { id: 'di_hide' }); W('console', -7.1, { w: 0.9 }); W('console', 1.3, { h: 0.76 });
     S('chinacab', -17.3); put('nightlight', -8.2, -6.6, 0, { id: 'n_kitchen' });

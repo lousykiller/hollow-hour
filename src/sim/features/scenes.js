@@ -35,14 +35,14 @@ export const scenes = {
     if (end === 'odette' || end === 'odette_ger') delete api.state.foes.hush; // she has gone on ahead
   },
   /** A phone says its picture is up, and whether it has shown this scene before. */
-  here(api, pid, i) { const s = api.state.scene; if (s?.data.wait) { s.data.here ??= {}; s.data.here[pid] = 1; if (i.seen) { s.data.seen ??= {}; s.data.seen[pid] = 1; } s.data.first ??= api.t; } },
+  here(api, pid, i) { const s = api.state.scene; if (s?.data.wait) { s.data.here ??= {}; s.data.here[pid] = 1; if (i.seen) { s.data.seen ??= {}; s.data.seen[pid] = 1; } if (i.whole) { s.data.whole ??= {}; s.data.whole[pid] = 1; } s.data.first ??= api.t; } },
   /** A vote to skip. {on:false} takes it back. Only first-timers have to agree: once everyone has seen it, one vote skips. */
   skip(api, pid, i) { const s = api.state.scene; if (!s || !SCENES[s.k]?.skip || s.data.cut) return; s.data.skip ??= {}; if (i.on === false) delete s.data.skip[pid]; else s.data.skip[pid] = 1; },
   step(api) {
     const s = api.state.scene; if (!s) return; const d = s.data, all = Object.entries(api.state.players).filter(([, p]) => p.st !== 'away');
     if (d.wait) {
       s.t0 = api.t; d.since ??= api.t;
-      if (all.every(([id]) => d.here?.[id]) || api.t - d.since > WAIT_FIRST || (d.first !== undefined && api.t - d.first > WAIT_REST)) { d.wait = 0; delete d.skip; }
+      if (all.every(([id]) => d.here?.[id]) || api.t - d.since > WAIT_FIRST || (d.first !== undefined && api.t - d.first > WAIT_REST)) { d.wait = 0; delete d.skip; const from = SCENES[s.k]?.again; if (from && all.length && all.every(([id]) => d.whole?.[id])) { d.again = 1; s.t0 -= from; } }
       return;
     }
     if (!d.skip || d.cut || !Object.keys(d.skip).length) return;

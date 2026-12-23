@@ -30,7 +30,7 @@ export default {
     if (!roams(s)) { if (f && f._roam) { over(s); drop(s, 'hush'); } return; }
     if (!f) { f = spawn(s, 'hush', 'hush', { x: 0, y: 5, z: 14.5 }, 'idle', { _roam: 1, vis: 0, aware: 0, _rest: 20 }); return; }
     if (!f._roam) return;
-    if (f._rest > 0) { f._rest -= dt * (awake(s).length ? 1 : 0); if (f._rest <= 0 && !arrive(api, f)) f._rest = 4; return; }
+    if (f._rest > 0) { f._rest -= dt * (awake(s).length ? 1 : 0); s.foes_near = f._rest < 6 ? { in: Math.max(0, Math.round(f._rest)) } : null; /* a dog can tell */ if (f._rest <= 0 && !arrive(api, f)) f._rest = 4; return; }
     trail(f, api.t); const ps = upright(s), mode = f.mode;
     if (mode === 'grab') { if (f.modeT > 1.6) rest(api, f, by(s, HUSH.rest)); return; }
     if (mode === 'still') { if (f.modeT > 2) setMode(f, 'glide'); return; }
