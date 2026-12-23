@@ -9,6 +9,7 @@ import { buildGlasshouse } from './glasshouse.js';
 import { buildMaze } from './maze.js';
 import { buildDen } from './den.js';
 import { buildProps } from './props/index.js';
+import { DIAL_Y, DIAL_R } from './props/entry_clock.js';
 import { createParts } from './parts.js';
 import { FURNITURE, COLLIDERS } from '../../shared/props.js';
 
@@ -282,49 +283,10 @@ function rampSolids(C, rm) {
   for (let i = 0; i < n; i++) { const a = z0 + (z1 - z0) * i / n, b = a + (z1 - z0) / n, y = rm.y0 + (rm.y1 - rm.y0) * (rm.y1 > rm.y0 ? i : i + 1) / n, base = Math.min(rm.y0, rm.y1); if (y - base > 0.15) C.solid(x0, base, a, x1, y - 0.12, b); }
 }
 
+/** The Grand Clock's dial and camera boxes. Everything carved is the prop fo_clock, props/entry_clock.js. */
 function grandClock(C, F) {
-  const B = C.B, c = sOf(F, 0, 0), dk = [1.5, 1.0, 0.72], hi = [2.5, 1.75, 1.2], gold = [1.3, 1.1, 0.75];
-  const box = (mat, u0, u1, y0, y1, d1, color, d0 = 0) => F.box(B, mat, c + u0, c + u1, y0, y1, d0, d1, { color, cell: 0.6 });
-  for (const sg of [-1, 1]) {
-    const col = (a, b, y0, y1, d, k, mat = 'panel', d0 = 0) => box(mat, Math.min(sg * a, sg * b), Math.max(sg * a, sg * b), y0, y1, d, k, d0);
-    col(1.04, 1.78, 0, 0.14, 0.62, dk); col(1.08, 1.72, 0.14, 0.55, 0.55, hi); col(1.12, 1.66, 0.55, 6.05, 0.44, dk);
-    for (let i = 0; i < 3; i++) B.tube('panel', [[...F.p(c + sg * (1.24 + i * 0.15), 2.55, 0.45), 0.035], [...F.p(c + sg * (1.24 + i * 0.15), 5.75, 0.45), 0.035]], 5, { color: hi });
-    col(1.06, 1.72, 0.6, 0.66, 0.57, gold, 'brass'); col(1.06, 1.72, 5.82, 6.05, 0.55, hi);
-    const [px, py, pz] = F.p(c + sg * 1.55, 8.95, 0.3); B.lathe('brass', px, py, pz, [[0.1, 0], [0.04, 0.08], [0.13, 0.24], [0.04, 0.4], [0.015, 0.62]], 8);
-  }
-  // entablature over the door
-  box('panel', -1.04, 1.04, 3.0, 3.14, 0.4, hi); box('panel', -1.04, 1.04, 3.14, 3.42, 0.5, dk); box('brass', -1.75, 1.75, 3.42, 3.5, 0.6, gold); box('panel', -1.78, 1.78, 3.5, 3.62, 0.62, hi);
-  for (let u = -0.9; u <= 0.91; u += 0.3) box('brass', u - 0.045, u + 0.045, 3.22, 3.34, 0.53, gold);
-  // pendulum window
-  const d = 0.2; F.patch(B, 'velvet', c - 0.82, c + 0.82, 3.62, 5.95, 0.06, { color: [0.06, 0.012, 0.015] });
-  box('panel', -1.12, -0.82, 3.62, 5.95, 0.36, dk); box('panel', 0.82, 1.12, 3.62, 5.95, 0.36, dk); box('panel', -0.82, 0.82, 5.75, 5.95, 0.36, dk);
-  for (const u of [-0.82, 0.82]) box('brass', u - 0.02, u + 0.02, 3.62, 5.75, 0.38, gold, 0.34);
-  B.tube('brass', [[...F.p(c, 5.75, d), 0.022], [...F.p(c + 0.42, 4.25, d), 0.022]], 6, { color: gold });
-  disc(B, 'brass', F, c + 0.45, 4.12, d + 0.05, 0.27, gold, 0.08); disc(B, 'brass', F, c + 0.45, 4.12, d + 0.1, 0.11, [1.4, 1.2, 0.8], 0.04);
-  for (const u of [-0.45, 0.45]) { B.tube('brass', [[...F.p(c + u, 5.75, 0.12), 0.008], [...F.p(c + u, 4.7, 0.12), 0.008]], 3); const [px, py, pz] = F.p(c + u, 4.35, 0.12); B.lathe('brass', px, py, pz, [[0, 0], [0.07, 0.01], [0.075, 0.33], [0, 0.36]], 8); }
-  // hood and dial
-  box('panel', -1.55, 1.55, 6.05, 8.62, 0.4, dk); box('panel', -1.75, 1.75, 6.05, 6.2, 0.56, hi); box('brass', -1.7, 1.7, 8.62, 8.7, 0.58, gold); box('panel', -1.78, 1.78, 8.7, 8.88, 0.6, hi);
-  const [dx, dy, dz] = F.p(c, 7.38, 0.42); C.dial(dx, dy, dz, 1.04, [0, 0, 1]);
-  ringTube(B, 'brass', F, c, 7.38, 0.42, 1.1, 0.075, gold); ringTube(B, 'brass', F, c, 7.38, 0.41, 1.22, 0.025, gold);
-  for (const u of [-1.3, 1.3]) for (const y of [6.45, 8.35]) disc(B, 'brass', F, c + u, y, 0.43, 0.13, gold, 0.05);
-  hands(B, 'soot', dx, dy, dz + 0.06, 0.95, 3, 7, [0.5, 0.5, 0.6]); disc(B, 'brass', F, c, 7.38, 0.5, 0.07, gold, 0.06);
-  // swan-neck crest with moon dial
-  for (const sg of [-1, 1]) B.tube('panel', Array.from({ length: 9 }, (_, i) => { const t = i / 8; return [...F.p(c + sg * (1.6 - 1.25 * t), 8.9 + Math.sin(t * 1.9) * 0.62, 0.34), 0.085 - t * 0.03]; }), 6, { color: hi });
-  B.surf('glowA', (u, v) => { const a = u * Math.PI, rr = v * 0.42; return F.p(c - Math.cos(a) * rr, 8.9 + Math.sin(a) * rr, 0.36); }, 14, 3, { color: [0.012, 0.03, 0.09] });
-  disc(B, 'glowA', F, c - 0.1, 9.08, 0.375, 0.12, [0.75, 0.82, 0.95], 0); disc(B, 'glowA', F, c - 0.05, 9.11, 0.382, 0.1, [0.015, 0.035, 0.1], 0);
-  ringTube(B, 'brass', F, c, 8.9, 0.38, 0.43, 0.035, gold, 0.5);
-  const [fx, fy, fz] = F.p(c, 9.34, 0.32); B.lathe('brass', fx, fy, fz, [[0.09, 0], [0.04, 0.08], [0.11, 0.19], [0.02, 0.3], [0, 0.42]], 8);
-  // cylinder sockets on the right-hand pilaster
-  [1.05, 1.5, 1.95].forEach(y => {
-    box('brass', 1.22, 1.56, y - 0.16, y + 0.16, 0.48, gold, 0.4); ringTube(B, 'brass', F, c + 1.39, y, 0.49, 0.11, 0.025, gold);
-    disc(B, 'soot', F, c + 1.39, y, 0.485, 0.1, [0.4, 0.4, 0.4], 0);
-  });
-  C.halo(...F.p(c, 7.4, 0.8), 3.2, 'base', 0.14);
-  C.lamp(...F.p(c, 7.9, 1.6), MOON, 0.8, 5, 0); C.lamp(...F.p(c, 4.6, 2.0), [1.0, 0.66, 0.36], 1.5, 6, 0);
-  for (const sg of [-1, 1]) { for (const u of [1.14, 1.62]) box('brass', Math.min(sg * u, sg * (u + 0.03)), Math.max(sg * u, sg * (u + 0.03)), 0.66, 5.82, 0.455, gold, 0.43); }
-  for (const y of [6.3, 8.45]) box('brass', -1.45, 1.45, y, y + 0.035, 0.42, gold, 0.39);
-  for (const u of [-1.45, 1.42]) box('brass', u, u + 0.035, 6.3, 8.45, 0.42, gold, 0.39);
-  C.solidWall(F, c - 1.75, c - 1.02, 0, 9, 0, 0.6); C.solidWall(F, c + 1.02, c + 1.75, 0, 9, 0, 0.6); C.solidWall(F, c - 1.02, c + 1.02, 3.02, 9, 0, 0.45);
+  const c = sOf(F, 0, 0); C.dial(...F.p(c, DIAL_Y, 0.415), DIAL_R, [0, 0, 1]);
+  C.solidWall(F, c - 1.85, c - 1.02, 0, 9, 0, 0.62); C.solidWall(F, c + 1.02, c + 1.85, 0, 9, 0, 0.62); C.solidWall(F, c - 1.02, c + 1.02, 3.02, 9, 0, 0.6);
 }
 export const CLOCK_SOCKETS = [1.05, 1.5, 1.95].map(y => ({ x: 1.39, y, z: T + 0.5 }));
 

@@ -14,7 +14,8 @@ export default {
   },
   foyer({ put, N, S, W, E }) {
     // the stairs themselves are solid in shared/world.js
-    for (const s of [-1, 1]) { put('_post', s * 4.5, 13.24, 0, { h: 4.55 }); put('_post', s * 4.5, 3.95, 0, { w: 0.34, d: 0.34, h: 1.4 }); put('_block', s * 1.4, 0.47, 0, { w: 0.76, h: 9, d: 0.65 }); put('_candelabra', s * 4.35, 0.55); }
+    for (const s of [-1, 1]) { put('_post', s * 4.5, 13.24, 0, { h: 4.55 }); put('_post', s * 4.5, 3.95, 0, { w: 0.34, d: 0.34, h: 1.4 }); put('_candelabra', s * 4.35, 0.55); }
+    put('grandclock', 0, 0.48, 180, { id: 'fo_clock', col: [[1.41, 0, 0.78, 0.66], [-1.41, 0, 0.78, 0.66]], see: false, contact: 0 });
     N('console', -3.1, { id: 'fo_console', w: 1.0 }); put('tubes', -2.15, 0.28, 180, { id: 'fo_tubes' });
     N('armour', 5.5, { id: 'fo_armour' });
     S('coatcloset', 5.9, { id: 'fo_hide' }); S('luggage', 3.9); put('nightlight', 2.6, 14.6, 0, { id: 'n_foyer' });
