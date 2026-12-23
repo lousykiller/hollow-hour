@@ -49,7 +49,7 @@ export const lamps = {
     if (left <= 0) { z.lit[i] = 0; z.prog[i] = 0.5; z.alone = 0; z.outs++; api.sfx('breath', q.x, q.y + 1.4, q.z); api.say('lamp_out'); }
   },
   out(api) { const z = api.state.puz.lamps; z.lit = [0, 0, 0, 0]; z.prog = [0, 0, 0, 0]; api.sfx('lanterns_die'); },
-  solve(api) { const z = api.state.puz.lamps, o = LAMPS.map((a, i) => ({ go: a, hold: 'lamps:' + i, secs: 99 })).filter((_, i) => !z.lit[i]); return o.length ? o : [{ go: 'mz_in', wait: 1 }]; },
+  solve(api) { const z = api.state.puz.lamps, o = LAMPS.map((a, i) => ({ go: a, hold: 'lamps:' + i, secs: 99 })).filter((_, i) => !z.lit[i]); return o.length ? o : [{ go: is(api, 'a4_chase') ? 'mz_sundial' : 'mz_in', wait: 1 }]; },
 };
 
 // Water the moonflower: Thorne's kindness.

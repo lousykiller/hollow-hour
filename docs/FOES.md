@@ -136,12 +136,15 @@ What to aim for: a chase catches somebody in roughly half of all runs; hardly an
 |---|---|---|---|
 | Suet | `bonk` | he has charged into something and sits dazed | a pan on the head: 1.5 s longer, and one charge fewer in his rage |
 | Nettle | `spin` | somebody is looking at her, and you are within 1.8 m | she faces the wall for 3.6 s, then the lamps go out sooner |
-| Thorne | `snow` | he is after you and within 8.5 m | snow in the lamp: he loses you. Every 14 s, in c5 every 20 s |
-| Latch | `bow` | he is bowing to you, before he lunges | manners hold him for 2.4 s. Once in each round |
-| Keeper | `kick`, `push` | his hand is stuck in the floor (rounds 1 and 3); a clock face stands still beside you (round 2) | he stops for 2 s, or the sweep does for 3; the face is down for 8 s |
+| Thorne | `snow` | he is after you, within 8.5 m, and you are looking at him | snow in the lamp: he loses you. Every 14 s, in c5 every 20 s |
+| Latch | `bow` | he is bowing to you, before he lunges | manners hold him for 2.4 s, and he does not slip the beam while they last (after them he still does). Once in each round |
+| Keeper | `kick`, `push` | his hand is stuck in the floor (rounds 1 and 3); a clock face stands still beside you (round 2) | he stops for 2 s, or the sweep does for 3; the face lies down for 8 s. A bell somebody has rung is kept: he falls on it as he comes round |
 
 - **What it looks like**: `render/scares/blows.js` draws `{t:'hit', k, pid}` and every `{t:'fx', k:'crash'|'lens_burst'|'slam_ring'|'cleaver_stick'|'burst_floor'}`: china, sparks, ice, snow, dust, and the pan.
 - Tests: `node tests/foes/hits.mjs [-v]`, and by touch in the built game `node tests/play/hits.mjs`.
+
+- **The Keeper's first round**: from half way through it the fist comes down twice (`KEEPER.twice`, a shorter warning for the second). The hand sticks after the second one.
+- **The last run to the sundial**: when all four lanterns burn in c5, `state.chase.home` is set, the goal reads "RUN. To the sundial!" and Thorne stands blinded (`THORNE.home`) until you are past him. It is won when everybody still up is within 4.5 m of the sundial, or 8 s after the first one is. Wren lights a lantern every `THORNE.help` seconds, never the last.
 
 ## Coming and going
 - **Who is running** (`crew` in chase.js): `state.chase.np` counts the ones who were there at the start. Pace, stuck doors, the gate and the two-down rule go by it. Somebody who joins halfway, or comes back after the line dropped and finds the hunter already past, is in `chase.out`: nobody hunts them, and they are brought along at the end. When somebody leaves, the hunter pauses for 2.5 s and a small party gets its tear-loose back.
