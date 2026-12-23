@@ -71,7 +71,7 @@ The owner's scene. The host warns you, you hide, and she comes through the hall.
 1. Humming, far off. The host drops his manners: `host_coming`. Anybody still in the open after 6 s gets `host_hurry`. As she comes in, `host_still`, and his light goes out. From here he is silent.
 2. She walks to the middle of the hall and stops. The humming stops with her. She looks round slowly, at every hiding place in turn. Then she bends and turns up the night-light, very gently. Nobody mentions it. After the twist it is a mother on her rounds, checking who is still up.
 3. She rises, and flies out through a wall, where the paper is paler in the shape of a door.
-4. Two seconds of nothing. The host's lamp comes back: `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. For anyone in the open, she looks straight at them and lets them be. Then `host_wall`, one of the two.
+4. Two seconds of nothing. The host's lamp comes back, and he speaks: `host_wall`, one of the two, then `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. For anyone in the open, she looks straight at them and lets them be.
 
 Seen again later, this is him hiding the players from the one person trying to get them out. The balcony, before the first hunt, is now the second time they see her, and only `a1_voice_balcony_2` plays there.
 
