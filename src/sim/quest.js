@@ -68,7 +68,9 @@ export const STEPS = [
   { id: 'a7_letgo', done: api => F(api).let_go && (F(api).keeper_rest || api.t - (F(api).let_go_t ??= api.t) > 25) && !api.state.scene, solve: letgo.solve, exit: api => { flag(api, 'dawn'); api.scene('years', 26); } }, // a hundred years of days and nights
   { id: 'end_minute', side: 1, enter: api => { api.scene('minute', 16); sayLater(api, [1, 'end_stay_1'], [5, 'end_stay_2'], [20, 'end_stay_retry'], [25, 'end_stay_wren']); }, done: () => false, solve: letgo.solve },
   { id: 'a7_dawn', enter(api) { /* the party is moved when the years stop */ }, done: api => F(api).morning && !api.state.scene && P(api).some(p => p.st === 'ok' && porch(p)), solve: api => [{ go: 'yd_porch', who: 'all' }] },
-  { id: 'end', enter(api) { api.broadcast({ t: 'end' }); const S = api.state, n = S.puz.awards.plates; flag(api, 'ending', S.flags.gerald_found ? 'home' : 'morning'); api.say(n >= 10 ? 'end_all' : n ? 'end_some' : 'end_0', { vars: { n: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] } }); if (S.flags.pizza) sayLater(api, [6, 'end_pizza']); api.emit({ t: 'end', awards: S.puz.awards }); }, done: () => false, solve: () => [] },
+  { id: 'end', enter(api) { api.broadcast({ t: 'end' }); const S = api.state, n = S.puz.awards.plates; flag(api, 'ending', S.flags.gerald_found ? 'home' : 'morning'); api.say(n >= 10 ? 'end_all' : n ? 'end_some' : 'end_0', { vars: { n: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] } }); if (S.flags.pizza) sayLater(api, [6, 'end_pizza']); api.emit({ t: 'end', awards: S.puz.awards });
+    S.flags.awards = S.puz.awards.list.map(a => ({ ...a, char: S.players[a.pid]?.char, name: S.players[a.pid]?.name, line: a.text })); S.flags.keepsakes = S.found.filter(f => f.startsWith('k_')); },
+    during(api) { if (api.state.stepT > 16 && !api.state.flags.credits) { flag(api, 'credits'); api.scene('credits', 3600); } }, done: () => false, solve: () => [] },
 ];
 const BY = Object.fromEntries(STEPS.map((s, i) => [s.id, { ...s, i }]));
 // Inside a resident's case the goal changes several times in one step, so hints and objectives follow the case.

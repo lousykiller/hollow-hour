@@ -40,7 +40,7 @@ export const greatbells = {
   prompts(api, pid, out) { if (api.state.act === 7 && !is(api, 'a7_dawn')) for (const k in GREAT) P(api, pid, out, 'greatbells', k, GREAT[k], 'Ring the ' + k + ' bell', { icon: k, h: 1.6, pri: 2, r: 2.6 }); },
   use(api, pid, pr) {
     const k = key('greatbells', pr), z = api.state.puz.greatbells, q = api.anchors[GREAT[k]]; if (!q) return;
-    if (z.last === k && api.t - z.t < 0.5) return; const gap = api.t - z.t; z.last = k; z.n++; z.t = api.t; z.by = pid; api.sfx('greatbell', q.x, q.y + 3, q.z, { note: k }); api.noise(q.x, q.y, q.z, 30, pid);
+    if (z.last === k && api.t - z.t < 0.5) return; const gap = api.t - z.t; z.last = k; z.n++; z.t = api.t; z.by = pid; api.sfx('greatbell', q.x, q.y + 3, q.z, { note: k, rate: { moon: 1, star: 1.189, bird: 1.335, door: 0.891 }[k] }); api.noise(q.x, q.y, q.z, 30, pid);
     if (!is(api, 'a7_p4') || !api.state.flags.keeper_dark || z.ok) return;
     if (k === SONG[z.prog]) { if (++z.prog === 5) { z.prog = 0; z.rounds++; api.emit({ t: 'songround', n: z.rounds }); api.stat(pid, 'solves', 1); if (z.rounds >= greatbells.need(api)) z.ok = 1; } }
     else if (gap >= 0.4) { z.prog = k === 'moon' ? 1 : 0; api.stat(pid, 'wrong', 1); }   // two bells at once is a fumble, not a mistake
