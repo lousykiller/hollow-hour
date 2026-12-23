@@ -53,17 +53,18 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | Straight after: **her first visit**, below | The lines below | Hiding, before anything hunts you |
 | She has gone | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle, see Mother's chair, below. "She is upstairs, with the children" lands harder now |
 | Early, but never while she is coming: the cupboard bursts open and an armful of children's coats falls on whoever opened it, sleeves round their neck | `first_coats`, on screen. He says nothing, which is worse | The small early scare. First sign of the lost children |
-| Act 2, just inside the kitchen, right after the first hunt | `host_cat` | Willow |
+| Act 2, just inside the kitchen, right after the first hunt | `new_benny` | Benny |
 | Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
 | Act 2 | `a2_voice_cook` only | One hint |
 | Suet is released. He gutters, and for one frame there is brass | `a2_voice_after`, `host_fade_1` | Freeing people costs him |
 | Act 3 | `a3_voice_up` only, and he is only a lamp and an outline | |
 | Nettle is released | `host_fade_2` | You can do this now |
+| Act 4, the kitchen shelf, only his voice in the tube | `host_cat`, `host_cat_2` | Willow. Almost the last kind thing he says |
 | The glasshouse | `a4_voice_last`, and his lamp goes out | The tubes end here. You are on your own |
 | Act 5 | The `a5_voice_*` lines, with no body | He sends you further in |
 | Act 6 | The gold goes out and his right hand comes round | |
 
-**If the party is stuck** at the table he speaks once: `host_stuck_cards`. He stays quiet at the piano. From act 2 it is Pip's animals who help, quietly (see below), and the written hints are only for players who ask.
+**If the party is stuck** at the table he speaks once: `host_stuck_cards`. He stays quiet at the piano. From act 2 it is Benny who helps, if he is with you (see below), and the written hints are only for players who ask.
 
 ### Her first visit
 The owner's scene. The host warns you, you hide, and she comes through the hall. Nobody can be caught in it.
@@ -155,7 +156,7 @@ The dare as Wren's phone video, the walkie going wrong at the van, then the run 
 Act 4's job is to break the plan of simply leaving, and to tell players before the twist what morning means for Pip.
 
 ## Clues to the twist, in order
-Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Roadie. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. The texts are warnings, and they are politely punctuated. The four clue barks play once each, in order, before act 6.
+Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Roadie. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. She hides her eyes at Pip's old hiding places. The texts are warnings, and they are politely punctuated. The four clue barks play once each, in order, before act 6.
 
 ## The catch, and whose hand it is
 Every Hush catch has two parts. Her veil fills the screen from the front. Something unseen drags you backwards by the ankle. Then her hands, a hum, black, and you wake tucked in. The dragging hand is the Keeper's, brass, up through the floor. She is tearing you free. The clue is fair: she was in front of you (`clue_ankle`, once, after the second catch). In act 6, after the film, up to three of the party's own catches replay from outside with the hand in plain sight. If nobody was ever caught, use `a6_replay_none`. Boss catches are the bosses' own and do not replay.
@@ -166,28 +167,48 @@ The hedges are part of Thorne's promise gone wrong: briars that keep people on t
 ## Pip's animals
 Three, all Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Nothing of theirs is in the first rooms, not even the family portrait. None can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
 
-They are not mascots. **No animal appears in act 1. After that, one per act,** and each has one job.
+**The owner's design.** You collect them as you go, and **only one is out at a time**. Each has its own nature and its own way of helping. None before the first area is complete. Willow's job is the coordinator's and story thread's proposal, not yet confirmed by the owner.
 
-| | Willow, Siamese cat | Roadie, Chihuahua | Benny, corgi |
+| | Benny, corgi | Roadie, Chihuahua | Willow, Siamese cat |
 |---|---|---|---|
-| The job | She sees what is hidden | He guards Pip's door, and he knows when danger is close | He herds. Nobody gets left behind |
-| Acts | 2 and 5 | 3 | 4 |
-| First seen | The kitchen door has just slammed on the first hunt. Quiet, dark, everybody breathing. On a shelf just inside stand two china cats with a gap between them. In the gap, two eyes open. `host_cat` | The west hall. A terrible growl, and by the night-light the shadow of a wolf fills the whole wall. Then he steps out. `new_roadie` | The maze. Something is tunnelling under the snow, straight at you, like a shark. It stops at your feet. Two very large ears come up. `new_benny` |
-| In the story | She stares at walls with Gerald behind them. She purrs at the Hush, a fair clue | He plants himself between the party and the Hush in c3, and the Hush stops and strokes him with one finger (`c3_wren_dog`). He shivers harder the nearer danger is | When somebody is alone in the maze he goes and walks beside them until they are back with the others. Thorne promised that nobody would ever be lost. Benny is the one who managed it |
-| Act 7 | In the tower she stares the gear-faces still for a player on their own | He bites the Keeper's brass finger | He keeps nudging whoever is furthest from the hand until everyone is holding on |
+| Nature | Hungry, hopeful, cannot keep a secret | Tiny, furious, sure he is a wolf | Aloof, silent, always there first |
+| **Helps when** | **You are looking** | **You are not looking** | **You are hunted** |
+| How | Whines when a player is close to something important | Barks when an enemy is near or on its way in | Slips to the nearest free hiding place and sits by it. In the dark you see two eyes |
+| Joins | Act 2. The kitchen door has just slammed on the first hunt. Quiet, dark, everybody breathing. A shelf of loaves. One of them has ears. `new_benny` | Act 3. A terrible growl, and the shadow of a wolf fills the west hall. Then he steps out. `new_roadie`, `new_roadie_2` | Act 4, passing through the kitchen to the glasshouse. The three china cats on the shelf have been there since act 2. The middle one opens its eyes. `host_cat`, `host_cat_2` |
+| Waits at | The bread shelf, in the gap | The top hat beside Pip's door | Her cushion by the kitchen stove |
+| The moment in the tower | He nudges whoever is furthest off back to the others. `a7_benny` | He bites the Keeper's brass finger. `a7_keeper_bitten`, `a7_roadie` | She stares a gear-face still. `a7_willow` |
 
-**No buttons.** Playtesters said there were too many things to press. No animal has a prompt, a menu or a caption. They do their jobs by themselves. Stand still beside one for a couple of seconds and it leans on you, and that is the whole of petting them.
+**Choosing.** The party shares one animal and swaps in the casebook. There is no button in the world, no prompt and no caption for any of them. A new one comes out as soon as it joins, so everybody sees what it does. When Roadie joins and there is a choice for the first time: `first_pets`. Stand still beside the one that is out and it leans on you, and that is the whole of petting it.
 
-**Quiet help when a party is stuck** (the owner's idea). After about two minutes without progress, that act's animal wanders over and does something ordinary near the right spot, two to four metres off: washes, naps, sniffs about. Then it leaves.
-- It never leads, points, looks back at players, or stands on the answer. No sound, no caption, no prompt, and nobody mentions it.
-- It also settles in other places now and then when nobody is stuck, so its being there proves nothing.
-- Not again for at least two minutes. If a player ever says "the cat is showing us", it was too obvious.
+**Fair play for each.**
+- **Willow** goes only to a hiding place that is free and that the hunter is not already standing over. Where there is nowhere to hide, she does nothing. She does not run in the big chases.
+- **Benny** says near, never what or which. He does not point, lead or look back at you. He counts the thing the party needs next, secrets, and any wall with Gerald behind it. He goes quiet once it is found. He never whines at the answer to a puzzle, only at the room's part of it.
+- **Roadie** never gives you away: nothing in the house hunts by his bark. Once you are hiding he only shivers, harder the nearer it is. He growls at the Understudy, even when it looks like your friend. He does not spoil a staged jump scare.
 
-**At the end.** Through The Years Wren is holding Willow and Roadie, with Benny sitting on her feet, so time does not take them. At dawn Pip lets them off (`a7_pip_pets`): go and pick somebody. In the epilogue they are sitting on the van. "Oh no. They've picked us."
+**When a party is stuck** (the owner's idea). After about two minutes without progress, if Benny is not the one out, he can be heard whining once, a long way off, from his shelf. That is a nudge to swap, and nothing on screen says so.
+
+**When a scene needs one,** it may appear whoever is out: Roadie plants himself between the party and the Hush in c3, and the Hush stops and strokes him with one finger (`c3_wren_dog`). When Willow has led somebody to a hiding place and the Hush comes close, she purrs. It is a fair clue. In the maze, if Benny is out, he tunnels up to you under the snow like a shark, once, and two very large ears come up.
+
+**At the end.** All three come for the ending. Through The Years Wren is holding Willow and Roadie, with Benny sitting on her feet, so time does not take them. At dawn Pip lets them off (`a7_pip_pets`): go and pick somebody. In the epilogue they are sitting on the van. "Oh no. They've picked us."
+
+## What each friend can do
+The playtesters asked for bigger differences between the four. Each gift is who they already were. None adds a button, and nothing the party must do needs one particular friend. Lines are `pw_`, once a night each.
+
+| | The gift | Why it is theirs | The story in it |
+|---|---|---|---|
+| Ivy | Crawls into gaps nobody else fits | She notices the places a child would notice | **They are Pip's old hiding places.** Pip chalked a P inside each one |
+| Dex | Lifts, throws and holds what others cannot | Too loud, always trying to be useful | Making noise on purpose is the bravest thing he does. It brings the danger to where he threw, not to his friends |
+| Milo | Sees small bare footprints going to the next room | He makes people laugh | **They are Pip's.** She is walking ahead of him right now. She has had nobody funny in a hundred years, so he is the one she lets see |
+| Sage | Adds a pencil note in the margin of a clue | She sees when the logic is off | She says what is odd, never what to do. She had a speech once and kept quiet. She does not keep quiet now |
+
+- **The Hush at a hiding place.** She kneels and puts her face to the gap. Then she covers her face with both long hands, waits about as long as counting to ten, gets up and walks away. It is horrible the first time. It is also a mother playing hide and seek: she always pretended she could not find Pip. Nobody explains it until `pw_pip_ivy`, and even that never says who she is.
+- **Milo's footprints.** Bare, small, damp, and gone a few seconds after he has seen them. They go to a room, never to an answer, a hiding place or a secret. They never stop to wait where a player can catch them up, and nobody ever sees who makes them.
+- **Not outdoors.** Pip is not allowed in the garden (`a4_pip_garden`), so her prints stop at the glasshouse door and Milo is as lost as everybody else. That quiet is on purpose. In the maze Milo sees Benny's paw prints in the snow instead, whether or not Benny is out, towards the others or the next lantern. Thorne does not follow paw prints.
+- **Whose they are is not said before act 5.** `pw_pip_milo` tells him. In the tower Pip is beside him, so there are no footprints.
 
 ## Gerald (optional, found by curious parties)
 Gerald, 14, went in on a dare in 1986. His sister Donna, ten, bet him he would not last five minutes. The Voice told him the tall lady takes children, so he has hidden from her inside the walls ever since, where she cannot reach. He thinks it has been about five hours. His heartbeat has kept the clock running for forty years. Suet has fed him: that is the extra plate, the rubber duck, and "Gerald?"
-- **The trail.** Willow stares at a wall in the kitchen (act 2) and the library (act 5). In the nursery (act 3) it is Roadie, growling at one. Knock "shave and a haircut". Two knocks come back. A note comes through the crack. After the third, the kitchen dumbwaiter runs up to the Den. The trail closes when act 6 begins.
+- **The trail.** A wall in the kitchen (act 2), the nursery (act 3) and the library (act 5) has somebody behind it. Benny whines at it, Willow stares at it, Roadie growls at it: whichever one is out. Knock "shave and a haircut". Two knocks come back. A note comes through the crack. After the third, the kitchen dumbwaiter runs up to the Den. The trail closes when act 6 begins.
 - **The Den.** Funny first: comics, cassettes, Christmas lights, 1986 questions. Then Wren asks him what year it is. Let the silence run. Then he counts the soup bowls.
 - **After.** He comes along. In act 6 he sees the film and learns he hid from the one person trying to save him. In the tower he holds on with everyone else.
 - **Found:** Donna, 50, is at the gate with a thermos, as she is every year. **Not found:** during The Years somebody is heard knocking in the walls, five knocks, and nobody answers. In the drive, the attic light goes out. Never explain it.
