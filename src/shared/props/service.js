@@ -17,7 +17,7 @@ export default {
     put('laundry', -8.25, -14.7, 0, { y: 4.35, kind: 'gown', w: 2.18, h: 1.3 }); put('laundry', -8.25, -11.7, 0, { y: 6.0, w: 2.18 });
   },
   cellarstair({ put }) {
-    put('sacks', -21.4, -19.4, 0, { w: 0.7, d: 0.6 }); put('buckets', -21.45, -18.35, 90);
+    put('sacks', -21.4, -19.4, 0, { y: 0, w: 0.7, d: 0.6 }); put('buckets', -21.45, -18.35, 90, { y: 0 });
     put('stain', -20.0, -18.55, 48, { y: 0, w: 0.9, d: 2.3 }); put('stain', -20.6, -17.5, 0, { y: tread(0).y, w: 0.85, steps: [...STEP, 13] });
     for (const [x, i] of [[-21.3, 8], [-19.7, 15]]) put('tinytable', x, tread(i).z, 180, { y: tread(i).y, stair: STEP });
   },

@@ -24,7 +24,7 @@ export const chalk = (P, key, w, h, fn) => P.paint('b_' + key, w, h, fn);
 
 /** Saucepan or stockpot standing on (x,y,z). */
 export function pot(B, x, y, z, r, h, o = {}) {
-  const c = o.color || COPPER, m = o.mat || 'copper', s = o.seg || 10; B.lathe(m, x, y, z, [[0, 0], [r * 0.93, 0], [r, h * 0.1], [r, h * 0.93], [r * 1.05, h], [r * 0.95, h]], s, { color: c }); B.lathe(m, x, y, z, [[r * 0.95, h], [r * 0.9, h * 0.35], [0, h * 0.34]], s, { color: [0.35, 0.28, 0.26] });
+  const c = o.color || COPPER, m = o.mat || 'copper', s = o.seg || 10; B.lathe(m, x, y, z, [[0, 0], [r * 0.5, 0], [r * 0.96, h * 0.16], [r * 1.12, h * 0.38], [r * 1.0, h * 0.64], [r * 0.74, h * 0.85], [r * 0.78, h * 0.93], [r * 0.95, h], [r * 0.84, h]], s, { color: c }); B.lathe(m, x, y, z, [[r * 0.84, h], [r * 0.68, h * 0.84], [r * 0.9, h * 0.5], [0, h * 0.45]], s, { color: [0.35, 0.28, 0.26] });
   if (o.ears) for (const e of [-1, 1]) B.tube('brass', [[x + e * r, y + h * 0.7, z - r * 0.3, 0.012], [x + e * r * 1.22, y + h * 0.74, z - r * 0.18, 0.012], [x + e * r * 1.22, y + h * 0.74, z + r * 0.18, 0.012], [x + e * r, y + h * 0.7, z + r * 0.3, 0.012]], 4);
   if (o.handle) B.tube('iron', [[x + Math.sin(o.dir || 0) * r, y + h * 0.75, z + Math.cos(o.dir || 0) * r, 0.013], [x + Math.sin(o.dir || 0) * (r + o.handle), y + h * 0.95, z + Math.cos(o.dir || 0) * (r + o.handle), 0.016]], 5);
 }
@@ -32,10 +32,10 @@ export function pot(B, x, y, z, r, h, o = {}) {
 export function hungPan(B, x, y, z, r, len, o = {}) {
   const c = o.color || COPPER, d = o.deep || r * 0.35;
   B.tube(o.hm || 'iron', [[x, y, z, 0.008], [x, y - 0.05, z, 0.014], [x, y - len, z, 0.013]], 4);
-  B.at({ x, y: y - len - r * 0.96, z: z - d * 0.3, rx: 90 }, () => { B.lathe(o.mat || 'copper', 0, 0, 0, [[0, 0], [r * 0.86, 0], [r, d * 0.25], [r * 1.04, d]], o.seg || 12, { color: c }); B.lathe(o.mat || 'copper', 0, 0, 0, [[r * 1.04, d], [r * 0.93, d * 0.98], [r * 0.85, d * 0.12], [0, d * 0.1]], o.seg || 12, { color: [c[0] * 0.55, c[1] * 0.5, c[2] * 0.5] }); });
+  B.at({ x, y: y - len - r * 0.96, z: z - d * 0.3, rx: 90 }, () => { B.lathe(o.mat || 'copper', 0, 0, 0, [[0, -d * 0.75], [r * 0.4, -d * 0.62], [r * 0.76, -d * 0.2], [r * 0.97, d * 0.4], [r * 0.93, d * 0.8], [r * 1.06, d]], o.seg || 12, { color: c }); B.lathe(o.mat || 'copper', 0, 0, 0, [[r * 1.06, d], [r * 0.9, d * 0.9], [r * 0.85, d * 0.12], [0, d * 0.1]], o.seg || 12, { color: [c[0] * 0.55, c[1] * 0.5, c[2] * 0.5] }); });
 }
 /** Meat hook hanging from (x,y,z). */
-export const hook = (B, x, y, z, s = 1, c = [1.3, 1.3, 1.35]) => B.tube('iron', [[x, y, z, 0.007 * s], [x, y - 0.07 * s, z, 0.008 * s], [x, y - 0.12 * s, z - 0.03 * s, 0.008 * s], [x, y - 0.1 * s, z - 0.06 * s, 0.003 * s]], 4, { color: c });
+export const hook = (B, x, y, z, s = 1, c = [1.3, 1.3, 1.35]) => B.tube('iron', [[x, y, z, 0.007 * s], [x, y - 0.08 * s, z + 0.004, 0.011 * s], [x, y - 0.15 * s, z - 0.02 * s, 0.013 * s], [x, y - 0.165 * s, z - 0.06 * s, 0.01 * s], [x, y - 0.12 * s, z - 0.09 * s, 0.006 * s], [x, y - 0.05 * s, z - 0.1 * s, 0.001]], 5, { color: c });
 
 /** Jar of something. fill = colour of what is inside. rect = a label. */
 export function jar(B, x, y, z, r, h, fill, rect, o = {}) {
@@ -54,11 +54,11 @@ export const bibArt = P => P.paint('b_bib', 80, 96, (g, W, H) => {
 });
 /** One of Suet's signs: a child's table laid for supper, wherever there is room. The place setting is spotless. Fills about 0.5 x 0.5 x 0.6. */
 export function tinyTable(P, B, o = {}) {
-  const c = o.color || [1.35, 0.62, 0.5], h = 0.3;
-  B.lathe('wood', 0, h, -0.05, [[0.2, 0], [0.225, 0.008], [0.225, 0.022], [0, 0.026]], 12, { color: c }); for (const [x, z] of [[-0.13, -0.18], [0.13, -0.18], [-0.13, 0.08], [0.13, 0.08]]) B.box('wood', x - 0.016, 0, z - 0.016, x + 0.016, h, z + 0.016, { color: c, skip: 'yY' });
+  const c = o.color || [1.0, 0.44, 0.38], h = 0.3;
+  B.lathe('wood', 0, h, -0.05, [[0.2, 0], [0.225, 0.008], [0.225, 0.022], [0, 0.026]], 12, { color: c }); for (const [x, z] of [[-0.13, -0.18], [0.13, -0.18], [-0.13, 0.08], [0.13, 0.08]]) B.tube('wood', [[x * 1.35, 0, -0.05 + (z + 0.05) * 1.35, 0.007], [x * 1.12, h * 0.42, -0.05 + (z + 0.05) * 1.1, 0.017], [x * 0.8, h * 0.74, -0.05 + (z + 0.05) * 0.8, 0.012], [x * 1.05, h, -0.05 + (z + 0.05) * 1.05, 0.026]], 5, { color: c });
   const lace = P.paint('b_doily', 64, 64, (g, W) => { g.fillStyle = '#e6dfcd'; g.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, r = W * (0.45 + 0.04 * Math.cos(a * 12)); g.lineTo(W / 2 + Math.cos(a) * r, W / 2 + Math.sin(a) * r); } g.fill(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.beginPath(); g.arc(W / 2 + Math.cos(a) * W * 0.36, W / 2 + Math.sin(a) * W * 0.36, 2.6, 0, 7); g.fill(); } });
   B.flatCard('decal', lace, 0, h + 0.03, -0.05, 0.32, 0.32); bowl(B, 0, h + 0.028, -0.05, 0.08, [1.15, 1.12, 1.05]); spoon(B, -0.125, h + 0.028, -0.05);
-  if (o.chair !== false) B.at({ z: o.stair ? o.stair[1] - 0.03 : 0.24, y: o.stair ? o.stair[0] : 0, ry: o.turn || 0 }, () => { const k = [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8]; B.bevel('wood', -0.12, 0.17, -0.11, 0.12, 0.195, 0.11, 0.008, { color: k }); for (const x of [-0.1, 0.1]) { B.box('wood', x - 0.013, 0, -0.1, x + 0.013, 0.17, -0.074, { color: k, skip: 'yY' }); B.box('wood', x - 0.013, 0, 0.074, x + 0.013, 0.46, 0.1, { color: k, skip: 'y' }); } B.box('wood', -0.09, 0.38, 0.08, 0.09, 0.44, 0.095, { color: k }); B.card('decal', bibArt(P), 0, 0.34, 0.066, 0.19, 0.22); });
+  if (o.chair !== false) B.at({ z: o.stair ? o.stair[1] - 0.03 : 0.24, y: o.stair ? o.stair[0] : 0, ry: o.turn || 0 }, () => { const k = [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8]; B.bevel('wood', -0.12, 0.17, -0.11, 0.12, 0.195, 0.11, 0.008, { color: k }); for (const x of [-0.1, 0.1]) { B.box('wood', x - 0.013, 0, -0.1, x + 0.013, 0.17, -0.074, { color: k, skip: 'yY' }); B.tube('wood', [[x * 1.1, 0, 0.1, 0.01], [x, 0.18, 0.087, 0.015], [x * 1.15, 0.44, 0.1, 0.013], [x * 1.5, 0.6, 0.12, 0.002]], 5, { color: k }); } B.box('wood', -0.1, 0.4, 0.082, 0.1, 0.46, 0.097, { color: k }); B.tube('wood', [[-0.11, 0.5, 0.1, 0.007], [0.0, 0.53, 0.1, 0.012], [0.11, 0.5, 0.1, 0.007]], 4, { color: k }); B.card('decal', bibArt(P), 0, 0.34, 0.066, 0.19, 0.22); });
 }
 /** Little wooden sign board. */
 export function plaque(B, rect, x, y, z, w, h, o = {}) { B.bevel(o.mat || 'brass', x - w / 2 - 0.012, y - h / 2 - 0.012, z, x + w / 2 + 0.012, y + h / 2 + 0.012, z + 0.018, 0.005, { color: o.color, skip: 'Z' }); B.card('paint', rect, x, y, z - 0.002, w, h); }
