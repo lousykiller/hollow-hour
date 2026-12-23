@@ -4,6 +4,7 @@ import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, torus, Rig, 
   bodyMaterial, depthOnlyMaterial, halo, jointY, makeCanvas } from './core.js';
 import { Face, facePatch } from './face.js';
 import { Character } from './base.js';
+import { createKid, KID_KINDS } from './kids/index.js';
 import { createPuppet, PUPPETS } from './puppet.js';
 import { attachHats } from './hats.js';
 
@@ -558,7 +559,7 @@ export function poseHuman(c, P, anim, t, at, s) {
         if (sn) armPose(P, S, 0.55 - w * 0.2, 0, 0.28, 1.15);
         else armPose(P, S, -w * A * (run ? 1 : 0.8), 0, run ? 0.14 : 0.1, run ? 1.35 + Math.max(0, -w) * 0.3 : 0.25 + Math.max(0, -w) * 0.35);
       }
-      P.mov('hips', 0, run ? Math.abs(co) * 0.07 - 0.04 : sn ? -0.11 + Math.abs(co) * 0.015 : Math.abs(co) * 0.028 - 0.018, 0);
+      P.mov('hips', 0, run ? co * co * 0.07 - 0.04 : sn ? -0.11 + co * co * 0.015 : co * co * 0.028 - 0.018, 0);
       P.rot('hips', 0, sw * (run ? 0.14 : 0.08), 0); P.rot('chest', 0, -sw * (run ? 0.24 : 0.14), 0);
       P.rot('spine', run ? -0.26 : sn ? -0.45 : -0.05); P.rot('head', run ? 0.18 : sn ? 0.36 : 0.03, sn ? Math.sin(t * 1.3) * 0.3 : 0, 0);
       P.rot('coat', -Math.abs(sw) * 0.06 - (run ? 0.18 : 0)); P.rot('tail', (run ? 0.3 : 0.1) + Math.abs(co) * 0.2);
@@ -805,7 +806,7 @@ function sleepers(c, on, zs, scale) {
   if (!on) { zs?.forEach(z => { z.visible = false; }); return zs; } if (!zs) { const [g, m] = zShape(); zs = [0, 1, 2].map(() => { const z = new THREE.Mesh(g, m); z.renderOrder = 5; c.root.add(z); return z; }); }
   zs.forEach((z, i) => { const k = (c.time * 0.34 + i / 3) % 1; z.visible = true; z.position.set(-0.55 * scale - k * 0.25 + Math.sin(k * 7) * 0.08, 0.55 + k * 0.85, 0); z.scale.setScalar((0.035 + k * 0.05) * Math.min(1, (1 - k) * 4) * Math.min(1, k * 6)); z.rotation.z = Math.sin(k * 6) * 0.3; }); return zs;
 }
-export function createHuman(kind, o = {}) { return PUPPETS.includes(kind) && !o.old ? createPuppet(kind, o, { pose: poseHuman, autoFace: AUTO_FACE, armPose, clearArm, sleepers }) : createFirst(kind, o); }
+export function createHuman(kind, o = {}) { if (KID_KINDS.includes(kind) && !o.old) return createKid(kind, o, { pose: poseHuman, autoFace: AUTO_FACE, clearArm, sleepers }); return PUPPETS.includes(kind) && (!o.old || o.old === 'puppet') ? createPuppet(kind, o, { pose: poseHuman, autoFace: AUTO_FACE, armPose, clearArm, sleepers }) : createFirst(kind, o); }
 function createFirst(kind, { variant = 0, quality = 2, headphones: headphonesAt = 'neck' } = {}) {
   const pal = { ...LOOKS[kind] };
   if (variant && !pal.ghost) {

@@ -1,0 +1,17 @@
+// Start the game at any act, for testing. A made-up player plays everything before it, by the quest's own answers, in under a second.
+// So a chapter start is always a place the real game can reach, and nothing here needs changing when a puzzle does.
+export const CHAPTERS = [['a0', 'a0_van'], ['a1', 'a1_cards'], ['a2', 'a2_sneak'], ['a3', 'a3_up'], ['a4', 'a4_ice'], ['a5', 'a5_open'], ['a6', 'a6_clock'], ['a7', 'a7_p1']].map(([k, step], act) => ({ k, act, step }));
+
+/** The state a game at this chapter begins from: in the lobby, with nobody in it yet. null for the first one, which is just a new game. */
+export async function chapterState(k, settings = {}, seed = (Math.random() * 1e9) >>> 0) {
+  const c = CHAPTERS.find(c => c.k === k); if (!c?.act) return null; const { party } = await import('./party.js');
+  for (let i = 0; ; i++) try {
+    const b = party(1, seed + i, { settings }).play(c.step); while (b.s.state.scene) b.tick(); return clean(b.s.state, k);
+  } catch (e) { if (i > 3) throw e; } // another house, another try
+}
+// Take the made-up player out again, and everything that was only about them.
+function clean(state, k) {
+  const s = JSON.parse(JSON.stringify(state)); s.players = {}; s.lobby = 1; s.settings = { ...s.settings, chapter: k }; delete s.settings.nofoes; s.gates = {}; s.catches = []; s.puz.later = []; s.deaths = s.wipes = 0;
+  const forget = o => { for (const x in o) if (x === 'p0') delete o[x]; else if (o[x] === 'p0') o[x] = null; else if (o[x] && typeof o[x] === 'object') { if (Array.isArray(o[x])) o[x] = o[x].filter(v => v !== 'p0'); forget(o[x]); } };
+  forget(s); delete s.flags.gag; return s;
+}

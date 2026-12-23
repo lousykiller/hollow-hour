@@ -16,7 +16,6 @@ export const SPEAKERS = {
   nettle: ['Nanny Nettle', '#d9e3ea'], suet: ['Cook Suet', '#e59a63'], latch: ['Mr. Latch', '#a9b9d6'], odette: ['Odette', '#bcd9e6'], hush: ['The Hush', '#bcd9e6'],
   thorne: ['Thorne', '#a7bd74'], biscuit: ['Biscuit', '#f2c48a'], portrait: ['A portrait', '#cdb98d'], house: ['', '#cdb98d'],
 };
-export const VOICE_OF = { voice: 'keeper', hush: 'odette', thorne: 'latch', portrait: 'latch' };
 
 export const PHRASES = [
   ['here', 'Come here!'], ['wait', 'Wait for me'], ['look', 'Look at this'], ['run', 'RUN!'],
@@ -30,6 +29,8 @@ export const ACTS = [
   ['The Gate', 'You are cordially invited.'], ['Goodnight', 'Do stay in the light.'], ['Supper', 'Every plate must be finished.'], ['Lights Out', 'Nobody blink.'],
   ['Fresh Air', 'Do mind the gardener.'], ['The Last Dance', 'Carriages at never.'], ['The Truth', 'One more minute.'], ['3:08', 'Good morning.'],
 ];
+// Where each act starts, for the chapter list. Places only: the list is a spoiler already.
+export const PLACES = ['The van and the front gate', 'The foyer', 'The kitchen and the cellar', 'Upstairs, the west wing', 'The glasshouse and the maze', 'The library and the ballroom', 'Behind the great clock', 'The top of the tower'];
 export const ORDINAL = ['Prologue', 'Act One', 'Act Two', 'Act Three', 'Act Four', 'Act Five', 'Act Six', 'The End'];
 
 export const TIPS = [

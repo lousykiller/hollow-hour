@@ -195,12 +195,14 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
 
   // ---- objective: announce big, then settle into the top line
   let objId = null, announce = 0, runT = 0, ran = null;
-  function drawObjective(o, chase, dt) {
+  function drawObjective(o, chase, dt, act = 0) {
     const id = o ? (o.id ?? o.text) + '|' + o.text : null;
     if (id !== objId) { objId = id; if (!chase) setText(objText, o?.text || ''); announce = o ? 3 : 0; dirty = 0; if (o) { objective.classList.remove('announce'); void objective.offsetWidth; } }
     if (announce > 0) { announce -= dt; if (announce <= 0) dirty = 0; }
-    // a chase says RUN once, then the top of the screen goes empty. How far behind you she is, is for your ears and the BEHIND button
-    if (!!chase !== !!ran) { ran = chase; runT = chase ? 2.2 : 0; setText(objText, chase ? 'RUN.' : o?.text || ''); if (!chase) announce = 0; } if (runT > 0) runT -= dt;
+    // While you are learning (to the end of act 2) a chase keeps saying where to run. Later it says RUN once and the top of the screen goes empty.
+    // How far behind you she is, is for your ears and the BEHIND button.
+    const teach = act <= 2 && o?.text; if (chase && teach) { if (runT <= 0 || objText.textContent !== o.text) setText(objText, o.text); runT = 1; }
+    if (!!chase !== !!ran) { ran = chase; runT = chase ? 2.2 : 0; setText(objText, chase && !teach ? 'RUN.' : o?.text || ''); if (!chase) announce = 0; } if (runT > 0) runT -= dt;
     setCls(objective, 'none', chase ? runT <= 0 : !o); setCls(objective, 'announce', announce > 0 && !chase); setCls(objective, 'chase', chase && runT > 0);
   }
 
@@ -260,7 +262,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     // top line
     const ck = String(view.clock || (state.act >= 7 || state.flags?.dawn ? '3:08' : '3:07')).slice(0, 5);
     if (ck !== clockKey) { const first = !clockKey; clockKey = ck; const [hh, mm] = ck.split(':'); setText(clockT.children[0], hh); setText(clockT.children[2], mm || ''); if (!first) { clock.classList.remove('tick'); void clock.offsetWidth; clock.classList.add('tick'); } }
-    drawObjective(state.objective, asleep ? null : chase, dt);
+    drawObjective(state.objective, asleep ? null : chase, dt, state.act);
     const others = drawStrip(state, meId); drawBag(state.satchel || []);
     const noise = scene || asleep ? 0 : +me?.noise || 0, lvl = noise <= 0.2 ? 0 : noise < 4 ? 1 : noise < 9 ? 2 : 3;
     if (ear._l !== lvl) { ear._l = lvl; ear.dataset.l = lvl; }

@@ -178,7 +178,7 @@ export function createActors(scene, opts = {}) {
     const add = (key, kind, r, group, id, room) => { const e = get(key, kind, r); if (!e) return; e.seen = 1; e.r = r; e.group = group; e.pid = id; e.room = room; list.push(e); };
     const roomOf = r => r.room ?? roomAt(r.x, (r.y || 0) + 0.3, r.z);
     for (const [id, p] of Object.entries(s.players || {})) if (p.st !== 'away' && p.x !== undefined) add('p:' + id, p.char || 'milo', p, 'p', id, roomOf(p));
-    for (const [id, n] of Object.entries(s.npcs || {})) if (n && n.x !== undefined && n.vis !== 0 && n.vis !== false) add('n:' + id, n.kind || id, n, 'n', id, roomOf(n));
+    for (const [id, n] of Object.entries(s.npcs || {})) if (n && n.x !== undefined && n.vis !== 0 && n.vis !== false && id !== 'biscuit') add('n:' + id, n.kind || id, n, 'n', id, roomOf(n));
     else if (n?.on && s.players?.[n.on]) add('n:' + id, n.kind || id, { ...n, ...pick(s.players[n.on]) }, 'n', id, roomOf(s.players[n.on]));
     for (const [id, f] of Object.entries(s.foes || {})) if (f && f.vis !== 0 && f.vis !== false && f.x !== undefined && f.kind !== 'arms' && (!f.only || f.only.includes(pid0))) add('f:' + id, f.who ? s.players[f.who]?.char || 'milo' : f.kind || id, f, 'f', id, roomOf(f));
     topiary(s, add); for (const [id, e] of live) if (!e.seen) gone(id);
@@ -238,7 +238,8 @@ export function createActors(scene, opts = {}) {
         if (r.st === 'asleep') { taken.step(c, r.by || 'hush', d, mine && own ? { ...base, own: 1 } : base); if (mine && own) eyes.pose(c, camera, dt, { anim: 'taken_' + (r.by || 'hush'), torch: false, fear: 0.5, speed: 0, by: r.by || 'hush', t: takeT }); return; }
         const q = playerPose(e, e.pid, r, s, d); c.update(d, { ...base, anim: q.anim, emote: q.emote, torch: q.torch, scared: q.scared, talk: says, pitch: mine && own ? 0 : r.pitch || 0, look: mine && own ? null : q.torch && !(e.dread < 9) ? null : e.look, speed: r.speed ?? e.sp });
         if (mine && own) { if (c.taken) taken.after(c, d, base); eyes.pose(c, camera, dt, { anim: r.carry === 'roadie' ? 'carry' : q.anim === 'idle' && r.sneak ? 'sneak' : q.anim, torch: q.torch, fear: Math.max(clamp(1.25 - e.dread / 9, 0, 1), eyes.amount * 0.8), speed: e.sp }); return; }
-        if (r.carry === 'roadie' || Object.values(s.npcs || {}).some(n => n.on === e.pid && (n.kind || '') === 'roadie')) { cradle(e); e.arms = 1; } if (q.scared && q.anim !== 'run') shiver(e, clamp(1.4 - e.dread / 6, 0, 1)); if (c.taken) taken.after(c, d, base); return;
+        if (r.carry === 'roadie' || Object.values(s.npcs || {}).some(n => n.on === e.pid && (n.kind || '') === 'roadie')) { cradle(e); e.arms = 1; } if (q.torch && c.anchors.torch) { const w = c.anchors.torch.getWorldPosition(new THREE.Vector3()); (view.tips ||= {})[e.pid] = { x: w.x, y: w.y, z: w.z, at: frame }; } else if (view.tips) delete view.tips[e.pid]; // where the light really leaves their hand
+        if (q.scared && q.anim !== 'run') shiver(e, clamp(1.4 - e.dread / 6, 0, 1)); if (c.taken) taken.after(c, d, base); return;
       }
       if (e.ride) { const R = e.ride, p = R.r; c.update(d, { ...base, x: p.x, y: p.y, z: p.z, yaw: R.c.yaw ?? (p.face ?? p.yaw), anim: 'carried', speed: R.sp, scared: true, talk: says, look: e.look }); c.phase = R.c.phase; return; }
       const m = MODE.human[r.mode] || r.anim || r.mode || 'idle', walk = e.sp > 0.3 && !['carried', 'asleep', 'held'].includes(m); c.update(d, { ...base, anim: walk ? (e.sp > 3.4 ? 'run' : 'walk') : m === 'walk' || m === 'run' ? 'idle' : m, talk: says, look: r.look || e.look, scared: e.dread < 7, torch: r.torch }); return;

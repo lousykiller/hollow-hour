@@ -22,7 +22,7 @@ const DUR = { walk: 2.2, run: 4.2, sneak: 1.0 };
 const BIG = { hush: 1, suet: 1, nettle: 1, latch: 1, keeper: 1, waltzer: 1, arm: 1, face: 1, thorne: 1, beast: 1 };
 function actor(kind, anim, t, opts) {
   const c = createCharacter(kind, { variant: opts.variant || 0, quality: opts.quality ?? 2, old: opts.old });
-  if (opts.hat) c.setHat(opts.hat);
+  if (opts.hat) c.setHat(opts.hat); if (opts.lod) c.root.traverse(m => { const l = m.geometry?.userData.lower; if (l) m.geometry = l[opts.lod - 1](); }); // 1 = across the room, 2 = far away
   const base = { x: 0, y: 0, z: 0, yaw: 0, anim, mode: anim, speed: DUR[anim] || 0, lit: opts.lit ?? 0.8, ...opts.s };
   if (['wave', 'dance', 'scream', 'point', 'sit', 'come', 'pet'].includes(anim)) base.emote = anim;
   if (opts.face) c.setFace(opts.face);

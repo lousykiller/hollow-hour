@@ -4,7 +4,9 @@ import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { TAU, GOLD, OLD, GILT, WALNUT, MAHOG, mul, mix, clamp, looks, arc, plate, patch, bend, crooked } from './entry_kit.js';
 
 const T = WORLD_TEXT.entry, SILVER = [1.7, 1.74, 1.86], INKY = [0.03, 0.03, 0.04], BONE = [0.55, 0.52, 0.45], RIGHT = { n: 'alistair', s: 'odette', w: 'nettle', e: 'pip' };
-const rightSeat = k => S => S.puz.places?.seats?.[k] === RIGHT[k] || !!S.flags.places_done;
+/** Whose chair is it tonight? On a second night the parents have swapped ends (sim/features/act1.js). In the morning Pip has her mother's. */
+export const seatOf = (S, k) => { const b = (S.state.settings?.again | 0) > 0, who = b && k === 'n' ? 'odette' : b && k === 's' ? 'alistair' : RIGHT[k]; return !S.flags.morning ? who : who === 'odette' ? 'pip' : who === 'pip' ? null : who; };
+const rightSeat = k => S => S.puz.places?.seats?.[k] === seatOf(S, k) || !!S.flags.places_done;
 /** Tarnished dome with a finial. */
 const dome = (B, r, h, c = SILVER) => { B.lathe('iron', 0, 0, 0, [[r * 1.06, 0], [r * 1.08, 0.012], [r, 0.02], [r * 0.97, h * 0.4], [r * 0.74, h * 0.78], [r * 0.25, h], [0.012, h * 1.04], [0.01, h * 1.12], [0.026, h * 1.2], [0, h * 1.32]], 14, { color: p => mul(c, 1.1 + 0.25 * Math.sin(p[0] * 30 + p[1] * 21)) }); };
 /** Wine glass, empty, thin as a bird's leg. */
@@ -35,8 +37,7 @@ function di_table(P) {
   // place cards stand where the players put them
   const cards = Object.fromEntries(Object.values(RIGHT).map(who => { const r = P.paint('card_' + who, 74, 42, (g, W, H) => { g.fillStyle = '#efe4c8'; g.fillRect(-3, -3, W + 6, H + 6); g.strokeStyle = who === 'pip' ? '#b5342c' : '#4a3a5c'; g.lineWidth = 1.4; g.strokeRect(4, 4, W - 8, H - 8); write(g, T.cards[who], W / 2, who === 'pip' ? 29 : 27, who === 'pip' ? 19 : 14, { align: 'center', width: 1.9, style: who === 'pip' ? 'crayon' : 'ink', wobble: who === 'pip' ? 0.9 : 0.25 }); }); return [who, P.part('card_' + who, [0, top, 0], b => { for (const f of [0, 180]) b.at({ ry: f, rx: 0 }, () => { b.at({ z: -0.026, rx: 22 }, () => { b.card('paint', r, 0, 0.042, 0, 0.15, 0.085); }); }); }, { hidden: true })]; }));
   const spot = { n: [0, -hz + 0.5, 180], s: [0, hz - 0.5, 0], w: [-hx + 0.52, 0, 270], e: [hx - 0.52, 0, 90] }; // cards face their chair
-  for (const k in spot) P.when(S => S.puz.places?.seats?.[k] || (S.flags.places_done ? RIGHT[k] : null), () => {});
-  P.when(S => JSON.stringify(S.puz.places?.seats || 0) + !!S.flags.places_done, (v, inst) => {}); P.update(S => { const st = S.puz.places?.seats || {}; for (const who in cards) { let k = Object.keys(spot).find(q => st[q] === who); if (S.flags.places_done) k = Object.keys(RIGHT).find(q => RIGHT[q] === who); const n = cards[who]; n.visible = !!k; if (k) { n.position.set(spot[k][0], top, spot[k][1]); n.rotation.y = spot[k][2] * Math.PI / 180; } } });
+  P.update(S => { const st = S.puz.places?.seats || {}; for (const who in cards) { let k = Object.keys(spot).find(q => st[q] === who); if (S.flags.places_done) k = Object.keys(RIGHT).find(q => seatOf(S, q) === who); const n = cards[who]; n.visible = !!k; if (k) { n.position.set(spot[k][0], top, spot[k][1]); n.rotation.y = spot[k][2] * Math.PI / 180; } } });
   // the four candles: each takes light when its chair is right
   const lit = {}; for (const [k, x, z] of [['n', 0.28, -hz + 0.52], ['s', -0.28, hz - 0.52], ['w', -0.44, -0.42], ['e', 0.44, 0.42]]) { B.lathe('brass', x, top, z, [[0.055, 0], [0.05, 0.012], [0.012, 0.035], [0.01, 0.12], [0.022, 0.14], [0.01, 0.17], [0.03, 0.22], [0, 0.22]], 8, { color: GOLD }); B.tube('porcelain', [[x, top + 0.21, z, 0.014], [x + 0.004, top + 0.3, z, 0.013], [x - 0.002, top + 0.38, z, 0.011]], 6, { color: [0.62, 0.12, 0.11] }); B.tube('soot', [[x - 0.002, top + 0.38, z, 0.002], [x, top + 0.397, z, 0.002]], 3);
     const n = P.part('flame_' + k, [x, top + 0.43, z], () => { P.flame(0, 0, 0, 0.13); P.halo(0, 0, 0, 0.9, 'base', 0.8); }, { hidden: true }); lit[k] = n; P.when(rightSeat(k), v => { n.visible = v; }); P.update(S => { if (n.visible) S.hint(P.pos[0] + x, P.pos[1] + top + 0.7, P.pos[2] + z, [1, 0.7, 0.38], 0.5, 3); }); }

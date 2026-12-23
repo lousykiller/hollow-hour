@@ -14,6 +14,7 @@ for (const [id, l] of Object.entries(SCRIPT)) {
   for (const t of lines) {
     if (t.length > BUBBLE) bad.push(`${id}: ${t.length} characters, too long for a phone bubble`);
     if (/[\u2013\u2014]/.test(t)) bad.push(`${id}: no long dashes`);
+    if (/^(won|first)_/.test(id) && t.length > 70) bad.push(`${id}: ${t.length} characters, too long to read in play`);
     if (/[{}]/.test(t)) bad.push(`${id}: variables cannot be voiced`);
     if (/[A-Z]{2,} [A-Z]{2,} [A-Z]{2,} [A-Z]{2,} [A-Z]{2,}/.test(t) && !SILENT.has(l.tag)) bad.push(`${id}: all capitals but not marked silent`);
     if (l.who === 'voice' && /morning|exit|way out/i.test(t)) bad.push(`${id}: the Voice never says morning or mentions an exit`);

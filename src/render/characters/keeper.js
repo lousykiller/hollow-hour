@@ -954,7 +954,7 @@ function createArm(o = {}) {
     P.mov('slide', 0, -(1 - slide) * 2.0, (1 - slide) * 1.4);
     P.scale('slide', 0.45 + 0.55 * clamp(slide, 0, 1));
   };
-  const modes = ['rise', 'slam', 'sweep', 'stuck', 'retract', 'grab'];
+  const modes = ['rise', 'slam', 'sweep', 'stuck', 'retract', 'grab', 'hold'];
   actor(c, rig, P, (P, mode, t, at, s) => {
     const br = Math.sin(t * 3 + (s.x || 0)), tw = Math.pow(Math.max(0, Math.sin(t * 5.3) * Math.sin(t * 2.1)), 4);
     switch (mode) {
@@ -985,6 +985,11 @@ function createArm(o = {}) {
         const k = eo(0, 0.16, at), snap = clamp((at - 0.16) / 0.09, 0, 1), pull = eo(0.45, 1.2, at), j = Math.sin(t * 41) * 0.02 * snap;
         set(j, 0.66 - 0.2 * k + pull * 0.3 + j, -0.55 - 0.25 * k - pull * 0.45, 0.1 + pull * 0.15, 1 - pull * 0.12);
         fingers(lerp(-0.25, 1.3, snap), lerp(0.18, -0.02, snap));
+        break;
+      }
+      case 'hold': { // up out of the floor behind somebody, and shut round their middle; then a slow, patient pull
+        const k = eo(0, 0.2, at), snap = clamp((at - 0.12) / 0.1, 0, 1), pull = eo(0.6, 4.5, at), j = Math.sin(t * 41) * 0.012 * snap;
+        set(j, lerp(1.4, 0.86 - pull * 0.12, k) + j + br * 0.02, lerp(0, -0.95 - pull * 0.05, k) - j, 0.06, k); P.rot('ha', 0, 0, (PI / 2) * k); fingers(lerp(-0.3, 0.95, snap), lerp(0.18, 0.02, snap));
         break;
       }
       default: { // rise: burst out, overshoot, then quiver
