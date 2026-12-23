@@ -258,14 +258,19 @@ export function createActors(scene, opts = {}) {
     const prey = r.tgt && s.players?.[r.tgt]; if (prey) look = { x: prey.x, y: (prey.y || 0) + (prey.st === 'asleep' ? 0.4 : 1.35), z: prey.z }; else if (mode !== 'rest' && mode !== 'sit') { const n = nearest(s, r); if (n && n.d < 4 && e.kind !== 'beast') look = { x: n.p.x, y: (n.p.y || 0) + 1.35, z: n.p.z }; }
     if (mk.look !== undefined && mk.look !== null) look = mk.look ? { x: eye.x, y: eye.y, z: eye.z } : null; if (mk.face !== e.mface) { e.mface = mk.face; c.setFace?.(mk.face || null); }
     if (r.anim && e.sp < 0.4 && ['walk', 'chase', 'idle', 'track', 'patrol'].includes(mode)) mode = M[r.anim] || r.anim; // a one-off gesture, only while standing
-    const dd = mk.freeze ? 0 : d; mk.pose?.(c, 0); c.update(dd, { ...only(r), ...base, yaw: r.yaw ?? 0, mode, anim: mode, look, modeT: e.mt, tgt: r.tgt }); c.root.position.set(r.x, y, r.z); e.tilt = (e.tilt || 0) + ((r.mode === 'fly' ? -0.75 : 0) - (e.tilt || 0)) * Math.min(1, d * 7); if (e.kind === 'hush') { c.root.rotation.order = 'YXZ'; c.root.rotation.x = e.tilt; } mk.pose?.(c, 1); if (mk.hide) c.root.visible = false;
+    const dd = mk.freeze ? 0 : d; mk.pose?.(c, 0); c.update(dd, { ...only(r), ...base, yaw: r.yaw ?? 0, mode, anim: mode, look, modeT: e.mt, tgt: r.tgt }); c.root.position.set(r.x, y, r.z); stand(e, r, d); e.tilt = (e.tilt || 0) + ((r.mode === 'fly' ? -0.75 : 0) - (e.tilt || 0)) * Math.min(1, d * 7); if (e.kind === 'hush') { c.root.rotation.order = 'YXZ'; c.root.rotation.x = e.tilt; } mk.pose?.(c, 1); if (mk.hide) c.root.visible = false;
     if (e.kind === 'keeper' && s.npcs?.roadie?.mode === 'bite') e.bt ??= T; const g = s.npcs?.roadie || r, gt = e.bt === undefined ? 9 : T - e.bt; if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
     if (r.ghost) ghostly(c, 0xffc070, smooth(0, 0.8, e.mt) * (r.mode === 'rest' ? 1 : smooth(7, 6, T - e.born)));
   }
+  // Without a torch everything in the house is a thin blue line, a cupboard and a cook alike. What hunts you keeps a cold edge of its own, strongest
+  // near you, gone by nine metres. Not the sheeted figure and not the guests: those are meant to pass for furniture. The false dancers
+  // have it too, or it would tell you which one is Latch.
+  const PLAIN = new Set(['sheet', 'coat', 'topiary']);
+  function stand(e, r, d) { if (PLAIN.has(e.kind)) return; const want = r.ghost ? 0 : smooth(9, 4, e.d) * (1 - clamp(e.lit, 0, 1)) * (e.kind === 'hush' ? 0.45 : 1); e.stand = (e.stand || 0) + (want - (e.stand || 0)) * Math.min(1, d * 4); for (const m of e.c.materials) { const u = m.userData.u; if (u?.uStand) u.uStand.value = e.stand; } }
   // ABOUT TO STRIKE. The house is dark and the hands are low, so the warning is in the head: the fire behind the cook's grate, the lamps on the coat
   // stand, the clock in the Keeper's face, the gardener's lantern. It swells while he winds up and is brightest just before. When it goes out, move.
   const TELL = { suet: [0xff6a1c, 1.5, (r) => r.tell || 0], latch: [0xffb45a, 1.25, (r, s) => r.mode === 'bow' && s.boss?.id === 'latch' && !(s.boss.shy > 0) ? (r.modeT || 0) / LATCH.tell : 0],
-    keeper: [0xffd27a, 3.4, (r, s) => s.boss?.id === 'keeper' && s.boss.slam && s.boss.slam.t > 0 ? s.boss.slam.t / s.boss.slam.dur : 0], thorne: [0xffdf9a, 1.5, r => r.mode === 'lunge' ? (r.modeT || 0) / THORNE.reachT : 0] }, flares = {}, hv = new THREE.Vector3();
+    keeper: [0xffd27a, 3.4, (r, s) => s.boss?.id === 'keeper' && s.boss.slam && s.boss.slam.t > 0 ? s.boss.slam.t / s.boss.slam.dur : 0], thorne: [0xffdf9a, 1.5, r => r.mode === 'lunge' ? (r.modeT || 0) / (s.chase ? THORNE.reachT : THORNE.mazeT) : 0] }, flares = {}, hv = new THREE.Vector3();
   function stepTells(s, dt, camera) {
     for (const k in flares) flares[k].on = 0;
     for (const e of live.values()) { const T1 = TELL[e.kind], r = s.foes?.[e.id] || s.foes?.[e.pid]; if (!T1 || !r || r.ghost) continue; const want = clamp(T1[2](r, s), 0, 1); e.tell = want > (e.tell || 0) ? e.tell + (want - e.tell) * Math.min(1, dt * 20) || want : (e.tell || 0) * Math.exp(-dt * 16);

@@ -59,7 +59,7 @@ export function hookMaterial(mat, o = {}) {
   const u = {
     uLit: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) },
     uRim: { value: new THREE.Color(o.rim ?? 0x6f8fc8) }, uRimAmt: { value: o.rimAmt ?? 0.55 },
-    uTime: { value: 0 }, uFade: { value: 1 }, uBurn: { value: 0 },
+    uTime: { value: 0 }, uFade: { value: 1 }, uBurn: { value: 0 }, uStand: { value: 0 }, // uStand 0..1: a cold edge on what hunts you, so the dark never makes it look like furniture
     uDrag: { value: new THREE.Vector3() }, uWave: { value: o.wave ?? 0 },
     uGlow: { value: new THREE.Color(o.glow ?? 0x000000) }, uSuck: { value: 0 }, uCrawl: { value: 0 }, uStop: { value: 0 }, uClock: { value: 0 }, uLook: { value: new THREE.Vector3() }, uAtlas: { value: o.atlas ? atlas() : null },
   };
@@ -104,7 +104,7 @@ export function hookMaterial(mat, o = {}) {
         transformed.x += sin(uClock*0.55 + ph)*0.45; transformed.z += cos(uClock*0.55 + ph)*0.45; }` : ''}
       vObj = transformed; vObjN = normal;`);
     fs = fs.replace('#include <common>', `#include <common>
-      uniform float uLit, uRimAmt, uTime, uFade, uBurn, uCrawl; varying vec3 vObjN; uniform vec3 uTint, uRim, uGlow;
+      uniform float uLit, uRimAmt, uTime, uFade, uBurn, uCrawl, uStand; varying vec3 vObjN; uniform vec3 uTint, uRim, uGlow;
       ${F.atlas ? 'uniform sampler2D uAtlas; varying vec4 vSurf; varying vec2 vDet;' : F.real ? 'varying vec4 vSurf;' : ''}
       ${F.flow ? 'varying float vFlow;' : ''}
       varying vec3 vObj; ${F.ink ? INK_GLSL : ''}
@@ -139,7 +139,8 @@ export function hookMaterial(mat, o = {}) {
           outgoingLight = hhInk(outgoingLight*sk, diffuseColor.rgb, vObj, normalize(vObjN), ${F.hair ? '1.0' : 'ndv'}, uCrawl)/(sk > 1.0 ? sk*0.9 : 1.0);
           ${F.real ? `outgoingLight = mix(outgoingLight, raw, ${F.hair ? '0.7' : '(vSurf.w > 0.1 ? 0.8 : 0.45)'} * smoothstep(0.02, 0.2, lum_)); // real people: paint in the light, ink only where it gets dark${F.hair ? '' : '\n          if (vSurf.w > 0.1) outgoingLight = mix(diffuseColor.rgb * 0.5, outgoingLight, smoothstep(0.12, 0.42, vColor.r)); // the inside of a mouth is dark and warm, never blue ink'}` : ''}
           float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = ${F.hair ? '0.12*' : ''}smoothstep(0.34, 0.20, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.07)*smoothstep(0.15,0.5,bk)${F.lined ? '*(gl_FrontFacing ? 1.0 : 0.0)' : ''}${F.real && !F.hair ? '*smoothstep(0.35,0.8,vColor.r)*mix(0.3,1.0,smoothstep(0.35,1.2,length(vViewPosition)))' : ''};
-          outgoingLight += uRim * rl * uRimAmt * 1.1 * (0.45 + 0.55*uLit);` : 'outgoingLight += uRim * fr * uRimAmt * (0.45 + 0.55*uLit);'}
+          outgoingLight += uRim * rl * uRimAmt * 1.1 * (0.45 + 0.55*uLit);
+          if (uStand > 0.001) outgoingLight += (vec3(0.30,0.42,0.72) * (0.035 + 0.42*smoothstep(0.6, 0.1, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.09)) * (0.35 + 0.65*smoothstep(-0.5,0.7,wn.y)) + diffuseColor.rgb*0.04) * uStand;` : 'outgoingLight += uRim * fr * uRimAmt * (0.45 + 0.55*uLit);'}
         ${F.ghost ? `
           float fr2 = pow(1.0 - ndv, 1.6);
           outgoingLight = outgoingLight*0.7 + diffuseColor.rgb*uGlow*1.5 + uGlow * (0.08 + fr2*1.1);
