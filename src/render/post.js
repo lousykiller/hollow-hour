@@ -42,7 +42,7 @@ export function createPost(renderer) {
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l), c, 1.08 - uSleep * 0.6 - uFear * 0.25);
       c += vec3(-0.004, 0.002, 0.012) * (1.0 - l) * (1.0 - uDawn) + vec3(0.02, 0.006, -0.012) * l;
-      c = mix(c, c * vec3(1.14, 1.02, 0.86) + vec3(0.035, 0.018, 0.0), uDawn);
+      c = mix(c, c * vec3(1.10, 1.02, 0.94) + vec3(0.022, 0.013, 0.006), uDawn);
       c = pow(max(c, 0.0), vec3(1.0 / 2.2));
       c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);
       float vig = smoothstep(0.85, 0.2, length(q * vec2(1.0, 0.92)));

@@ -26,7 +26,7 @@ attribute vec4 aCol; attribute vec4 aMat;
 `;
 /** uniforms every house shader needs for the dark */
 export const DARK = { uEye: shared.uEye, uSee: shared.uSee, uPatch: shared.uPatch, uBuzz: shared.uBuzz, uGloom: shared.uGloom, uRoomD: shared.uRoomD };
-const VERT_HEAD = /* glsl */`${darkV(MAX_ROOMS)}varying float vSight;
+const VERT_HEAD = /* glsl */`${darkV(MAX_ROOMS)}varying vec2 vSight;
 uniform vec2 uRoomB[${MAX_ROOMS}];
 ${BEND}uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];
 varying vec3 vBaked; varying vec3 vHW; varying vec3 vLDir;
@@ -82,14 +82,14 @@ vTint = HH_COLOR; vTex = uv;
   float moon = mix(1.0, max(k * uSee.z, patch_ * uPatch) * uSee.w * (0.25 + 0.75 * live), D);
   float pool = mix(1.0, (0.16 + 0.94 * smoothstep(0.03, 0.50, dot(e1, LM))) * hhBulb(hhW.xyz, ri) * live, D);
   // with the power back a lit room has a floor: warm light off the walls, so a chair outside every pool keeps its colour. Dead near her like any bulb.
-  vec3 fill = vec3(0.15, 0.098, 0.056) * D * live * w.y * (0.8 + 0.3 * hhN.y) * (0.35 + 0.65 * smoothstep(0.0, 0.12, dot(e1, LM)));
-  vSight = mix(1.0, max(k * max(uSee.z, 0.5), 0.10), D);
+  vec3 fill = vec3(0.20, 0.135, 0.08) * D * live * w.y * (0.8 + 0.3 * hhN.y) * (0.35 + 0.65 * smoothstep(0.0, 0.12, dot(e1, LM)));
+  vSight = vec2(mix(1.0, max(k * max(uSee.z, 0.5), 0.10), D), min(1.0, w.y + w.z) * live);
   vBaked = (e0 * w.x * mix(moon, 1.0, warm) + e1 * w.y * pool + fill + l2 * l2 * 4.0 * w.z) * uRoomT[ri] + w.w * vec3(0.30, 0.40, 0.65);
 }
 `;
 const FRAG_HEAD = /* glsl */`
 ${INK_GLSL}
-varying vec3 vBaked; varying vec3 vHW; varying vec3 vLDir; varying float vSight; uniform vec3 uRimColor;
+varying vec3 vBaked; varying vec3 vHW; varying vec3 vLDir; varying vec2 vSight; uniform vec3 uRimColor;
 #ifdef HH_PACKED
 varying vec3 vTint; varying vec2 vTex;
 #endif
@@ -155,7 +155,8 @@ export function makeLit(material, opts = {}) {
       { float dl = length(vLDir); if (dl > 0.05) { vec3 L = normalize((viewMatrix * vec4(vLDir, 0.0)).xyz); float a = dot(normal, L), b = dot(hhGeo, L); hhB *= clamp(1.0 + (a - b) * 1.5 * dl, 0.35, 1.9);
           vec3 H = normalize(L + normalize(vViewPosition)); float g = 1.0 - roughnessFactor; hhB += vBaked * pow(max(0.0, dot(normal, H)), mix(8.0, 90.0, g * g)) * g * g * dl * (0.5 + HH_SHEEN) * 2.2; } }
       #endif
-      irradiance += hhB * PI;`);
+      irradiance += hhB * PI;` + (house ? `
+      reflectedLight.directDiffuse *= 1.0 - 0.6 * smoothstep(0.6, 0.9, -inverseTransformDirection(HH_GEO, viewMatrix).y); // a level torch cuts a far ceiling into a lone bright plate: keep it faint` : ''));
     f = f.replace('#include <opaque_fragment>', `{
         float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 4.0);
         #ifdef STANDARD
@@ -168,9 +169,9 @@ export function makeLit(material, opts = {}) {
         outgoingLight += vBaked * HH_SHEEN * fr * 0.4;
         #endif
         outgoingLight += uRimColor * HH_RIM * fr * (0.15 + vBaked);
-        hhCalm = HH_CALM; vec3 hhDrawn = hhInk(outgoingLight, diffuseColor.rgb, vHW, inverseTransformDirection(HH_GEO, viewMatrix), saturate(dot(normal, normalize(vViewPosition))), 0.0);
+        hhCalm = max(HH_CALM, vSight.y * mix(0.25, 0.7, smoothstep(2.5, 11.0, length(vViewPosition)))); vec3 hhDrawn = hhInk(outgoingLight, diffuseColor.rgb, vHW, inverseTransformDirection(HH_GEO, viewMatrix), saturate(dot(normal, normalize(vViewPosition))), 0.0);
         // past the reach of your eyes, only what a light touches is there at all
-        { const vec3 LM = vec3(0.299, 0.587, 0.114); hhDrawn *= max(vSight, smoothstep(0.015, 0.09, dot(outgoingLight, LM) / max(dot(diffuseColor.rgb, LM), 0.05))); }
+        { const vec3 LM = vec3(0.299, 0.587, 0.114); hhDrawn *= max(vSight.x, smoothstep(0.015, 0.09, dot(outgoingLight, LM) / max(dot(diffuseColor.rgb, LM), 0.05))); }
         // floors and snow near your feet keep fewer lines, so friends and small items stand out
         // seen flat, a floor squeezes its lines together, so far floor keeps only some of them
         float hhFlat = 1.0 - smoothstep(0.10, 0.45, abs(dot(HH_GEO, normalize(vViewPosition))));
