@@ -15,6 +15,7 @@ export const shared = {
   uProbeMin: { value: new THREE.Vector3() }, uProbeStep: { value: new THREE.Vector3(1, 1, 1) },
   uTime: { value: 0 }, uFlash: { value: 0 }, uGust: { value: 0 }, ...INK_UNIFORMS,
   uEye: { value: new THREE.Vector3() }, uSee: { value: new THREE.Vector4(1, 4, 0.5, 1) }, uPatch: { value: 0.5 }, uBuzz: { value: new THREE.Vector3(1, 1, 1) }, uGloom: { value: Array.from({ length: GLOOMS }, () => new THREE.Vector4()) }, uRoomD: { value: new Array(MAX_ROOMS).fill(1) }, // the dark: see dark/sight.js
+  uHero: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector4(0, -99, 0, 1)) }, uHeroI: { value: new Array(MAX_ROOMS).fill(0) }, // the one shape each dark room shows (dark/sight.js): xyz, metres and strength
   uRoomB: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector2(0, 0)) }, // floor height, bend
 };
 
@@ -25,8 +26,8 @@ attribute vec4 aCol; attribute vec4 aMat;
 #define HH_ROOM int(aMat.y + 0.5)
 `;
 /** uniforms every house shader needs for the dark */
-export const DARK = { uEye: shared.uEye, uSee: shared.uSee, uPatch: shared.uPatch, uBuzz: shared.uBuzz, uGloom: shared.uGloom, uRoomD: shared.uRoomD };
-const VERT_HEAD = /* glsl */`${darkV(MAX_ROOMS)}varying vec2 vSight;
+export const DARK = { uEye: shared.uEye, uSee: shared.uSee, uPatch: shared.uPatch, uBuzz: shared.uBuzz, uGloom: shared.uGloom, uRoomD: shared.uRoomD, uHero: shared.uHero, uHeroI: shared.uHeroI };
+const VERT_HEAD = /* glsl */`${darkV(MAX_ROOMS)}varying vec2 vSight; uniform vec4 uHero[${MAX_ROOMS}]; uniform float uHeroI[${MAX_ROOMS}];
 uniform vec2 uRoomB[${MAX_ROOMS}];
 ${BEND}uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];
 varying vec3 vBaked; varying vec3 vHW; varying vec3 vLDir;
@@ -84,7 +85,10 @@ vTint = HH_COLOR; vTex = uv;
   // with the power back a lit room has a floor: warm light off the walls, so a chair outside every pool keeps its colour. Dead near her like any bulb.
   vec3 fill = vec3(0.20, 0.135, 0.08) * D * live * w.y * (0.8 + 0.3 * hhN.y) * (0.35 + 0.65 * smoothstep(0.0, 0.12, dot(e1, LM)));
   vSight = vec2(mix(1.0, max(k * max(uSee.z, 0.5), 0.10), D), min(1.0, w.y + w.z) * live);
-  vBaked = (e0 * w.x * mix(moon, 1.0, warm) + e1 * w.y * pool + fill + l2 * l2 * 4.0 * w.z) * uRoomT[ri] + w.w * vec3(0.30, 0.40, 0.65);
+  // before the power, a pool of moon on one big shape. Part of the room itself, so it shows from the doorway and takes no lamp away from the guiding flame. Hardly any on ceilings.
+  vec3 hero = vec3(0.0); { float hi = uHeroI[ri] * D * live; if (hi > 0.001) { vec3 hd = uHero[ri].xyz - hhW.xyz, hn = normalize(mat3(modelMatrix) * hhN); float hl = max(length(hd), 0.01), hf = 1.0 - min(1.0, hl / uHero[ri].w);
+    hero = vec3(0.17, 0.50, 1.25) * hi * hf * hf * (0.3 + 0.7 * max(0.0, dot(hn, hd / hl))) * smoothstep(-0.9, -0.3, hn.y); } }
+  vBaked = (e0 * w.x * mix(moon, 1.0, warm) + e1 * w.y * pool + fill + l2 * l2 * 4.0 * w.z) * uRoomT[ri] + hero + w.w * vec3(0.30, 0.40, 0.65);
 }
 `;
 const FRAG_HEAD = /* glsl */`
