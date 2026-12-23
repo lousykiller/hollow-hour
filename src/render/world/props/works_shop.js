@@ -12,6 +12,7 @@ import { yearsOf } from '../timerace.js';
 const TAU = Math.PI * 2, TX = WORLD_TEXT.works, BONE = [0.86, 0.79, 0.66], GOLD = [1.0, 0.74, 0.42], OLD = [0.62, 0.5, 0.34], DARK = [0.38, 0.34, 0.32], TIM = [0.56, 0.42, 0.34], OX = [0.4, 0.06, 0.06], MOSS = [0.3, 0.36, 0.22];
 const LENS = [0, 1.31, -7.02], PIC = { w: 2.52, h: 2.0, y: 1.66, z: -13.66 }; // the beam runs from the first to the second
 const film = { on: 0 }; // how bright the lamp is just now: projector writes it, beam and screen read it
+const ease = (a, b, y) => { const t = Math.max(0, Math.min(1, (y - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** How fast hearts beat in here, beats a second. Never past 1.45: two soft bumps a beat stay under three a second. */
 const calm = 0.95, wild = 1.45;
 /** 0..1: how frightened somebody ought to be, from what everyone can see. */
@@ -69,14 +70,16 @@ export default {
     P.part('lit', [0, y, -0.5], b => b.cut('glowA', circle(0.066, 14), -0.004, 0, { color: [2.6, 1.9, 1.0] }), { hidden: true });
     P.part('slots', [0, y, 0.1], b => { for (let i = 0; i < 4; i++) for (const s of [-1, 1]) b.quad('glowA', s > 0 ? [0.171, -0.06 + i * 0.045, 0.1] : [-0.171, -0.06 + i * 0.045, -0.02], [0, 0, s > 0 ? -0.12 : 0.12], [0, 0.014, 0], { color: [2.0, 0.9, 0.3] }); }, { hidden: true });
     const { r1, r2, crank, lit, slots } = P.parts; let tr = 0;
-    P.update(S => { const z = S.puz.film, run = z?.run ? 1 : 0, idle = !run && z && z.p > 0 && z.p < 1 ? 0.3 : 0, on = run ? 1 : Math.max(idle, S.flags.film_done ? 0.42 : 0); film.on += (on - film.on) * (S.snap ? 1 : Math.min(1, S.dt * (run ? 2.2 : 1.1))); tr += ((run ? 1 : 0) - tr) * Math.min(1, S.dt * 3);
+    P.update(S => { const z = S.puz.film, run = z?.run ? 1 : 0, idle = !run && z && z.p > 0 && z.p < 1 ? 0.3 : 0, on = run ? ((z.light ?? 1) ? 1 : 0.24) : Math.max(idle, S.flags.film_done ? 0.42 : 0); film.on += (on - film.on) * (S.snap ? 1 : Math.min(1, S.dt * (run ? 2.2 : 1.1))); tr += ((run ? 1 : 0) - tr) * Math.min(1, S.dt * 3);
       r1.rotation.x -= S.dt * 2.6 * tr; r2.rotation.x -= S.dt * 3.0 * tr; crank.rotation.x -= S.dt * 7 * tr; lit.visible = slots.visible = film.on > 0.03; if (lit.visible) { const k = film.on * (1 + 0.05 * Math.sin(S.t * 9) * (S.reduceFlash ? 0 : 1)); lit.tint(k, k, k); slots.tint(k, k, k); S.glow(P.pos[0], P.pos[1] + y, P.pos[2] - 0.55, 0.9, 0.9 * k, 0.62 * k, 0.3 * k); S.hint(P.pos[0], P.pos[1] + 1.5, P.pos[2] + 0.7, 0xffb060, 1.6 * film.on, 4); } });
   },
 
   /** A toy theatre built for one child, grown to fit a wall: ragged ox-blood curtains, a moth over the arch, and a bed sheet for a screen. */
   filmscreen(P) {
     const { B, w, h } = P, X = w / 2, z = 0.02, py = PIC.y, W2 = PIC.w / 2, H2 = PIC.h / 2;
-    B.surf('linen', (u, v) => [(u - 0.5) * (PIC.w + 0.34) * (1 + 0.02 * Math.sin(v * 5)), py + (v - 0.5) * (PIC.h + 0.3) + 0.03 * Math.sin(u * TAU) * (v - 0.5), z + 0.012 * Math.sin(u * 9) * Math.sin(v * 7)].map((q, i) => i === 0 ? -q : q), 14, 8, { color: [0.62, 0.55, 0.44] });
+    const sheet = P.part('sheet', [0, py, 0], b => b.surf('linen', (u, v) => [(u - 0.5) * (PIC.w + 0.34) * (1 + 0.02 * Math.sin(v * 5)), (v - 0.5) * (PIC.h + 0.3) + 0.03 * Math.sin(u * TAU) * (v - 0.5), z + 0.012 * Math.sin(u * 9) * Math.sin(v * 7)].map((q, i) => i === 0 ? -q : q), 14, 8, { color: [0.62, 0.55, 0.44] }));
+    // her outline, thrown on the sheet from behind: long hair, long sleeves, no face
+    const who = P.part('who', [-W2 - 0.55, py - H2, -0.02], b => b.cut('soot', [[-0.2, 0], [-0.17, 0.45], [-0.25, 0.6], [-0.27, 0.8], [-0.2, 1.1], [-0.08, 1.2], [-0.11, 1.32], [-0.12, 1.5], [-0.07, 1.62], [0, 1.66], [0.07, 1.62], [0.12, 1.5], [0.11, 1.32], [0.08, 1.2], [0.2, 1.1], [0.27, 0.8], [0.25, 0.6], [0.17, 0.45], [0.2, 0]], -0.004, 0, { color: [0.02, 0.015, 0.02] }), { hidden: true });
     const pl = filmPlates(P); for (let i = 0; i < FRAMES; i++) P.part('f' + i, [0, py, -0.012], b => b.card('glowPaint', pl[i], 0, 0, 0, PIC.w, PIC.h), { hidden: true });
     // frame: two crooked posts, a stage that sags, and an arch cut like a moth
     for (const s of [-1, 1]) { B.cut('oak', [[s * (W2 + 0.07), 0], [s * X, 0], [s * (X - 0.04), 0.4], [s * (X - 0.02), 1.6], [s * (X - 0.08), 2.6], [s * (W2 + 0.13), 2.74], [s * (W2 + 0.09), 1.7], [s * (W2 + 0.13), 0.5]], -0.05, 0.05, { color: TIM }); for (let i = 0; i < 5; i++) B.pillow('brass', s * (W2 + 0.2 - 0.02 * (i % 2)), 0.5 + i * 0.48, -0.055, 0.05, 0.05, 0.03, { nu: 6, nv: 4, e: 1, color: OLD }); }
@@ -86,10 +89,12 @@ export default {
     for (const s of [-1, 1]) B.surf('velvet', (u, v) => { const t = 1 - v, tie = Math.exp(-(((t - 0.6) / 0.16) ** 2)), wd = 0.36 + 0.42 * (1 - t) ** 2 - 0.13 * tie, x = s * (W2 + 0.15 - u * wd - 0.04 * tie), yy = 0.63 + (2.72 - 0.63) * v + (t > 0.94 ? 0.05 * Math.sin(u * 23) : 0); return [x, yy, -0.085 - 0.035 * Math.sin(u * 19 + t * 2) - 0.015 * Math.sin(u * 7)]; }, 16, 9, { color: p => { const k = 0.7 + 0.5 * Math.sin(p[0] * 40) * 0.5; return OX.map(c => c * k); } });
     B.surf('velvet', (u, v) => { const x = (u - 0.5) * 2 * (W2 + 0.12); return [-x, 2.72 - v * (0.2 + 0.07 * Math.abs(Math.sin(u * 15.7)) + 0.03 * Math.sin(u * 47)), -0.1 - 0.02 * Math.sin(u * 60)]; }, 40, 1, { color: OX });
     for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.5; B.at({ x, y: 0.6, z: -0.15 }, () => { B.surf('brass', (u, v) => { const a = -Math.PI / 2 + u * Math.PI; return [Math.sin(a) * 0.1 * (1 - v * 0.4), v * 0.13, -Math.cos(a) * 0.07]; }, 6, 2, { color: OLD }); }); } // footlights, five shells, none lit
-    const N = Array.from({ length: FRAMES }, (_, i) => P.parts['f' + i]); let k0 = 0;
+    const N = Array.from({ length: FRAMES }, (_, i) => P.parts['f' + i]); let slack = 0;
     P.update(S => { const z2 = S.puz.film, done = S.flags.film_done, p = done && !(z2?.run) ? 0.999 : Math.min(0.999, z2?.p || 0), q = p * FRAMES, i = Math.floor(q), f = q - i, L = film.on; // each plate comes up out of the dark and sinks again
       const edge = Math.min(1, f * 3.2, i === FRAMES - 1 ? 1 : (1 - f) * 3.2), e = done && !(z2?.run) ? 1 : edge * edge * (3 - 2 * edge), k = L * (0.1 + 0.9 * e) * (1 + (S.reduceFlash ? 0 : 0.035 * Math.sin(S.t * 11) * Math.sin(S.t * 2.7)));
-      N.forEach((n, j) => { n.visible = j === i && L > 0.02; }); if (L > 0.02) { const n = N[i]; n.tint(0.86 * k, 0.8 * k, 0.72 * k); n.rotation.z = 0.006 * Math.sin(S.t * 1.7); n.position.x = 0.012 * Math.sin(S.t * 1.1 + i); const cold = i === 3 || i === 7; S.hint(P.pos[0], P.pos[1] + py, P.pos[2] - (Math.cos(P.ry * Math.PI / 180)) * 1.5, cold ? 0x9fb8ff : 0xffc07a, 5 * k, 9); S.glow(P.pos[0], P.pos[1] + py, P.pos[2] - Math.cos(P.ry * Math.PI / 180) * 0.4, 3.4, 0.12 * k, 0.09 * k, 0.05 * k); } });
+      slack += ((z2?.run && (z2.sheet ?? 1) < 1 ? 1 - z2.sheet : 0) - slack) * (S.snap ? 1 : Math.min(1, S.dt * 2.5)); sheet.rotation.z = slack * (0.15 + 0.02 * Math.sin(S.t * 0.8)); sheet.position.y = py - slack * 0.24;
+      const come = z2?.run ? ease(0.5, 0.56, p) * (1 - ease(0.62, 0.66, p)) : 0; who.visible = come > 0.01 && L > 0.1; who.position.x = come * 1.2 - W2 - 0.55 + 0.01 * Math.sin(S.t * 0.9); // one shadow too many: it leans in from behind the curtain, stands, and goes
+      N.forEach((n, j) => { n.visible = j === i && L > 0.02; }); if (L > 0.02) { const n = N[i]; n.tint(0.86 * k, 0.8 * k, 0.72 * k); n.rotation.z = sheet.rotation.z + 0.006 * Math.sin(S.t * 1.7); n.position.y = sheet.position.y; n.position.x = 0.012 * Math.sin(S.t * 1.1 + i); const cold = i === 3 || i === 7; S.hint(P.pos[0], P.pos[1] + py, P.pos[2] - (Math.cos(P.ry * Math.PI / 180)) * 1.5, cold ? 0x9fb8ff : 0xffc07a, 5 * k, 9); S.glow(P.pos[0], P.pos[1] + py, P.pos[2] - Math.cos(P.ry * Math.PI / 180) * 0.4, 3.4, 0.12 * k, 0.09 * k, 0.05 * k); } });
   },
 
   /** Where the Voice comes from. A brass throat climbs out of the floor and splits into twelve necks, and every one of them turns to whoever walks in. */

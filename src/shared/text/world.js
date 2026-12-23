@@ -72,7 +72,7 @@ export const WORLD_TEXT = {
   grand: {
     riddle_head: 'THE RIDDLE', riddle_a: 'Who winds goes first. Who sings stands right after him.', riddle_b: 'Who sleeps stands last. Who watches stands just before her.',
     guest_in: 'IN', guest_out: 'OUT', coat_sign: 'COATS',
-    back_name: 'PIP, 8', dear_pip: 'Dear Pip,', letter: ['Dear Pip,', 'Tonight I got as far as', 'your door again.', 'I could not say it.', 'I will try tomorrow.'], poster_a: 'THE OPERA HOUSE', poster_b: 'MADAME', poster_c: 'FAREWELL NIGHT', mirror: 'GO HOME',
+    back_name: 'PIP, 8', no_peeking: ['NO', 'PEEKING'], dear_pip: 'Dear Pip,', letter: ['Dear Pip,', 'Tonight I got as far as', 'your door again.', 'I could not say it.', 'I will try tomorrow.'], poster_a: 'THE OPERA HOUSE', poster_b: 'MADAME', poster_c: 'FAREWELL NIGHT', mirror: 'GO HOME',
     here: ['HERE', 'STILL HERE', 'HERE TOO', 'OUTSIDE', 'NOT YET'], sleep_shelf: 'SLEEPING SICKNESS', slots: ['I', 'II', 'III', 'IV'], cards: ['A - ALAS', 'B - BEDTIME', 'D - DAWN, see NEVER', 'N - NEVER'], gerald: 'behind the wall. do NOT tell the cook. G.',
     nine: 'PIP, 9', // the biggest frame in the house, ordered in 1926. The painter is still waiting for the face
     plates: ['Breakfast, eight sharp.', 'Lessons at noon.', 'Tea at four.', 'Bed by seven.'], birthday: 'Pip, 8.', years: [1926, 1931, 1938, 1945, 1953, 1964, 1977, 1989, 2004, 2019], today: 'TONIGHT',

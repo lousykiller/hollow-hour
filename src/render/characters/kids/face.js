@@ -66,7 +66,7 @@ export class KidFace {
     this.open = Math.round(open * 6) / 6; this.jaw = e === 'scream' ? (E.m.jaw || 1) * open : open * 0.5 + (e === 'sing' ? 0.25 : 0);
     const key = e + this.open; if (key !== this.key) { this.key = key; this.draw(E.m, e === 'scream' ? 0 : this.open); this.tex.needsUpdate = true; } return E;
   }
-  draw(m, open) {
+  draw(m, open) { if (this.K.real) return; // a real mouth moves by itself
     const g = this.g, { K, box } = this, H = K.H, W = 256, X = x => 128 - x / box.w * W, Y = y => (box.y1 - y) / (box.y1 - box.y0) * W, px = W / box.w, my = H.mouthY; g.clearRect(0, 0, W, W); g.lineCap = g.lineJoin = 'round';
     const path = (pts, w, col) => { g.strokeStyle = col; g.lineWidth = w * px; g.beginPath(); pts.forEach((p, i) => (i ? p.length > 2 ? g.quadraticCurveTo(X(p[0]), Y(p[1]), X(p[2]), Y(p[3])) : g.lineTo(X(p[0]), Y(p[1])) : g.moveTo(X(p[0]), Y(p[1])))); g.stroke(); };
     // glue seams: down the middle of the chin, and where the jaw is hung

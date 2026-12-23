@@ -6,9 +6,9 @@ import { shared } from './materials.js';
 export const LAMPS = []; // filled from buildMansion: {room,x,y,z,c:[r,g,b],i,r,ch:0 candle/moon|1 electric, dir?, sun?, window?, flick?}
 const T = 0.15;
 // per-room ambient: [candle/moon, electric, dawn]
-const AMB = { def: [[0.085, 0.105, 0.185], [0.05, 0.036, 0.024], [0.52, 0.41, 0.32]] };
-const HALL = [[0.125, 0.16, 0.275], [0.05, 0.036, 0.024], [0.52, 0.41, 0.32]];
-const AMBS = { den: [[0.045, 0.05, 0.085], [0.02, 0.014, 0.01], [0.62, 0.48, 0.37]], westhall: HALL, easthall: HALL, gallery: HALL, servstair: HALL, cellarstair: HALL, maze: [[0.44, 0.62, 1.12], [0.02, 0.015, 0.01], [0.55, 0.42, 0.36]], yard: [[0.10, 0.15, 0.30], [0.02, 0.015, 0.01], [0.55, 0.42, 0.36]], tower: [[0.11, 0.135, 0.25], [0.04, 0.03, 0.02], [0.5, 0.33, 0.18]], cellar: [[0.125, 0.16, 0.26], [0.04, 0.03, 0.02], [0.22, 0.17, 0.12]], ballroom: [[0.06, 0.085, 0.17], [0.17, 0.11, 0.055], [0.4, 0.3, 0.2]] };
+const AMB = { def: [[0.085, 0.105, 0.185], [0.05, 0.036, 0.024], [0.46, 0.45, 0.50]] };
+const HALL = [[0.125, 0.16, 0.275], [0.05, 0.036, 0.024], [0.46, 0.45, 0.50]];
+const AMBS = { den: [[0.045, 0.05, 0.085], [0.02, 0.014, 0.01], [0.5, 0.45, 0.46]], westhall: HALL, easthall: HALL, gallery: HALL, servstair: HALL, cellarstair: HALL, maze: [[0.44, 0.62, 1.12], [0.02, 0.015, 0.01], [0.55, 0.42, 0.36]], yard: [[0.10, 0.15, 0.30], [0.02, 0.015, 0.01], [0.55, 0.42, 0.36]], tower: [[0.11, 0.135, 0.25], [0.04, 0.03, 0.02], [0.5, 0.33, 0.18]], cellar: [[0.125, 0.16, 0.26], [0.04, 0.03, 0.02], [0.22, 0.17, 0.12]], ballroom: [[0.06, 0.085, 0.17], [0.17, 0.11, 0.055], [0.4, 0.3, 0.2]] };
 const ALBEDO = 0.35;
 
 let skip = -1; // the prop being shaded does not shadow itself

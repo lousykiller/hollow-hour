@@ -30,10 +30,10 @@ export function createPost(renderer) {
       vec3 c = vec3(texture2D(t, uv - ca).r, texture2D(t, uv).g, texture2D(t, uv + ca).b);
       if (uSleep > 0.01) { vec3 b = vec3(0.0); float rad = uSleep * (0.012 + 0.006 * sin(uTime * 1.6));
         for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += texture2D(t, uv + vec2(cos(a), sin(a) * uRes.x / uRes.y) * rad).rgb; } c = mix(c, b / 8.0, min(1.0, uSleep * 1.4)); }
-      if (uLine > 0.0) { // pen line round every shape: where 1 / distance bends or breaks
+      if (uLine > 0.0) { // pen line round every shape: where 1 / distance bends or breaks. Not round the ghost by the lamp, who marks the alpha (characters/host.js)
         vec2 w = (0.72 + 0.2 * sin(uv.x * 61.0 + sin(uv.y * 47.0) * 2.0)) * uInkPx * 0.26 / uRes; float m = iz(uv), a = iz(uv + vec2(w.x, 0.0)), b = iz(uv - vec2(w.x, 0.0)), u = iz(uv + vec2(0.0, w.y)), v = iz(uv - vec2(0.0, w.y));
         float bend = max(abs(a + b - 2.0 * m), abs(u + v - 2.0 * m)) / m, far = smoothstep(0.03, 0.09, m);
-        float pen = uLine * far * smoothstep(0.012, 0.05, bend), was = dot(c, vec3(0.3, 0.6, 0.1)); c *= 1.0 - pen * 0.88;
+        float pen = uLine * far * smoothstep(0.012, 0.05, bend) * (1.0 - smoothstep(12.0, 30.0, texture2D(t, uv).a)), was = dot(c, vec3(0.3, 0.6, 0.1)); c *= 1.0 - pen * 0.88;
         // scratchboard: in solid dark the same line is scratched out pale, so a door frame, a banister or somebody standing there can just be made out
         float gone = 1.0 - smoothstep(0.015, 0.09, was), edge = smoothstep(0.02, 0.055, bend), hand = 0.8 + 0.2 * sin(uv.x * 43.0 + sin(uv.y * 29.0) * 3.0);
         c += vec3(0.022, 0.037, 0.068) * uScratch.x * uLine * far * edge * gone * hand * smoothstep(1.0 / uScratch.y, 2.6 / uScratch.y, m); }
@@ -42,7 +42,7 @@ export function createPost(renderer) {
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l), c, 1.08 - uSleep * 0.6 - uFear * 0.25);
       c += vec3(-0.004, 0.002, 0.012) * (1.0 - l) * (1.0 - uDawn) + vec3(0.02, 0.006, -0.012) * l;
-      c = mix(c, c * vec3(1.14, 1.02, 0.86) + vec3(0.035, 0.018, 0.0), uDawn);
+      c = mix(c, c * vec3(1.10, 1.02, 0.94) + vec3(0.022, 0.013, 0.006), uDawn);
       c = pow(max(c, 0.0), vec3(1.0 / 2.2));
       c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);
       float vig = smoothstep(0.85, 0.2, length(q * vec2(1.0, 0.92)));

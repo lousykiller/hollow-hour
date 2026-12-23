@@ -63,7 +63,10 @@ export default {
 
   /** Where a portrait used to hang: cleaner paper, and the nail. */
   paleframe(P) {
-    const { B, w, h } = P, r = P.paint('pale', 44, 56, (g, W, H) => { const l = g.createLinearGradient(0, 0, 0, H); l.addColorStop(0, 'rgba(232,214,178,.42)'); l.addColorStop(1, 'rgba(232,214,178,.22)'); g.fillStyle = l; g.fillRect(4, 5, W - 9, H - 9); g.strokeStyle = 'rgba(20,10,8,.5)'; g.lineWidth = 2; g.strokeRect(3.5, 4, W - 8, H - 7); }); B.card('decal', r, 0, h / 2, 0, w, h); B.tube('iron', [[0, h * 0.94, 0, 0.005], [0.004, h * 0.95, -0.03, 0.007]], 5);
+    // the paper kept its colour under the picture, and something of the picture: head, shoulders, two pale places where it looked out
+    const { B, w, h } = P, r = P.paint('pale', 60, 78, (g, W, H) => { g.fillStyle = 'rgba(14,8,10,.3)'; g.fillRect(3, 1, W - 5, 4); g.fillRect(W - 6, 3, 3, H - 7); for (const [x, l] of [[9, 9], [23, 6], [38, 11], [50, 5]]) g.fillRect(x, H - 7, 2, Math.min(6, l)); const l = g.createLinearGradient(0, 0, W * 0.3, H); l.addColorStop(0, 'rgba(238,214,176,.5)'); l.addColorStop(1, 'rgba(226,200,160,.3)'); g.fillStyle = l; g.fillRect(4, 5, W - 10, H - 12); g.fillStyle = 'rgba(238,214,176,.22)'; g.beginPath(); g.ellipse(W / 2 - 1, H / 2 - 1, 20, 28, 0, 0, 7); g.fill();
+      const m = W / 2 - 2; for (const [k, al] of [[5, 0.1], [3, 0.12], [1.5, 0.14], [0, 0.16]]) { g.fillStyle = `rgba(52,34,44,${al})`; g.beginPath(); g.ellipse(m + 1, 33, 7 + k, 8.5 + k, 0.12, 0, 7); g.ellipse(m - 1, 28, 9 + k, 7 + k, -0.2, 0, 7); g.fill(); g.beginPath(); g.moveTo(m - 11 - k, 64 + k * 0.6); g.quadraticCurveTo(m - 12 - k, 46 - k, m, 43 - k); g.quadraticCurveTo(m + 13 + k, 46 - k, m + 13 + k, 64 + k * 0.6); g.fill(); } });
+    B.card('decal', r, 0, h / 2, 0, w * 1.12, h * 1.12); B.tube('iron', [[0, h * 1.12, 0, 0.007], [0.004, h * 1.135, -0.035, 0.01]], 6, { color: [1.3, 1.3, 1.4] }); B.tube('linen', [[0.002, h * 1.125, -0.02, 0.005], [-0.03, h * 1.05, -0.012, 0.005], [-0.024, h * 0.93, -0.01, 0.0045], [-0.045, h * 0.86, -0.01, 0.003]], 4, { color: [1.5, 1.32, 0.98] }); // nail, and the string that let go
   },
 
   /** Hall table: dead roses, still in water, and a hand mirror lying on its face. */
