@@ -136,7 +136,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       }
       if (p.y < 0.5) { const r = roomAt(p.x, p.y + 0.5, p.z); if (r === 'yard' || r === 'maze') fx.footstep(pid, p.x, p.y, p.z, p.yaw || 0); }
     }
-    dyn.torches(local, others, dt, snap, { power: sight.torch * (me.lamp ?? 1), reach: (view.gentle ? 13 : 9.5) + 4.5 * sight.outside, fear: view.fear || 0, t: time, still: !!view.reduceMotion || !!view.shot, cold: sight.cold });
+    dyn.torches(local, others, dt, snap, { power: sight.torch * (me.lamp ?? 1) * (1 - (o.seat || 0)), reach: (view.gentle ? 13 : 9.5) + 4.5 * sight.outside, fear: view.fear || 0, t: time, still: !!view.reduceMotion || !!view.shot, cold: sight.cold });
     sprites.begin();
     for (const t of others) { // a friend's flashlight glares only when it points at you, so it never hides their face from the side
       const ex = camera.position.x - t.x, ey = camera.position.y - t.y, ez = camera.position.z - t.z, at = Math.max(0, (ex * t.dx + ey * t.dy + ez * t.dz) / (Math.hypot(ex, ey, ez) || 1)), g = 0.12 + 0.88 * at ** 6;
@@ -159,7 +159,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       if (Math.random() < dt * 8) fx.emit(f.x + (Math.random() - 0.5) * 0.7, f.y + 0.2 + Math.random() * 1.6, f.z + (Math.random() - 0.5) * 0.7, { vy: 0.15, life: 2, size: 0.12, grow: 0.1, alpha: 0.22, color: warm ? [1, 0.75, 0.45] : [0.4, 0.55, 0.9] });
     }
 
-    const ctx = { dt, sight, lightState: id => roomLights.state(id), glow: (x, y, z, s, r, g, b) => sprites.add(x, y, z, s, r, g, b), pointHint: (x, y, z, c, i, r, last) => dyn.hint(x, y, z, c, last ? i * sight.gloom(x, y, z) : i, r, last), fx };
+    const ctx = { dt, sight, seat: o.seat || 0, lightState: id => roomLights.state(id), glow: (x, y, z, s, r, g, b) => sprites.add(x, y, z, s, r, g, b), pointHint: (x, y, z, c, i, r, last) => dyn.hint(x, y, z, c, last ? i * sight.gloom(x, y, z) : i, r, last), fx };
     for (const a of mansion.animated) if (visible.has(a.room)) a.fn(time, ctx);
     { const f = sight.far(here); if (f) dyn.hint(...f, true); }
     guide.update(dt, time, { state, me, pid: view.me, here, snap, nav: view.nav, gloom: sight.gloom, sprites, dyn, eye: camera.position, off: !!view.menu || !!view.cine || !!view.shot }); // where to go next

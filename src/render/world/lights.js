@@ -9,7 +9,8 @@ import { darkV } from './dark/glsl.js';
 
 //                 candle/moon, electric, dawn, tint
 const MODES = {
-  off: [0.85, 0, 0, 0.8, 0.88, 1.15], dim: [1.5, 0, 0, 0.94, 1, 1.04], on: [0.7, 1, 0, 1, 1, 1],
+  off: [0.85, 0, 0, 0.8, 0.88, 1.15], film: [0.1, 0, 0, 0.8, 0.9, 1.2], // film: somebody has put the lamps out to see the picture
+  dim: [1.5, 0, 0, 0.94, 1, 1.04], on: [0.7, 1, 0, 1, 1, 1],
   flicker: [0.95, 0.55, 0, 1, 0.96, 0.92], red: [0.9, 0.5, 0, 1.7, 0.22, 0.18], dawn: [0.15, 0.05, 1, 1, 1, 1],
 };
 

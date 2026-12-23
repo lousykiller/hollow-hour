@@ -1,5 +1,6 @@
 // createRender(canvas, {quality:'auto'|0|1|2, world}) -> the whole picture. See docs/TECH.md.
 import * as THREE from 'three';
+import { filmSeat } from '../shared/film.js';
 import * as mapdata from '../shared/mapdata.js';
 import { makeLit, shared } from './world/materials.js';
 import { CLOCK_SOCKETS } from './world/mansion.js';
@@ -43,8 +44,8 @@ export function createRender(canvas, opts = {}) {
     const me = players[view.me] || Object.values(players)[0] || { ...mapdata.SPAWN, st: 'ok' };
     const snap = firstFrame || !!view.snap;
     world.tick(view, dt); // doors first, so the camera knows what is open
-    const cam = view.shot ? rig.film(camera, view.shot, me, dt, view) : rig.update(camera, me, input, dt, { reduceMotion: view.reduceMotion, gentle: view.gentle, snap, focus: view.focus, hurry: !!view.chase });
-    const { here } = world.update(view, dt, camera, { cam, me, firstPerson: rig.firstPerson, free: rig.free, during: ctx => {
+    const cam = view.shot ? rig.film(camera, view.shot, me, dt, view) : rig.update(camera, me, input, dt, { reduceMotion: view.reduceMotion, gentle: view.gentle, snap, focus: view.focus, hurry: !!view.chase, seat: me.hold?.id?.startsWith('film:') && state.puz?.film?.run ? filmSeat(camera.aspect) : null }); if (view.shot) rig.seat = 0;
+    const { here } = world.update(view, dt, camera, { cam, me, firstPerson: rig.firstPerson, seat: rig.seat, free: rig.free, during: ctx => {
       for (const e of extras) if (e.room) e.obj.visible = ctx.visible.has(e.room);
       for (const h of hooks) h(view, dt, ctx);
     } });
@@ -90,6 +91,8 @@ export function createRender(canvas, opts = {}) {
     get visibleRooms() { return world.visible; },
     /** 0..1: how opaque the local player's model should be (0 in first person) */
     get playerFade() { return rig.fade; },
+    /** 0..1: how far the local player's eyes have gone to the film */
+    get seat() { return rig.seat; },
     roomAt,
     shake(a = 0.6) { rig.shake(a); },
     flash() { world.lightning(); },

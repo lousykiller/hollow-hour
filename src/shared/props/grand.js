@@ -1,4 +1,5 @@
 // Library, Gallery, Ballroom, Workshop, Clock Tower
+import { MACHINE } from '../film.js';
 export default {
   library({ put, N, S, W, E }) {
     // the built-in shelves stand 0.35 m off the walls
@@ -40,7 +41,7 @@ export default {
   },
   workshop({ put, N, S, W, E }) {
     for (const [x, z] of [[-6.4, -13.3], [6.4, -13.3], [-6.4, -0.7]]) put('_candelabra', x, z);
-    put('projector', 0, -6.5, 0, { id: 'ws_projector' }); N('filmscreen', 0, { id: 'ws_screen' }); put('nightlight', 6, -1.2, 0, { id: 'n_workshop' });
+    put('projector', MACHINE.x, MACHINE.z, MACHINE.ry, { id: 'ws_projector' }); N('filmscreen', 0, { id: 'ws_screen' }); put('nightlight', 6, -1.2, 0, { id: 'n_workshop' });
     E('workbench', -4.6, { id: 'ws_bench' }); W('cylrack', -5, { id: 'ws_blank' }); W('tubehub', -9.6, { id: 'ws_tubes' }); E('jars', -11.8, { id: 'ws_jars' }); N('clockworks', -4.2, { id: 'ws_clockworks', w: 3.3, h: 3.7, d: 0.95, hub: 2.05, bare: 1 }); N('clockworks', 4.2, { id: 'ws_clockworks_2', w: 3.3, h: 3.4, d: 0.95, hub: 1.9, mirror: 1 }); put('geartrain', 0, -13.1, 180, { id: 'ws_train', awake: 1 }); S('greatworks', 0, { id: 'ws_great' }); // the train is what you see first
     put('stool', 4.9, -4.6, 90); put('loose', 4.9, -4.6, 60, { id: 'ws_hand', y: 0.55 }); W('trunk', -2.4); S('desk', -4.2, { id: 'ws_desk' });
     // the heart of the house, to the left of the walk so the film and the way out stay clear, and the family he is making, over his bench

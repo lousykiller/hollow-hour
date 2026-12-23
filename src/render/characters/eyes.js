@@ -64,7 +64,7 @@ export function createEyes() {
       if (o.by === 'nettle' && o.t > 1.5) h[3] = -1.4 + 2.9 * smooth(0, 1, (o.t - 1.5) / 1.4) * (d > 0 ? 1 : 0.92); // turned over for you
       const run = o.anim === 'run' ? 1 : 0, ph = beat + (d > 0 ? Math.PI : 0), sh1 = fear * 0.011 + (o.anim === 'wakeGasp' ? 0.006 : 0), jx = (Math.sin(t * 47 + d) + 0.5 * Math.sin(t * 71 + d * 3)) * sh1 * 0.7, jy = (Math.sin(t * 53 + d * 2) + 0.5 * Math.sin(t * 83)) * sh1 * 0.7; // a fine tremble
       const px = h[0] + jx + run * 0.02 * Math.sin(ph), py = h[1] + (o.anim === 'hidden' && B['fj' + S] ? (0.15 - c.rig.rest['ha' + S].distanceTo(c.rig.rest['fj' + S])) * 1.5 : 0) + jy + (run ? 0.06 * Math.sin(ph) * (lit ? 0.5 : 1) : 0.006 * Math.sin(beat)) + (o.speed > 0.4 && !run ? 0.012 * Math.abs(Math.sin(beat)) : 0), pf = h[2] + (run ? 0.09 * Math.cos(ph) * (lit ? 0.4 : 1) : 0);
-      w.copy(camera.position).addScaledVector(R0, px).addScaledVector(U0, py).addScaledVector(F0, pf);
+      w.copy(camera.position).addScaledVector(R0, px).addScaledVector(U0, py - (o.down || 0)).addScaledVector(F0, pf);
       // two bones; the shoulder may slide, because nobody can see it from in here
       const rs = c.rig.rest, l1 = rs['sh' + S].distanceTo(rs['el' + S]) * scale, l2 = rs['el' + S].distanceTo(rs['ha' + S]) * scale, s1 = B['sh' + S], e1 = B['el' + S], h1 = B['ha' + S]; s1.position.copy(c.rig.rest['sh' + S]).sub(c.rig.rest.chest); s1.updateMatrixWorld(true); s1.getWorldPosition(sh);
       a.copy(w).sub(sh); let L = a.length(); const max = (l1 + l2) * 0.97; if (L > max) { sh.addScaledVector(a.normalize(), L - max); s1.parent.worldToLocal(b.copy(sh)); s1.position.copy(b); s1.updateMatrixWorld(true); a.copy(w).sub(sh); L = a.length(); }

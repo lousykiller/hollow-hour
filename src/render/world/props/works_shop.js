@@ -1,7 +1,8 @@
 // The Workshop: the back of the great clock, the projector and its puppet film, the throats that carry his voice, the jars, and the bench where he made her shoes.
 import * as THREE from 'three';
 import { cog, circle, rivets, beat, wob } from './works_kit.js';
-import { filmPlates, FRAMES } from './works_film.js';
+import { createPicture, pictureMaterial } from './works_film.js';
+import { SCREEN, LENS } from '../../../shared/film.js';
 import { sign } from './works_tower.js';
 import { write, specks } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
@@ -9,9 +10,10 @@ import { BEND } from '../../style.js';
 import { shared } from '../materials.js';
 import { yearsOf } from '../timerace.js';
 
+const _c = new THREE.Color();
 const TAU = Math.PI * 2, TX = WORLD_TEXT.works, BONE = [0.86, 0.79, 0.66], GOLD = [1.0, 0.74, 0.42], OLD = [0.62, 0.5, 0.34], DARK = [0.38, 0.34, 0.32], TIM = [0.56, 0.42, 0.34], OX = [0.4, 0.06, 0.06], MOSS = [0.3, 0.36, 0.22];
-const LENS = [0, 1.31, -7.02], PIC = { w: 2.52, h: 2.0, y: 1.66, z: -13.66 }; // the beam runs from the first to the second
-const film = { on: 0 }; // how bright the lamp is just now: projector writes it, beam and screen read it
+const PIC = { w: 2.52, h: 2.0, y: 1.66 }; // the picture, in the toy theatre's own size; the real one is SCREEN
+const film = { on: 0, p: 0, tilt: 0, sag: 0, calm: 0 }; // how bright the lamp is just now, and what is showing: projector and screen write it, beam and picture read it
 const ease = (a, b, y) => { const t = Math.max(0, Math.min(1, (y - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** How fast hearts beat in here, beats a second. Never past 1.45: two soft bumps a beat stay under three a second. */
 const calm = 0.95, wild = 1.45;
@@ -69,18 +71,17 @@ export default {
     P.lamp(0.25, y + 0.75, 1.0, [1, 0.8, 0.55], 1.3, 3.4, 0); P.lamp(-0.7, y + 0.5, -0.9, [1, 0.72, 0.42], 0.9, 3, 0); P.part('crank', [0.19, y - 0.02, 0.16], b => { b.tube('brass', [[-0.03, 0, 0, 0.02], [0.05, 0, 0, 0.016], [0.06, -0.15, 0, 0.014], [0.13, -0.16, 0, 0.012]], 6, { color: GOLD }); b.pillow('oak', 0.15, -0.16, 0, 0.1, 0.05, 0.05, { nu: 8, nv: 5, e: 0.8, color: TIM }); });
     P.part('lit', [0, y, -0.5], b => b.cut('glowA', circle(0.066, 14), -0.004, 0, { color: [2.6, 1.9, 1.0] }), { hidden: true });
     P.part('slots', [0, y, 0.1], b => { for (let i = 0; i < 4; i++) for (const s of [-1, 1]) b.quad('glowA', s > 0 ? [0.171, -0.06 + i * 0.045, 0.1] : [-0.171, -0.06 + i * 0.045, -0.02], [0, 0, s > 0 ? -0.12 : 0.12], [0, 0.014, 0], { color: [2.0, 0.9, 0.3] }); }, { hidden: true });
-    const { r1, r2, crank, lit, slots } = P.parts; let tr = 0;
-    P.update(S => { const z = S.puz.film, run = z?.run ? 1 : 0, idle = !run && z && z.p > 0 && z.p < 1 ? 0.3 : 0, on = run ? ((z.light ?? 1) ? 1 : 0.24) : Math.max(idle, S.flags.film_done ? 0.42 : 0); film.on += (on - film.on) * (S.snap ? 1 : Math.min(1, S.dt * (run ? 2.2 : 1.1))); tr += ((run ? 1 : 0) - tr) * Math.min(1, S.dt * 3);
-      r1.rotation.x -= S.dt * 2.6 * tr; r2.rotation.x -= S.dt * 3.0 * tr; crank.rotation.x -= S.dt * 7 * tr; lit.visible = slots.visible = film.on > 0.03; if (lit.visible) { const k = film.on * (1 + 0.05 * Math.sin(S.t * 9) * (S.reduceFlash ? 0 : 1)); lit.tint(k, k, k); slots.tint(k, k, k); S.glow(P.pos[0], P.pos[1] + y, P.pos[2] - 0.55, 0.9, 0.9 * k, 0.62 * k, 0.3 * k); S.hint(P.pos[0], P.pos[1] + 1.5, P.pos[2] + 0.7, 0xffb060, 1.6 * film.on, 4); } });
+    const { r1, r2, crank, lit, slots } = P.parts; let tr = 0, cough = 0;
+    P.update(S => { const z = S.puz.film, run = z?.run ? 1 : 0, turn = run || z?.turn ? 1 : 0, idle = !run && z && z.p > 0 && z.p < 1 ? 0.12 : 0, on = run ? 1 : Math.max(idle, S.flags.film_done ? 0.42 : 0); film.on += (on - film.on) * (S.snap ? 1 : Math.min(1, S.dt * (run ? 2.2 : 1.6))); tr += (turn - tr) * Math.min(1, S.dt * 3);
+      cough += ((turn && !run ? 0.1 + 0.07 * Math.sin(S.t * 5.2) * Math.sin(S.t * 2.1) : 0) - cough) * Math.min(1, S.dt * 4); // it turns and the lamp only glows
+      r1.rotation.x -= S.dt * 2.6 * tr; r2.rotation.x -= S.dt * 3.0 * tr; crank.rotation.x -= S.dt * 7 * tr; const f = Math.max(film.on, cough); lit.visible = slots.visible = f > 0.03; if (lit.visible) { const k = f * (1 + 0.05 * Math.sin(S.t * 9) * (S.reduceFlash ? 0 : 1)); lit.tint(k, k, k); slots.tint(k, k, k); S.glow(LENS[0], y, LENS[2] - 0.04, 0.9, 0.9 * k, 0.62 * k, 0.3 * k); S.hint(P.pos[0], P.pos[1] + 1.5, P.pos[2] + 0.7, 0xffb060, 1.2 * f, 3.4); } });
   },
 
-  /** A toy theatre built for one child, grown to fit a wall: ragged ox-blood curtains, a moth over the arch, and a bed sheet for a screen. */
+  /** A toy theatre built for one child, grown until grown-ups fit in it: ragged ox-blood curtains, a moth over the arch, and a bed sheet for a screen. It stands clear of the wall, with a curtain down each side. */
   filmscreen(P) {
-    const { B, w, h } = P, X = w / 2, z = 0.02, py = PIC.y, W2 = PIC.w / 2, H2 = PIC.h / 2;
-    const sheet = P.part('sheet', [0, py, 0], b => b.surf('linen', (u, v) => [(u - 0.5) * (PIC.w + 0.34) * (1 + 0.02 * Math.sin(v * 5)), (v - 0.5) * (PIC.h + 0.3) + 0.03 * Math.sin(u * TAU) * (v - 0.5), z + 0.012 * Math.sin(u * 9) * Math.sin(v * 7)].map((q, i) => i === 0 ? -q : q), 14, 8, { color: [0.62, 0.55, 0.44] }));
-    // her outline, thrown on the sheet from behind: long hair, long sleeves, no face
-    const who = P.part('who', [-W2 - 0.55, py - H2, -0.02], b => b.cut('soot', [[-0.2, 0], [-0.17, 0.45], [-0.25, 0.6], [-0.27, 0.8], [-0.2, 1.1], [-0.08, 1.2], [-0.11, 1.32], [-0.12, 1.5], [-0.07, 1.62], [0, 1.66], [0.07, 1.62], [0.12, 1.5], [0.11, 1.32], [0.08, 1.2], [0.2, 1.1], [0.27, 0.8], [0.25, 0.6], [0.17, 0.45], [0.2, 0]], -0.004, 0, { color: [0.02, 0.015, 0.02] }), { hidden: true });
-    const pl = filmPlates(P); for (let i = 0; i < FRAMES; i++) P.part('f' + i, [0, py, -0.012], b => b.card('glowPaint', pl[i], 0, 0, 0, PIC.w, PIC.h), { hidden: true });
+    const { B } = P, X = 1.6, z = 0.02, py = PIC.y, W2 = PIC.w / 2, H2 = PIC.h / 2;
+    let sheet; B.at({ z: -0.62, s: SCREEN.s }, () => { sheet = P.part('sheet', [0, py, 0], b => b.surf('linen', (u, v) => [(u - 0.5) * (PIC.w + 0.34) * (1 + 0.02 * Math.sin(v * 5)), (v - 0.5) * (PIC.h + 0.3) + 0.03 * Math.sin(u * TAU) * (v - 0.5), z + 0.012 * Math.sin(u * 9) * Math.sin(v * 7)].map((q, i) => i === 0 ? -q : q), 14, 8, { color: [0.62, 0.55, 0.44] })); });
+    B.at({ z: -0.62, s: SCREEN.s }, () => {
     // frame: two crooked posts, a stage that sags, and an arch cut like a moth
     for (const s of [-1, 1]) { B.cut('oak', [[s * (W2 + 0.07), 0], [s * X, 0], [s * (X - 0.04), 0.4], [s * (X - 0.02), 1.6], [s * (X - 0.08), 2.6], [s * (W2 + 0.13), 2.74], [s * (W2 + 0.09), 1.7], [s * (W2 + 0.13), 0.5]], -0.05, 0.05, { color: TIM }); for (let i = 0; i < 5; i++) B.pillow('brass', s * (W2 + 0.2 - 0.02 * (i % 2)), 0.5 + i * 0.48, -0.055, 0.05, 0.05, 0.03, { nu: 6, nv: 4, e: 1, color: OLD }); }
     B.cut('oak', [[-X, 0.02], [X, 0], [X - 0.05, 0.5], [0.8, 0.62], [0, 0.57], [-0.8, 0.63], [-X + 0.05, 0.52]], -0.09, 0.04, { color: [0.44, 0.33, 0.27] }); B.cut('oak', [[-X - 0.02, 0.5], [0, 0.55], [X + 0.02, 0.48], [X + 0.02, 0.56], [0, 0.64], [-X - 0.02, 0.58]], -0.14, 0.02, { color: TIM });
@@ -89,12 +90,12 @@ export default {
     for (const s of [-1, 1]) B.surf('velvet', (u, v) => { const t = 1 - v, tie = Math.exp(-(((t - 0.6) / 0.16) ** 2)), wd = 0.36 + 0.42 * (1 - t) ** 2 - 0.13 * tie, x = s * (W2 + 0.15 - u * wd - 0.04 * tie), yy = 0.63 + (2.72 - 0.63) * v + (t > 0.94 ? 0.05 * Math.sin(u * 23) : 0); return [x, yy, -0.085 - 0.035 * Math.sin(u * 19 + t * 2) - 0.015 * Math.sin(u * 7)]; }, 16, 9, { color: p => { const k = 0.7 + 0.5 * Math.sin(p[0] * 40) * 0.5; return OX.map(c => c * k); } });
     B.surf('velvet', (u, v) => { const x = (u - 0.5) * 2 * (W2 + 0.12); return [-x, 2.72 - v * (0.2 + 0.07 * Math.abs(Math.sin(u * 15.7)) + 0.03 * Math.sin(u * 47)), -0.1 - 0.02 * Math.sin(u * 60)]; }, 40, 1, { color: OX });
     for (let i = 0; i < 5; i++) { const x = (i - 2) * 0.5; B.at({ x, y: 0.6, z: -0.15 }, () => { B.surf('brass', (u, v) => { const a = -Math.PI / 2 + u * Math.PI; return [Math.sin(a) * 0.1 * (1 - v * 0.4), v * 0.13, -Math.cos(a) * 0.07]; }, 6, 2, { color: OLD }); }); } // footlights, five shells, none lit
-    const N = Array.from({ length: FRAMES }, (_, i) => P.parts['f' + i]); let slack = 0;
-    P.update(S => { const z2 = S.puz.film, done = S.flags.film_done, p = done && !(z2?.run) ? 0.999 : Math.min(0.999, z2?.p || 0), q = p * FRAMES, i = Math.floor(q), f = q - i, L = film.on; // each plate comes up out of the dark and sinks again
-      const edge = Math.min(1, f * 3.2, i === FRAMES - 1 ? 1 : (1 - f) * 3.2), e = done && !(z2?.run) ? 1 : edge * edge * (3 - 2 * edge), k = L * (0.1 + 0.9 * e) * (1 + (S.reduceFlash ? 0 : 0.035 * Math.sin(S.t * 11) * Math.sin(S.t * 2.7)));
-      slack += ((z2?.run && (z2.sheet ?? 1) < 1 ? 1 - z2.sheet : 0) - slack) * (S.snap ? 1 : Math.min(1, S.dt * 2.5)); sheet.rotation.z = slack * (0.15 + 0.02 * Math.sin(S.t * 0.8)); sheet.position.y = py - slack * 0.24;
-      const come = z2?.run ? ease(0.5, 0.56, p) * (1 - ease(0.62, 0.66, p)) : 0; who.visible = come > 0.01 && L > 0.1; who.position.x = come * 1.2 - W2 - 0.55 + 0.01 * Math.sin(S.t * 0.9); // one shadow too many: it leans in from behind the curtain, stands, and goes
-      N.forEach((n, j) => { n.visible = j === i && L > 0.02; }); if (L > 0.02) { const n = N[i]; n.tint(0.86 * k, 0.8 * k, 0.72 * k); n.rotation.z = sheet.rotation.z + 0.006 * Math.sin(S.t * 1.7); n.position.y = sheet.position.y; n.position.x = 0.012 * Math.sin(S.t * 1.1 + i); const cold = i === 3 || i === 7; S.hint(P.pos[0], P.pos[1] + py, P.pos[2] - (Math.cos(P.ry * Math.PI / 180)) * 1.5, cold ? 0x9fb8ff : 0xffc07a, 5 * k, 9); S.glow(P.pos[0], P.pos[1] + py, P.pos[2] - Math.cos(P.ry * Math.PI / 180) * 0.4, 3.4, 0.12 * k, 0.09 * k, 0.05 * k); } });
+    for (const s of [-1, 1]) B.surf('velvet', (u, v) => { const d = 0.04 + u * 0.92, q = [s * (X - 0.05 + 0.03 * Math.sin(u * 26)), 0.02 + 2.7 * v, d]; return s > 0 ? q : [q[0], q[1], 1.0 - d]; }, 18, 3, { color: p => { const k = 0.55 + 0.4 * Math.sin(p[2] * 21) * 0.5; return OX.map(c => c * k); } }); // the wings, so nobody sees the bare wall behind
+    });
+    let slack = 0;
+    P.update(S => { const z2 = S.puz.film, run = !!z2?.run, L = film.on; film.p = S.flags.film_done && !run ? 1 : z2?.p || 0; film.calm = S.reduceFlash ? 1 : 0; film.slot = S.me?.slot || 0;
+      slack += ((run && (z2.sheet ?? 1) < 1 ? 1 - z2.sheet : 0) - slack) * (S.snap ? 1 : Math.min(1, S.dt * 2.5)); sheet.rotation.z = slack * (0.07 + 0.012 * Math.sin(S.t * 0.8)); sheet.position.y = py - slack * 0.1; film.tilt = -sheet.rotation.z; film.sag = slack * 0.1 * SCREEN.s;
+      if (L > 0.02) { const [r, g, b] = film.light || [1, 0.8, 0.5], k = L * L; _c.setRGB(r, g, b); S.hint(0, SCREEN.y, SCREEN.z + 2.4, _c.getHex(), 5 * k, 11); S.glow(0, SCREEN.y, SCREEN.z + 0.5, 6.4, 0.03 * k * r, 0.03 * k * g, 0.03 * k * b); } }); // what is on the sheet lights the faces in front of it
   },
 
   /** Where the Voice comes from. A brass throat climbs out of the floor and splits into twelve necks, and every one of them turns to whoever walks in. */
@@ -202,17 +203,20 @@ export default {
 
 /** The beam from the projector to the sheet, with dust turning in it. Called by the shell once. */
 export function buildWorkshop(C) {
-  const c = [], [lx, ly, lz] = LENS, w = PIC.w / 2, y0 = PIC.y - PIC.h / 2, y1 = PIC.y + PIC.h / 2, z1 = PIC.z + 0.1, N = 10, pos = [], uv = [], idx = [];
-  for (const k of [1, 0.66, 0.34]) for (const [a, b] of [[[-w, y0], [w, y0]], [[w, y0], [w, y1]], [[w, y1], [-w, y1]], [[-w, y1], [-w, y0]]]) { const s = pos.length / 3; for (let i = 0; i <= N; i++) for (let j = 0; j <= 1; j++) { const t = i / N, e = j ? b : a, X = e[0] * k, Y = PIC.y + (e[1] - PIC.y) * k; pos.push(lx + (X - lx) * t, ly + (Y - ly) * t, lz + (z1 - lz) * t); uv.push(t, j); } for (let i = 0; i < N; i++) { const q = s + i * 2; idx.push(q, q + 1, q + 3, q, q + 3, q + 2); } }
+  const c = [], [lx, ly, lz] = LENS, w = SCREEN.w / 2, y0 = SCREEN.y - SCREEN.h / 2, y1 = SCREEN.y + SCREEN.h / 2, z1 = SCREEN.z + 0.06, N = 10, pos = [], uv = [], idx = [];
+  for (const k of [1, 0.66, 0.34]) for (const [a, b] of [[[-w, y0], [w, y0]], [[w, y0], [w, y1]], [[w, y1], [-w, y1]], [[-w, y1], [-w, y0]]]) { const s = pos.length / 3; for (let i = 0; i <= N; i++) for (let j = 0; j <= 1; j++) { const t = i / N, e = j ? b : a, X = e[0] * k, Y = SCREEN.y + (e[1] - SCREEN.y) * k; pos.push(lx + (X - lx) * t, ly + (Y - ly) * t, lz + (z1 - lz) * t); uv.push(t, j); } for (let i = 0; i < N; i++) { const q = s + i * 2; idx.push(q, q + 1, q + 3, q, q + 3, q + 2); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx);
-  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uBd: { value: shared.uRoomB.value[C.index.workshop] }, uT: { value: 0 }, uK: { value: 0 } },
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { uBd: { value: shared.uRoomB.value[C.index.workshop] }, uT: { value: 0 }, uK: { value: 0 }, uSeat: { value: 0 } },
     vertexShader: `${BEND}uniform vec2 uBd; varying vec2 vU; varying vec3 vP; void main(){ vU = uv; vP = position; vec3 p = position + hhBend(position, uBd); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
-    fragmentShader: `uniform float uT, uK; varying vec2 vU; varying vec3 vP;
+    fragmentShader: `uniform float uT, uK, uSeat; varying vec2 vU; varying vec3 vP;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       void main(){ float t = vU.x, fall = 0.16 / (0.1 + t) * smoothstep(1.0, 0.75, t) * smoothstep(0.2, 1.5, distance(vP, cameraPosition));
         vec2 q = vec2(vP.x * 1.3 + vP.z, vP.y * 1.3) * 1.6; float sm = 0.7 + 0.3 * sin(q.x * 1.7 + uT * 0.35 + sin(q.y * 2.1 - uT * 0.22) * 1.4);
         vec2 d = vec2(vP.z * 7.0 + uT * 0.12, (vP.y + vP.x * 0.6) * 9.0 - uT * 0.25 + sin(vP.z * 2.0 + uT * 0.3)), i = floor(d), f = fract(d) - 0.5; float r = h(i); f += (vec2(h(i + 3.1), h(i + 7.7)) - 0.5) * 0.7;
         float mote = smoothstep(0.16, 0.0, length(f)) * step(0.72, r) * (0.5 + 0.5 * sin(uT * 0.8 + r * 60.0));
-        gl_FragColor = vec4(vec3(1.0, 0.74, 0.42) * uK * (fall * sm * 0.085 + mote * 0.16 * smoothstep(1.0, 0.8, t)), 1.0); }` });
-  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 8; mesh.frustumCulled = false; mesh.visible = false; C.animate(mesh, t => { m.uniforms.uT.value = t % 1000; m.uniforms.uK.value = film.on; mesh.visible = film.on > 0.02; });
+        gl_FragColor = vec4(vec3(1.0, 0.74, 0.42) * uK * (1.0 - 0.97 * uSeat) * (fall * sm * 0.085 + mote * 0.16 * smoothstep(1.0, 0.8, t)), 1.0); }` });
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 8; mesh.frustumCulled = false; mesh.visible = false; C.animate(mesh, (t, ctx) => { m.uniforms.uT.value = t % 1000; m.uniforms.uK.value = film.on; m.uniforms.uSeat.value = ctx.seat || 0; mesh.visible = film.on > 0.02; });
+  // the picture itself, drawn while it runs
+  const pic = createPicture(), pm = pictureMaterial(pic.map, shared.uRoomB.value[C.index.workshop]), show = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h, 8, 6), pm); show.position.set(0, SCREEN.y, SCREEN.z); show.visible = false; film.light = pic.light;
+  C.animate(show, t => { show.visible = film.on > 0.02; if (!show.visible) return; pic.draw(film.p, film.slot); pm.uniforms.uK.value = film.on * 1.15; pm.uniforms.uT.value = t % 600; pm.uniforms.uCalm.value = film.calm; show.rotation.z = film.tilt; show.position.y = SCREEN.y - film.sag; });
 }

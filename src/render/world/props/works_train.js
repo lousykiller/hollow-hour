@@ -20,7 +20,7 @@ function backdial(g, W) {
 
 export default {
   geartrain(P) {
-    const { B } = P, turn = []; // turn: [part, how fast, angle when a = 0]
+    const { B } = P, bulbs = [], turn = []; // turn: [part, how fast, angle when a = 0]
     B.at({ ry: 180 }, () => { // drawn facing the room: x east, z into the room
       const wheel = (name, [x, y, n], z, o = {}) => { const node = P.part(name, [x, y, z], b => cog(b, o.mat || 'brass', rp(n) + DEP / 2, n, { th: 0.14, depth: DEP, spokes: n > 24 ? 6 : n > 12 ? 5 : 4, color: BRASS, bolt: 'iron', back: false, seg: n > 24 ? 26 : n > 12 ? 20 : 12, solid: n < 10, ...o })); return { node, x, y, n }; };
       /** b turns with a: its gap meets a's tooth wherever they touch. */
@@ -47,12 +47,12 @@ export default {
       P.part('dial', [dx, dy, zw], b => b.surf('glowPaint', (u, v) => { const a = u * TAU, k = RD * (1 - v); return [Math.cos(a) * k, Math.sin(a) * k, 0]; }, 26, 1, { uv: (u, v) => { const a = u * TAU, k = 0.49 * (1 - v); return [pic[0] + (pic[2] - pic[0]) * (0.5 + Math.cos(a) * k), pic[1] + (pic[3] - pic[1]) * (0.5 + Math.sin(a) * k)]; } })); B.tube('iron', ring(RD + 0.04, zw + 0.03), 5, { color: DARK });
       P.lamp(dx, dy, zw + 0.45, [1, 0.58, 0.26], 1.7, 6, 0); P.halo(dx, dy, zw + 0.3, 4.2, 'base', 0.22);
       // a caged lamp on the end of the long shaft: the wing is lit from its own middle, like scenery
-      const cage = (x, y, z, from, k, r) => { B.tube('iron', from, 4, { color: DARK }); B.lathe('iron', x, y, z, [[0.1, -0.02], [0.11, 0.02]], 6, { color: DARK }); B.lathe('glowA', x, y, z, [[0.07, 0.02], [0.085, 0.12], [0.06, 0.24]], 6, { color: [1.7, 0.95, 0.4] }); B.lathe('iron', x, y, z, [[0.12, 0.24], [0.05, 0.31], [0.02, 0.36]], 6, { color: DARK }); P.halo(x, y + 0.13, z, 1.5, 'base', 0.5); P.lamp(x, y + 0.2, z + k[1], [1, 0.6, 0.3], k[0], r, 0); };
+      const cage = (x, y, z, from, k, r, dims) => { B.tube('iron', from, 4, { color: DARK }); B.lathe('iron', x, y, z, [[0.1, -0.02], [0.11, 0.02]], 6, { color: DARK }); P.part(dims, [x, y, z], b => b.lathe('glowA', 0, 0, 0, [[0.07, 0.02], [0.085, 0.12], [0.06, 0.24]], 6, { color: [1.7, 0.95, 0.4] })); if (dims) bulbs.push(P.parts[dims]); B.lathe('iron', x, y, z, [[0.12, 0.24], [0.05, 0.31], [0.02, 0.36]], 6, { color: DARK }); P.halo(x, y + 0.13, z, 1.5, 'base', 0.5); P.lamp(x, y + 0.2, z + k[1], [1, 0.6, 0.3], k[0], r, 0); };
       for (const [x, y] of [WINGS.r]) { const z = WINGS.z + 0.42; cage(x, y - 0.62, z, [[x, y, WINGS.z + 0.28, 0.03], [x, y - 0.05, z, 0.02], [x, y - 0.32, z, 0.014]], [2.4, 0.75], 5); }
       // and two over the screen, so the wheels between the eyes are never quite lost
-      for (const x of [-2.15, 2.15]) cage(x, 3.35, 0.95, [[x, 4.6, 0.95, 0.02], [x, 3.66, 0.95, 0.014]], [2.1, 0.35], 4.2);
+      for (const x of [-2.15, 2.15]) cage(x, 3.35, 0.95, [[x, 4.6, 0.95, 0.02], [x, 3.66, 0.95, 0.014]], [2.1, 0.35], 4.2, x < 0 ? 'bulbl' : 'bulbr');
     });
-    let a = 0, v = 1, film = 0; P.update(S => { film += ((S.puz.film?.run ? 1 : 0) - film) * (S.snap ? 1 : Math.min(1, S.dt * 1.2)); const k = 0.62 * (1 - 0.8 * film); P.parts.dial.tint(k, k, k); // the lamp behind the dial sinks while the picture is on
+    let a = 0, v = 1, film = 0; P.update(S => { film += ((S.puz.film?.run ? 1 : 0) - film) * (S.snap ? 1 : Math.min(1, S.dt * 1.2)); const k = 0.62 * (1 - 0.8 * film); P.parts.dial.tint(k, k, k); for (const b of bulbs) { const q = 1 - 0.93 * film; b.tint(q, q, q); } // the lamp behind the dial sinks while the picture is on
       const go = S.flags.let_go || S.flags.morning ? 2.2 : 1; v += (go - v) * Math.min(1, S.dt * 0.4); a += v * S.dt; for (const [n, w, a0] of turn) n.rotation.z = a0 + a * w; });
   },
 };

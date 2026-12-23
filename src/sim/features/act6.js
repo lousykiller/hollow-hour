@@ -32,34 +32,43 @@ export const cylinders = {
   },
 };
 
-// The film is long and the lamp in the machine is old. Two of you: somebody shines a flashlight into it. Three or four: somebody pulls the sheet straight at each side.
-// Whatever is missing makes it slower and harder to see, and never stops it. state.puz.film = { p, run, light, sheet } (render draws light and sheet, 0 to 1).
-export const FILM_S = 20, FILM_MIN = 0.4, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
+// The crank turns the reels, and then the old lamp has to catch. Alone it does that by itself. With friends it wants waking: somebody shines a flashlight into the machine,
+// and if nobody thinks of it the lamp gives in after a while. No picture until it burns; from then on it stays lit, the room goes dark, and everybody can watch.
+// Three or four: somebody pulls the sheet straight at each side. Without them it is slower and hangs crooked, and never stops.
+// state.puz.film = { p, turn, run, light, sheet }: turn = the crank is moving, run = the picture is, light = the lamp has caught, sheet 0 to 1 (render draws them).
+export const FILM_S = 26, FILM_MIN = 0.5, CATCH_S = 7, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
 export const film = {
   id: 'film',
-  init(api) { api.state.puz.film = { p: 0, run: 0, light: 1, sheet: 1 }; },
+  init(api) { api.state.puz.film = { p: 0, turn: 0, run: 0, light: 0, sheet: 1 }; },
   lamp: (api, not) => api.present().find(q => !not.includes(q) && lit(api, api.state.players[q], api.anchors.ws_projector, 0.25, 3.4)),
   prompts(api, pid, out) {
     if (!is(api, 'a6_film')) return; const z = api.state.puz.film, o = { hold: 99, pri: 4, p: z.p };
     P(api, pid, out, 'film', 'crank', 'ws_projector', 'Crank the projector', { ...o, icon: 'turn' });
     if (linkedN(api) > 2 && z.p > 0) for (const k in SIDES) { const h = holder(api, 'film:' + k, pid); if (!h) P(api, pid, out, 'film', k, SIDES[k], 'Pull the sheet', { ...o, icon: 'hand' }); }
   },
+  /** The room goes dark for the picture and comes back when it stops. A hand that slips for a moment does not bring the lamps up. */
+  dark(api, on, dt) {
+    const z = api.state.puz.film; z.gap = on ? 0 : (z.gap ?? 9) + dt;
+    if (on && z.was === undefined) { z.was = api.state.lights.workshop || 'on'; api.light('workshop', 'film'); } else if (!on && z.was !== undefined && (z.gap > 1.4 || !is(api, 'a6_film'))) { api.light('workshop', z.was); delete z.was; }
+  },
   step(api, dt) {
-    const z = api.state.puz.film; if (!is(api, 'a6_film')) return; const crank = holding(api, 'film:crank'), on = crank.length ? 1 : 0, n = api.present().length;
-    const ends = Object.keys(SIDES).flatMap(k => holding(api, 'film:' + k)), needEnds = Math.max(0, Math.min(2, n - 2)), lamp = on && film.lamp(api, [...crank, ...ends]), needLamp = n > 1 ? 1 : 0;
-    const was = z.light; z.light = !needLamp || lamp ? 1 : 0; if (needLamp && lamp && !was && cool(api, 'film_lamp', 3)) api.sfx('torch_on', 0, 1.3, -6.5); z.sheet = needEnds ? Math.min(1, ends.length / needEnds) : 1;
-    if (z.run && !on && z.p < 1) { api.sfx('film_sag', 0, 1.5, -6.5); if (cool(api, 'film', 12)) api.say('film_stop'); } z.run = on; if (!on) return;
-    const filled = (lamp ? 1 : 0) + Math.min(needEnds, ends.length), b = z.p; z.p = Math.min(1, z.p + dt / FILM_S * Math.max(FILM_MIN, (1 + filled) / (1 + needLamp + needEnds)));
-    z.miss = z.light && z.sheet >= 1 ? 0 : (z.miss || 0) + dt; if (z.miss > 3 && api.quiet()) { const k = !z.light && !z.film_dark ? 'film_dark' : z.sheet < 1 ? 'film_sheet' : 'film_dark'; if (!z[k]) { z[k] = 1; z.miss = -5; api.say(k); } }
-    for (const [at, id] of [[0.1, 'a6_film_1'], [0.75, 'a6_film_2']]) if (b < at && z.p >= at) api.say(id);
+    const z = api.state.puz.film, at = api.anchors.ws_projector; if (!is(api, 'a6_film')) { if (z?.was !== undefined) film.dark(api, false, dt); return; }
+    const crank = holding(api, 'film:crank'), on = crank.length ? 1 : 0, n = api.present().length, ends = Object.keys(SIDES).flatMap(k => holding(api, 'film:' + k)), needEnds = Math.max(0, Math.min(2, n - 2));
+    if (on && !z.light && z.p < 1) { z.wait = (z.wait || 0) + dt; const by = n > 1 && film.lamp(api, [...crank, ...ends]);
+      if (z.wait > (n < 2 ? 1 : by ? 0.6 : CATCH_S)) { z.light = 1; z.by = by || null; api.sfx('torch_on', at.x, 1.3, at.z); } else if (n > 1 && z.wait > 2 && !z.film_dark && api.quiet()) { z.film_dark = 1; api.say('film_dark'); } }
+    const run = on && z.light ? 1 : 0; z.turn = on; z.sheet = needEnds ? Math.min(1, ends.length / needEnds) : 1;
+    if (z.run && !run && z.p < 1) { api.sfx('film_sag', 0, 1.5, at.z); if (cool(api, 'film', 12)) api.say('film_stop'); } z.run = run; film.dark(api, !!run, dt); if (!run) return;
+    const b = z.p; z.p = Math.min(1, z.p + dt / FILM_S * Math.max(FILM_MIN, (1 + Math.min(needEnds, ends.length)) / (1 + needEnds)));
+    z.miss = z.sheet >= 1 ? 0 : (z.miss || 0) + dt; if (z.miss > 4 && !z.film_sheet && api.quiet()) { z.film_sheet = 1; api.say('film_sheet'); }
+    if (b < 0.76 && z.p >= 0.76) api.say('a6_film_2'); // the first card, FOR PIP, is painted on the film itself
     if (b < 0.35 && z.p >= 0.35) for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p });
     if (z.p > 0.55 && ends.length && !z.breath) { z.breath = 1; api.say('film_breath', { to: ends[0] }); }   // only the one with a hand on the sheet can tell
-    if (z.p > 0.55 && lamp && !z.shadow) { z.shadow = 1; api.say('film_shadow', { to: lamp }); }
-    if (z.p >= 1) { flag(api, 'film_done'); z.run = 0; }
+    if (z.p > 0.55 && z.by && !z.shadow) { z.shadow = 1; api.say('film_shadow', { to: z.by }); }
+    if (z.p >= 1) { flag(api, 'film_done'); z.run = z.turn = 0; }
   },
   solve(api) {
     const ps = api.present(), z = api.state.puz.film; if (ps.length < 2) return [{ go: 'ws_projector', hold: 'film:crank', secs: 99 }];
-    const jobs = [{ go: 'ws_projector', hold: 'film:crank', secs: 99 }, { go: { x: 1, y: 0, z: -4.6 }, shine: 'ws_projector' }, ...(z.p > 0 ? Object.keys(SIDES).map(k => ({ go: SIDES[k], hold: 'film:' + k, secs: 99 })) : [])];
+    const jobs = [{ go: 'ws_projector', hold: 'film:crank', secs: 99 }, z.light ? { go: { x: 1.4, y: 0, z: -5.4 } } : { go: { x: -0.6, y: 0, z: -4.6 }, shine: 'ws_projector' }, ...(z.p > 0 ? Object.keys(SIDES).map(k => ({ go: SIDES[k], hold: 'film:' + k, secs: 99 })) : [])];
     return ps.slice(0, jobs.length).map((pid, i) => ({ pid, ...jobs[i] }));
   },
 };
