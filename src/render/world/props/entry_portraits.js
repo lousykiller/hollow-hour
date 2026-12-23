@@ -1,0 +1,41 @@
+// Storybook oil portraits. The sitters are painted without pupils; those are separate little pieces, so they can follow you.
+import { write } from '../paint.js';
+import { WORLD_TEXT } from '../../../shared/text/world.js';
+import { GOLD, OLD, mul, clamp, looks, bearing, ringFrame } from './entry_kit.js';
+import { WHO, eyes, PW, PH, age, family, FW, FH, closedLids, blob } from './entry_sitters.js';
+
+const NAMES = Object.keys(WHO);
+const sitter = (P, who) => P.paint('oil_' + who, PW, PH, (g, w, h) => { eyes[who] = WHO[who](g, w, h) || []; age(g, w, h, 9 + who.length); });
+const pupil = P => P.paint('pupil', 14, 14, g => { blob(g, '#1a0f0a', 7, 7, 6.4, 6.4); blob(g, '#4a2f1a', 7, 7.6, 4.6, 4.6); blob(g, '#050302', 7, 7, 3, 3); blob(g, '#fff6e0', 5, 4.8, 1.5, 1.5); });
+/** Pupils at pixel spots [[x, y, r], ...] on a w by h picture painted pw by ph, sliding toward whoever is near. */
+export function follow(P, pts, w, h, pw, ph, z, o = {}) {
+  if (!pts.length) return; const r = pupil(P), n = P.part('eyes', [0, 0, z], b => { for (const [x, y, q] of pts) b.card('decal', r, -(x / pw - 0.5) * w, (0.5 - y / ph) * h, 0, q * 2 / pw * w, q * 2 / pw * w); }); let a = 0, up = 0; const span = o.span || pts[0][2] * 1.05 / pw * w;
+  P.update(S => { const q = S.near(o.far || 9), t = q ? clamp(bearing(P, q.x, q.z) / 1.1, -1, 1) : 0, v = q ? clamp((q.y + 1.5 - P.pos[1] - P.h / 2) * 0.6, -1, 1) : -0.3, k = Math.min(1, S.dt * 3.5); a += (t - a) * k; up += (v - up) * k; n.position.x = -a * span; n.position.y = up * span * 0.45; });
+}
+/** Heavy gilt frame with carved corners, for a picture w by h centred at 0,0. t = how fat. */
+export function gilt(B, w, h, t, z = -0.03, o = {}) {
+  ringFrame(B, 'brass', w, h, [[-0.004, z + 0.018], [0.006 * t, z + 0.008], [0.022 * t, z - 0.012], [0.05 * t, z + 0.002], [0.075 * t, z - 0.02], [0.095 * t, z - 0.012], [0.1 * t, 0]], { color: o.color || OLD });
+  for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const x = sx * (w / 2 + 0.03 * t), y = sy * (h / 2 + 0.03 * t); for (let i = 0; i < 5; i++) { const a = Math.atan2(sy, sx) + (i - 2) * 0.55, L = (i === 2 ? 0.105 : 0.085) * t; B.cut('brass', [[0, 0], [L * 0.6, 0.02 * t], [L, 0], [L * 0.6, -0.02 * t]].map(([p, q]) => [x + p * Math.cos(a) - q * Math.sin(a), y + p * Math.sin(a) + q * Math.cos(a)]), z - 0.034, z - 0.016, { color: GOLD, back: false }); } }
+}
+/** Portrait on a wall. o.who picks the sitter, else it is chance. The uncle pretends to be asleep whenever you look. */
+function portrait(P) {
+  const who = P.o.who || P.pick(NAMES), t = Math.min(1.1, P.w / 0.9), w = P.w - 0.2 * t, h = P.h - 0.2 * t, r = sitter(P, who), e = eyes[who];
+  P.B.at({ y: P.h / 2, z: P.d / 2, rz: P.rnd(-1.6, 1.6) }, B => { gilt(B, w, h, t, -0.03, { color: mul(OLD, P.rnd(0.8, 1.15)) }); B.card('paint', r, 0, 0, -0.012, w, h);
+    follow(P, [e[0], e[1], e[3], e[4]].filter(Boolean).map(q => [...q, e[2]]), w, h, PW, PH, -0.0135);
+    if (who === 'uncle') { const lid = P.paint('uncleshut', 52, 14, closedLids), n = P.part('lids', [0, 0, -0.015], b => b.card('paint', lid, 0, (0.5 - 62 / PH) * h, 0, 52 / PW * w, 14 / PH * h)); P.update(S => { n.visible = S.dist > 7 || looks(S.me, P.pos[0], P.pos[2], 0.86); }); }
+  });
+}
+/** The family at supper, over the parlor fire: the clue for the dining table. After the film, Mother's face comes back. */
+function familyportrait(P) {
+  const w = P.w - 0.24, h = P.h - 0.24, T = WORLD_TEXT.entry, tint = { color: [1.15, 1.1, 1.05] }, r = P.paint('family', FW, FH, g => family(g, false)), healed = P.paint('mother', 60, 56, g => { g.translate(-292, -80); family(g, true); });
+  const plaque = P.paint('plaque', 132, 34, (g, W, H) => { g.fillStyle = '#c79e52'; g.fillRect(-3, -3, W + 6, H + 6); g.strokeStyle = '#5b3d18'; g.lineWidth = 1.2; g.strokeRect(3, 3, W - 6, H - 6); write(g, T.supper, W / 2, 16, 9, { align: 'center', color: '#2f1d0c', width: 1.3, wobble: 0.15 }); write(g, T.supper2, W / 2, 26, 5, { align: 'center', color: '#3b270f', width: 0.8, wobble: 0.15 }); });
+  P.B.at({ y: P.h / 2, z: P.d / 2, rx: 3 }, B => {
+    gilt(B, w, h, 1.2, -0.05); B.card('paint', r, 0, 0, -0.02, w, h, tint); const X = x => -(x / FW - 0.5) * w, Y = y => (0.5 - y / FH) * h;
+    for (const i of [-3, -2, -1, 1, 2, 3]) B.pillow('brass', i * 0.13, h / 2 + 0.1 + (3 - Math.abs(i)) * 0.012, -0.06, 0.1, 0.05, 0.03, { e: 0.9, nu: 8, nv: 4, color: GOLD }); B.pillow('brass', 0, h / 2 + 0.15, -0.065, 0.16, 0.13, 0.05, { e: 0.8, nu: 10, nv: 6, color: GOLD });
+    B.at({ y: -h / 2 - 0.075, z: -0.085 }, () => { B.bevel('brass', -0.26, -0.065, -0.004, 0.26, 0.065, 0.01, 0.004, { color: GOLD }); B.card('paint', plaque, 0, 0, -0.006, 0.48, 0.12); });
+    follow(P, [[68, 102, 2.1], [84, 102, 2.1], [238, 124, 2.5], [250, 124, 2.5], [338, 236, 2.4], [354, 236, 2.4], [329.4, 101, 1.9]], w, h, FW, FH, -0.0225, { far: 12, span: 0.0072 });
+    const back = P.part('mother', [0, 0, -0.0215], b => b.card('paint', healed, X(322), Y(108), 0, 60 / FW * w, 56 / FH * h, tint), { hidden: true }), eye = P.part('hereye', [0, 0, -0.0232], b => b.card('decal', pupil(P), X(314.6), Y(101), 0, 3.8 / FW * w, 3.8 / FW * w), { hidden: true });
+    P.when(S => !!(S.flags.film_done || S.flags.morning), v => { back.visible = eye.visible = v; }); P.lamp(0, 0.1, -1.15, [1, 0.72, 0.44], 0.9, 3.2, 0);
+  });
+}
+export default { portrait, familyportrait };

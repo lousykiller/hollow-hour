@@ -24,7 +24,8 @@ export default {
     S('bench', 0, { y: 5, w: 1.9 }); put('stand', 3.2, 15.4, 0, { y: 5 }); put('stand', -3.2, 15.4, 0, { y: 5 });
   },
   parlor({ put, N, S, W, E }) {
-    W('_hearth', 10); put('_candelabra', -18.4, 4.8);
+    W('_hearth', 10); put('_candelabra', -18.4, 4.8); put('familyportrait', -18.4, 10, 270, { id: 'pa_family', y: 1.98 });
+    ['aunt', 'judge', 'twins', 'captain', 'back', 'empty', 'boy', 'bride', 'uncle'].forEach((who, i) => put('portrait', -7.18, 5 + i * 1.05, 90, { y: 1.6, who }));
     put('piano', -16.9, 6.5, 270, { id: 'pa_piano' }); put('stool', -15.3, 6.5, 90, { id: 'pa_stool' });
     put('wingchair', -15.6, 8.75, 205); put('wingchair', -15.6, 11.35, 335); put('teatable', -16.1, 10.05, 0, { id: 'pa_tea' });
     put('sofa', -10.4, 10.6, 324, { id: 'va_sofa' });

@@ -21,7 +21,7 @@ const TOPS = {
 /** Hall console: marble top, carved apron, cabriole legs. o.top = [left thing, right thing] from TOPS. */
 function console_(P) {
   const { B, w, h, d } = P, c = P.o.wood || P.pick([WALNUT, MAHOG]), hi = mul(c, 1.4), t = 0.035, slim = d < 0.4 || h < 0.8;
-  B.bevel('marble', -w / 2, h - t, -d / 2, w / 2, h, d / 2, 0.012, { color: [0.62, 0.56, 0.52] });
+  B.bevel('lacquer', -w / 2, h - t, -d / 2, w / 2, h, d / 2, 0.012, { color: P.pick([[0.13, 0.2, 0.18], [0.36, 0.3, 0.27], [0.3, 0.1, 0.1]]) });
   B.bevel('wood', -w / 2 + 0.03, h - t - 0.13, -d / 2 + 0.03, w / 2 - 0.03, h - t, d / 2, 0.01, { color: c });
   const a = w / 2 - 0.07, y = h - t - 0.13; B.cut('wood', [[-a, y + 0.03], [a, y + 0.03], [a, y - 0.03], [a * 0.72, y - 0.005], [a * 0.45, y - 0.05], [a * 0.2, y - 0.02], [0, y - 0.085], [-a * 0.2, y - 0.02], [-a * 0.45, y - 0.05], [-a * 0.72, y - 0.005], [-a, y - 0.03]], -d / 2 + 0.03, -d / 2 + 0.05, { color: hi });
   B.pillow('brass', 0, y + 0.055, -d / 2 + 0.026, 0.13, 0.055, 0.03, { e: 0.8, nu: 10, nv: 5, color: GOLD }); for (const s of [-1, 1]) B.tube('brass', arc(8, t2 => [s * (0.08 + 0.15 * t2), y + 0.055 + 0.022 * Math.sin(t2 * 6), -d / 2 + 0.027, 0.008 - 0.004 * t2]), 4, { color: GOLD });
@@ -44,15 +44,15 @@ function stand(P) {
 
 /** Leaves springing from a pot at (x,y,z). */
 function fronds(P, x, y, z, pot, L, n, o = {}) {
-  const { B } = P, tint = o.tint || [0.62, 0.72, 0.42], glaze = o.glaze || P.pick([[0.12, 0.3, 0.32], [0.5, 0.42, 0.3], [0.3, 0.1, 0.1]]);
-  B.lathe('lacquer', x, y, z, [[pot * 0.6, 0], [pot * 0.68, 0.03], [pot * 1.02, pot * 0.9], [pot * 0.86, pot * 1.25], [pot * 1.0, pot * 1.45], [pot * 0.92, pot * 1.45], [pot * 0.84, pot * 1.3]], 14, { color: glaze }); B.lathe('bark', x, y + pot * 1.3, z, [[pot * 0.86, 0], [0, 0.02]], 10, { color: [0.35, 0.24, 0.18] });
+  const { B } = P, tint = o.tint || [1.5, 1.8, 1.0], glaze = o.glaze || P.pick([[0.12, 0.3, 0.32], [0.5, 0.42, 0.3], [0.3, 0.1, 0.1]]);
+  B.lathe('lacquer', x, y, z, [[pot * 0.6, 0], [pot * 0.68, 0.03], [pot * 1.02, pot * 0.9], [pot * 0.86, pot * 1.25], [pot * 1.0, pot * 1.45], [pot * 0.92, pot * 1.45], [pot * 0.84, pot * 1.3]], 14, { color: glaze }); B.lathe('soot', x, y + pot * 1.3, z, [[pot * 0.86, 0], [0, 0.02]], 10, { color: [1.4, 1, 0.8] });
   for (let i = 0; i < n; i++) { const a = i * 2.4 + P.rnd(0, 0.5), l = L * P.rnd(0.7, 1.1), up = P.rnd(0.35, 1.0), dry = P.rnd() < (o.dry ?? 0.3), S = Math.sin(a), C = Math.cos(a), droop = dry ? 1.5 : 0.9, y0 = y + pot * 1.3 + (o.trunk || 0);
-    ribbon(B, 'leaf', arc(5, t => { const q = l * (0.75 * t - 0.1 * t * t); return [x + S * q * (1.15 - up * 0.5), y0 + l * (up * 1.25 * t - droop * t * t * 0.75), z + C * q * (1.15 - up * 0.5), l * 0.11 * Math.sin(Math.PI * (0.12 + 0.88 * t)) + 0.002]; }), [C, 0, -S], { color: dry ? [0.75, 0.5, 0.26] : mul(tint, P.rnd(0.75, 1.15)), fold: 0.35 }); }
+    ribbon(B, 'leaf', arc(5, t => { const q = l * (0.75 * t - 0.1 * t * t); return [x + S * q * (1.15 - up * 0.5), y0 + l * (up * 1.25 * t - droop * t * t * 0.75), z + C * q * (1.15 - up * 0.5), l * 0.11 * Math.sin(Math.PI * (0.12 + 0.88 * t)) + 0.002]; }), [C, 0, -S], { color: dry ? [1.9, 1.2, 0.6] : mul(tint, P.rnd(0.75, 1.15)), fold: 0.35 }); }
 }
 /** Potted palm. The tag in the soil says how that went. */
 function palm(P) {
   const { B, h } = P, T = WORLD_TEXT.entry; B.lathe('wood', 0, 0, 0, [[0.2, 0], [0.22, 0.03], [0.17, 0.06], [0.2, 0.1]], 12, { color: WALNUT });
-  const tr = [[0, 0.3, 0, 0.05], [0.02, 0.55, 0.01, 0.036], [-0.02, 0.85, -0.01, 0.04], [0.015, h * 0.6, 0.01, 0.034]]; B.tube('bark', tr, 7, { color: [0.55, 0.4, 0.28] }); for (let i = 0; i < 6; i++) B.lathe('bark', tr[0][0] + 0.008 * Math.sin(i * 2), 0.42 + i * 0.13, 0, [[0.044, 0], [0.054, 0.02], [0.038, 0.035]], 6, { color: [0.7, 0.5, 0.33] });
+  const tr = [[0, 0.3, 0, 0.05], [0.02, 0.55, 0.01, 0.036], [-0.02, 0.85, -0.01, 0.04], [0.015, h * 0.6, 0.01, 0.034]]; B.tube('linen', tr, 7, { color: [0.3, 0.19, 0.11] }); for (let i = 0; i < 6; i++) B.lathe('linen', tr[0][0] + 0.008 * Math.sin(i * 2), 0.42 + i * 0.13, 0, [[0.044, 0], [0.054, 0.02], [0.038, 0.035]], 6, { color: [0.42, 0.28, 0.16] });
   fronds(P, 0, 0.1, 0, 0.2, h * 0.42, 15, { trunk: h * 0.6 - 0.36, dry: 0.4 });
   const tag = P.paint('ferntag', 72, 48, (g, w, H) => { g.fillStyle = '#d8c9a4'; g.fillRect(0, 0, w, H); write(g, T.palm, w / 2, 17, 10, { align: 'center', width: 1.3, lead: 1.5 }); }); B.at({ x: 0.06, y: 0.44, z: -0.15, rx: 12, rz: 7 }, () => { B.card('paint', tag, 0, 0, 0, 0.12, 0.08); B.card('paint', tag, 0, 0, 0.001, 0.12, 0.08, { flip: true, color: [0.6, 0.55, 0.45] }); B.box('wood', -0.006, -0.12, 0.002, 0.006, 0, 0.006); });
 }
@@ -60,7 +60,7 @@ function palm(P) {
 /** Marble head on a column. It only turns when nobody is watching. */
 function bust(P) {
   const { B, h } = P, kind = P.rnd(), m = [0.92, 0.88, 0.82], H = h - 0.52;
-  B.bevel('stone', -0.21, 0, -0.21, 0.21, 0.09, 0.21, 0.015, { color: [0.6, 0.56, 0.54] }); B.lathe('marble', 0, 0.09, 0, [[0.19, 0], [0.16, 0.05], [0.14, 0.08], [0.125, H - 0.22], [0.16, H - 0.16], [0.19, H - 0.13]], 16, { color: [0.42, 0.34, 0.34] }); B.bevel('stone', -0.2, H - 0.05, -0.2, 0.2, H, 0.2, 0.012, { color: [0.7, 0.66, 0.62] });
+  B.bevel('stone', -0.21, 0, -0.21, 0.21, 0.09, 0.21, 0.015, { color: [0.6, 0.56, 0.54] }); B.lathe('lacquer', 0, 0.09, 0, [[0.19, 0], [0.16, 0.05], [0.14, 0.08], [0.125, H - 0.22], [0.16, H - 0.16], [0.19, H - 0.13]], 16, { color: [0.26, 0.09, 0.1] }); B.bevel('stone', -0.2, H - 0.05, -0.2, 0.2, H, 0.2, 0.012, { color: [0.7, 0.66, 0.62] });
   B.lathe('bone', 0, H, 0, [[0.11, 0], [0.12, 0.02], [0.05, 0.05], [0.06, 0.08]], 14, { color: m }); B.pillow('bone', 0, H + 0.13, 0.005, 0.38, 0.18, 0.2, { e: 0.75, nu: 14, nv: 6, color: m });
   const head = P.part('head', [0, H + 0.2, 0], b => {
     b.lathe('bone', 0, -0.04, 0, [[0.07, 0], [0.052, 0.05], [0.055, 0.09]], 10, { color: m }); b.pillow('bone', 0, 0.17, 0, 0.19, 0.27, 0.225, { e: 0.85, nu: 16, nv: 11, color: m, f: p => { const t = clamp((0.13 - p[1]) / 0.1); return [p[0] * (1 - 0.3 * t), p[1], p[2] < 0 ? p[2] * (1 - 0.1 * t) - 0.008 * t : p[2]]; } });
@@ -82,7 +82,7 @@ function screen(P) {
     for (const [y0, y1] of [[0.08, 0.13], [0.42, 0.45], [h - 0.11, h - 0.05]]) B.box('lacquer', -pw / 2, y0, -0.013, pw / 2, y1, 0.013, { color: c }); B.cut('lacquer', [[-pw / 2 + 0.03, h - 0.06], [pw / 2 - 0.03, h - 0.06], [pw * 0.2, h - 0.015], [0, h + 0.03], [-pw * 0.2, h - 0.015]], -0.012, 0.012, { color: mul(c, 1.4) });
     const r = P.paint('screen' + i, 76, 176, wood3(i)); B.card('paint', r, 0, (h - 0.11 + 0.45) / 2, -0.004, pw - 0.07, h - 0.56); B.card('paint', r, 0, (h - 0.11 + 0.45) / 2, 0.004, pw - 0.07, h - 0.56, { flip: true, color: [0.5, 0.45, 0.4] });
     B.box('lacquer', -pw / 2 + 0.03, 0.13, -0.006, pw / 2 - 0.03, 0.42, 0.006, { color: [0.3, 0.04, 0.05] }); B.cut('brass', arc(12, t => { const a = 0.9 + t * 4.4; return [Math.cos(a) * 0.09, 0.275 + Math.sin(a) * 0.09]; }).concat(arc(8, t => { const a = 5.1 - t * 3.95; return [0.03 + Math.cos(a) * 0.07, 0.275 + Math.sin(a) * 0.07]; })), -0.011, 0.011, { color: GOLD });
-    const fig = P.paint('screenlady', 24, 72, (g, W, H) => { g.fillStyle = 'rgba(206,222,234,.94)'; g.beginPath(); g.ellipse(W / 2, 9, 5, 7, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(W / 2 - 4, 12); g.lineTo(W / 2 + 4, 12); g.lineTo(W / 2 + 6, 30); g.quadraticCurveTo(W / 2 + 8, 55, W - 1, H); g.lineTo(1, H); g.quadraticCurveTo(W / 2 - 8, 55, W / 2 - 6, 30); g.fill(); g.strokeStyle = 'rgba(40,60,86,.8)'; g.lineWidth = 1; for (const x of [-3, 0, 3]) { g.beginPath(); g.moveTo(W / 2 + x * 0.6, 26); g.lineTo(W / 2 + x * 2.6, H); g.stroke(); } });
+    const fig = P.paint('screenlady', 24, 72, (g, W, H) => { g.fillStyle = 'rgba(168,190,210,.8)'; g.beginPath(); g.ellipse(W / 2, 9, 5, 7, 0, 0, 7); g.fill(); g.beginPath(); g.moveTo(W / 2 - 4, 12); g.lineTo(W / 2 + 4, 12); g.lineTo(W / 2 + 6, 30); g.quadraticCurveTo(W / 2 + 8, 55, W - 1, H); g.lineTo(1, H); g.quadraticCurveTo(W / 2 - 8, 55, W / 2 - 6, 30); g.fill(); g.strokeStyle = 'rgba(40,60,86,.8)'; g.lineWidth = 1; for (const x of [-3, 0, 3]) { g.beginPath(); g.moveTo(W / 2 + x * 0.6, 26); g.lineTo(W / 2 + x * 2.6, H); g.stroke(); } });
     for (const [k, X, s2] of [[0, -0.09, 0.55], [1, 0.1, 0.8]]) P.part('l' + (i * 2 + k), [X, 0.54 + 0.27 * s2, -0.007], b => b.card('decal', fig, 0, 0, 0, 0.16 * s2, 0.54 * s2), { hidden: true });
   }); }
   let at = 0, away = 0, first = true; P.update(S => { const seen = looks(S.me, P.pos[0], P.pos[2], 0.6) && S.dist < 9; away = seen ? 0 : away + S.dt; if (first || away > 3) { away = -4; first = false; P.parts['l' + at].visible = false; at = (at + 1) % 6; P.parts['l' + at].visible = true; } });

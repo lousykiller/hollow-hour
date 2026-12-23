@@ -2,6 +2,8 @@
 export const WORLD_TEXT = {
   entry: {
     motto: 'ONE MORE MINUTE',
+    supper: 'SUPPER, 1926',
+    supper2: 'Father. Mother. Pip. Nanny.',
     palm: 'FERNANDO\n1919 - 1926\nmy fault. T.',
     backSoon: 'Back soon.\nDo not look.',
   },
