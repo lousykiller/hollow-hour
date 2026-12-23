@@ -1,5 +1,5 @@
 const KEY = 'hh-settings';
-export const DEFAULTS = { master: 0.9, music: 0.7, scares: 'full', reduceFlash: false, reduceMotion: false, sensitivity: 1, lefty: false, quality: 'auto', subs: 'm' };
+export const DEFAULTS = { master: 0.9, music: 0.7, scares: 'full', reduceFlash: false, reduceMotion: false, sensitivity: 1, lefty: false, quality: 'auto', subs: 'm', realVoice: false };
 const OK = { scares: ['full', 'gentle'], quality: ['auto', 'low', 'medium', 'high'], subs: ['s', 'm', 'l'] };
 export function loadSettings() {
   const s = { ...DEFAULTS };
@@ -8,3 +8,5 @@ export function loadSettings() {
   return s;
 }
 export function saveSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } }
+/** Switches that stay hidden until the thing behind them works. Turn realVoice on when the loudness input is in. */
+export const HAS = { realVoice: false };

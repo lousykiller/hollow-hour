@@ -38,11 +38,14 @@ export function createMenuScene(render) {
   // her tracks: the boot, a bare sock, the boot... from here to the gate and through it
   const step = new THREE.CircleGeometry(1, 14), ink = new THREE.MeshBasicMaterial({ color: 0x0a1226, transparent: true, opacity: 0.55, depthWrite: false }), N = 26, prints = new THREE.InstancedMesh(step, ink, N), d = new THREE.Object3D();
   for (let i = 0; i < N; i++) { const z = BOOT[1] - 0.4 - i * 0.62, x = BOOT[0] + Math.sin(i * 0.35) * 0.18 + i * 0.075 + (i % 2 ? 0.13 : -0.13); d.position.set(x, 0.022, z); d.rotation.set(-Math.PI / 2, 0, 0.05); d.scale.set(i % 2 ? 0.055 : 0.07, i % 2 ? 0.115 : 0.14, 1); d.updateMatrix(); prints.setMatrixAt(i, d.matrix); } prints.renderOrder = 1; group.add(prints);
+  // what changes while nobody watches: 1 the light has gone downstairs, 2 a second set of prints comes back out, 3 the boot stands up, 4 somebody stays at the window
+  const back = new THREE.InstancedMesh(step, ink, 22); for (let i = 0; i < 22; i++) { const u = i / 21, x = 0.4 + (-3.1 - 0.4) * u + (i % 2 ? 0.14 : -0.14); d.position.set(x, 0.024, 33 + u * 9.4); d.rotation.set(-Math.PI / 2, 0, -0.35); d.scale.set(0.085, 0.17, 1); d.updateMatrix(); back.setMatrixAt(i, d.matrix); } back.renderOrder = 1; back.visible = false; group.add(back);
+  const shut = win.clone(); shut.material = blind.material; shut.position.z += 0.01; shut.scale.set(1.04, 1.03, 1); group.add(shut);
   render.onFrame((view, dt, ctx) => {
     const m = view.menu; group.visible = !!m; if (!m) return;
     const w = shared.uRoomW.value[yard]; w.x = m.base; w.y = 0;
-    blind.visible = !m.all; win.visible = m.window > 0.02; win.material.color.setScalar(m.window * 2.1); win.material.map = m.figure ? who : plain;
-    if (win.visible) ctx.glow(4.2 + lean[0], 7.4 + lean[1], 16.6 + lean[2], 5.5, 0.5 * m.window, 0.24 * m.window, 0.07 * m.window);
+    blind.visible = !m.all; const low = m.drift >= 1 && !m.all; shut.visible = low; back.visible = m.drift >= 2; b.rotation.set(0, m.drift >= 3 ? 3.4 : 2.5, m.drift >= 3 ? 0 : 1.32); b.position.y = m.drift >= 3 ? 0 : 0.1; win.position.set(low ? 4.4 : 4.2, low ? 2.32 : 7.38, low ? 16.4 : 16.36); win.visible = m.window > 0.02; win.material.color.setScalar(m.window * 2.1); win.material.map = m.figure ? who : plain;
+    if (win.visible) ctx.glow(4.2 + (low ? 0.2 : lean[0]), low ? 2.3 : 7.4 + lean[1], 16.6 + (low ? 0 : lean[2]), 5.5, 0.5 * m.window, 0.24 * m.window, 0.07 * m.window);
   });
   return { group };
 }
