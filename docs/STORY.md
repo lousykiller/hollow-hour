@@ -52,7 +52,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | The table is set and somebody is back in the foyer. Humming starts, unseen | `a1_voice_table_done`, `host_hum`, `host_try` | Hiding, before anything hunts you |
 | First hand on the cupboard: Willow bursts out, yowling | `host_cat` | The small early scare. You are allowed to laugh |
 | Somebody hides, and the humming really does pass by | `host_found` | It worked |
-| They reach the parlor | `host_piano` | He does not want something. That is a first |
+| Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
 | Act 2 | `a2_voice_cook` only | One hint |
 | Suet is released. He gutters, and for one frame there is brass | `a2_voice_after`, `host_fade_1` | Freeing people costs him |
 | Act 3 | `a3_voice_up` only, and he is only a lamp and an outline | |

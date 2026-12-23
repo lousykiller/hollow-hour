@@ -67,7 +67,7 @@ export const SCRIPT = {
   host_try: { who: 'voice', text: 'Go on. Try that one. I shall count.' },
   host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // the cat bursts out of the hiding place
   host_found: { who: 'voice', text: 'Very good. She went right by.' }, // ONLY when the humming really has passed
-  host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // the goal says to play it. He hates the song
+  host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
   host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // stuck lines: once each, instead of the first written hint
   host_stuck_valve: { who: 'voice', text: 'Steam first, then the lever. I do like things done in order.' },
   host_stuck_bells: { who: 'voice', text: 'He runs at whatever rings, poor man. So ring something.' },
