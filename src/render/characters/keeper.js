@@ -88,8 +88,8 @@ function actor(c, rig, P, fn, { modes, fall = modes[0] }) {
 
 // ------------------------------------------------------------ the brass hand (shared by the Keeper and the floor arms)
 // Canonical frame: wrist at 0, fingers toward -Y, palm faces -k*X, fingers in a row along Z, thumb at -Z.
-const FZ = [-0.37, -0.125, 0.125, 0.37], FLEN = [[0.46, 0.4], [0.54, 0.46], [0.52, 0.44], [0.42, 0.36]];
-function handBones(S, k, m, parent) {
+export const FZ = [-0.37, -0.125, 0.125, 0.37], FLEN = [[0.46, 0.4], [0.54, 0.46], [0.52, 0.44], [0.42, 0.36]];
+export function handBones(S, k, m, parent) {
   const at = (x, y, z) => V(x * k, y, z).applyMatrix4(m).toArray();
   const d = [];
   FZ.forEach((z, i) => d.push([`f${S}${i}a`, parent, ...at(0, -0.74, z)], [`f${S}${i}b`, `f${S}${i}a`, ...at(0, -0.74 - FLEN[i][0], z * 1.07)]));
@@ -880,9 +880,9 @@ function createKeeper(o = {}) {
 }
 
 // ============================================================ THE BRASS ARM
-const AL1 = 1.45, AL2 = 1.2, AS = 0.62; // upper, fore, hand scale
-const handM = (z, k = 1) => new THREE.Matrix4().makeTranslation(0, 0, z).multiply(new THREE.Matrix4().makeRotationX(PI / 2)).multiply(new THREE.Matrix4().makeRotationY(k * PI / 2)).multiply(new THREE.Matrix4().makeScale(AS, AS, AS));
-const ARM_DEFS = [['root', null, 0, 0, 0], ['boards', 'root', 0, 0, 0], ['slide', 'root', 0, 0, 0], ['sh', 'slide', 0, 0, 0.0, 'YXZ'], ['el', 'sh', 0, 0, -AL1], ['ha', 'el', 0, 0, -AL1 - AL2], ...handBones('R', 1, handM(-AL1 - AL2), 'ha')];
+export const AL1 = 1.45, AL2 = 1.2, AS = 0.62; // upper, fore, hand scale
+export const handM = (z, k = 1) => new THREE.Matrix4().makeTranslation(0, 0, z).multiply(new THREE.Matrix4().makeRotationX(PI / 2)).multiply(new THREE.Matrix4().makeRotationY(k * PI / 2)).multiply(new THREE.Matrix4().makeScale(AS, AS, AS));
+export const ARM_DEFS = [['root', null, 0, 0, 0], ['boards', 'root', 0, 0, 0], ['slide', 'root', 0, 0, 0], ['sh', 'slide', 0, 0, 0.0, 'YXZ'], ['el', 'sh', 0, 0, -AL1], ['ha', 'el', 0, 0, -AL1 - AL2], ...handBones('R', 1, handM(-AL1 - AL2), 'ha')];
 function armGeo(q) {
   const b = new Builder(ARM_DEFS), N = (n, lo = 4) => Math.max(lo, Math.round(n * q)), R = seeded(13);
   const pat = patina(2.4, 1, 1);

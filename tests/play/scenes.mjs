@@ -6,6 +6,7 @@ const i = process.argv.indexOf('--size'), [width, height] = (i > 0 ? process.arg
 const gold = (id, step, spot, flag, dx, dz, yaw) => `a => { a.goto('${step}'); a.api.state.flags.${flag} = 1; const z = a.api.state.puz.case.${id}; z.truth = 1; z.replay = 0; a.at('${spot}', ${dx}, ${dz}, ${yaw}); setTimeout(() => a.use('cases:replay'), 4500); }`;
 const BEFORE = {
   truth: a => { const s = a.api.state, me = Object.keys(s.players)[0]; a.goto('a6_film'); a.at('ws_projector', 0, 1.2); s.catches.push({ pid: me, by: 'hush', room: 'foyer', x: 1.6, y: 0, z: 10.4, t: 300 }, { pid: me, by: 'hush', room: 'parlor', x: -13.4, y: 0, z: 10.2, t: 420 }); s.flags.film_done = 1; },
+  'truth:hand': a => { a.goto('a6_film'); a.at('ws_projector', 0, 1.2); const h = a.api.anchors.nu_hide; a.api.scene('truth', undefined, { c: [{ pid: Object.keys(a.api.state.players)[0], by: 'longhand', room: 'nursery', x: h.x, y: h.y, z: h.z, t: 500 }] }); }, // the white glove is all there is
   odette: a => { const s = a.api.state; a.goto('a6_give'); a.at('ws_hush', 0, -1.6); s.flags.giver = Object.keys(s.players)[0]; s.flags.hush_voice = 1; },
   lift: a => { a.goto('a6_fold'); a.at('ws_hush', 0, -1.6); a.api.state.flags.fold_done = 1; },
   // in the room: the player stands about 3 m off, looking, and touches the thing
@@ -22,8 +23,8 @@ const s = await serveDist(), b = await pw.chromium.launch({ args: ['--use-angle=
 p.on('pageerror', e => errs.push(e.stack.slice(0, 400))); p.on('console', m => { if (m.type() === 'error') errs.push(m.text().slice(0, 300)); });
 await p.goto(s.url + '?q=0'); await p.getByText('Play solo').tap(); await p.locator('.start').tap(); await p.waitForFunction('__hh.mode==="play"', null, { timeout: 60000 });
 await p.waitForFunction('__hh.game.state.scene && !__hh.game.state.scene.data.wait', null, { timeout: 30000 }); await p.evaluate('__hh.game.sim.api.endScene()'); await p.waitForTimeout(900);
-for (const k of (process.argv[2] || 'power').split(',')) {
-  await p.evaluate(([f]) => { const g = __hh.game, api = g.sim.api, S = api.state, id = g.session.pid; (0, eval)(f)({ api, goto: s => api.goto(s), lights() { S.lights.cellar = 'dim'; }, at(k, dx, dz, yaw = Math.PI) { const q = api.anchors[k]; api.tp(id, q.x + dx, q.y, q.z + dz, yaw); }, use(k) { g.sim.intent(id, { t: 'use', id: k }); }, place(k) { const q = api.anchors[k + '_0']; api.tp(id, q.x, q.y, q.z, 0); } }); }, [String(BEFORE[k])]);
+for (const id of (process.argv[2] || 'power').split(',')) { const k = id.split(':')[0];
+  await p.evaluate(([f]) => { const g = __hh.game, api = g.sim.api, S = api.state, id = g.session.pid; (0, eval)(f)({ api, goto: s => api.goto(s), lights() { S.lights.cellar = 'dim'; }, at(k, dx, dz, yaw = Math.PI) { const q = api.anchors[k]; api.tp(id, q.x + dx, q.y, q.z + dz, yaw); }, use(k) { g.sim.intent(id, { t: 'use', id: k }); }, place(k) { const q = api.anchors[k + '_0']; api.tp(id, q.x, q.y, q.z, 0); } }); }, [String(BEFORE[id])]);
   await p.waitForFunction(k => __hh.game.state.scene?.k === k, k, { timeout: 15000 }).catch(() => errs.push(k + ' never started')); const d = SCENES[k].dur;
   if (SCENES[k].free) { // the players keep their feet
     await p.waitForFunction(t => !__hh.game.state.scene || __hh.game.state.t - __hh.game.state.scene.t0 > t, d * 0.4, { timeout: 60000 }); await p.screenshot({ path: `.shots/scene-${k}-m.png` });
