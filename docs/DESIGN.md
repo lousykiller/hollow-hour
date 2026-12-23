@@ -1,0 +1,88 @@
+# THE HOLLOW HOUR: design
+
+One line: four friends walk into a mansion where it has been 3:07 AM for a hundred years, to get the fifth friend out.
+
+Audience: teenagers on phones, 1 to 4 players online, 35 to 50 minutes first run. Fear level: PG-13. No gore, no weapons. Fear comes from sound, sightlines, timing and being hunted. Original world, names and art.
+
+## Theme: "Everyone in this house is keeping a promise."
+In 1926 Pip Vane, eight, lay dying of a sleeping sickness. Her father Alistair, a clockmaker, built a clock that stops the night so morning could never take her. It worked. It has been 3:07 ever since. Everyone in the house is stuck keeping the last promise they made, long after it stopped being kind.
+- Nanny Nettle promised: "I will never take my eyes off her."
+- Cook Suet promised: "No child goes hungry in my house."
+- Mr. Latch the butler promised: "No guest leaves without a proper goodnight."
+- Odette, the mother, promised: "I will sing until you sleep." Alistair took her voice to power the clock, because the lullaby would have let Pip go. She is now THE HUSH.
+- Alistair promised: "I will not let you go." He is THE KEEPER.
+Bosses are never killed. Each is put to rest by being released from the promise. Players should feel a little sad each time.
+
+## The twist
+The Hush hunts you all game. She is tall, veiled, mouthless, and every time she catches you, you wake up nearer the front door. She was never attacking. She was carrying children OUT. The Keeper, whose kind voice on the intercom has been "helping" you, is the one who needs you to stay: the clock runs on heartbeats of children who are awake at 3:07.
+Fair clues planted: caught players wake nearer the exit; the Hush never enters while someone is asleep; she turns children's portraits to the wall; her handwriting on the mirror "GO HOME"; the kind voice always sends you deeper; Pip draws the "bad man" with clock hands.
+
+## Cast
+Playable (each has a small perk, pick at lobby, duplicates allowed with alternate colours):
+- MILO REYES, 15. Mustard hoodie, headphones. Jokes when scared. Perk: big battery (flashlight lasts 40% longer).
+- SAGE OKAFOR, 16. Green cardigan, round glasses, notebook. Perk: clue sense (interactables glint from further away).
+- DEX MARLOW, 16. Red varsity jacket. Acts brave. Perk: longer sprint.
+- IVY CHEN, 15. Purple oversized jumper, paint on hands. Quiet, notices things. Perk: soft feet (makes 40% less noise).
+They bark contextual one-liners, reacting to each other (who is present is taken into account).
+- WREN CALLOWAY, 13. The fifth friend, Dex's step-sister, yellow raincoat, one red welly. Went in on a dare the other four made. Guilt drives the group. Talks on the walkie-talkie from minute one. Rescued in act 3, follows and helps, taken in act 5, saved at the end.
+- PIP VANE, 8, a small warm glowing ghost in a nightgown. Speaks through chalk drawings, then in person. She is not a prisoner's bait. She is tired. She wants it to be morning.
+- BISCUIT, ghost corgi. Pettable by everyone at any time. He is the hint system: leads you to the current objective, growls before danger, wakes sleeping players in solo.
+
+## Controls (Roblox feel)
+Landscape first, portrait works. Dynamic thumbstick on left half; drag on right half turns the camera; pinch zooms, all the way in is first person. Round JUMP button bottom right, SPRINT beside it, FLASHLIGHT above. Proximity prompts float on objects: tap or hold with a ring. Hotbar bottom centre shows the shared satchel. Chat bubble button opens quick phrases and emotes (wave, dance, scream, point, sit, "come here"). No free text and no voice, so nobody can say anything nasty to a kid; friends call each other separately.
+Stick pushed gently is a sneak (silent). Keyboard and mouse also work.
+
+## Core loop
+Explore, find a clue, solve, open an area, meet the thing that lives there, put it to rest, earn a voice cylinder, and hear one more line of the lullaby. The Hush patrols between beats.
+- NOISE: sprinting, jumping, dropping things. A small ear icon pulses.
+- LIGHT: flashlight battery drains slowly, recharges when off. The Hush flinches from light for 2 s, then is angrier.
+- ASLEEP: when caught you fall asleep. A friend holds WAKE for 3 s. Alone after 25 s, you wake at the nearest night-light. All asleep: everyone wakes at the last night-light, puzzle progress kept. Never lose more than 60 s of progress.
+- HIDING: wardrobes, under tables, curtains. While hidden, hold the breath button in a timing ring.
+- SATCHEL: key items are shared by the party, so nobody can walk off with the key.
+
+## Lullaby (memorise it; it is used five times)
+Five notes: E G A G D, on instruments with symbols moon, star, bird, star, door. Words: "Hush, the moon, the star, the bird; close the door, not a word."
+Used: parlor piano (learn), nursery music box (recall), servant bells, ballroom, finale.
+
+## Map (metres, north is -Z, ground floor y 0, upstairs y 5, cellar y -5, tower y 20)
+See src/shared/mapdata.js. Yard, Foyer (two storeys, nine-metre clock facing the door, twin stairs, balcony over the door), Parlor, Dining, Kitchen, Servant Stair, Cellar Stair, Cellar, Library, Gallery, Ballroom, West Hall, Nursery, Pip's Room, East Hall, Odette's Room, Workshop (behind the clock), Clock Tower.
+
+## Acts
+### 0. The Gate (3 min)
+Blizzard, broken-down van, hazard lights. Tutorial by doing: move, look, jump a fallen tree, flashlight on for the snow-buried path. Wren on the walkie: "Guys? The door was open. There's... music." Porch lamp lights as they near. All on the porch: doors open by themselves. Inside, doors slam, lamp dies. Title card over the clock: 3:07.
+### 1. Goodnight (7 min) Foyer, Parlor, Dining
+Kind voice on the brass speaking tubes: "Guests! How lovely. Do stay in the light." Biscuit appears. 
+- Puzzle PORTRAIT AND PLACES: the parlor family portrait shows who sits where. Four place cards are scattered. Set the dining table correctly; each correct place lights its candle. Reward: tuning key.
+- Puzzle PIANO: sheet music torn in two halves (one in each room). Play moon star bird star door. Reward: kitchen key, first line of the lullaby.
+- Scare: chairs at the dining table are all pulled out when you turn back. First Hush sighting: she crosses the balcony, soundless.
+### 2. Supper (9 min) Kitchen, Cellar
+Mini-boss COOK SUET: enormous, a copper stockpot jammed over his head. Blind, hunts by SOUND. Sneak. He serves plates to nobody. 
+- Cellar: lights out. Find 3 fuses, two players needed for the steam valve (solo: the valve holds for 14 s). Restore power: every chandelier in the house comes on, the mansion transforms. 
+- Boss: he wakes. Ring servant bells to make him charge into the stove, the dresser, then the cold room. Then someone sits at the little table and eats the soup. He takes off the pot, and he is just a tired man. "Clean plate. Good." He sleeps. Reward: voice cylinder 1.
+### 3. Lights Out (9 min) West Hall, Nursery, Pip's Room
+- DOLLHOUSE: an exact model of the mansion, with working tiny lights, and tiny dolls of the players in the room where they really are right now, moving live. Put the four family dolls where they were at 3:07 (clues: a diary page, a cook's order, a stopped watch, a photograph). As the last one goes in, a fifth doll, tall and veiled, is standing behind yours.
+- Mini-boss NANNY NETTLE: porcelain, moves only when nobody is LOOKING. Keep her in someone's view while others wind three music-box keys and play the lullaby. Solo: Biscuit's stare holds her for short windows. Rest: Pip says "You can blink now, Nanny."
+- Wren is behind the wardrobe in Pip's blanket fort, holding a small cold hand. Reward: cylinder 2, Wren joins.
+### 4. The Last Dance (9 min) Library, Gallery, Ballroom
+- LIBRARY: books that hum; a riddle by the family sets the order of four volumes; the bookcase swings.
+- GALLERY: birthday portraits of Pip, 1926 onwards, always eight. The odd one out is dated today and shows the players. Order the hands on four clocks by the portraits. Eyes follow.
+- Mini-boss MR. LATCH: a tailcoat of shadow among waltzing ghosts. Only LIGHT shows which one is real (he casts no reflection in the mirrors). Two beams on him pin him, three pins and the shadows burn off. Solo: one beam, longer. Rest: everyone says goodnight to him, literally, with the emote button, and he opens the door. Reward: cylinder 3.
+### 5. The Truth (5 min) Foyer clock, Workshop
+Three cylinders in the clock: Odette's voice rolls through the house and the clock opens. Workshop: hand-cranked projector shows the family film. The twist lands. The kind voice stops being kind. Wren is taken by a hand of brass. The Hush is standing behind you, and does nothing. Someone must hold out the cylinder to her. She takes it. The mouth comes back. She breathes in.
+### 6. 3:08 (7 min) Clock Tower
+THE KEEPER: half man, half clock, wearing the tower. Four phases that recall everything:
+1. SOUND: ring the bells to draw his hammer arms into his own gears; jump the sweeping minute hand.
+2. SIGHT: gear-faces creep when unseen.
+3. LIGHT: burn the four lenses.
+4. LULLABY: the lights die. The Hush sings; players play moon star bird star door on the great bells.
+Then no fight at all. All living players hold LET GO together on the clock hand. It moves one minute. 3:08. Pip takes his hand. "Papa. I'm sleepy." Dawn comes through the glass.
+### Epilogue
+Walk out through the same rooms in morning light, dust and birdsong. The portrait has changed. Credits with party awards (Loudest, Bravest, Best Friend, Most Naps, Pet Biscuit the Most). Walkie crackles once more after the credits.
+
+## Scares (12 authored, plus an ambient director)
+Director tracks tension, never fires twice within 50 s, alternates loud and quiet, and prefers whoever is alone. PERSONAL HAUNTINGS are seen by one player only, so they shout and nobody believes them.
+Slam, chairs, balcony crossing, face at the window in lightning, cold-room door, dollhouse fifth doll, mirror that is late copying you, portrait of you with eyes shut, wardrobe already occupied, waltzers all stop and look, brass hand, Hush behind you.
+Settings: Scares Full or Gentle (no loud stings, no face pops), reduce flashing, volume.
+
+## Replay
+12 keepsakes with a short memory each; 14 badges; Nightmare mode after finishing; a different spawn for place cards, fuses, dolls and book order each run (seeded).
