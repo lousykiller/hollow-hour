@@ -81,7 +81,7 @@ const mic = createMic({ gameLevel: () => audio.level?.() ?? -100, onState: s => 
   ui.listening(s === 'listening'); if (s === 'listening') ui.toast('Real voice is on. Stay quiet for three seconds while it learns the room.', 'ear');
   if (s === 'refused') { ui.setSetting('realVoice', false); ui.toast('No microphone, so real voice is off. The game plays as before.', 'ear'); }
 } });
-ui.on('settings', s => { if (mode === 'play') s.realVoice ? mic.start() : mic.stop(); });
+ui.on('settings', s => { if (mode === 'play') s.realVoice ? mic.start() : (mic.stop(), ui.listening(false)); });
 ui.on('settings', s => { if (render && QUALITY[s.quality] !== undefined && s.quality !== 'auto') render.setQuality(QUALITY[s.quality]); });
 
 async function enter() { // the host opened the door
@@ -96,7 +96,7 @@ function frame(t) {
   if (game) {
     if (mode === 'lobby' && game.state && !game.state.lobby) enter();
     if (mode === 'play') {
-      view = game.update(dt, { mic: mic.update(dt) });
+      view = game.update(dt, { mic: mic.update(dt), micOn: mic.ready });
       if (view) {
         const s = view.state, p = s.players[view.me];
         view.project = (x, y, z) => project(x, y, z); view.snap = snap; snap = false; view.chase = s.chase?.ph === 'run' ? s.chase : null;

@@ -54,7 +54,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
 
   // Lines of sight for sound: a wall, a floor or a shut door between you and a noise muffles it.
   const behind = e => e.x !== undefined && !!state && (Math.abs((e.y ?? mover.y) - mover.y) > 2.8 || Math.hypot(e.x - mover.x, e.z - mover.z) > 1.5 && !world.sees(mover, { x: e.x, y: Math.max(e.y ?? mover.y, mover.y), z: e.z }, state));
-  function update(dt, { mic: micNoise = 0 } = {}) {
+  function update(dt, { mic: micNoise = 0, micOn = false } = {}) {
     if (closed || !state) return null;
     const p = mine(); if (!p) return null; const now = performance.now(), inp = ui.input;
     if (p.char !== charNow) { charNow = p.char; const m = createMover(p.char); m.teleport(mover); mover = m; }
