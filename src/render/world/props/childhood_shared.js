@@ -4,7 +4,7 @@ import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { fit, small, TAU, ROSE, CREAM, DUSK, GOLD, mul, grime, dot, eyes, TOYS, STILL, block, looking, visits, watchers } from './childhood_toys.js';
 const T = WORLD_TEXT.childhood;
 /** Paint for each room's furniture: [body, trim, inside, material]. */
-const LOOK = { nursery: [CREAM, ROSE, [0.42, 0.17, 0.18], 'lacquer'], piproom: [[0.2, 0.27, 0.5], [0.86, 0.72, 0.5], [0.07, 0.09, 0.2], 'lacquer'], den: [[1.1, 0.85, 0.65], [1.3, 1, 0.75], [0.4, 0.3, 0.25], 'wood'], other: [[0.78, 0.5, 0.38], [1.1, 0.75, 0.55], [0.3, 0.2, 0.16], 'wood'] };
+const LOOK = { nursery: [[0.5, 0.46, 0.39], ROSE, [0.42, 0.17, 0.18], 'lacquer'], piproom: [[0.2, 0.27, 0.5], [0.86, 0.72, 0.5], [0.07, 0.09, 0.2], 'lacquer'], den: [[1.1, 0.85, 0.65], [1.3, 1, 0.75], [0.4, 0.3, 0.25], 'wood'], other: [[0.78, 0.5, 0.38], [1.1, 0.75, 0.55], [0.3, 0.2, 0.16], 'wood'] };
 export const look = P => LOOK[P.room] || LOOK.other;
 /** Sheet of paper with writing, lying flat or pinned. */
 export const paper = (P, key, w, h, text, size, o = {}) => P.paint(key, w, h, (g, W, H) => { g.fillStyle = o.bg || '#d9c9a0'; g.fillRect(0, 0, W, H); specks(g, W, H, 14, 'rgba(110,70,30,.18)', 1, 7, w); g.strokeStyle = 'rgba(90,60,30,.3)'; g.strokeRect(1.5, 1.5, W - 3, H - 3); write(g, text, o.x ?? W / 2, o.y ?? size * 1.9, size, { align: o.align || 'center', lead: o.lead || 1.75, color: o.color, style: o.style, width: o.width, wobble: o.wobble ?? 0.4 }); o.more?.(g, W, H); });

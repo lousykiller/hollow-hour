@@ -6,7 +6,7 @@ import { build } from 'esbuild'; import { mkdirSync } from 'node:fs'; import { d
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const [out, ...rest] = process.argv.slice(2), opt = { size: '844x390', q: '2', rooms: '' }, evs = [];
 for (let i = 0; i < rest.length; i++) rest[i].startsWith('--') ? opt[rest[i].slice(2)] = rest[++i] : evs.push(rest[i]);
-const r = await build({ entryPoints: ['src/render/dev/rooms.js'], bundle: true, format: 'iife', write: false, define: { __BUILD__: '"dev"' }, logLevel: 'error' });
+const r = await build({ entryPoints: ['src/render/dev/rooms.js'], bundle: true, format: 'iife', banner: { js: '"use strict";' }, write: false, define: { __BUILD__: '"dev"' }, logLevel: 'error' });
 const [w, h] = opt.size.split('x').map(Number); mkdirSync(dirname(out), { recursive: true });
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: w, height: h } }); let errs = 0;
 p.on('console', m => { if (m.type() === 'error') errs++; const t = m.text(); if (!/GPU stall|GL Driver/.test(t)) console.log('[' + m.type() + ']', t.slice(0, 500)); }); p.on('pageerror', e => { errs++; console.log('[pageerror]', e.stack?.slice(0, 700)); });

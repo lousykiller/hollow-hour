@@ -90,7 +90,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     for (const [id, r] of seen) {
       const part = !start.has(id) && (r[0] > -0.98 || r[1] > -0.98 || r[2] < 0.98 || r[3] < 0.98) ? narrow(new THREE.Frustum(), pm, r) : null; if (part) openings.set(id, part);
       const sliver = part && (r[2] - r[0] < 0.16 || r[3] - r[1] < 0.2 || (r[2] - r[0]) * (r[3] - r[1]) < 0.09); // a narrow glimpse far off: walls and light, no furniture
-      for (const c of pieces[id] || []) c.visible = !part || !(sliver && c.name.includes(':props')) && part.intersectsBox(c.geometry.boundingBox);
+      for (const c of pieces[id] || []) c.castShadow = c.casts && (!part || start.size > 1), c.visible = !part || !(sliver && c.name.includes(':props')) && part.intersectsBox(c.geometry.boundingBox);
     }
     return new Set(seen.keys());
   }
@@ -160,7 +160,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     S.sees = (x, y, z, r) => openings.get(u0.room)?.intersectsSphere(_eye.set(_v3.set(x, y, z), r)) ?? frustum.intersectsSphere(_eye.set(_v3.set(x, y, z), r));
     for (const u of mansion.updaters) if (visible.has(u.room)) { u0 = u; S.fresh = !lastVisible.has(u.room); S.shift = state.shift?.[u.room] || 0; S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }
     lastVisible = visible; mansion.parts.update(visible, sprites, openings);
-    past?.update(dt, camera, me, here, snap);
+    past?.update(dt, camera, me, here, snap, players, time);
     o.during?.({ time, visible, camera, here, ...ctx });
     sprites.end();
     dyn.flush(camera.position);
@@ -181,7 +181,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     for (const m of [...mansion.meshes]) {
       const r = ROOMS[m.userData.room], home = mansion.rooms[m.userData.room]; if (m.parent !== home || m.isBatchedMesh) continue;
       home.remove(m); const low = r.low ?? r.y, pad = 0.15 + (BENDS[m.userData.room] ?? 0.17) * 1.2 + (r.outdoor ? 0.8 : 0);
-      for (const c of chunkMesh(m, pad, m.name === 'foyer:solid:props' ? 6800 : undefined)) { if (c.castShadow) thriftyShadow(c, r); home.add(c); (pieces[m.userData.room] ||= []).push(c); }
+      for (const c of chunkMesh(m, pad, m.name === 'foyer:solid:props' ? 6800 : undefined)) { if (c.castShadow) thriftyShadow(c, r); c.casts = c.castShadow; home.add(c); (pieces[m.userData.room] ||= []).push(c); }
     }
     say(1, 'ready');
     return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), filled: +paint.filled.toFixed(2) };
