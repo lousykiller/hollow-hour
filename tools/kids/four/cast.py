@@ -11,14 +11,17 @@ CAST=dict(
  milo=dict( # fifteen, all neck and elbows
   macro=dict(gender=1,age=.25,muscle=.42,weight=.36,height=.63,proportions=.68,race=dict(asian=.12,caucasian=.70,african=.18)),
   face={'eyes/eye-scale|decr|incr':.7,'eyes/eye-height2|decr|incr':.5,'ears/ear-wing|decr|incr':.75,'ears/ear-scale|decr|incr':.3,'nose/nose-hump|decr|incr':.45,'nose/nose-scale-vert|decr|incr':.2,'nose/nose-point|down|up':.15,'mouth/mouth-scale-horiz|decr|incr':.55,'mouth/mouth-angles|down|up':.35,'chin/chin-width|decr|incr':-.25,'cheek/cheek-volume|decr|incr':-.2,'neck/neck-scale-vert|decr|incr':.45,'eyebrows/eyebrows-trans|down|up':.35,'eyebrows/eyebrows-angle|down|up':.2,'head/head-oval':.35,'chin/chin-height|decr|incr':.25,'chin/chin-prominent|decr|incr':.15},
+  toon=dict(eye=1.52,head=1.33,hand=1.24,foot=1.20,nose=.96,iris=1.16,brow=1.3,lash=.15),iris=(112,72,38.),blush=(1.10,.74,.66),
   skin='toigo_light_skin_male_bronze',eye='brown',brow='eyebrow011',shoes='shoes06',legs='male_casualsuit04',tee='elvs_crude_t-shirt_male'),
  sage=dict( # sixteen, tall and straight
   macro=dict(gender=0,age=.25,muscle=.45,weight=.44,height=.80,proportions=.62,cupsize=.3,firmness=.6,race=dict(asian=.06,caucasian=.16,african=.78)),
   face={'eyes/eye-scale|decr|incr':.55,'eyes/eye-height2|decr|incr':.3,'chin/chin-width|decr|incr':-.1,'cheek/cheek-bones|decr|incr':.45,'cheek/cheek-volume|decr|incr':.15,'nose/nose-scale-horiz|decr|incr':.1,'mouth/mouth-upperlip-volume|decr|incr':.2,'mouth/mouth-lowerlip-volume|decr|incr':.2,'neck/neck-scale-vert|decr|incr':.3,'eyebrows/eyebrows-angle|down|up':-.1,'head/head-oval':.4},
+  toon=dict(eye=1.46,head=1.28,hand=1.12,foot=1.10,nose=.88,iris=1.16,brow=1.25,lash=.6),iris=(104,62,34.),blush=(1.16,.80,.70),
   skin='young_african_female',eye='brown',brow='eyebrow006',shoes='toigo_ankle_boots_female',legs='toigo_wool_pants',tee='toigo_basic_tucked_t-shirt'),
  ivy=dict( # fifteen, small, looking out from under it
   macro=dict(gender=0,age=.255,muscle=.40,weight=.41,height=.665,proportions=.66,cupsize=.25,firmness=.6,race=dict(asian=1,caucasian=0,african=0)),
   face={'eyes/eye-scale|decr|incr':.6,'eyes/eye-height2|decr|incr':.35,'cheek/cheek-volume|decr|incr':.3,'chin/chin-width|decr|incr':-.15,'nose/nose-scale-vert|decr|incr':-.15,'nose/nose-point|down|up':.25,'mouth/mouth-scale-horiz|decr|incr':-.15,'mouth/mouth-lowerlip-volume|decr|incr':.25,'head/head-round':.3,'eyebrows/eyebrows-trans|down|up':.35,'eyebrows/eyebrows-angle|down|up':-.5},
+  toon=dict(eye=1.56,head=1.36,hand=1.12,foot=1.12,nose=.84,iris=1.2,brow=1.3,lash=.55),iris=(70,48,36.),blush=(1.08,.70,.68),
   skin='young_asian_female',eye='brown',brow='eyebrow001',shoes='toigo_ankle_boots_female',legs='toigo_wool_pants',tee='toigo_basic_tucked_t-shirt'))
 # The top: open = open at the front, hem = where the body cut ends below the hips, skirt = how much more hangs below that, cuff = extra sleeve, grow = how loose
 TOP=dict(dex=dict(open=1,hem=.045,skirt=0,cuff=0,grow=.034,pull=.012,shrink=-.06,ribh=.062,ribw=.058),

@@ -33,7 +33,7 @@ sk=[f for f in glob.glob(P+'*/skins/'+C['skin']+'/*') if f.lower().endswith(('.p
 def add(sheet,name,P_,U_,T_,L_,W_,t,scale,surf,morph=None,col=(1,1,1)):
     keep=np.unique(T_); mp=-np.ones(len(P_),int); mp[keep]=np.arange(len(keep)); parts.append(dict(sheet=sheet,name=name,P=P_[keep],U=U_,T=mp[T_],L=L_,W=W_[keep],tex=t,scale=scale,surf=surf,col=np.tile(np.array(col,float),(len(keep),1)),morph={k:D[keep] for k,D in morph.items()} if morph else None))
 # head: the face stays as it was sculpted, the back of the skull is thinned out
-Hz=P0[body][:,2].max(); hc=P0[hk&(P0[:,2]>Hz-.169)].mean(0); print('Hz',Hz); face=np.clip((-(P0[:,1]-hc[1])-.005)/.03,0,1)*np.clip((Hz-.045-P0[:,2])/.02,0,1)*np.clip((P0[:,2]-(NECK+.03))/.02,0,1)
+Hz=P0[body][:,2].max(); hc=P0[hk&(P0[:,2]>Hz-.169*HS)].mean(0); print('Hz',Hz); face=np.clip((-(P0[:,1]-hc[1])-.005)/.03,0,1)*np.clip((Hz-.045-P0[:,2])/.02,0,1)*np.clip((P0[:,2]-(NECK+.03))/.02,0,1)
 Tm,Lm=T0[hk[T0].all(1)],L0[hk[T0].all(1)]; Ph,Uh,Th,Lh=decimate(P0,Tm,U0,Lm,.62,face); print('head tris',len(Tm),len(Th))
 ti,bc=closest(P0,Tb,Ph); up=lambda A:np.einsum('ij,ijk->ik',bc,A[Tb[ti]])
 add('skin','head',Ph,Uh,Th,Lh,up(W0),skinT,1.0,(0,.52,0,1),{k:up(D) for k,D in M0.items()})

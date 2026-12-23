@@ -7,7 +7,7 @@ import { attachHats } from '../hats.js';
 import { KIDS, KID_KINDS } from './look.js';
 import { AX, TA, defs, sculpt, mouthPatch } from './bench.js';
 import { KidFace } from './face.js';
-import { realKid, loadKid, realDefs, realM, realBody, RealFace } from './real.js';
+import { realKid, loadKid, loadKids, realDefs, realM, realBody, RealFace } from './real.js';
 import { ACTORS, REACH, UPRIGHT, arm, fist } from './acting.js';
 import milo from './milo.js';
 import sage from './sage.js';
@@ -15,7 +15,7 @@ import dex from './dex.js';
 import { gear } from './gear.js';
 import ivy from './ivy.js';
 
-export { KIDS, KID_KINDS, loadKid, realKid };
+export { KIDS, KID_KINDS, loadKid, loadKids, realKid };
 const BUILD = { milo, sage, dex, ivy }, PI = Math.PI, TAU = PI * 2;
 const SHAPES = {}, shapeOf = kind => (SHAPES[kind] ||= (() => { const K = { kind, ...KIDS[kind] }, S = sculpt(K), D = defs(K, S); if (kind === 'milo') D.push(['phonesNeck', 'chest', 0, K.M.neck, 0], ['phonesEars', 'head', 0, K.M.hc, 0]); return { K, S, D }; })());
 const REAL = {}, realShape = (kind, R) => (REAL[kind] ||= (() => { const K = { kind, ...KIDS[kind], M: realM(R), real: 1 }; return { K, S: null, D: realDefs(R, kind) }; })());

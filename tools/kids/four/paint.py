@@ -42,17 +42,18 @@ if Tn: # simpler skin: the photograph becomes broad, clean colour with warm chee
     sock=(.30*gb(.031*HS,.012,.020,.010))[...,None]; img=img*(1-sock)+mean*np.array([.80,.62,.58])*sock # a little depth over the eyes
 hd=[p for p in parts if p['name']=='head'][0]; q=np.arange(len(hd['T'])*3).reshape(-1,3); Ah,mh=raster(hd['V'].reshape(-1,2),q,hd['P'][hd['T']].reshape(-1,3),S,S); C0=np.array([0,hc[1]+.012*HS,Hz-.095*HS]); a_=np.abs(np.arctan2(Ah[...,0],-(Ah[...,1]-C0[1]))); hl=Hz-HS*np.interp(a_,[0,.45,.8,1.05,1.35,1.75,2.3,3.15],[.050,.050,.062,.050,.105,.135,.165,.172])
 r_=np.random.default_rng(4); nn_=np.asarray(Image.fromarray((r_.random((S,S))*255).astype('uint8')).filter(ImageFilter.GaussianBlur(1.1)),np.float32)/255-.5; nb=np.asarray(Image.fromarray((r_.random((90,90))*255).astype('uint8')).resize((S,S),Image.BICUBIC),np.float32)/255-.5
-kk=np.clip((Ah[...,2]-hl+nb*.012+nn_*.05)/.022,0,1); kk=kk*np.clip(.62+(Ah[...,2]-(Hz-.12))/.10,.62,.97)*mh; img=img*(1-kk[...,None])+np.array(HAIRSKIN)*(1+nn_*2.2)[...,None]*kk[...,None]; LIP=dict(dex=((196,138,118.),.5),milo=((178,112,92.),.4)).get(KID)
+kk=np.clip((Ah[...,2]-hl+nb*.012+nn_*.05)/.022,0,1); kk=kk*np.clip(.62+(Ah[...,2]-(Hz-.12*HS))/(.10*HS),.62,.97)*mh; hw_=hd['P'][np.abs(hd['P'][:,2]-(Hz-.078*HS))<.008]; kk=kk*(1-np.clip((np.abs(Ah[...,0])-np.abs(hw_[:,0]).max()+.001)/.004,0,1)*(Ah[...,2]<Hz-.085*HS)); # ears are not hair
+img=img*(1-kk[...,None])+np.array(HAIRSKIN)*(1+nn_*2.2)[...,None]*kk[...,None]; LIP=dict(dex=((196,138,118.),.5),milo=((178,112,92.),.4)).get(KID)
 if LIP: lipm=np.exp(-(Ah[...,0]/.030)**4-((Ah[...,2]-LIPZ)/.0135)**4)*(Ah[...,1]<hc[1]-.05)*mh*LIP[1]; img=img*(1-lipm[...,None])+(np.array(LIP[0])*(img.mean(-1,keepdims=True)/150))*lipm[...,None]
 if KID=='milo': # freckles across the nose
     r2=np.random.default_rng(12)
-    for i in range(130): x,z=r2.normal(0,.030),EC[2]-.022+r2.normal(0,.012); d=((Ah[...,0]-x)**2+(Ah[...,2]-z)**2)/(r2.uniform(.0007,.0015)**2); f=np.exp(-d)*(Ah[...,1]<hc[1]-.035)*mh*r2.uniform(.18,.5); img=img*(1-f[...,None])+np.array([118,66,38.])*f[...,None]
+    for i in range(70): x,z=r2.normal(0,.030)*HS,EC[2]+(-.024+r2.normal(0,.011))*HS; d=((Ah[...,0]-x)**2+(Ah[...,2]-z)**2)/(r2.uniform(.0011,.0022)**2); f=np.exp(-d)*(Ah[...,1]<hc[1]-.035)*mh*r2.uniform(.18,.5); img=img*(1-f[...,None])+np.array([118,66,38.])*f[...,None]
 if KID=='ivy': # paint that never quite washes off
     for p in [p for p in parts if p['name']=='hand']:
         A1,m1=raster(p['V'].reshape(-1,2),np.arange(len(p['T'])*3).reshape(-1,3),p['P'][p['T']].reshape(-1,3),S,S); sd=1 if p['P'][:,0].mean()>0 else -1; d=((A1-cut*[sd,1,1])*(ax*[sd,1,1])).sum(-1); r3=np.random.default_rng(3 if sd>0 else 8)
         for c in((62,143,138.),(206,150,44.),(190,86,104.),(236,228,214.)):
             for q in range(3): o=p['P'][r3.integers(len(p['P']))]; f=np.exp(-(np.linalg.norm(A1-o,axis=-1)/r3.uniform(.005,.012))**4)*m1*(d>.09)*.8; img=img*(1-f[...,None])+np.array(c)*f[...,None]
-TINT=dict(ivy=(1.0,.925,.85),sage=(1.22,1.14,1.08),milo=(.98,.95,.92)).get(KID)
+TINT=dict(ivy=(1.0,.925,.85),sage=(1.52,1.36,1.24),milo=(1.06,1.0,.95)).get(KID)
 if TINT:
     ey=np.zeros((S,S),bool)
     for p in parts:
