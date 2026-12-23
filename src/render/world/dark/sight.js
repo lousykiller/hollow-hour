@@ -15,9 +15,9 @@ const EYES = { torch: [0.8, 4.2, 0.4], fresh: [0.6, 2.8, 0.36], open: [1.2, 5.5,
 /** rooms that never go fully dark: the last fight and the way in need their shapes, and hedges have to read as hedges across a court */
 const DEPTH = { tower: 0.35, yard: 1, glasshouse: 0.8, maze: 0.78 };
 /** Before the power is back every long dark room keeps one far light to walk toward: [x, y, z, colour, strength, metres]. Cold is the moon, red is the furnace, warm is what you came for. */
-const FAR = { foyer: [0, 8.1, 2.2, 0x9dbcff, 7, 5.5], westhall: [-9, 6.6, -7.4, 0x7ea6ff, 7, 5.5], servstair: [-8.25, 8.2, -10.2, 0x7ea6ff, 6, 6], cellarstair: [-20.5, -4.1, -8.4, 0xff5a2a, 3, 3.6], cellar: [-14, -3.4, 6.2, 0xffb35c, 6, 5],
-  // and every big room shows one shape before the torch finds it: pot cloud, table, piano lid, dollhouse. Always moon cold, because warm means the way in.
-  kitchen: [-14, 2.3, -12.4, 0x8fb2ff, 8, 5], dining: [-13, 2.1, -2, 0x8fb2ff, 9, 4.5], parlor: [-15.6, 2.4, 7.6, 0x8fb2ff, 8, 4.5], nursery: [-16, 7, 10.6, 0x8fb2ff, 6, 4.5] };
+const FAR = { foyer: [0, 8.1, 2.2, 0x9dbcff, 7, 5.5], westhall: [-9, 6.6, -7.4, 0x7ea6ff, 7, 5.5], servstair: [-8.25, 8.2, -10.2, 0x7ea6ff, 6, 6], cellarstair: [-20.5, -4.1, -8.4, 0xff5a2a, 3, 3.6], cellar: [-14, -3.4, 6.2, 0xffb35c, 6, 5] };
+/** And every big room shows one shape before the torch finds it, also from the next room: the stairs, pot cloud, tablecloth, piano lid, dollhouse. [x, y, z, metres, strength]. Always moon cold, because warm means the way in. */
+const SHAPE = { foyer: [0, 3.4, 5, 8, 2.2], kitchen: [-14, 1.9, -12, 4.2, 5], dining: [-13, 2.5, -2, 4.2, 15], parlor: [-15.6, 2.7, 7, 3.9, 20], nursery: [-16, 7.4, 10.6, 4.2, 2] };
 const HUNTS = /^(hush|understudy)/;
 
 /** One light that dips now and then. rate = dips a minute, depth = how far down. Dips are at least half a second apart. */
@@ -76,7 +76,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
 
       // how much of the dark each room takes
       const all = view.dark ?? (view.menu ? 0 : view.cine || view.shot ? 0.4 : 1); dark = snap ? all : dark + (all - dark) * Math.min(1, dt * 3);
-      ids.forEach((id, i) => { const m = lights?.[id]; shared.uRoomD.value[i] = dark * (DEPTH[id] ?? 1) * (m === 'dawn' ? 0 : 1); });
+      ids.forEach((id, i) => { const m = lights?.[id]; shared.uRoomD.value[i] = dark * (DEPTH[id] ?? 1) * (m === 'dawn' ? 0 : 1); const S = SHAPE[id]; if (S) { shared.uHero.value[i].set(S[0], S[1], S[2], S[3]); shared.uHeroI.value[i] = api.unlit(id) ? S[4] * (0.5 + 0.5 * cloud) * (1 - 0.6 * chill) : 0; } });
 
       cur.here = shared.uRoomD.value[ids.indexOf(here)] ?? dark; // no pale lines where it is morning, and hardly any where the power is on
       const lit = here && !api.unlit(here) && rooms[here] && !rooms[here].outdoor ? api.gloom(me.x, me.y + 1.5, me.z) : 0; cur.lit = snap ? lit : cur.lit + (lit - cur.lit) * Math.min(1, dt * (lit < cur.lit ? 5 : 1.5)); // back at once when she kills the lamps round you
