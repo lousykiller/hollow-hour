@@ -1,7 +1,7 @@
 // Things that are funny because somebody did them. Every gag has a cooldown so it stays funny.
-import { nearP, flag, act, foeNear, cool, gag, is, dist, fling, nearest, sayLater, aloud } from './lib.js';
+import { P, nearP, flag, act, foeNear, cool, gag, is, dist, fling, nearest, sayLater, aloud } from './lib.js';
 
-// None of these has a button. They happen to you.
+// None of these has a button, but for Mother's chair on the last morning. They happen to you.
 
 const RAMPS = [[-7, 4, -4.5, 13], [4.5, 4, 7, 13]];
 const onStairs = p => p.room === 'foyer' && p.y < 5.6 && RAMPS.some(b => p.x > b[0] - 0.2 && p.x < b[2] + 0.2 && p.z > b[1] && p.z < b[3]);
@@ -54,6 +54,17 @@ export const seat = { // Pip's cushion has been waiting since 1926.
     if (z.fart && api.t > z.fart) { const q = api.anchors.di_seat_3; z.fart = 0; z.sat = 1; api.sfx('raspberry', q.x, q.y + 0.6, q.z); z.gig = api.t + 1.1; }
     if (z.gig && api.t > z.gig) { const q = api.anchors.di_seat_3; z.gig = 0; api.sfx('giggle', q.x, q.y + 1, q.z); }
   },
+};
+
+// The morning after: Mother's chair has a cushion on it, and chalk underneath. (The south end, or the north on a second night.)
+export const mama = {
+  id: 'mama',
+  at: s => ((s.settings?.again | 0) > 0 ? 'di_seat_1' : 'di_seat_2'),
+  init(api) { api.state.puz.mama = { t: 0, ok: 0 }; },
+  prompts(api, pid, out) { if (is(api, 'a7_dawn') && !api.state.puz.mama?.ok) P(api, pid, out, 'mama', 'look', mama.at(api.state), "Look under Mother's chair", { h: 0.4, r: 1.5, icon: 'eye', pri: 1 }); },
+  use(api, pid, pr) { if (pr === 'mama:look') mama.show(api); },
+  show(api) { const z = (api.state.puz.mama ??= { t: 0, ok: 0 }); if (!z.ok) { z.ok = 1; api.say('ep_chair'); } },
+  step(api, dt) { if (!is(api, 'a7_dawn')) return; const z = (api.state.puz.mama ??= { t: 0, ok: 0 }); if (z.ok) return; z.t = nearest(api, api.anchors[mama.at(api.state)])[1] < 1.3 ? z.t + dt : 0; if (z.t > 2) mama.show(api); },
 };
 
 export const toilet = {
