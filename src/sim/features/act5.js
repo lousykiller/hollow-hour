@@ -1,5 +1,5 @@
 // The last dance: the humming books, the gallery clocks, goodnight.
-import { P, key, panel, nearP, flag, cool, is } from './lib.js';
+import { P, key, panel, nearP, flag, cool, is, sayLater } from './lib.js';
 
 export const BOOKS = ['escapements', 'songs', 'nurse', 'mornings'];
 export const library = {
@@ -45,6 +45,6 @@ export const goodnight = {
     if (k !== 'goodnight' || !is(api, 'a5_night') || api.state.flags.goodnights || !nearP(api, pid, goodnight.spot(api), 8)) return; const z = api.state.puz.goodnight; if (z.said[pid]) return;
     z.said[pid] = 1; api.say('a5_latch_goodnight'); api.sfx('bow', 20, 1, -10); const ps = api.present(); api.say('goodnight_count', { vars: { n: ps.filter(q => z.said[q]).length, of: ps.length } });
   },
-  step(api) { if (is(api, 'a5_night') && !api.state.flags.goodnights && api.all('goodnight', p => api.state.puz.goodnight.said[p])) { flag(api, 'goodnights'); flag(api, 'verses', 4); api.badge('proper_goodnight'); } },
+  step(api) { if (is(api, 'a5_night') && !api.state.flags.goodnights && api.all('goodnight', p => api.state.puz.goodnight.said[p])) { flag(api, 'goodnights'); flag(api, 'verses', 4); api.badge('proper_goodnight'); sayLater(api, [2, 'case_latch_onemore']); } },
   solve(api) { return api.state.flags.goodnights ? [{ go: 'ba_latch', wait: 1 }] : [{ go: goodnight.spot(api), emote: 'goodnight', who: 'all' }]; },
 };
