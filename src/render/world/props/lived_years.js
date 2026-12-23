@@ -23,5 +23,5 @@ export default {
     const drop = P.part('drop', [0, H, 0], b => b.pillow('porcelain', 0, 0, 0, 0.016, 0.03, 0.016, { e: 1, nu: 5, nv: 4, color: [0.6, 0.8, 1.2] })); const T0 = 3.1 + P.rnd(0, 1.4); P.update(S => { const t = S.t % T0; const y = H - 0.02 - 4.9 * Math.max(0, t - 0.8) ** 2; drop.visible = y > 0.27; drop.position.y = y; drop.scale.setScalar(t < 0.8 ? 0.3 + t * 0.9 : 1); });
   },
   /** Snow that has come in through a broken pane and never melted. */
-  lv_snowin: P => { const { B, w, d } = P; B.surf('snow', (u, v) => { const x = (u - 0.5) * w * (1 - 0.35 * v * v), k = Math.max(0, 1 - (2 * u - 1) ** 2); return [-x, 0.006 + P.h * k ** 0.7 * (1 - v) ** 1.6 * (0.8 + 0.2 * Math.sin(u * 11)), d / 2 - v * d * (0.55 + 0.45 * k) ]; }, 14, 7, { color: [0.9, 0.95, 1.05] }); },
+  lv_snowin: P => { const { B, w, d } = P; B.surf('snow', (u, v) => { const x = (u - 0.5) * w * (1 - 0.35 * v * v), k = Math.max(0, 1 - (2 * u - 1) ** 2); return [x, 0.006 + P.h * k ** 0.7 * (1 - v) ** 1.6 * (0.8 + 0.2 * Math.sin(u * 11)), d / 2 - v * d * (0.55 + 0.45 * k) ]; }, 14, 7, { color: [0.9, 0.95, 1.05] }); },
 };

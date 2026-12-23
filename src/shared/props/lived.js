@@ -3,7 +3,7 @@
 import { SIZES } from './sizes.js';
 Object.assign(SIZES, {
   // Odette
-  lv_harp: [1.05, 1.85, 0.5, 'see'], lv_frontrow: [2.3, 0.95, 0.5, 'low see'], lv_gownrail: [2.0, 1.95, 0.55, 'see'], lv_hatboxes: [0.6, 1.3, 0.5, 'see'], lv_scarf: [1, 0.02, 1, 'ghost'], lv_knitting: [0.5, 0.35, 0.5, 'ghost'], lv_june: [0.6, 0.35, 0.6, 'ghost'],
+  lv_harp: [1.3, 2.3, 0.55, 'see'], lv_frontrow: [2.3, 0.95, 0.5, 'low see'], lv_gownrail: [2.0, 1.95, 0.55, 'see'], lv_hatboxes: [0.6, 1.3, 0.5, 'see'], lv_scarf: [1, 0.02, 1, 'ghost'], lv_knitting: [0.5, 0.35, 0.5, 'ghost'], lv_june: [0.6, 0.35, 0.6, 'ghost'],
   // Pip
   lv_sun: [1.9, 1.9, 0.3, 'ghost'], lv_winch: [0.6, 1.0, 0.36, 'see'], lv_class: [1.7, 0.95, 1.5, 'ghost'], lv_slate: [0.6, 1.15, 0.4, 'see'], lv_bottles: [2.4, 0.3, 0.3, 'ghost'], lv_bathchair: [0.62, 1.15, 0.95, 'see'], lv_wilf: [1.5, 0.12, 1.5, 'ghost'],
   // halls
@@ -25,7 +25,7 @@ export default {
   },
   westhall({ put, N, S, W, E }) {
     E('lv_abacus', 1.8, { id: 'lv_abacus' }); put('lv_shoesout', -10.6, 10.55, 270, { id: 'lv_shoes_1', n: 0 }); put('lv_shoesout', -10.6, -2.6, 270, { id: 'lv_shoes_2', n: 1 }); put('lv_shoesout', -10.6, -5.5, 270, { id: 'lv_shoes_3', n: 2 });
-    put('lv_cal', -10.5, 7.2, 262, { id: 'lv_cal' }); put('lv_sampler', -10.62, 2.75, 262, { id: 'lv_sampler', y: 5.5 }); W('lv_nighties', -8.35, { id: 'lv_nighties' });
+    put('lv_cal', -10.5, 7.2, 262, { id: 'lv_cal' }); put('lv_sampler', -10.62, 2.75, 98, { id: 'lv_sampler', y: 5.5 }); W('lv_nighties', -8.35, { id: 'lv_nighties' });
     W('lv_peel', 13.6, { y: 6.35, w: 1.0, h: 1.9 }); E('lv_peel', -7.0, { y: 6.35, w: 0.8, h: 1.5 }); put('lv_plaster', -9.6, -6.4, 70, { id: 'lv_wh_plaster', w: 1.2, d: 1.0 });
   },
   easthall({ put, N, S, W, E }) {
