@@ -132,7 +132,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       }
       if (p.y < 0.5) { const r = roomAt(p.x, p.y + 0.5, p.z); if (r === 'yard' || r === 'maze') fx.footstep(pid, p.x, p.y, p.z, p.yaw || 0); }
     }
-    dyn.torches(local, others, dt, snap, { power: sight.torch, reach: (view.gentle ? 13 : 9.5) + 4.5 * sight.outside, fear: view.fear || 0, t: time, still: !!view.reduceMotion || !!view.shot });
+    dyn.torches(local, others, dt, snap, { power: sight.torch, reach: (view.gentle ? 13 : 9.5) + 4.5 * sight.outside, fear: view.fear || 0, t: time, still: !!view.reduceMotion || !!view.shot, cold: sight.cold });
     sprites.begin();
     for (const t of others) { // a friend's flashlight glares only when it points at you, so it never hides their face from the side
       const ex = camera.position.x - t.x, ey = camera.position.y - t.y, ez = camera.position.z - t.z, at = Math.max(0, (ex * t.dx + ey * t.dy + ez * t.dz) / (Math.hypot(ex, ey, ez) || 1)), g = 0.12 + 0.88 * at ** 6;

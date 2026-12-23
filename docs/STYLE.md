@@ -29,9 +29,9 @@ The house is a stop-motion stage. Everyone in it is a hand-made puppet, lit like
 
 ### The dark (src/render/world/dark)
 
-- **How far you see is the design.** The torch is a hard circle that reaches about 7 m. Outside it, moonlight reaches 5 m, then solid ink. Windows, night-lights and lamps still show from far off, and a long dark room keeps one far light to walk toward (`FAR` in sight.js).
+- **How far you see is the design.** The torch is a hard circle that reaches about 7 m. Outside it, moonlight reaches about 4 m and is weak, then solid ink: with the torch off a room is window shafts and silhouettes. Ceilings are the darkest surface. Outdoors the house is a black shape with one lit window until the beam finds it. Windows, night-lights and lamps still show from far off, and a long dark room keeps one far light to walk toward (`FAR` in sight.js).
 - **A real choice.** Torch on: you see, and are seen. Torch off: over about four seconds your eyes open up and moonlight reaches further. Switching back on dazzles for a moment.
-- **She carries the dark.** Bulbs, fires, windows and moonlight die around the Hush (`uGloom`) and creep back once she has gone. Night-lights never do. Before chase one the dark rolls out from where she stands. Her long shadow lies on the floor ahead of her.
+- **She carries the dark.** Bulbs, fires, windows and moonlight die around the Hush (`uGloom`) and creep back once she has gone. Night-lights never do. Before chase one the dark rolls out from where she stands, the torch sinks, and its light turns from warm to cold until the hunt is over, because warm means safe. Her long shadow lies on the floor ahead of her.
 - **Electric light is pools, not safety**: some bulbs are dead, some buzz.
 - **Scratchboard.** Where it is solid ink, post.js draws the pen line pale instead of black, so frames, stairs and figures can just be made out. The low quality tier has no pen line, so its moonlight reaches further.
 - `view.dark` (0 to 1) sets how much of this applies. Cutscenes default to 0.4, the menu to 0, dawn rooms to 0. Puzzles you lean in to are always readable. Gentle and Settings > Brightness raise it all.
