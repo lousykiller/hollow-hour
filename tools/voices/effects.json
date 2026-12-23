@@ -1006,5 +1006,29 @@ false
 0.9,
 "Horror game sound effect, close and dry, no music, no speech. A mobile phone vibrating twice against a hand, two short low buzzes.",
 false
+],
+[
+"tiny_growl",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. A very small terrier growling bravely, tiny, high and rumbly, a little ridiculous.",
+false
+],
+[
+"dog_whine",
+1.1,
+"Horror game sound effect, close and dry, no music, no speech. A small dog giving one short soft worried whine, close, quiet room.",
+false
+],
+[
+"latch_slip",
+0.8,
+"Horror game sound effect, close and dry, no music, no speech. An old iron door latch slipping loose by itself, one small click and a short metal scrape.",
+false
+],
+[
+"lullaby_groan",
+3.5,
+"Horror game sound effect, close and dry, no music, no speech. A tall old woman groaning low in her throat through a closed mouth, slow, mournful, almost a hum, creaking wood around her.",
+false
 ]
 ]
