@@ -66,6 +66,7 @@ export const pets = {
     if (s.step === 'a7_p1' && pets.tower(api, z, dt)) return;
     if (z.have.includes('benny') && z.out !== 'benny' && !away(s) && !hunted(s, up(api)[0]?.[1] ?? { x: 0, y: 0, z: 0 }) && s.stepT - (s.puz.hint.since ?? s.stepT) > STUCK_S && z.far !== s.step) { z.far = s.step; const q = ANCHORS.ki_soup; api.sfx('dog_whine', q.x, 1, q.z); }   // once, a long way off
     if (!z.out || busy || away(s) || act(api) < 2 || act(api) === 7) return;
+    if (z.out === 'benny' && /^a4_(lamps|sundial)$/.test(s.step) && s.flags.lesson_thorne && !s.flags.shark_done && s.stepT > 45 && s.stepT < 170 && !s.chase) { if (N.benny) pets.fade(N, 'benny', dt); return; }   // off under the snow for a while: foes/entrances.js brings him back
     // It keeps to one of you, and changes over when that one is gone. Benny goes to whoever is close to something, Willow to whoever is hunted.
     const ps = up(api); if (!ps.length) return; if (!ps.some(([k]) => k === z.with)) z.with = ps[0][0];
     if (z.out === 'willow' && !hunted(s, s.players[z.with], 16)) { const q = ps.find(([, p]) => p.st === 'ok' && hunted(s, p, 16)); if (q) z.with = q[0]; }
