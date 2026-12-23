@@ -9,7 +9,7 @@ function mirrorMaterial() {
     vertexShader: `varying vec3 vP; void main(){ vec4 p = modelMatrix * vec4(position,1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `varying vec3 vP; void main(){ float s = pow(max(0.0, sin(vP.x * 1.9 + vP.y * 1.3) * sin(vP.x * 0.7 - vP.y * 0.4)), 8.0);
       float fox = smoothstep(0.75, 1.0, sin(vP.x * 9.0 + sin(vP.y * 7.0) * 2.0) * sin(vP.y * 11.0 + vP.x * 3.0));
-      gl_FragColor = vec4(mix(vec3(0.008,0.016,0.035), vec3(0.10,0.15,0.24), s * 0.5 + vP.y * 0.02 + fox * 0.25), 0.30 + s * 0.25 + fox * 0.3); }`,
+      gl_FragColor = vec4(mix(vec3(0.02,0.014,0.01), vec3(0.16,0.13,0.10), s * 0.5 + vP.y * 0.02 + fox * 0.25), 0.16 + s * 0.2 + fox * 0.4); }`,
   });
 }
 

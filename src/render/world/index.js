@@ -6,6 +6,7 @@ import { createPaint } from './paint.js';
 import { makeLit, shared } from './materials.js';
 import { buildMansion } from './mansion.js';
 import { bake } from './bake.js';
+import { createPast } from './past.js';
 import { createRoomLights, createDynamicLights, buildSprites } from './lights.js';
 import { createFx } from './fx.js';
 import { createSky } from './sky.js';
@@ -28,7 +29,9 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
   }
   for (const a of mansion.animated) mansion.rooms[a.room].add(a.obj);
   const sprites = buildSprites(mansion); group.add(sprites.mesh);
-  const fx = createFx(group, mansion), roomLights = createRoomLights(mansion.ids), dyn = createDynamicLights(group, { shadowSize: quality >= 2 ? 1024 : 512 }), sky = createSky(); group.add(sky.mesh);
+  const fx = createFx(group, mansion), roomLights = createRoomLights(mansion.ids, ROOMS), dyn = createDynamicLights(group, { shadowSize: quality >= 2 ? 1024 : 512 }), sky = createSky(); group.add(sky.mesh);
+
+  const past = mansion.past && createPast(mansion.past.group, mansion.past.plane);
 
   // boxes the camera must stay out of: walls and fittings from the shell, plus furniture taller than a person's chest
   const solids = {}; for (const id of mansion.ids) solids[id] = [...(mansion.solids[id] || []), ...(mansion.furniture[id] || []).filter(b => b[4] - (ROOMS[id].low ?? ROOMS[id].y) > 1.35 && Math.min(b[3] - b[0], b[5] - b[2]) > 0.2)];
@@ -88,7 +91,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
   function update(view, dt, camera, o) {
     const state = view.state || {}, players = state.players || {}, { me, cam } = o, snap = first || !!view.snap;
     const here = roomAt(camera.position.x, camera.position.y, camera.position.z) || me.room || 'foyer';
-    roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, snap });
+    roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, snap, from: [me.x, me.z, me.y] });
     const start = new Set([here]), mine = roomAt(me.x, me.y + 0.5, me.z); if (mine) start.add(mine);
     visible = cull(camera, start);
     for (const id of mansion.ids) mansion.rooms[id].visible = visible.has(id);
@@ -134,6 +137,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     const S = { state, puz: state.puz || {}, flags: state.flags || {}, items: state.puz?.items || {}, t: time, dt, snap, players, me, here, reduceFlash: !!view.reduceFlash, light: ctx.lightState, glow: ctx.glow, hint: ctx.pointHint, emit: fx.emit, shared };
     for (const u of mansion.updaters) if (visible.has(u.room)) { S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }
     mansion.parts.update(visible, sprites);
+    past?.update(dt, camera, me, here, snap);
     o.during?.({ time, visible, camera, here, ...ctx });
     sprites.end();
     dyn.flush(camera.position);
@@ -155,7 +159,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
   })();
 
   return {
-    group, ready, matlib, mansion, fx, makeLit, solids, doors: mansion.doors, tick, update, roomAt,
+    group, ready, matlib, mansion, fx, past, makeLit, solids, doors: mansion.doors, tick, update, roomAt,
     onProgress(fn) { progress.push(fn); },
     get visible() { return visible; },
     /** One piece of furniture: { id, type, room, x, y, z, ry, parts:{name: node}, sockets:{name:[x,y,z]} } */
