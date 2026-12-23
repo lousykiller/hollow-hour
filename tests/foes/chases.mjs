@@ -16,13 +16,13 @@ function trial(id, n, k, log) {
     return c ? run(b, p) : g.walk(b, ANCHORS[C.start], { stop: 1 }); };
   for (; t < LIMIT && !s.flags[C.done]; t += STEP) { on = false; g.step(brain); const c = s.chase; if (c?.ph === 'run') { out.total += STEP; if (t0 === null) t0 = s.t; if (c.gap < 90) out.gaps.push(c.gap); } if (!on || !c) key = c ? key : 0; else if ((key += STEP) >= 4) s.flags.kitchen_open = 1;
     if (s.catches.length && s.wipes <= 1) out.first = 1; if (s.catches.length > nc) { nc = s.catches.length; if (lc) out.at.push(lc); } lc = c?.ph === 'run' ? c.leg : lc; if (log && Math.round(t * 20) % 20 === 0) console.log(t.toFixed(0), c?.ph || '-', 'leg', c?.leg, 'gap', c?.gap?.toFixed(1), Object.values(s.foes).filter(f => f.vis).map(f => `${f.kind}/${f.mode} ${f.x.toFixed(1)},${f.y.toFixed(1)},${f.z.toFixed(1)}`).join(' '), '|', Object.values(s.players).map(p => `${p.st} ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`).join(' ')); }
-  out.wiped = s.wipes ? 1 : 0; out.tries = 1 + s.wipes; out.done = s.flags[C.done] ? 1 : 0; out.run = out.wiped ? null : s.t - t0; out.gap = med(out.gaps); delete out.gaps; return out;
+  out.torn = g.ev.some(e => e.t === 'scare' && e.slip) ? 1 : 0; out.wiped = s.wipes ? 1 : 0; out.tries = 1 + s.wipes; out.done = s.flags[C.done] ? 1 : 0; out.run = out.wiped ? null : s.t - t0; out.gap = med(out.gaps); delete out.gaps; return out;
 }
 if (process.send) { const [id, n] = args.slice(-2); const r = []; for (let k = 1; k <= SEEDS; k++) r.push(trial(id, +n, k)); process.send(r); }
 else if (verbose) trial(only, +args.at(-1) || 1, SEEDS, true);
 else {
   const jobs = Object.keys(CHASES).filter(id => !only || id === only).flatMap(id => [1, 2, 4].map(n => new Promise(ok => fork(fileURLToPath(import.meta.url), [String(SEEDS), id, String(n)]).on('message', r => ok([id, n, r]))))); let bad = 0;
   for (const j of jobs) { const [id, n, r] = await j, pc = v => (100 * avg(v)).toFixed(0).padStart(3) + '%', runs = r.filter(q => q.run).map(q => q.run); if (r.some(q => !q.done)) bad++;
-    console.log(`${id} ${n}p  caught ${pc(r.map(q => q.first))}  wiped ${pc(r.map(q => q.wiped))}  3+ tries ${pc(r.map(q => q.tries >= 3 ? 1 : 0))}  clean run ${avg(runs).toFixed(0)} s  running in all ${avg(r.map(q => q.total)).toFixed(0)} s  gap ${avg(r.map(q => q.gap)).toFixed(1)} m  unfinished ${r.filter(q => !q.done).length}  legs ${Object.entries(r.flatMap(q => q.at).reduce((a, l) => (a[l] = (a[l] || 0) + 1, a), {})).map(([l, c]) => l + ':' + c).join(' ')}`); }
+    console.log(`${id} ${n}p  caught ${pc(r.map(q => q.first))}  tore loose ${pc(r.map(q => q.torn))}  wiped ${pc(r.map(q => q.wiped))}  3+ tries ${pc(r.map(q => q.tries >= 3 ? 1 : 0))}  clean run ${avg(runs).toFixed(0)} s  running in all ${avg(r.map(q => q.total)).toFixed(0)} s  gap ${avg(r.map(q => q.gap)).toFixed(1)} m  unfinished ${r.filter(q => !q.done).length}  legs ${Object.entries(r.flatMap(q => q.at).reduce((a, l) => (a[l] = (a[l] || 0) + 1, a), {})).map(([l, c]) => l + ':' + c).join(' ')}`); }
   process.exit(bad ? 1 : 0);
 }

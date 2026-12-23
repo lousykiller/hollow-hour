@@ -11,14 +11,16 @@ export default {
     const s = api.state, ph = PH[s.step]; let f = s.foes.keeper;
     if (!ph) { if (f && !/^a7_/.test(s.step || '')) drop(s, 'keeper'); dropAll(s, 'face_'); dropAll(s, 'aid_'); if (s.boss?.id === 'keeper') s.boss = null; return; }
     if (!f) f = spawn(s, 'keeper', 'keeper', api.anchors.to_keeper, 'idle', { arm: 'R', prog: 0 });
-    if (s.boss?.id !== 'keeper' || s.boss.ph !== ph) { const old = s.boss?.id === 'keeper' ? s.boss.hand : 0; s.boss = { id: 'keeper', ph, t: 0, prog: 0, goal: ph === 1 ? by(s, K.hits) : ph === 3 ? 4 : 1, hand: old, slam: null, lens: s.flags.k_lens ? [...s.flags.k_lens] : [0, 0, 0, 0], shut: 0, jets: [], reg: 0, letgo: ph === 5 ? 1 : 0, hits: 0, scd: 4, bn: s.puz.greatbells?.n || 0, lastBell: null }; dropAll(s, 'face_'); if (ph < 4) drop(s, 'hush'); if (LINE[ph]) api.say(LINE[ph], { who: 'keeper' }); api.music(ph < 4 ? 'keeper' : 'lullaby'); if (ph === 4) { s.flags.keeper_dark = 1; api.light('tower', 'off'); } }
+    if (s.boss?.id !== 'keeper' || s.boss.ph !== ph) { const old = s.boss?.id === 'keeper' ? s.boss.hand : 0; s.boss = { id: 'keeper', ph, t: 0, prog: 0, goal: ph === 1 ? by(s, K.hits) : ph === 3 ? 4 : 1, hand: old, slam: null, lens: s.flags.k_lens ? [...s.flags.k_lens] : [0, 0, 0, 0], shut: 0, jets: [], reg: 0, letgo: ph === 5 ? 1 : 0, hits: 0, scd: 4, bn: s.puz.greatbells?.n || 0, lastBell: null }; dropAll(s, 'face_'); if (ph < 4) drop(s, 'hush'); if (LINE[ph]) { s.boss.t = -K.breath; s.boss.rest = 1; } if (LINE[ph] && ph === 1) api.say(LINE[ph], { who: 'keeper' }); api.music(ph < 4 ? 'silence' : 'lullaby'); if (ph === 4) { s.flags.keeper_dark = 1; api.light('tower', 'off'); } }
     const B = s.boss, ps = upright(s).filter(p => p.y > 18); B.t += dt; if (ph === 3) B.prog = B.lens.filter(v => v >= 1).length; f.prog = clamp((ph - 1 + (B.prog / B.goal || 0)) / 4, 0, 1); const prey = ps.reduce((a, p) => !a || dist(p, f) < dist(a, f) ? p : a, null); f.tgt = prey?.pid || null;
     if (ph === 5) { this.hush(api); B.hand = 0; if (s.flags.let_go) { f.open = clamp((f.open || 0) + dt / 3, 0, 1); if (f.open >= 1 && !s.flags.keeper_rest) { s.flags.keeper_rest = 1; setMode(f, 'rest'); } } else setMode(f, 'letgo'); if (f.mode !== 'rest') turn(f, 0, 2, dt); return; }
     if (ph === 4) { this.hush(api); B.hand = 0; setMode(f, 'dark'); return; }
     if (s.puz.pets?.bit && !s.flags.keeper_bit) { s.flags.keeper_bit = 1; B.ow = 3; api.say('a7_keeper_bitten', { who: 'keeper' }); } // only if Roadie is the one you brought: sim/features/pets.js sends him in, once
     if (B.ow > 0) { B.ow -= dt; setMode(f, 'struck'); B.slam = null; return; }
     for (const id of ['aid_suet', 'aid_nettle', 'aid_thorne', 'aid_latch']) if (s.foes[id]?.modeT > 7) delete s.foes[id];
-    if (B.t < 2.5) { if (prey) turn(f, yawTo(f, prey), 1.5, dt); return; } // a breath before each phase
+    // a breath before each phase: his works have stopped, and nothing in the tower moves. Time to find each other, and to see what is different.
+    if (B.rest) { if (s.scene) B.t = -3; setMode(f, ph > 1 && B.t < -2 ? 'struck' : 'idle'); if (B.t >= 0) { B.rest = 0; if (ph > 1) api.say(LINE[ph], { who: 'keeper' }); api.music('keeper'); } return; }
+    if (B.t < 2.5) { if (prey) turn(f, yawTo(f, prey), 1.5, dt); return; }
     if (ph === 1) this.sound(api, f, B, ps, dt); else if (ph === 2) this.sight(api, f, B, ps, dt); else this.glass(api, f, B, ps, dt);
   },
   // Each freed resident comes back once to help. That is what the kindness was for.
