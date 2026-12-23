@@ -29,8 +29,8 @@ export const PUZZLE_ANCHORS = [
   { id: 'yellow_1', room: 'library', x: 20.0, y: 0, z: 13.35, ry: 0, type: 'desk_drawer', h: 0.6 },
   // Wearable props
   { id: 'w_lampshade', room: 'parlor', x: -14, y: 0, z: 13.2, ry: 0, type: 'wear', h: 1.3 },
-  { id: 'w_colander', room: 'kitchen', x: -13.45, y: 0, z: -13.68, ry: 0, type: 'wear', h: 0.95 },
-  { id: 'w_stockpot', room: 'kitchen', x: -11.85, y: 0, z: -19.55, ry: 180, type: 'wear', h: 0.92 },
+  { id: 'w_colander', room: 'kitchen', x: -14.92, y: 0, z: -13.2, ry: 0, type: 'wear', h: 0.96 },
+  { id: 'w_stockpot', room: 'kitchen', x: -13.1, y: 0, z: -13.6, ry: 0, type: 'wear', h: 0.96 },
   { id: 'w_wig', room: 'westhall', x: -7.42, y: 5, z: 7.45, ry: 90, type: 'wear', h: 0.98 },
   { id: 'w_bucket', room: 'glasshouse', x: -18.4, y: 0, z: -32.6, ry: 0, type: 'wear', h: 0.2 },
   // Gags
