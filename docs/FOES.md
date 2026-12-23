@@ -54,7 +54,7 @@ Humans use `player.anim`, plus these set from `player.st`: held, dragged, asleep
 5. **Favour.** Each resident with `done` helps once against the Keeper (`flags.aided`).
 
 ## Chases
-Ids: c1 to c4 (set pieces), c5 (Thorne's last run), h1, h2... (roaming hunts). `chase.bars` lists doors jammed as `locked: 'stuck'` until somebody shoulders them (`chase:bar:<door>`). Tuning is in src/shared/foes.js; arrays are by party size.
+Ids: c1 to c4 (set pieces), c5 (Thorne's last run; for one or two players Wren keeps one lantern lit and lights another as he keeps catching them, `flags.c5_wren`, never the last one), h1, h2... (roaming hunts). `chase.bars` lists doors jammed as `locked: 'stuck'` until somebody shoulders them (`chase:bar:<door>`). Tuning is in src/shared/foes.js; arrays are by party size.
 
 ## Testing
 - `settings.nofoes` in createSim: an empty house, for puzzle tests.

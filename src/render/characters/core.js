@@ -64,7 +64,7 @@ export function hookMaterial(mat, o = {}) {
     uGlow: { value: new THREE.Color(o.glow ?? 0x000000) }, uSuck: { value: 0 }, uCrawl: { value: 0 }, uStop: { value: 0 }, uClock: { value: 0 }, uLook: { value: new THREE.Vector3() }, uAtlas: { value: o.atlas ? atlas() : null },
   };
   mat.userData.u = u; mat.userData.opts = o;
-  const F = { atlas: !!o.atlas, flow: !!o.flow, ghost: !!o.ghost, suck: !!o.suck, waltz: !!o.waltz, ink: !o.ghost && o.ink !== false };
+  const F = { atlas: !!o.atlas, flow: !!o.flow, ghost: !!o.ghost, suck: !!o.suck, waltz: !!o.waltz, ink: !o.ghost && o.ink !== false, soft: !!o.softSkin };
   mat.customProgramCacheKey = () => 'hh-char' + JSON.stringify(F) + mat.type;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, F.ink ? INK_UNIFORMS : null);
@@ -130,8 +130,9 @@ export function hookMaterial(mat, o = {}) {
           float env = smoothstep(-0.4,0.9,wr.y)*0.7 + pow(max(dot(wr, normalize(vec3(0.6,0.5,-0.6))),0.0), 8.0)*1.6 + pow(max(dot(wr, normalize(vec3(-0.7,0.2,0.6))),0.0), 16.0)*1.0;
           outgoingLight += diffuseColor.rgb * env * vSurf.z * (0.25 + 0.75*uLit) * uTint; }` : ''}
         float fr = pow(1.0 - ndv, 3.0);
-        ${F.ink ? `outgoingLight = hhInk(outgoingLight, diffuseColor.rgb, vObj, normalize(vObjN), ndv, uCrawl);
-          float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = smoothstep(0.34, 0.20, ndv + (hhV(vObj*30.0)-0.5)*0.2)*smoothstep(0.15,0.5,bk);
+        ${F.ink ? `float sk = ${F.soft ? 'abs(vSurf.w - 6.0) < 0.4 ? 1.6 : 1.0' : '1.0'}; // living faces take fewer lines, or every kid grows a beard
+          outgoingLight = hhInk(outgoingLight*sk, diffuseColor.rgb, vObj, normalize(vObjN), ndv, uCrawl)/mix(sk, 1.0, 0.12);
+          float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = smoothstep(0.34, 0.20, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.07)*smoothstep(0.15,0.5,bk);
           outgoingLight += uRim * rl * uRimAmt * 1.1 * (0.45 + 0.55*uLit);` : 'outgoingLight += uRim * fr * uRimAmt * (0.45 + 0.55*uLit);'}
         ${F.ghost ? `
           float fr2 = pow(1.0 - ndv, 1.6);
