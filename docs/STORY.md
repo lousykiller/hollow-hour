@@ -155,7 +155,7 @@ The dare as Wren's phone video, the walkie going wrong at the van, then the run 
 Act 4's job is to break the plan of simply leaving, and to tell players before the twist what morning means for Pip.
 
 ## Clues to the twist, in order
-Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Roadie. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. The texts are warnings, and they are politely punctuated. The four clue barks play once each, in order, before act 6.
+Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Roadie. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. She hides her eyes at Pip's old hiding places. The texts are warnings, and they are politely punctuated. The four clue barks play once each, in order, before act 6.
 
 ## The catch, and whose hand it is
 Every Hush catch has two parts. Her veil fills the screen from the front. Something unseen drags you backwards by the ankle. Then her hands, a hum, black, and you wake tucked in. The dragging hand is the Keeper's, brass, up through the floor. She is tearing you free. The clue is fair: she was in front of you (`clue_ankle`, once, after the second catch). In act 6, after the film, up to three of the party's own catches replay from outside with the hand in plain sight. If nobody was ever caught, use `a6_replay_none`. Boss catches are the bosses' own and do not replay.
@@ -184,6 +184,21 @@ They are not mascots. **No animal appears in act 1. After that, one per act,** a
 - Not again for at least two minutes. If a player ever says "the cat is showing us", it was too obvious.
 
 **At the end.** Through The Years Wren is holding Willow and Roadie, with Benny sitting on her feet, so time does not take them. At dawn Pip lets them off (`a7_pip_pets`): go and pick somebody. In the epilogue they are sitting on the van. "Oh no. They've picked us."
+
+## What each friend can do
+The playtesters asked for bigger differences between the four. Each gift is who they already were. None adds a button, and nothing the party must do needs one particular friend. Lines are `pw_`, once a night each.
+
+| | The gift | Why it is theirs | The story in it |
+|---|---|---|---|
+| Ivy | Crawls into gaps nobody else fits | She notices the places a child would notice | **They are Pip's old hiding places.** Pip chalked a P inside each one |
+| Dex | Lifts, throws and holds what others cannot | Too loud, always trying to be useful | Making noise on purpose is the bravest thing he does. It brings the danger to where he threw, not to his friends |
+| Milo | Sees small bare footprints going to the next room | He makes people laugh | **They are Pip's.** She is walking ahead of him right now. She has had nobody funny in a hundred years, so he is the one she lets see |
+| Sage | Adds a pencil note in the margin of a clue | She sees when the logic is off | She says what is odd, never what to do. She had a speech once and kept quiet. She does not keep quiet now |
+
+- **The Hush at a hiding place.** She kneels and puts her face to the gap. Then she covers her face with both long hands, waits about as long as counting to ten, gets up and walks away. It is horrible the first time. It is also a mother playing hide and seek: she always pretended she could not find Pip. Nobody explains it until `pw_pip_ivy`, and even that never says who she is.
+- **Milo's footprints.** Bare, small, damp, and gone a few seconds after he has seen them. They go to a room, never to an answer, a hiding place or a secret. They never stop to wait where a player can catch them up, and nobody ever sees who makes them.
+- **Not outdoors.** Pip is not allowed in the garden (`a4_pip_garden`), so her prints stop at the glasshouse door and Milo is as lost as everybody else. That quiet is on purpose. Once Benny has turned up, Milo sees paw prints in the snow instead, towards the others or the next lantern. Thorne does not follow paw prints.
+- **Whose they are is not said before act 5.** `pw_pip_milo` tells him. In the tower Pip is beside him, so there are no footprints.
 
 ## Gerald (optional, found by curious parties)
 Gerald, 14, went in on a dare in 1986. His sister Donna, ten, bet him he would not last five minutes. The Voice told him the tall lady takes children, so he has hidden from her inside the walls ever since, where she cannot reach. He thinks it has been about five hours. His heartbeat has kept the clock running for forty years. Suet has fed him: that is the extra plate, the rubber duck, and "Gerald?"

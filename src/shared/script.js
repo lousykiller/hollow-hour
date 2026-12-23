@@ -471,6 +471,18 @@ export const SCRIPT = {
   wake_voice_6: { who: 'voice', text: 'I have lost count of you. I never lose count.' },
   wake_odette: { who: 'odette', text: ['Up you get. Nearly morning.', 'There. No harm done. Again.', 'I have you. Go on.'] },
 
+  // ---------- What each friend can do. Once a night each. docs/STORY.md, "What each friend can do" ----------
+  pw_ivy: { who: 'ivy', text: "I'd fit in there. I really wish I hadn't noticed that." }, // first time near a gap
+  pw_dex: { who: 'dex', text: "Oh, I can lift that. Nobody talk to me. I'm having a moment." }, // first time near a heavy thing
+  pw_milo: { who: 'milo', text: 'Little footprints. Bare feet. You all see those, right? ...Right?' }, // the first time they show
+  pw_sage: { who: 'sage', text: "Something's off about this one. Hang on, I'm writing it down." }, // her first pencil note
+  pw_ask_ivy: { who: 'party', text: 'That gap is Ivy sized. I am not Ivy sized.' }, // only with Ivy in the party, and never said by her
+  pw_ask_dex: { who: 'party', text: "It won't budge. This is the one time I'd LIKE Dex to show off." }, // only with Dex in the party, and never said by him
+  pw_milo_run: { who: 'milo', text: 'This way! The little feet are RUNNING!' }, // start of a long chase. Never c5: no footprints of hers outdoors
+  pw_dex_throw: { who: 'dex', text: "It went after the noise. I'm a genius. Somebody tell Wren." }, // whispered: it is still close by
+  pw_pip_milo: { who: 'pip', text: "You're the funny one. I walked slowly so you could keep up." }, // act 5, with Milo in the party: whose feet they were
+  pw_pip_ivy: { who: 'pip', text: 'Those were my hiding places. Mama always pretended she couldn\'t find me.' }, // act 5, if Ivy has used a gap. A clue to the twist
+
   // ---------- Barks ----------
   bark_enter_milo: { who: 'milo', tag: 'bark', text: ["Love the vibe. Very 'nobody has blinked since 1926'.", "Four stars. Wouldn't sleep here."] },
   bark_enter_sage: { who: 'sage', tag: 'bark', text: ['Everybody stop touching things. Okay, touch that one thing.', 'Somebody dusts in here. Think about that.'] },
