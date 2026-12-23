@@ -7,4 +7,7 @@ import foyer from './entry_foyer.js';
 import parlor from './entry_parlor.js';
 import dining from './entry_dining.js';
 import armour from './entry_armour.js';
-export default { ...seats, ...clock, ...shared, ...portraits, ...book, ...foyer, ...parlor, ...dining, ...armour };
+import hearths from './entry_hearth.js';
+import stairs from './entry_stairs.js';
+import yard from './entry_yard.js';
+export default { ...seats, ...clock, ...shared, ...portraits, ...book, ...foyer, ...parlor, ...dining, ...armour, ...yard, ...stairs, ...hearths };

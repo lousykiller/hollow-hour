@@ -127,16 +127,18 @@ export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
     return { light: s, cone };
   });
   const points = [0, 1].map(() => { const p = new THREE.PointLight(0xffffff, 0, 6, 1.4); scene.add(p); return p; });
-  let wants = [];
+  let wants = [], dim = -1;
   const _d = new THREE.Vector3();
   return {
     spots,
     /** torches: [{x,y,z,dx,dy,dz}] local first (or null) */
-    torches(local, others) {
+    torches(local, others, dt = 0, snap = false) {
+      // eyes get used to a torch held close to a wall: it dims with the wall's nearness, smoothly, so wood and paper at arm's length keep their colour
+      const near = local ? 0.4 + 0.6 * Math.min(1, Math.max(0, ((local.len || 6) - 0.9) / 3.1)) : 1; dim = dim < 0 || snap ? near : dim + (near - dim) * Math.min(1, dt * 5);
       [local, ...[0, 1, 2].map(i => others[i])].forEach((t, i) => {
         const s = spots[i];
         if (!t) { s.light.intensity = 0; s.cone.visible = false; return; }
-        s.light.intensity = i ? 8.5 : 15; s.light.position.set(t.x, t.y, t.z); s.light.target.position.set(t.x + t.dx * 5, t.y + t.dy * 5, t.z + t.dz * 5);
+        s.light.intensity = i ? 8.5 : 15 * dim; s.light.position.set(t.x, t.y, t.z); s.light.target.position.set(t.x + t.dx * 5, t.y + t.dy * 5, t.z + t.dz * 5);
         s.cone.visible = true; s.cone.position.set(t.x, t.y, t.z); _d.set(t.x + t.dx, t.y + t.dy, t.z + t.dz); s.cone.lookAt(_d); s.cone.scale.set(t.len || 6, t.len || 6, t.len || 6);
       });
     },

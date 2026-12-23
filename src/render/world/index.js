@@ -128,7 +128,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       }
       if (p.y < 0.5) { const r = roomAt(p.x, p.y + 0.5, p.z); if (r === 'yard' || r === 'maze') fx.footstep(pid, p.x, p.y, p.z, p.yaw || 0); }
     }
-    dyn.torches(local, others);
+    dyn.torches(local, others, dt, view.snap);
     sprites.begin();
     for (const t of others) { // a friend's flashlight glares only when it points at you, so it never hides their face from the side
       const ex = camera.position.x - t.x, ey = camera.position.y - t.y, ez = camera.position.z - t.z, at = Math.max(0, (ex * t.dx + ey * t.dy + ez * t.dz) / (Math.hypot(ex, ey, ez) || 1)), g = 0.12 + 0.88 * at ** 6;
@@ -181,7 +181,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     for (const m of [...mansion.meshes]) {
       const r = ROOMS[m.userData.room], home = mansion.rooms[m.userData.room]; if (m.parent !== home || m.isBatchedMesh) continue;
       home.remove(m); const low = r.low ?? r.y, pad = 0.15 + (BENDS[m.userData.room] ?? 0.17) * 1.2 + (r.outdoor ? 0.8 : 0);
-      for (const c of chunkMesh(m, pad)) { if (c.castShadow) thriftyShadow(c, r); home.add(c); (pieces[m.userData.room] ||= []).push(c); }
+      for (const c of chunkMesh(m, pad, m.name === 'foyer:solid:props' ? 6800 : undefined)) { if (c.castShadow) thriftyShadow(c, r); home.add(c); (pieces[m.userData.room] ||= []).push(c); }
     }
     say(1, 'ready');
     return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), filled: +paint.filled.toFixed(2) };

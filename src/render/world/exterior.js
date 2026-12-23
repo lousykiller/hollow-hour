@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Wall, Builder } from './geo.js';
 import { gear, disc, T } from './mansion.js';
 import { ELEC, MOON, WARM, newel } from './fixtures.js';
-import { icicles, lump, live } from './props/grounds_kit.js';
+import { icicles, lump, live, snowHeight } from './props/grounds_kit.js';
 
 const TAU = Math.PI * 2;
 export const YARD_MOON = [-0.38, 0.40, -0.83];
@@ -155,7 +155,7 @@ function porch(C, F) {
   C.flame(0, y, z, 0.18, 'electric'); C.halo(0, y, z, 2.2, 'electric', 0.55);
   C.lamp(0, y - 0.3, z, ELEC, 2.6, 8, 1);
   C.lamp(0, y - 0.3, z, WARM, 0.55, 5, 0);
-  for (const x of [-2.6, 2.6]) { B.lathe('stone', x, 0, 17.0, [[0.18, 0], [0.3, 0.55], [0.36, 0.6]], 8, { color: stone }); B.lathe('bark', x, 0.6, 17.0, [[0.3, 0], [0.34, 0.3], [0.2, 0.8], [0, 1.2]], 8, { color: [0.3, 0.5, 0.35] }); }
+  // the two bay trees by the door are the prop yd_bays, props/entry_yard.js
 }
 
 function tree(C, x, z, h, seed) {
@@ -209,7 +209,7 @@ function van(C, x, z) {
 export function buildYard(C, r, mapdata) {
   const B = C.B;
   // snowfield with drifts; the drive stays flat
-  const hgt = (x, z) => { const d = Math.max(0, Math.abs(x) - 5) / 5; return -0.02 + Math.min(1, d) * (0.18 + 0.22 * Math.sin(x * 0.55 + z * 0.3) * Math.sin(z * 0.41 - x * 0.2) + 0.1 * Math.sin(x * 1.7) * Math.sin(z * 1.3)) + Math.max(0, d - 1.6) * 0.5; };
+  const hgt = snowHeight;
   B.surf('snow', (u, v) => { const x = -34 + 68 * u, z = 58 - 43 * v; return [x, hgt(x, z), z]; }, 68, 48, {
     color: p => { const ax = Math.abs(p[0]), rut = p[2] > 19 ? Math.exp(-((ax - 1.05) ** 2) * 9) : 0, lane = ax < 2.6 && p[2] > 19 ? 0.86 : 1, k = lane - rut * 0.34; return [k, k, k * 1.02]; },
   });

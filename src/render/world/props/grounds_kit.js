@@ -4,6 +4,8 @@ export const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.mi
 export const rng = (s = 7) => (a = 0, b = 1) => { s = (s * 16807) % 2147483647; return a + (b - a) * s / 2147483647; };
 /** Lumps for leaves, stone and snow, 0..1, the same everywhere for the same point. */
 export const lump = (x, y, z) => 0.5 + 0.22 * Math.sin(x * 3.1 + Math.sin(z * 2.3 + y * 1.7) * 1.3) + 0.16 * Math.sin(y * 4.3 + x * 1.9 + z * 3.7) + 0.12 * Math.sin(x * 7.7 - z * 6.1 + y * 5.3);
+/** Height of the snow in the yard: flat along the drive, drifts beyond 5 m. */
+export const snowHeight = (x, z) => { const d = Math.max(0, Math.abs(x) - 5) / 5; return -0.02 + Math.min(1, d) * (0.18 + 0.22 * Math.sin(x * 0.55 + z * 0.3) * Math.sin(z * 0.41 - x * 0.2) + 0.1 * Math.sin(x * 1.7) * Math.sin(z * 1.3)) + Math.max(0, d - 1.6) * 0.5; };
 /** Draw in world metres instead of the prop's own space. */
 export const inWorld = (P, fn) => { const B = P.B, m = B.m; B.m = null; try { fn(B); } finally { B.m = m; } };
 /** How squarely the person holding this phone looks at a point: 1 = dead centre. */
