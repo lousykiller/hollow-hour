@@ -1,5 +1,11 @@
 // Every word painted into the world: plaques, labels, chalk, notes. Keyed by zone, then by thing. Story canon is docs/STORY.md; do not contradict it.
 export const WORLD_TEXT = {
+  lived: { // what people left behind. The children's names and years match the jars in the Workshop
+    roles: ['QUEEN', 'THE MOON', 'A GHOST', 'WITCH', 'WIDOW'], seat: 'PIP', programme: 'TONIGHT\nONE SONG\nfor one\nguest', rows: 'ROW\n1,204,611', june: 'JUNE\n1967',
+    winch: 'MORNING\nWIND HERE', slate: ['TODAY', 'TODAY IS', 'STILL', 'TODAY'], doses: ['AM', 'PM', 'AM?'], horse: 'HORSE', wilf: 'WILF 1944',
+    count: ['ASLEEP', 'AWAKE'], again: 'COUNT AGAIN', shoes: ['Mina. Ada.', 'Rosa. Dev.', 'NEW'], cal: 'CAL 2009', sampler: ['I WILL', 'NOT', 'BLIN'], spare: 'ONE MORE',
+    labels: ['VIENNA', 'WAIT', 'PARIS', 'HOLD', 'HOME', 'THIS SIDE UP'],
+  },
   entry: {
     motto: 'ONE MORE MINUTE',
     arrived: 'ARRIVED', departed: 'DEPARTED',
