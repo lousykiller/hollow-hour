@@ -10,4 +10,4 @@
 <script>/* ?b= opens an older version that a party is still playing (src/main.js sameBuild) */
 var B=(location.search.match(/[?&]b=([a-z0-9]{6,12})(&|$)/)||[])[1];document.write('<link rel="stylesheet" href="'+(B?'style-'+B+'.css':'style.css?v=__BUILD__')+'">')</script></head>
 <body><div id="app"><canvas id="view"></canvas><div id="ui"></div></div>
-<script>(function(){var s=document.createElement('script');s.type='module';s.src=B?'game-'+B+'.js':'game.js?v=__BUILD__';if(B)s.onerror=function(){try{sessionStorage.setItem('hh.gone',B)}catch(e){}location.replace(location.pathname+location.hash)};document.body.appendChild(s)})()</script></body></html>
+<script>(function(){var s=document.createElement('script');s.type='module';s.src=B?'game-'+B+'.js':'game.js?v=__BUILD__';if(B)s.onerror=function(){try{sessionStorage.setItem('hh.gone',B)}catch(e){}location.replace(location.pathname+location.search.replace(/([?&])b=[a-z0-9]+&?/,'$1').replace(/[?&]$/,'')+location.hash)};document.body.appendChild(s)})()</script></body></html>

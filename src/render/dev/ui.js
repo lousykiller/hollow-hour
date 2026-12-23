@@ -40,7 +40,7 @@ function project(x, y, z) {
 const state = () => ({ t: 100, act: 1, objective: { id: 'a1_cards', text: 'Set the table as the portrait shows.' }, flags: {}, satchel: [], chase: null,
   players: { a: P(0, 'milo', 'Milo', 0, 8), b: P(1, 'sage', 'Sage', 1.6, 4.5), c: P(2, 'dex', 'Loud Dex', -2, 3), d: P(3, 'ivy', 'Ivy', 9, 12) } });
 const only = n => { for (const k of ['b', 'c', 'd'].slice(n)) delete view.state.players[k]; };
-const PR = { card: { id: 'pc_1', x: -0.8, y: 1, z: 4, label: 'Take the card', icon: 'card', hold: 0 }, piano: { id: 'pa_piano', x: 1.5, y: 1.1, z: 3.6, label: 'Play the piano', icon: 'music', hold: 0 }, valve: { id: 'ce_valve', x: 0.3, y: 1.4, z: 3.8, label: 'Hold the valve', icon: 'crank', hold: 4 }, wake: { id: 'wake_b', x: 0.6, y: 0.5, z: 5, label: 'WAKE SAGE', icon: 'wake', hold: 3 } };
+const PR = { card: { id: 'pc_1', x: -0.8, y: 1, z: 4, label: 'Take the card', icon: 'card', hold: 0 }, piano: { id: 'pa_piano', x: 1.5, y: 1.1, z: 3.6, label: 'Play the piano', icon: 'music', hold: 0 }, valve: { pri: 2, id: 'ce_valve', x: 0.3, y: 1.4, z: 3.8, label: 'Hold the valve', icon: 'crank', hold: 4 }, wake: { id: 'wake_b', x: 0.6, y: 0.5, z: 5, label: 'WAKE SAGE', icon: 'wake', hold: 3 } };
 const ITEMS = ['kitchen_key', 'place_card_1', 'place_card_2', 'place_card_3', 'sheet_a', 'sheet_b', 'fuse_1'];
 const ROSTER = [{ pid: 'a', slot: 0, char: 'milo', name: 'Milo', me: true, host: true, on: true }, { pid: 'b', slot: 1, char: 'sage', name: 'Professor Sage', on: true }, { pid: 'c', slot: 2, char: 'milo', name: 'Suspicious Milo', on: true, conn: 'relay' }, { pid: 'd', slot: 3, char: 'ivy', name: 'Ivy', on: true }];
 const LONG = 'I laughed when she went in. I keep hearing it. Also, does anybody else think the wallpaper is looking at us?';
