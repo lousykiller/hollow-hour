@@ -17,7 +17,7 @@ export const SCENES = {
       [0, 'music', ''], [0.6, 'sfx', 'phone_rec'], [0.6, 'sfx', 'wind_gust'], [1.1, 'say', 'title_dare_1'], [3.25, 'say', 'title_dare_2'], [5.5, 'say', 'title_dare_3'],
       [8.3, 'sfx', 'lights_buzz', { at: [0, 3, 18] }], [8.6, 'say', 'title_dare_4', { over: 1.4 }], [9.4, 'sfx', 'door_creak', { at: [0, 1, 16] }], [12.4, 'sfx', 'phone_glitch'], [12.4, 'music', 'dread', { fade: 1, g: 0.8 }],
       // the dead van, and the walkie. The house has gone dark; one window has not
-      [12.9, 'sfx', 'engine_die', { at: [2, 1, 41.6], vol: 0.7 }], [13.2, 'say', 'in_van_1'], [16.45, 'sfx', 'radio_on'], [16.75, 'say', 'a0_wren_in_1', { radio: 1 }], [19.45, 'say', 'in_dex_laugh'], [19.5, 'music', '', { fade: 0.4 }],
+      [12.9, 'sfx', 'engine_die', { at: [2, 1, 41.6], vol: 0.7 }], [13.35, 'sfx', 'lights_pop', { at: [-4, 6, 17], vol: 0.3 }], [13.2, 'say', 'in_van_1'], [16.45, 'sfx', 'radio_on'], [16.75, 'say', 'a0_wren_in_1', { radio: 1 }], [19.45, 'say', 'in_dex_laugh'], [19.5, 'music', '', { fade: 0.4 }],
       [21.4, 'sfx', 'door_slam', { at: [0, 1, 16], vol: 5 }], [21.4, 'shake', 0.5], [21.55, 'music', 'build-2', { fade: 0.1, g: 0.8 }], [21.85, 'sfx', 'radio_on'], [22.05, 'say', 'a0_wren_shut', { radio: 1 }],
       // the climb is over at 27.6, in the middle of Ivy's line, and then there is nothing until the shape in the window moves
       [26.0, 'say', 'in_ivy_window'], [28.2, 'sfx', 'sting_soft'],
