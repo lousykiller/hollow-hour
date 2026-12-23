@@ -4,13 +4,15 @@ import { createStage, key } from './stage.js';
 import { CATCHES, gentleCatch } from './catches.js';
 import { CAM, WORLD, QUIET, SOFT, snagFrame, TOYS } from './moments.js';
 import { HUSH } from './hush4.js';
+import { NIGHTS } from './nights.js';
 import { createPuffs, createBits } from './fx.js';
 import { createReplay } from './replay.js';
 import { createCharacter } from '../characters/index.js';
 import { haloTexture } from '../characters/core.js';
+import { ROOMS } from '../../shared/mapdata.js';
 
 export { SOFT };
-const DEFS = { ...CAM, ...CATCHES }, defOf = (k, o) => k === 'catch_hush' ? HUSH[(((o.v ?? o.seed ?? 0) % 4) + 4) % 4] : DEFS[k], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const DEFS = { ...CAM, ...CATCHES }, defOf = (k, o) => k === 'catch_hush' ? HUSH[(((o.v ?? o.seed ?? 0) % 4) + 4) % 4] : NIGHTS[k]?.[o.v]?.cam ?? DEFS[k], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** ctx (all optional): renderer, view() -> last view, foe(id) -> live foe record, make(kind, opts) -> character, puffs, bits, waltz(on), flash(), mark(id, {look, face, freeze}) */
 export function createScares(scene, { onSfx, ctx = {} } = {}) {
@@ -36,7 +38,7 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
   function draw(def, t, o, camera) {
     if (o.x !== undefined) { e.setFromQuaternion(camera.quaternion); o = { ...o, rel: wrap(Math.atan2(camera.position.x - o.x, camera.position.z - o.z) - e.y) }; }
     if (!def.keep) { const p = o.at || me; if (p) eye.set(p.x, p.y + 1.5, p.z); else eye.copy(camera.position); }
-    stage.third = !!me && Math.hypot(camera.position.x - me.x, camera.position.z - me.z) > 0.9; stage.look0 = { x: e.setFromQuaternion(camera.quaternion).x, y: e.y }; stage.foe = ctx.foe; stage.camera = camera; stage.begin(camera, { ...o, t, keepRig: def.keep && W.rigged }); camera.fov = baseFov(camera);
+    stage.third = !!me && Math.hypot(camera.position.x - me.x, camera.position.z - me.z) > 0.9; stage.look0 = { x: e.setFromQuaternion(camera.quaternion).x, y: e.y }; stage.foe = ctx.foe; stage.me = me; stage.camera = camera; stage.begin(camera, { ...o, t, keepRig: def.keep && W.rigged }); camera.fov = baseFov(camera);
     if (o.gentle && CATCHES[o.k]) gentleCatch(def, t, stage); else def.frame(t, stage, o);
     if (o.gentle && def.keep) { stage.view.yaw *= 0.2; stage.veil.material.uniforms.uEdge.value *= 0.6; }
     apply(camera, def.keep, o.gentle ? (def.soft ? 0.7 : 0.2) : stage.amt);
@@ -56,6 +58,7 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
     make(kind, { variant = 0, scene: into = scene } = {}) { const c = ctx.make?.(kind, { variant }) || createCharacter(kind, { variant, quality: ctx.quality?.() ?? 2 }); into.add(c.root); c.root.visible = true; const d = c.dispose.bind(c); c.dispose = () => { c.root.removeFromParent(); d(); }; return c; },
     yawTo: o => Math.atan2(o.x - W.eye.x, o.z - W.eye.z), flash: () => { if (!W.o?.reduceFlash && !W.o?.gentle) ctx.flash?.(); }, waltz: on => ctx.waltz?.(on),
     look: (id, v) => ctx.mark?.(id, 'look', v), light: (id, v) => ctx.mark?.(id, 'lit', v), face: (id, v) => ctx.mark?.(id, 'face', v), freeze: (id, v) => ctx.mark?.(id, 'freeze', v),
+    pose: (id, f) => ctx.mark?.(id, 'pose', f), hide: (id, v) => ctx.mark?.(id, 'hide', v), party: () => ctx.party?.() || 1, mates: () => ctx.mates?.() || [], door: id => ctx.door?.(id) || null, lean: id => ctx.lean?.(id) || [ROOMS[id]?.low ?? ROOMS[id]?.y ?? 0, 0.17], sfx: (k, at) => sfx(k, { ...W.o, ...at }), get stage() { return stage; },
     meNow: () => me, meChar: () => me && { kind: me.char || 'milo', variant: me.variant || 0 }, wear: () => me?.wear,
     disc(r, color) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: haloTexture(), color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.renderOrder = 3; return m; },
     /** a pane that shows its own little scene: a mirror, or (paint) a portrait */
@@ -71,7 +74,7 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
       return { mesh: m, scene: sc, cam, render(r) { const o = r.getRenderTarget(), sh = r.shadowMap.autoUpdate; r.shadowMap.autoUpdate = false; r.setRenderTarget(rt); r.clear(); r.render(sc, cam); r.setRenderTarget(o); r.shadowMap.autoUpdate = sh; }, dispose() { scene.remove(m); rt.dispose(); m.material.dispose(); m.geometry.dispose(); } };
     } };
   let world = [];
-  function startWorld(k, o) { if (!WORLD[k]) return; W.o = o; const old = world.find(q => q.k === k); if (old) { old.it.dispose(); world = world.filter(q => q !== old); } const it = WORLD[k](W, o); if (it) world.push({ k, it, t: 0, o }); }
+  function startWorld(k, o) { const make = NIGHTS[k]?.[o.v]?.world ?? WORLD[k]; if (!make) return; W.o = o; const old = world.find(q => q.k === k); if (old) { old.it.dispose(); world = world.filter(q => q !== old); } const it = make(W, o); if (it) world.push({ k, it, t: 0, o }); }
   function stepWorld(dt, camera) { W.eye.copy(camera.position); for (const q of world) { W.o = q.o; if (!q.it.update(q.t, dt, camera)) { q.it.dispose(); q.dead = 1; } q.t += dt; } if (world.some(q => q.dead)) world = world.filter(q => !q.dead); }
 
   const api = {
