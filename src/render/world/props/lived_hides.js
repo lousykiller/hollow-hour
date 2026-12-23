@@ -21,6 +21,16 @@ export function slats(P, x0, x1, y0, y1, z, color, step = 0.105, gone = -1) {
   for (let i = 0; i < n; i++) if (i !== gone) B.at({ x: (x0 + x1) / 2, y: y0 + (i + 0.5) * (y1 - y0) / n, z, rx: -28, rz: P.rnd(-1.3, 1.3) }, () => B.box('wood', -(x1 - x0) / 2, -0.008, -0.034, (x1 - x0) / 2, 0.008, 0.034, { color: mul(color, P.rnd(0.8, 1.05)) }));
 }
 
+/** What only the one inside sees, in every hiding place that has no real gap: slats, or the fold of a screen, with the dark round it. a = the hide anchor. */
+export function peephole(P, a) {
+  const r = P.ry * Math.PI / 180, dx = a.x - P.pos[0], dz = a.z - P.pos[2], ex = dx * Math.cos(r) - dz * Math.sin(r), ez = dx * Math.sin(r) + dz * Math.cos(r) - a.peep, z = ez - 0.36, c = mul(P.type === 'potcupboard' ? [0.5, 0.56, 0.44] : MAHOG, 0.5);
+  const n = P.part('peep', [ex, 0, z], b => { const wall = (x0, y0, x1, y1) => quad(b, 'wood', [x1, y0, 0], [x0, y0, 0], [x1, y1, 0], mul(c, 0.4)), board = (x0, x1, y0, y1, k = 1) => b.box('wood', x0, y0, -0.03, x1, y1, 0.02, { color: mul(c, k) });
+    if (a.gap === 'slats') { wall(-3, 0, -0.62, 3.4); wall(0.62, 0, 3, 3.4); wall(-0.62, 0, 0.62, 1.0); wall(-0.62, 2.12, 0.62, 3.4); for (const x of [-0.62, 0, 0.62]) board(x - 0.035, x + 0.035, 0.95, 2.16); board(-0.62, 0.62, 0.93, 1.0, 1.2); board(-0.62, 0.62, 2.1, 2.17, 1.2); slats(P, -0.6, 0.6, 1.0, 2.1, 0, mul(c, 1.2), 0.125, 5); }
+    else for (const s of [-1, 1]) b.at({ x: s * 0.2, ry: s * 24 }, () => { b.box('lacquer', s < 0 ? -1.5 : 0, 0, -0.012, s < 0 ? 0 : 1.5, 3.4, 0.012, { color: [0.16, 0.13, 0.15] }); b.box('lacquer', -0.02, 0, -0.02, 0.02, 3.4, 0.02, { color: [0.36, 0.3, 0.32] }); });
+  }, { hidden: true });
+  P.update(S => { n.visible = S.me?.st === 'hidden' && S.me.hide === a.id; });
+}
+
 /** Two long curtains on a bent pole that nobody has opened or shut since. The boots under the hem have been hiding for a hundred years. */
 function lv_curtain(P) {
   const { B, w, h } = P, X = w / 2, Z = -0.17, c = MOSS;
