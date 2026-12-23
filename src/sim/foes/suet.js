@@ -22,7 +22,9 @@ export default {
     if (s.boss) s.boss.t += dt; trail(f, api.t); if (f.seat) return this.meal(api, f, dt); this.cleavers(api, dt); const ps = upright(s).filter(HERE);
     if (f.mode === 'grab') { if (f.modeT > 1.6) { setMode(f, 'idle'); f._quiet = 3; } return; }
     if (f.mode === 'stunned') { if (f.modeT > f._stun) { setMode(f, 'shrug'); if (f._warm) { f._warm = 0; } } return; }
-    if (f.mode === 'shrug') { if (f.modeT > 1.6) setMode(f, 'idle'); return; }
+    if (f.mode === 'shrug') { if (f.modeT > (f._fury > 0 ? 0.9 : 1.6)) setMode(f, 'idle'); return; }
+    // hurt, he stops waiting for bells. He goes at whoever makes a sound, two or three times running; creep or stand still and he goes at the last thing he heard
+    if (boss && f._fury > 0 && !(f._tell > 0) && f.mode !== 'charge' && f.mode !== 'grab') { if (s.puz.bells) f._bell = s.puz.bells.n; f._ring = null; f._thr = 0; const loud = ps.filter(p => api.noises.some(n => n.pid === p.pid && n.r > 2.5)).sort((a, b) => dist(a, f) - dist(b, f))[0], at = loud || (f._last && dist(f._last, f) > 1.6 ? f._last : api.anchors[PAT[Math.floor(api.rng() * 4)]]); if (loud) f._last = { x: loud.x, y: 0, z: loud.z }; f._fury--; charge(api, f, at, 'fury'); f._tell = SUET.furyTell; return; }
     if (f.mode === 'throw') { if (f.modeT > SUET.throwT && !f._thr) { f._thr = 1; this.fling(api, f); } if (f.modeT > SUET.throwT + 0.7) { f._thr = 0; setMode(f, 'idle'); f._cd = SUET.throwCd; } return; }
     if (f.mode !== 'charge' && !(f._tell > 0) && gagged(api, f, dt, ['duck', 'colander', 'stockpot', 'certificate'])) { f._gagT = 0; setMode(f, 'shrug'); f.modeT = -0.6; return; }
     if (f._tell > 0) { f._tell -= dt; f.tell = clamp(1 - f._tell / SUET.tell, 0, 1); if (f._tell <= 0) { f.tell = 0; setMode(f, 'charge'); } return; }
@@ -74,9 +76,9 @@ export default {
     const s = api.state, B = s.boss, step = SUET.charge * dt; f.x += f.dx * step; f.z += f.dz * step; f._run += step;
     for (const p of ps) { const ax = p.x - f.x, az = p.z - f.z, al = ax * f.dx + az * f.dz, off = Math.abs(ax * f.dz - az * f.dx); if (canCatch(api, p) && al > -0.3 && al < 0.9 && off < SUET.lane + 0.25 && p.y < 1) return this.take(api, f, p); }
     if (s.foes.suet !== f) return; if (f._run < f._len && dist(f, f._to2) > 0.7) return;
-    const target = BELL_TARGET[f._why]; if (!target) { if (f._run >= f._len - 0.3) { api.sfx('suet_thud', f.x, 1, f.z); api.shake(0.3); f._stun = 1.2; setMode(f, 'stunned'); } else { setMode(f, 'listen'); f._quiet = 0.8; f._lis = -0.1; } return; }
+    const target = BELL_TARGET[f._why]; if (!target) { if (f._run >= f._len - 0.3) { api.sfx('suet_thud', f.x, 1, f.z); api.shake(0.3); f._stun = f._why === 'fury' ? 0.7 : 1.2; setMode(f, 'stunned'); } else { setMode(f, 'listen'); f._quiet = 0.8; f._lis = -0.1; } return; }
     api.emit({ t: 'fx', k: 'crash', x: f.x, y: 1, z: f.z, what: f._why }); api.shake(0.7); api.noise(f.x, 0, f.z, 0.1);
-    if (B && f._why === B.need) { B.prog++; s.flags.suet_hits = B.prog; B.need = SUET.need[B.prog] || null; api.sfx('crash_' + f._why, f.x, 1, f.z); f._stun = SUET.stun; api.say('a2_suet_' + f._why, { who: 'suet' }); setMode(f, 'stunned'); if (B.prog >= 3) { B.cold = 1; B.ph = 2; s.flags.suet_calm = 1; } }
+    if (B && f._why === B.need) { B.prog++; s.flags.suet_hits = B.prog; B.need = SUET.need[B.prog] || null; api.sfx('crash_' + f._why, f.x, 1, f.z); f._stun = SUET.stun; f._fury = SUET.fury[B.prog] || 0; api.say('a2_suet_' + f._why, { who: 'suet' }); setMode(f, 'stunned'); if (B.prog >= 3) { B.cold = 1; B.ph = 2; s.flags.suet_calm = 1; } }
     else { api.sfx('pot_clang', f.x, 2, f.z); f._stun = 1.6; setMode(f, 'stunned'); api.say('a2_suet_wrong', { who: 'suet' });  }
   },
   fling(api, f) { const s = api.state, i = (f._cl = ((f._cl || 0) + 1) % 4), t = f._aim, d = Math.max(1, dist(f, t)); s.foes['cleaver_' + i] = { kind: 'cleaver', x: f.x, y: 1.5, z: f.z, yaw: yawTo(f, t), mode: 'fly', modeT: 0, tgt: null, vis: 1, _vx: (t.x - f.x) / d * SUET.cleaver, _vz: (t.z - f.z) / d * SUET.cleaver, _l: cast(api, f, 16) - 0.2, _d: 0 }; api.sfx('cleaver', f.x, 1.5, f.z); },

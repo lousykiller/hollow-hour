@@ -531,17 +531,17 @@ function createThorne({ quality = 2 } = {}) {
         want.h = 0.75 + Math.sin(t * 8) * 0.1; want.w = 0.85; break;
       }
       case 'lunge': {
-        const k = smooth(0, 0.16, at), j = Math.sin(t * 43) * 0.03;
+        const k = smooth(0, 0.16, at), sw = smooth(0.1, 0.5, at), j = Math.sin(t * 43) * 0.03 * (0.3 + 0.7 * sw); // the reach is at once, the light and the mouth come after it: that swell is his warning
         tipWant = 0.3;
         P.mov('hips', 0, -0.3 * k, -0.25 * k); torso(-0.3 * k, -0.4 * k, -0.25 * k);
         bend('neck', -0.05 * k, 0, j); bend('head', 0.75 * k, j, j * 2); P.mov('head', 0, 0.34 * k, -0.08 * k);
         for (const [S, d] of SIDES) { arm(S, 0.1, 1.2, 1.7, 1.15, 0.45 + j, 0.45); leg(S, d > 0 ? 0.75 : -0.35, d > 0 ? -0.2 : -0.75, 0, 0.14); }
         tails(0.6, 0.4, 0.3); drag = 0.2; hang(j, j * 2, 0, 1);
-        P.scale('lant', 1 + 0.55 * k);
-        P.rot('door', 0, 2.1 * smooth(0.08, 0.3, at), 0);
-        const jk = smooth(0.1, 0.28, at); P.scale('jawU', 1000 * jk + 1); P.scale('jawD', 1000 * jk + 1);
+        P.scale('lant', 0.92 + 0.63 * sw);
+        P.rot('door', 0, 2.1 * sw, 0);
+        const jk = smooth(0.2, 0.5, at); P.scale('jawU', 1000 * jk + 1); P.scale('jawD', 1000 * jk + 1);
         P.mov('jawU', 0, 0.02 * jk + j * 0.3, -0.015); P.mov('jawD', 0, -0.035 * jk - j * 0.3, -0.015); P.rot('jawD', -0.2 * jk);
-        want.h = 1.6; want.w = 1.35; want.white = 0.45; want.wild = 1; break;
+        want.h = 0.55 + 1.05 * sw; want.w = 0.8 + 0.55 * sw; want.white = 0.45 * sw; want.wild = sw; break;
       }
       case 'grab': {
         const k = smooth(0, 0.25, at), cl = smooth(0.18, 0.45, at), j = Math.sin(t * 37) * 0.015;

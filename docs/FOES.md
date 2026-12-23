@@ -91,6 +91,7 @@ Everybody bound by a promise hangs from threads seen only in torchlight; the tab
 - `node tests/foes/habits.mjs`, `hiding.mjs`, `understudy.mjs`, `director.mjs`: a few seconds each
 - `settings.nofoes` in createSim: an empty house, for puzzle tests.
 - `node tests/foes/chases.mjs [seeds] [c1..c4] [-v players]`
+- `node tests/foes/fury.mjs`: the cook's repeated charges leave one player alone a way out from every spot in the kitchen.
 - `node tests/foes/fights.mjs [seeds] [meal|suet|nettle|latch|thorne|keeper|hush|case_*] [-v players]`
 - `tests/foes/brains.js`: how an average player fights each boss, `FIGHTS[step](g)` returns `(b, p) => input`.
 
@@ -110,6 +111,12 @@ What to aim for: a chase catches somebody in roughly half of all runs; hardly an
 - Targets, checked with `tests/play/run.mjs`: at most 2 wipes in a run for one or two players, no attempt at a chase over 75 s, no more than about 90 s of danger in a row.
 - **Warnings** (`stepTells` in render/characters/actors.js): while Suet, Latch, Thorne or the Keeper winds up, a light swells in the head and is brightest just before the strike. It is read from `f.tell`, `modeT` in `bow` and `lunge`, and `state.boss.slam`. Latch now winds up for 1.2 s.
 - **Second catches** (scares/again.js): Suet, Nettle, Latch, Thorne and the Keeper each have two, shown in turns on each phone. A slip counts as the first.
+
+- **Suet, hurt** (`SUET.fury`): after the first and second right bell he makes two, then three charges in a row at whoever he hears, with a 0.95 s warning, and bells do not call him until he is done. Creeping and standing still make no noise.
+- **Latch, hurt** (`LATCH.still`, `state.boss.still`): the music stops for 2.6 s, every dancer turns to the nearest player, then he changes places and it starts again. With friends he comes for somebody straight after. Each wipe gives 1.5 s more between his bows, three times at most.
+- **Nettle, with friends** (`NETTLE.keyBlink`): each key that clicks home puts the lamps out for 0.7 s.
+- **Thorne** reaches for 0.7 s in the maze (`mazeT`) and 0.5 s in c5; the lamp and the mouth swell open during it.
+- **The cold edge** (`uStand` in characters/core.js, `stand()` in actors.js): without a torch everything in the house is a thin blue line. Whatever hunts you keeps a faint edge of its own within 9 m, strongest at 4 m, less for the Hush, none in a lit room. Not for the sheet, the guests or the topiary, which are meant to pass for furniture.
 
 ## The twelfth sheet (sheet.js)
 Once a night, in act 5, the first time somebody is in the East Hall with nothing hunting: `foes.sheet` (kind `sheet`, modes `stand`, `fall`) stands in front of the eleven figures on the stage. It moves only while nobody at all is looking (`sees`, 18 m), and stops 1.35 m from somebody. Walk into it, or turn round and find it there, and the sheet falls empty; 1.7 s later small feet run behind that player. Harmless, not solid, leaves for any chase, boss or the Hush. Test: `node tests/foes/sheet.mjs`.
