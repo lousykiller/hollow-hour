@@ -12,4 +12,9 @@ await p.getByText('Play solo').tap(); await p.waitForFunction('__hh.render', nul
 const c = p.context(), die = async q => { await q.goto('chrome://crash').catch(() => {}); const n = await c.newPage(); await n.goto(s.url + '?q='); await n.waitForFunction('window.__hh'); return n; };
 const p2 = await die(p); ok('after a crash the house is light', await light(p2) === 1); await p2.getByText('Play solo').tap(); await p2.waitForFunction('__hh.ready', null, { timeout: 60000 }); ok('with small pictures', await p2.evaluate('__hh.render.quality') === 0);
 await p2.evaluate(() => { const g = document.getElementById('view').getContext('webgl2'); g.getExtension('WEBGL_lose_context').loseContext(); }); await p2.waitForTimeout(1500); await p2.waitForFunction('window.__hh'); ok('a lost picture opens the page again, lighter still', await light(p2) === 2);
+// carry on: a chapter opened for testing, then the page dies
+await p2.evaluate(() => { localStorage.clear(); }); await p2.goto(s.url + '?q=0'); await p2.waitForFunction('window.__hh');
+await p2.locator('.fr-test').tap(); await p2.getByText('Alone', { exact: true }).tap().catch(() => {}); await p2.locator('.chapter').nth(3).tap(); await p2.waitForFunction('__hh.ready', null, { timeout: 60000 }); await p2.locator('.start').tap(); await p2.waitForFunction('__hh.mode==="play"', null, { timeout: 60000 }); await p2.waitForTimeout(6500);
+const step = await p2.evaluate('__hh.game.state.step'), p3 = await die(p2); await p3.waitForFunction('__hh.mode==="play"', null, { timeout: 70000 }).catch(() => {}); ok('after a crash you are back where you were', await p3.evaluate('__hh.mode==="play" && __hh.game.state.step') === step, step);
+ok('still marked as a chapter', await p3.evaluate('__hh.game.state.settings.chapter') === 'a3');
 await b.close(); s.close(); console.log(bad ? 'crash failed' : 'crash ok'); process.exit(bad ? 1 : 0);

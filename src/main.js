@@ -14,7 +14,7 @@ import { createPanels } from './ui/panels/index.js';
 import { memory } from './ui/panels/badges.js';
 import { CHAPTERS, chapterState } from './sim/chapters.js';
 import { ACTS } from './ui/text.js';
-import { createGame, BUILD, line, loadSave, clearSave } from './game.js';
+import { createGame, BUILD, line, loadCrash, loadSave, clearSave } from './game.js';
 import { genRoomCode, normalizeRoomCode } from './net/code.js';
 import { OnlineTransport } from './net/transport.js';
 
@@ -51,7 +51,7 @@ function build() {
 function leave() { mic.stop(); ui.listening(false); game?.leave(); game = null; panels?.close(); actors?.clear?.(); cinema?.close(); cinema?.screen.clear(); mode = 'title'; room = null; started = false; scene = null; lastAct = null; credits = null; ui.block(false); lock?.release?.().catch(() => {}); lock = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
 // Phones allow no sound before a touch, so the first title waits for one (front/index.js), and the music gets going before the heavy building starts.
 async function warm() { await ui.front.touched; for (let i = 0; i < 40 && (i < 5 || audio.stats().unlocked && !audio.score.playing()); i++) await new Promise(r => setTimeout(r, 100)); build().catch(() => {}); }
-function title() { leave(); const s = loadSave(); audio.music('title'); ui.show('title', { gate: !q.has('q') || q.has('gate'), canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
+function title() { leave(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); const s = loadSave(); audio.music('title'); ui.show('title', { gate: !q.has('q') || q.has('gate'), canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
 const lobbyData = () => ({ code: room, solo, status: game?.session.status, isHost: !!game?.session.isHost, roster: (game?.session.roster || []).map(e => { const p = game.state?.players[e.pid]; return { ...e, char: p?.char || e.char, name: p?.name || e.name, me: e.pid === game.session.pid, host: e.pid === game.state?.host || e.host }; }), char: me.char, busy: !ready, chapter: testing() });
 const testing = () => { const c = CHAPTERS.find(c => c.k === (game?.state?.settings?.chapter ?? chapter)); return c ? ACTS[c.act][0] : null; }; // a chapter from the test list, on every phone in the party
 const url = () => location.origin + location.pathname + '#' + room;
@@ -70,7 +70,7 @@ function again() { game?.leave(); location.reload(); } // the picture is gone fo
 let chapter = null;
 function start({ create = false, code = null, isSolo = false, resume = null, jump = null, from = null }) {
   leave(); solo = isSolo; room = isSolo ? null : code || genRoomCode(); mode = 'lobby'; chapter = jump; if (jump && jump !== 'a0') lastAct = -1; if (resume?.char) me.char = resume.char;
-  if (!isSolo) history.replaceState(null, '', location.pathname + location.search + '#' + room);
+  history.replaceState(null, '', location.pathname + location.search + (isSolo ? '' : '#' + room));
   if (!code) build().catch(() => {}); // a friend joins first and builds after: a phone busy with the house hears nobody
   const R = { update() {}, shake: a => render?.shake(a), flash: () => render?.flash(), playScare: (k, o) => render?.playScare(k, o), snap: () => { snap = true; } };
   const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => { actors?.event?.(e, s); render?.world?.event?.(e, s); }, hazards: (s, m) => actors?.hazards?.(s, m), isSoft: k => actors?.isSoft?.(k), ownsSound: k => actors?.ownsSound?.(k) };
@@ -79,10 +79,17 @@ function start({ create = false, code = null, isSolo = false, resume = null, jum
   if (isSolo) ui.show('lobby', lobbyData()); else if (create) ui.show('create', { code: room, url: url(), chapter: testing() }); else ui.show('connecting', { code: room });
 }
 
+// The page died while somebody was playing: put them back where they were, not at the menu. In a party the others may still be there, so the room is asked first. A place that kills the page every time is left alone.
+let carried = false;
+function carryOn(code = null) {
+  const s = guard.crashed && guard.n < 4 && !carried && loadCrash(); if (!s || code && s.room !== code) return false;
+  carried = true; start({ create: true, isSolo: !!s.solo, code: s.room, resume: s, jump: s.state.settings?.chapter || null }); setTimeout(() => ui.toast('This phone had to close the game. You are back where you were.', 'candle'), 1500); return true;
+}
 let was = null, snap = false, caught = false;
 const v3 = new Vector3();
 function project(x, y, z) { const c = render.camera; v3.set(x, y, z).applyMatrix4(c.matrixWorldInverse); const behind = v3.z > -0.05; v3.applyMatrix4(c.projectionMatrix); return { x: (v3.x + 1) / 2 * canvas.clientWidth, y: (1 - v3.y) / 2 * canvas.clientHeight, behind }; }
 function status(s) {
+  if (s === 'noroom' && carryOn(room)) return;
   if (s === 'noroom') { ui.show('noroom', { code: room }); game?.leave(); game = null; mode = 'title'; }
   else if (s === 'full') { ui.show('full', { code: room }); game = null; mode = 'title'; }
   else if (s === 'migrating') { if (mode === 'play') ui.show('reconnecting'); }
@@ -151,6 +158,6 @@ document.addEventListener('pointerdown', () => { if (mode === 'play' && game?.st
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, x => x.preventDefault());
 
 const invited = normalizeRoomCode(location.hash.slice(1));
-if (invited) start({ code: invited }); else { title(); warm(); }
+if (invited) start({ code: invited }); else if (!carryOn()) { title(); warm(); }
 requestAnimationFrame(frame);
 window.__hh = { build: BUILD, guard, get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };
