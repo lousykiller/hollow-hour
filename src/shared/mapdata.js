@@ -12,6 +12,7 @@ export const ROOMS = {
   westhall:    { name: 'West Hall',        b: [-11, -9, -7, 16],  y: 5,  h: 4.4, style: 'hall', act: 3 },
   nursery:     { name: 'Nursery',          b: [-23, 2, -11, 16],  y: 5,  h: 4.4, style: 'nursery', act: 3 },
   piproom:     { name: "Pip's Room",       b: [-23, -9, -11, 2],  y: 5,  h: 4.4, style: 'piproom', act: 3 },
+  den:         { name: 'The Den',          b: [-19, 5, -12, 13],  y: 10, h: 3.0, style: 'den', act: 5 },
   easthall:    { name: 'East Hall',        b: [7, 0, 11, 16],     y: 5,  h: 4.4, style: 'hall', act: 5 },
   odette:      { name: "Odette's Room",    b: [11, 0, 23, 16],    y: 5,  h: 4.4, style: 'odette', act: 5 },
   library:     { name: 'Library',          b: [7, 0, 21, 16],     y: 0,  h: 4.6, style: 'library', act: 5 },
@@ -85,7 +86,8 @@ export const NIGHTLIGHTS = [
 ];
 
 // Lifts move the party between places as a scene plus teleport.
-export const LIFTS = [{ id: 'ss_lift', from: 'servstair', to: 'tower', b: [-9.3, -22, -7.2, -20] }];
+export const LIFTS = [{ id: 'ss_lift', from: 'servstair', to: 'tower', b: [-9.3, -22, -7.2, -20] },
+  { id: 'dumbwaiter', from: 'kitchen', to: 'den', b: [-10.4, -12, -9.6, -11] }];
 
 // The hedge maze: 13 x 13 cells of 3 m, fixed layout (never seeded: players may learn it), with loops so nobody is trapped.
 // Hedges are centre lines [x0,z0,x1,z1], 0.7 m thick, 2.7 m tall, solid.
