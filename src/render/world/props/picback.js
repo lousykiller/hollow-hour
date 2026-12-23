@@ -1,0 +1,17 @@
+// The back of a picture that has been turned to the wall: raw canvas on a pine stretcher, tacks, a torn skin of brown paper, and string up to its nail.
+const jig = (i, k = 0) => { const v = Math.sin(i * 91.7 + k * 47.3) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
+/** Faces -Z with its middle at the origin: w by h inside the frame. nail: height of the nail above the middle, or null when it stands on the floor. tag: paint rect for the label. */
+export function picback(b, w, h, o = {}) {
+  const s = o.seed || 0, X = w / 2, Y = h / 2, bar = Math.min(0.055, w * 0.12), PINE = [0.8, 0.52, 0.27], CANVAS = [0.86, 0.8, 0.68], t = 0.012;
+  b.surf('linen', (u, v) => [(0.5 - u) * w, (v - 0.5) * h, 0.004 - 0.003 * Math.sin(u * Math.PI) * Math.sin(v * Math.PI)], 4, 5, { color: p => { const k = 0.86 + 0.16 * Math.sin(p[0] * 17 + s) * Math.sin(p[1] * 13) - 0.22 * Math.max(0, -p[1] / Y - 0.55); return CANVAS.map(q => q * k); } });
+  const box = (x0, y0, x1, y1, z, k) => b.bevel('bone', x0, y0, z - t, x1, y1, z, 0.003, { color: PINE.map(q => q * k), skip: 'Z' });
+  box(-X, Y - bar, X, Y, 0, 1); box(-X, -Y, X, -Y + bar, 0, 0.92); box(-X, -Y + bar, -X + bar, Y - bar, 0, 0.96); box(X - bar, -Y + bar, X, Y - bar, 0, 1.04); box(-X + bar, -bar * 0.4, X - bar, bar * 0.4, 0.001, 0.9);
+  for (const i of [-1, 1]) for (const j of [-1, 1]) b.at({ x: i * (X - bar * 1.25), y: j * (Y - bar * 1.25), z: -0.004, rz: i * j * -45 }, () => b.cut('bone', [[-bar * 0.55, 0], [bar * 0.55, 0], [0, j * bar * 0.7]], -0.004, 0.002, { color: PINE.map(q => q * 0.6) })); // keys in the corners
+  for (let k = 0; k < 5; k++) for (const j of [-1, 1]) b.box('soot', (k - 2) * w * 0.21 - 0.005, j * (Y - bar * 0.5) - 0.005, -t - 0.003, (k - 2) * w * 0.21 + 0.005, j * (Y - bar * 0.5) + 0.005, -t, { skip: 'Z', cell: 9, color: [0.3, 0.25, 0.22] });
+  // what is left of the brown paper: one corner still stuck down, its torn edge standing off
+  const f = s % 2 ? 1 : -1, a = w * (0.42 + 0.1 * jig(s)), c = h * (0.5 + 0.12 * jig(s, 2)); b.surf('parchment', (u, v) => { const q = f > 0 ? u : 1 - u, e = 1 - v * (0.94 + 0.06 * Math.sin(v * 9)), r = (0.08 * Math.sin(v * 19 + s) + 0.05 * Math.sin(v * 43)) * a; return [f * (X - (a * e + r * (1 - v)) * q), -Y + v * c, -t - 0.002 - 0.028 * q * q * (0.5 + 0.5 * Math.sin(v * 7 + s))]; }, 3, 9, { color: [0.5, 0.3, 0.15] });
+  // rings, and the string: up to its nail, or hanging in a loop when there is none
+  const ry = Y * 0.42, rx = X - bar * 0.5, STRING = [1.5, 1.32, 0.98], top = o.nail; for (const i of [-1, 1]) { b.lathe('brass', i * rx, ry - 0.009, -t - 0.006, [[0, 0], [0.013, 0.009], [0, 0.018]], 6, { color: [1.2, 0.9, 0.45] }); if (top != null) b.tube('linen', [[i * rx, ry, -t - 0.008, 0.0055], [i * rx * 0.52, (ry + top) / 2 - 0.006, -t - 0.008, 0.005], [0, top, -t + 0.004, 0.005]], 4, { color: STRING }); }
+  if (top == null) b.tube('linen', Array.from({ length: 9 }, (_, i) => { const u = i / 8 * 2 - 1; return [u * rx, ry - 0.11 * (1 - u * u), -t - 0.008 - 0.008 * (1 - u * u), 0.0052]; }), 4, { color: STRING }); else { b.lathe('iron', 0, top - 0.006, -t + 0.002, [[0, 0], [0.012, 0.006], [0, 0.012]], 6, { color: [1.3, 1.3, 1.4] }); b.tube('linen', [[0, top, -t, 0.0045], [0.02, top - 0.05, -t - 0.004, 0.004], [0.012, top - 0.09, -t - 0.004, 0.003]], 4, { color: STRING }); }
+  if (o.tag) b.at({ x: -f * X * 0.1, y: -Y * 0.42, z: -t - 0.004, rz: 6 * jig(s, 5) }, () => { b.card('paint', o.tag, 0, 0, 0, o.tw, o.th); b.lathe('brass', 0, o.th / 2 - 0.02, -0.003, [[0, 0], [0.008, 0.006], [0, 0.012]], 6, {}); });
+}
