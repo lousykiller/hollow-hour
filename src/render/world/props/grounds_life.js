@@ -47,16 +47,16 @@ export default {
       P.part('hand', [X - 0.36, Y + 0.95, Z + F + 0.017], b => { b.pillow('glowA', 0, 0, 0, 0.09, 0.1, 0.01, { e: 0.9, nu: 8, nv: 5, color: [0.55, 0.42, 0.34] }); for (let i = 0; i < 4; i++) b.tube('glowA', [[-0.01, 0.04 - i * 0.024, 0, 0.011], [-0.1, 0.05 - i * 0.03, 0.003, 0.009]], 4, { color: [0.6, 0.46, 0.36] }); });
       const drape = (name, s) => P.part(name, [X + s * w / 2, Y, Z + F + 0.006], b => b.surf('glowA', (u, v) => { const x = -s * (s < 0 ? u : 1 - u) * w * 0.5, top = Math.min(h, h - w / 2 + Math.sqrt(Math.max(0, (w / 2) ** 2 - (w / 2 - Math.abs(x)) ** 2))); return [x, 0.05 + (top - 0.05) * v, 0.006 * Math.sin(u * 28)]; }, 18, 6, { color: p => { const k = 0.55 + 0.45 * Math.sin(p[0] * 40) + 0.2 * p[1]; return [0.42 * k, 0.09 * k, 0.05 * k]; } }));
       drape('left', -1); drape('right', 1);
-      P.part('attic', [0, 12.4, Z + 0.06], b => { b.surf('glowA', (u, v) => [Math.cos(u * TAU) * 0.6 * v, Math.sin(u * TAU) * 0.6 * v, 0.004], 20, 2, { color: p => { const k = 1.3 - Math.hypot(p[0], p[1]) * 0.9; return [1.7 * k, 0.95 * k, 0.38 * k]; } }); });
+      P.part('attic', [0, 12.4, Z + 0.06], b => { b.surf('glowA', (u, v) => [Math.cos(u * TAU) * 0.6 * v, -Math.sin(u * TAU) * 0.6 * v, 0.004], 20, 2, { color: p => { const k = 1.3 - Math.hypot(p[0], p[1]) * 0.9; return [1.7 * k, 0.95 * k, 0.38 * k]; } }); });
     });
-    const { figure, hand, left, right, attic } = P.parts; let end = 0;
+    const { figure, hand, left, right, attic } = P.parts;
     P.when(S => !!S.flags.morning, m => { for (const n of [left, right]) m ? n.tint(0.35, 0.8, 1.7) : n.tint(1, 1, 1); });
     P.update(S => {
       const g = gaze(S, X, Y + 1.3, Z), d = Math.hypot(S.me.x - X, S.me.z - Z); seen = g > 0.93 && d < 27 ? seen + S.dt : 0; away = g < 0.8 ? away + S.dt : 0;
       if (seen > 0.7) shut = 1; else if (away > 16) shut = 0; if (S.flags.morning) shut = 1; if (S.cine) shut = seen = 0; // a cutscene stands its own figure here
      
       const k = S.snap ? shut : clamp((left.k ?? 0) + (shut ? S.dt * 2.6 : -S.dt * 0.5)); left.k = k; const e = ease(k); left.scale.x = mix(0.34, 1.03, e); right.scale.x = mix(0.5, 1.03, e); figure.visible = hand.visible = k < 0.75 && !S.cine; hand.position.x = X - 0.36 + e * 0.2; figure.rotation.y = 0; left.rotation.z = 0.03 * Math.sin(S.t * 5) * e * (1 - Math.min(1, away));
-      end = S.flags.ending ? end + S.dt : 0; const on = S.flags.power_on && !(S.flags.ending === 'morning' && end > 9) && !(S.flags.gerald_found && S.flags.morning); attic.visible = on; if (on) S.glow(0, 12.4, Z + 0.3, 2, 0.24, 0.13, 0.05);
+      const on = S.flags.power_on && !S.flags.attic_out && !(S.flags.gerald_found && S.flags.morning); attic.visible = on; if (on) S.glow(0, 12.4, Z + 0.3, 2, 0.24, 0.13, 0.05);
     });
   },
 

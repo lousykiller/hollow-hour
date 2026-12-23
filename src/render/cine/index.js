@@ -19,10 +19,11 @@ import found from './stage/found.js';
 import years from './stage/years.js';
 import morning from './stage/morning.js';
 import minute from './stage/minute.js';
+import van from './stage/van.js';
 
 const when = (w, c) => w === 'shut' ? c.out.length > 0 : w === 'ger' ? !!c.state.flags?.gerald_found : w === 'noger' ? !c.state.flags?.gerald_found : true;
 const SOON = { suet: ['suet'], nettle: ['nettle', 'pip'], thorne: ['thorne'], latch: ['latch', 'pip'], wren: ['wren'] };
-export const STAGES = { intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
+export const STAGES = { intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, home: van, van, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
 const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 

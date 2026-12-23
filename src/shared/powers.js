@@ -10,7 +10,7 @@ import { CHASES } from './foes.js';
 
 export const POWER = {
   gapR: 1.7, mouth: 0.9,                                        // how close Ivy must be to crawl in, and how far in front of the gap she comes out
-  peer: 3.5, count: 7, stand: 0.7,                              // the Hush at a gap: she looks in, she counts, and how far out she kneels
+  peer: 3.5, count: 7, stand: 1.5,                              // the Hush at a gap: she looks in, she counts, and how far out she kneels: any closer and she is inside the picture
   lift: 0.7, shove: 1.4, throw: 8.5, up: 3.2, g: 14, loud: 20, stagger: 1.3, stop: 2, stopR: 4, back: 75, // Dex: seconds to lift, metres a second, how far the crash carries, how long it stops a hunter in a chase, when the house has put it back
   wake: 1.2, wakeAll: 3, brace: 2, solo: 8, shoulder: 1.7,      // Dex wakes a friend, holds a door like two, holds it longer alone, and shoulders a jammed one open this much faster
   glint: 9,                                                     // Sage: metres
@@ -63,9 +63,9 @@ export const MARGIN = {
   note_fusebox: 'Three metals, three places. The last bit isn\'t about fuses at all.',
   note_board: 'That\'s not three jobs. That\'s one plate, going round the kitchen.',
   note_cert: 'They failed the pot. Nobody mentions the food.',
-  note_post: 'One year, forty times? Or forty years, one time?',
+  note_post: 'You don\'t measure somebody forty times unless you\'re hoping.',
   note_diary: '"In her own bed at last." So she knew where everybody was, right then.',
-  note_order: 'Honey for a throat. Whose? He doesn\'t say, and I think he should have.',
+  note_order: 'Honey for the throat. Was she ill, or had she been singing?',
   note_watch: 'A watch has a face. It isn\'t the only thing in this house that does.',
   note_photo: 'Same tiny gears as the watch. Same hands, I bet.',
   note_stars: 'Someone stuck these up in an order. You\'d only see it lying down.',
@@ -74,10 +74,10 @@ export const MARGIN = {
   note_gallery: 'She says when things happened. She never says the clocks agree.',
   note_mirror: 'It doesn\'t sound angry. It sounds like advice.',
   note_flyer: 'That\'s a very short phone number.',
-  note_grave_pip: 'They started a sentence and nobody could finish it.',
-  note_book: 'Two columns. One is a lot longer than the other.',
-  note_case_suet: 'It\'s still warm. After a hundred years, that means something.',
-  note_case_nettle: 'She wrote every hour, and then she didn\'t. One minute early.',
+  note_grave_pip: 'There\'s room left for the rest. They just stopped.',
+  note_book: 'The second column isn\'t short. It\'s empty.',
+  note_case_suet: 'Still steaming. So he checked on the food, and never on the note.',
+  note_case_nettle: 'Six past three. The clocks stopped at seven past. That\'s one minute.',
   note_case_thorne: 'Ten to three. That\'s before everything went wrong.',
   note_case_latch: 'Everything is ticked but one. He\'d have noticed that all night.',
 };

@@ -1,4 +1,5 @@
 // The Hollow Hour audio engine. Everything is synthesized; no files.
+import { decode } from './decode.js';
 import { render, release, cached, noiseBuffer, rng, shaperCurve, stats as synthStats } from './synth.js';
 import { SFX as BASE } from './sfx.js';
 import { INTENSE } from './sfx_intense.js';
@@ -147,7 +148,7 @@ export function createAudio(opts = {}) {
   const fxBufs = new Map();
   function fxBuf(file) {
     let p = fxBufs.get(file); if (p) return p;
-    p = fetch(vo.base + file + '?v=' + (vo.index.v || 0)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { fxBufs.delete(file); return null; });
+    p = fetch(vo.base + file + '?v=' + (vo.index.v || 0)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => decode(ac, b)).catch(() => { fxBufs.delete(file); return null; });
     fxBufs.set(file, p); return p;
   }
   async function preloadFx() { const f = Object.entries(vo.index?.fx || {}).sort(([a], [b]) => b.startsWith('scare_') - a.startsWith('scare_')); for (const [, [file]] of f) { if (disposed) return; await fxBuf(file); } }
@@ -304,7 +305,7 @@ export function createAudio(opts = {}) {
   const voKey = l => { const t = vo.index?.lines; if (!t || !l?.id) return null; const k = `${l.id}.${l.v || 0}`; return t[`${k}.${l.char}`] ? `${k}.${l.char}` : t[k] ? k : null; };
   function voBuf(file) {
     let p = vo.bufs.get(file); if (p) { vo.bufs.delete(file); vo.bufs.set(file, p); return p; }
-    p = fetch(vo.base + file + '?v=' + (vo.index.v || 0)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { vo.bufs.delete(file); return null; });
+    p = fetch(vo.base + file + '?v=' + (vo.index.v || 0)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => decode(ac, b)).catch(() => { vo.bufs.delete(file); return null; });
     vo.bufs.set(file, p); if (vo.bufs.size > 28) vo.bufs.delete(vo.bufs.keys().next().value); return p;
   }
   /** Say a recorded line. Returns its length at once, or 0 when there is no recording: then the caption stands alone, in silence. */

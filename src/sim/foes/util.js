@@ -116,7 +116,8 @@ export const learn = (s, id) => { s.flags['lesson_' + id] = 1; };
 export function teach(api, id, who, sec = 0) { const T = api.state.taught ||= {}; if (T[id] || !SCRIPT[id]) return false; T[id] = 1; later(api, sec, id, who); return true; }
 // Everyone's way of being caught goes through here: play it, then hand the body to the lead's down rules.
 export function caught(api, f, p, kind) {
-  if (!canCatch(api, p)) return; if (NEED[kind] && !knows(api.state, NEED[kind])) { if (f) blow(api, p, f, kind, 5, 2); return; }
+  if (!canCatch(api, p)) return; if (NEED[kind] && !knows(api.state, NEED[kind]) && !api.state.chase) { // a chase shows itself first: that is what its dread is for
+    if (f) blow(api, p, f, kind, 5, 2); return; }
   api.emit({ t: 'scare', k: 'catch_' + kind, to: p.pid, x: p.x, y: p.y, z: p.z });
   if (f) { setMode(f, 'grab'); f.modeT = 0; f.tgt = p.pid; f._rch = null; }
   if (kind === 'hush' && (api.state.flags.hush_catches = (api.state.flags.hush_catches || 0) + 1) === 2) later(api, 8, 'clue_ankle');
