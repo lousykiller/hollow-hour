@@ -85,7 +85,7 @@ export const WORLD_TEXT = {
   unseen: { shelf: ['DO NIGHT GO', 'GOOD THING', 'GOOD NIGHT', 'GOOD NIGHT PIP'] },
   grounds: {
     tree: 'O.V.', mailbox: 'VANE', invite: 'TO OUR GUESTS\nTONIGHT', sledge: 'PIP', statue: ['BACK SOON'], gate_note: 'STILL HERE,\nGER.\nLOVE, D.',
-    grave_pip: ['PHILIPPA', 'VANE', '1918 TO'], grave_next: ['NOT', 'YET'], sundial: 'I ONLY COUNT THE SUNNY HOURS', donna_plate: 'GER 86',
+    grave_pip: ['PHILIPPA', 'VANE', '1918 TO'], sundial: 'I ONLY COUNT THE SUNNY HOURS', donna_plate: 'GER 86',
     labels: ['PALM', 'FERN', 'SULKS', 'BITES', 'PIP HERS', 'DO NOT'], bag: 'DR. M.',
   },
   items: {
@@ -95,6 +95,6 @@ export const WORLD_TEXT = {
     flyer: ["TONY'S", 'PIZZA', "30 minutes or it's free", '8-4-3'], diary: ['Seven past. Pip is in her own bed at last.', 'I sit in the nursery doorway and I will not blink.'],
     slip: 'Tray for the Mistress, her own room. Honey for the throat.', watch: 'Stopped 3:07.\nBehind the face.', photo: 'A.V. at his bench',
     notebook: ['She only opens for the moon.', 'Red looks at gold. Gold looks at blue. Blue looks at her.'], wallnote: 'Papa stopped the clocks. I remember when things were. P.',
-    morning: 'MORNING', tin: ["SUET'S", 'biscuits'], honey: 'HONEY', tag: 'ROADIE', dance: ['DANCES', 'Pip'], phone: 'VANE 8', willow: 'WILLOW', roadie: 'ROADIE', beware: ['BEWARE', 'of the', 'DOG'], tonight: ['Tonight', 'DANCING', 'until morning'], coat: 'I AM A\nCOAT STAND', tray: "Not hungry, Cook.\nIt isn't your\ncooking. P.", list: ['GUESTS', 'Miss Pip'], doctor: 'Home safe.',
+    morning: 'MORNING', tin: ['ROADIE', 'biscuits'], honey: 'HONEY', dance: ['DANCES', 'Pip'], phone: 'VANE 8', willow: 'WILLOW', roadie: 'ROADIE', beware: ['BEWARE', 'of the', 'DOG'], tonight: ['Tonight', 'DANCING', 'until morning'], coat: 'I AM A\nCOAT STAND', tray: "Not hungry, Cook.\nIt isn't your\ncooking. P.", list: ['GUESTS', 'Miss Pip'], doctor: 'Home safe.',
   },
 };

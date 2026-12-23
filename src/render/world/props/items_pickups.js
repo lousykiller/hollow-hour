@@ -90,7 +90,7 @@ export default {
     B.at({ x: 0.055, z: 0.01, ry: -14 }, () => { cup(B, 'leather', 0, 0, 0, [[0.052, 0], [0.052, 0.16]], 0.005, 18, { color: [0.55, 0.38, 0.24], inside: [0.2, 0.14, 0.1] }); wrap(B, 'paint', L, 0, 0.085, 0, 0.053, 0.062, 0.053, 2.7, 1, { tube: true, nu: 10 }); for (const y of [0.004, 0.156]) ring(B, 'brass', 0, y, 0, 0.0525, 0.0035, { plane: 'xz', n: 18, seg: 4, color: GOLD }); });
     B.at({ x: -0.06, z: -0.015, y: 0.0415, rx: 90, rz: 62 }, () => { const wax = [1.25, 0.85, 0.42]; B.lathe('lacquer', 0, -0.068, 0, [[0.028, 0], [0.038, 0], [0.0415, 0.005], ...Array.from({ length: 16 }, (_, i) => [i % 2 ? 0.0415 : 0.0402, 0.008 + i * 0.0076]), [0.0415, 0.13], [0.038, 0.136], [0.028, 0.136]], 18, { color: wax }); B.lathe('lacquer', 0, -0.068, 0, [[0.028, 0.136], [0.028, 0]], 14, { color: wax.map(c => c * 0.4) }); });
   },
-  /** Ghost biscuits: a dented tin out of Suet's pantry, bones sticking out of the top and shining faintly. */
+  /** Ghost biscuits: a dented tin with ROADIE on it, bones sticking out of the top and shining faintly. */
   it_bones(P) {
     const { B } = P, L = P.paint('tin', 144, 72, (g, W, H) => { g.fillStyle = '#e8d9ae'; g.fillRect(-3, -3, W + 6, H + 6); g.fillStyle = '#a83a2a'; g.fillRect(-3, -3, W + 6, 9); g.fillRect(-3, H - 6, W + 6, 9); write(g, T.tin[0], W / 2, 34, 17, { align: 'center', width: 2.6, color: '#7a241a' }); write(g, T.tin[1], W / 2, 56, 11, { align: 'center', width: 1.6 });  });
     cup(B, 'lacquer', 0, 0, 0, [[0.09, 0], [0.095, 0.006], [0.095, 0.15], [0.099, 0.155], [0.099, 0.162]], 0.004, 22, { color: [0.95, 0.3, 0.22], inside: [0.3, 0.1, 0.08], rim: [1.2, 1.1, 0.8] }); wrap(B, 'paint', L, 0, 0.078, 0, 0.0962, 0.108, 0.0962, 2.5, 1, { tube: true, nu: 12 });
