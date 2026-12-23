@@ -1,4 +1,5 @@
 // The Drive (mansion facade, porch, gates, van, dead trees, snow) and the Clock Tower interior.
+import { bend } from '../style.js';
 import { crookPine } from './props/grounds_kit.js';
 import * as THREE from 'three';
 import { Wall, Builder } from './geo.js';
@@ -79,13 +80,16 @@ function facade(C) {
     for (const x of [sg * 12, sg * 17.5]) { box(C, 'brick', x - 0.45, 10, 11.4, x + 0.45, 14.6, 12.6, [0.45, 0.38, 0.4]); box(C, 'stone', x - 0.55, 14.6, 11.3, x + 0.55, 14.85, 12.7, stone); for (const dz of [-0.3, 0.3]) B.lathe('copper', x, 14.85, 12 + dz, [[0.17, 0], [0.13, 0.6], [0.17, 0.64]], 8); }
   }
   // clock tower standing over the gable, one small window awake under the great face
-  const tz = 13.4, ty = 20.6; box(C, 'brick', -3.4, 11, 6.6, 3.4, 24, tz, [0.5, 0.42, 0.52], 1.3, 'y');
+  const tz = 13.4, ty = 20.6; box(C, 'brick', -3.4, 11, 6.6, 3.4, 24, tz, [0.5, 0.42, 0.52], 1.3, 'yZ');
+  // the house leans in the shader; dials do not. up() makes the clock front lean as one stiff board, so face, ring and hands stay together
+  const LEAN = [0, 0.07], up = p => { const a = bend([0, p[1], tz], LEAN), b = bend(p, LEAN); return p.map((v, i) => i < 3 ? v + a[i] - b[i] : v); };
+  B.surf('brick', (u, v) => up([-3.4 + 6.8 * u, 11 + 13 * v, tz]), 6, 12, { color: [0.5, 0.42, 0.52] });
   for (const y of [15.6, 23.7]) box(C, 'stone', -3.8, y, 6.2, 3.8, y + 0.45, tz + 0.4, stone, 1.6); box(C, 'snow', -3.75, 16.05, tz, 3.75, 16.13, tz + 0.38);
   for (const x of [-3.4, 3.4]) { box(C, 'stone', x - 0.32, 11, tz - 0.2, x + 0.32, 24.8, tz + 0.25, stone, 2); B.lathe('roof', x, 24.8, tz, [[0.5, 0], [0, 2.6]], 6); B.lathe('brass', x, 27.3, tz, [[0.05, 0], [0.09, 0.15], [0, 0.6]], 6); }
   { const F = new Wall([-3.4, 0, tz + 0.01], [1, 0, 0], 6.8); extWindow(C, F, 3.4, 16.5, 0.72, 1.55, 2, true); C.halo(0, 17.2, tz + 0.5, 2.6, 'base', 0.4); for (const s of [1.1, 5.7]) { F.box(B, 'soot', s - 0.22, s + 0.22, 16.7, 18, 0, 0.03, { color: [0.3, 0.3, 0.4] }); for (let i = 0; i < 5; i++) F.box(B, 'stone', s - 0.26, s + 0.26, 16.75 + i * 0.25, 16.85 + i * 0.25, 0, 0.12, { color: stone }); } }
-  C.dial(0, ty, tz + 0.08, 2.05, [0, 0, 1], { glow: 1.0 });
-  B.tube('brass', Array.from({ length: 29 }, (_, i) => { const a = i / 28 * TAU; return [Math.cos(a) * 2.16, ty + Math.sin(a) * 2.16, tz + 0.12, 0.15]; }), 6);
-  for (const [a, L, w] of [[(3 + 7 / 60) / 12 * TAU, 1.15, 0.12], [7 / 60 * TAU, 1.75, 0.08]]) B.tube('soot', [[-Math.sin(a) * 0.3, ty - Math.cos(a) * 0.3, tz + 0.18, w], [Math.sin(a) * L, ty + Math.cos(a) * L, tz + 0.18, w * 0.3]], 4);
+  { const l = bend([0, ty, tz], LEAN); C.dial(l[0], ty + l[1], tz + 0.3 + l[2], 2.05, [0, 0, 1], { glow: 1.0 }); }
+  B.tube('brass', Array.from({ length: 29 }, (_, i) => { const a = i / 28 * TAU; return up([Math.cos(a) * 2.16, ty + Math.sin(a) * 2.16, tz + 0.26, 0.17]); }), 6);
+  for (const [a, L, w] of [[(3 + 7 / 60) / 12 * TAU, 1.15, 0.12], [7 / 60 * TAU, 1.75, 0.08]]) B.tube('soot', [up([-Math.sin(a) * 0.3, ty - Math.cos(a) * 0.3, tz + 0.42, w]), up([Math.sin(a) * L, ty + Math.cos(a) * L, tz + 0.42, w * 0.3])], 4);
   C.halo(0, ty, tz + 0.6, 9, 'base', 0.24);
   B.lathe('roof', 0, 24.1, 10, [[5.3, 0], [2.5, 3.4], [0.95, 7.6], [0.05, 11.5]], 4, {}); B.lathe('brass', 0, 35.4, 10, [[0.1, 0], [0.04, 0.6], [0.25, 0.9], [0.03, 1.2], [0, 2.6]], 8);
   icicles(B, [-3.7, 15.6, tz + 0.36], [3.7, 15.6, tz + 0.36], 22, 0.8, 5); icicles(B, [-8.5, 10.55, z + 0.34], [8.5, 10.55, z + 0.34], 46, 0.9, 8);
