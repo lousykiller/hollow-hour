@@ -3,6 +3,7 @@
 // Pieces are made by tools/music. index.json: { v, tracks: { key: [file, loopStart, loopEnd, loops?1:0] }, sounds: { key: [file, seconds, volume] } }
 
 // Whose rooms are whose. g and lp: how it is heard there (the Host's record plays in the parlor; elsewhere it comes through a wall).
+import { decode, MUSIC_HZ } from './decode.js';
 export const AREA = {
   yard: { k: 'yard', who: null }, foyer: { k: 'host', who: 'host', g: 0.5, lp: 1100 }, parlor: { k: 'host', who: 'host' }, dining: { k: 'host', who: 'host', g: 0.7, lp: 2200 },
   kitchen: { k: 'kitchen', who: 'suet' }, cellar: { k: 'kitchen', who: 'suet', g: 0.8, lp: 1500 }, cellarstair: { k: 'kitchen', who: 'suet', g: 0.6, lp: 900 },
@@ -55,7 +56,7 @@ export const atPeace = (s, who) => !!(s?.puz?.case?.[who]?.done || who === 'odet
 export const busy = s => !!(s?.chase || s?.boss || s?.scene || s?.flags?.music === 'hunt' || s?.flags?.dawn || s?.lobby);
 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-let KEEP = 34e6; // bytes of decoded music held at once
+let KEEP = 24e6; // bytes of decoded music held at once
 /** For a phone with little memory. */
 export const thrifty = () => { KEEP = 12e6; };
 // seconds. A resident's own music is heard once when you first walk into their rooms, then hardly ever again: the rest is footsteps and the house.
@@ -73,7 +74,7 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
   }
   function buffer(k) {
     if (ready.has(k)) { const p = ready.get(k); ready.delete(k); ready.set(k, p); return p; }
-    const e = { size: 0 }, p = bytes(k).then(b => b && ctx().decodeAudioData(b.slice(0))).then(b => { if (!b) { ready.delete(k); return null; } e.size = b.length * b.numberOfChannels * 4; trim(k); return b; }).catch(() => { ready.delete(k); return null; });
+    const e = { size: 0 }, p = bytes(k).then(b => b && decode(ctx(), b.slice(0), MUSIC_HZ)).then(b => { if (!b) { ready.delete(k); return null; } e.size = b.length * b.numberOfChannels * 4; trim(k); return b; }).catch(() => { ready.delete(k); return null; });
     p.e = e; ready.set(k, p); return p;
   }
   function trim(k) { let sum = 0; for (const p of ready.values()) sum += p.e.size; for (const [n, p] of ready) { if (sum <= KEEP) break; if (n === k || now?.keys.includes(n) || want && [want.k, want.top, want.k + '-low'].includes(n)) continue; sum -= p.e.size; ready.delete(n); } }
