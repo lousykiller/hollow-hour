@@ -20,7 +20,7 @@ export const film = {
   step(api, dt) {
     const z = api.state.puz.film; if (!is(api, 'a6_film')) return; const on = holding(api, 'film:crank').length ? 1 : 0;
     if (z.run && !on && z.p < 1) { api.sfx('film_sag', 0, 1.5, -6.5); if (cool(api, 'film', 12)) api.say('film_stop'); } z.run = on;
-    if (on) { const b = z.p; z.p = Math.min(1, z.p + dt / FILM_S); for (const [at, id] of [[0.1, 'a6_film_1'], [0.75, 'a6_film_2']]) if (b < at && z.p >= at) api.say(id); if (z.p >= 1) { flag(api, 'film_done'); z.run = 0; } }
+    if (on) { const b = z.p; z.p = Math.min(1, z.p + dt / FILM_S); for (const [at, id] of [[0.1, 'a6_film_1'], [0.75, 'a6_film_2']]) if (b < at && z.p >= at) api.say(id); if (b < 0.45 && z.p >= 0.45) for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p }); if (z.p >= 1) { flag(api, 'film_done'); z.run = 0; } }
   },
   solve: () => [{ go: 'ws_projector', hold: 'film:crank', secs: 99 }],
 };
