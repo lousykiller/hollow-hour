@@ -79,7 +79,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
       ids.forEach((id, i) => { const m = lights?.[id]; shared.uRoomD.value[i] = dark * (DEPTH[id] ?? 1) * (m === 'dawn' ? 0 : 1); });
 
       cur.here = shared.uRoomD.value[ids.indexOf(here)] ?? dark; // no pale lines where it is morning, and hardly any where the power is on
-      const lit = here && !api.unlit(here) && rooms[here] && !rooms[here].outdoor ? 1 : 0; cur.lit = snap ? lit : cur.lit + (lit - cur.lit) * Math.min(1, dt * 1.5);
+      const lit = here && !api.unlit(here) && rooms[here] && !rooms[here].outdoor ? api.gloom(me.x, me.y + 1.5, me.z) : 0; cur.lit = snap ? lit : cur.lit + (lit - cur.lit) * Math.min(1, dt * (lit < cur.lit ? 5 : 1.5)); // back at once when she kills the lamps round you
 
       // the dark she carries
       const she = foes.filter(f => HUNTS.test(f.kind || '')).sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0], ch = state.chase, run = ch?.ph === 'run', C = ch && CHASES[ch.id];
