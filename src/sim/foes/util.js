@@ -1,95 +1,118 @@
-// Shared helpers for hunters. Everything here is pure over the plain-JSON state. Keys starting with _ are host bookkeeping:
-// they are still JSON (a new host needs them) but clients never read them.
-import { DOORS } from '../../shared/mapdata.js';
-import { BRACE, SPOTS } from '../../shared/foes.js';
+// Shared helpers for hunters. Pure over the plain-JSON state. Keys starting with _ are host bookkeeping: still JSON (a new host
+// needs them) but never drawn.
+import { DOORS, NIGHTLIGHTS } from '../../shared/mapdata.js';
 
 export const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export const near = (a, b, r) => Math.abs(a.y - b.y) < 1.7 && dist(a, b) < r;
+export const near = (a, b, r) => Math.abs(a.y - b.y) < 1.8 && dist(a, b) < r;
 export const wrap = a => { a = (a + Math.PI) % TAU; if (a < 0) a += TAU; return a - Math.PI; };
 export const yawTo = (a, b) => Math.atan2(a.x - b.x, a.z - b.z); // forward = (-sin yaw, -cos yaw)
 export const turn = (f, yaw, rate, dt) => { f.yaw = wrap(f.yaw + clamp(wrap(yaw - f.yaw), -rate * dt, rate * dt)); };
 export const pt = a => ({ x: a[0], y: a[1], z: a[2] });
-export const spot = (api, id) => api.anchors?.[id] || SPOTS[id];
 
-export const list = s => Object.entries(s.players).map(([pid, p]) => (p.pid = pid, p));
-export const awake = s => list(s).filter(p => p.st === 'ok' || p.st === 'hidden');
+export const ids = s => Object.keys(s.players);
+export const list = s => ids(s).map(pid => { const p = s.players[pid]; if (p.pid !== pid) p.pid = pid; return p; });
 export const upright = s => list(s).filter(p => p.st === 'ok');
+export const awake = s => list(s).filter(p => p.st === 'ok' || p.st === 'hidden');
+export const size = s => clamp(list(s).filter(p => p.st !== 'away').length, 1, 4);
+export const by = (s, arr) => arr[size(s) - 1];
 export const nearest = (f, ps) => { let b = null, bd = 1e9; for (const p of ps) { const d = dist(f, p) + Math.abs(f.y - p.y) * 2.5; if (d < bd) { bd = d; b = p; } } return b; };
-export const roomOf = (api, o) => api.world.roomAt(o.x, o.y + 0.5, o.z);
+export const roomOf = (api, o) => api.world.roomAt(o.x, o.y + 0.3, o.z);
 
-// Door views: what a body may walk through (foes open unlocked doors) and what light and sight pass.
-export const passable = s => { const o = {}; for (const d of DOORS) { const q = s.doors[d.id]; o[d.id] = !q || !q.locked ? 1 : 0; } return o; };
-export const openNow = s => { const o = {}; for (const d of DOORS) { const q = s.doors[d.id]; o[d.id] = !q || q.open ? 1 : 0; } return o; };
-export const clear = (api, a, b, ha = 1.6, hb = 1.2) => api.world.ray(a.x, a.y + ha, a.z, b.x, b.y + hb, b.z, openNow(api.state)) >= 0.995;
+// Doors: what a foe may walk through (it opens anything not locked), and what light and sight pass through right now.
+export const passable = s => { const o = {}; for (const d of DOORS) { const q = s.doors[d.id]; if (!q || !q.locked || q.open) o[d.id] = true; } return o; };
+export const openNow = s => { const o = {}; for (const d of DOORS) { const q = s.doors[d.id]; if (d.kind === 'arch' && !q || q && q.open) o[d.id] = true; } return o; };
+export const clear = (api, a, b, ha = 1.6, hb = 1.2) => api.world.ray(a.x, a.y + ha, a.z, b.x, b.y + hb, b.z, openNow(api.state)) >= 0.99;
 
-export function setMode(f, mode, anim) { f.mode = mode; f.modeT = 0; if (anim) f.anim = anim; }
-export function mkFoe(s, id, kind, at, mode = 'idle', extra) { return s.foes[id] = { kind, x: at.x, y: at.y, z: at.z, yaw: at.ry || 0, mode, modeT: 0, tgt: null, anim: 'idle', vis: 1, ...extra }; }
+export function setMode(f, mode) { if (f.mode !== mode) { f.mode = mode; f.modeT = 0; } }
+export function spawn(s, id, kind, at, mode = 'idle', extra) { return s.foes[id] = { kind, x: at.x, y: at.y, z: at.z, yaw: (at.ry || 0) * Math.PI / 180, mode, modeT: 0, tgt: null, vis: 1, ...extra }; }
+export const drop = (s, ...idsToDrop) => { for (const id of idsToDrop) delete s.foes[id]; };
+export const dropAll = (s, prefix) => { for (const id of Object.keys(s.foes)) if (id.startsWith(prefix)) delete s.foes[id]; };
+export const inLamp = (o, pad = 0) => NIGHTLIGHTS.find(n => near(o, n, n.r + pad));
 
-// Is player p aiming a lit torch at point o? half = beam half-angle.
-export function lit(api, p, o, half, range, h = 1.4) {
-  if (p.st !== 'ok' || !p.torch || !(p.batt > 0)) return false;
-  const dx = o.x - p.x, dz = o.z - p.z, d = Math.hypot(dx, dz); if (d > range || Math.abs(o.y - p.y) > 3) return false;
-  return Math.abs(wrap(yawTo(p, o) - p.yaw)) < half + Math.atan2(0.35, Math.max(d, 0.5)) && clear(api, p, o, 1.5, h);
+export function lit(api, p, o, half, range, h = 1.4) { // is player p aiming a lit torch at o
+  if (p.st !== 'ok' || !p.torch) return false; const d = dist(p, o); if (d > range || Math.abs(o.y - p.y) > 3) return false;
+  return Math.abs(wrap(yawTo(p, o) - p.yaw)) < half + Math.atan2(0.35, Math.max(d, 0.6)) && clear(api, p, o, 1.5, h);
 }
-// Can player p see point o right now (used by things that move only when unseen)?
-export function sees(api, p, o, half, range) {
+export function sees(api, p, o, half, range) { // is o on player p's screen, near the middle, with a clear line
   if (p.st !== 'ok') return false; const d = dist(p, o); if (d > range || Math.abs(o.y - p.y) > 3) return false;
-  return Math.abs(wrap(yawTo(p, o) - p.yaw)) < half && clear(api, p, o, 1.5, 1.3);
+  return Math.abs(wrap(yawTo(p, o) - p.yaw)) < half + Math.atan2(0.3, Math.max(d, 0.6)) && clear(api, p, o, 1.5, 1.3);
 }
+export const cast = (api, f, len = 14) => { const x = f.x - Math.sin(f.yaw) * len, z = f.z - Math.cos(f.yaw) * len; return len * clamp(api.world.ray(f.x, f.y + 0.9, f.z, x, f.y + 0.9, z, openNow(api.state)), 0, 1); };
 
-// The closed door a mover is about to hit, if any.
-function doorAhead(s, f, nx, nz) {
-  for (const d of DOORS) { const q = s.doors[d.id]; if (!q || q.open || Math.abs(d.y - f.y) > 1.6) continue;
-    const a = d.axis === 'x' ? f.z - d.z : f.x - d.x, b = d.axis === 'x' ? nz - d.z : nx - d.x, side = d.axis === 'x' ? Math.abs(nx - d.x) : Math.abs(nz - d.z);
-    if (side < d.w / 2 + 0.3 && (Math.abs(b) < 0.75) && Math.abs(b) <= Math.abs(a) + 1e-6) return d; }
+function doorAhead(api, f, nx, nz) {
+  for (const d of DOORS) { if (Math.abs(d.y - f.y) > 1.6 || !api.world.doorBlocks(api.state, d.id)) continue;
+    const ax = d.axis === 'x', side = ax ? Math.abs(nx - d.x) : Math.abs(nz - d.z), a = ax ? f.z - d.z : f.x - d.x, b = ax ? nz - d.z : nx - d.x;
+    if (side < d.w / 2 + 0.35 && (Math.abs(b) < 0.7 && Math.abs(b) <= Math.abs(a) || a * b < 0)) return d; }
   return null;
 }
-export const bracers = (s, id) => upright(s).filter(p => p.hold && p.hold.id === 'brace:' + id).length;
-// Walk toward `to`. Returns 'door' while a closed door is being forced, 'there' on arrival, 'stuck' if no way exists, else 'go'.
+// Walk toward `to`. Returns 'door' while a closed door is being forced, 'there' on arrival, 'stuck' if there is no way, else 'go'.
 export function go(api, f, to, speed, dt, o = {}) {
   const s = api.state; f._rp = (f._rp ?? 0) - dt;
-  const moved = !f._to || Math.hypot(f._to.x - to.x, f._to.z - to.z) > 0.6 || Math.abs(f._to.y - to.y) > 1;
-  if (!f._path || (f._rp <= 0 && moved) || f._rp < -2) {
-    const p = api.world.path({ x: f.x, y: f.y, z: f.z }, { x: to.x, y: to.y, z: to.z }, passable(s));
-    f._path = p && p.length ? p.map(q => ({ x: q.x, y: q.y, z: q.z })) : null; f._pi = 0; f._rp = 0.35; f._to = { x: to.x, y: to.y, z: to.z };
+  const moved = !f._to || Math.hypot(f._to.x - to.x, f._to.z - to.z) > 0.5 || Math.abs(f._to.y - to.y) > 1;
+  if (!f._path || (f._rp <= 0 && moved) || f._rp < -3) {
+    const p = api.world.path({ x: f.x, y: f.y, z: f.z }, { x: to.x, y: to.y, z: to.z }, passable(s), o.path);
+    f._path = p && p.length ? p.map(q => ({ x: q.x, y: q.y, z: q.z })) : null; f._pi = 0; f._rp = o.every || 0.35; f._to = { x: to.x, y: to.y, z: to.z };
     if (!f._path) return 'stuck';
   }
-  let left = speed * dt, res = 'go';
+  let left = speed * dt;
   while (left > 1e-5) {
-    const q = f._path[f._pi]; if (!q) { res = 'there'; break; }
-    const dx = q.x - f.x, dz = q.z - f.z, d = Math.hypot(dx, dz);
-    if (d < 0.08) { f._pi++; continue; }
-    const m = Math.min(left, d), nx = f.x + dx / d * m, nz = f.z + dz / d * m, door = doorAhead(s, f, nx, nz);
-    if (door) { force(api, f, door, dt, o); res = 'door'; turn(f, Math.atan2(-dx, -dz), 9, dt); break; }
-    f.x = nx; f.z = nz; const g = api.world.groundAt(nx, f.y + 0.6, nz); if (g != null && Math.abs(g - f.y) < 1.3) f.y = g; else f.y += clamp(q.y - f.y, -left, left);
-    turn(f, Math.atan2(-dx, -dz), o.turn || 7, dt); left -= m;
+    const q = f._path[f._pi]; if (!q) return 'there';
+    if (dist(q, f) < 0.06) { f._pi++; continue; }
+    const r = stepTo(api, f, q, left, dt, o); if (r.door) return 'door'; left -= r.m;
   }
-  if (res !== 'door' && f._force) f._force = null;
-  return res;
+  return f._path[f._pi] ? 'go' : 'there';
 }
-function force(api, f, door, dt, o) {
-  const s = api.state, q = s.doors[door.id], n = bracers(s, door.id); if (!f._force || f._force.id !== door.id) f._force = { id: door.id, t: 0, hit: 0 };
-  const k = f._force; k.t += dt; k.hit -= dt; const base = o.doorT ?? 0.6, need = n ? Math.max(base, BRACE.one + BRACE.more * (n - 1)) : base;
-  q.shake = clamp(k.t / need, 0, 1); f.anim = base > 0.9 || n ? 'bash' : 'reach';
-  if (k.hit <= 0 && (n || base > 0.9)) { k.hit = 0.7; api.emit({ t: 'sfx', k: 'door_bang', x: door.x, y: door.y + 1, z: door.z }); api.emit({ t: 'shake', a: 0.25, x: door.x, y: door.y, z: door.z, r: 8 }); }
-  if (k.t >= need) { q.open = 1; q.shake = 0; f._force = null; const loud = n || base > 0.9; api.emit({ t: 'sfx', k: loud ? 'door_burst' : 'door_creak', x: door.x, y: door.y + 1, z: door.z });
-    if (n) for (const p of upright(s)) if (p.hold && p.hold.id === 'brace:' + door.id) { p.hold = null; knock(api, p, f, 3.2, 1.6, BRACE.stun); } }
+// Move straight at q by at most `left` metres, stopping to break doors.
+export function stepTo(api, f, q, left, dt, o = {}) {
+  const dx = q.x - f.x, dz = q.z - f.z, d = Math.hypot(dx, dz); if (d < 1e-4) { f.y = q.y; return { m: left }; }
+  const m = Math.min(left, d), nx = f.x + dx / d * m, nz = f.z + dz / d * m, door = o.ghost ? null : doorAhead(api, f, nx, nz);
+  turn(f, Math.atan2(-dx, -dz), o.turn || 9, dt);
+  if (door) { f._door = door.id; if (api.pound(door.id, dt, f.kind)) { f._door = null; f._burst = 0.35; } return { door: door.id, m: 0 }; }
+  f._door = null; f.x = nx; f.z = nz; const g = api.world.groundAt(nx, f.y + 0.6, nz);
+  if (g !== null && g !== undefined && Math.abs(g - f.y) < 1.2) f.y = g; else f.y += clamp(q.y - f.y, -m, m);
+  return { m };
 }
-// Clients own their pose, so a shove is an event the client applies to its own body.
-export function knock(api, p, from, power, up = 2, stun = 0.4) { const d = Math.max(0.1, dist(from, p)); api.emit({ t: 'knock', to: p.pid, vx: (p.x - from.x) / d * power, vz: (p.z - from.z) / d * power, vy: up, stun }); }
-export function warp(api, p, x, y, z, yaw = 0) { p.x = x; p.y = y; p.z = z; p.yaw = yaw; p.warp = (p.warp || 0) + 1; api.emit({ t: 'warp', to: p.pid, x, y, z, yaw, n: p.warp }); }
+// One shove the client applies to its own body.
+export function knock(api, p, from, power, up = 2, stun = 0.4) { const d = Math.max(0.15, dist(from, p)); api.emit({ t: 'knock', to: p.pid, vx: (p.x - from.x) / d * power, vz: (p.z - from.z) / d * power, vy: up, stun }); }
 
-// Loudest thing a listener can hear now: one-off noises first, then moving players. r = how far it carries, in metres.
-export function hear(api, f, range = 12, skip) {
-  const s = api.state; let b = null, bs = 0;
-  for (const n of s.noises || []) { if (skip && skip(n)) continue; const v = n.r * 1.25 - Math.hypot(n.x - f.x, n.z - f.z) - Math.abs(n.y - f.y) * 2; if (v > bs) { bs = v; b = { x: n.x, y: n.y, z: n.z, k: n.k, pid: n.pid, one: 1 }; } }
-  for (const p of upright(s)) { const v = (p.noise || 0) * range - dist(f, p) - Math.abs(p.y - f.y) * 2.5; if (v > bs) { bs = v; b = { x: p.x, y: p.y, z: p.z, pid: p.pid, k: 'step' }; } }
+// The loudest thing f can hear this tick, or null. Noise radii are metres; walls are ignored on purpose (the house carries sound).
+export function hear(api, f, gain = 1, pick) {
+  let b = null, bs = 0; const s = api.state;
+  const add = (n, r) => { const v = r * gain - Math.hypot(n.x - f.x, n.z - f.z) - Math.abs(n.y - f.y) * 1.5; if (v > bs && (!pick || pick(n))) { bs = v; b = { x: n.x, y: n.y, z: n.z, pid: n.pid || null, v }; } };
+  for (const n of api.noises || []) add(n, n.r);
+  for (const p of upright(s)) if (p.noise > 0) add(p, p.noise);
   return b;
 }
-export function addNoise(s, x, y, z, r, k, pid) { (s.noises ||= []).push({ x, y, z, r, k, pid, t: 0.25 }); }
-export function stepNoises(s, dt) { if (s.noises && s.noises.length) { for (const n of s.noises) n.t -= dt; s.noises = s.noises.filter(n => n.t > 0); } }
-// A foe that should react to a gag pauses once per gag.
-export function gagged(api, f, dt, kinds) { const g = api.state.flags.gag; if (g && f._gag !== g.t && api.state.t - g.t < 1.5 && kinds.includes(g.k) && near(f, g, 14)) { f._gag = g.t; f._gagT = g.k === 'petdog' ? 3 : 2.2; f._gk = g.k; }
-  if (f._gagT > 0) { f._gagT -= dt; f.anim = f._gk === 'dance' ? 'dance' : 'puzzled'; return true; } return false; }
+// Foes react to gags: one pause per gag. Returns true while pausing.
+export function gagged(api, f, dt, kinds) {
+  const g = api.state.flags.gag; if (g && f._gag !== g.t && api.t - g.t < 1.5 && kinds.includes(g.k) && near(f, g, 14)) { f._gag = g.t; f._gagT = g.k === 'petdog' ? 3 : 2.2; }
+  if (f._gagT > 0) { f._gagT -= dt; return true; } return false;
+}
+
+// Catch rule. A reach takes `reachT`; it lands only if the runner's latest pose is close to where the hunter was a moment ago
+// (their latency), with a clear line both when it starts and when it ends.
+export function trail(f, t) { (f._tr ||= []).push([t, f.x, f.y, f.z]); while (f._tr.length > 12) f._tr.shift(); }
+export function rewound(f, p, t) { const lag = Math.min(0.3, (p.rtt || 0) / 2000 + 0.12); let b = null; for (const q of f._tr || []) if (q[0] <= t - lag) b = q; return b ? { x: b[1], y: b[2], z: b[3] } : f; }
+export function tryReach(api, f, ps, reach, reachT, dt) { // returns the caught player or null; f._rch holds the attempt
+  if (f._rch) { const p = api.state.players[f._rch.pid]; f._rch.t += dt; if (!p || p.st !== 'ok') { f._rch = null; return null; }
+    if (f._rch.t < reachT) return null; f._rch = null; f._rcd = 0.7; const h = rewound(f, p, api.t); return Math.abs(h.y - p.y) < 1.6 && dist(h, p) < reach + 0.15 && clear(api, f, p, 1.3, 1) ? p : null; }
+  if ((f._rcd = Math.max(0, (f._rcd || 0) - dt)) > 0) return null;
+  for (const p of ps) if (p.st === 'ok' && Math.abs(p.y - f.y) < 1.4 && dist(f, p) < reach + 0.35 && clear(api, f, p, 1.3, 1)) { f._rch = { pid: p.pid, t: 0 }; return null; }
+  return null;
+}
+// Everyone's way of being caught goes through here: log it, play it, hand the body to the lead's down rules.
+export function caught(api, f, p, kind) {
+  const s = api.state; if (p.st !== 'ok' && p.st !== 'hidden') return;
+  (s.catches ||= []).push({ pid: p.pid, by: kind, room: roomOf(api, p), x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +(p.yaw || 0).toFixed(2), t: +api.t.toFixed(1) }); if (s.catches.length > 60) s.catches.shift();
+  api.emit({ t: 'scare', k: 'catch_' + kind, to: p.pid, x: p.x, y: p.y, z: p.z });
+  if (f) { setMode(f, 'grab'); f.modeT = 0; f.tgt = p.pid; f._rch = null; }
+  api.down(p.pid, kind);
+}
+// A blow throws you; the second one inside 14 s puts you down.
+export function blow(api, p, from, kind, power = 7) {
+  const s = api.state, h = (s.hurt ||= {})[p.pid] ||= { n: 0, t: -99 }; if (p.st !== 'ok' || api.t - h.t < 1.3) return false;
+  h.n = api.t - h.t > 14 ? 1 : h.n + 1; h.t = api.t; if (h.n >= 2) { h.n = 0; caught(api, null, p, kind); return true; }
+  api.emit({ t: 'scare', k: 'hit', to: p.pid, x: from.x, y: from.y ?? p.y, z: from.z }); knock(api, p, from, power, 4, 0.8); return true;
+}
