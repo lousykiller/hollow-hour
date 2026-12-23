@@ -1,9 +1,13 @@
 // Supper: fuses, steam, bells, soup.
-import { P, key, panel, nearP, flag, holding, fling, sayLater } from './lib.js';
+import { P, key, panel, nearP, flag, holding, fling, sayLater, again } from './lib.js';
 import { cases } from './cases.js';
 
 export const FUSES = { K: 'copper', G: 'glass', U: 'iron' };
+const FUSES2 = { K: 'iron', G: 'copper', U: 'glass' };
+export const fusesOf = s => (again(s) ? FUSES2 : FUSES);
 export const LATCH = 14; // seconds of steam left after a lone player lets go
+// With friends the steam is gone almost at once, so one of you stays with the boiler while the other goes to the box. After PATIENCE seconds it is kind again.
+const RUSH = 10, PATIENCE = 70;
 export const fuses = {
   id: 'fuses',
   init(api) { api.state.puz.fuses = { K: null, G: null, U: null, steam: 0, pops: 0 }; },
@@ -18,7 +22,7 @@ export const fuses = {
     if (k === 'box') panel(api, pid, 'fuses');
     if (k === 'lever' && z.K && z.G && z.U) {
       if (z.steam <= 0) { api.say('need_steam', { to: pid }); api.sfx('clunk', q.x, q.y + 1, q.z); return; }
-      if (Object.keys(FUSES).every(s => z[s] === FUSES[s])) { flag(api, 'power_on'); api.lightsAll('on'); api.sfx('power', q.x, q.y + 1, q.z); api.stat(pid, 'solves', 1); return; }
+      if (Object.keys(FUSES).every(s => z[s] === fusesOf(api.state)[s])) { flag(api, 'power_on'); api.lightsAll('on'); api.sfx('power', q.x, q.y + 1, q.z); api.stat(pid, 'solves', 1); return; }
       for (const s in FUSES) { api.give('fuse_' + z[s]); z[s] = null; } z.pops++; api.say('fuse_wrong'); api.sfx('bang', q.x, q.y + 1, q.z); api.shake(0.5); api.noise(q.x, q.y, q.z, 25, pid); api.stat(pid, 'wrong', 1); fling(api, pid, 0, 4, -5, 1.2, 'blast');
     }
   },
@@ -30,16 +34,17 @@ export const fuses = {
   },
   step(api, dt) {
     if (api.state.flags.power_on) return; const z = api.state.puz.fuses;
-    if (holding(api, 'fuses:valve').length) { const v = api.anchors.ce_valve; if (z.steam <= 0) api.sfx('steam', v.x, v.y + 1, v.z); z.steam = LATCH; }
-    else if (z.steam > 0) z.steam = Math.max(0, z.steam - dt * (api.present().length > 1 ? 3 : 1)); // with friends about it drops fast, so stay on it
+    const on = holding(api, 'fuses:valve');   // the tapping is only for the one at the boiler
+    if (on.length) { const v = api.anchors.ce_valve; z.held = (z.held ?? 0) + dt; if (z.held > 2.5 && !z.tap && api.present().length > 1) { z.tap = 1; api.sfx('glass_tap', v.x, v.y + 1.2, v.z, { to: on[0] }); api.say('valve_tap', { to: on[0] }); } if (z.steam <= 0) api.sfx('steam', v.x, v.y + 1, v.z); z.steam = LATCH; }
+    else if (z.steam > 0) z.steam = Math.max(0, z.steam - dt * (api.present().length > 1 && api.state.stepT < PATIENCE ? RUSH : 1));
   },
   solve(api) {
-    const it = api.state.puz.items, z = api.state.puz.fuses, out = [];
+    const FUSES = fusesOf(api.state), it = api.state.puz.items, z = api.state.puz.fuses, out = [];
     for (const s in FUSES) { const f = 'fuse_' + FUSES[s]; if (it[f]) out.push({ go: it[f], use: 'items:' + f }); else if (api.has(f)) out.push({ go: 'ce_fusebox', puz: 'fuses', a: { slot: s, fuse: FUSES[s] } }); }
     for (const s in FUSES) if (z[s] && z[s] !== FUSES[s]) out.push({ go: 'ce_fusebox', puz: 'fuses', a: { slot: s, fuse: null } });
     if (out.length) return out;
     if (api.present().length > 1) return [{ go: 'ce_valve', hold: 'fuses:valve', secs: 99 }, ...(z.steam > 0 ? [{ go: 'ce_fusebox', hold: 'fuses:lever', secs: 0.6 }] : [])];
-return z.steam > 2 ? [{ go: 'ce_fusebox', hold: 'fuses:lever', secs: 0.6 }] : [{ go: 'ce_valve', hold: 'fuses:valve', secs: 1 }];
+    return z.steam > 2 ? [{ go: 'ce_fusebox', hold: 'fuses:lever', secs: 0.6 }] : [{ go: 'ce_valve', hold: 'fuses:valve', secs: 1 }];
   },
 };
 

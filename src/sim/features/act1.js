@@ -1,8 +1,10 @@
 // Goodnight: the place cards, the piano, the kitchen door.
-import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater, cool } from './lib.js';
+import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater, cool, again } from './lib.js';
 
 export const SEATS = { n: 'di_seat_1', s: 'di_seat_2', w: 'di_seat_3', e: 'di_seat_4' };
 export const PLACES = { n: 'alistair', s: 'odette', w: 'nettle', e: 'pip' };
+const PLACES2 = { ...PLACES, n: 'odette', s: 'alistair' };
+export const placesOf = s => (again(s) ? PLACES2 : PLACES);
 export const places = {
   id: 'places',
   init(api) { api.state.puz.places = { seats: { n: null, s: null, w: null, e: null } }; },
@@ -13,7 +15,7 @@ export const places = {
   use(api, pid, pr) { const k = key('places', pr); if (k in SEATS) api.emit({ t: 'puzzle', k: 'places', open: 1, seat: k, to: pid }); },
   puz(api, pid, a) { // {seat, card|null}
     const z = api.state.puz.places; if (api.state.flags.places_done || !(a?.seat in SEATS) || !nearP(api, pid, 'di_table', 6)) return;
-    const old = z.seats[a.seat], q = api.anchors[SEATS[a.seat]];
+    const PLACES = placesOf(api.state), old = z.seats[a.seat], q = api.anchors[SEATS[a.seat]];
     if (a.card !== null && !(Object.values(PLACES).includes(a.card) && api.has('card_' + a.card))) return;
     if (old) { api.give('card_' + old); z.seats[a.seat] = null; }
     if (a.card) { api.take('card_' + a.card); z.seats[a.seat] = a.card; api.sfx('card', q.x, q.y + 1, q.z); }
@@ -22,7 +24,7 @@ export const places = {
     else if (full && a.card) { api.stat(pid, 'wrong', 1); api.sfx('steam', q.x, q.y + 1, q.z); if (cool(api, 'cards_wrong', 4)) api.say('cards_wrong'); }
   },
   solve(api) {
-    const it = api.state.puz.items, z = api.state.puz.places.seats, out = [];
+    const PLACES = placesOf(api.state), it = api.state.puz.items, z = api.state.puz.places.seats, out = [];
     for (const k in PLACES) { const c = 'card_' + PLACES[k]; if (it[c]) out.push({ go: it[c], use: 'items:' + c }); else if (api.has(c)) out.push({ go: SEATS[k], puz: 'places', a: { seat: k, card: PLACES[k] } }); }
     for (const k in z) if (z[k] && z[k] !== PLACES[k]) out.push({ go: SEATS[k], puz: 'places', a: { seat: k, card: null } });
     return out;

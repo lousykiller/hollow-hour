@@ -54,7 +54,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
 
   // Lines of sight for sound: a wall, a floor or a shut door between you and a noise muffles it.
   const behind = e => e.x !== undefined && !!state && (Math.abs((e.y ?? mover.y) - mover.y) > 2.8 || Math.hypot(e.x - mover.x, e.z - mover.z) > 1.5 && !world.sees(mover, { x: e.x, y: Math.max(e.y ?? mover.y, mover.y), z: e.z }, state));
-  function update(dt) {
+  function update(dt, { mic: micNoise = 0, micOn = false } = {}) {
     if (closed || !state) return null;
     const p = mine(); if (!p) return null; const now = performance.now(), inp = ui.input;
     if (p.char !== charNow) { charNow = p.char; const m = createMover(p.char); m.teleport(mover); mover = m; }
@@ -62,7 +62,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     const frozen = p.st !== 'ok' || !!state.scene || !!state.lobby || !!panels?.isOpen?.();
     if (p.snag > 0) inp.jump = false;
     const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { mover.update({ mx: inp.mx, mz: -inp.mz, yaw: inp.yaw, pitch: inp.pitch, jump: inp.jump, sprint: inp.sprint, sneak: inp.sneak, torch: inp.torch }, dt / n, world, state, { frozen, carrying: !!p.carry, arena: !!state.boss, slow: p.snag > 0 ? 0 : (state.flags.slow?.[session.pid] ?? 1) * (inp.back ? 0.72 : 1) }); if (mover.jumped) audio.sfx('jump'); if (mover.landed > 3) audio.sfx('land', { vol: Math.min(1, mover.landed / 8) }); inp.jump = false; stuckT = !frozen && !p.snag && mover.ground && Math.hypot(inp.mx, inp.mz) > 0.6 && mover.speed < 0.5 ? stuckT + dt / n : 0; }
-    if (!state.lobby) { const q = mover.pose(); if (inp.back) q.yaw = Math.round((q.yaw + Math.PI) * 100) / 100; session.sendPose(q); } // what you look at behind you counts as looked at, and your light goes there
+    if (!state.lobby) { const q = mover.pose(); if (micNoise > q.noise && (p.st === 'ok' || p.st === 'hidden')) q.noise = Math.round(micNoise * 100) / 100; if (inp.back) q.yaw = Math.round((q.yaw + Math.PI) * 100) / 100; session.sendPose(q); } // what you look at behind you counts as looked at, and your light goes there
     // things only this phone can judge fairly (sweeping hands, steam): foes expose them as pure functions of synced time
     for (const h of actors.hazards?.(state, mover) || []) if (!(hitT[h.k] > now)) { hitT[h.k] = now + 1200; send({ t: 'hit', k: h.k }); }
 
@@ -88,7 +88,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     audio.listener(mover.x, mover.y + 1.5, mover.z, mover.yaw);
     for (const [id, q] of Object.entries(V.players)) {
       const o = others[id] || (others[id] = { x: q.x, z: q.z, d: 0 }), d = Math.hypot(q.x - o.x, q.z - o.z); o.x = q.x; o.z = q.z; if (d > 2 || q.st !== 'ok') continue;
-      o.d += d; const stride = q.anim === 'run' ? 1.5 : q.anim === 'sneak' ? 0.9 : 1.15; if (o.d > stride && q.anim !== 'jump' && q.anim !== 'fall') { o.d = 0; audio.sfx(foot(world.roomAt(q.x, q.y + 0.2, q.z)), { x: q.x, y: q.y, z: q.z, vol: q.anim === 'run' ? 1 : q.anim === 'sneak' ? 0.22 : 0.6 }); }
+      o.d += d; const stride = q.anim === 'run' ? 1.5 : q.anim === 'sneak' ? 0.9 : 1.15; if (o.d > stride && q.anim !== 'jump' && q.anim !== 'fall') { o.d = 0; audio.sfx(foot(world.roomAt(q.x, q.y + 0.2, q.z)), { x: q.x, y: q.y, z: q.z, vol: (q.anim === 'run' ? 0.62 : q.anim === 'sneak' ? 0.13 : 0.4) * (id === session.pid ? 1 : 1.3) }); }
     }
     presence.update(V, session.pid, dt); presence.house(dt, mover, p.st === 'ok' && !state.chase && !state.boss && !state.scene && !Object.values(V.foes).some(f => f.vis !== 0 && f.vis !== false && Math.hypot(f.x - mover.x, f.z - mover.z) < 12) && world.roomAt(mover.x, mover.y + 0.2, mover.z) !== 'yard');
     // dread rises with whatever is hunting nearby

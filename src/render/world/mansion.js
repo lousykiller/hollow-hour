@@ -245,13 +245,13 @@ function grandStairs(C) {
     }
     // stringer panelling facing the hall
     const yr = z => (z - z0) / (z1 - z0) * 5 + 0.16;
-    B.surf('panel', (u, v2) => { const z = side < 0 ? z1 - (z1 - z0) * u : z0 + (z1 - z0) * u; return [xi, yr(z) * v2, z]; }, 18, 6, { color: [0.95, 0.88, 0.82] });
-    { const F = side < 0 ? new Wall([xi + 0.02, 0, z1], [0, 0, -1], z1 - z0) : new Wall([xi - 0.02, 0, z0], [0, 0, 1], z1 - z0), gold = [0.85, 0.66, 0.38];
+    B.surf('panel', (u, v2) => { const z = side < 0 ? z1 - (z1 - z0) * u : z0 + (z1 - z0) * u; return [xi, yr(z) * v2, z]; }, 18, 6, { color: [0.62, 0.57, 0.53] });
+    { const F = side < 0 ? new Wall([xi + 0.02, 0, z1], [0, 0, -1], z1 - z0) : new Wall([xi - 0.02, 0, z0], [0, 0, 1], z1 - z0), gold = [0.42, 0.33, 0.22];
       const sz = z => side < 0 ? z1 - z : z - z0;
       for (let z = z0 + 1.8; z < z1 - 0.3; z += 1.45) {
         const h = yr(z - 0.55) - 0.45, a = sz(z) - 0.55, b = sz(z) + 0.55; if (h < 0.55) continue;
         for (const [p, q, u, v] of [[a, b, 0.3, 0.34], [a, b, h - 0.04, h], [a, a + 0.04, 0.34, h - 0.04], [b - 0.04, b, 0.34, h - 0.04]]) F.box(B, 'brass', p, q, u, v, 0, 0.035, { color: gold });
-        F.box(B, 'panel', a + 0.1, b - 0.1, 0.4, h - 0.1, 0, 0.025, { color: [1.5, 1.2, 1.0] });
+        F.box(B, 'panel', a + 0.1, b - 0.1, 0.4, h - 0.1, 0, 0.025, { color: [0.95, 0.78, 0.68] });
       }
       F.box(B, 'panel', 0.1, F.L - 0.1, 0, 0.16, 0, 0.06, { color: [1.3, 1.05, 0.9] });
       sconce(C, F, sz(8.3), 1.75, { i: 0.8, r: 4.5 }); sconce(C, F, sz(11.2), 2.6, { i: 0.8, r: 4.5 });
@@ -276,7 +276,8 @@ function balcony(C) {
   for (const [y, p, h] of [[4.55, 0.1, 0.11], [4.94, 0.09, 0.09]]) B.box('panel', x0, y, z0 - p, x1, y + h, z0, { skip: 'Z', color: [1.35, 1.15, 1] });
   for (let x = -6.3; x < 6.4; x += 0.7) B.box('brass', x - 0.06, 4.71, z0 - 0.03, x + 0.06, 4.83, z0, { skip: 'Z' });
   for (let i = 0; i < 29; i++) spindle(B, -4.2 + i * 0.3, 5.03, z0 + 0.06, 0.92, i + 40);
-  B.box('panel', -4.5, 5.93, z0 - 0.03, 4.5, 6.05, z0 + 0.15, { color: [1.5, 1.2, 1] });
+  B.box('panel', -4.5, 5.93, z0 + 0.02, 4.5, 5.97, z0 + 0.1, { skip: 'Y', color: [0.9, 0.75, 0.65] });
+  B.tube('panel', Array.from({ length: 10 }, (_, i) => [-4.5 + i, 6.0 + (i % 3 - 1) * 0.004, z0 + 0.06, 0.05]), 8, { color: [1.2, 0.95, 0.8] });
   for (const x of [-4.5, 4.5]) { // columns
     B.box('stone', x - 0.24, 0, 13.0, x + 0.24, 0.45, 13.48, { color: [0.7, 0.66, 0.62] });
     B.lathe('stone', x, 0.45, 13.24, [[0.2, 0], [0.15, 0.12], [0.14, 1.4], [0.115, 3.8], [0.17, 3.95], [0.22, 4.15]], 12, { color: [0.95, 0.9, 0.84] });
@@ -552,7 +553,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const B = new Builder(0.55); B.uvScale = matlib.tileSizes();
   const ids = Object.keys(ROOMS), index = Object.fromEntries(ids.map((k, i) => [k, i]));
   const out = { ids, index, lamps: [], flames: [], halos: [], embers: [], cold: new Set(), solids: {}, fixtures: [], dials: [], animated: [], doors: {}, rooms: {}, extraLamps: [], meshes: [], furniture: {}, propBase: FURNITURE.map(f => f.y) };
-  { const at = Object.fromEntries(FURNITURE.map((f, i) => [f.id, i])); for (const c of COLLIDERS) if (!c.flag) (out.furniture[c.room] ||= []).push([...c.b, 0, at[c.id]]); }
+  { const at = Object.fromEntries(FURNITURE.map((f, i) => [f.id, i])); for (const c of COLLIDERS) if (!c.flag) (out.furniture[c.room] ||= []).push([...c.b, 0, at[c.id], FURNITURE[at[c.id]]?.type === '_block' && c.b[3] - c.b[0] > 6]); } // [8]: an invisible barrier along a wall, no shadow
   const C = {
     B, id: null, ramps: RAMPS,
     // Before the power is back the house is moon blue and ink black. Fires, candles and gas wake with the power (channel 1); a hearth keeps a red
@@ -596,7 +597,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const PB = new Builder(1.2), parts = createParts(matlib); PB.uvScale = B.uvScale; C.B = PB;
   const built = buildProps(C, FURNITURE, { parts, paint, only }), loose = buildProps(C, ITEMS_PLACED, { parts, paint, only }); C.B = B;
   Object.assign(built.props, loose.props); built.missing.push(...loose.missing); built.updaters.push(...loose.updaters, ...runItems(loose.props, ids, Object.fromEntries(ids.map((id, i) => [id, i])))); out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
-  for (const g of PB.geometries()) addMesh(g.room, g.mat, g.geometry, true);
+  for (const g of PB.geometries()) addMesh(g.room, g.mat, g.geometry, true); PB.buckets.clear();
   // fake reflections: mirrored copies of the bright things below polished floors and behind the ballroom mirrors
   const reflect = (room, mats, axis, plane, slot) => {
     const whole = !mats && out.meshes.filter(m => m.userData.room === room && !m.name.endsWith(':props') && !['mirror', 'shaft'].includes(m.userData.mat) && !m.userData.bakeFrom).map(m => ({ mat: m.userData.mat, geometry: m.geometry }));
@@ -614,7 +615,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   if (!only || only.includes('ballroom')) { out.past = { plane: -0.02 - T, group: new THREE.Group() }; out.past.group.name = 'past'; group.add(out.past.group); reflect('ballroom', null, 'z', out.past.plane, PAST_ROOM); reflect('ballroom', ['window', 'glowE', 'glowB'], 'y', 0); }
   // doors
   for (const d of DOORS) out.doors[d.id] = d.kind === 'arch' ? { def: d, open: 1, leaf: false } : buildDoor(d, ROOMS, matlib, parts, index);
-  parts.finish(group);
+  parts.finish(group); B.buckets.clear(); // the loose lists are packed now; keeping them would cost a phone 85 MB
   out.group = group;
   return out;
 }

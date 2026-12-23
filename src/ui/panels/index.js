@@ -1,7 +1,8 @@
 // Puzzle screens: one paper sheet at a time over the game. createPanels(root, {send, audio, ui}) -> { open, close, isOpen, update(view), event(ev) }.
 import { h, setCls } from '../dom.js';
 import { icon } from '../icons.js';
-import { PANELS, spotOf, titleOf } from './screens.js';
+import { again } from '../../sim/features/lib.js';
+import { PANELS, spotOf, titleOf, rewritten } from './screens.js';
 import { KEEPSAKES } from '../../shared/text/puzzles.js';
 import { CSS } from './css.js';
 import { earn, finished } from './badges.js';
@@ -34,7 +35,7 @@ export function createPanels(root, { send, audio, ui } = {}) {
   return {
     open, close, isOpen: () => !!cur, /** The anchor of the thing you are leaning in to, or null. For the camera. */ focus: () => (cur?.hero && cur.at && spotOf(cur.at)) || null,
     update(v) {
-      view = v; const s = v.state, p = s.players[v.me], n = s.found.length; if (!p) return; if (seen === null || cur && k === 'casebook') seen = n; setCls(book, 'new', n > seen);
+      view = v; const s = v.state; rewritten(again(s)); const p = s.players[v.me], n = s.found.length; if (!p) return; if (seen === null || cur && k === 'casebook') seen = n; setCls(book, 'new', n > seen);
       if (!cur) return; const a = cur.at && spotOf(cur.at);
       // Never trap somebody in a menu: being caught, a scene, the start of a run, or being carried off all close it.
       if (p.st !== 'ok' || s.scene || s.chase?.ph === 'run' || a && Math.hypot(p.x - a.x, p.z - a.z) > (cur.reach ?? 4.5)) { close(); return; } draw(); cur.live?.(s); dread.update(s, v.me, !!cur.hero);
@@ -47,7 +48,7 @@ export function createPanels(root, { send, audio, ui } = {}) {
       else if (e.t === 'duckfound') ui?.toast?.(e.n === e.of ? 'That is every duck. You monster.' : `Duck ${e.n} of ${e.of}`, 'duck');
       else if (e.t === 'ticket') ui?.toast?.(`Coat check, ticket ${e.n}. He has taken your shadow.`, 'card');
       else if (e.t === 'badge') earn(e.k);
-      else if (e.t === 'end') { if (finished(!!view?.state.flags.gerald_found)) ui?.toast?.('New badge: Second Helping', 'seal'); }
+      else if (e.t === 'end') { if (finished(!!view?.state.flags.gerald_found, Object.values(view?.state.players ?? {}).map(p => p.char))) ui?.toast?.('New badge: Second Helping', 'seal'); }
       else if (e.t === 'hint' && e.text) ui?.toast?.(e.text, 'paw');
       else if (e.t === 'letgo') ui?.toast?.('LET GO', 'hand');
       else if (e.t === 'note_on' && e.pid !== view?.me) note(e.k, e.i, { x: e.x, y: e.y, z: e.z });

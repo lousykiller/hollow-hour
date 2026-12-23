@@ -1,7 +1,7 @@
 // Authored chases with a fixed route (c1 to c4). The hunter runs the route line and never shortcuts; close in, it goes for you.
 // state.chase = {id, ph:'armed'|'dread'|'run', t, leg, prog, gap, heat, pr:{pid: metres along the route}, h: hunter metres, ...}
 import { CHASES, CHASE, HUSH } from '../../shared/foes.js';
-import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, knock, size, by, roomOf, yawTo, turn, wrap, inLamp } from './util.js';
+import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go } from './util.js'; import { taste, knownHide } from './habits.js';
 
 const lines = {}; // derived from anchors, never state
 function line(api, id) {
@@ -38,6 +38,7 @@ export default {
   id: 'chase',
   step(api, dt) {
     const s = api.state, id = Object.keys(CHASES).find(k => CHASES[k].step === s.step), C = CHASES[id];
+    { const L = CHASES[s.chase?.id]; if (L?.endFlag && s.flags[L.endFlag] && !s.flags[L.done] && s.chase.ph === 'run') return finish(api); } // the key turned in the very moment somebody was taken: it still counts
     if (!id || s.flags[C.done]) { if (s.arm || s.chase?.ph && CHASES[s.chase.id]) stop(api); return; }
     if (s.scene) return;
     if (!CHASES[s.chase?.id]) { if (s.arm?.id !== id) arm(api, id); const L = line(api, id), w0 = L.pts[0], ps = upright(s); let w = s.npcs.wren;
@@ -58,8 +59,8 @@ export default {
     }
     // ---- running
     for (const p of list(s)) { if (c.pr[p.pid] === undefined) c.pr[p.pid] = Math.max(0, c.h); if (p.st !== 'ok') continue; const q = project(L, p, c.pr[p.pid]); if (q.off < 5) c.pr[p.pid] = q.m; }
-    const run = upright(s).filter(p => !c.out[p.pid]); let lead = 0, last = 1e9; for (const p of run) { lead = Math.max(lead, c.pr[p.pid]); last = Math.min(last, c.pr[p.pid]); }
-    if (!run.length) { c.heat = 1; if (!list(s).some(p => p.st === 'asleep' && !c.out[p.pid])) api.wipe('chase'); return; }
+    const hid = list(s).filter(p => p.st === 'hidden' && !c.out[p.pid]), run = upright(s).filter(p => !c.out[p.pid]); if (C.foe === 'arms') run.push(...hid); let lead = 0, last = 1e9; for (const p of run) { lead = Math.max(lead, c.pr[p.pid]); last = Math.min(last, c.pr[p.pid]); }
+    if (!run.length && !hid.length) { c.heat = 1; if (!list(s).some(p => p.st === 'asleep' && !c.out[p.pid])) api.wipe('chase'); return; }
     c.prog = Math.max(c.prog, lead / L.len); c.leg = pointAt(L, lead).i; if (last < 1e9) c.gap = Math.max(0, last - c.h); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);
     C.beats.forEach((b, i) => { if ((b.t !== undefined && c.t >= b.t) || (b.p !== undefined && c.prog >= b.p)) beatKey(b, i); });
     for (const [d, , until] of C.lock || []) if (until < 90 && c.leg >= until - 1 && lead >= L.at[until] - 2 && s.doors[d]?.locked) { api.unlock(d); api.openDoor(d); }
@@ -71,6 +72,7 @@ export default {
     if (c.paused > 0) { c.paused -= dt; if (f) setMode(f, C.foe === 'suet' ? 'stunned' : 'still'); if (C.foe !== 'arms') return; }
     const pace = (c.gap > CHASE.farGap ? CHASE.far : c.gap < CHASE.closeGap ? CHASE.close : CHASE.mid) * slow;
     if (C.foe === 'arms') return front(api, c, C, L, run, pace, dt);
+    if (seek(api, f, c, L, run, hid, pace, dt)) return;
     hunt(api, f, c, C, L, run, pace, dt);
   },
   prompts(api, pid, out) {
@@ -96,6 +98,16 @@ function carry(api, c, C, L, dt) {
   else if (c.ph === 'run') { if (c.w === undefined || c.wOn) c.w = project(L, w, Math.max(0, c.h), 4, 60).m; c.w = Math.min(L.len, c.w + 1.5 * dt); const q = pointAt(L, c.w); w.yaw = Math.atan2(w.x - q.x, w.z - q.z) || w.yaw; w.x = q.x; w.y = q.y; w.z = q.z; w.mode = 'limp'; } // put down: she hobbles on by herself
   c.wOn = !!w.on;
 }
+// Hiding in the middle of a chase: she comes to the door, listens, and opens it. It buys your friends time, and you a moment to bolt.
+// If she knows the place (you used it before) she hardly listens at all.
+function seek(api, f, c, L, run, hid, pace, dt) {
+  const s = api.state, open = hid.filter(p => canCatch(api, p) && !inLamp(s, p)); if (!open.length || f.mode === 'grab') { c.at = 0; return false; }
+  const p = open.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a), rest = run.reduce((m, q) => Math.min(m, dist(q, f)), 99); if (run.length && (dist(p, f) > 6 || Math.abs(p.y - f.y) > 2 || rest < dist(p, f) - 1)) { c.at = 0; return false; }
+  trail(f, api.t); f.tgt = p.pid; c.gap = dist(p, f); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);
+  if (dist(p, f) > 1.5 || Math.abs(p.y - f.y) > 1.5) { c.at = 0; const r = go(api, f, p, pace * 0.8, dt); if (r === 'stuck') { c.lostT = (c.lostT || 0) + dt; if (c.lostT > 5) { c.lostT = 0; caught(api, f, p, f.kind); } } setMode(f, r === 'door' ? (f.kind === 'suet' ? 'bash' : 'reach') : 'chase'); }
+  else { if (!c.at) api.sfx(f.kind === 'hush' ? 'hush_hear' : 'suet_sniff', f.x, f.y + 1.8, f.z); c.at = (c.at || 0) + dt; turn(f, yawTo(f, p), 5, dt); setMode(f, 'listen'); if (c.at > (knownHide(s, p) > 1 ? 1.4 : 3.4)) { c.at = 0; caught(api, f, p, f.kind); } }
+  const q = project(L, f, Math.max(0, c.h), 6, 40); if (q.off < 4) c.h = q.m; return true;
+}
 function hunt(api, f, c, C, L, run, pace, dt) {
   const s = api.state; trail(f, api.t); if (C.foe === 'hush') { const open = run.filter(p => !inLamp(s, p)); if (open.length) run = open; else if (run.some(p => dist(p, f) < 4)) { setMode(f, 'still'); turn(f, yawTo(f, run[0]), 3, dt); return; } } if (f.mode === 'grab') { if (f.modeT < 1.5) return; setMode(f, 'chase'); }
   for (const [i, sec, fx] of C.pause || []) if (!c.pd[i] && c.h >= L.at[i] - 0.5) { c.pd[i] = 1; c.paused = sec; api.emit({ t: 'fx', k: 'crash', x: f.x, y: f.y, z: f.z }); api.sfx(fx, f.x, f.y + 1, f.z); api.shake(0.4); return; }
@@ -105,7 +117,7 @@ function hunt(api, f, c, C, L, run, pace, dt) {
   if (C.foe === 'hush') { c.lit = Math.max(0, (c.lit || 0) - dt); if (!c.lit && run.some(p => p.torch && dist(p, f) < HUSH.lightR && Math.abs(wrap(yawTo(p, f) - p.yaw)) < HUSH.lightCone && clear(api, p, f, 1.5, 1.8))) { c.lit = HUSH.stallCd; c.paused = 1.2; api.sfx('hush_flinch', f.x, f.y + 2, f.z); return; } }
   const got = tryReach(api, f, run, HUSH.reach, HUSH.reachT, dt); if (got) { caught(api, f, got, C.foe); return; }
   // close and in plain view: straight at them. Otherwise run the line.
-  const prey = run.reduce((a, p) => !a || dist(p, f) < dist(a, f) ? p : a, null);
+  const prey = run.reduce((a, p) => !a || dist(p, f) - taste(s, p) < dist(a, f) - taste(s, a) ? p : a, null);
   f.tgt = prey?.pid || null; let r;
   if (prey && Math.abs(prey.y - f.y) < 1 && dist(prey, f) < 4.5 && clear(api, f, prey, 1, 1)) { if (dist(prey, f) > 0.55) r = stepTo(api, f, prey, Math.min(pace * dt, dist(prey, f) - 0.5), dt); const q = project(L, f, Math.max(0, c.h), 3, 8); if (q.off < 3) c.h = Math.max(c.h, q.m); }
   else { if (c.h < 0) { const q = L.pts[0]; r = stepTo(api, f, q, pace * dt, dt); if (!r.door) c.h = Math.min(0, -dist(f, q)); if (dist(f, q) < 0.2) c.h = 0.01; }

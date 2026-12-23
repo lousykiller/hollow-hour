@@ -90,9 +90,11 @@ function grandclock(P) {
   const wax = [1.05, 1.5, 1.95].map((y, i) => P.part('wax' + i, [-1.39, y, back - 0.5], b => { b.at({ rx: -90 }, () => { b.lathe('lacquer', 0, 0, 0, [[0.1, 0], [0.1, 0.17], [0.085, 0.18], [0.085, 0.16], [0, 0.16]], 16, { color: [[0.5, 0.2, 0.09], [0.12, 0.28, 0.34], [0.36, 0.12, 0.26]][i] }); for (let k = 0; k < 5; k++) b.lathe('lacquer', 0, 0.02 + k * 0.03, 0, [[0.102, 0], [0.102, 0.006]], 14, { color: [0.14, 0.06, 0.04] }); b.lathe('brass', 0, 0.16, 0, [[0.06, 0], [0.05, 0.014], [0, 0.02]], 10, { color: G2 }); }); }, { hidden: true }));
   P.halo(0, DIAL_Y, back - 0.2, 5.2, 'base', 0.13); P.halo(0, 8.95, back - 0.8, 1.7, 'base', 0.12);
   P.lamp(0, 7.7, back - 2.9, [1.0, 0.74, 0.46], 2.0, 6.2, 0); P.lamp(0, 4.6, back - 1.7, [1.0, 0.58, 0.3], 1.0, 4.6, 0); P.lamp(0, 9.2, back - 1.5, [0.55, 0.7, 1.0], 1.0, 3, 0);
+  // 3:07 until the children let go; then it runs, and in the morning it tells the right time
+  let mins = 42; P.when(S => S.flags.morning ? 7 + 43 / 60 : S.flags.let_go ? 3 + 8 / 60 : 3 + 7 / 60, h => { P.parts.hour.rotation.z = h * Math.PI / 6; mins = Math.round(h % 1 * 360); });
   let tug = 0, eyes = null; P.update(S => {
     const amp = S.reduceFlash ? 0.7 : 1, sw = Math.sin(S.t * Math.PI / 1.5); shade.rotation.z = sw * 0.3; long.rotation.y = -sw * 0.13;
-    tug = S.t % 9; const pull = tug < 1.6 ? Math.sin(tug / 1.6 * Math.PI) ** 2 : 0; min.rotation.z = (42 + pull * 2.6 + pull * amp * 0.5 * Math.sin(S.t * 31)) * Math.PI / 180; // every nine seconds it tries for 3:08
+    tug = S.t % 9; const pull = tug < 1.6 ? Math.sin(tug / 1.6 * Math.PI) ** 2 : 0; min.rotation.z = (mins + (mins === 42 ? pull : 0) * 2.6 + (mins === 42 ? pull : 0) * amp * 0.5 * Math.sin(S.t * 31)) * Math.PI / 180; // every nine seconds it tries for 3:08
     const awake = !!S.state.chase || !!S.flags.film_done && !S.flags.dawn; if (awake !== eyes) { eyes = awake; P.parts.open.visible = awake; P.parts.shut.visible = !awake; } moon.rotation.z = Math.sin(S.t * 0.4) * 0.07;
     const n = S.puz.cylinders?.in?.length || 0; wax.forEach((w, i) => { w.visible = i < n; if (i < n) { w.rotation.z += S.dt * 1.4; S.glow(P.pos[0] + 1.39, 1.05 + i * 0.45, P.pos[2] + 0.35, 0.42, 0.12, 0.07, 0.03); } });
   });
