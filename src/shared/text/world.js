@@ -84,7 +84,7 @@ export const WORLD_TEXT = {
   again: { photo: 'last night' }, // the photograph in the foyer, from the second night on
   unseen: { shelf: ['DO NIGHT GO', 'GOOD THING', 'GOOD NIGHT', 'GOOD NIGHT PIP'] },
   grounds: {
-    tree: 'O.V.', mailbox: 'VANE', invite: 'TO OUR GUESTS\nTONIGHT', sledge: 'PIP', statue: ['BACK SOON'], gate_note: 'STILL HERE,\nGER.\nLOVE, D.',
+    tree: 'O.V.', party: ['PARTY', 'THIS WAY', 'STILL'], mailbox: 'VANE', invite: 'TO OUR GUESTS\nTONIGHT', sledge: 'PIP', statue: ['BACK SOON'], gate_note: 'STILL HERE,\nGER.\nLOVE, D.',
     grave_pip: ['PHILIPPA', 'VANE', '1918 TO'], sundial: 'I ONLY COUNT THE SUNNY HOURS', donna_plate: 'GER 86',
     labels: ['PALM', 'FERN', 'SULKS', 'BITES', 'PIP HERS', 'DO NOT'], bag: 'DR. M.',
   },

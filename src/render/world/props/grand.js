@@ -8,4 +8,5 @@ import gallery from './grand_gallery.js';
 import ballroom from './grand_ballroom.js';
 import wreck from './grand_wreck.js';
 import floor from './grand_floor.js';
-export default { ...shared, ...upstairs, ...odette, ...library, ...loft, ...gallery, ...ballroom, ...wreck, ...floor };
+import swanbed from './grand_swanbed.js';
+export default { ...shared, ...upstairs, ...odette, ...library, ...loft, ...gallery, ...ballroom, ...wreck, ...floor, ...swanbed };

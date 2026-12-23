@@ -1,5 +1,5 @@
 // What the last party left on the ballroom floor: a clock chalked for the dancers, paper streamers dragged from the cake to the band, chairs that went over when the light came down, and one shoe.
-import { TAU, clamp, mix } from './grand_kit.js';
+import { TAU, clamp, mix, smooth } from './grand_kit.js';
 const BONE = [1.25, 1.14, 0.9], RED = [0.62, 0.05, 0.055], GILT = [1.0, 0.78, 0.44], PLUSH = [0.42, 0.04, 0.06];
 /** Smooth line through points [[x, z], ...]: at(0..1). */
 const line = pts => t => { const n = pts.length - 1, f = clamp(t) * n, i = Math.min(n - 1, Math.floor(f)), k = f - i, q = j => pts[clamp(j, 0, n)]; return [0, 1].map(c => { const [a, b, d, e] = [q(i - 1)[c], q(i)[c], q(i + 1)[c], q(i + 2)[c]]; return b + 0.5 * k * (d - a + k * (2 * a - 5 * b + 4 * d - e + k * (3 * (b - d) + e - a))); }); };
@@ -41,9 +41,10 @@ export default {
   /** One dancing shoe, gold, with its strap undone. She did not come back for it. */
   ba_shoe(P) {
     const { B } = P, c = [1.5, 1.05, 0.42]; B.at({ s: 1.5 }, () => {
-      B.surf('lacquer', (u, v) => { const z = -0.15 + 0.27 * v, s = Math.sin(u * Math.PI), t = clamp((z + 0.15) / 0.27), w = 0.047 * (Math.sin(Math.min(1, t * 1.8 + 0.08) * 1.57) ** 0.6) * (1 - 0.28 * Math.sin(t * 2.6) * (t > 0.35 ? 1 : 0)), sole = 0.012 + 0.075 * clamp((t - 0.32) / 0.6) ** 1.5, top = t < 0.32 ? 0.032 + 0.03 * Math.sin(t / 0.32 * 1.57) : t > 0.75 ? 0.05 + 0.04 * (t - 0.75) / 0.25 : 0.026; return [Math.cos(u * Math.PI) * w, sole + s * top * (t > 0.32 && Math.abs(u - 0.5) < 0.3 ? 0.18 : 1), z]; }, 12, 12, { color: c });
-      B.surf('leather', (u, v) => { const z = -0.15 + 0.27 * v, t = v; return [(u - 0.5) * 0.09 * Math.sin(Math.min(1, t * 1.8 + 0.08) * 1.57) ** 0.6, 0.01 + 0.075 * clamp((t - 0.32) / 0.6) ** 1.5, z]; }, 2, 8, { color: [0.12, 0.05, 0.05] }); B.tube('lacquer', [[0, 0, 0.105, 0.012], [0, 0.04, 0.1, 0.014], [0, 0.085, 0.098, 0.03]], 7, { color: c });
-      B.tube('leather', [[-0.04, 0.1, 0.07, 0.006], [-0.075, 0.13, 0.05, 0.006], [-0.12, 0.09, 0.02, 0.006], [-0.15, 0.02, 0.0, 0.006]], 4, { color: c }); B.pillow('glowA', -0.15, 0.022, 0.0, 0.03, 0.012, 0.022, { e: 0.6, nu: 7, nv: 4, color: [0.5, 0.42, 0.24] }); B.pillow('velvet', 0, 0.068, -0.1, 0.07, 0.03, 0.05, { e: 0.9, nu: 8, nv: 5, color: RED });
+      B.pillow('lacquer', 0, 0.034, -0.085, 0.1, 0.066, 0.15, { e: 0.85, nu: 12, nv: 7, color: c, f: p => [p[0] * (1 - 0.35 * clamp((-0.09 - p[2]) / 0.07)), p[1], p[2]] }); B.pillow('soot', 0, 0.052, -0.026, 0.07, 0.03, 0.05, { e: 0.9, nu: 8, nv: 4, color: [0.1, 0.04, 0.03] }); // toe, and the dark where a foot goes in
+      for (const k of [1, -1]) B.surf('lacquer', (u, v) => { const t = v, z = mix(-0.06, 0.105, t); return [k * (u - 0.5) * mix(0.088, 0.066, t), 0.014 + 0.074 * smooth(t) + (k < 0 ? -0.008 : 0.004) + 0.02 * Math.abs(2 * u - 1) ** 3, z]; }, 4, 7, { color: k > 0 ? [0.7, 0.3, 0.24] : c });
+      for (const k of [1, -1]) B.surf('lacquer', (u, v) => { const a = k * (u - 0.5) * 3.9, e = 1 - 0.5 * Math.abs(2 * u - 1) ** 2; return [Math.sin(a) * 0.036, 0.082 - 0.02 * Math.abs(2 * u - 1) + v * 0.07 * e, 0.078 + Math.cos(a) * 0.034]; }, 10, 2, { color: k > 0 ? c : [0.7, 0.3, 0.24] }); B.tube('lacquer', [[0, 0, 0.098, 0.013], [0, 0.045, 0.094, 0.013], [0, 0.085, 0.09, 0.03]], 7, { color: c });
+      B.tube('leather', [[-0.04, 0.1, 0.07, 0.006], [-0.075, 0.13, 0.05, 0.006], [-0.12, 0.09, 0.02, 0.006], [-0.15, 0.02, 0.0, 0.006]], 4, { color: c }); B.pillow('glowA', -0.15, 0.022, 0.0, 0.03, 0.012, 0.022, { e: 0.6, nu: 7, nv: 4, color: [0.5, 0.42, 0.24] }); B.pillow('velvet', 0, 0.072, -0.08, 0.05, 0.03, 0.036, { e: 0.9, nu: 8, nv: 5, color: RED });
     });
   },
   /** A gilt chair gone over: o.how 'side' | 'back' | 'face'. */

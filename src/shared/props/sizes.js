@@ -37,10 +37,10 @@ export const SIZES = {
   // childhood rooms, small things and marks
   groove: [0.9, 0.01, 2.0, 'ghost'], teaparty: [1.4, 0.5, 1.3, 'ghost'], chart: [1.1, 0.85, 0.03, 'ghost'], crack: [0.6, 0.9, 0.02, 'ghost'], floorblocks: [1.2, 0.2, 0.6, 'ghost'], bracket: [0.5, 0.3, 0.2, 'ghost'], paleframe: [0.55, 0.7, 0.01, 'ghost'], calendar: [0.4, 0.55, 0.02, 'ghost'], starsong: [1.2, 0.02, 7.0, 'ghost'], boats: [2.4, 0.2, 1.4, 'ghost'], chalkbox: [0.5, 0.1, 0.4, 'ghost'], petbeds: [1.0, 0.35, 0.7, 'ghost'], growth: [0.55, 1.7, 0.02, 'ghost'],
   // yard
-  log: [5.6, 0.75, 0.8, 'low see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], topiary: [1.0, 2.0, 1.0],
+  log: [5.6, 0.75, 0.8, 'low see'], partysign: [1.6, 1.4, 0.3, 'see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], mz_pair: [1.7, 2.8, 0.7, 'see'], topiary: [1.0, 2.0, 1.0],
   loose: [0.3, 0.3, 0.3, 'ghost'], // small or story things in the grounds, each drawn by its id
   // small stands, papers and pet things (props/items.js)
-  floorlamp: [0.38, 1.62, 0.38, 'see'], metronome: [0.4, 0.86, 0.4, 'low see'], footstool: [0.44, 0.3, 0.34, 'low see'], wigstand: [0.3, 1.1, 0.3, 'see'], eyestand: [0.32, 0.66, 0.32, 'low see'],
+  silklamp: [0.42, 1.95, 0.42, 'see'], floorlamp: [0.38, 1.62, 0.38, 'see'], metronome: [0.4, 0.86, 0.4, 'low see'], footstool: [0.44, 0.3, 0.34, 'low see'], wigstand: [0.3, 1.1, 0.3, 'see'], eyestand: [0.32, 0.66, 0.32, 'low see'],
   chalkdesk: [0.62, 0.76, 0.48, 'low see'], cakestand: [0.4, 0.88, 0.4, 'low see'], glovestand: [0.36, 0.88, 0.36, 'low see'], dancestand: [0.5, 1.3, 0.36, 'see'], giltchair: [0.56, 1.15, 0.54, 'see'],
   flyer: [0.26, 0.36, 0.02, 'ghost'], ball: [0.26, 0.26, 0.26, 'ghost'], roadiebed: [0.42, 0.4, 0.36, 'ghost'], catcushion: [0.5, 0.18, 0.5, 'ghost'], catshelf: [1.15, 0.5, 0.26, 'ghost'], tinshelf: [0.52, 1.5, 0.32, 'ghost'],
   traystand: [0.5, 0.9, 0.36, 'ghost'], diary: [0.34, 0.05, 0.24, 'ghost'], slip: [0.2, 0.02, 0.14, 'ghost'], watch: [0.18, 0.16, 0.2, 'ghost'], photo: [0.24, 0.22, 0.1, 'ghost'], notebook: [0.32, 0.05, 0.22, 'ghost'], wallnote: [0.24, 0.32, 0.02, 'ghost'],
