@@ -182,7 +182,7 @@ export function createActors(scene, opts = {}) {
     for (const [id, p] of Object.entries(s.players || {})) if (p.st !== 'away' && p.x !== undefined) add('p:' + id, p.char || 'milo', p, 'p', id, roomOf(p));
     for (const [id, n] of Object.entries(s.npcs || {})) if (n && n.x !== undefined && n.vis !== 0 && n.vis !== false && id !== 'biscuit') add('n:' + id, n.kind || id, n, 'n', id, roomOf(n));
     else if (n?.on && s.players?.[n.on]) add('n:' + id, n.kind || id, { ...n, ...pick(s.players[n.on]) }, 'n', id, roomOf(s.players[n.on]));
-    for (const [id, f] of Object.entries(s.foes || {})) if (f && f.vis !== 0 && f.vis !== false && f.x !== undefined && f.kind !== 'arms' && (!f.only || f.only.includes(pid0))) add('f:' + id, f.who ? s.players[f.who]?.char || 'milo' : f.kind || id, f, 'f', id, roomOf(f));
+    for (const [id, f] of Object.entries(s.foes || {})) if (f && f.vis !== 0 && f.vis !== false && f.x !== undefined && f.kind !== 'arms' && (!f.only || f.only.includes(pid0))) add('f:' + id, f.who ? s.players[f.who]?.char || f.char || 'milo' : f.kind || id, f, 'f', id, roomOf(f));
     topiary(s, add); for (const [id, e] of live) if (!e.seen) gone(id);
 
     // who can be seen, and how much they deserve
