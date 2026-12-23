@@ -3,13 +3,13 @@ import { createRequire } from 'node:module'; import { execSync } from 'node:chil
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const who = (process.argv[2] || 'milo,sage,dex,ivy').split(','), [w, h] = (process.argv[3] || '844x390').split('x').map(Number); mkdirSync('.shots', { recursive: true }); const s = await serveDist(), b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0;
 const P = (await build({ stdin: { contents: "export * from './src/shared/powers.js'; export { ANCHORS } from './src/shared/anchors.js';", resolveDir: process.cwd() }, bundle: true, format: 'esm', write: false })).outputFiles[0].text, { HEAVY, GAPS, ANCHORS, mouthOf } = await import('data:text/javascript;base64,' + Buffer.from(P).toString('base64'));
-await Promise.all(who.map(async char => {
+const one = async char => {
   const errs = [], c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.DPR || 1, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(30000); p.on('pageerror', e => errs.push(e.stack.slice(0, 400)));
   const shot = n => p.screenshot({ path: `.shots/power-${char}-${n}.png` }), need = (ok, what) => { if (!ok) throw Error(what); }, ctx = () => p.evaluate(() => { const e = document.querySelector('.hh-ctx, .ctx'); return e && getComputedStyle(e).visibility !== 'hidden' && e.offsetParent !== null ? e.textContent : ''; });
   const go = (a, yaw, step = 'a2_sneak') => p.evaluate(([a, yaw, char, step]) => { const g = __hh.game, S = g.sim.state, id = g.session.pid; S.scene = null; S.players[id].char = char; S.players[id].torch = true; S.step = step; S.act = +step[1]; S.flags.hunt1_done = 1; S.lesson = S.visit = S.chase = null; for (const d of Object.values(S.doors)) d.locked = 0; for (const k in S.lights) S.puz.plan.rooms[k] = 1; g.sim.api.tp(id, a.x, a.y, a.z, yaw); }, [a, yaw, char, step]);
   const look = (from, to) => Math.atan2(from.x - to.x, from.z - to.z);
   try {
-    await p.goto(s.url + '?q=1&explore'); await p.getByText('Play solo').tap(); await p.locator('.start').tap(); await p.waitForFunction('__hh.mode==="play"', null, { timeout: 90000 });
+    await p.goto(s.url + '?q=1&explore'); await p.getByText('Play solo').tap(); await p.locator('.start').tap({ timeout: 90000 }); await p.waitForFunction('__hh.mode==="play"', null, { timeout: 90000 });
     await p.waitForFunction('__hh.game.state.scene && !__hh.game.state.scene.data.wait', null, { timeout: 30000 }).then(() => p.evaluate('__hh.game.sim.api.endScene()')).catch(() => {});
     await go(ANCHORS.fo_mid, 0); await p.waitForTimeout(1500); await p.waitForFunction(() => ![...document.querySelectorAll('*')].some(e => !e.children.length && /plate must be/.test(e.textContent) && e.checkVisibility({ opacityProperty: true, visibilityProperty: true })), null, { timeout: 40000 }); // the act card
     if (char === 'milo') { await go({ x: 0, y: 0, z: 4 }, 1.45); await p.waitForFunction('__hh.render.powers.steps.length > 4', null, { timeout: 40000 }); await p.waitForTimeout(9000); /* his line */ await p.waitForFunction('__hh.render.powers.steps.length > 9', null, { timeout: 20000 }); await shot('prints'); await p.mouse.move(w * 0.6, h * 0.3); await p.mouse.down(); await p.mouse.move(w * 0.6, h * 0.62, { steps: 8 }); await p.mouse.up(); await p.waitForFunction('__hh.render.powers.steps.length > 9', null, { timeout: 20000 }); await p.waitForTimeout(400); await shot('prints2'); }
@@ -29,5 +29,6 @@ await Promise.all(who.map(async char => {
     for (const e of await p.evaluate('__hh.game.sim.errors')) errs.push('sim: ' + e);
   } catch (e) { errs.push('FAIL ' + e.message.slice(0, 300)); await shot('fail').catch(() => {}); }
   console.log(char, errs.length ? 'failed' : 'ok'); errs.forEach(e => console.log('  ', e)); bad += errs.length; await c.close();
-}));
+};
+for (let i = 0; i < who.length; i += 2) await Promise.all(who.slice(i, i + 2).map(one)); // two at a time: four houses at once is too much for a small machine
 await b.close(); s.close(); process.exit(bad ? 1 : 0);
