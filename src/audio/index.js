@@ -8,6 +8,7 @@ import { INST, instBuffer } from './inst.js';
 import { TRACKS } from './music.js';
 import { ROOM_AMB, AMB_SFX } from './ambience.js';
 import { VOICES, plan, build } from './babble.js';
+import { createScore } from './score.js';
 
 export const SFX = { ...COMEDY, ...CINE, ...BASE, ...INTENSE };
 SFX.sting_big = { ...SFX.sting_big, scare: true };
@@ -126,7 +127,7 @@ export function createAudio(opts = {}) {
   function soften(k, s, o) { return gentle && s.soft ? { vol: (o.vol ?? 1) * (s.scare || k.startsWith('sting') ? 0.1 : 0.55), lowpass: 2200 } : null; }
   function sfx(k, o = {}) {
     if (!ac || !unlocked) return;
-    const rec = vo.index?.fx?.[k], s = recipe(k) || (rec && { p: k.startsWith('scare_') ? 9 : 6, w: 0.2, j: 0.03, v: 1, scare: k.startsWith('scare_') && !CREEP.has(k), soft: k.startsWith('scare_') }); if (!s) return;
+    const fx = vo.index?.fx, rec = fx?.[k] && fx[k + '~2'] ? fx[[k, k + '~2', k + '~3', k + '~4'][Math.floor(rand() * 4)]] || fx[k] : fx?.[k], s = recipe(k) || (rec && { p: k.startsWith('scare_') ? 9 : 6, w: 0.2, j: 0.03, v: 1, scare: k.startsWith('scare_') && !CREEP.has(k), soft: k.startsWith('scare_') }); if (!s) return;
     if (rec) return recorded(k, rec, s, o);
     const variant = Math.floor(rand() * s.v), r = getSfx(k, variant, false, true);
     const jolt = s.scare && !gentle, lead = jolt ? o.lead ?? LEAD : 0, wait = (o.delay || 0) + lead;
@@ -155,12 +156,13 @@ export function createAudio(opts = {}) {
   function silence(secs = LEAD) { if (!ac || !unlocked || gentle) return 0; silenceUntil(ac.currentTime + secs); return secs; }
   // pull everything else away, then let it creep back once the hit has rung out
   function silenceUntil(at) {
+    score.hit();
     const p = G.hush.gain, t = ac.currentTime;
     p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0.02, t + Math.min(0.12, Math.max(0.01, at - t)));
     p.setValueAtTime(0.02, Math.max(at, t + 0.13)); p.linearRampToValueAtTime(0.35, at + 0.3); p.setTargetAtTime(1, at + 1.2, 0.7);
   }
   function loop(k, id = k, o = {}) {
-    if (!recipe(k)) return;
+    if (!recipe(k) && !vo.index?.fx?.[k]) return;
     let e = loops.get(id);
     if (e && e.k === k) { Object.assign(e.o, o); place(e); return; }
     if (e) stopLoop(id);
@@ -168,13 +170,14 @@ export function createAudio(opts = {}) {
     if (ac && unlocked) startLoop(e, id);
   }
   function startLoop(e, id) {
+    const rec = vo.index?.fx?.[e.k]; if (rec) { fxBuf(rec[0]).then(buf => { if (!buf || disposed || loops.get(id) !== e || e.v) return; e.lvl = rec[2]; e.v = playBuf(buf, { ...e.o, loop: true, prio: 7, wet: 0.35 }); if (e.v) place(e); }); return; }
     const r = getSfx(e.k, 0, true, true), s = r.s;
     when(r.buf, r.ready, buf => { if (loops.get(id) !== e || e.v) return; e.v = playBuf(buf, { ...e.o, loop: true, prio: s.p + 2, wet: s.w }); if (e.v) place(e); }, 1e9);
   }
   function place(e) {
     const v = e.v; if (!v) return;
     const sp = spatial(e.o), t = ac.currentTime;
-    v.gain.gain.setTargetAtTime((e.o.vol ?? 1) * sp.g, t, 0.06);
+    v.gain.gain.setTargetAtTime((e.o.vol ?? 1) * (e.lvl ?? 1) * sp.g, t, 0.06);
     v.lp?.frequency.setTargetAtTime(Math.min(sp.lp || 18000, ac.sampleRate * 0.45), t, 0.08);
     v.pan?.pan.setTargetAtTime(sp.pan, t, 0.05);
     if (e.o.rate) v.src.playbackRate.setTargetAtTime(e.o.rate, t, 0.05);
@@ -233,8 +236,11 @@ export function createAudio(opts = {}) {
   }
   const PAN = { piano: -0.15, musicbox: 0.25, bell: -0.3, strings: 0.1, pizz: -0.25, brass: 0.2, snare: 0.15, clank: -0.4, tick: 0.35 };
 
+  // the recorded score (score.js) decides what plays; setMusic above is its stand-in
+  const score = createScore({ ctx: () => unlocked ? ac : null, graph: () => G, play: playBuf, synth: setMusic, rand, ear: () => L });
+  if (!offline && opts.score !== false) score.load();
   function closeness(v) {
-    close = clamp(v || 0, 0, 1);
+    close = clamp(v || 0, 0, 1); score.closeness(close); if (!ac) return;
     music?.layers?.forEach((g, i) => g.gain.setTargetAtTime(layerGain(close, i), ac.currentTime, offline ? 0.001 : 0.25));
   }
 
@@ -343,7 +349,7 @@ export function createAudio(opts = {}) {
   }
 
   // ---- lifecycle --------------------------------------------------------
-  function pumpTo(until) { scheduleMusic(until); scheduleAmb(until); scheduleHeart(until); }
+  function pumpTo(until) { if (!offline) score.tick(); scheduleMusic(until); scheduleAmb(until); scheduleHeart(until); }
   async function pump(until) { pumpTo(until); while (pend.size) await Promise.all([...pend]); }
   function tick() { if (ac && ac.state === 'running') pumpTo(ac.currentTime + (document.hidden ? 1.5 : 0.4)); }
   const revive = () => { if (ac && !disposed && ac.state !== 'running' && ac.state !== 'closed' && !document.hidden) ac.resume().catch(() => {}); };
@@ -370,7 +376,7 @@ export function createAudio(opts = {}) {
     if (unlocked) return;
     unlocked = true;
     if (wantAmb) ambience(wantAmb.room, wantAmb.state);
-    if (wantMusic) setMusic(wantMusic.k, { fade: wantMusic.fade });
+    if (wantMusic) setMusic(wantMusic.k, { fade: wantMusic.fade }); score.ready();
     for (const [id, e] of loops) startLoop(e, id);
     if (!offline) preload(); if (vo.index) preloadFx(); else vo.waiting = 1;
   }
@@ -383,14 +389,14 @@ export function createAudio(opts = {}) {
   }
 
   return {
-    unlock, silence, hushVoices() { for (const m of [speaking, vo.now]) { for (const [k, v] of m) if (k.endsWith(':v')) v.kill?.(ac.currentTime); m.clear(); } }, sfx, loop, stopLoop, music: setMusic, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
+    unlock, silence, hushVoices() { for (const m of [speaking, vo.now]) { for (const [k, v] of m) if (k.endsWith(':v')) v.kill?.(ac.currentTime); m.clear(); } }, sfx, loop, stopLoop, music: offline ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },
     setVolume(master, mus) {
       if (master !== undefined) vol.master = clamp(master, 0, 1); if (mus !== undefined) vol.music = clamp(mus, 0, 1);
       if (G) { G.master.gain.setTargetAtTime(vol.master, ac.currentTime, offline ? 0.001 : 0.05); G.scare.gain.setTargetAtTime(vol.master, ac.currentTime, offline ? 0.001 : 0.05); G.music.gain.setTargetAtTime(vol.music, ac.currentTime, offline ? 0.001 : 0.05); }
     },
-    setGentle(b) { gentle = !!b; },
+    setGentle(b) { gentle = !!b; score.gentle(b); },
     stats() { return { state: ac ? ac.state : 'none', unlocked, voices: ac ? voices.filter(v => v.start <= ac.currentTime && v.end > ac.currentTime).length : 0, maxVoices: MAX_VOICES, dropped, plays, loops: loops.size, music: music?.k || null, ambience: amb?.key || null, ...synthStats }; },
     dispose() { disposed = true; clearInterval(timer); if (!offline) { for (const e of ['touchend', 'pointerdown', 'keydown']) window.removeEventListener(e, revive, { capture: true }); window.removeEventListener('pageshow', revive); window.removeEventListener('focus', revive); document.removeEventListener('visibilitychange', onHide); ac?.close?.(); } },
   };

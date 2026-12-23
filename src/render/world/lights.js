@@ -7,7 +7,7 @@ import { BEND } from '../style.js';
 
 //                 candle/moon, electric, dawn, tint
 const MODES = {
-  off: [0.55, 0, 0, 0.8, 0.86, 1.15], dim: [1, 0, 0, 1, 1, 1], on: [0.7, 1, 0, 1, 1, 1],
+  off: [0.85, 0, 0, 0.8, 0.88, 1.15], dim: [1.5, 0, 0, 0.94, 1, 1.04], on: [0.7, 1, 0, 1, 1, 1],
   flicker: [0.95, 0.55, 0, 1, 0.96, 0.92], red: [0.9, 0.5, 0, 1.7, 0.22, 0.18], dawn: [0.15, 0.05, 1, 1, 1, 1],
 };
 
@@ -72,7 +72,7 @@ function quadGeo(n, dynamic) {
   for (const [name, size] of [['iPos', 3], ['iA', 4], ['iC', 3]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); if (dynamic) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); }
   g.instanceCount = n; return g;
 }
-const CH = { base: 0, electric: 1, always: 2 };
+const CH = { moon: 0, base: 1, electric: 1, always: 2 }; // base = fire, which wakes with the power; moon = burns from the start
 export function buildSprites(mansion) {
   const mat = spriteMat();
   for (const id of mansion.ids) {

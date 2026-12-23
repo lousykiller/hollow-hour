@@ -3,13 +3,17 @@ import * as THREE from 'three';
 import { Builder, Wall } from './geo.js';
 import { UNLIT } from './matlib.js';
 import { WARM, ELEC, MOON, chandelier, sconce, hearth, curtain, windowUnit, baluster, newel } from './fixtures.js';
-import { buildYard, buildTower } from './exterior.js';
+import { buildYard } from './exterior.js';
+import { buildTower } from './tower.js';
+import { buildWorkshop } from './props/works_shop.js';
 import { buildDoor } from './doors.js';
 import { buildGlasshouse } from './glasshouse.js';
 import { buildMaze } from './maze.js';
 import { buildDen } from './den.js';
 import { buildProps } from './props/index.js';
 import { createParts } from './parts.js';
+import { runItems } from './props/items_run.js';
+import { ITEMS_PLACED } from '../../shared/props/items.js';
 import { PAST_ROOM } from './past.js';
 import { FURNITURE, COLLIDERS } from '../../shared/props.js';
 
@@ -26,11 +30,12 @@ export const STYLE = {
   service: { paper: 'plaster', wains: 1.1, floor: 'flag', ceil: 'plaster', paperTint: [0.62, 0.58, 0.5] },
   cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.8, 0.8, 0.84] },
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
-  nursery: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', trim: [2.6, 2.5, 2.3], wainsMat: 'linen', curtain: [0.4, 0.28, 0.06] },
+  nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.35, 1.1, 0.95], ceil: 'plaster', paperTint: [0.5, 0.37, 0.4], trim: [2.2, 2.05, 1.75], wainsMat: 'linen', curtain: [0.3, 0.1, 0.11] },
   piproom: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.95, 1.0], trim: [2.4, 2.1, 2.0], wainsMat: 'linen', curtain: [0.45, 0.12, 0.16] },
-  odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 1.0, 1.35], curtain: [0.18, 0.03, 0.16] },
+  easthall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', paperTint: [2.6, 1.6, 0.7], trim: [0.85, 0.85, 0.95], curtain: [0.09, 0.08, 0.14] },
+  odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [7.5, 3.4, 1.7], trim: [1.7, 1.55, 1.75], wainsMat: 'linen', curtain: [0.3, 0.24, 0.36] },
   library: { paper: 'panel', wains: 0, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.1, 0.07] },
-  gallery: { paper: 'damaskGreen', wains: 0.95, floor: 'oak', ceil: 'plaster', curtain: [0.22, 0.02, 0.05] },
+  gallery: { paper: 'damaskGreen', wains: 0.95, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.62, 0.95], trim: [0.62, 0.58, 0.62], curtain: [0.22, 0.02, 0.05] },
   ballroom: { paper: 'damaskBlue', wains: 1.2, floor: 'oakGloss', ceil: 'plaster', paperTint: [2.1, 2.0, 1.7], trim: [2.0, 1.85, 1.55], wainsMat: 'linen', curtain: [0.05, 0.05, 0.26] },
   workshop: { paper: 'brick', wains: 0, floor: 'oak', ceil: 'plaster', paperTint: [0.9, 0.82, 0.78] },
 };
@@ -218,6 +223,9 @@ export function architrave(C, F, sh, op, st, id) {
 }
 
 // ------------------------------------------------------------------------------------------------
+/** Banister post, whittled by hand: four sides, no two alike. */
+const spindle = (B, x, y, z, h, i) => { const j = Math.sin(i * 7.3) * 0.024, k = Math.cos(i * 4.1) * 0.024; B.tube('panel', [[x, y, z, 0.05], [x + j, y + h * 0.3, z + k, 0.062], [x - j * 0.6, y + h * 0.62, z + k, 0.022], [x + j * 0.4, y + h, z, 0.042]], 4); };
+
 function grandStairs(C) {
   const B = C.B, N = 25, z0 = 4, z1 = 13, run = (z1 - z0) / N, rise = 5 / N;
   for (const side of [-1, 1]) {
@@ -226,11 +234,11 @@ function grandStairs(C) {
     for (let i = 0; i <= N; i++) {
       const z = z0 + i * run - run * 0.5, zz = Math.max(z0, z), ny = i === N ? 5 : (i + 0.5) * rise, ze = Math.min(z1, z0 + (i + 0.5) * run);
       B.quad('oak', [b, y, zz], [a - b, 0, 0], [0, ny - y, 0], { color: [0.55, 0.5, 0.45], cell: 0.9 });
-      B.quad('runner', [mid + 0.72, y, zz - 0.012], [-1.44, 0, 0], [0, ny - y, 0], { uvRect: [0, v / 2.4, 1, (v + ny - y) / 2.4] }); v += ny - y;
+      B.quad('runner', [mid + 0.72, y, zz - 0.012], [-1.44, 0, 0], [0, ny - y, 0], { cell: 0.75, uvRect: [0, v / 2.4, 1, (v + ny - y) / 2.4] }); v += ny - y;
       if (i < N) {
         B.quad('oak', [a, ny, ze], [b - a, 0, 0], [0, 0, zz - ze], { cell: 0.9 });
         B.box('panel', a, ny - 0.045, zz - 0.04, b, ny, zz, { skip: 'Zyxx', color: [1.2, 1.1, 1] });
-        B.quad('runner', [mid - 0.72, ny + 0.012, ze], [1.44, 0, 0], [0, 0, zz - ze], { uvRect: [0, v / 2.4, 1, (v + ze - zz) / 2.4] }); v += ze - zz;
+        B.quad('runner', [mid - 0.72, ny + 0.012, ze], [1.44, 0, 0], [0, 0, zz - ze], { cell: 0.75, uvRect: [0, v / 2.4, 1, (v + ze - zz) / 2.4] }); v += ze - zz;
         B.tube('brass', [[mid - 0.8, ny + 0.02, ze - 0.015, 0.012], [mid + 0.8, ny + 0.02, ze - 0.015, 0.012]], 4);
       }
       y = ny;
@@ -249,7 +257,7 @@ function grandStairs(C) {
       sconce(C, F, sz(8.3), 1.75, { i: 0.8, r: 4.5 }); sconce(C, F, sz(11.2), 2.6, { i: 0.8, r: 4.5 });
     }
     B.tube('panel', [[xi, 0.2, z0, 0.07], [xi, 5.18, z1, 0.07]], 6, { color: [1.3, 1.15, 1] });
-    for (let i = 1; i < N; i += 1) { const z = z0 + i * run; baluster(B, xi, yr(z), z, 0.86); }
+    for (let i = 1; i < N; i += 1) { const z = z0 + i * run; spindle(B, xi, yr(z), z, 0.86, i); }
     B.tube('panel', [[xi, 1.05, z0, 0.065], [xi, 3.55, (z0 + z1) / 2, 0.065], [xi, 6.05, z1, 0.065]], 8, { color: [1.5, 1.2, 1] });
     newel(C, xi, 0, z0 - 0.05, 1.25); newel(C, xi, 5, z1 + 0.02, 1.2, false);
     // wall-side dado rising with the stair
@@ -267,7 +275,7 @@ function balcony(C) {
   B.quad('panel', [x1, 4.6, z0], [x0 - x1, 0, 0], [0, 0.4, 0]);
   for (const [y, p, h] of [[4.55, 0.1, 0.11], [4.94, 0.09, 0.09]]) B.box('panel', x0, y, z0 - p, x1, y + h, z0, { skip: 'Z', color: [1.35, 1.15, 1] });
   for (let x = -6.3; x < 6.4; x += 0.7) B.box('brass', x - 0.06, 4.71, z0 - 0.03, x + 0.06, 4.83, z0, { skip: 'Z' });
-  for (let x = -4.2; x <= 4.21; x += 0.3) baluster(B, x, 5.03, z0 + 0.06, 0.92);
+  for (let i = 0; i < 29; i++) spindle(B, -4.2 + i * 0.3, 5.03, z0 + 0.06, 0.92, i + 40);
   B.box('panel', -4.5, 5.93, z0 - 0.03, 4.5, 6.05, z0 + 0.15, { color: [1.5, 1.2, 1] });
   for (const x of [-4.5, 4.5]) { // columns
     B.box('stone', x - 0.24, 0, 13.0, x + 0.24, 0.45, 13.48, { color: [0.7, 0.66, 0.62] });
@@ -283,49 +291,10 @@ function rampSolids(C, rm) {
   for (let i = 0; i < n; i++) { const a = z0 + (z1 - z0) * i / n, b = a + (z1 - z0) / n, y = rm.y0 + (rm.y1 - rm.y0) * (rm.y1 > rm.y0 ? i : i + 1) / n, base = Math.min(rm.y0, rm.y1); if (y - base > 0.15) C.solid(x0, base, a, x1, y - 0.12, b); }
 }
 
+/** The Grand Clock's camera boxes. Everything you see is the prop fo_clock, props/entry_clock.js. */
 function grandClock(C, F) {
-  const B = C.B, c = sOf(F, 0, 0), dk = [1.5, 1.0, 0.72], hi = [2.5, 1.75, 1.2], gold = [1.3, 1.1, 0.75];
-  const box = (mat, u0, u1, y0, y1, d1, color, d0 = 0) => F.box(B, mat, c + u0, c + u1, y0, y1, d0, d1, { color, cell: 0.6 });
-  for (const sg of [-1, 1]) {
-    const col = (a, b, y0, y1, d, k, mat = 'panel', d0 = 0) => box(mat, Math.min(sg * a, sg * b), Math.max(sg * a, sg * b), y0, y1, d, k, d0);
-    col(1.04, 1.78, 0, 0.14, 0.62, dk); col(1.08, 1.72, 0.14, 0.55, 0.55, hi); col(1.12, 1.66, 0.55, 6.05, 0.44, dk);
-    for (let i = 0; i < 3; i++) B.tube('panel', [[...F.p(c + sg * (1.24 + i * 0.15), 2.55, 0.45), 0.035], [...F.p(c + sg * (1.24 + i * 0.15), 5.75, 0.45), 0.035]], 5, { color: hi });
-    col(1.06, 1.72, 0.6, 0.66, 0.57, gold, 'brass'); col(1.06, 1.72, 5.82, 6.05, 0.55, hi);
-    const [px, py, pz] = F.p(c + sg * 1.55, 8.95, 0.3); B.lathe('brass', px, py, pz, [[0.1, 0], [0.04, 0.08], [0.13, 0.24], [0.04, 0.4], [0.015, 0.62]], 8);
-  }
-  // entablature over the door
-  box('panel', -1.04, 1.04, 3.0, 3.14, 0.4, hi); box('panel', -1.04, 1.04, 3.14, 3.42, 0.5, dk); box('brass', -1.75, 1.75, 3.42, 3.5, 0.6, gold); box('panel', -1.78, 1.78, 3.5, 3.62, 0.62, hi);
-  for (let u = -0.9; u <= 0.91; u += 0.3) box('brass', u - 0.045, u + 0.045, 3.22, 3.34, 0.53, gold);
-  // pendulum window
-  const d = 0.2; F.patch(B, 'velvet', c - 0.82, c + 0.82, 3.62, 5.95, 0.06, { color: [0.06, 0.012, 0.015] });
-  box('panel', -1.12, -0.82, 3.62, 5.95, 0.36, dk); box('panel', 0.82, 1.12, 3.62, 5.95, 0.36, dk); box('panel', -0.82, 0.82, 5.75, 5.95, 0.36, dk);
-  for (const u of [-0.82, 0.82]) box('brass', u - 0.02, u + 0.02, 3.62, 5.75, 0.38, gold, 0.34);
-  B.tube('brass', [[...F.p(c, 5.75, d), 0.022], [...F.p(c + 0.42, 4.25, d), 0.022]], 6, { color: gold });
-  disc(B, 'brass', F, c + 0.45, 4.12, d + 0.05, 0.27, gold, 0.08); disc(B, 'brass', F, c + 0.45, 4.12, d + 0.1, 0.11, [1.4, 1.2, 0.8], 0.04);
-  for (const u of [-0.45, 0.45]) { B.tube('brass', [[...F.p(c + u, 5.75, 0.12), 0.008], [...F.p(c + u, 4.7, 0.12), 0.008]], 3); const [px, py, pz] = F.p(c + u, 4.35, 0.12); B.lathe('brass', px, py, pz, [[0, 0], [0.07, 0.01], [0.075, 0.33], [0, 0.36]], 8); }
-  // hood and dial
-  box('panel', -1.55, 1.55, 6.05, 8.62, 0.4, dk); box('panel', -1.75, 1.75, 6.05, 6.2, 0.56, hi); box('brass', -1.7, 1.7, 8.62, 8.7, 0.58, gold); box('panel', -1.78, 1.78, 8.7, 8.88, 0.6, hi);
-  const [dx, dy, dz] = F.p(c, 7.38, 0.42); C.dial(dx, dy, dz, 1.04, [0, 0, 1]);
-  ringTube(B, 'brass', F, c, 7.38, 0.42, 1.1, 0.075, gold); ringTube(B, 'brass', F, c, 7.38, 0.41, 1.22, 0.025, gold);
-  for (const u of [-1.3, 1.3]) for (const y of [6.45, 8.35]) disc(B, 'brass', F, c + u, y, 0.43, 0.13, gold, 0.05);
-  hands(B, 'soot', dx, dy, dz + 0.06, 0.95, 3, 7, [0.5, 0.5, 0.6]); disc(B, 'brass', F, c, 7.38, 0.5, 0.07, gold, 0.06);
-  // swan-neck crest with moon dial
-  for (const sg of [-1, 1]) B.tube('panel', Array.from({ length: 9 }, (_, i) => { const t = i / 8; return [...F.p(c + sg * (1.6 - 1.25 * t), 8.9 + Math.sin(t * 1.9) * 0.62, 0.34), 0.085 - t * 0.03]; }), 6, { color: hi });
-  B.surf('glowA', (u, v) => { const a = u * Math.PI, rr = v * 0.42; return F.p(c - Math.cos(a) * rr, 8.9 + Math.sin(a) * rr, 0.36); }, 14, 3, { color: [0.012, 0.03, 0.09] });
-  disc(B, 'glowA', F, c - 0.1, 9.08, 0.375, 0.12, [0.75, 0.82, 0.95], 0); disc(B, 'glowA', F, c - 0.05, 9.11, 0.382, 0.1, [0.015, 0.035, 0.1], 0);
-  ringTube(B, 'brass', F, c, 8.9, 0.38, 0.43, 0.035, gold, 0.5);
-  const [fx, fy, fz] = F.p(c, 9.34, 0.32); B.lathe('brass', fx, fy, fz, [[0.09, 0], [0.04, 0.08], [0.11, 0.19], [0.02, 0.3], [0, 0.42]], 8);
-  // cylinder sockets on the right-hand pilaster
-  [1.05, 1.5, 1.95].forEach(y => {
-    box('brass', 1.22, 1.56, y - 0.16, y + 0.16, 0.48, gold, 0.4); ringTube(B, 'brass', F, c + 1.39, y, 0.49, 0.11, 0.025, gold);
-    disc(B, 'soot', F, c + 1.39, y, 0.485, 0.1, [0.4, 0.4, 0.4], 0);
-  });
-  C.halo(...F.p(c, 7.4, 0.8), 3.2, 'base', 0.14);
-  C.lamp(...F.p(c, 7.9, 1.6), MOON, 0.8, 5, 0); C.lamp(...F.p(c, 4.6, 2.0), [1.0, 0.66, 0.36], 1.5, 6, 0);
-  for (const sg of [-1, 1]) { for (const u of [1.14, 1.62]) box('brass', Math.min(sg * u, sg * (u + 0.03)), Math.max(sg * u, sg * (u + 0.03)), 0.66, 5.82, 0.455, gold, 0.43); }
-  for (const y of [6.3, 8.45]) box('brass', -1.45, 1.45, y, y + 0.035, 0.42, gold, 0.39);
-  for (const u of [-1.45, 1.42]) box('brass', u, u + 0.035, 6.3, 8.45, 0.42, gold, 0.39);
-  C.solidWall(F, c - 1.75, c - 1.02, 0, 9, 0, 0.6); C.solidWall(F, c + 1.02, c + 1.75, 0, 9, 0, 0.6); C.solidWall(F, c - 1.02, c + 1.02, 3.02, 9, 0, 0.45);
+  const c = sOf(F, 0, 0);
+  C.solidWall(F, c - 1.85, c - 1.02, 0, 9, 0, 0.62); C.solidWall(F, c + 1.02, c + 1.85, 0, 9, 0, 0.62); C.solidWall(F, c - 1.02, c + 1.02, 3.02, 9, 0, 0.6);
 }
 export const CLOCK_SOCKETS = [1.05, 1.5, 1.95].map(y => ({ x: 1.39, y, z: T + 0.5 }));
 
@@ -382,7 +351,7 @@ function dress(C, id, r, st, shell) {
   const S = side => shells[side].F;
   const at = (side, world) => side === 'N' || side === 'S' ? sOf(S(side), world, S(side).o[2]) : sOf(S(side), S(side).o[0], world);
   const sc = (side, w, y = 2.15, o) => sconce(C, S(side), at(side, w), y, o);
-  if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : id === 'piproom' || id === 'nursery' ? { color: [0.35, 0.4, 0.62] } : {});
+  if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : id === 'piproom' ? { color: [0.35, 0.4, 0.62] } : id === 'nursery' ? { color: [0.7, 0.64, 0.58] } : {});
   switch (id) {
     case 'foyer': {
       grandStairs(C); balcony(C); grandClock(C, S('N'));
@@ -408,11 +377,11 @@ function dress(C, id, r, st, shell) {
       break;
     }
     case 'dining': {
-      hearth(C, S('N'), at('N', -11.55), H, { paper: st.paper });
+      hearth(C, S('N'), at('N', -11.55), H, { paper: st.paper, bare: true });
       beams(C, r, 0, 4, 0.24, 0.22);
       for (const z of [-4.4, 0.6]) { rose(C, cx, top, z, 0.55); chandelier(C, cx, 3.35, z, top, 0.62, 6, 0.65); }
       rug(C, -15.6, -6, -10.4, 2.4, 0);
-      sc('N', -17.3); sc('W', -2); sc('E', -5); sc('E', -1.5); sc('S', -16.6); sc('S', -9.6);
+      sc('N', -17.3); sc('W', -1.2); sc('E', -5); sc('E', -1.5); sc('S', -16.6); sc('S', -9.6);
       break;
     }
     case 'kitchen': {
@@ -438,8 +407,8 @@ function dress(C, id, r, st, shell) {
     case 'servstair': case 'cellarstair': stairwell(C, id, r, shell); break;
     case 'westhall': case 'easthall': {
       beams(C, r, 0, id === 'westhall' ? 7 : 4, 0.14, 0.14);
-      rug(C, cx - 0.85, z0 + 0.6, cx + 0.85, z1 - 0.6, r.y, 'runner');
-      const zs = id === 'westhall' ? [-6.5, 2, 6, 13] : [2.5, 6, 11.5];
+      rug(C, cx - 0.85, z0 + 0.6, cx + 0.85, z1 - 0.6, r.y, 'runner', id === 'easthall' ? [0.5, 0.75, 1.1] : undefined);
+      const zs = id === 'westhall' ? [-6.5, 2, 7.2, 13] : [2.5, 6, 11.5];
       zs.forEach((z, i) => sc(id === 'westhall' ? (i & 1 ? 'E' : 'W') : (i & 1 ? 'W' : 'E'), z, 2.1, { i: 1.5, r: 6.5 }));
       for (const z of id === 'westhall' ? [-3, 8] : [8]) bareBulb(C, cx, top - 0.8, z, top, 1.1, true);
       break;
@@ -448,19 +417,20 @@ function dress(C, id, r, st, shell) {
       beams(C, r, 2, 0, 0.14, 0.14, [1.6, 1.5, 1.4]); rose(C, cx, top, cz, 0.7);
       chandelier(C, cx, r.y + 3.3, cz, top, 0.55, 5, 0.9);
       let s = id === 'nursery' ? 7 : 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 46; i++) { const x = x0 + 0.6 + R() * (x1 - x0 - 1.2), z = z0 + 0.6 + R() * (z1 - z0 - 1.2), k = 0.03 + R() * 0.05;
+      if (id === 'nursery') nurseryPaper(C, st, shells); // Pip's ceiling stars spell the lullaby on the bed side (prop pr_song); these are the leftovers
+      else for (let i = 0; i < 26; i++) { const x = x0 + 5.4 + R() * (x1 - x0 - 6), z = z0 + 0.6 + R() * (z1 - z0 - 1.2), k = 0.03 + R() * 0.05;
         B.quad('glowA', [x - k, top - 0.012, z], [k, 0, -k], [k, 0, k], { color: [0.55, 0.62, 0.4], cell: 9 }); }
       // paper moon and star mobile
       const mx = cx + 2.4, mz = cz - 1.6; B.tube('brass', [[mx - 0.8, top - 0.5, mz, 0.008], [mx + 0.8, top - 0.5, mz, 0.008]], 3); B.tube('brass', [[mx, top - 0.5, mz, 0.006], [mx, top, mz, 0.006]], 3);
       for (let i = 0; i < 5; i++) { const x = mx - 0.8 + i * 0.4, y = top - 0.85 - (i % 2) * 0.3; B.tube('brass', [[x, top - 0.5, mz, 0.003], [x, y, mz, 0.003]], 3); B.lathe('glowB', x, y, mz, [[0, -0.09], [0.075 + (i === 2) * 0.04, 0], [0, 0.09]], 5, { color: [0.9, 0.65, 0.25] }); }
-      if (id === 'nursery') { rug(C, cx - 2.6, cz - 2.6, cx + 2.6, cz + 2.6, r.y, 'carpet', [0.9, 1.3, 1.9]); sc('N', -20); sc('N', -13.5); sc('E', 13); sc('E', 5); }
+      if (id === 'nursery') { for (let i = 0; i < 9; i++) B.lathe('linen', cx, r.y + 0.004, cz, [[2.7 - i * 0.29, 0], [2.68 - i * 0.29, 0.016], [2.44 - i * 0.29, 0.016]], 36, { color: i % 3 === 0 ? [0.5, 0.13, 0.13] : i % 3 === 1 ? [1.25, 1.12, 0.92] : [0.26, 0.33, 0.46] }); // braided rag rug
+        sc('N', -20); sc('N', -13.5); sc('E', 13); sc('E', 5); }
       else { rug(C, cx - 2.2, cz - 2.2, cx + 2.2, cz + 2.2, r.y, 'carpet', [1.8, 1.4, 1.5]); sc('S', -21); sc('S', -13.5); sc('E', -7); sc('E', 0); }
       break;
     }
     case 'odette': {
       hearth(C, S('E'), at('E', 8), H, { paper: st.paper });
       beams(C, r, 2, 3, 0.16, 0.14); rose(C, cx, top, cz, 0.9); chandelier(C, cx, r.y + 3.2, cz, top, 0.78, 8, 0.95);
-      rug(C, 13.4, 3.4, 20.6, 12.6, r.y, 'carpet', [0.9, 0.9, 1.7]);
       sc('W', 3.5); sc('W', 12.5); sc('N', 15.3); sc('N', 18.6); sc('S', 17);
      
       break;
@@ -483,8 +453,8 @@ function dress(C, id, r, st, shell) {
     case 'gallery': {
       beams(C, r, 0, 8, 0.14, 0.14);
       rug(C, cx - 0.8, z0 + 0.7, cx + 0.8, z1 - 0.7, 0, 'runner');
-      for (const z of [-18.3, -11, -2]) sc('E', z, 2.2);
-      for (const z of [-12.5, -8, -3]) sc('W', z, 2.2);
+      for (const z of [-7.85, -13.2]) sc('E', z, 2.35);
+      for (const z of [-5.75, -11.45, -14.9]) sc('W', z, 2.35);
       for (const z of [-15, -6]) bareBulb(C, cx, 3.8, z, top, 1.1, true);
       for (const { sh } of Object.values(shells)) sh.mould('brass', 3.55, [[0, 0], [0.035, 0.015], [0, 0.04]]);
       break;
@@ -506,14 +476,32 @@ function dress(C, id, r, st, shell) {
     }
     case 'workshop': {
       beams(C, r, 4, 1, 0.26, 0.22, [0.8, 0.65, 0.5]);
-      const gearAt = (side, w, y, R, t, col) => { const F = S(side), p = F.p(at(side, w), y, 0.14); gear(B, 'brass', p[0], p[1], p[2], R, t, 0.1, col, side === 'N' || side === 'S' ? 'z' : 'x'); };
-      gearAt('N', -3.6, 2.9, 1.15, 24, [0.8, 0.65, 0.45]); gearAt('N', -2.0, 1.95, 0.62, 14, [1, 0.6, 0.4]); gearAt('N', 3.9, 3.0, 0.85, 18, [0.7, 0.6, 0.45]); gearAt('W', -9, 3.0, 1.0, 20, [0.75, 0.55, 0.4]); gearAt('E', -5, 3.2, 0.75, 16, [0.8, 0.7, 0.5]);
-      for (let i = 0; i < 9; i++) { const s = at('W', -12.6 + i * 0.95), F = S('W'); disc(B, 'porcelain', F, s, 1.9 + (i % 3) * 0.28, 0.08 + 0.002 * (i % 2), 0.2 + (i % 2) * 0.07, [0.8, 0.75, 0.6], 0.06, 12); hands(B, 'soot', ...F.p(s, 1.9 + (i % 3) * 0.28, 0.11), 0.19, 3, 7, [0.3, 0.3, 0.3]); }
-      for (const [x, z] of [[-3, -6], [3, -9]]) bareBulb(C, x, 3.3, z, top, 1.5);
-      sc('E', -10); sc('W', -3);
+      for (const [x, z] of [[-3.2, -5.4], [2.6, -9.6]]) bareBulb(C, x, 3.15, z, top, 3.2);
+      sc('E', -9.6); sc('W', -7.3); buildWorkshop(C);
       break;
     }
   }
+}
+
+/** Nursery wallpaper: cream stripes on dusty rose, and a painted parade above the rail. Every animal in it is walking to Pip's door. */
+function nurseryPaper(C, st, shells) {
+  for (const [side, { F, sh, ops }] of Object.entries(shells)) {
+    const w = 0.4, n = Math.round(F.L / w);
+    for (let i = 0; i < n; i += 2) { const a = i * F.L / n, b = a + 0.17, H = 4.1, cut = ops.filter(q => q.s1 + 0.16 > a && q.s0 - 0.16 < b); let y = st.wains + 0.09; for (const q of cut) { if (q.y0 - 0.1 > y) F.patch(C.B, 'linen', a, b, y, q.y0 - 0.1, 0.003, { color: [0.82, 0.68, 0.62], nu: 1 }); y = q.y1 + 0.28; } if (y < H) F.patch(C.B, 'linen', a, b, y, H, 0.003, { color: [0.82, 0.68, 0.62], nu: 1 }); }
+    const r = C.paint?.('parade', 288, 40, parade); if (!r) continue;
+    const door = side === 'N' ? sOf(F, -17, F.o[2]) : side === 'W' ? F.L : side === 'E' ? 0 : F.L / 2; // nearest way to the door
+    for (const [a, b] of sh.gaps(1.1, 1.5, 0.2)) { const k = Math.max(1, Math.round((b - a) / 1.7)); for (let i = 0; i < k; i++) { const p = a + (b - a) * i / k, q = p + (b - a) / k, right = (p + q) / 2 < door; F.patch(C.B, 'decal', p, q, 1.13, 1.13 + (q - p) / 288 * 40, 0.006, { nu: 3, nv: 1, uv: (u, v) => [right ? r[0] + (r[2] - r[0]) * u : r[2] - (r[2] - r[0]) * u, r[1] + (r[3] - r[1]) * v] }); } }
+  }
+}
+function parade(g, W, H) { // rabbit, goose, bear, mouse, hedgehog, fox: heads right, one round white eye each
+  const E = (x, y, a, b, c, t = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, t, 0, 7); g.fill(); }, leg = (x, c) => { g.fillStyle = c; g.fillRect(x, H - 10, 3, 8); }, eye = (x, y) => { E(x, y, 2.6, 2.6, '#f4ecd8'); E(x + 0.9, y, 1.2, 1.4, '#1c1210'); };
+  g.fillStyle = 'rgba(90,40,40,.5)'; g.fillRect(0, H - 2.4, W, 1.6); const c = ['#6b4a3a', '#8a7f74', '#4e3428', '#6a6470', '#5a4632', '#8c4a2c'];
+  for (const x of [14, 26]) leg(x, c[0]); E(20, 24, 12, 8, c[0]); E(33, 17, 6.5, 6, c[0]); E(30, 6, 2, 7, c[0], -0.2); E(34, 6, 2, 7, c[0], 0.1); E(8, 21, 3, 3, '#e6d8c4'); eye(35, 16);
+  for (const x of [66, 72]) leg(x, '#b8743a'); E(68, 24, 13, 7, c[1]); E(81, 14, 2.6, 11, c[1], 0.2); E(84, 6, 5, 4, c[1]); E(90, 7, 4, 1.6, '#b8743a'); eye(85, 5);
+  for (const x of [106, 114, 124, 130]) leg(x, c[2]); E(118, 21, 16, 11, c[2]); E(136, 14, 8, 7.5, c[2]); E(131, 7, 3, 3, c[2]); E(143, 16, 4, 3, '#8a6a52'); eye(138, 12);
+  for (const x of [164, 174]) leg(x, c[3]); E(169, 26, 10, 6.5, c[3]); E(180, 21, 5.5, 5, c[3]); E(176, 15, 4, 4, '#a08c94'); g.strokeStyle = c[3]; g.lineWidth = 1.4; g.beginPath(); g.moveTo(160, 26); g.quadraticCurveTo(152, 18, 150, 28); g.stroke(); eye(182, 20);
+  for (const x of [204, 214]) leg(x, c[4]); g.fillStyle = c[4]; g.beginPath(); g.moveTo(194, 32); for (let i = 0; i <= 9; i++) { const a = Math.PI * (1 - i / 9); g.lineTo(209 + Math.cos(a) * 18, 30 - Math.sin(a) * 19); g.lineTo(209 + Math.cos(a - 0.15) * 13, 31 - Math.sin(a - 0.15) * 13); } g.fill(); E(222, 27, 8, 5, '#a8855e'); eye(223, 25);
+  for (const x of [250, 270]) leg(x, c[5]); E(260, 24, 13, 7, c[5]); E(244, 20, 9, 3.6, c[5], 0.5); E(275, 16, 7, 5.6, c[5]); E(271, 8, 2.4, 4, c[5]); E(277, 8, 2.4, 4, c[5]); E(283, 18, 4, 2.2, '#e6d8c4'); eye(277, 15);
 }
 
 export function bareBulb(C, x, y, z, ceil, i = 1.2, lantern = false) {
@@ -567,7 +555,12 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   { const at = Object.fromEntries(FURNITURE.map((f, i) => [f.id, i])); for (const c of COLLIDERS) if (!c.flag) (out.furniture[c.room] ||= []).push([...c.b, 0, at[c.id]]); }
   const C = {
     B, id: null, ramps: RAMPS,
-    lamp(x, y, z, c, i, r, ch, o = {}) { out.lamps.push({ room: C.id, x, y, z, c, i, r, ch, ...o }); },
+    // Before the power is back the house is moon blue and ink black. Fires, candles and gas wake with the power (channel 1); a hearth keeps a red
+    // breath of coals. o.keep: a warm light that always burns. Only night-lights and the things players are meant to find get one.
+    lamp(x, y, z, c, i, r, ch, o = {}) {
+      const L = { room: C.id, x, y, z, c, i, r, ch, ...o }; if (ch || o.keep || o.window || o.sun || c[0] <= c[2]) { out.lamps.push(L); return; }
+      out.lamps.push({ ...L, ch: 1 }); if (o.hearth) out.lamps.push({ ...L, c: [1, 0.2, 0.05], i: i * 0.2, r: r * 0.6 });
+    },
     flame(x, y, z, size, channel) { out.flames.push({ room: C.id, x, y, z, size, channel }); },
     halo(x, y, z, size, channel, k = 0.5) { out.halos.push({ room: C.id, x, y, z, size, channel, k }); },
     ember(p) { out.embers.push({ room: C.id, x: p[0], y: p[1], z: p[2] }); },
@@ -577,7 +570,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
     fixture(type, p, w, d) { out.fixtures.push({ type, room: C.id, x: p[0], y: p[1], z: p[2], w, d }); },
     dial(x, y, z, R, n, opts) { out.dials.push({ room: C.id, x, y, z, R, n, ...opts }); },
     animate(obj, fn) { out.animated.push({ room: C.id, obj, fn }); },
-    index, matlib,
+    index, matlib, paint: paint?.add,
   };
   for (const [id, r] of Object.entries(ROOMS)) {
     if (only && !only.includes(id)) continue;
@@ -585,7 +578,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
     if (id === 'glasshouse') { buildGlasshouse(C, r, mapdata); continue; } if (id === 'maze') { buildMaze(C, r, mapdata); continue; } if (id === 'den') { buildDen(C, r, mapdata); continue; }
     if (id === 'yard') { buildYard(C, r, mapdata); continue; }
     if (id === 'tower') { buildTower(C, r); continue; }
-    const st = STYLE[r.style] || STYLE.hall, shell = shellRoom(C, id, r, st, DOORS);
+    const st = STYLE[id] || STYLE[r.style] || STYLE.hall, shell = shellRoom(C, id, r, st, DOORS);
     dress(C, id, r, st, shell);
     for (const rm of RAMPS) if (rm.room === id && rm.kind === 'grand') rampSolids(C, rm);
   }
@@ -601,7 +594,8 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   for (const g of B.geometries()) addMesh(g.room, g.mat, g.geometry);
   // furniture: standing pieces merge per room, moving pieces and door leaves go into shared batches
   const PB = new Builder(1.2), parts = createParts(matlib); PB.uvScale = B.uvScale; C.B = PB;
-  const built = buildProps(C, FURNITURE, { parts, paint, only }); C.B = B; out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
+  const built = buildProps(C, FURNITURE, { parts, paint, only }), loose = buildProps(C, ITEMS_PLACED, { parts, paint, only }); C.B = B;
+  Object.assign(built.props, loose.props); built.missing.push(...loose.missing); built.updaters.push(...loose.updaters, ...runItems(loose.props, ids, Object.fromEntries(ids.map((id, i) => [id, i])))); out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
   for (const g of PB.geometries()) addMesh(g.room, g.mat, g.geometry, true);
   // fake reflections: mirrored copies of the bright things below polished floors and behind the ballroom mirrors
   const reflect = (room, mats, axis, plane, slot) => {
@@ -623,4 +617,17 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   parts.finish(group);
   out.group = group;
   return out;
+}
+
+/** A flashlight shadow does not need every triangle: floors, snow, crumbs under 3 cm and anything far overhead stay out of it. Casting triangles go to the front of the index. */
+export function thriftyShadow(m, r) {
+  const g = m.geometry, ix = g.index?.array, p = g.attributes.position.array; if (!ix) return;
+  const base = r.low ?? r.y, tall = r.outdoor ? base + 4.6 : base + 9, cast = [], rest = [];
+  for (let i = 0; i < ix.length; i += 3) {
+    const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, low = Math.min(p[a + 1], p[b + 1], p[c + 1]), high = Math.max(p[a + 1], p[b + 1], p[c + 1]);
+    const e = (u, v) => Math.max(Math.abs(p[u] - p[v]), Math.abs(p[u + 1] - p[v + 1]), Math.abs(p[u + 2] - p[v + 2])), flat = high - base < 0.06 || r.outdoor && high < 0.6 && high - low < 0.12 && e(a, b) > 0.6;
+    (low > tall || flat || Math.max(e(a, b), e(b, c), e(a, c)) < 0.03 ? rest : cast).push(ix[i], ix[i + 1], ix[i + 2]);
+  }
+  ix.set(cast); ix.set(rest, cast.length); if (!cast.length) { m.castShadow = false; return; }
+  m.onBeforeShadow = () => g.setDrawRange(0, cast.length); m.onAfterShadow = () => g.setDrawRange(0, Infinity);
 }

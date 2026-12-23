@@ -1,0 +1,173 @@
+// The recorded score: decides what should be playing from the game state, streams it from public/music, and leaves long silences.
+// `cue` is pure so it can be tested. Everything here falls back to the generated tracks in music.js when a file is missing or late.
+// Pieces are made by tools/music. index.json: { v, tracks: { key: [file, loopStart, loopEnd, loops?1:0] }, sounds: { key: [file, seconds, volume] } }
+
+// Whose rooms are whose. g and lp: how it is heard there (the Host's record plays in the parlor; elsewhere it comes through a wall).
+export const AREA = {
+  yard: { k: 'yard', who: null }, foyer: { k: 'host', who: 'host', g: 0.5, lp: 1100 }, parlor: { k: 'host', who: 'host' }, dining: { k: 'host', who: 'host', g: 0.7, lp: 2200 },
+  kitchen: { k: 'kitchen', who: 'suet' }, cellar: { k: 'kitchen', who: 'suet', g: 0.8, lp: 1500 }, cellarstair: { k: 'kitchen', who: 'suet', g: 0.6, lp: 900 },
+  servstair: { k: 'nursery', who: 'nettle', g: 0.4, lp: 900 }, westhall: { k: 'nursery', who: 'nettle', g: 0.6, lp: 1600 }, nursery: { k: 'nursery', who: 'nettle' }, piproom: { k: 'nursery', who: 'nettle', g: 0.5, lp: 1300 },
+  glasshouse: { k: 'garden', who: 'thorne', g: 0.7, lp: 2600 }, maze: { k: 'garden', who: 'thorne' },
+  library: { k: 'library', who: 'latch' }, gallery: { k: 'library', who: 'latch', g: 0.8, lp: 3000 }, ballroom: { k: 'library', who: 'latch', g: 0.9 },
+  easthall: { k: 'odette', who: 'odette', g: 0.5, lp: 1200 }, odette: { k: 'odette', who: 'odette' },
+  workshop: { k: 'workshop', who: 'keeper' }, tower: { k: 'workshop', who: 'keeper' }, den: { k: 'den', who: 'gerald', g: 0.8 },
+};
+// The sounds that belong to each of them, heard now and then in their rooms, until they are put to rest.
+export const HAUNTS = {
+  host: ['tube_breath', 'party_wall', 'needle'], suet: ['ladle', 'pot_breath', 'cleaver_steel', 'stomach', 'sack_drag'], nettle: ['key_wind', 'neck_turn', 'cradle', 'shushing', 'glass_eye'],
+  thorne: ['shears', 'roots', 'hedge_breath', 'snow_steps', 'lantern'], latch: ['hangers', 'applause', 'waltz_feet', 'desk_bell', 'silk'], odette: ['nib', 'mattress', 'weeping', 'veil'],
+  keeper: ['winding', 'jar_hearts', 'brass_fingers', 'pendulum'], gerald: ['cassette', 'wall_crunch'], yard: ['iron_gate', 'lantern'],
+};
+// Something is near: the dark music of each part of the house. Silence is the rule and this is the exception, so it always means something.
+const TENSE = { host: 'tense-house', suet: 'tense-kitchen', nettle: 'tense-nursery', thorne: 'tense-maze', latch: 'tense-ballroom', odette: 'tense-ballroom', keeper: 'tense-clock', gerald: 'tense-nursery' };
+const TOP = { c1: 'chase-hush', c2: 'chase-suet', c3: 'chase-wren', c4: 'chase-arms' };
+// generated stand-ins, used until a file has arrived or if it never does
+export const STAND_IN = { yard: 'title', host: 'explore1', kitchen: 'explore1', nursery: 'explore2', garden: 'explore2', library: 'explore2', odette: 'truth', workshop: 'tension', den: 'explore2', dread: 'tension', 'tense-house': 'tension', 'tense-kitchen': 'tension', 'tense-nursery': 'tension', 'tense-maze': 'tension', 'tense-ballroom': 'tension', 'tense-clock': 'tension', hunt: 'chase1', chase: 'chase', thorne: 'chase', keeper: 'keeper3', lullaby: 'keeper4', years: 'keeper3', minute: 'waltz', safe: null, title: 'title', suet: 'suet', nettle: 'nettle', waltz: 'waltz', letgo: 'letgo', dawn: 'dawn', credits: 'credits' };
+// names the cutscenes and menus may use for the older generated tracks
+const ALSO = { explore1: 'yard', explore2: 'nursery', tension: 'dread', truth: 'odette', latch: 'library', keeper1: 'workshop', keeper2: 'keeper', keeper3: 'keeper', keeper4: 'lullaby', calm: 'yard' };
+const VISIT = { visit: 1 }, SHORT = { fade: 0.35 };
+
+/** What should be playing for a player standing in `room`? { k, top?, visit?, once?, fade?, g?, lp? }, or null for silence.
+ *  tense: something is close but has not started hunting. */
+export function cue(s, room, tense = false) {
+  if (!s) return null;
+  if (s.lobby) return { k: 'title' };
+  const F = s.flags || {}, sc = s.scene?.k, m = F.music;
+  if (sc === 'years') return { k: 'years', once: 1, ...SHORT };
+  if (sc === 'minute' || s.step === 'end_minute' && s.stepT < 22) return { k: 'minute', once: 1, ...SHORT };
+  if (sc === 'credits' || F.credits) return { k: 'credits' };
+  if (F.dawn) return { k: 'dawn', fade: 4 };
+  if (F.let_go || s.boss?.id === 'keeper' && s.boss.letgo) return { k: 'letgo' };
+  if (s.step === 'a6_film') return { k: 'odette' };
+  if (s.chase) return s.chase.ph === 'run' || s.chase.id === 'c5' && s.chase.ph !== 'armed' ? s.chase.id === 'c5' ? { k: 'thorne', ...SHORT } : { k: 'chase', top: TOP[s.chase.id], ...SHORT } : s.chase.ph === 'armed' ? null : { k: 'dread', fade: 1.5 };
+  if (m === 'silence') return null;
+  if (m === 'hunt') return { k: 'hunt', ...SHORT };
+  if (s.boss && ['suet', 'nettle', 'waltz', 'keeper', 'lullaby'].includes(m)) return { k: m, fade: 0.6 };
+  if (m === 'dread') return { k: 'dread', fade: 1.5 };
+  const a = AREA[room]; if (!a) return null;
+  if (tense) return { k: TENSE[a.who] || 'tense-house', fade: 3.5 };
+  return atPeace(s, a.who) ? { k: 'safe', ...VISIT, g: 0.8 } : { ...a, ...VISIT };
+}
+/** Has this resident been let go of their promise? Then their music and their noises stop. */
+export const atPeace = (s, who) => !!(s?.puz?.case?.[who]?.done || who === 'odette' && s?.flags?.hush_voice || who === 'gerald' && s?.flags?.gerald_found);
+/** Is somebody hunting? The house keeps quiet then. */
+export const busy = s => !!(s?.chase || s?.boss || s?.scene || s?.flags?.music === 'hunt' || s?.flags?.dawn || s?.lobby);
+
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+const KEEP = 34e6; // bytes of decoded music held at once
+// seconds. A resident's own music is heard once when you first walk into their rooms, then hardly ever again: the rest is footsteps and the house.
+const REST = [280, 460], FIRST = [3, 8], HAUNT = [13, 34], SIGN = [80, 170], BUILD = [110, 240], HUSHED = [14, 26];
+
+export function createScore({ ctx, graph, play, synth, rand = Math.random, ear = () => null, base = 'music/', fetcher = (...a) => fetch(...a) }) {
+  let index = null, now = null, want = null, state = null, room = null, close = 0, gentle = false, manual = null, visit = null, haunt = 0, sign = 0, last = '', asked = 0, tense = false, mute = 0, build = 0, bait = 0, met = new Set(), climb = null, stand = null, whoNow;
+  const raw = new Map(), ready = new Map();
+  const has = k => !!index?.tracks?.[k];
+  async function load(url = base + 'index.json') { try { const r = await fetcher(url); if (r.ok) index = await r.json(); } catch { /* no recordings: the generated score plays */ } if (index && want) { const w = want; want = null; go(w); } if (index) for (const k of ['dread', 'hunt', 'chase', 'chase-low', 'chase-hush']) await bytes(k); }
+  function bytes(k) { // the small file, kept; only decoding costs memory
+    const t = index?.tracks?.[k] || index?.sounds?.[k]; if (!t) return Promise.resolve(null);
+    if (!raw.has(k)) raw.set(k, fetcher(base + t[0] + '?v=' + index.v).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => { raw.delete(k); return null; }));
+    return raw.get(k);
+  }
+  function buffer(k) {
+    if (ready.has(k)) { const p = ready.get(k); ready.delete(k); ready.set(k, p); return p; }
+    const e = { size: 0 }, p = bytes(k).then(b => b && ctx().decodeAudioData(b.slice(0))).then(b => { if (!b) { ready.delete(k); return null; } e.size = b.length * b.numberOfChannels * 4; trim(k); return b; }).catch(() => { ready.delete(k); return null; });
+    p.e = e; ready.set(k, p); return p;
+  }
+  function trim(k) { let sum = 0; for (const p of ready.values()) sum += p.e.size; for (const [n, p] of ready) { if (sum <= KEEP) break; if (n === k || now?.keys.includes(n) || want && [want.k, want.top, want.k + '-low'].includes(n)) continue; sum -= p.e.size; ready.delete(n); } }
+
+  function stop(secs) {
+    if (stand) { synth(null, { fade: secs }); stand = null; }
+    if (!now) return; const n = now, t = ctx().currentTime; now = null;
+    const p = n.out.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + secs);
+    for (const s of n.src) try { s.stop(t + secs + 0.05); } catch { /* already over */ }
+    n.src[0].onended = () => n.out.disconnect();
+  }
+  const same = (a, b) => a === b || !!a && !!b && a.k === b.k && a.top === b.top && !a.visit === !b.visit;
+  function go(c) {
+    if (same(c, want)) { want = c; if (c && now) shape(now, c, 1); return; }
+    const old = want; want = c; visit = null; const id = ++asked;
+    if (!ctx() || !graph()) return;
+    const over = old?.k === 'chase' && c?.k !== 'chase'; // a chase does not fade: caught or through the door, it is cut off, and then there is nothing
+    if (over) stop(0.07);
+    const fade = over && !c ? 0.07 : c?.fade ?? (old?.visit || !old ? 2.5 : 1.8);
+    if (!c) return stop(fade);
+    if (c.visit) { stop(over ? 0.07 : old?.visit || !old ? 3 : 4); const seen = met.has(c.k); met.add(c.k); const [a, b] = seen ? REST : FIRST; visit = { at: ctx().currentTime + (seen ? 0.4 : 1) * (a + rand() * (b - a)) }; if (has(c.k)) bytes(c.k); return; }
+    start(c, id, fade);
+  }
+  function start(c, id, fade) {
+    const keys = c.k === 'chase' ? ['chase-low', 'chase', c.top].filter(has) : has(c.k) ? [c.k] : [];
+    const synthIn = () => { stop(fade); const k = c.k === 'chase' && c.top ? 'chase' + (Object.values(TOP).indexOf(c.top) + 1) : STAND_IN[c.k] ?? c.k; if (k) { stand = k; synth(k, { fade }); } };
+    if (!keys.length) return synthIn();
+    // music for a threat may not be late: the generated track covers the gap
+    const late = fade < 1 ? setTimeout(() => { if (asked === id && !now) synthIn(); }, 350) : 0;
+    Promise.all(keys.map(buffer)).then(bufs => {
+      clearTimeout(late); if (asked !== id) return; if (!bufs[0]) return synthIn();
+      const ac = ctx(), t = ac.currentTime + 0.03, out = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.3; lp.connect(out); stop(fade);
+      out.gain.setValueAtTime(0, t); out.connect(graph().music); const n = { keys, k: c.k, src: [], gains: [], out, lp, t, end: 0 };
+      bufs.forEach((b, i) => { if (!b) return; const [, a, z, loops = 1] = index.tracks[keys[i]], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; if (loops && !c.once) { s.loop = true; s.loopStart = a; s.loopEnd = Math.min(z, b.duration); } s.connect(g); g.connect(lp); s.start(t, a); n.src.push(s); n.gains.push([keys[i], g]); if (!i) n.end = c.visit ? t + (z - a) : 0; });
+      now = n; heat(n, 0.001); shape(n, c, 0.001); const v = c.g ?? 1; out.gain.linearRampToValueAtTime(v, t + Math.max(0.05, Math.min(fade, 2.5))); n.full = t + Math.min(fade, 2.5);
+    });
+  }
+  function shape(n, c, secs) { const t = ctx().currentTime; n.lp.frequency.setTargetAtTime(Math.min(c.lp || 20000, ctx().sampleRate * 0.45), t, secs); if (n.g !== undefined && n.g !== (c.g ?? 1) && !n.leaving) { n.out.gain.cancelScheduledValues(t); n.out.gain.setTargetAtTime(c.g ?? 1, t, 0.8); } n.g = c.g ?? 1; }
+  // a chase is one piece in three layers, locked together: feet and strings, then everyone, then the thing itself
+  function heat(n, secs = 0.3) {
+    const t = ctx().currentTime;
+    if (n.k === 'chase') { for (const [k, g] of n.gains) g.gain.setTargetAtTime(k === 'chase-low' ? 1 - 0.65 * clamp(close * 2, 0, 1) : k === 'chase' ? 0.28 + 0.72 * clamp((close - 0.1) / 0.45, 0, 1) : clamp((close - 0.45) / 0.35, 0, 1), t, secs); for (const s of n.src) s.playbackRate.setTargetAtTime(1 + close * 0.055, t, secs * 2); }
+    else if (n.k.startsWith('tense')) for (const [i, [, g]] of n.gains.entries()) { g.gain.setTargetAtTime(0.25 + 0.75 * clamp(close * 1.4, 0, 1), t, secs); n.src[i].playbackRate.setTargetAtTime(0.94 + 0.08 * close, t, secs * 2); }
+    else if (n.k === 'hunt' || n.k === 'thorne') for (const [, g] of n.gains) g.gain.setTargetAtTime(0.6 + 0.4 * close, t, secs);
+  }
+
+  /** Called a dozen times a second with the clock: brings visits and noises in and out. */
+  function tick() {
+    const ac = ctx(); if (!ac || !graph()) return; const t = ac.currentTime; hush();
+    if (want?.visit) {
+      if (visit && t < mute) visit.at = Math.max(visit.at, mute + 4);
+      if (visit && !now && t >= visit.at) { visit = null; start(want, asked, 3); }
+      else if (now && now.end && t > now.end - 5 && !now.leaving) { now.leaving = 1; const id = asked; stop(5); if (id === asked) visit = { at: t + 5 + REST[0] + rand() * (REST[1] - REST[0]) }; }
+    }
+    const who = room && (AREA[room]?.who || (room === 'yard' ? 'yard' : null));
+    if (who !== whoNow) { whoNow = who; haunt = t + 5 + rand() * 9; sign = t + 14 + rand() * 16; }
+    if (!who || !index || manual !== null || busy(state) || atPeace(state, who)) { if (haunt < t) haunt = t + 6; if (sign < t) sign = t + 12; if (build < t + 30) build = t + 30 + rand() * 60; bait = 0; return; }
+    const soft = gentle ? 0.5 : 1, side = () => (rand() < 0.5 ? -1 : 1) * (0.35 + rand() * 0.6);
+    if (t < mute) { haunt = Math.max(haunt, mute); sign = Math.max(sign, mute + 10); build = Math.max(build, mute + 40); return; }
+    // now and then the music climbs for no reason and is cut off dead. Then nothing. Then one small sound, close behind.
+    if (!build) build = t + BUILD[0] + rand() * (BUILD[1] - BUILD[0]);
+    if (t >= build && !now && !gentle && !tense) { const k = 'build-' + (1 + Math.floor(rand() * 3)), d = index.tracks[k]?.[2] || 0; build = t + d + BUILD[0] + rand() * (BUILD[1] - BUILD[0]); if (d) { noise(k, { vol: 0.75, bus: graph().music, wet: 0 }); bait = t + d + 1.6 + rand() * 1.6; haunt = Math.max(haunt, bait + 12); sign = Math.max(sign, bait + 20); if (visit) visit.at = Math.max(visit.at, bait + 25); return; } }
+    if (bait && t >= bait) { bait = 0; const L = ['steps_after', 'breath_neck', 'dress_near', 'knuckle', 'nails', 'toy_steps'].filter(k => index.sounds?.[k]), k = L[Math.floor(rand() * L.length)]; if (k) noise(k, { vol: 0.75, pan: side(), wet: 0.12 }); }
+    if (t >= haunt) { haunt = t + HAUNT[0] + rand() * (HAUNT[1] - HAUNT[0]); const L = (HAUNTS[who] || []).filter(k => index.sounds?.[k]), pool = L.length > 1 ? L.filter(k => k !== last) : L, k = pool[Math.floor(rand() * pool.length)]; if (k) { last = k; noise(k, { vol: index.sounds[k][2] * (0.55 + rand() * 0.45) * soft, pan: side(), rate: 0.95 + rand() * 0.1, wet: 0.7, lowpass: rand() < 0.4 ? 1800 : 6500 }); } }
+    if (t >= sign && !now) { sign = t + SIGN[0] + rand() * (SIGN[1] - SIGN[0]); noise('sig-' + who, { vol: 0.5 * soft, pan: side(), wet: 0.9, lowpass: 2600 }); haunt = Math.max(haunt, t + 14); }
+  }
+  function noise(k, o) { const g = graph(), id = whoNow; if (!has(k) && !index?.sounds?.[k]) return; buffer(k).then(b => { if (!b || whoNow !== id) return; const v = play(b, { bus: g.amb, prio: 2, ...o }); if (k.startsWith('build')) climb = v; }); }
+
+  // You hear the Hush before you see her: her hum hangs in the air where she is. Far off it is hurried and a little sharp; the nearer she
+  // comes, the slower and truer it gets, until it is exactly the lullaby. It stops when she has seen you.
+  let hum = null;
+  const HUMS = ['glide', 'listen', 'idle', 'still', 'flinch', 'carry'];
+  function hush() {
+    const h = state?.foes?.hush, e = ear(), g = graph(), ac = ctx(), on = h && h.vis !== 0 && h.vis !== false && e && HUMS.includes(h.mode) && !state.chase && !state.scene && !state.flags?.hush_voice && has('hush-hum');
+    const t = ac.currentTime;
+    if (!on) { if (hum?.src) { hum.out.gain.setTargetAtTime(0, t, 0.25); const x = hum; try { x.src.stop(t + 1.5); } catch { /* over */ } x.src.onended = () => x.out.disconnect(); } hum = null; return; }
+    if (!hum) { const me = hum = {}; buffer('hush-hum').then(b => { if (!b || hum !== me) { if (hum === me) hum = null; return; } const [, a, z] = index.tracks['hush-hum'], s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = Math.min(z, b.duration); const lp = ac.createBiquadFilter(), out = ac.createGain(), pan = ac.createStereoPanner(), wet = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 500; out.gain.value = 0; wet.gain.value = 0.7; s.connect(lp); lp.connect(out); out.connect(pan); pan.connect(g.amb); if (g.large) { pan.connect(wet); wet.connect(g.large); } s.start(ac.currentTime, a); Object.assign(me, { src: s, lp, out, pan, wet }); }); return; }
+    if (!hum.src) return;
+    const dx = h.x - e.x, dz = h.z - e.z, dy = Math.abs(h.y + 1.5 - e.y), flat = Math.hypot(dx, dz), d = flat + dy, near = clamp(1 - (d - 2) / 24, 0, 1), floor = dy > 2.5;
+    hum.near = near; hum.out.gain.setTargetAtTime(near ** 1.4 * (floor ? 0.4 : 0.9) * (gentle ? 0.6 : 1), t, 0.25); hum.lp.frequency.setTargetAtTime(floor ? 480 : 550 + 5200 * near ** 2, t, 0.25); hum.wet.gain.setTargetAtTime(0.9 - 0.75 * near, t, 0.3);
+    hum.src.playbackRate.setTargetAtTime(1 + 0.11 * (1 - near) + 0.012 * (1 - near) * Math.sin(t * 1.7), t, 0.4); hum.pan.pan.setTargetAtTime(clamp((dx * Math.cos(e.yaw) - dz * Math.sin(e.yaw)) / (flat || 1) * 0.9 * clamp(flat / 1.5, 0, 1), -1, 1), t, 0.1);
+  }
+
+  return {
+    /** One recorded one-off by name, for this phone only: audio.cue('steps_after', { x, y, z }) or flat with { pan }. Returns its length, 0 if unknown. */
+    cue(k, o = {}) { const s = index?.sounds?.[k]; if (!s || !ctx() || !graph()) return 0; buffer(k).then(b => b && play(b, { bus: graph().sfx, prio: 7, wet: 0.3, ...o, vol: (o.vol ?? 1) * s[2] * 1.4 })); return s[1]; },
+    load, tick, playing: () => now?.k || (stand ? '~' + stand : null),
+    /** Every frame from the game: s is its state, r the room this player stands in, fear 0..1. */
+    follow(s, r, fear = 0) { state = s; tense = tense ? fear > 0.1 : fear > 0.22; if (r) room = r; if (manual !== null && !s.scene) manual = null; if (s.flags?.music === 'hunt' && !s.chase) this.closeness(fear); if (want?.k === 'chase' && !s.chase && ctx()) mute = Math.max(mute, ctx().currentTime + 7); if (manual === null) go(cue(s, room, tense && !(ctx()?.currentTime < mute))); if (tense && now?.k.startsWith('tense')) { close = fear; heat(now, 0.6); } },
+    /** A menu or a cutscene names a piece (null for silence). In the game this lasts until its scene ends. */
+    set(k, o = {}) { if (state && !state.lobby && !state.scene && k && k === (state.flags?.music || 'explore1')) { manual = null; return; } if (!k) state = null; k = ALSO[k] || k; manual = { k }; go(k ? { k, ...o } : null); },
+    closeness(v) { close = clamp(v || 0, 0, 1); if (now) heat(now); },
+    /** A scare has just landed: whatever was climbing stops dead, and the house holds its breath for a while. */
+    hit() { const ac = ctx(); if (!ac || !graph()) return; const t = ac.currentTime; bait = 0; climb?.kill?.(t); climb = null; mute = t + HUSHED[0] + rand() * (HUSHED[1] - HUSHED[0]); if (want?.k.startsWith('tense')) { asked++; want = null; stop(0.07); } else if (want?.visit && now) { asked++; stop(0.12); visit = { at: mute + REST[0] * 0.3 }; } },
+    /** The five notes in somebody's own sound: host suet nettle thorne latch odette keeper gerald */
+    signature(who, o = {}) { noise('sig-' + who, { vol: 0.8, wet: 0.5, ...o }); },
+    ready() { const w = want; if (w && !now) { want = null; go(w); } }, gentle(b) { gentle = !!b; },
+    stats() { let mb = 0; for (const p of ready.values()) mb += p.e.size; return { want: want?.k || null, playing: now?.k || null, stand, files: raw.size, hum: hum?.src ? +hum.near?.toFixed(2) : null, decodedMB: +(mb / 1e6).toFixed(1) }; },
+  };
+}

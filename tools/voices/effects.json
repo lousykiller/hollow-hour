@@ -706,5 +706,215 @@ false
 1.4,
 "Horror game sound effect, close and dry, no music, no speech. A huge old man made of branches lunging, roar of cracking wood and a deep furious growl.",
 false
+],
+[
+"hush_step",
+0.9,
+"Horror game sound effect, close and dry, no music, no speech. One slow careful footstep of a very tall woman in old boots on creaking floorboards, long dress hem brushing the wood.",
+false
+],
+[
+"suet_step",
+0.8,
+"Horror game sound effect, close and dry, no music, no speech. One enormous heavy footstep on a stone kitchen floor, belly weight, hanging pans clinking faintly.",
+false
+],
+[
+"suet_breath",
+6,
+"Horror game sound effect, close and dry, no music, no speech. An enormous man breathing slowly through his mouth, wet, hungry, content, with small sniffs.",
+true
+],
+[
+"nettle_step",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One small hard porcelain foot tapping down on a wooden floor, quick and light.",
+false
+],
+[
+"thorne_step",
+0.9,
+"Horror game sound effect, close and dry, no music, no speech. One huge footstep of a man made of branches in snow, crunch and cracking twigs.",
+false
+],
+[
+"thorne_breath",
+6,
+"Horror game sound effect, close and dry, no music, no speech. An old man made of wood breathing, creaking branches and dry leaves moving with each breath.",
+true
+],
+[
+"latch_step",
+0.6,
+"Horror game sound effect, close and dry, no music, no speech. One polished shoe heel and a cane tip clicking on marble, precise and elegant.",
+false
+],
+[
+"step_wood",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on an old wooden floorboard, soft with a tiny creak. Left foot.",
+false
+],
+[
+"step_wood~2",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on an old wooden floorboard, soft with a tiny creak. Right foot.",
+false
+],
+[
+"step_wood~3",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on an old wooden floorboard, soft with a tiny creak. Slightly heavier.",
+false
+],
+[
+"step_wood~4",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on an old wooden floorboard, soft with a tiny creak. Slightly lighter.",
+false
+],
+[
+"step_stone",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on a cold stone floor in a quiet hall, small gritty scuff. Left foot.",
+false
+],
+[
+"step_stone~2",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on a cold stone floor in a quiet hall, small gritty scuff. Right foot.",
+false
+],
+[
+"step_stone~3",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on a cold stone floor in a quiet hall, small gritty scuff. Slightly heavier.",
+false
+],
+[
+"step_stone~4",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on a cold stone floor in a quiet hall, small gritty scuff. Slightly lighter.",
+false
+],
+[
+"step_carpet",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on thick old carpet over boards, very soft and muffled. Left foot.",
+false
+],
+[
+"step_carpet~2",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on thick old carpet over boards, very soft and muffled. Right foot.",
+false
+],
+[
+"step_carpet~3",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on thick old carpet over boards, very soft and muffled. Slightly heavier.",
+false
+],
+[
+"step_carpet~4",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping on thick old carpet over boards, very soft and muffled. Slightly lighter.",
+false
+],
+[
+"step_snow",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping in fresh crisp snow, one clean crunch. Left foot.",
+false
+],
+[
+"step_snow~2",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping in fresh crisp snow, one clean crunch. Right foot.",
+false
+],
+[
+"step_snow~3",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping in fresh crisp snow, one clean crunch. Slightly heavier.",
+false
+],
+[
+"step_snow~4",
+0.5,
+"Horror game sound effect, close and dry, no music, no speech. One single footstep, a child in sneakers stepping in fresh crisp snow, one clean crunch. Slightly lighter.",
+false
+],
+[
+"far_door",
+2,
+"Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. A heavy door slowly creaking and clicking shut by itself.",
+false
+],
+[
+"far_steps",
+3,
+"Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. Four slow footsteps crossing the floor above, then stopping.",
+false
+],
+[
+"far_scratch",
+2,
+"Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. Something small scratching inside the wall, then stopping.",
+false
+],
+[
+"far_ball",
+3,
+"Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. A wooden ball rolling slowly across floorboards and bumping the wall.",
+false
+],
+[
+"far_piano",
+2.5,
+"Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. One single wrong low piano key pressed and left to ring.",
+false
+],
+[
+"far_drag",
+2.5,
+"Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. A chair being dragged slowly across a wooden floor, then silence.",
+false
+],
+[
+"far_glass",
+1.5,
+"Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. One wine glass touched and ringing faintly.",
+false
+],
+[
+"far_knock",
+2,
+"Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. Three slow polite knocks on wood.",
+false
+],
+[
+"far_breath",
+2.5,
+"Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. One long slow breath out through a pipe.",
+false
+],
+[
+"far_rock",
+4,
+"Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. An empty rocking chair rocking slowly, four creaks, then stopping suddenly.",
+false
+],
+[
+"glass_tap",
+0.6,
+"Horror game sound effect, close and dry, no music, no speech. A fingernail tapping a glass jar twice.",
+false
+],
+[
+"jar_rattle",
+1,
+"Horror game sound effect, close and dry, no music, no speech. A glass jar with a tiny clock inside rattling on a shelf.",
+false
 ]
 ]
