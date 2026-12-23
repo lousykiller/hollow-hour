@@ -396,6 +396,7 @@ export const SCRIPT = {
   new_tracks: { who: 'pip', text: "He isn't following you. He's following where you've been." }, // maze, before Thorne is close
   new_mirror: { who: 'pip', text: "I don't like the mirrors in there. Somebody is always missing." },
   new_goodnight: { who: 'pip', text: "Mr. Latch says goodnight to everyone. Nobody ever says it back." },
+  teach_suet: { who: 'suet', text: 'Oh. It is only a pan. Sorry, pan.' }, // he has just charged a pan that fell, and flattened it
   teach_latch: { who: 'pip', text: 'He always bows first. That is when you should move.' }, // ballroom, the safe beat before the hunt
   teach_hand: { who: 'wren', text: 'Watch the floor! When it goes dark, MOVE!' }, // tower, the first time his hand comes down
   new_bell: { who: 'wren', text: "He can hear EVERYTHING! He hates noise!" }, // tower 1
