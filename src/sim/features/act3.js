@@ -1,12 +1,42 @@
 // Lights out: the dollhouse, the music box, the wardrobe fort.
-import { P, key, panel, nearP, SONG, flag, holding, is, fling, cool, danger } from './lib.js';
+import { P, key, panel, nearP, shuffle, SONG, flag, holding, is, fling, cool, danger } from './lib.js';
+import { ROOMS } from '../../shared/mapdata.js';
 import { KEYS, playSong, songProgress, nextNote } from './act1.js';
 
 export const DOLLS = { pip: 'piproom', nettle: 'nursery', odette: 'odette', alistair: 'clock' };
 export const DOLL_ROOMS = ['foyer', 'parlor', 'dining', 'kitchen', 'westhall', 'nursery', 'piproom', 'odette', 'library', 'ballroom', 'clock'];
+// The dollhouse calls you out. With friends, once the dolls are home, candles show in the windows of rooms nobody is in. Only the
+// dollhouse shows which. One of you stays and looks, one of you goes there ALONE and waits CANDLE_S. Everybody takes a turn (three at
+// most). After ALONE_S without a candle, anybody will do and nobody has to look. A lone player skips it.
+export const CANDLE_S = 4, ALONE_S = 45, WINDOWS = [['kitchen', 'dining'], ['piproom', 'westhall']];
+const mid = r => { const b = ROOMS[r].b; return { x: (b[0] + b[2]) / 2, y: ROOMS[r].y, z: (b[1] + b[3]) / 2 }; };
+const linked = api => Object.values(api.state.players).filter(p => p.st !== 'away').length;   // napping friends still count
+export const windows = {
+  start(api) { const z = api.state.puz.dollhouse, n = linked(api), [far, near] = WINDOWS.map(l => shuffle(api, l)); if (n < 2) return windows.end(api); z.win = { left: n > 2 ? [far[0], far[1], near[0]] : [far[0], near[0]], n: Math.min(3, n), ok: 0, been: [], at: {}, last: api.t }; api.say('dh_windows'); },
+  lit: (s, w = s.puz.dollhouse.win) => (!w || s.flags.dollhouse_done ? [] : w.left.slice(0, w.n > 2 && w.ok === 0 ? 2 : 1)),
+  easy: (s, w = s.puz.dollhouse.win) => s.t - w.last > ALONE_S,
+  step(api, dt) {
+    const s = api.state, w = s.puz.dollhouse.win; if (!w || s.flags.dollhouse_done) return; const ps = api.present(); if (linked(api) < 2) return windows.end(api); if (!ps.length) return;
+    const easy = windows.easy(s), looking = ps.some(p => nearP(api, p, 'nu_dollhouse', 4));
+    for (const r of windows.lit(s)) {
+      const inn = ps.filter(p => s.players[p].room === r), p = inn.length === 1 || easy ? inn.find(q => easy || !w.been.includes(q)) : null, a = w.at[r];
+      if (!p || !(looking || easy) || s.players[p].hold) { delete w.at[r]; continue; }
+      if (a?.p !== p) { w.at[r] = { p, t: 0 }; api.sfx('tiny_creak', undefined, undefined, undefined, { to: p }); api.say('dh_wait', { to: p }); continue; }
+      a.t += dt; if (a.t < CANDLE_S) continue; const q = s.players[p];
+      delete w.at[r]; w.left = w.left.filter(v => v !== r); w.been.push(p); w.ok++; w.last = api.t; w.who = p; api.sfx('candle', q.x, q.y + 1, q.z); api.sfx('breath', undefined, undefined, undefined, { to: p }); api.say('dh_behind', { to: p }); if (w.left.length) api.say('dh_next', { vars: { name: q.name || q.char } });
+      if (!w.left.length) { windows.end(api); return; }
+    }
+  },
+  end(api) { const q = api.anchors.nu_dollhouse; flag(api, 'dollhouse_done'); api.sfx('chime', q.x, q.y + 1, q.z); api.emit({ t: 'scare', k: 'fifth_doll', x: q.x, y: q.y, z: q.z }); },
+  solve(api) { // one stays, the rest go; pid says who, because it matters
+    const s = api.state, w = s.puz.dollhouse.win, ps = api.present(), lit = windows.lit(s), go = ps.filter(p => !w.been.includes(p)); const run = (go.length ? go : ps).slice(0, Math.min(lit.length, ps.length - 1));
+    return ps.map(p => { const i = run.indexOf(p); return i < 0 ? { pid: p, go: 'nu_dollhouse' } : { pid: p, go: mid(lit[i]) }; });
+  },
+};
 export const dollhouse = {
   id: 'dollhouse',
-  init(api) { api.state.puz.dollhouse = { dolls: { pip: null, nettle: null, odette: null, alistair: null }, face: 0, falls: 0, duck: 0, shakeT: -99, pokeT: {} }; },
+  init(api) { api.state.puz.dollhouse = { dolls: { pip: null, nettle: null, odette: null, alistair: null }, win: null, face: 0, falls: 0, duck: 0, shakeT: -99, pokeT: {} }; },
+  step: (api, dt) => windows.step(api, dt),
   prompts(api, pid, out) { P(api, pid, out, 'dollhouse', 'look', 'nu_dollhouse', 'Look inside', { icon: 'house', pri: 2 }); },
   use(api, pid, pr) { if (pr === 'dollhouse:look') panel(api, pid, 'dollhouse'); },
   puz(api, pid, a) { // {doll, room|null} | {face:1} | {poke:pid} | {shake:1} | {duck:1}
@@ -15,12 +45,12 @@ export const dollhouse = {
     if (a.poke) return dollhouse.poke(api, pid, a.poke);
     if (a.shake) { if (api.t - z.shakeT < 8 || api.state.chase) return; z.shakeT = api.t; api.shake(0.6); api.sfx('house_groan'); api.say('g_shake'); api.emit({ t: 'dust' }); api.stat(pid, 'pokes', 1); return; }
     if (a.duck) { if (z.duck || !api.take('duck')) return; z.duck = 1; flag(api, 'big_duck'); api.sfx('squeak', q.x, q.y + 1, q.z); api.say('g_bigduck'); api.shake(0.8); api.badge('big_duck'); api.stat(pid, 'gags', 1); return; }
-    if (api.state.flags.dollhouse_done || !(a.doll in DOLLS)) return;
+    if (api.state.flags.dollhouse_done || z.win || !(a.doll in DOLLS)) return;
     if (a.room !== null && (!DOLL_ROOMS.includes(a.room) || (a.room === 'clock' && !z.face))) return;
     if (z.dolls[a.doll] === null) { if (a.room === null || !api.take('doll_' + a.doll)) return; } else if (a.room === null) api.give('doll_' + a.doll);
     z.dolls[a.doll] = a.room; api.sfx('doll', q.x, q.y + 1, q.z); if (a.room && a.room !== DOLLS[a.doll]) api.stat(pid, 'wrong', 1);
     const v = Object.keys(DOLLS); if (v.some(d => z.dolls[d] === null)) return;
-    if (v.every(d => z.dolls[d] === DOLLS[d])) { flag(api, 'dollhouse_done'); api.stat(pid, 'solves', 1); api.sfx('chime', q.x, q.y + 1, q.z); api.emit({ t: 'scare', k: 'fifth_doll', x: q.x, y: q.y, z: q.z }); return; }
+    if (v.every(d => z.dolls[d] === DOLLS[d])) { api.stat(pid, 'solves', 1); windows.start(api); return; }
     z.falls++; api.say('dolls_wrong'); for (const d of v) { api.give('doll_' + d); z.dolls[d] = null; }
   },
   poke(api, pid, who) { // flick a friend's doll and the friend goes flying
@@ -29,7 +59,7 @@ export const dollhouse = {
     z.pokeT[who] = api.t; fling(api, who, Math.sin(p.yaw) * -4, 4.5, Math.cos(p.yaw) * -4, 1.2, 'poke'); api.sfx('boing', p.x, p.y + 1, p.z); api.say('g_poke', { vars: { name: p.name || p.char } }); api.stat(pid, 'pokes', 1);
   },
   solve(api) {
-    const it = api.state.puz.items, z = api.state.puz.dollhouse, out = [];
+    const it = api.state.puz.items, z = api.state.puz.dollhouse, out = []; if (z.win) return windows.solve(api);
     for (const d in DOLLS) { const i = 'doll_' + d; if (it[i]) out.push({ go: it[i], use: 'items:' + i }); }
     if (out.length) return out;
     if (!z.face) return [{ go: 'nu_dollhouse', puz: 'dollhouse', a: { face: 1 } }];

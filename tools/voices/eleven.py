@@ -143,7 +143,7 @@ def main():
             id, secs, prompt, *lp = e; f = f'{RAW}/{hashlib.sha1(json.dumps([secs, prompt, lp]).encode()).hexdigest()[:16]}.mp3'
             if not os.path.exists(f): d = call('sound-generation?output_format=mp3_44100_128', {'text': prompt, 'duration_seconds': secs, 'prompt_influence': .5, 'loop': bool(lp and lp[0]), 'model_id': 'eleven_text_to_sound_v3'}); open(f, 'wb').write(d)
             x = decode(f); pk = np.abs(x).max() + 1e-9; on = np.flatnonzero(np.abs(x) > .05 * pk); x = x[max(0, on[0] - 60):]; end = np.flatnonzero(np.abs(x) > .006 * pk)[-1]; x = x[:end + 1200] / pk * .92 # the hit must land at once
-            n = min(len(x) // 4, int(.08 * SR)); x[-n:] *= np.linspace(1, 0, n); loud = float(np.sqrt((x[:SR] ** 2).mean())); write(x, f'{out}/fx-{id}.m4a'); return id, [f'fx-{id}.m4a', round(len(x) / SR, 2), round(min(1, .22 / loud), 2)]
+            n = min(len(x) // 4, int(.08 * SR)); x[-n:] *= 1 if lp and lp[0] else np.linspace(1, 0, n); loud = float(np.sqrt((x[:SR] ** 2).mean())); write(x, f'{out}/fx-{id}.m4a'); return id, [f'fx-{id}.m4a', round(len(x) / SR, 2), round(min(1, .22 / loud), 2)]
         with ThreadPoolExecutor(3) as p: fx = dict(p.map(one, [e for e in json.load(open(src)) if not only or e[0] in only]))
         if not only or 'giggle' in only: # Pip laughs in her own voice, not in a sound library's
             ids = voices()

@@ -1,8 +1,10 @@
 // Goodnight: the place cards, the piano, the kitchen door.
-import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater, cool } from './lib.js';
+import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater, cool, again } from './lib.js';
 
 export const SEATS = { n: 'di_seat_1', s: 'di_seat_2', w: 'di_seat_3', e: 'di_seat_4' };
 export const PLACES = { n: 'alistair', s: 'odette', w: 'nettle', e: 'pip' };
+const PLACES2 = { ...PLACES, n: 'odette', s: 'alistair' };
+export const placesOf = s => (again(s) ? PLACES2 : PLACES);
 export const places = {
   id: 'places',
   init(api) { api.state.puz.places = { seats: { n: null, s: null, w: null, e: null } }; },
@@ -13,7 +15,7 @@ export const places = {
   use(api, pid, pr) { const k = key('places', pr); if (k in SEATS) api.emit({ t: 'puzzle', k: 'places', open: 1, seat: k, to: pid }); },
   puz(api, pid, a) { // {seat, card|null}
     const z = api.state.puz.places; if (api.state.flags.places_done || !(a?.seat in SEATS) || !nearP(api, pid, 'di_table', 6)) return;
-    const old = z.seats[a.seat], q = api.anchors[SEATS[a.seat]];
+    const PLACES = placesOf(api.state), old = z.seats[a.seat], q = api.anchors[SEATS[a.seat]];
     if (a.card !== null && !(Object.values(PLACES).includes(a.card) && api.has('card_' + a.card))) return;
     if (old) { api.give('card_' + old); z.seats[a.seat] = null; }
     if (a.card) { api.take('card_' + a.card); z.seats[a.seat] = a.card; api.sfx('card', q.x, q.y + 1, q.z); }
@@ -22,7 +24,7 @@ export const places = {
     else if (full && a.card) { api.stat(pid, 'wrong', 1); api.sfx('steam', q.x, q.y + 1, q.z); if (cool(api, 'cards_wrong', 4)) api.say('cards_wrong'); }
   },
   solve(api) {
-    const it = api.state.puz.items, z = api.state.puz.places.seats, out = [];
+    const PLACES = placesOf(api.state), it = api.state.puz.items, z = api.state.puz.places.seats, out = [];
     for (const k in PLACES) { const c = 'card_' + PLACES[k]; if (it[c]) out.push({ go: it[c], use: 'items:' + c }); else if (api.has(c)) out.push({ go: SEATS[k], puz: 'places', a: { seat: k, card: PLACES[k] } }); }
     for (const k in z) if (z[k] && z[k] !== PLACES[k]) out.push({ go: SEATS[k], puz: 'places', a: { seat: k, card: null } });
     return out;
@@ -35,22 +37,30 @@ export function playSong(z, k) { // rolling match, so a slip never needs a reset
   z.played.push(k); if (z.played.length > 5) z.played.shift();
   return z.played.length === 5 && SONG.every((s, i) => z.played[i] === s);
 }
+// With friends, each phone can read only one half of the torn page, so somebody has to say it out loud. Returns 'ab', 'a' or 'b'.
+// Alone you read both. If nobody has managed it SHARE_S after the piano was tuned, or after a lot of slips, the ink settles for everybody.
+export const SHARE_S = 90;
+export function halves(s, pid) {
+  const z = s.puz.piano, here = Object.keys(s.players).filter(p => s.players[p].st !== 'away').sort((a, b) => s.players[a].slot - s.players[b].slot);
+  if (here.length < 2 || s.flags.piano_done || z.slips >= 9 || (z.tuned && s.t - z.tunedT > SHARE_S)) return 'ab'; return here.indexOf(pid) % 2 ? 'b' : 'a';
+}
 export const songProgress = z => { for (let n = Math.min(5, z.played.length); n > 0; n--) if (SONG.slice(0, n).every((s, i) => z.played[z.played.length - n + i] === s)) return n; return 0; };
 export const nextNote = z => SONG[songProgress(z) % 5];
 
 export const piano = {
   id: 'piano',
-  init(api) { api.state.puz.piano = { tuned: 0, played: [], slips: 0 }; },
+  init(api) { api.state.puz.piano = { tuned: 0, tunedT: 0, played: [], slips: 0, n: 0, lid: null, lidT: 0 }; },
   prompts(api, pid, out) { P(api, pid, out, 'piano', 'play', 'pa_piano', api.state.puz.piano.tuned || !api.has('tuning_key') ? 'Play' : 'Tune the piano', { icon: 'note', hold: !api.state.puz.piano.tuned && api.has('tuning_key') ? 1.5 : 0, pri: 1 }); },
   use(api, pid, pr) {
     if (pr !== 'piano:play') return; const z = api.state.puz.piano, q = api.anchors.pa_piano;
-    if (!z.tuned) { if (!api.has('tuning_key')) { api.sfx('thunk', q.x, q.y + 1, q.z); api.say('need_tuning', { to: pid }); return; } api.take('tuning_key'); z.tuned = 1; api.sfx('tune', q.x, q.y + 1, q.z); }
+    if (!z.tuned) { if (!api.has('tuning_key')) { api.sfx('thunk', q.x, q.y + 1, q.z); api.say('need_tuning', { to: pid }); return; } api.take('tuning_key'); z.tuned = 1; z.tunedT = api.t; api.sfx('tune', q.x, q.y + 1, q.z); }
     panel(api, pid, 'piano');
   },
   puz(api, pid, a) { // {k}
     const z = api.state.puz.piano, q = api.anchors.pa_piano; if (!z.tuned || !KEYS.includes(a?.k) || !nearP(api, pid, q, 4)) return;
     api.emit({ t: 'note_on', i: 'piano', k: a.k, pid, x: q.x, y: q.y + 1, z: q.z }); api.noise(q.x, q.y, q.z, 9, pid);
     const hush = api.state.foes.hush; if (hush) api.state.flags.hush_listens = api.t; // she stops for her own song
+    if (!api.state.flags.piano_done && !z.lid && ++z.n >= 3) { z.lid = pid; z.lidT = api.t; }   // one player, once: somebody else is in the polish of the lid. Only their phone shows it.
     const before = songProgress(z), right = playSong(z, a.k); if (api.state.flags.piano_done) return;
     if (!right && songProgress(z) <= before && before > 0) { z.slips++; api.stat(pid, 'wrong', 1); if (z.slips % 6 === 0) api.say('piano_wrong'); }
     if (right) {
@@ -64,6 +74,7 @@ export const piano = {
     if (api.state.puz.dog?.key) return [{ go: 'fo_biscuit', emote: 'sit', who: 'all' }];
     for (const s of ['sheet_a', 'sheet_b']) if (it[s]) out.push({ go: it[s], use: 'items:' + s });
     if (out.length) return out;
+    if (!z.tuned && !api.has('tuning_key')) return [{ go: 'pa_piano', wait: 1 }];   // the family is still sitting down; the dog has not robbed anybody yet
     if (!z.tuned) return [{ go: 'pa_piano', hold: 'piano:play', secs: 1.5 }];
     return [{ go: 'pa_piano', puz: 'piano', a: { k: nextNote(z) } }];
   },

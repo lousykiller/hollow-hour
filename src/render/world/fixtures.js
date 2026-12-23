@@ -58,26 +58,25 @@ export function hearth(C, F, s, H, o = {}) {
   F.box(B, up, a + 0.15, b - 0.15, oh + 0.35, H, 0, d - 0.05, { cell: 0.55 });
   F.box(B, body, a, s - op, 0, oh + 0.35, 0, d + 0.06, { cell: 0.5 }); F.box(B, body, s + op, b, 0, oh + 0.35, 0, d + 0.06, { cell: 0.5 });
   F.box(B, body, s - op, s + op, oh, oh + 0.35, 0, d + 0.06, { cell: 0.5 });
-  F.box(B, trim === 'marble' ? 'stone' : trim, a - 0.15, b + 0.15, oh + 0.35, oh + 0.45, 0, d + 0.2, { color: [1.1, 1.0, 0.9] });
+  F.box(B, trim === 'marble' ? 'stone' : trim, a - 0.15, b + 0.15, oh + 0.35, oh + 0.45, 0, d + 0.2, { color: [0.62, 0.56, 0.5] });
   F.box(B, 'stone', a - 0.1, b + 0.1, 0, 0.07, 0, d + 0.55, { color: [0.55, 0.52, 0.5] });
-  for (const e of [s - op - 0.14, s + op + 0.14]) F.box(B, 'brass', e - 0.035, e + 0.035, 0.1, oh, d + 0.06, d + 0.09);
+  if (!o.range) for (const e of [s - op - 0.14, s + op + 0.14]) F.box(B, 'brass', e - 0.035, e + 0.035, 0.1, oh, d + 0.06, d + 0.09, { color: [0.4, 0.34, 0.26] });
   F.patch(B, 'soot', s - op, s + op, 0.07, oh, 0.06, { color: [0.6, 0.55, 0.5] });
   F.box(B, 'soot', s - op, s + op, 0.07, 0.1, 0, d + 0.06);
-  for (let k = -2; k <= 2; k++) { const [x, y, z] = F.p(s + k * op * 0.33, 0.17, 0.3 + (k & 1) * 0.06);
+  if (!o.range) for (let k = -2; k <= 2; k++) { const [x, y, z] = F.p(s + k * op * 0.33, 0.17, 0.3 + (k & 1) * 0.06);
     B.lathe('glowB', x, y, z, [[0, -0.07], [0.11, -0.02], [0.08, 0.05], [0, 0.07]], 5, { color: k & 1 ? [1.6, 0.42, 0.08] : [0.8, 0.16, 0.03] });
     if (!(k & 1)) C.flame(x, y + 0.2 + (k ? 0 : 0.1), z, k ? 0.34 : 0.56, 'base'); else C.flame(x, y + 0.1, z + 0.02, 0.27, 'base'); }
-  for (const [dy, k] of [[0.16, 0.13], [0.27, -0.1]]) { const a = F.p(s - op * 0.7, dy - 0.05, 0.28 + k * 0.3), b = F.p(s + op * 0.7, dy + 0.03, 0.34 - k * 0.3); B.tube('bark', [[...a, 0.07], [...b, 0.06]], 6, { color: [0.3, 0.16, 0.1] }); }
+  if (!o.range) for (const [dy, k] of [[0.16, 0.13], [0.27, -0.1]]) { const a = F.p(s - op * 0.7, dy - 0.05, 0.28 + k * 0.3), b = F.p(s + op * 0.7, dy + 0.03, 0.34 - k * 0.3); B.tube('wood', [[...a, 0.07], [...b, 0.06]], 6, { color: [0.3, 0.24, 0.21] }); }
   const [hx, hy, hz] = F.p(s, 0.5, d + 0.25); C.halo(hx, hy, hz, 2.6, 'base', 0.5);
-  const [lx, ly, lz] = F.p(s, 0.75, d + 0.5); C.lamp(lx, ly, lz, [1.0, 0.42, 0.14], 2.4, 8, 0, { flick: true, hearth: true });
-  C.ember(F.p(s, 0.25, 0.35));
+  const [lx, ly, lz] = F.p(s, 0.75, d + (o.range ? 1.1 : 0.5)); C.lamp(lx, ly, lz, [1.0, 0.42, 0.14], o.range ? 1.7 : 2.4, 8, 0, { flick: true, hearth: true });
+  if (!o.range) C.ember(F.p(s, 0.25, 0.35));
   C.solidWall(F, a, b, 0, H, 0, d + 0.06);
   C.fixture('hearth', F.p(s, 0, d / 2), w, d);
-  if (o.range) { // copper hood and pot rail
-    B.surf('copper', (u, v) => F.p(a + 0.1 + (b - a - 0.2) * u + (u - 0.5) * -0.7 * v, 2.2 + v * 0.9, d + 0.45 - 0.4 * v), 6, 3);
-    for (let i = 0; i < 5; i++) { const [x, y, z] = F.p(a + 0.4 + i * 0.45, 2.12, d + 0.42); B.lathe('copper', x, y - 0.34, z, [[0, 0], [0.13, 0.01], [0.15, 0.18], [0.16, 0.19]], 8); B.tube('brass', [[x, y - 0.16, z, 0.008], [x, y + 0.08, z, 0.008]], 3); }
+  if (o.range) { // copper hood; the iron range and the pans under it are the prop ki_stove
+    B.surf('copper', (u, v) => F.p(a + 0.1 + (b - a - 0.2) * u + (u - 0.5) * -0.7 * v, 2.2 + v * 0.9, d + 0.45 - 0.4 * v), 6, 3, { color: [0.6, 0.68, 0.7] });
   } else { // mantel clock and candlesticks
-    const [x, y, z] = F.p(s, oh + 0.45, d * 0.8); B.lathe('brass', x, y, z, [[0.14, 0], [0.11, 0.05], [0.13, 0.2], [0.08, 0.3], [0, 0.33]], 8);
-    for (const e of [-0.8, 0.8]) { const [px, py, pz] = F.p(s + e, oh + 0.45, d * 0.8); B.lathe('brass', px, py, pz, [[0.07, 0], [0.02, 0.05], [0.018, 0.2], [0.04, 0.23]], 6); B.lathe('porcelain', px, py, pz, [[0.022, 0.23], [0.022, 0.38], [0, 0.38]], 5); C.flame(px, py + 0.44, pz, 0.1, 'base'); }
+    const [x, y, z] = F.p(s, oh + 0.45, d * 0.8); if (!o.bare) B.lathe('brass', x, y, z, [[0.14, 0], [0.11, 0.05], [0.13, 0.2], [0.08, 0.3], [0, 0.33]], 8);
+    for (const e of [-1.04, 1.04]) { const [px, py, pz] = F.p(s + e, oh + 0.45, d + 0.06); B.lathe('brass', px, py, pz, [[0.07, 0], [0.02, 0.05], [0.018, 0.2], [0.04, 0.23]], 6); B.lathe('porcelain', px, py, pz, [[0.022, 0.23], [0.022, 0.38], [0, 0.38]], 5); C.flame(px, py + 0.44, pz, 0.1, 'base'); }
   }
 }
 
@@ -88,7 +87,7 @@ export function curtain(C, F, sEdge, side, width, y0, y1, color) {
     const tie = Math.exp(-((t - 0.62) ** 2) * 28), w = width * (1 - 0.55 * tie - 0.15 * t);
     const uu = side < 0 ? u : 1 - u, edge = side < 0 ? sEdge + uu * w : sEdge - uu * w;
     return F.p(edge, y0 + (y1 - y0) * v, 0.14 + Math.sin(uu * Math.PI * 7) * 0.055 * (1 - 0.6 * tie));
-  }, 14, 9, { color, uv: (u, v) => [u * 3, v * (y1 - y0) / 0.6] });
+  }, 12, 6, { color, uv: (u, v) => [u * 3, v * (y1 - y0) / 0.6] });
 }
 
 /** Window trim, glazing, mullions, curtains, moon shaft and moonlight lamp. The wall opening is cut by the shell. */

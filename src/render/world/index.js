@@ -4,7 +4,8 @@ import { createTextures } from './textures.js';
 import { createMatLib } from './matlib.js';
 import { createPaint } from './paint.js';
 import { makeLit, shared } from './materials.js';
-import { buildMansion } from './mansion.js';
+import { buildMansion, thriftyShadow } from './mansion.js';
+import { chunkMesh, narrow } from './chunks.js';
 import { bake } from './bake.js';
 import { createPast, PAST_ROOM } from './past.js';
 import { createRoomLights, createDynamicLights, buildSprites } from './lights.js';
@@ -16,7 +17,7 @@ import { dialTexture } from './dial.js';
 import { ANCHORS } from '../../shared/anchors.js';
 
 // how much each room leans; tall rooms and rooms you can climb in lean less
-const BENDS = { foyer: 0.06, yard: 0.07, tower: 0.03, ballroom: 0.1, maze: 0.14, cellar: 0.12 };
+const BENDS = { westhall: 0.09, easthall: 0.1, gallery: 0.09, foyer: 0.06, yard: 0.07, tower: 0.03, ballroom: 0.1, maze: 0.14, cellar: 0.12, servstair: 0.03, cellarstair: 0.03 };
 
 /** opts: { renderer, scene, quality 0|1|2, map, syncBake, only:[rooms] (dev) } */
 export function createWorldView({ renderer, scene, quality = 2, map, syncBake = false, only = null }) {
@@ -49,7 +50,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     return best;
   }
   const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), box = new THREE.Box3();
-  const corner = new THREE.Vector4();
+  const corner = new THREE.Vector4(), pieces = {}, openings = new Map();
   /** Screen rectangle of a doorway [x0, y0, x1, y1] in -1..1, or null when part of it is behind the eye. */
   function screenRect(b) {
     const r = [9, 9, -9, -9];
@@ -84,6 +85,13 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
         seen.set(other, r); queue.push([other, depth + 1, r]);
       }
     }
+    // rooms seen through a doorway: only the pieces inside that opening
+    openings.clear();
+    for (const [id, r] of seen) {
+      const part = !start.has(id) && (r[0] > -0.98 || r[1] > -0.98 || r[2] < 0.98 || r[3] < 0.98) ? narrow(new THREE.Frustum(), pm, r) : null; if (part) openings.set(id, part);
+      const sliver = part && (r[2] - r[0] < 0.16 || r[3] - r[1] < 0.2 || (r[2] - r[0]) * (r[3] - r[1]) < 0.09); // a narrow glimpse far off: walls and light, no furniture
+      for (const c of pieces[id] || []) c.visible = !part || !(sliver && c.name.includes(':props')) && part.intersectsBox(c.geometry.boundingBox);
+    }
     return new Set(seen.keys());
   }
 
@@ -98,6 +106,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     const state = view.state || {}, players = state.players || {}, { me, cam } = o, snap = first || !!view.snap;
     const here = roomAt(camera.position.x, camera.position.y, camera.position.z) || me.room || 'foyer';
     const mem = state.scene?.k?.startsWith('replay_') ? state.scene : null, memSpot = mem && (mem.x !== undefined ? mem : mem.d || mem.data);
+    for (let i = 0; i < 5; i++) shared.uWin.value[i] = view.windows?.[i] ?? -1; // cutscenes: [left wing, right wing, ground floor, upstairs, clock tower], each 0 (dark) to 1 (lit)
     roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, snap, from: [me.x, me.z, me.y], memory: memSpot && roomAt(memSpot.x, memSpot.y + 0.5, memSpot.z) });
     const start = new Set([here]), mine = roomAt(me.x, me.y + 0.5, me.z); if (mine) start.add(mine);
     visible = cull(camera, start);
@@ -113,13 +122,13 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       if (p.st !== 'hidden' && p.torch) {
         const yaw = isMe ? cam.yaw : p.yaw || 0, pitch = isMe ? cam.pitch : p.pitch || 0;
         const d = [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
-        const x = p.x + Math.cos(yaw) * 0.22 + d[0] * 0.2, y = p.y + 1.25 + d[1] * 0.2, z = p.z - Math.sin(yaw) * 0.22 + d[2] * 0.2;
+        const f = isMe && o.firstPerson ? 0.62 : 0.2, x = p.x + Math.cos(yaw) * 0.22 + d[0] * f, y = p.y + 1.25 + d[1] * f, z = p.z - Math.sin(yaw) * 0.22 + d[2] * f; // from your own eyes it starts past your hand
         const t = { x, y, z, dx: d[0], dy: d[1], dz: d[2], len: Math.max(1, Math.min(7, rayLen(o.free, x, y, z, d))) };
         if (isMe) local = t; else if (others.length < 3 && (!p.room || visible.has(p.room))) others.push(t);
       }
       if (p.y < 0.5) { const r = roomAt(p.x, p.y + 0.5, p.z); if (r === 'yard' || r === 'maze') fx.footstep(pid, p.x, p.y, p.z, p.yaw || 0); }
     }
-    dyn.torches(local, others);
+    dyn.torches(local, others, dt, view.snap);
     sprites.begin();
     for (const t of others) { // a friend's flashlight glares only when it points at you, so it never hides their face from the side
       const ex = camera.position.x - t.x, ey = camera.position.y - t.y, ez = camera.position.z - t.z, at = Math.max(0, (ex * t.dx + ey * t.dy + ez * t.dz) / (Math.hypot(ex, ey, ez) || 1)), g = 0.12 + 0.88 * at ** 6;
@@ -146,9 +155,11 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     // gold motes rise around a memory
     if (memSpot) { dyn.hint(memSpot.x, memSpot.y + 1.6, memSpot.z, 0xffc267, 6, 7); if (Math.random() < dt * 14) fx.emit(memSpot.x + (Math.random() - 0.5) * 4, memSpot.y + Math.random() * 1.2, memSpot.z + (Math.random() - 0.5) * 4, { vy: 0.35, life: 2.6, size: 0.05, grow: -0.005, alpha: 0.8, color: [1.6, 1.1, 0.4] }); }
     // props
-    const S = { state, puz: state.puz || {}, flags: state.flags || {}, items: state.puz?.items || {}, t: time, dt, snap, players, me, here, reduceFlash: !!view.reduceFlash, light: ctx.lightState, glow: ctx.glow, hint: ctx.pointHint, emit: fx.emit, shared };
-    for (const u of mansion.updaters) if (visible.has(u.room)) { S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }
-    mansion.parts.update(visible, sprites);
+    const S = { state, puz: state.puz || {}, flags: state.flags || {}, items: state.puz?.items || {}, t: time, dt, snap, players, me, here, reduceFlash: !!view.reduceFlash, cine: !!view.cine, light: ctx.lightState, glow: ctx.glow, hint: ctx.pointHint, emit: fx.emit, shared };
+    // Not while you watch: S.sees(x, y, z, r) is true when this player could be looking at that spot. Things change only while it is false (P.unseen in props/index.js).
+    S.sees = (x, y, z, r) => openings.get(u0.room)?.intersectsSphere(_eye.set(_v3.set(x, y, z), r)) ?? frustum.intersectsSphere(_eye.set(_v3.set(x, y, z), r));
+    for (const u of mansion.updaters) if (visible.has(u.room)) { u0 = u; S.fresh = !lastVisible.has(u.room); S.shift = state.shift?.[u.room] || 0; S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }
+    lastVisible = visible; mansion.parts.update(visible, sprites, openings);
     past?.update(dt, camera, me, here, snap);
     o.during?.({ time, visible, camera, here, ...ctx });
     sprites.end();
@@ -159,19 +170,25 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     first = false;
     return { here };
   }
-  const _v2 = new THREE.Vector2();
+  const _v2 = new THREE.Vector2(), _v3 = new THREE.Vector3(), _eye = new THREE.Sphere(); let lastVisible = new Set(), u0 = null;
   function rayLen(free, x, y, z, d) { let t = 0.3; while (t < 7 && free(x + d[0] * t, y + d[1] * t, z + d[2] * t)) t += 0.3; return t + 0.3; }
 
   const ready = (async () => {
     const say = (f, what) => progress.forEach(fn => fn(f, what));
     const tx = await textures.generate(f => say(f * 0.6, 'textures'));
     const b = await bake(mansion, map, f => say(0.6 + f * 0.4, 'light'), { sync: syncBake });
+    // cut the merged rooms into pieces now that every vertex knows its light
+    for (const m of [...mansion.meshes]) {
+      const r = ROOMS[m.userData.room], home = mansion.rooms[m.userData.room]; if (m.parent !== home || m.isBatchedMesh) continue;
+      home.remove(m); const low = r.low ?? r.y, pad = 0.15 + (BENDS[m.userData.room] ?? 0.17) * 1.2 + (r.outdoor ? 0.8 : 0);
+      for (const c of chunkMesh(m, pad, m.name === 'foyer:solid:props' ? 6800 : undefined)) { if (c.castShadow) thriftyShadow(c, r); home.add(c); (pieces[m.userData.room] ||= []).push(c); }
+    }
     say(1, 'ready');
-    return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2) };
+    return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), filled: +paint.filled.toFixed(2) };
   })();
 
   return {
-    group, ready, matlib, mansion, fx, past, makeLit, solids, doors: mansion.doors, tick, update, roomAt,
+    group, ready, matlib, paint, mansion, fx, past, makeLit, solids, doors: mansion.doors, tick, update, roomAt,
     onProgress(fn) { progress.push(fn); },
     get visible() { return visible; },
     /** One piece of furniture: { id, type, room, x, y, z, ry, parts:{name: node}, sockets:{name:[x,y,z]} } */
@@ -181,8 +198,8 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     lightning() { roomLights.bolt(); },
     dawn: id => shared.uRoomW.value[mansion.index[id] ?? 0].z,
     stats() {
-      const tex = paint.texture.image.width ** 2 * 4 * 1.33 + textures.bytes();
-      let geo = 0; group.traverse(q => { const g = q.geometry; if (!g) return; for (const a of Object.values(g.attributes)) geo += a.array.byteLength; geo += g.index?.array.byteLength || 0; });
+      const tex = paint.texture.image.width * paint.texture.image.height * 4 * 1.33 + textures.bytes();
+      let geo = 0; const had = new Set(); group.traverse(q => { const g = q.geometry; if (g) for (const a of [...Object.values(g.attributes), g.index]) if (a && !had.has(a)) { had.add(a); geo += a.array.byteLength; } });
       return { textureMB: +(tex / 1048576).toFixed(1), geometryMB: +(geo / 1048576).toFixed(1), ...mansion.parts.count(), missing: mansion.missing.length };
     },
     dispose() { textures.dispose(); paint.dispose(); matlib.dispose(); scene.remove(group); },

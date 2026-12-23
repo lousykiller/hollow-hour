@@ -1,5 +1,5 @@
 // The last dance: the humming books, the gallery clocks, goodnight.
-import { P, key, panel, nearP, flag, cool, is, sayLater } from './lib.js';
+import { P, key, panel, nearP, flag, cool, is, sayLater, again } from './lib.js';
 
 export const BOOKS = ['escapements', 'songs', 'nurse', 'mornings'];
 export const library = {
@@ -24,17 +24,24 @@ export const library = {
 };
 
 export const HOURS = [8, 12, 4, 7], CLOCKS = ['ga_clock_1', 'ga_clock_2', 'ga_clock_3', 'ga_clock_4'];
+const HOURS2 = [7, 8, 4, 12];
+export const hoursOf = s => (again(s) ? HOURS2 : HOURS);
+// With friends the gallery clocks have no hands. They strike in the library instead, so somebody has to stand in there alone and call the
+// hours through the wall. After HANDS_S the hands come back. A lone player always has hands.
+export const HANDS_S = 110, WORD = ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine', 'Ten', 'Eleven', 'Twelve'], NTH = ['first', 'second', 'third', 'last'];
+export const handless = s => s.step === 'a5_clocks' && s.stepT < HANDS_S && Object.values(s.players).filter(p => p.st !== 'away').length > 1;
 export const gallery = {
   id: 'gallery',
   init(api) { api.state.puz.gallery = { h: [3, 3, 3, 3] }; },
-  prompts(api, pid, out) { if (!api.state.flags.gallery_done && api.state.flags.library_done) CLOCKS.forEach((a, i) => P(api, pid, out, 'gallery', i, a, `Turn the clock (${api.state.puz.gallery.h[i]} o'clock)`, { icon: 'clock', pri: 2 })); },
+  prompts(api, pid, out) { if (!api.state.flags.gallery_done && api.state.flags.library_done) CLOCKS.forEach((a, i) => P(api, pid, out, 'gallery', i, a, handless(api.state) ? `Turn the ${NTH[i]} clock (no hands)` : `Turn the clock (${api.state.puz.gallery.h[i]} o'clock)`, { icon: 'clock', pri: 2 })); },
   use(api, pid, pr) { const i = +key('gallery', pr); if (CLOCKS[i] && !api.state.flags.gallery_done) this.turn(api, pid, i, 1); },
   turn(api, pid, i, d) {
-    const z = api.state.puz.gallery, q = api.anchors[CLOCKS[i]]; z.h[i] = ((z.h[i] - 1 + d + 12) % 12) + 1; api.sfx('clock_turn', q.x, q.y + 1, q.z);
-    if (z.h[i] === HOURS[i] && !z.said?.[i] && !HOURS.every((h, j) => z.h[j] === h)) { (z.said ??= {})[i] = 1; api.sfx('chime', q.x, q.y + 1, q.z); api.say('clock_' + i); }
+    const z = api.state.puz.gallery, q = api.anchors[CLOCKS[i]], HOURS = hoursOf(api.state), line = 'clock_' + [8, 12, 4, 7].indexOf(HOURS[i]), ears = handless(api.state) ? api.present().filter(p => api.state.players[p].room === 'library') : null; z.h[i] = ((z.h[i] - 1 + d + 12) % 12) + 1; api.sfx('clock_turn', q.x, q.y + 1, q.z);
+    if (ears) { const l = api.anchors.li_riddle; for (const p of ears) { api.sfx('chime', l.x, l.y + 3, l.z, { to: p }); api.say('clock_far', { to: p, vars: { h: WORD[z.h[i]], n: NTH[i] } }); } if (!ears.length && cool(api, 'nohands', 15)) api.say('clock_nohands'); }
+    if (z.h[i] === HOURS[i] && !z.said?.[i] && !HOURS.every((h, j) => z.h[j] === h)) { (z.said ??= {})[i] = 1; if (ears) for (const p of ears) api.say(line, { to: p }); else { api.sfx('chime', q.x, q.y + 1, q.z); api.say(line); } }
     if (HOURS.every((h, j) => z.h[j] === h)) { flag(api, 'gallery_done'); z.h = [3, 3, 3, 3]; api.say('clocks_done'); api.sfx('clocks_spin', 9, 1.5, -10); api.stat(pid, 'solves', 1); }
   },
-  solve(api) { const z = api.state.puz.gallery; return CLOCKS.map((a, i) => ({ go: a, use: 'gallery:' + i })).filter((_, i) => z.h[i] !== HOURS[i]); },
+  solve(api) { const z = api.state.puz.gallery, HOURS = hoursOf(api.state); return CLOCKS.map((a, i) => ({ go: a, use: 'gallery:' + i })).filter((_, i) => z.h[i] !== HOURS[i]); },
 };
 
 // Everyone says goodnight to Latch, once each, standing near him.

@@ -1,2 +1,13 @@
-export default {
-};
+import seats from './entry_seats.js';
+import clock from './entry_clock.js';
+import shared from './entry_shared.js';
+import portraits from './entry_portraits.js';
+import book from './entry_book.js';
+import foyer from './entry_foyer.js';
+import parlor from './entry_parlor.js';
+import dining from './entry_dining.js';
+import armour from './entry_armour.js';
+import hearths from './entry_hearth.js';
+import stairs from './entry_stairs.js';
+import yard from './entry_yard.js';
+export default { ...seats, ...clock, ...shared, ...portraits, ...book, ...foyer, ...parlor, ...dining, ...armour, ...yard, ...stairs, ...hearths };

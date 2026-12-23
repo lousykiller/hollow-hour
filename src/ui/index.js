@@ -37,17 +37,19 @@ export function createUI(host, { audio = null } = {}) {
     const c = root.classList; c.toggle('lefty', S.lefty); c.toggle('calm', S.reduceMotion); c.toggle('noflash', S.reduceFlash);
     root.dataset.subs = S.subs; audio?.setVolume?.(S.master, S.music); audio?.setGentle?.(S.scares === 'gentle'); hud.relayout();
   }
-  function setSetting(k, v) { if (!(k in S) || S[k] === v) return; S = { ...S, [k]: v }; saveSettings(S); applySettings(); emit('settings', { ...S }); }
+  function setSetting(k, v) { if (!(k in S) || S[k] === v) return; S = { ...S, [k]: v }; if (k === 'view') inp.setView(v); saveSettings(S); applySettings(); emit('settings', { ...S }); }
 
   const playing = () => !screens.name && !screens.over && !blocked && !talk.black;
   function sync() { inp.enable(playing() && !dead && lastSt !== 'scene' && lastSt !== 'held', lastSt === 'asleep'); if (!playing()) hud.release(); root.classList.toggle('busy', !playing()); hud.relayout(); }
   function act(k) {
     if (k === 'changed') { sync(); return; }
+    if (k === 'view') { const v = inp.input.zoom < 0.7 ? 'third' : 'first'; if (S.view === v) inp.setView(v); setSetting('view', v); return; }
     if (k === 'pause') { sfx('ui_open'); screens.openOver('pause', party); }
     else if (k === 'wheel') talk.wheelOpen() ? talk.closeWheel() : talk.openWheel();
     else if (k === 'satchel') { sfx('ui_open'); screens.openOver('satchel', { items: hud.items, iconOf: id => icon(iconFor(id)) }); }
   }
   function onKey(code, down) {
+    if (code === 'KeyQ') { inp.input.back = down && playing(); return down; }
     if (!down) { if (code === 'KeyE') hud.keyUse(false); return false; }
     if (screens.over || screens.name) return screens.key(code);
     if (talk.wheelOpen()) { if (code === 'Escape' || code === 'KeyT') { talk.closeWheel(); return true; } return false; }
@@ -99,6 +101,7 @@ export function createUI(host, { audio = null } = {}) {
     const c = root.classList; c.toggle('tall', hh > w); c.toggle('short', hh <= 360 && w > hh); c.toggle('big', Math.min(w, hh) >= 600); c.toggle('narrow', w < 380);
     hud.relayout();
   }
+  root.addEventListener('scroll', () => { root.scrollLeft = root.scrollTop = 0; });
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null; ro?.observe(root); addEventListener('orientationchange', resize);
   document.fonts?.ready?.then(() => hud.relayout());
   const wakeAudio = () => { audio?.unlock?.(); removeEventListener('pointerup', wakeAudio, true); removeEventListener('keydown', wakeAudio, true); };
@@ -108,12 +111,16 @@ export function createUI(host, { audio = null } = {}) {
   const ui = {
     input: inp.input, on: bus.on, show, event,
     /** A catch or a jump scare has the whole picture: nothing sits on top of it. */
+    /** the little ear glows while the microphone is on */
+    listening: on => root.classList.toggle('mic', on),
     caught: on => root.classList.toggle('caught', on),
     say: (who, text, o) => talk.say(who, text, o), toast: (text, ico) => talk.toast(text, ico),
     hush: () => talk.hush(), bubble: (pid, o) => hud.bubble(pid, o),
     /** A puzzle panel is open: hide the controls, keep subtitles and toasts. */
     block(on) { on = !!on; if (on !== blocked) { blocked = on; root.classList.toggle('blocked', on); sync(); } },
     nudgeHint: on => hud.nudgeHint(on),
+    /** The title and lobby backdrop: front.view(dt) is a picture for render, front.ready() once the house is built. */
+    front: screens.front,
     get settings() { return { ...S }; }, setSetting,
     get screen() { return screens.name || 'hud'; }, get sheet() { return screens.over; }, get mouse() { return inp.kbm; },
     update(view, dt = 1 / 60) {

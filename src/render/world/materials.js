@@ -7,6 +7,7 @@ import { DEF, MATS } from './matnames.js';
 export const MAX_ROOMS = 24;
 const blank3d = () => { const t = new THREE.Data3DTexture(new Uint8Array([60, 66, 90, 0]), 1, 1, 1); t.needsUpdate = true; return t; };
 export const shared = {
+  uWin: { value: [-1, -1, -1, -1, -1] }, // house windows: left wing, right wing, ground floor, upstairs, clock tower; -1 = follow the power
   uRoomW: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector4(1, 0, 0, 0)) },  // candle/moon, electric, dawn, lightning
   uRoomT: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector3(1, 1, 1)) },
   uProbe0: { value: blank3d() }, uProbe1: { value: blank3d() }, uProbe2: { value: blank3d() },
@@ -150,8 +151,10 @@ export function makeLit(material, opts = {}) {
         outgoingLight += uRimColor * HH_RIM * fr * (0.15 + vBaked);
         vec3 hhDrawn = hhInk(outgoingLight, diffuseColor.rgb, vHW, inverseTransformDirection(HH_GEO, viewMatrix), saturate(dot(normal, normalize(vViewPosition))), 0.0);
         // floors and snow near your feet keep fewer lines, so friends and small items stand out
-        float hhFloor = smoothstep(0.6, 0.9, inverseTransformDirection(HH_GEO, viewMatrix).y) * (1.0 - smoothstep(3.5, 9.0, length(vViewPosition)));
-        outgoingLight = mix(hhDrawn, outgoingLight, hhFloor * 0.7);
+        // seen flat, a floor squeezes its lines together, so far floor keeps only some of them
+        float hhFlat = 1.0 - smoothstep(0.10, 0.45, abs(dot(HH_GEO, normalize(vViewPosition))));
+        float hhFloor = smoothstep(0.6, 0.9, abs(inverseTransformDirection(HH_GEO, viewMatrix).y)) * max(0.7 * (1.0 - smoothstep(3.5, 9.0, length(vViewPosition))), 0.62 * hhFlat);
+        outgoingLight = mix(hhDrawn, outgoingLight, hhFloor);
       }
       #include <opaque_fragment>`);
     sh.fragmentShader = f.replaceAll('HH_GEO', house ? 'hhGeo' : 'normal');
@@ -169,14 +172,15 @@ export function houseMaterial(textures, { baked = true, lambert = false, gloss =
 
 // --- emissive and special materials (unlit, but they follow the room's light) ---
 const ROOM_V = `${BEND}uniform vec2 uRoomB[${MAX_ROOMS}]; uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];\n` + PACKED;
-/** Glowing surfaces, still or moving. aMat.x: 0 follows candles, 1 follows electric light, 2 always. */
+/** Glowing surfaces, still or moving. aMat.x: 0 fire (coals until the power is back), 1 electric light, 2 always, 3 a window of the house seen from outside: moonlit pane, lit when the power is on, 4 the one window that is awake all night and dark by morning. A cutscene can light the windows itself, one part of the house at a time (uWin, see view.windows in index.js). */
 export function glowMaterial() {
-  return new THREE.ShaderMaterial({ uniforms: { uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT },
+  return new THREE.ShaderMaterial({ uniforms: { uWin: shared.uWin, uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT },
     vertexShader: ROOM_V + `#include <batching_pars_vertex>
-      varying vec3 vC; void main(){
+      uniform float uWin[5]; varying vec3 vC; void main(){
       #include <batching_vertex>
-      vec4 w = uRoomW[HH_ROOM]; float k = aMat.x < 0.5 ? min(1.3, w.x + w.y * 0.3) : aMat.x < 1.5 ? w.y + 0.04 : 1.0;
-      vC = HH_COLOR * k * mix(vec3(1.0), uRoomT[HH_ROOM], 0.7); vec4 p = vec4(position, 1.0);
+      vec4 w = uRoomW[HH_ROOM]; if (aMat.x > 2.5 && aMat.x < 3.5) { float o = position.x < -9.0 ? uWin[0] : position.x > 9.0 ? uWin[1] : position.y > 11.0 ? uWin[4] : position.y > 5.0 ? uWin[3] : uWin[2]; if (o >= 0.0) w.y = o; }
+      float k = aMat.x < 0.5 ? w.x * 0.32 + w.y : aMat.x < 1.5 ? w.y + 0.012 : aMat.x < 2.5 ? 1.0 : aMat.x < 3.5 ? w.y : 1.0 - 0.95 * w.z; if (aMat.x > 3.5) w.y = 1.0 - w.z;
+      vC = (HH_COLOR * k + (aMat.x > 2.5 ? vec3(0.022, 0.045, 0.105) * (1.0 - min(1.0, w.y)) * (1.0 + 0.5 * sin(position.x * 1.7 + position.y)) : vec3(0.0))) * mix(vec3(1.0), uRoomT[HH_ROOM], 0.7); vec4 p = vec4(position, 1.0);
       #ifdef USE_BATCHING_COLOR
       vC *= getBatchingColor( getIndirectIndex( gl_DrawID ) ).rgb;
       #endif
@@ -237,7 +241,8 @@ export function shaftMaterial() {
       void main(){ float e = smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x) * pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.06, vUv.y);
         float n = 0.8 + 0.2 * sin(vUv.x * 23.0 + sin(uTime * 0.2) * 3.0) * sin(vUv.x * 9.0 - uTime * 0.13);
         float near = smoothstep(0.4, 2.2, distance(vP, cameraPosition));
-        gl_FragColor = vec4(vC * e * n * near * (1.0 + uFlash * 3.0), 1.0); }`,
+        vec3 face = cross(dFdx(vP), dFdy(vP)); float flat_ = smoothstep(0.03, 0.3, abs(dot(face, normalize(cameraPosition - vP))) / max(length(face), 1e-9)); // seen edge on, a sheet of light would be a hard line
+        gl_FragColor = vec4(vC * e * n * near * flat_ * (1.0 + uFlash * 3.0), 1.0); }`,
   });
 }
 /** Glow for moving parts: one shared batch, so no room attribute. Colour comes from vertices times the part's own colour. */

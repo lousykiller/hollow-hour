@@ -9,6 +9,7 @@ The lead (thread "Build haunted mansion co-op game") owns everything not listed 
 | Mansion 3D | src/render/world/**, src/shared/{props,anchors}.js, src/render/dev/{rooms,world*}.js |
 | Monsters | src/sim/foes/**, src/render/characters/** (all characters), src/render/scares/**, src/shared/foes.js, src/render/dev/chars.js, tests/foes |
 | Puzzles and comedy | src/sim/features/**, src/sim/quest.js, src/ui/panels/**, tests/features |
+| Menu and character select | src/front/** (title, join, host, line-up, loading, the live stage behind them), src/render/dev/front.js |
 | Story | docs/STORY.md (the one story canon), src/shared/script.js (every spoken or shown line) |
 Need a change in someone else's file? Message the owning thread; tiny additions at the end of anchors.js are fine by anyone.
 

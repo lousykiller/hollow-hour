@@ -7,7 +7,7 @@ import { BEND } from '../style.js';
 
 //                 candle/moon, electric, dawn, tint
 const MODES = {
-  off: [0.55, 0, 0, 0.8, 0.86, 1.15], dim: [1, 0, 0, 1, 1, 1], on: [0.7, 1, 0, 1, 1, 1],
+  off: [0.85, 0, 0, 0.8, 0.88, 1.15], dim: [1.5, 0, 0, 0.94, 1, 1.04], on: [0.7, 1, 0, 1, 1, 1],
   flicker: [0.95, 0.55, 0, 1, 0.96, 0.92], red: [0.9, 0.5, 0, 1.7, 0.22, 0.18], dawn: [0.15, 0.05, 1, 1, 1, 1],
 };
 
@@ -72,7 +72,7 @@ function quadGeo(n, dynamic) {
   for (const [name, size] of [['iPos', 3], ['iA', 4], ['iC', 3]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); if (dynamic) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); }
   g.instanceCount = n; return g;
 }
-const CH = { base: 0, electric: 1, always: 2 };
+const CH = { moon: 0, base: 1, electric: 1, always: 2 }; // base = fire, which wakes with the power; moon = burns from the start
 export function buildSprites(mansion) {
   const mat = spriteMat();
   for (const id of mansion.ids) {
@@ -121,22 +121,24 @@ export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
   const tex = cookie(), mat = beamMat();
   const coneGeo = new THREE.ConeGeometry(Math.tan(0.34), 1, 24, 8, true); coneGeo.translate(0, -0.5, 0); coneGeo.rotateX(Math.PI / 2);
   const spots = [0, 1, 2, 3].map(i => {
-    const s = new THREE.SpotLight(0xffe9c4, 0, 17, i ? 0.42 : 0.46, 0.55, 1.15); scene.add(s, s.target);
+    const s = new THREE.SpotLight(0xffe9c4, 0, 17, i ? 0.44 : 0.5, 0.95, 0.7); scene.add(s, s.target);
     if (!i) { s.castShadow = true; s.shadow.mapSize.set(shadowSize, shadowSize); s.shadow.bias = -0.0008; s.shadow.normalBias = 0.03; s.shadow.camera.near = 0.15; s.shadow.camera.far = 18; s.map = tex; }
     const cone = new THREE.Mesh(coneGeo, mat); cone.visible = false; cone.renderOrder = 9; cone.frustumCulled = false; scene.add(cone);
     return { light: s, cone };
   });
   const points = [0, 1].map(() => { const p = new THREE.PointLight(0xffffff, 0, 6, 1.4); scene.add(p); return p; });
-  let wants = [];
+  let wants = [], dim = -1;
   const _d = new THREE.Vector3();
   return {
     spots,
     /** torches: [{x,y,z,dx,dy,dz}] local first (or null) */
-    torches(local, others) {
+    torches(local, others, dt = 0, snap = false) {
+      // eyes get used to a torch held close to a wall: it dims with the wall's nearness, smoothly, so wood and paper at arm's length keep their colour
+      const near = local ? 0.4 + 0.6 * Math.min(1, Math.max(0, ((local.len || 6) - 0.9) / 3.1)) : 1; dim = dim < 0 || snap ? near : dim + (near - dim) * Math.min(1, dt * 5);
       [local, ...[0, 1, 2].map(i => others[i])].forEach((t, i) => {
         const s = spots[i];
         if (!t) { s.light.intensity = 0; s.cone.visible = false; return; }
-        s.light.intensity = i ? 9 : 15; s.light.position.set(t.x, t.y, t.z); s.light.target.position.set(t.x + t.dx * 5, t.y + t.dy * 5, t.z + t.dz * 5);
+        s.light.intensity = i ? 8.5 : 15 * dim; s.light.position.set(t.x, t.y, t.z); s.light.target.position.set(t.x + t.dx * 5, t.y + t.dy * 5, t.z + t.dz * 5);
         s.cone.visible = true; s.cone.position.set(t.x, t.y, t.z); _d.set(t.x + t.dx, t.y + t.dy, t.z + t.dz); s.cone.lookAt(_d); s.cone.scale.set(t.len || 6, t.len || 6, t.len || 6);
       });
     },

@@ -68,7 +68,7 @@ async function touch() {
   const send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...pts].map(([id, [x, y]]) => ({ x, y, id })) });
   const down = async (id, x, y) => { pts.set(id, [x, y]); await send('touchStart'); }, move = async (id, x, y) => { pts.set(id, [x, y]); await send('touchMove'); }, up = async id => { const [x, y] = pts.get(id); pts.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, x, y }] }); }, cancel = async () => { pts.clear(); await send('touchCancel'); };
   const slide = async (id, x, y, k = 6) => { const [a, b] = pts.get(id); for (let i = 1; i <= k; i++) await move(id, a + (x - a) * i / k, b + (y - b) * i / k); };
-  const get = async (s = 0.05) => p.evaluate(t => { if (t) step(t); const { ...i } = ui.input; return i; }, s), ev = k => p.evaluate(x => EVENTS.filter(e => e[0] === x).map(e => e[1]), k), fresh = async (d = 'hud') => { pts.clear(); await p.evaluate(x => { demo(x); EVENTS.length = 0; }, d); };
+  const get = async (s = 0.05) => p.evaluate(t => { if (t) step(t); const { ...i } = ui.input; return i; }, s), ev = k => p.evaluate(x => EVENTS.filter(e => e[0] === x).map(e => e[1]), k), fresh = async (d = 'hud') => { pts.clear(); await p.evaluate(x => { demo(x); ui.setSetting('view', 'third'); EVENTS.length = 0; }, d); };
   const at = sel => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel), near = (a, b, e = 0.02) => Math.abs(a - b) < e;
   let i, a, b;
   // stick
@@ -126,6 +126,6 @@ async function touch() {
   await fresh(); await p.evaluate(() => { ui.say('dex', 'I am not scared. I am walking fast on purpose.'); step(1); }); a = await p.evaluate(() => document.querySelectorAll('.hh-sub i.on').length / document.querySelectorAll('.hh-sub p i').length); check(a > 0.3 && a < 0.7, 'letters keep pace with the voice', a);
   rows.push(['touch, keys, mouse, safety', `${ok}/${n}`]); await p.context().close();
 }
-await Promise.all([...layout, only ? null : touch()]);
+await Promise.all(layout); if (!only) await touch(); // alone: flicks are timed, and a busy machine drops them
 await browser.close(); for (const e of [...new Set(errors)].slice(0, 5)) console.log('console error:', e.slice(0, 300)); if (errors.length) fails++;
 console.log(rows.sort().map(r => r[0].padEnd(30) + r[1]).join('\n') + `\nconsole errors: ${errors.length}   ${((Date.now() - T0) / 1000).toFixed(0)} s`); process.exit(fails ? 1 : 0);

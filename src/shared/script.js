@@ -347,6 +347,62 @@ export const SCRIPT = {
   help_thorne: { who: 'thorne', text: 'Let me clear that for you.' },
   help_latch: { who: 'latch', text: 'After you.' },
 
+  // ========== The house notices you. Every remark must be TRUE when it plays: the trigger is part of the line ==========
+  // By name, spoken to everyone. At most one every few minutes, and never twice for the same habit.
+  vn_hide_milo: { who: 'voice', text: "There you are, Milo. The same hiding place again. It suits you." }, // second use of the same hiding place
+  vn_hide_sage: { who: 'voice', text: "There you are, Sage. The same hiding place again. It suits you." },
+  vn_hide_dex: { who: 'voice', text: "There you are, Dex. The same hiding place again. It suits you." },
+  vn_hide_ivy: { who: 'voice', text: "There you are, Ivy. The same hiding place again. It suits you." },
+  vn_lag_milo: { who: 'voice', text: "You are falling behind, Milo. I do not mind. It gives us time." }, // over 10 m behind the others for 20 s
+  vn_lag_sage: { who: 'voice', text: "You are falling behind, Sage. I do not mind. It gives us time." },
+  vn_lag_dex: { who: 'voice', text: "You are falling behind, Dex. I do not mind. It gives us time." },
+  vn_lag_ivy: { who: 'voice', text: "You are falling behind, Ivy. I do not mind. It gives us time." },
+  vn_look_milo: { who: 'voice', text: "You keep looking over your shoulder, Milo. Quite right." }, // looked back five times
+  vn_look_sage: { who: 'voice', text: "You keep looking over your shoulder, Sage. Quite right." },
+  vn_look_dex: { who: 'voice', text: "You keep looking over your shoulder, Dex. Quite right." },
+  vn_look_ivy: { who: 'voice', text: "You keep looking over your shoulder, Ivy. Quite right." },
+  vn_first_milo: { who: 'voice', text: "Always first through the door, Milo. Somebody has to be." }, // first into the last three rooms
+  vn_first_sage: { who: 'voice', text: "Always first through the door, Sage. Somebody has to be." },
+  vn_first_dex: { who: 'voice', text: "Always first through the door, Dex. Somebody has to be." },
+  vn_first_ivy: { who: 'voice', text: "Always first through the door, Ivy. Somebody has to be." },
+  vn_pulse_milo: { who: 'voice', text: "Your heart is going like a little hammer, Milo. How lovely." }, // highest fear in the party
+  vn_pulse_sage: { who: 'voice', text: "Your heart is going like a little hammer, Sage. How lovely." },
+  vn_pulse_dex: { who: 'voice', text: "Your heart is going like a little hammer, Dex. How lovely." },
+  vn_pulse_ivy: { who: 'voice', text: "Your heart is going like a little hammer, Ivy. How lovely." },
+  // No name needed.
+  vn_asleep: { who: 'voice', text: "You were asleep just now. Please do not make a habit of it." }, // after the first time anyone wakes tucked in. Also a clue: he needs them awake
+  vn_apart: { who: 'voice', text: "One of you is not where the others are. I shall not say which." }, // somebody is alone in another room
+  vn_dark: { who: 'voice', text: "You have put your lamp out. How trusting." }, // torch off for 10 s
+  vn_still: { who: 'voice', text: "You have stopped moving. I can still hear you, you know." }, // standing still for 25 s
+  vn_jump: { who: 'voice', text: "You jumped. No, no. I liked it." }, // just after a scare
+  // Only you: played to ONE player (event `to`). Nobody else hears it, and it is never repeated or shown to the others.
+  vp_private: { who: 'voice', text: "The others cannot hear me just now. I thought you would like to know that." },
+  vp_behind: { who: 'voice', text: "Do not turn round. There is nothing there. I only wanted to see if you would." }, // ONLY when nothing is behind them
+  vp_left: { who: 'voice', text: "They did not wait for you. I noticed that." }, // ONLY when the others have moved two rooms on
+  vp_hear: { who: 'voice', text: "I can hear you best of all. You are so wonderfully awake." }, // highest fear in the party
+  // Texts on ONE player's screen, from Wren's number, while Wren stands beside them. They are from the Hush, who picked up Wren's phone.
+  // She has no mouth and learned to write in 1900: full stops, no slang, and she begins with Dear. See STORY.md. Never explained before act 6.
+  tx_wren_1: { who: 'wren', tag: 'note', text: "Dear friend. Please go home." },
+  tx_wren_2: { who: 'wren', tag: 'note', text: "Dear friend. Not that door." },
+  tx_wren_3: { who: 'wren', tag: 'note', text: "Dear friend. I put your shoes by the bed." },
+  tx_wren_4: { who: 'wren', tag: 'note', text: "Dear friend. He is counting you." },
+  tx_wren_nophone: { who: 'wren', text: "I haven't got my phone. I dropped it when the door shut." }, // if the player who got a text is near Wren
+  a6_odette_phone: { who: 'odette', text: "I believe this is yours. I hope I used it properly." }, // act 7, a quiet moment before the lift arrives, or in the tower
+  // The Understudy: a clockwork copy of whoever has wandered off, or of a friend shut outside the gate.
+  us_voice_count: { who: 'voice', text: "How nice. I count one more of you than came in." }, // he never names it and never says it is one of them
+  us_voice_toys: { who: 'voice', text: "I made a great many toys for her. Some of them are very good company." },
+  bark_strings_milo: { who: 'milo', tag: 'bark', text: "That one has strings. Why does that one have STRINGS?" },
+  bark_strings_sage: { who: 'sage', tag: 'bark', text: "No torch. No footsteps. And it has strings." },
+  bark_strings_dex: { who: 'dex', tag: 'bark', text: "Everybody say something. Something NEW." }, // it can only repeat
+  bark_strings_ivy: { who: 'ivy', tag: 'bark', text: "It's standing like us. It's not breathing like us." },
+  us_outside: { who: 'party', tag: 'bark', text: "They're outside. We left them OUTSIDE." }, // when it copies a friend shut outside the gate
+  // Strings.
+  pip_strings: { who: 'pip', text: "That's just what they promised. It holds them up." }, // once, when a torch first finds the threads after act 3
+  // Somebody who has finished before.
+  vr_again: { who: 'voice', text: "You have been here before. I never forget a heartbeat." },
+  vr_list: { who: 'voice', text: "I remember everyone who has left me. It is a very short list." },
+  vr_letgo: { who: 'voice', text: "Last time you let go. I have been thinking about that." }, // only if they reached 3:08
+
   // ---------- Waking up (say the line for the death count, plus one of wake_player) ----------
   wake_player: { who: 'party', tag: 'bark', text: ['Who tucked me in?', 'Why are my shoes off?', "Did I die? I feel like I'd know.", "Nope. Nope. Okay. I'm up.", 'Five more minutes.', 'I live in this bed now.'] },
   wake_chalk_4: { who: 'pip', tag: 'chalk', text: 'AGAIN?' },

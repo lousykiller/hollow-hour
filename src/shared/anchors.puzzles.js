@@ -2,12 +2,12 @@
 // h = height of the thing above that floor, for the model and the prompt.
 export const PUZZLE_ANCHORS = [
   // Clue surfaces and story spots
-  { id: 'yd_flyer', room: 'yard', x: 2.6, y: 0, z: 40.4, ry: 90, type: 'flyer', h: 1.1 },
+  { id: 'yd_flyer', room: 'yard', x: 2.6, y: 0, z: 40.4, ry: 0, type: 'flyer', h: 1.1 },
   { id: 'yd_out', room: 'yard', x: 0, y: 0, z: 24, ry: 180, type: 'zone' },
-  { id: 'ki_board', room: 'kitchen', x: -14.4, y: 0, z: -8.4, ry: 0, type: 'clue', h: 1.6 },
-  { id: 'ce_post', room: 'cellar', x: -13.2, y: -5, z: -6.2, ry: 0, type: 'clue', h: 1.2 },
+  { id: 'ki_board', room: 'kitchen', x: -12.25, y: 0, z: -8.3, ry: 0, type: 'clue', h: 1.6 },
+  { id: 'ce_post', room: 'cellar', x: -8.6, y: -5, z: -2.2, ry: 90, type: 'clue', h: 1.2 },
   { id: 'ga_note', room: 'gallery', x: 10.6, y: 0, z: -2.2, ry: 90, type: 'clue', h: 1.5 },
-  { id: 'pr_stars', room: 'piproom', x: -21.6, y: 5, z: -7, ry: 0, type: 'clue', h: 2 },
+  { id: 'pr_stars', room: 'piproom', x: -20.4, y: 5, z: -2.4, ry: 0, type: 'clue', h: 2 },
   { id: 'fo_phone', room: 'foyer', x: -3.3, y: 0, z: 15.4, ry: 0, type: 'telephone', h: 0.9 },
   // Speaking tubes (fo_tube is the first)
   { id: 'pa_tube', room: 'parlor', x: -7.4, y: 0, z: 12.6, ry: 90, type: 'speaking_tube', h: 1.4 },
@@ -17,25 +17,25 @@ export const PUZZLE_ANCHORS = [
   // Keepsakes
   { id: 'k_welly', room: 'yard', x: -2.6, y: 0, z: 27, ry: 20, type: 'keepsake', h: 0.2 },
   { id: 'k_welly_in', room: 'dining', x: -8.2, y: 0, z: 3.2, ry: 20, type: 'keepsake', h: 0.2 },
-  { id: 'k_fork', room: 'parlor', x: -17.4, y: 0, z: 4.9, ry: 0, type: 'keepsake', h: 0.9 },
-  { id: 'k_guest', room: 'dining', x: -9.6, y: 0, z: -7.4, ry: 180, type: 'keepsake', h: 0.3 },
-  { id: 'k_spoon', room: 'kitchen', x: -13.6, y: 0, z: -12.6, ry: 0, type: 'keepsake', h: 1.0 },
+  { id: 'k_fork', room: 'parlor', x: -17.4, y: 0, z: 5, ry: 180, type: 'keepsake', h: 0.86 },
+  { id: 'k_guest', room: 'dining', x: -9.6, y: 0, z: -7.45, ry: 180, type: 'keepsake', h: 0.29 },
+  { id: 'k_spoon', room: 'kitchen', x: -14.1, y: 0, z: -13.05, ry: 0, type: 'keepsake', h: 0.95 },
   { id: 'k_tag', room: 'cellar', x: -21.4, y: -5, z: -1.8, ry: 0, type: 'keepsake', h: 0.1 },
-  { id: 'k_eye', room: 'nursery', x: -18.6, y: 5, z: 2.7, ry: 180, type: 'keepsake', h: 0.7 },
+  { id: 'k_eye', room: 'nursery', x: -20.0, y: 5, z: 2.42, ry: 180, type: 'keepsake', h: 0.68 },
   { id: 'k_chalk', room: 'piproom', x: -17.4, y: 5, z: -6.8, ry: 0, type: 'keepsake', h: 0.05 },
-  { id: 'k_glove', room: 'ballroom', x: 12.4, y: 0, z: -10.6, ry: 270, type: 'keepsake', h: 0.9 },
+  { id: 'k_glove', room: 'ballroom', x: 12.4, y: 0, z: -10.6, ry: 270, type: 'keepsake', h: 0.88 },
   { id: 'k_dance', room: 'ballroom', x: 25, y: 0, z: -19.4, ry: 180, type: 'keepsake', h: 0.9 },
-  { id: 'k_candle', room: 'gallery', x: 10.5, y: 0, z: -18.6, ry: 90, type: 'keepsake', h: 0.9 },
-  { id: 'yellow_1', room: 'library', x: 19.2, y: 0, z: 14, ry: 0, type: 'desk_drawer', h: 0.8 },
+  { id: 'k_candle', room: 'gallery', x: 10.5, y: 0, z: -17.35, ry: 90, type: 'keepsake', h: 0.88 },
+  { id: 'yellow_1', room: 'library', x: 20.0, y: 0, z: 13.35, ry: 0, type: 'desk_drawer', h: 0.6 },
   // Wearable props
   { id: 'w_lampshade', room: 'parlor', x: -14, y: 0, z: 13.2, ry: 0, type: 'wear', h: 1.3 },
-  { id: 'w_colander', room: 'kitchen', x: -15.2, y: 0, z: -12.4, ry: 0, type: 'wear', h: 1.0 },
-  { id: 'w_stockpot', room: 'kitchen', x: -12.4, y: 0, z: -15.4, ry: 0, type: 'wear', h: 1.0 },
-  { id: 'w_wig', room: 'westhall', x: -7.5, y: 5, z: 7.4, ry: 90, type: 'wear', h: 1.1 },
+  { id: 'w_colander', room: 'kitchen', x: -14.92, y: 0, z: -13.2, ry: 0, type: 'wear', h: 0.96 },
+  { id: 'w_stockpot', room: 'kitchen', x: -13.1, y: 0, z: -13.6, ry: 0, type: 'wear', h: 0.96 },
+  { id: 'w_wig', room: 'westhall', x: -7.42, y: 5, z: 7.45, ry: 90, type: 'wear', h: 0.98 },
   { id: 'w_bucket', room: 'glasshouse', x: -18.4, y: 0, z: -32.6, ry: 0, type: 'wear', h: 0.2 },
   // Gags
   { id: 'ki_duck', room: 'kitchen', x: -14.6, y: 0, z: -16.6, ry: 40, type: 'duck', h: 0.05 },
-  { id: 'ki_bones', room: 'kitchen', x: -16.4, y: 0, z: -19.4, ry: 0, type: 'dog_food', h: 0.9 },
+  { id: 'ki_bones', room: 'kitchen', x: -15.95, y: 0, z: -19.7, ry: 180, type: 'dog_food', h: 0.88 },
   { id: 'fo_giant_duck', room: 'foyer', x: 2.6, y: 0, z: 9, ry: 200, type: 'giant_duck', h: 1.2 },
   { id: 'ar_2', room: 'parlor', x: -18, y: 0, z: 7.4, ry: 270, type: 'armour_curtain', h: 1.2 },
   { id: 'ar_3', room: 'westhall', x: -7.6, y: 5, z: 15.2, ry: 0, type: 'armour_plant', h: 1.2 },
@@ -43,8 +43,8 @@ export const PUZZLE_ANCHORS = [
   { id: 'ar_5', room: 'ballroom', x: 14.4, y: 0, z: -16, ry: 200, type: 'armour_dancing', h: 1.2 },
   { id: 'ba_chair', room: 'ballroom', x: 26.6, y: 0, z: -10, ry: 90, type: 'gilt_chair', h: 0.6 },
   // Hidden ducks: eight of these fourteen are used each run
-  ...[['cellar', -9, -5, -3.4, 0.6], ['foyer', 0, 5, 15.3, 0.1], ['parlor', -18.4, 0, 14, 2.1], ['dining', -13, 0, -1.2, 0.85], ['cellar', -20.8, -5, 5.2, 1.4], ['westhall', -7.5, 5, -7.8, 1.2], ['nursery', -13.4, 5, 7.2, 1.7],
-    ['piproom', -14.4, 5, -8.4, 0.1], ['odette', 12, 5, 13, 0.1], ['library', 18.6, 0, 0.6, 2.0], ['gallery', 10.6, 0, -7.6, 1.9], ['ballroom', 20, 0, -10.8, 0.05], ['workshop', 6.4, 0, -5.6, 1.1], ['glasshouse', -13.4, 0, -28.6, 0.6]]
+  ...[['cellar', -8.32, -5, -3.4, 0.58], ['foyer', 0.3, 5, 15.45, 0.01], ['parlor', -17.9, 0, 14.9, 1.8], ['dining', -13, 0, -1.2, 0.79], ['cellar', -20.8, -5, 4.68, 1.4], ['westhall', -7.3, 5, -7.8, 1.2], ['nursery', -20.35, 5, 2.4, 1.42],
+    ['piproom', -14.4, 5, -8.4, 0.01], ['odette', 12, 5, 13, 0.01], ['library', 18.6, 0, 0.5, 1.92], ['gallery', 10.5, 0, -7.9, 2.0], ['ballroom', 20, 0, -10.8, 0.01], ['workshop', 6.4, 0, -5.6, 0.95], ['glasshouse', -13.6, 0, -30.2, 0.5]]
     .map(([room, x, y, z, h], i) => ({ id: 'dk_' + (i + 1), room, x, y, z, ry: 0, type: 'hidden_duck', h })),
 ];
 PUZZLE_ANCHORS.push(
