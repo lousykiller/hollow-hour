@@ -61,7 +61,7 @@ export const STEPS = [
   { id: 'a6_give', done: api => F(api).hush_voice, solve: gift.solve },
   { id: 'a6_fold', done: api => F(api).fold_done, solve: wait('c4_end'), exit(api) { for (const [id, p] of Object.entries(api.state.players)) if (p.st !== 'away') { if (p.st !== 'scene') api.setSt(id, 'ok'); const s = api.anchors['sp_tower_' + (p.slot % 4)]; api.tp(id, s.x, s.y, s.z, -Math.PI / 2); } api.state.chase = null; api.checkpoint('n_tower'); api.scene('lift', 6); } },
 
-  { id: 'a7_p1', done: api => F(api).keeper_p1, solve: api => (api.t - api.state.puz.greatbells.t > 6 ? [{ go: 'to_bell_moon', use: 'greatbells:moon' }] : [{ go: 'to_hush', wait: 1 }]) },
+  { id: 'a7_p1', done: api => F(api).keeper_p1, solve: api => (api.t - api.state.puz.greatbells.t > 6 ? [['moon', 'star', 'bird', 'door'].find(k => k !== api.state.boss?.lastBell)].map(k => ({ go: 'to_bell_' + k, use: 'greatbells:' + k })) : [{ go: 'to_hush', wait: 1 }]) },
   { id: 'a7_p2', done: api => F(api).keeper_p2, solve: wait('to_regulator') },
   { id: 'a7_p3', done: api => F(api).keeper_p3, solve: wait('to_hush') },
   { id: 'a7_p4', done: api => api.state.puz.greatbells.ok, solve: greatbells.solve },
