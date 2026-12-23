@@ -143,10 +143,10 @@ function porch(C, F) {
   const y = 3.45, z = 17.9;
   B.tube('soot', [[0, y + 0.22, z, 0.012], [0, 4.05, z, 0.012]], 3);
   B.lathe('brass', 0, y, z, [[0.06, -0.24], [0.17, -0.19]], 6); B.lathe('brass', 0, y, z, [[0.22, 0.18], [0.03, 0.34]], 6);
-  B.lathe('glowE', 0, y, z, [[0.12, -0.19], [0.17, 0.18]], 6, { color: [2.6, 1.7, 0.8] });
-  C.flame(0, y, z, 0.18, 'electric'); C.halo(0, y, z, 2.2, 'electric', 0.55);
+  B.lathe('glowA', 0, y, z, [[0.12, -0.19], [0.17, 0.18]], 6, { color: [2.6, 1.7, 0.8] });
+  C.flame(0, y, z, 0.18, 'moon'); C.halo(0, y, z, 2.8, 'moon', 0.9); // it burns from the start: the one warm point you see from the gate
   C.lamp(0, y - 0.3, z, ELEC, 2.6, 8, 1);
-  C.lamp(0, y - 0.3, z, WARM, 0.55, 5, 0);
+  C.lamp(0, y - 0.3, z, WARM, 2.2, 7.5, 0);
   // the two bay trees by the door are the prop yd_bays, props/entry_yard.js
 }
 

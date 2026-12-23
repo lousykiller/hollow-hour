@@ -4,6 +4,7 @@
 //  - Clouds cross the moon. Bulbs buzz. The torch gutters when something is close, or the battery is low.
 // Flash rule: nothing here dips more than twice a second, and Reduce flashing turns every dip into a slow, shallow sag.
 import { shared } from '../materials.js';
+import { moodOf } from './guide.js';
 import { GLOOMS } from './glsl.js';
 import { PAST_ROOM } from '../past.js';
 import { CHASES } from '../../../shared/foes.js';
@@ -31,20 +32,22 @@ function gutter() {
 export function createSight(rooms, ids, { plain = false } = {}) {
   const g = Array.from({ length: GLOOMS }, () => ({ x: 0, y: -99, z: 0, r: 0, want: 0 })), bulbs = [gutter(), gutter(), gutter()], torchG = gutter(), cur = { near: 1, far: 4, level: 0.5, out: 0 };
   shared.uRoomD.value[PAST_ROOM] = 0; // 1926 is never dark
-  let adapt = 0, dazzle = 0, wasOn = false, trail = 0, last = null, torch = 1, cold = 0, sag = 0, cloud = 1, dark = 1, modes = null;
+  let adapt = 0, dazzle = 0, wasOn = false, trail = 0, last = null, torch = 1, cold = 0, sag = 0, chill = 0, young = 0, cloud = 1, dark = 1, modes = null;
   const api = {
     /** strength of the player's own torch right now, dips and dazzle included */
     get torch() { return torch; },
     /** true when a room whose door is this far away is too dark to make out its furniture, so it need not be drawn */
     black: (id, metres = 0) => metres > 12 && dark > 0.9 && !rooms[id]?.outdoor && api.unlit(id),
     /** the far light of the room you are in, or null: [x, y, z, colour, strength, metres]. It dies with everything else when she is near it. */
-    far(id) { const f = FAR[id]; if (!f || !api.unlit(id)) return null; let k = dark; for (const q of g) if (q.r > 0) k *= ease(clamp((Math.hypot(f[0] - q.x, (f[1] - q.y) * 1.7, f[2] - q.z) - q.r * 0.55) / (q.r * 0.45))); return [f[0], f[1], f[2], f[3], f[4] * k * (f[3] === 0xff5a2a ? 1 : 0.4 + 0.6 * cloud), f[5]]; },
+    far(id) { const f = FAR[id]; if (!f || !api.unlit(id)) return null; const k = dark * (1 - chill) * api.gloom(f[0], f[1], f[2]); return [f[0], f[1], f[2], f[3], f[4] * k * (f[3] === 0xff5a2a ? 1 : 0.4 + 0.6 * cloud), f[5]]; },
+    /** 1 = lights live at this spot, 0 = she has killed them */
+    gloom(x, y, z) { let k = 1; for (const q of g) if (q.r > 0.05) k = Math.min(k, ease(clamp((Math.hypot(x - q.x, (y - q.y) * 1.7, z - q.z) - q.r * 0.55) / (q.r * 0.45)))); return k; },
     unlit: id => /^(dim|off)?$/.test(modes?.[id] || ''),
     get outside() { return cur.out; },
     /** 0..1: the torch loses its warmth while she hunts you, because warm light means safe */
     get cold() { return cold; },
     /** [strength, metres] of the pale lines the pen scratches into solid dark (post.js) */
-    get scratch() { return [dark * (0.85 + 0.9 * cur.level), 6 + cur.far * 1.2]; },
+    get scratch() { return [dark * (0.85 + 0.9 * cur.level + 0.5 * young), 6 + cur.far * 1.2 + 4 * young]; },
     /** 0..1: how much of the room light on something at this spot reaches these eyes. Characters use it, so a figure in the dark is a darker shape until a beam finds it. */
     at(x, y, z, room) { const D = shared.uRoomD.value[ids.indexOf(room)] ?? 1, e = shared.uEye.value, d = Math.hypot(x - e.x, y - e.y, z - e.z), k = 1 - ease(clamp((d - cur.near) / (cur.far - cur.near))); return mix(1, k * cur.level, D); },
     update(dt, t, { view, state, me, here, camera, snap, lights, reduceFlash }) {
@@ -56,6 +59,9 @@ export function createSight(rooms, ids, { plain = false } = {}) {
       const outside = rooms[here]?.outdoor || here === 'glasshouse' ? 1 : 0; cur.out = snap ? outside : cur.out + (outside - cur.out) * Math.min(1, dt * 2.5);
       const set = S => on ? S.torch : S.fresh.map((v, i) => mix(v, S.open[i], ease(adapt))), a = set(EYES), b = set(OUTSIDE), k = snap ? 1 : Math.min(1, dt * (on ? 6 : 2.2)), scared = (view.fear || 0) * 0.3, lift = clamp((view.brightness ?? 0.5) - 0.5, -0.5, 0.5);
       let near = mix(a[0], b[0], cur.out), far = mix(a[1], b[1], cur.out) * (1 - scared), level = mix(a[2], b[2], cur.out);
+      const first = /^a[01]_/.test(state.step || '') && !state.flags?.hunt1_done && !state.chase && !cur.out; young = snap ? +first : young + (first - young) * Math.min(1, dt * 1.2);
+      near *= 1 + 0.5 * young; far *= 1 + 0.6 * young; level *= 1 + 0.45 * young; // until the first hunt is over the house lets you find its doors
+      const M = moodOf(state), wantM = M && (!M.room || M.room === here) ? M.cold ?? 1 : 0; chill = snap ? wantM : chill + (wantM - chill) * Math.min(1, dt * 3); level *= 1 - 0.5 * chill;
       if (plain) { near += 0.6; far += 2; level *= 1.35; }
       if (gentle) { near *= 1.6; far *= 1.7; level = Math.max(level * 1.7, 0.75); }
       if (view.focus) { near = Math.max(near, 2.5); level = Math.max(level, 0.9); } // leaning in to a puzzle: it is always readable
@@ -72,7 +78,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
 
       // the dark she carries
       const she = foes.filter(f => HUNTS.test(f.kind || '')).sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0], ch = state.chase, run = ch?.ph === 'run', C = ch && CHASES[ch.id];
-      if (she) {
+      if (she && !state.mood?.lit) {
         Object.assign(g[0], { x: she.x, y: she.y + 1.4, z: she.z, want: run ? 7.5 : 5 });
         if (!last || Math.hypot(she.x - last.x, she.z - last.z) > 2.8) { last = { x: she.x, z: she.z }; trail = trail % 2 + 1; Object.assign(g[trail], { x: she.x, y: she.y + 1.4, z: she.z, want: run ? 6.5 : 4.2, hold: 5 }); g[trail].r = Math.max(g[trail].r, g[trail].want * 0.8); }
       } else { g[0].want = 0; last = null; }
@@ -84,8 +90,8 @@ export function createSight(rooms, ids, { plain = false } = {}) {
       shared.uBuzz.value.set(bulbs[0](dt, 14, 0.75, calm), bulbs[1](dt, 9, 0.85, calm), bulbs[2](dt, 6, 0.5, calm));
       let close = 99; for (const f of foes) if (Math.abs((f.y || 0) - me.y) < 3) close = Math.min(close, Math.hypot(f.x - me.x, f.z - me.z));
       const dread = clamp(1 - (close - 2.5) / 7), low = clamp(1 - (me.batt ?? 1) / 0.3), rate = Math.max(dread * 55, low * 26);
-      const hunted = C?.foe === 'hush' && (run || ch.ph === 'dread'); cold += ((hunted ? 1 : she ? 0.6 * dread : 0) - cold) * (snap ? 1 : Math.min(1, dt * 1.5));
-      sag += ((hunted && !run ? 0.45 : 0) - sag) * (snap ? 1 : Math.min(1, dt * (run ? 4 : 0.6))); // it sinks while the lights die, and catches again when she moves
+      const hunted = C?.foe === 'hush' && (run || ch.ph === 'dread'); cold += (Math.max(chill, hunted ? 1 : she ? 0.6 * dread : 0) - cold) * (snap ? 1 : Math.min(1, dt * 1.5));
+      sag += ((hunted && !run ? 0.45 : 0.3 * chill) - sag) * (snap ? 1 : Math.min(1, dt * (run ? 4 : 0.6))); // it sinks while the lights die, and catches again when she moves
       torch = (1 - sag) * (0.72 + 0.28 * clamp((me.batt ?? 1) / 0.4)) * torchG(dt, gentle ? rate * 0.4 : rate, 0.35 + 0.4 * dread, calm) * (1 + 0.55 * dazzle * (calm ? 0.3 : 1));
       if (snap) torch = 1;
     },
