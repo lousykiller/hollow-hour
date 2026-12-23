@@ -5,7 +5,7 @@ import { clamp, lerp, smooth } from './core.js';
 import { createScares, SOFT } from '../scares/index.js';
 import { createTaken } from '../scares/taken.js';
 import { createPuffs, createBits } from '../scares/fx.js';
-import { levels, lodStep, simplify } from '../scares/lod.js';
+import { levels, lodStep, simplify, shadowBefore, shadowAfter } from '../scares/lod.js';
 import { hand, ownRig } from '../scares/kit.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
@@ -34,7 +34,7 @@ export function createActors(scene, opts = {}) {
   function make(kind, { variant = 0 } = {}) {
     const key = kind + ':' + variant, free = pool.get(key); if (free?.length) { const c = free.pop(); c.placed = false; c.lastKey = ''; c.setFace?.(null); return c; }
     const t = now(), c = createCharacter(kind, { variant, quality: q0() }), d = now() - t; born[kind] = Math.max(born[kind] || 0, +d.toFixed(1));
-    c.poolKey = key; c.meshes = []; c.root.traverse(o => { if (o.isMesh) { c.meshes.push(o); o.userData.shadow = o.castShadow; } }); const kill = c.dispose.bind(c); c.dispose = () => { c.root.removeFromParent(); c.root.scale.setScalar(1); if (c.materials.some(m => m.userData.gh)) { kill(); return; } const f = pool.get(key) || []; if (f.length < (human.has(kind) ? 1 : 3)) { pool.set(key, f); f.push(c); } else kill(); }; c.kill = kill; return c;
+    c.poolKey = key; c.meshes = []; c.root.traverse(o => { if (o.isMesh) { c.meshes.push(o); o.userData.shadow = o.castShadow; o.onBeforeShadow = shadowBefore; o.onAfterShadow = shadowAfter; } }); const kill = c.dispose.bind(c); c.dispose = () => { c.root.removeFromParent(); c.root.scale.setScalar(1); if (c.materials.some(m => m.userData.gh)) { kill(); return; } const f = pool.get(key) || []; if (f.length < (human.has(kind) ? 1 : 3)) { pool.set(key, f); f.push(c); } else kill(); }; c.kill = kill; return c;
   }
   const taken = createTaken({ bits, make(kind, o) { const c = make(kind, o); c.dispose = c.kill; scene.add(c.root); return c; } }); // a borrowed shadow is changed for good, so it never goes back
   function get(id, kind, o) {
@@ -44,7 +44,7 @@ export function createActors(scene, opts = {}) {
   }
   function gone(id) { const e = live.get(id); if (!e) return; if (e.c.taken) taken.close(e.c); if (e.c.setHat && e.hat) e.c.setHat(null); level(e, 0); e.c.dispose(); live.delete(id); }
   function level(e, l) { if (e.lvl === l || !e.c.meshes || e.kind === 'topiary') return; let ok = true; for (const m of e.c.meshes) { if ((m.geometry.index?.count || 0) < 2400 || m.isInstancedMesh) continue; const L = levels(m.userData.full ||= m.geometry, e.c.height || 1.6); if (!L) { ok = false; continue; } m.geometry = L[l]; } for (const m of e.c.meshes) m.castShadow = l < 2 && !!m.userData.shadow && !e.dark && !e.r?.ghost; if (ok) e.lvl = l; }
-  const tris = e => { let n = 0; if (e.kind === 'topiary') return 3000; for (const m of e.c.meshes || []) if (m.visible) n += (m.geometry.index?.count || m.geometry.attributes.position.count) / 3; return n; };
+  const tris = e => { let n = 0; if (e.kind === 'topiary') return 3000; for (const m of e.c.meshes || []) if (m.visible) n += Math.min(m.geometry.index?.count || m.geometry.attributes.position.count, m.geometry.drawRange.count) / 3; return n; };
 
   // ---------------------------------------------------------------- props with no skeleton
   function cleaver() { const m = createCleaver(), root = new THREE.Group(), g = new THREE.Group(); g.add(m); m.position.y = -0.28; root.add(g); m.castShadow = true; return { root, height: 0.6, spin: g, u: m.material.userData.u, meshes: [m], dispose() { root.removeFromParent(); m.material.dispose(); } }; }

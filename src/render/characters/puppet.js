@@ -55,7 +55,7 @@ export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 
   face.mesh.position.set(0, dy, 0); hb.add(face.mesh); c.faces.push(face); c.use(face.material); c.body.scale.setScalar(scale);
   c.anchor('head', hb, 0, dy, 0); c.anchor('face', hb, 0, dy, -RZ); c.anchor('ankle', rig.by.ftR, 0, 0.03, 0); c.anchor('ankleL', rig.by.ftL, 0, 0.03, 0); c.anchor('torch', rig.by.torch, 0, -0.14, 0); c.anchor('hand', rig.by.haR, 0, -0.06, -0.01); c.anchor('chest', rig.by.chest);
   if (h.glow) { const g = halo(...h.glow); g.position.y = 0.95; c.body.add(g); c.own.push(g.material); }
-  const P = new Poser(rig, 16); c.poser = P; c.rig = rig; attachHats(c, hb, dy, 0.68);
+  const P = new Poser(rig, 16); c.poser = P; c.rig = rig; attachHats(c, hb, dy + (h.hatY ?? 0), h.hat ?? 0.86, 1.14);
   let acc = 1, was = '', lid = 0.1, sway = 0, sv = 0, lastYaw = 0, zz = null;
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); c.place(dt, s); if (h.float) c.body.position.y = h.float + Math.sin(c.time * 1.7) * h.float * 0.4; let anim = s.emote || s.anim || 'idle'; if (s.mode === 'asleep') anim = 'asleep'; c.tick(anim, dt);

@@ -81,7 +81,8 @@ const cdf = (n, lo, hi, f) => { const M = 400, s = [0]; for (let i = 1; i <= M; 
 // the scream: the seam splits, the jaw drops, and the thread holds
 function scream(x, y, z) {
   const Y = y - HC, w = z < 0.02 ? smooth(-0.045, -0.12, Y) : 0; if (!w) return [0, 0, 0];
-  return [-x * 0.10 * w, -0.010 * w - 0.056 * smooth(MY + 0.006, MY - 0.012, Y), 0.010 * w];
+  const h = Math.sqrt(Math.max(0, 1 - (x / 0.058) ** 2)), split = smooth(MY + 0.006, MY - 0.012, Y), k = lerp(1, h, smooth(-0.195, -0.15, Y)); // the corners stay sewn
+  return [-x * 0.24 * w * gs(Y - MY, 0.05), -0.004 * w + 0.007 * h * w * (1 - split) - 0.066 * split * k, 0.010 * w];
 }
 function faceGeo(D) {
   const nu = Math.round(34 * D), nv = Math.round(38 * D);
@@ -96,34 +97,34 @@ function faceMap() { // worn paint over the sculpture; every mark is placed in m
   if (faceTex) return faceTex;
   const W = 512, H = 704, c = makeCanvas(W, H), g = c.getContext('2d'), R = seeded(1926), S = W / 0.36;
   const X = x => (x / 0.36 + 0.5) * W, Y = y => (0.5 - y / 0.5) * H, sy = H / 0.5; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.fillStyle = '#c5c4bf'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 520; i++) { const x = (R() - 0.5) * 0.36, y = (R() - 0.5) * 0.5, v = R(); g.strokeStyle = v < 0.45 ? `rgba(226,221,206,${0.05 + R() * 0.13})` : v < 0.8 ? `rgba(150,156,170,${0.04 + R() * 0.1})` : `rgba(120,104,92,${0.03 + R() * 0.07})`; g.lineWidth = 3 + R() * 13; g.beginPath(); g.moveTo(X(x), Y(y)); g.quadraticCurveTo(X(x + x * 0.12), Y(y - 0.02), X(x + (R() - 0.5) * 0.01), Y(y - 0.025 - R() * 0.05)); g.stroke(); }
+  g.fillStyle = '#cfccc2'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 520; i++) { const x = (R() - 0.5) * 0.36, y = (R() - 0.5) * 0.5, v = R(); g.strokeStyle = v < 0.45 ? `rgba(226,221,206,${0.05 + R() * 0.13})` : v < 0.8 ? `rgba(168,162,150,${0.03 + R() * 0.08})` : `rgba(120,104,92,${0.03 + R() * 0.07})`; g.lineWidth = 3 + R() * 13; g.beginPath(); g.moveTo(X(x), Y(y)); g.quadraticCurveTo(X(x + x * 0.12), Y(y - 0.02), X(x + (R() - 0.5) * 0.01), Y(y - 0.025 - R() * 0.05)); g.stroke(); }
   const wash = (x, y, rx, ry, rgb, a, hard = 0) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx * S, ry * sy); const q = g.createRadialGradient(0, 0, hard, 0, 0, 1); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
   const line = (pts, w, style) => { g.strokeStyle = style; for (let i = 1; i < pts.length; i++) { g.lineWidth = w * (pts[i][2] ?? 1); g.beginPath(); g.moveTo(X(pts[i - 1][0]), Y(pts[i - 1][1])); g.lineTo(X(pts[i][0]), Y(pts[i][1])); g.stroke(); } };
   for (const d of [-1, 1]) {
-    wash(d * 0.09, -0.045, 0.036, 0.026, '152,70,76', 0.62); wash(d * 0.088, -0.112, 0.04, 0.07, '66,74,98', 0.5); wash(d * 0.14, 0.05, 0.05, 0.2, '52,56,78', 0.55);
+    wash(d * 0.09, -0.045, 0.036, 0.026, '152,70,76', 0.62); wash(d * 0.088, -0.112, 0.04, 0.07, '112,102,96', 0.34); wash(d * 0.145, 0.05, 0.045, 0.2, '70,64,66', 0.45);
     // the hollow, in ink laid on with a rag
-    wash(d * EY[0], 0.016, 0.078, 0.066, '44,46,70', 0.8); wash(d * 0.063, 0.012, 0.052, 0.045, '12,13,26', 1, 0.6);
+    wash(d * EY[0], 0.016, 0.078, 0.066, '40,36,52', 0.85); wash(d * 0.062, 0.012, 0.056, 0.048, '7,7,15', 1, 0.68);
     for (let i = 0; i < 26; i++) { const a = R() * TAU, r = 0.9 + R() * 0.35; g.strokeStyle = `rgba(14,15,30,${0.2 + R() * 0.45})`; g.lineWidth = 1.5 + R() * 4; const x = d * EY[0] + Math.cos(a) * 0.045 * r, y = 0.014 + Math.sin(a) * 0.037 * r; g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x + Math.cos(a) * 0.014 * R()), Y(y + Math.sin(a) * 0.012 * R() - 0.004)); g.stroke(); }
     // painted brow, half of it flaked away
-    for (let i = 0; i < 22; i++) { if (R() < 0.12) continue; const t = i / 21, x = d * (0.024 + t * 0.076), y = 0.1 - 0.30 * t * 0.076 - 0.028 * t * t; line([[x, y], [x + d * 0.006, y + 0.004 - t * 0.006]], 4.2 - t * 2.2, 'rgba(26,24,38,0.85)'); }
+    line(Array.from({ length: 22 }, (_, i) => { const t = i / 21; return [d * (0.023 + t * 0.078), 0.101 - 0.023 * t - 0.028 * t * t, (0.35 + 0.65 * Math.sin(PI * Math.pow(t, 0.55))) * (i % 7 === 5 ? 0.35 : 1)]; }), 5, 'rgba(26,24,38,0.85)');
     wash(d * 0.0165, -0.063, 0.008, 0.006, '44,38,52', 0.75, 0.2);
   }
-  wash(0, -0.075, 0.03, 0.014, '60,60,84', 0.55); wash(0, 0.21, 0.2, 0.09, '40,42,62', 0.6); wash(0, -0.225, 0.07, 0.03, '60,62,84', 0.55);
+  wash(0, -0.075, 0.026, 0.011, '90,80,80', 0.45); wash(0, 0.225, 0.2, 0.06, '60,54,58', 0.5);
   // she has cried ink
-  const tear = (x, y, len, w) => { const p = []; let q = x; for (let i = 0; i <= 14; i++) { q += (R() - 0.5) * 0.0016 + x * 0.006; p.push([q, y - len * i / 14, 1 - 0.55 * i / 14]); } line(p, w, 'rgba(18,19,36,0.86)'); wash(p[14][0], y - len, w * 0.0009, w * 0.0014, '14,15,30', 1, 0.6); };
-  tear(0.052, -0.02, 0.125, 4.4); tear(0.074, -0.018, 0.07, 3.4); tear(0.086, -0.012, 0.035, 2.6); tear(-0.05, -0.02, 0.075, 4); tear(-0.068, -0.02, 0.16, 4.6); tear(-0.088, -0.012, 0.05, 2.6);
+  const tear = (x, y, len, w) => { const p = []; let q = x; for (let i = 0; i <= 14; i++) { q += (R() - 0.5) * 0.0016 + x * 0.006; p.push([q, y - len * i / 14, 1 - 0.6 * i / 14]); } line(p, w * 0.8, 'rgba(18,19,36,0.8)'); wash(p[14][0], y - len, w * 0.0009, w * 0.0014, '14,15,30', 1, 0.6); };
+  tear(0.052, -0.02, 0.125, 4.4); tear(0.076, -0.018, 0.05, 3.2); tear(-0.05, -0.02, 0.075, 4); tear(-0.068, -0.02, 0.16, 4.6);
   // the two halves of the mould do not quite meet
   const seam = []; for (let i = 0; i <= 40; i++) seam.push([0.0025 + Math.sin(i * 1.7) * 0.0007, 0.24 - i * 0.012]);
   g.save(); g.translate(2, 0); line(seam, 2, 'rgba(240,236,224,0.5)'); g.restore(); line(seam, 2.2, 'rgba(50,46,60,0.62)');
   // crazing, then the cracks that run out of the broken temple
-  for (let i = 0; i < 70; i++) { let x = (R() - 0.5) * 0.3, y = (R() - 0.5) * 0.44, a = R() * TAU; const p = [[x, y]]; for (let k = 0; k < 6; k++) { a += (R() - 0.5) * 1.5; x += Math.cos(a) * 0.007; y += Math.sin(a) * 0.007; p.push([x, y]); } line(p, 1, 'rgba(70,62,72,0.32)'); }
+  for (let i = 0; i < 70; i++) { let x = (R() - 0.5) * 0.3, y = (R() - 0.5) * 0.44, a = R() * TAU; const p = [[x, y]]; for (let k = 0; k < 6; k++) { a += (R() - 0.5) * 1.5; x += Math.cos(a) * 0.007; y += Math.sin(a) * 0.007; p.push([x, y]); } line(p, 1, 'rgba(90,80,80,0.16)'); }
   const crack = (x, y, a, n, w, bend = 0) => { const p = [[x, y, 1]]; for (let k = 0; k < n; k++) { a += (R() - 0.5) * 0.95 + bend; const l = 0.006 + R() * 0.007; x += Math.cos(a) * l; y += Math.sin(a) * l; p.push([x, y, 1 - k / n * 0.8]); if (w > 2 && R() < 0.3) crack(x, y, a + (R() < 0.5 ? 1 : -1), 4, w * 0.45); } g.save(); g.translate(1.6, 1.6); line(p, w, 'rgba(238,234,222,0.6)'); g.restore(); line(p, w, 'rgba(16,14,24,0.95)'); };
-  crack(-0.07, 0.112, -0.95, 7, 3.6); crack(-0.10, 0.10, -1.45, 17, 3.8, 0.02); crack(-0.066, 0.135, 0.25, 11, 3.2); crack(-0.084, 0.152, 1.35, 6, 3); crack(-0.118, 0.115, -2.2, 6, 2.6); crack(0.03, -0.226, 1.9, 7, 2.6); crack(0.115, 0.09, -2.5, 8, 2.2);
+  crack(-0.07, 0.112, -0.95, 7, 3.6); crack(-0.10, 0.10, -1.45, 10, 3, 0.02); crack(-0.066, 0.135, 0.25, 7, 2.6); crack(-0.084, 0.152, 1.35, 6, 3); crack(-0.118, 0.115, -2.2, 6, 2.6); crack(0.03, -0.226, 1.9, 7, 2.6); crack(0.115, 0.09, -2.5, 8, 2.2);
   g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU; let r = 0.6; while (r < 1.8 && chipD(CHIP[0] + Math.cos(a) * r * 0.034, CHIP[1] + Math.sin(a) * r * 0.028) < 0.98) r += 0.02; g.lineTo(X(CHIP[0] + Math.cos(a) * r * 0.034), Y(CHIP[1] + Math.sin(a) * r * 0.028)); }
   g.closePath(); g.lineWidth = 9; g.strokeStyle = 'rgba(236,231,216,0.95)'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#6d6259'; g.stroke(); g.fillStyle = '#07070e'; g.fill();
   // where the mouth was: a closed line, a neat row of holes, and the grey that thread leaves
-  wash(0, MY, 0.085, 0.028, '70,72,96', 0.6); line(Array.from({ length: 21 }, (_, i) => [-0.06 + i * 0.006, MY + Math.sin(i * 2.1) * 0.0006, 1 - 0.5 * Math.abs(i - 10) / 10]), 3.4, 'rgba(24,20,34,0.9)');
+  line(Array.from({ length: 21 }, (_, i) => [-0.06 + i * 0.006, MY + Math.sin(i * 2.1) * 0.0006, 1 - 0.45 * Math.abs(i - 10) / 10]), 9, 'rgba(14,12,24,0.95)');
   for (let i = 0; i < 7; i++) for (const d of [-1, 1]) for (const e of [-1, 1]) { const x = -0.051 + i * 0.017 + e * 0.0062; wash(x, MY + d * 0.0118, 0.005, 0.006, '40,38,58', 0.7); wash(x, MY + d * 0.0118, 0.002, 0.0024, '8,7,14', 1, 0.6); }
   for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${R() < 0.6 ? '30,28,40' : '240,236,224'},${0.1 + R() * 0.35})`; g.beginPath(); g.arc(R() * W, R() * H, 0.4 + R() * 1.3, 0, TAU); g.fill(); }
   faceTex = new THREE.CanvasTexture(c); faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = 4; return faceTex;
@@ -173,7 +174,7 @@ function hushGeo(D) {
     return !(v > 0.45 && v < 0.8 && Math.hypot((a - 1.7) / 0.35, (v - 0.62) / 0.13) + (n - 0.5) * 0.6 < 1); }, { color: GOWN, skin: skirtSkin, paint: inkUp, flow: (x, y) => 0.45 * smooth(0.5, 0.02, y), uvs: [22, 14] });
 
   // ---- mourning rags: a few long dark tongues from the waist, the back ones trailing on the floor like dry-brush strokes
-  [[-1.3, 0.24, 0.13], [1.45, 0.08, 0.15], [2.25, -0.35, 0.17], [-2.15, -0.12, 0.17], [3.05, -0.8, 0.2], [0.8, 0.66, 0.085]].forEach(([a, end, w], i) => { // end < 0: metres of train on the floor
+  [[-1.3, 0.24, 0.13], [1.45, 0.08, 0.15], [2.25, -0.35, 0.17], [-2.15, -0.12, 0.17], [3.05, -0.6, 0.2], [0.8, 0.66, 0.085]].forEach(([a, end, w], i) => { // end < 0: metres of train on the floor
     const s = [Math.cos(a), 0, Math.sin(a), Math.sin(a), -Math.cos(a)], len = 1.38 - Math.max(end, 0.02), tail = Math.max(0, -end), tot = len + tail;
     rag(b, N(tail ? 13 : 9), v => { const q = v * tot; if (q <= len) return onSkirt(a + 0.05 * Math.sin(v * 5 + i), 1.38 - q, 0.03 + 0.012 * Math.sin(q * 9 + i)); const p = onSkirt(a, 0.02, 0.03 + (q - len)); p[1] = 0.014 + 0.012 * Math.sin((q - len) * 14 + i); return p; },
       v => w * (0.4 + 0.8 * smooth(0, 0.5, v)) * (v > 0.99 ? 0.02 : 1 - 0.7 * smooth(0.65, 1, v)) * (0.92 + 0.16 * hash(i, Math.round(v * 12), 1)), () => s,
@@ -220,21 +221,21 @@ function hushGeo(D) {
     b.add(blob(0.033, 0.033, 0.033, { w: N(9, 7), h: N(7, 5) }), { bone: 'ey' + S, color: '#181d33', metal: 0.9, rough: 0.08, p: [k * EY[0], EY[1], ez] });
     // a paper moon caught in the glass
     const m = new THREE.Shape(); m.absarc(0, 0, 0.0088, 0.9, TAU - 0.9, false); m.absarc(0.0052, 0, 0.0069, TAU - 1.45, 1.45, true);
-    const mg = new THREE.ShapeGeometry(m, 4).rotateZ(0.5).rotateY(PI).translate(0.006, 0.001, 0), mp = mg.attributes.position; for (let i = 0; i < mp.count; i++) mp.setZ(i, -Math.sqrt(0.0342 ** 2 - mp.getX(i) ** 2 - mp.getY(i) ** 2)); // laid on the curve of the glass
+    const mg = new THREE.ShapeGeometry(m, 4).rotateZ(0.5).rotateY(PI).translate(0.005, -0.009, 0), mp = mg.attributes.position; for (let i = 0; i < mp.count; i++) mp.setZ(i, -Math.sqrt(0.0342 ** 2 - mp.getX(i) ** 2 - mp.getY(i) ** 2)); // laid on the curve of the glass
     b.add(mg, { bone: 'ey' + S, color: '#dfe9ff', emit: 1.5, p: [k * EY[0], EY[1], ez] });
     b.add(surface(N(12, 8), 4, (u, v) => { const a = lerp(-1.75, 1.75, u), e = lerp(1.45, 0.0, v), r = 0.0372; return [k * EY[0] + Math.sin(a) * Math.cos(e) * r * 1.12, EY[1] + Math.sin(e) * r - 0.003 * Math.sin(a) * k * v, ez - Math.cos(a) * Math.cos(e) * r]; }, { closed: false }), { bone: 'ld' + S, color: '#6d6b76', rough: 0.4, paint: (x, y, z, c) => { if (y < EY[1] + 0.006) c.set('#11111b'); else c.multiplyScalar(1.15 - (y - EY[1]) * 16); } });
   }
   // ---- the sewing
-  const TH = '#0d0d16';
+  const TH = '#26325c'; // the same blue thread as the reel in her throat
   for (let i = 0; i < 7; i++) { // seven small cross-stitches, all the same size. She was always good at this
     const x = -0.051 + i * 0.017, w = 0.0062, l = 0.0118, z = faceZ(x, MY);
-    for (const d of [-1, 1]) b.add(pipe([[x - d * w, HC + MY + l, faceZ(x - d * w, MY + l) + 0.002], [x - d * w * 0.4, HC + MY + l * 0.45, z - 0.0045 - (d > 0 ? 0.0016 : 0)], [x + d * w * 0.4, HC + MY - l * 0.45, z - 0.0045 - (d > 0 ? 0.0016 : 0)], [x + d * w, HC + MY - l, faceZ(x + d * w, MY - l) + 0.002]], 0.0023, { seg: 2, sides: 3 }), { bone: 'stT', color: TH, rough: 0.5, morph: scream });
+    for (const d of [-1, 1]) b.add(pipe([[x - d * w, HC + MY + l, faceZ(x - d * w, MY + l) + 0.002], [x - d * w * 0.4, HC + MY + l * 0.45, z - 0.0045 - (d > 0 ? 0.0016 : 0)], [x + d * w * 0.4, HC + MY - l * 0.45, z - 0.0045 - (d > 0 ? 0.0016 : 0)], [x + d * w, HC + MY - l, faceZ(x + d * w, MY - l) + 0.002]], 0.0029, { seg: 2, sides: 3 }), { bone: 'stT', color: TH, rough: 0.5, morph: scream });
     const y0 = HC + MY + (i % 2 ? -l : l), n = 0.03 + 0.06 * hash(i, 2, 5); // undone, they hang
     b.add(pipe([[x, y0, z + 0.001], [x + 0.004, y0 - 0.008, z - 0.008], [x - 0.004, y0 - n * 0.6, z - 0.012], [x + 0.006 * (i % 3 - 1), y0 - n, z - 0.009]], [0.0022, 0.0022, 0.0022, 0.0006], { seg: 4, sides: 3 }), { bone: 'stL', color: TH, rough: 0.5 });
   }
   { // what is behind the seam: nothing. Folded flat inside the mask until she screams
-    const n = 14, half = 0.0545, at = (u, v) => { const x = lerp(-half, half, u), h = Math.sqrt(Math.max(0, 1 - (x / half) ** 2)), jag = 0.0035 * hash(Math.round(u * n), v > 0.5 ? 1 : 0, 3), up = MY + (0.0045 + jag) * h, dn = MY - (0.0095 + jag) * h, a = scream(x, HC + MY + 0.0062, -0.1), b2 = scream(x, HC + MY - 0.0122, -0.1);
-      return [x * 0.92, HC + lerp(dn + b2[1] * lerp(0.35, 1, h), up + a[1], v), lerp(faceZ(x, dn), faceZ(x, up), v) + 0.006]; };
+    const n = 14, half = 0.0545, at = (u, v) => { const x = lerp(-half, half, u), h = Math.sqrt(Math.max(0, 1 - (x / half) ** 2)), jag = 0.0035 * hash(Math.round(u * n), v > 0.5 ? 1 : 0, 3), up = MY + (0.0035 + jag) * h, dn = MY - (0.0080 + jag) * h, a = scream(x, HC + MY + 0.0062, -0.1), b2 = scream(x, HC + MY - 0.0122, -0.1);
+      return [x * 0.77, HC + lerp(dn + b2[1], up + a[1], v), lerp(faceZ(x, dn), faceZ(x, up), v) + 0.006]; };
     const g = surface(n, 2, (u, v) => { const x = lerp(-half, half, u); return [x, HC + MY + (v - 0.5) * 0.0002, faceZ(x, MY) + 0.004]; }, { closed: false }), Q = []; for (let q = 0; q <= 2; q++) for (let i = 0; i <= n; i++) Q.push(at(i / n, q / 2)); let q = 0; const G = g.attributes.position; g.computeVertexNormals(); for (let i = 0; i < G.count; i++) g.attributes.normal.setXYZ(i, 0, 0, -1);
     b.add(g, { bone: 'head', color: '#030308', rough: 1, morph: (x, y, z) => { const t = Q[q++]; return [t[0] - x, t[1] - y, t[2] - z]; } }); }
   const zk = faceZ(0.06, MY); // the knot, the tail, and the needle nobody took out
@@ -242,8 +243,8 @@ function hushGeo(D) {
   b.add(pipe([[0.0615, HC + MY - 0.004, zk - 0.004], [0.067, HC + MY - 0.03, zk - 0.01], [0.064, HC + MY - 0.075, zk - 0.012], [0.066, HC + MY - 0.115, zk - 0.012]], 0.0017, { seg: 5, sides: 3 }), { bone: 'ndl', color: TH });
   b.add(pipe([[0.066, HC + MY - 0.11, zk - 0.012], [0.067, HC + MY - 0.13, zk - 0.012], [0.066, HC + MY - 0.17, zk - 0.012]], [0.0026, 0.002, 0.0004], { seg: 3, sides: 4 }), { bone: 'ndl', color: '#c8ccd6', metal: 0.9, rough: 0.2, emit: 0.1 });
   // the mouth she gets back
-  b.add(blob(0.024, 0.017, 0.006, { w: 12, h: 6 }), { bone: 'mouth', color: '#0a0810', p: [0, HC + MY - 0.004, faceZ(0, MY) - 0.0015] });
-  b.add(tube(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU; return [Math.cos(a) * 0.026, HC + MY - 0.004 + Math.sin(a) * 0.0185 - (Math.sin(a) > 0 ? 0.004 * gs(Math.cos(a), 0.3) : 0), faceZ(Math.cos(a) * 0.026, MY) - 0.002]; }), 0.0055, { seg: 14, sides: 4 }), { bone: 'mouth', color: '#9a8280', rough: 0.5 });
+  b.add(blob(0.027, 0.021, 0.006, { w: 12, h: 6 }), { bone: 'mouth', color: '#0a0810', p: [0, HC + MY - 0.004, faceZ(0, MY) - 0.0015] });
+  b.add(tube(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU; return [Math.cos(a) * 0.029, HC + MY - 0.004 + Math.sin(a) * 0.0225 - (Math.sin(a) > 0 ? 0.004 * gs(Math.cos(a), 0.3) : 0), faceZ(Math.cos(a) * 0.029, MY) - 0.002]; }), 0.0045, { seg: 14, sides: 4 }), { bone: 'mouth', color: '#6f676c', rough: 0.5 });
 
   // ---- hair: ropes of black yarn, parted in the middle, long enough to be walked on
   const strand = (C, S, p, k, [sx, sz, tx, tz, r, len, seg]) => { // start on the scalp, then an offset from the chain it hangs on
@@ -306,7 +307,7 @@ export function createHush({ quality = 2 } = {}) {
   const rig = new Rig(HUSH_RIG), B = rig.by, bones = rig.bones, ix = rig.index, P = new Poser(rig, 13);
   const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, flow: true, suck: true, wave: 0.03, rim: 0x9fb4e6, rimAmt: 0.26 }));
   const mesh = skinned(cached('hush:' + D, () => hushGeo(D)), rig, mat); c.body.add(mesh);
-  const fm = c.use(hookMaterial(new THREE.MeshStandardMaterial({ map: faceMap(), roughness: 0.42, metalness: 0 }), { suck: true, rim: 0x9fb4e6, rimAmt: 0.1 }));
+  const fm = c.use(hookMaterial(new THREE.MeshStandardMaterial({ map: faceMap(), emissive: 0xfff4e2, emissiveMap: faceMap(), emissiveIntensity: 0.15, roughness: 0.8, metalness: 0 }), { softSkin: 0.7, softAll: 1, suck: true, rim: 0x9fb4e6, rimAmt: 0.03 }));
   const face = skinnedShare(cached('hushface:' + D, () => faceGeo(D)), mesh, fm); face.castShadow = true; c.body.add(face);
   const glow = halo(0xc9d4ff, 3.0, 0); glow.position.set(0, 2.2, 0.1); glow.visible = false; c.body.add(glow); c.own.push(glow.material);
   const hb = B.head, dy = HC - rig.rest.head.y, dz = HZ - rig.rest.head.z;
@@ -353,7 +354,7 @@ export function createHush({ quality = 2 } = {}) {
 
   // ---------------------------------------------------------- acting
   let headYaw = 0, headP = 0, headR = 0, lag = null, lid = 0.5, suck = 0, sing = 0, walk = 0, first = true, acc = 1, acc2 = 1, lastMode = '', force = false, clock = 0;
-  let lx = 0, lz = 0, vx = 0, vz = 0, wantX = 0, roll = 0, mob = 0, mobV = 0, wind = 0, px = 0, py = 0, pz = 0, vWx = 0, vWz = 0, spd = 0;
+  let lx = 0, lz = 0, vx = 0, vz = 0, wantX = 0, roll = 0, mob = 0, mobV = 0, wind = 0, rehang = false, px = 0, py = 0, pz = 0, vWx = 0, vWz = 0, spd = 0;
   function act(mode, t, at, s, h) {
     const snap = first, scare = mode === 'lunge' || mode === 'grab', aware = clamp(s.aware ?? 0, 0, 1), hurry = s.hurry ? 1 : 0;
     const br = Math.sin(t * 1.3), i8 = Math.floor(t * 8), rnd = hash(i8, 3, 1), tic = hash(Math.floor(t * 1.7), 9, 2) > 0.86 ? 1 : 0;
@@ -390,7 +391,7 @@ export function createHush({ quality = 2 } = {}) {
         const e = at < 0.02 ? 0.6 : 1, j = (rnd - 0.5) * 0.10; P.mov('hips', 0, -0.10 * e, -0.12 * e); P.rot('hips', -0.28 * e); P.rot('spine', -0.34 * e); P.rot('chest', -0.24 * e, 0, j); neck(0.05, 0.14, 0.2, j); hp = -0.18; hr = j * 2.5; turn = 30; lids = 1; look = 0.6; wantX = -0.18; wind = 2.4; k = 0.97;
         grip('R', -0.15, 0.5, 0.45, -0.25, 0.45, 0.35, -0.6, 1.5); grip('L', -0.15, 0.5, 0.45, -0.25, 0.45, 0.35, -0.6, 1.5); doR = doL = 9; break; }
       case 'grab': { // her face stops a hand's breadth from yours and the fingers close in from the sides
-        const e = at < 0.02 ? 0.72 : 1, j = (rnd - 0.5) * 0.05; w = smooth(0.2, 0.75, at); P.mov('hips', 0, -0.74 * e, 0.43 * e); P.rot('hips', -0.30 * e); P.rot('spine', -0.35 * e); P.rot('chest', -0.30 * e, 0, j); neck(-0.25, 0, 0.15, 0.06 + j); hp = 0; hr = 0.14 + j * 2 - (at > 0.5 && hash(i8 >> 1, 1, 1) > 0.5 ? 0.3 : 0); turn = 40; lids = 1; look = 0.5; wantX = -0.2; wind = 1.5; k = 0.97;
+        const e = at < 0.02 ? 0.88 : 1, j = (rnd - 0.5) * 0.05; w = smooth(0.2, 0.75, at); P.mov('hips', 0, -0.74 * e, 0.43 * e); P.rot('hips', -0.30 * e); P.rot('spine', -0.35 * e); P.rot('chest', -0.30 * e, 0, j); neck(-0.25, 0, 0.15, 0.06 + j); hp = 0; hr = 0.14 + j * 2 - (at > 0.5 && hash(i8 >> 1, 1, 1) > 0.5 ? 0.3 : 0); turn = 40; lids = 1; look = 0.5; wantX = -0.2; wind = 1.5; k = 0.97;
         grip('R', -0.05 + w * 0.35, 0.3 + w * 0.45, 0.3, -0.12 + w * 0.3, 0.3 + w * 0.35, 0.3, -0.2, 1.1); grip('L', -0.05 + w * 0.35, 0.3 + w * 0.45, 0.3, -0.12 + w * 0.3, 0.3 + w * 0.35, 0.3, -0.2, 1.1); doR = doL = 10; break; }
       default: // idle: she waits, and sways a little, as you would with a baby on your hip
         P.mov('hips', 0.012 * br, 0, 0); P.rot('spine', -0.04, 0, 0.02 * br); P.rot('chest', -0.07, 0, -0.03 * br); neck(-0.36, -0.40, -0.24, 0.10); hp = -0.12; hr = 0.13 + (tic ? 0.12 : 0); hy = Math.sin(t * 0.33) * 0.3; lids = 0.55 + 0.35 * aware;
@@ -401,14 +402,14 @@ export function createHush({ quality = 2 } = {}) {
     lid = snap ? lids : lerp(lid, lids, scare ? 1 : 0.7);
     suck += ((mode === 'grab' ? 1 : mode === 'lunge' ? 0.85 : f === 'scare' ? 0.9 : 0) - suck) * (scare || f === 'scare' ? 0.92 : 0.5); if (suck < 0.01) suck = 0;
     sing += ((mode === 'sing' || f === 'sing' ? 1 : 0) - sing) * (1 - Math.exp(-h * 2.4)); const mouth = smooth(0.35, 0.8, sing) * (0.72 + 0.34 * Math.abs(Math.sin(t * 1.9)) + 0.1 * rnd);
-    P.scale('stT', sing > 0.3 ? 0.001 : 1); P.scale('stL', sing > 0.3 ? 1 : 0.001); P.scale('mouth', Math.max(0.001, mouth)); P.rot('ldL', lerp(-1.25, 0.62, lid), 0, 0); P.rot('ldR', lerp(-1.25, 0.62, lid), 0, 0);
+    P.scale('stT', sing > 0.3 ? 0.001 : 1); P.scale('stL', sing > 0.3 ? 1 : 0.001); P.scale('mouth', Math.max(0.001, mouth)); P.rot('ldL', lerp(-0.62, 0.62, lid), 0, 0); P.rot('ldR', lerp(-0.62, 0.62, lid), 0, 0);
     // looking: the eyes arrive first, the head last
     const la = c.lookAngles(s, 2.35); if (la && look > 0) { hy = hy * 0.15 + clamp(la[0], -1.25, 1.25) * look; hp = hp * 0.4 + clamp(la[1], -0.75, 0.4) * look; }
     if (lag === null) lag = c.yaw; const dyaw = Math.atan2(Math.sin(c.yaw - lag), Math.cos(c.yaw - lag)), rem = Math.exp(-h * 3.2); lag += dyaw * (1 - rem); const behind = clamp(-dyaw * rem, -0.95, 0.95);
     const kk = snap ? 1 : 1 - Math.exp(-h * turn); headYaw += (clamp(hy + behind, -1.35, 1.35) - headYaw) * kk; headP += (hp - headP) * (snap ? 1 : Math.max(kk, 0.5)); headR += (hr - headR) * (snap ? 1 : 0.8);
     P.rot('neck', 0, headYaw * 0.25, 0); P.rot('nk2', 0, headYaw * 0.2, 0);
     const ey = clamp((la ? la[0] : 0) - headYaw, -0.5, 0.5), ep = clamp((la ? la[1] : 0) - headP, -0.35, 0.35); P.rot('eyL', ep, ey, 0); P.rot('eyR', ep, ey, 0); P.rot('ndl', clamp(-headP, -0.25, 0.8), 0, -headR * 0.8);
-    P.apply(h, mode, snap || scare && at < 0.02);
+    P.apply(h, mode, snap || scare && at < 0.02); rehang = scare && at < 0.02;
     // the head is set level with the room, not with the neck
     for (const i of SPINE) fk(i); _q.setFromRotationMatrix(M[ix.nk3]).invert(); hb.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(headP, headYaw, headR, 'YXZ'))); fk(ix.head);
     switch (doR) {
@@ -459,6 +460,7 @@ export function createHush({ quality = 2 } = {}) {
       const { x, o, n, C } = q; _a.set(q.k * C.x, C.y - rig.rest.head.y, C.z - rig.rest.head.z).applyMatrix4(M[ix.head]);
       const X0 = R.x + _a.x * cy + _a.z * sy, Y0 = R.y + _a.y, Z0 = R.z - _a.x * sy + _a.z * cy;
       if (first) for (let i = 0; i < n; i++) { const l = 0.02 * i + Math.max(0, i * C.L - _a.y), j = i * 3; x[j] = o[j] = X0 + sy * l; x[j + 1] = o[j + 1] = Math.max(R.y + 0.04, Y0 - i * C.L); x[j + 2] = o[j + 2] = Z0 + cy * l; }
+      else if (rehang) for (let i = n - 1; i >= 0; i--) { const j = i * 3; x[j] = o[j] = x[j] + X0 - x[0]; x[j + 1] = o[j + 1] = Math.max(R.y + 0.04, x[j + 1] + Y0 - x[1]); x[j + 2] = o[j + 2] = x[j + 2] + Z0 - x[2]; }
       x[0] = X0; x[1] = Y0; x[2] = Z0;
       if (h > 0) for (let i = 1; i < n; i++) { const j = i * 3, low = x[j + 1] < R.y + 0.09 ? 0.15 : 0.8, dx = (x[j] - o[j]) * low, dy2 = (x[j + 1] - o[j + 1]) * 0.8, dz2 = (x[j + 2] - o[j + 2]) * low, g = (0.6 + 0.4 * i / n) * h2 * 5.5; o[j] = x[j]; o[j + 1] = x[j + 1]; o[j + 2] = x[j + 2];
         x[j] += dx + wx * g; x[j + 1] += dy2 - 9.8 * h2 + (sing > 0.1 ? Math.sin(t * 1.7 + i + q.k) * 0.01 : 0); x[j + 2] += dz2 + wz * g; }
@@ -468,11 +470,12 @@ export function createHush({ quality = 2 } = {}) {
         // keep it outside the skirt and off her back
         let bx = (x[j] - R.x) * cy - (x[j + 2] - R.z) * sy, bz = (x[j] - R.x) * sy + (x[j + 2] - R.z) * cy; const by = x[j + 1] - R.y;
         if (by < 1.32) { prof(by); const oz = _pr[1] + hz * 0.5, dd = bz - oz, rr = Math.hypot(bx, dd) || 1e-4, m = _pr[0] + 0.07; if (rr < m) { if (q.back && dd < 0) bz = oz + m; else { bx *= m / rr; bz = oz + dd * m / rr; } } }
-        else if (q.back && by < ny + 0.03) bz = Math.max(bz, lerp(hz, nz, clamp((by - 1.3) / Math.max(0.1, ny - 1.3), 0, 1)) + 0.17);
+        else if (q.back && by < ny + 0.03) bz = Math.max(bz, lerp(hz, nz, clamp((by - 1.3) / Math.max(0.1, ny - 1.3), 0, 1)) + 0.19);
         x[j] = R.x + bx * cy + bz * sy; x[j + 2] = R.z - bx * sy + bz * cy; }
       for (let i = 0; i < C.n; i++) { const j = i * 3, bn = q.bones[i], dx = x[j] - R.x, dz2 = x[j + 2] - R.z, ex = x[j + 3] - x[j], ez = x[j + 5] - x[j + 2];
         bn.position.set(dx * cy - dz2 * sy, x[j + 1] - R.y, dx * sy + dz2 * cy); _d.set(ex * cy - ez * sy, x[j + 4] - x[j + 1], ex * sy + ez * cy).normalize(); bn.quaternion.setFromUnitVectors(_DOWN, _d); }
     }
+    rehang = false;
     for (const A of ARMS) { // tatters: a frame made of the forearm and of whatever down is
       const e = M[A.el], E = e.elements; _f.set(E[4], E[5], E[6]).normalize(); _u.set(E[8], E[9], E[10]).normalize();
       _d.set(0, -1, clamp(ws * 0.22 + spd * 0.10, 0, 0.8) + 0.03 * Math.sin(t * 5 + A.k)).addScaledVector(_u, 0.22).normalize();
