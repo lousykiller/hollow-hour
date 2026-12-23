@@ -51,7 +51,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | The door has shut, he lights up beside the plan, at the foot of the left stairs | `a1_voice_hello_1`, `a1_voice_count_*`, `host_name`, `host_plan` | The action button and the map |
 | The plan is taken, or 45 s have passed | `host_pip_1`, `host_pip_2` | The story |
 | Straight after: **her first visit**, below | The lines below | Hiding, before anything hunts you |
-| She has gone | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle. "She is upstairs, with the children" lands harder now |
+| She has gone | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle, see Mother's chair, below. "She is upstairs, with the children" lands harder now |
 | Early, first hand on a cupboard, but never while she is coming: Willow bursts out, yowling | `host_cat` | The small early scare. You are allowed to laugh |
 | Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
 | Act 2 | `a2_voice_cook` only | One hint |
@@ -72,6 +72,15 @@ The owner's scene. The host warns you, you hide, and she comes through the hall.
 4. Two seconds of nothing. The host's lamp comes back: `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. For anyone in the open, she looks straight at them and lets them be. Then `host_wall`, one of the two.
 
 Seen again later, this is him hiding the players from the one person trying to get them out. The balcony, before the first hunt, is now the second time they see her, and only `a1_voice_balcony_2` plays there.
+
+### Mother's chair
+The owner's detail. The family each had their own seat at supper, and Pip was never to sit in her mother's, because Odette was very particular about her space. It explains the first puzzle and pays off three times.
+1. **Act 1, the table.** As they reach the dining room: `a1_voice_table`, then `host_cards`. On the first card found: `host_cards_mother`, which is also a clue. If any other card is set at Mother's chair: `host_cards_wrong`, once.
+2. **When the candles light,** Mother's chair slides in by itself and squares up exactly to the table. From then on, if anybody knocks or sits in it, it is straight again when they look back. Nobody comments. She is in the house and she still minds.
+3. **Act 5,** outside Odette's Room: `a5_pip_chair`. She was never a terrible woman. She was somebody's mother.
+4. **Epilogue.** Pip's place card is at Mother's chair, with a cushion on the seat so that somebody small could reach the table. Chalk underneath: `ep_chair`. It mirrors the act 1 chalk under Nanny's chair, HA HA. P. 1926.
+
+On a second night the parents swap ends, so the chair is always wherever Mother's card belongs that night.
 
 **Fair play.** Every word is true. Hiding from her really works. He wants you to hide because children she puts to sleep are no use to his clock.
 
