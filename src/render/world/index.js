@@ -167,7 +167,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     const tx = await textures.generate(f => say(f * 0.6, 'textures'));
     const b = await bake(mansion, map, f => say(0.6 + f * 0.4, 'light'), { sync: syncBake });
     say(1, 'ready');
-    return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2) };
+    return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), filled: +paint.filled.toFixed(2) };
   })();
 
   return {
