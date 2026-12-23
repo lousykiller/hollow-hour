@@ -23,7 +23,7 @@ export const SIZES = {
   projector: [0.7, 1.5, 1.0, 'see'], filmscreen: [3.2, 3.0, 0.12], tubehub: [1.7, 2.4, 0.55], clockworks: [2.6, 3.4, 1.2], coatcheck: [1.6, 2.1, 0.8, 'hide'], liftcage: [2.1, 3.0, 2.0],
 
   // foyer, parlor, dining
-  coathooks: [1.9, 1.3, 0.24, 'ghost'], stairdoor: [0.84, 1.42, 0.09, 'ghost'],  grandclock: [3.66, 9.2, 0.66], phonotable: [0.62, 0.8, 0.46, 'low see'], phonetable: [0.5, 0.78, 0.4, 'low see'], mantelclock: [0.5, 0.56, 0.26, 'ghost'], coalbox: [0.6, 0.3, 0.42, 'low see'], corbel: [0.5, 0.5, 0.42, 'ghost'], giantduck: [2.0, 2.3, 2.3, 'ghost'], familyportrait: [1.72, 1.25, 0.08, 'ghost'],
+  lastnight: [0.8, 0.66, 0.06, 'ghost'], coathooks: [1.9, 1.3, 0.24, 'ghost'], stairdoor: [0.84, 1.42, 0.09, 'ghost'],  grandclock: [3.66, 9.2, 0.66], phonotable: [0.62, 0.8, 0.46, 'low see'], phonetable: [0.5, 0.78, 0.4, 'low see'], mantelclock: [0.5, 0.56, 0.26, 'ghost'], coalbox: [0.6, 0.3, 0.42, 'low see'], corbel: [0.5, 0.5, 0.42, 'ghost'], giantduck: [2.0, 2.3, 2.3, 'ghost'], familyportrait: [1.72, 1.25, 0.08, 'ghost'],
   // the grand wing: east hall, Odette, library, gallery, ballroom
   turnedpic: [0.6, 0.8, 0.07, 'ghost'], footprints: [1, 0.01, 1, 'ghost'], frozencurtain: [2.9, 3.3, 1.2, 'ghost'], bouquets: [0.8, 0.7, 0.6, 'ghost'], honeytray: [0.44, 0.2, 0.36, 'ghost'], showbill: [0.7, 1.05, 0.03, 'ghost'], letterheap: [1.0, 0.35, 0.7, 'ghost'], pearlrug: [6.6, 0.02, 8.0, 'ghost'],
   ladder: [0.6, 3.4, 0.95, 'see'], bookledge: [0.56, 0.06, 0.3, 'ghost'], bookpile: [0.45, 0.45, 0.4, 'low see'], riddleshelf: [1.5, 3.7, 0.26, 'ghost'], blankwall: [1.0, 2.3, 0.1, 'ghost'], coatstand: [0.6, 1.85, 0.6, 'see'],
