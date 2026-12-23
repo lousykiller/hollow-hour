@@ -47,7 +47,7 @@ export const STEPS = [
   { id: 'a1_door', done: api => F(api).key_jam, solve: kdoor.solve },
   { id: 'a1_hunt', done: api => F(api).kitchen_open && (F(api).hunt1_done || !api.state.chase), solve: kdoor.solve, exit(api) { api.checkpoint('n_kitchen'); if (!P(api).some(p => p.stats.naps)) api.badge('stayed_in_the_light'); sayLater(api, [3, 'c1_safe']); } },
 
-  { id: 'a2_sneak', lines: [[17, 'a2_voice_cook'], [26, 'extra_plate'], [45, 'pet_chalk_willow']], done: api => P(api).some(p => p.st === 'ok' && (p.room === 'cellar' || (p.room === 'cellarstair' && p.y < -1))), solve: all('ce_valve') },
+  { id: 'a2_sneak', lines: [[17, 'a2_voice_cook'], [26, 'extra_plate']], done: api => P(api).some(p => p.st === 'ok' && (p.room === 'cellar' || (p.room === 'cellarstair' && p.y < -1))), solve: all('ce_valve') },
   { id: 'a2_fuses', done: api => { const z = api.state.puz.fuses; return z.K && z.G && z.U; }, solve: fuses.solve },
   { id: 'a2_valve', done: api => F(api).power_on, back: api => { const z = api.state.puz.fuses; return !(z.K && z.G && z.U) && !F(api).power_on && 'a2_fuses'; }, solve: fuses.solve, exit: api => api.scene('power') },
   { id: 'a2_chase', done: api => F(api).cook_done, solve: wait('c2_end') },
@@ -177,6 +177,6 @@ export function sceneEnd(api, k) {
   if (k === 'years') { api.scene('morning'); return; } if (k !== 'morning') return; // time has caught up, and now somebody has to say goodbye
   const S = api.state; flag(api, 'morning'); api.lightsAll('dawn'); S.foes = {}; for (const id in S.doors) { S.doors[id].locked = 0; S.doors[id].open = 1; } for (const k of ['benny', 'willow', 'roadie', 'pip', 'wren']) delete S.npcs[k];
   for (const [id, p] of Object.entries(S.players)) if (p.st !== 'away') { api.setSt(id, 'ok'); p.wear ??= null; const a = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(id, a.x, a.y, a.z, Math.PI / 2); }   // facing breakfast, with the open door beside them
-  const v = api.anchors.yd_van; S.npcs.willow = { kind: 'willow', x: v.x, y: v.y, z: v.z, yaw: 0, mode: 'sit', living: 1, stay: 1, high: 1 }; S.npcs.roadie = { kind: 'roadie', x: v.x - 1.6, y: v.y, z: v.z - 1.2, yaw: 0, mode: 'idle', living: 1, stay: 1, on: null, shiver: 0 };
+  const v = api.anchors.yd_van; S.npcs.willow = { kind: 'willow', x: v.x, y: v.y, z: v.z, yaw: 0, mode: 'sit', living: 1, stay: 1, high: 1 }; S.npcs.roadie = { kind: 'roadie', x: v.x - 1.6, y: v.y, z: v.z - 1.2, yaw: 0, mode: 'idle', living: 1, stay: 1, on: null, shiver: 0 }; S.npcs.benny = { kind: 'benny', x: v.x - 2.5, y: v.y, z: v.z - 0.4, yaw: 0, mode: 'sit', living: 1, stay: 1 };
   sayLater(api, [5, 'ep_latch_door'], [12, 'ep_wren_dare'], [16, 'ep_dex'], [19, 'ep_wren_five']);
 }

@@ -11,12 +11,12 @@ import { createGain } from './gain.js';
 // Semitones from the first note of the song (the audio engine's note 0), one per picture.
 const SEMI = { sun: -4, door: -2, moon: 0, ship: 1, star: 3, bird: 5, crown: 7 };
 
-const FIRST_ICON = { nightlight: 'candle', note: 'book', keepsake: 'star', song: 'note', cylinder: 'cylinder', case: 'sheet', breath: 'hide' };
+const FIRST_ICON = { nightlight: 'candle', note: 'book', keepsake: 'star', song: 'note', cylinder: 'cylinder', case: 'sheet', breath: 'hide', pets: 'paw' };
 
 export function createPanels(root, { send, audio, ui } = {}) {
   if (!document.getElementById('hp-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'hp-css', textContent: CSS }));
   let view = null, cur = null, k = null, sig = '', openT = 0, soon = 0, seen = null;
-  const dread = createDread(audio), layer = h('div.hp', { hidden: true }), fade = h('div.hp-fade'), book = h('button.hh-small.hp-book', { 'aria-label': 'Casebook', 'data-solid': true, onpointerdown: e => e.stopPropagation(), onclick: () => { audio?.sfx?.('ui_open'); open('casebook'); } }, icon('book'));
+  const dread = createDread(audio), layer = h('div.hp', { hidden: true }), fade = h('div.hp-fade'), book = h('button.hh-small.hp-book', { 'aria-label': 'Casebook', 'data-solid': true, onpointerdown: e => e.stopPropagation(), onclick: () => { audio?.sfx?.('ui_open'); open('casebook', book.classList.contains('nudge') ? { tab: 'hints' } : {}); } }, icon('book'));
   const hud = root.querySelector('.hh-hud') ?? root, mapB = h('button.hh-small.hp-map', { 'aria-label': 'Floor plan', 'data-solid': true, hidden: true, onpointerdown: e => e.stopPropagation(), onclick: () => openMap() }, icon('map'));
   function openMap() { if (mapB.hidden || !open('plan')) return false; audio?.sfx?.('ui_open'); mapB.classList.remove('new'); return true; }
   hud.append(book, mapB); const gain = createGain(root.querySelector('.hh') ?? root, words); let was = 0; root.append(fade, layer);
@@ -40,7 +40,7 @@ export function createPanels(root, { send, audio, ui } = {}) {
   return {
     open, close, isOpen: () => !!cur, /** The anchor of the thing you are leaning in to, or null. For the camera. */ focus: () => (cur?.hero && cur.at && spotOf(cur.at)) || null,
     update(v) {
-      view = v; const s = v.state; rewritten(again(s)); const p = s.players[v.me], n = s.found.length; if (!p) return; if (seen === null || cur && k === 'casebook') seen = n; setCls(book, 'new', n > seen); mapB.hidden = !s.puz.plan?.got; { const now = performance.now(); gain.update(cur ? 0 : Math.min(0.2, (now - was) / 1000), p.st !== 'ok' || !!s.scene || !!s.chase || !!s.boss); was = now; }
+      view = v; const s = v.state; rewritten(again(s)); const p = s.players[v.me], n = s.found.length; if (!p) return; if (seen === null || cur && k === 'casebook') seen = n; setCls(book, 'new', n > seen); setCls(book, 'nudge', s.puz.hint.stall > 0 && !cur); mapB.hidden = !s.puz.plan?.got; { const now = performance.now(); gain.update(cur ? 0 : Math.min(0.2, (now - was) / 1000), p.st !== 'ok' || !!s.scene || !!s.chase || !!s.boss); was = now; }
       if (!cur) return; const a = cur.at && spotOf(cur.at);
       // Never trap somebody in a menu: being caught, a scene, the start of a run, or being carried off all close it.
       if (p.st !== 'ok' || s.scene || s.chase?.ph === 'run' || a && Math.hypot(p.x - a.x, p.z - a.z) > (cur.reach ?? 4.5)) { close(); return; } draw(); cur.live?.(s); dread.update(s, v.me, !!cur.hero);

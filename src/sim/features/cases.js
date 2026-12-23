@@ -38,7 +38,7 @@ export const cases = {
     if (canReplay(api, id)) P(api, pid, out, 'cases', 'replay', c.spot, c.set, { icon: 'eye', pri: 6 });
     if (canChoose(api, id)) P(api, pid, out, 'cases', 'choose', where(api, id), 'What do they need?', { icon: 'heart', pri: 7, r: 2.8 });
     if (z.ready && !z.done && id === 'nettle') P(api, pid, out, 'cases', 'watch', 'nu_rocker', 'Take the watch', { icon: 'eye', pri: 7, hold: 99, p: z.p });
-    if (z.ready && !z.done && id === 'thorne') { const w = where(api, id); P(api, pid, out, 'cases', 'read', w, 'Read it to him', { icon: 'sheet', pri: 7, hold: 99, r: 3, p: z.p }); if (Object.values(api.state.players).filter(p => p.st === 'ok').length > 1) P(api, pid, out, 'cases', 'light', w, 'Hold a light up for them', { icon: 'flame', pri: 6, hold: 99, r: 3, p: z.p }); }
+    if (z.ready && !z.done && id === 'thorne') { const w = where(api, id); P(api, pid, out, 'cases', 'read', w, 'Read it to him', { icon: 'sheet', pri: 7, hold: 99, r: 3, p: z.p }); if (Object.values(api.state.players).filter(p => p.st === 'ok').length > 1) if (Object.values(api.state.players).some(p => p.hold?.id === 'cases:read')) P(api, pid, out, 'cases', 'light', w, 'Hold a light up for them', { icon: 'flame', pri: 6, hold: 99, r: 3, p: z.p }); }
     if (z.ready && !z.done && id === 'latch') { const n = api.state.npcs.pip; if (n && !z.hand) P(api, pid, out, 'cases', 'hand', { x: n.x, y: n.y, z: n.z, h: 0.9 }, "Take Pip's hand", { icon: 'hand', pri: 7 }); }
   },
   use(api, pid, pr) {
@@ -164,13 +164,15 @@ export const guestbook = {
   id: 'guestbook',
   init(api) { api.state.puz.book = { read: 0, bed: {} }; },
   prompts(api, pid, out) {
-    P(api, pid, out, 'guestbook', 'read', 'fo_book', is(api, 'a7_dawn') ? 'Sign out' : 'Read the guest book', { icon: 'book', pri: is(api, 'a7_dawn') ? 4 : 1 });
-    if (api.state.act === 5 && !api.state.puz.book.bed[pid]) P(api, pid, out, 'guestbook', 'bed', 'od_bed', 'Sit on the bed', { icon: 'chair', hold: 3 });
+    if (api.state.act > 1) P(api, pid, out, 'guestbook', 'read', 'fo_book', is(api, 'a7_dawn') ? 'Sign out' : 'Read the guest book', { icon: 'book', pri: is(api, 'a7_dawn') ? 4 : 1 });
   },
   use(api, pid, pr) {
     const k = key('guestbook', pr), z = api.state.puz.book;
     if (k === 'read') { if (is(api, 'a7_dawn')) { api.emit({ t: 'signout', pid }); api.sfx('pen'); (z.out ??= {})[pid] = 1; } panel(api, pid, 'guestbook'); if (!z.read) { z.read = 1; find(api, pid, 'note_book'); api.say('gb_first'); } }
-    if (k === 'bed' && !z.bed[pid]) { z.bed[pid] = 1; const q = api.anchors.od_bed; api.emit({ t: 'fx', k: 'bed_sink', x: q.x, y: q.y, z: q.z, to: pid }); api.sfx('mattress', q.x, q.y + 0.6, q.z); sayLater(api, [2.5, 'case_odette_bed']); }
+  },
+  step(api) { // stand by the bed for a while
+    const z = api.state.puz.book; if (api.state.act !== 5 || api.state.scene || api.state.chase) return;
+    for (const pid of api.present()) { const p = api.state.players[pid]; if (z.bed[pid] || !nearP(api, pid, 'od_bed', 2) || p.anim !== 'idle') { if (z.still?.pid === pid) z.still = null; continue; } if (!z.still) z.still = { pid, t: api.t }; if (z.still.pid !== pid || api.t - z.still.t < 3) continue; z.still = null; z.bed[pid] = 1; const q = api.anchors.od_bed; api.emit({ t: 'fx', k: 'bed_sink', x: q.x, y: q.y, z: q.z, to: pid }); api.sfx('mattress', q.x, q.y + 0.6, q.z); sayLater(api, [2.5, 'case_odette_bed']); }
   },
 };
 /** What the guest book may show. Pure over state. Each line is a text id. */
