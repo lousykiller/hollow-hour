@@ -4,16 +4,16 @@ export const circle = (r, n, cx = 0, cy = 0, a0 = 0) => Array.from({ length: n }
 /** Cheap repeatable noise -1..1 for things cut by a shaking hand. */
 export const wob = (i, k = 0) => { const v = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
 /** A gear standing in the XY plane, facing Z. Its teeth are teeth: hooked, uneven, some worn to stumps, one or two missing.
- *  o: { th, spokes, color, rim (raised rim mat), hub mat, depth: tooth length, solid, even: 1 for a plain gear, seed } */
+ *  o: { th, spokes, color, rim (raised rim mat), hub mat, depth: tooth length, solid, back: false to leave off the far side (+Z stays), even: 1 for a plain gear, seed } */
 export function cog(B, mat, R, teeth, o = {}) {
   const th = o.th ?? 0.12, dep = o.depth ?? R * 2.9 / teeth, r0 = R - dep, out = [], c = o.color || [1, 0.85, 0.6], n = o.spokes ?? 5, ri = r0 - Math.max(R * 0.13, dep * 0.6), rh = R * 0.24, j = o.even ? 0 : 1, sd = o.seed ?? Math.round(R * 100) + teeth;
   for (let i = 0; i < teeth; i++) { const w = wob(i, sd), w2 = wob(i, sd + 5), gone = j && wob(i, sd + 9) > 0.9 && i, L = gone ? dep * 0.12 : dep * (1 - j * 0.17 * (1 + w)), lean = j * (0.1 + 0.09 * w2);
     for (const [k, r] of [[0.02, r0 - dep * 0.06 * j], [0.17 + lean * 0.5, r0 + L * 0.72], [0.31 + lean * 1.5, r0 + L], [0.45 + lean * 1.3, r0 + L * 0.9], [0.66, r0]]) { const a = (i + k) / teeth * TAU; out.push([Math.cos(a) * r, Math.sin(a) * r]); } }
   const holes = []; if (!o.solid) for (let i = 0; i < n; i++) { const m = 0.17 * 5 / n, tw = j * 0.13, a0 = i / n * TAU, w = TAU / n, h = [], k = 6, f0 = m * (1 + 0.35 * j * wob(i, sd)), f1 = m * (1 + 0.35 * j * wob(i + 1, sd)); for (let q = 0; q <= k; q++) { const a = a0 + tw + f0 + (w - f0 - f1) * q / k; h.push([Math.cos(a) * ri, Math.sin(a) * ri]); } const q = m * 1.9; for (let e = 2; e >= 0; e--) { const a = a0 + q + (w - 2 * q) * e / 2; h.push([Math.cos(a) * rh * 1.15, Math.sin(a) * rh * 1.15]); } holes.push(h); }
   const shade = p => { const r = Math.hypot(p[0], p[1]) / R, k = 0.62 + 0.45 * r; return [c[0] * k, c[1] * k, c[2] * k]; }; // oil and dust gather toward the middle
-  B.cut(mat, out, -th / 2, th / 2, { holes, color: shade });
-  const seg = o.seg ?? (R > 1 ? 32 : 14); B.cut(o.rim || mat, circle(r0 - dep * 0.1, seg), -th * 0.68, th * 0.68, { holes: [circle(ri + (r0 - ri) * 0.3, seg)], color: c.map(v => v * 1.12), round: true });
-  B.cut(o.hub || mat, circle(rh, 14), -th * 0.8, th * 0.8, { color: c.map(v => v * 0.9), round: true }); B.cut(o.bolt || 'iron', circle(rh * 0.42, 6), -th * 1.05, th * 1.05, { color: [0.8, 0.8, 0.85] });
+  B.cut(mat, out, -th / 2, th / 2, { holes, color: shade, back: o.back });
+  const seg = o.seg ?? (R > 1 ? 32 : 14); B.cut(o.rim || mat, circle(r0 - dep * 0.1, seg), -th * 0.68, th * 0.68, { holes: [circle(ri + (r0 - ri) * 0.3, seg)], color: c.map(v => v * 1.12), round: true, back: o.back });
+  B.cut(o.hub || mat, circle(rh, 14), -th * 0.8, th * 0.8, { color: c.map(v => v * 0.9), round: true, back: o.back }); B.cut(o.bolt || 'iron', circle(rh * 0.42, 6), -th * 1.05, th * 1.05, { color: [0.8, 0.8, 0.85], back: o.back });
 }
 /** Ornate clock hand lying along +Y from its pivot, flat in XY. tail: how far it sticks out behind. */
 export function clockHand(B, mat, L, w, z0, z1, o = {}) {
