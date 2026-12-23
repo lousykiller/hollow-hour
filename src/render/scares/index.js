@@ -78,7 +78,7 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
   function stepWorld(dt, camera) { W.eye.copy(camera.position); for (const q of world) { W.o = q.o; if (!q.it.update(q.t, dt, camera)) { q.it.dispose(); q.dead = 1; } q.t += dt; } if (world.some(q => q.dead)) world = world.filter(q => !q.dead); }
 
   const api = {
-    stage, W, kinds: Object.keys({ ...DEFS, ...WORLD }), get active() { return cur; }, get busy() { return !!cur && !cur.def.keep; }, get worldCount() { return world.length; },
+    stage, W, kinds: Object.keys({ ...DEFS, ...WORLD }), get active() { return cur; }, get busy() { return !!cur && !cur.def.keep; }, ownsSound: k => !!DEFS[k]?.sfx?.length, get worldCount() { return world.length; },
     /** 0..1: how black the picture is right now. Hold view.fade at this until the wake scene takes over and nothing peeks through. */
     get blackout() { return cur ? stage.veil.material.uniforms.uBlack.value : 0; },
     play(k, o = {}) {

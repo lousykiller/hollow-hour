@@ -13,7 +13,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
     l.text = String(l.text).slice(0, 260); l.who = String(l.who || 'house');
     if (l.now) { q = []; cur = null; }
     q.push(l); if (q.length > 4) q.splice(0, q.length - 4);
-    if (!cur && cardT <= 0.6) next(); return cur?.dur ?? 0;
+    if (!cur && cardT <= 0) next(); return cur?.dur ?? 0;
   }
   function next() {
     cur = q.shift() || null; setCls(line, 'on', !!cur); hud.relayout(); if (!cur) return;
@@ -26,7 +26,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
     live.textContent = (who.textContent ? who.textContent + ': ' : '') + cur.text; line.classList.toggle('shout', /^[^a-z]{4,}$/.test(cur.text) || /[A-Z]{4,}!/.test(cur.text));
   }
   function updateSubs(dt) {
-    setCls(line, 'wait', cardT > 0.6); if (cardT > 0.6) return; // a title card has the stage
+    setCls(line, 'wait', cardT > 0); if (cardT > 0) return; // a title card has the stage
     if (!cur) { if (q.length) next(); return; } cur.t += dt;
     const n = settings().reduceMotion ? cur.spans.length : Math.floor(cur.t / cur.type * cur.spans.length);
     for (let i = Math.max(0, cur.shown); i < n && i < cur.spans.length; i++) cur.spans[i].className = 'on';

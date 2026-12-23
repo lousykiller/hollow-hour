@@ -145,6 +145,11 @@ def main():
             x = decode(f); pk = np.abs(x).max() + 1e-9; on = np.flatnonzero(np.abs(x) > .05 * pk); x = x[max(0, on[0] - 60):]; end = np.flatnonzero(np.abs(x) > .006 * pk)[-1]; x = x[:end + 1200] / pk * .92 # the hit must land at once
             n = min(len(x) // 4, int(.08 * SR)); x[-n:] *= np.linspace(1, 0, n); loud = float(np.sqrt((x[:SR] ** 2).mean())); write(x, f'{out}/fx-{id}.m4a'); return id, [f'fx-{id}.m4a', round(len(x) / SR, 2), round(min(1, .22 / loud), 2)]
         with ThreadPoolExecutor(3) as p: fx = dict(p.map(one, [e for e in json.load(open(src)) if not only or e[0] in only]))
+        if not only or 'giggle' in only: # Pip laughs in her own voice, not in a sound library's
+            ids = voices()
+            x, _ = take(ids, 'pip', '[giggles softly] Hee hee hee.', act=['[weak, breathy, barely there] [giggles softly] Hee hee hee.', .5])
+            write(x, f'{out}/fx-giggle.m4a')
+            for k in ('giggle', 'scare_pip_giggle'): fx[k] = ['fx-giggle.m4a', round(len(x) / SR, 2), .8]
         idx = f'{out}/index.json'; old = json.load(open(idx)) if os.path.exists(idx) else {'lines': {}}
         json.dump({'v': int(time.time()), 'lines': old['lines'], 'fx': {**old.get('fx', {}), **fx}}, open(idx, 'w'), separators=(',', ':')); print(len(fx), 'effects', sum(os.path.getsize(f'{out}/{e[0]}') for e in fx.values()) // 1024, 'KB')
     elif cmd == 'music':

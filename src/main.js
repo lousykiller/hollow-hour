@@ -5,6 +5,7 @@ import { createAudio } from './audio/index.js';
 import { createRender } from './render/index.js';
 import { createActors } from './render/actors.js';
 import { createCinema } from './render/cine/index.js';
+import { createFps } from './ui/fps.js';
 import { createPanels } from './ui/panels/index.js';
 import { createGame, line, loadSave, clearSave } from './game.js';
 import { genRoomCode, normalizeRoomCode } from './net/code.js';
@@ -28,7 +29,7 @@ function build() {
     const { getWorld } = await import('./sim/index.js');
     render = createRender(canvas, { quality: q.has('q') ? +q.get('q') : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
-    await render.ready; actors = createActors(render); await actors.ready; cinema = createCinema({ render, audio, ui, line, send: i => game?.send(i), host: document.querySelector('.hh') || document.body }); render.update({ snap: true, state: {} }, 0.016); ready = true; progress = 1; if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData());
+    await render.ready; actors = createActors(render, { onSfx: (k, o) => audio.sfx(k, { x: o?.x, y: o?.y, z: o?.z, lead: 0 }) }); await actors.ready; cinema = createCinema({ render, audio, ui, line, send: i => game?.send(i), host: document.querySelector('.hh') || document.body }); render.update({ snap: true, state: {} }, 0.016); ready = true; progress = 1; if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData());
   })().catch(e => { console.error(e); building = null; ui.show('closed', { title: 'The house would not open', text: 'This phone could not draw the 3D world. Close other tabs, then try again.' }); throw e; });
 }
 
@@ -42,13 +43,13 @@ function start({ create = false, code = null, isSolo = false, resume = null }) {
   if (!isSolo) history.replaceState(null, '', location.pathname + location.search + '#' + room);
   build().catch(() => {});
   const R = { update() {}, shake: a => render?.shake(a), flash: () => render?.flash(), playScare: (k, o) => render?.playScare(k, o), snap: () => { snap = true; } };
-  const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => { actors?.event?.(e, s); render?.world?.event?.(e, s); }, hazards: (s, m) => actors?.hazards?.(s, m) };
+  const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => { actors?.event?.(e, s); render?.world?.event?.(e, s); }, hazards: (s, m) => actors?.hazards?.(s, m), isSoft: k => actors?.isSoft?.(k), ownsSound: k => actors?.ownsSound?.(k) };
   const P = { open: id => panels?.open(id), isOpen: () => panels?.isOpen?.(), event: (e, s) => panels?.event?.(e, s) };
   const g = game = createGame({ settings: q.has('explore') ? { explore: 1 } : {}, render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
   if (isSolo) ui.show('lobby', lobbyData()); else if (create) ui.show('create', { code: room, url: url() }); else ui.show('connecting', { code: room });
 }
 
-let was = null, snap = false;
+let was = null, snap = false, caught = false;
 const v3 = new Vector3();
 function project(x, y, z) { const c = render.camera; v3.set(x, y, z).applyMatrix4(c.matrixWorldInverse); const behind = v3.z > -0.05; v3.applyMatrix4(c.projectionMatrix); return { x: (v3.x + 1) / 2 * canvas.clientWidth, y: (1 - v3.y) / 2 * canvas.clientHeight, behind }; }
 function status(s) {
@@ -81,7 +82,7 @@ async function enter() { // the host opened the door
 }
 
 function frame(t) {
-  requestAnimationFrame(frame); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t;
+  requestAnimationFrame(frame); const began = performance.now(), dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t;
   let view = null;
   if (game) {
     if (mode === 'lobby' && game.state && !game.state.lobby) enter();
@@ -97,9 +98,10 @@ function frame(t) {
       }
     }
   }
-  if (render && ready && view) { const v = cinema.update(view, dt); actors.update(v, dt, render.camera, render.visibleRooms); render.update(v, dt); } // a cutscene swaps in its own cast and camera
-  ui.update(view || {}, dt);
+  if (render && ready && view) { const v = cinema.update(view, dt); actors.update(v, dt, render.camera, render.visibleRooms); v.fade = Math.max(v.fade || 0, actors.blackout || 0); render.update(v, dt); const b = !!actors.busy; if (b !== caught) ui.caught(caught = b); } // a cutscene swaps in its own cast and camera
+  ui.update(view || {}, dt); fps?.((t - fpsLast) / 1000, performance.now() - began); fpsLast = t;
 }
+const fps = q.has('fps') ? createFps(() => ready ? render : null) : null; let fpsLast = 0;
 let wasSt = 'ok';
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && mode === 'play') { audio.unlock?.(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
 // snagged by a hedge: any tap tears at it

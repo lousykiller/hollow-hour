@@ -23,7 +23,7 @@ export default {
     const s = api.state, D = s.dir ||= { last: -99, done: {}, soft: 40 }, h = s.foes.hush;
     if (h && h._cross) { const d = dist(h, h._cross), m = 2.3 * dt; h.yaw = Math.atan2(h.x - h._cross.x, h.z - h._cross.z); if (d < 0.2) { drop(s, 'hush'); api.music('calm'); } else { h.x += (h._cross.x - h.x) / d * m; h.z += (h._cross.z - h.z) / d * m; } }
     if (s.scene || s.chase && s.chase.ph !== 'dread' || (s.boss && s.step !== 'a5_latch')) return;
-    for (const c of LIST) { if (D.done[c.k] || !c.when(s) || (!c.urgent && api.t - D.last < 50)) continue; const e = c.go(api, s); if (!e) continue; D.done[c.k] = 1; if (!c.urgent || c.k !== 'waltz') D.last = api.t; api.emit({ t: 'scare', ...e }); return; }
+    for (const c of LIST) { if (D.done[c.k] || !c.when(s) || (!c.urgent && api.t - D.last < 50)) continue; const e = c.go(api, s); if (!e) continue; D.done[c.k] = 1; if (!c.urgent || c.k !== 'waltz') D.last = api.t; api.emit({ t: 'scare', lead: 1.3, ...e }); return; }
     if (act(s) < 1 || s.boss || s.arm) return; D.soft -= dt; if (D.soft > 0 || api.t - D.last < 25) return; const ps = upright(s), lone = ps.filter(p => alone(s, p)), p = (lone.length ? lone : ps)[Math.floor(api.rng() * (lone.length || ps.length))]; if (!p) return;
     D.soft = 45 + api.rng() * 50; const a = p.yaw + Math.PI + (api.rng() - 0.5) * 1.2; api.emit({ t: 'scare', k: SOFT[Math.floor(api.rng() * SOFT.length)], to: p.pid, soft: 1, x: +(p.x - Math.sin(a) * 2).toFixed(2), y: p.y, z: +(p.z - Math.cos(a) * 2).toFixed(2) });
   },

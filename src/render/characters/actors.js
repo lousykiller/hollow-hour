@@ -251,7 +251,7 @@ export function createActors(scene, opts = {}) {
     playScare(k, o = {}) { if (o.to && view?.me && o.to !== view.me) return false; if (k === 'snag' && typeof o.k !== 'number' && view) return true; return safe('playScare ' + k, () => scares.play(k, { ...settings(), ...o })) ?? false; },
     /** LAST thing to touch the camera. True while a scare has it. */
     scareCamera(camera, dt) { auto = false; return shoot(camera, dt); },
-    get blackout() { return scares.blackout; }, get busy() { return scares.busy; }, isSoft: k => SOFT.has(k),
+    get blackout() { return scares.blackout; }, get busy() { return scares.busy; }, isSoft: k => SOFT.has(k), ownsSound: k => scares.ownsSound(k),
     /** one old catch from outside, by time alone: record is an entry of state.catches, t in seconds (about 4.2 long). False once it is over. */
     replayCatch(record, o = {}) { const p = view?.state?.players?.[record.pid]; return scares.replay.frame(record, { kind: p?.char, variant: p?.variant, wear: p?.wear, ...o }); },
     event(e) { if (e?.t === 'say') { const who = e.who || e.pid; if (who) talk[who] = T + (e.dur || 2.4); } },

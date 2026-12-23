@@ -1,7 +1,7 @@
 // Uses the characters thread's createActors when it is there; until then, a plain stand-in that draws whoever is in the state.
 import * as CH from './characters/index.js';
-export function createActors(render) {
-  if (CH.createActors) return CH.createActors(render.scene, { quality: render.quality, render });
+export function createActors(render, { onSfx } = {}) {
+  if (CH.createActors) return CH.createActors(render.scene, { quality: render.quality, render, onSfx });
   const live = new Map(), KIND = { waltzer: 'waltzer' };
   return {
     ready: Promise.resolve(), hazards: () => [], event() {}, playScare() {}, clear() { for (const c of live.values()) { render.scene.remove(c.root); c.dispose?.(); } live.clear(); },
