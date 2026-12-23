@@ -8,6 +8,7 @@ import { INST, instBuffer } from './inst.js';
 import { TRACKS } from './music.js';
 import { ROOM_AMB, AMB_SFX } from './ambience.js';
 import { VOICES, plan, build } from './babble.js';
+import { createScore } from './score.js';
 
 export const SFX = { ...COMEDY, ...CINE, ...BASE, ...INTENSE };
 SFX.sting_big = { ...SFX.sting_big, scare: true };
@@ -155,6 +156,7 @@ export function createAudio(opts = {}) {
   function silence(secs = LEAD) { if (!ac || !unlocked || gentle) return 0; silenceUntil(ac.currentTime + secs); return secs; }
   // pull everything else away, then let it creep back once the hit has rung out
   function silenceUntil(at) {
+    score.hit();
     const p = G.hush.gain, t = ac.currentTime;
     p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0.02, t + Math.min(0.12, Math.max(0.01, at - t)));
     p.setValueAtTime(0.02, Math.max(at, t + 0.13)); p.linearRampToValueAtTime(0.35, at + 0.3); p.setTargetAtTime(1, at + 1.2, 0.7);
@@ -234,8 +236,11 @@ export function createAudio(opts = {}) {
   }
   const PAN = { piano: -0.15, musicbox: 0.25, bell: -0.3, strings: 0.1, pizz: -0.25, brass: 0.2, snare: 0.15, clank: -0.4, tick: 0.35 };
 
+  // the recorded score (score.js) decides what plays; setMusic above is its stand-in
+  const score = createScore({ ctx: () => unlocked ? ac : null, graph: () => G, play: playBuf, synth: setMusic, rand, ear: () => L });
+  if (!offline && opts.score !== false) score.load();
   function closeness(v) {
-    close = clamp(v || 0, 0, 1);
+    close = clamp(v || 0, 0, 1); score.closeness(close); if (!ac) return;
     music?.layers?.forEach((g, i) => g.gain.setTargetAtTime(layerGain(close, i), ac.currentTime, offline ? 0.001 : 0.25));
   }
 
@@ -344,7 +349,7 @@ export function createAudio(opts = {}) {
   }
 
   // ---- lifecycle --------------------------------------------------------
-  function pumpTo(until) { scheduleMusic(until); scheduleAmb(until); scheduleHeart(until); }
+  function pumpTo(until) { if (!offline) score.tick(); scheduleMusic(until); scheduleAmb(until); scheduleHeart(until); }
   async function pump(until) { pumpTo(until); while (pend.size) await Promise.all([...pend]); }
   function tick() { if (ac && ac.state === 'running') pumpTo(ac.currentTime + (document.hidden ? 1.5 : 0.4)); }
   const revive = () => { if (ac && !disposed && ac.state !== 'running' && ac.state !== 'closed' && !document.hidden) ac.resume().catch(() => {}); };
@@ -371,7 +376,7 @@ export function createAudio(opts = {}) {
     if (unlocked) return;
     unlocked = true;
     if (wantAmb) ambience(wantAmb.room, wantAmb.state);
-    if (wantMusic) setMusic(wantMusic.k, { fade: wantMusic.fade });
+    if (wantMusic) setMusic(wantMusic.k, { fade: wantMusic.fade }); score.ready();
     for (const [id, e] of loops) startLoop(e, id);
     if (!offline) preload(); if (vo.index) preloadFx(); else vo.waiting = 1;
   }
@@ -384,14 +389,14 @@ export function createAudio(opts = {}) {
   }
 
   return {
-    unlock, silence, hushVoices() { for (const m of [speaking, vo.now]) { for (const [k, v] of m) if (k.endsWith(':v')) v.kill?.(ac.currentTime); m.clear(); } }, sfx, loop, stopLoop, music: setMusic, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
+    unlock, silence, hushVoices() { for (const m of [speaking, vo.now]) { for (const [k, v] of m) if (k.endsWith(':v')) v.kill?.(ac.currentTime); m.clear(); } }, sfx, loop, stopLoop, music: offline ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },
     setVolume(master, mus) {
       if (master !== undefined) vol.master = clamp(master, 0, 1); if (mus !== undefined) vol.music = clamp(mus, 0, 1);
       if (G) { G.master.gain.setTargetAtTime(vol.master, ac.currentTime, offline ? 0.001 : 0.05); G.scare.gain.setTargetAtTime(vol.master, ac.currentTime, offline ? 0.001 : 0.05); G.music.gain.setTargetAtTime(vol.music, ac.currentTime, offline ? 0.001 : 0.05); }
     },
-    setGentle(b) { gentle = !!b; },
+    setGentle(b) { gentle = !!b; score.gentle(b); },
     stats() { return { state: ac ? ac.state : 'none', unlocked, voices: ac ? voices.filter(v => v.start <= ac.currentTime && v.end > ac.currentTime).length : 0, maxVoices: MAX_VOICES, dropped, plays, loops: loops.size, music: music?.k || null, ambience: amb?.key || null, ...synthStats }; },
     dispose() { disposed = true; clearInterval(timer); if (!offline) { for (const e of ['touchend', 'pointerdown', 'keydown']) window.removeEventListener(e, revive, { capture: true }); window.removeEventListener('pageshow', revive); window.removeEventListener('focus', revive); document.removeEventListener('visibilitychange', onHide); ac?.close?.(); } },
   };
