@@ -22,7 +22,7 @@ export default {
     put('bench', 9, -13.6, 90, { w: 1.5, d: 0.42 }); E('armour', -7.9, { id: 'ga_armour' }); E('armour', -13.2); E('bust', -1.5); W('bust', -6.0); W('bust', -15.0); put('kidnote', 10.82, -2.2, 90, { id: 'ga_plates', y: 1.8 });
     // Pip, eight, every few years for a hundred years. n = how far along; the frames get cheaper
     [[10.81, -3.3, 90], [7.19, -4.3, 270], [10.81, -6.75, 90], [7.19, -7.1, 270], [10.81, -9.0, 90], [7.19, -10.5, 270], [10.81, -12.15, 90], [10.81, -14.2, 90], [10.81, -17.75, 90], [10.81, -19.4, 90]].forEach(([x, z, ry], n) => put('birthday', x, z, ry, { id: 'ga_pip_' + (n + 1), y: 1.75, n }));
-    put('pipnine', 9, -19.78, 180, { id: 'ga_nine', y: 0.3 });
+    put('pipnine', 9, -19.78, 180, { id: 'ga_nine', y: 0.5 });
     put('cobweb', 10.15, -19.15, 90, { y: 3.4, w: 1.4, d: 1.4, h: 1.1 });
   },
   ballroom({ put, N, S, W, E }) {
