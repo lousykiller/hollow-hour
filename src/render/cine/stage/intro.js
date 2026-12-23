@@ -11,7 +11,7 @@ export const GATE = 36, END = SCENES.intro.dur;
 // The picture hangs on the sounds: move a cue in shared/scenes.js and its shot moves too.
 const SHUT = at('gate_slam'), SLAM = at('door_slam'), TITLE = at('clock_strike'), DARK = at('sting_soft') + 2.6; // DARK: look again, and nobody is there
 const W = { phone: 0.6, self: at('title_dare_2') - 0.1, back: at('title_dare_3') - 0.05, door: at('title_dare_4') - 0.05, tear: at('phone_glitch'), van: at('phone_glitch') + 0.65, walkie: at('radio_on') }, GO = SHUT - 1.6;
-const POPS = SCENES.intro.cues.filter(q => q[2] === 'lights_pop').map(q => q[0]), WIN = [4.2, 7.35, 16]; // WIN: the one window that never goes dark
+const WIN = [4.2, 7.35, 16]; // WIN: the one window that never goes dark
 const VANL = [1.1, 0.95, 41.6];
 
 export default function intro(c) {
@@ -24,6 +24,7 @@ export default function intro(c) {
   const walkie = new THREE.Group(); walkie.add(new THREE.Mesh(keep(new THREE.BoxGeometry(0.075, 0.16, 0.045)), black)); { const a = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.007, 0.01, 0.15, 6)), black); a.position.set(0.024, 0.15, 0); const l = new THREE.Mesh(keep(new THREE.SphereGeometry(0.009, 8, 6)), red); l.position.set(-0.02, 0.085, -0.02); walkie.add(a, l); }
   const phone = new THREE.Group(); phone.add(new THREE.Mesh(keep(new THREE.BoxGeometry(0.085, 0.17, 0.012)), black)); { const s = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.075, 0.155)), glow); s.position.z = 0.0075; phone.add(s); }
   group.add(walkie, phone);
+  { const still = c.render.scene.getObjectByName('stillsnow'); if (still) { still.visible = false; keep({ dispose() { still.visible = true; } }); } } // the frozen flakes by the porch: on camera they read as snow that forgot to fall
 
   // ---- the cast. Everyone is here, whoever is playing. Extra players who picked the same friend stand in too.
   const spot = { sage: [-1.9, 38.7], milo: [-0.75, 39.1], dex: [0.35, 38.75], ivy: [1.35, 39.15] };
@@ -42,21 +43,21 @@ export default function intro(c) {
     if (k === 'dex') look(W.self, 'lens', F('smile'));
     if (k === 'milo') { look(1.6, 'dex', F('smile')); look(4, 'lens', F('smile')); look(W.back, 'lens', F('smile', 'scream')); look(W.door, 'lens', F('smile')); }
     if (k === 'ivy') { look(W.back, 'lens', F('smile', 'wave')); look(W.door, 'lens', F('smile')); }
-    look(W.van - 0.1, k === 'sage' ? 'phone' : [0, 7, 16], F(k === 'sage' ? 'tired' : 'neutral', { sage: 'phone', ivy: 'cold' }[k])); if (k === 'sage') look(W.van + 2.4, 'milo', F('neutral'));
+    look(W.van - 0.1, k === 'sage' ? 'phone' : [0, 7, 16], F('neutral', { sage: 'phone', ivy: 'cold' }[k])); if (k === 'sage') look(W.van + 2.4, 'milo', F('neutral'));
     look(W.walkie, k === 'dex' ? 'walkie' : 'dex', F(k === 'sage' ? 'neutral' : 'smile', { dex: 'radio', ivy: 'cold' }[k]));
-    if (k === 'dex') { look(say.bit - 0.2, 'milo', F('smile', 'radio')); look(SLAM + 0.1, 'door', F('smile', 'radio')); look(SLAM + 2, 'walkie', F('neutral', 'radio')); look(say.ivy + 0.8, 'window', F('scared')); look(say.sis - 0.2, [0, 4, 16], F('scared')); look(say.sis + 1.25, [0, 3, 16], F('sad')); look(say.go - 0.1, 'door', F('grit', 'radio')); }
-    if (k === 'milo') { look(SLAM + 0.1, 'door', F('smile')); look(SLAM + 2.6, 'door', F('scared')); look(say.ivy + 1, 'window', F('scared')); look(say.sis, 'dex', F('sad')); }
+    if (k === 'dex') { look(say.bit - 0.2, [0.6, 1.5, 36.2], F('smile', 'radio')); look(SLAM + 0.1, 'door', F('smile', 'radio')); look(SLAM + 2, 'walkie', F('neutral', 'radio')); look(say.ivy + 0.8, 'window', F('scared')); look(say.sis - 0.2, [0, 4, 16], F('scared')); look(say.sis + 1.25, [0, 3, 16], F('scared')); look(say.go - 0.1, 'door', F('smile', 'radio')); }
+    if (k === 'milo') { look(SLAM + 0.1, 'door', F('smile')); look(SLAM + 2.6, 'door', F('scared')); look(say.ivy + 1, 'window', F('scared')); look(say.sis, 'dex', F('scared')); }
     if (k === 'sage') { look(SLAM + 0.1, 'door', F('scared')); look(say.ivy + 0.9, 'window', F('scared')); look(say.sis, 'dex', F('neutral')); }
     if (k === 'ivy') { look(SLAM + 0.1, 'door', F('scared')); look(say.ivy - 0.6, 'window', F('scared')); look(say.ivy + 0.5, 'window', F('scared', 'point')); look(DARK, 'window', F('scared')); }
     if (out) { look(GO - 0.4, 'door', F('scared')); look(SHUT + 0.3, 'dex_run', F('scared')); look(SHUT + 0.7, 'dex_run', F('scared', 'scream')); look(SHUT + 2, 'dex_run', F('scared', 'wave')); }
-    else { look(say.go + 0.3 + slotOf(k) * 0.25, 'door', { face: 'grit', torch: 1 }); look(SHUT + 0.1, 'gate', { face: 'scared', torch: 1 }); look(TITLE - 0.3, 'door', { face: 'scared', torch: 1, beam: 1 }); }
+    else { look(say.go + 0.3 + slotOf(k) * 0.25, 'door', { face: 'neutral', torch: 1 }); look(SHUT + 0.1, 'gate', { face: 'scared', torch: 1 }); look(TITLE - 0.3, 'door', { face: 'scared', torch: 1, beam: 1 }); }
     cast[k] = { path, acts: acts.sort((a, b) => a[0] - b[0]), variant: p?.variant || 0, wear: p?.wear };
   }
-  S.forEach((p, i) => { if (runners.indexOf(p.char) === i) return; const x = 2.2 + i * 0.5, lane = home(p); cast['twin' + i] = { kind: p.char, variant: p.variant, wear: p.wear, path: [[0, x, 39.3, 10], [GO, x, 39.3, 10], [GO + 0.45, lane, 37.4], [GO + 1.4, lane, 34.2], [SHUT + 0.3, lane, 34.2, 180], [TITLE - 0.6, lane, 34.2, 180], [TITLE, lane, 34.2, 0], [TITLE + 1.1, lane, START.z, 0]], acts: [[0, { look: [0, 7, 16] }], [at('a0_dex_going') + 0.3 + i * 0.25, { look: 'door', face: 'grit', torch: 1 }]] }; });
+  S.forEach((p, i) => { if (runners.indexOf(p.char) === i) return; const x = 2.2 + i * 0.5, lane = home(p); cast['twin' + i] = { kind: p.char, variant: p.variant, wear: p.wear, path: [[0, x, 39.3, 10], [GO, x, 39.3, 10], [GO + 0.45, lane, 37.4], [GO + 1.4, lane, 34.2], [SHUT + 0.3, lane, 34.2, 180], [TITLE - 0.6, lane, 34.2, 180], [TITLE, lane, 34.2, 0], [TITLE + 1.1, lane, START.z, 0]], acts: [[0, { look: [0, 7, 16] }], [at('a0_dex_going') + 0.3 + i * 0.25, { look: 'door', face: 'neutral', torch: 1 }]] }; });
   // four frames of somebody in the hall, just before the picture tears
   cast.tall = { kind: 'hush', from: W.tear - 0.4, to: W.tear, path: [[0, 0.15, 12.6, 180]], acts: [[0, { mode: 'still', lit: 0.5, look: 'lens' }]] };
   // Wren films them, films herself, films the door
-  cast.wren = { from: W.self, to: W.back, path: [[0, 0, 32, 180], [W.self, 0, 32, 180], [W.back, 0.05, 30, 180]], acts: [[0, { look: 'lens', face: 'smile' }]] };
+  cast.wren = { from: W.self, to: W.back, path: [[0, 0, 29.6, 180], [W.self, 0, 29.6, 180], [W.back, 0.05, 27.8, 180]], acts: [[0, { look: 'lens', face: 'talk' }]] };
 
   const H = id => c.head(id), side = (id, dx, dy, dz) => { const h = H(id); return [h[0] + dx, h[1] + dy, h[2] + dz]; };
   const near = (id, d) => () => side(id, ...d), win = WIN, cam3 = (x, y, z) => [x, y, z];
@@ -64,7 +65,7 @@ export default function intro(c) {
     // Wren's phone, held upright. The camera is in her hand.
     { t: W.phone, pos: [[0.05, 1.42, 36.5], [0.0, 1.44, 36.2]], look: () => [mix(H('dex')[0], H('milo')[0], 0.42), 1.2, 39], fov: 50, hand: 4.5, ease: 'line', key: () => [[0.1, 1.5, 36.3], [0, 1.2, 39]] },
     { t: W.self, pos: (u, T) => { const h = H('wren'); return [h[0] + 0.24, h[1] + 0.16 + Math.sin(T * 9) * 0.014, h[2] + 0.95]; }, look: () => side('wren', 0.02, -0.06, 0), fov: 62, hand: 5 },
-    { t: W.back, pos: [[0.1, 1.5, 32.4], [0, 1.45, 30.6]], look: u => mix3([-0.05, 1.25, 39], [0, 1.6, 16], smooth(0.74, 0.98, u)), fov: 44, hand: 5, ease: 'line' }, // back at them, then round to the door
+    { t: W.back, pos: [[0.1, 1.5, 32.4], [0, 1.45, 30.6]], look: (u, T) => { const k = smooth(W.door - 0.95, W.door - 0.05, T), a = Math.PI * (1 - k), z = mix(32.4, 30.6, u); return [Math.sin(a) * 6 - 0.05, 1.25 + 0.35 * k, z - Math.cos(a) * 6]; }, fov: 44, hand: 5, ease: 'line' }, // back at them, then she swings it round to the door
     { t: W.door, pos: [[0, 1.45, 22.2], [0, 1.42, 19.2]], look: [[0, 1.7, 16], [0.05, 1.75, 15]], fov: 58, hand: 5, ease: 'line' },
     // the dead van, the gate, the house
     { t: W.van, pos: [[-3.4, 1.0, 45.4], [-2.8, 1.35, 44.5]], look: [[0.2, 3.6, 16], [0, 4.6, 16]], fov: [56, 52], hand: 0.5, ease: 'line' },
@@ -90,7 +91,7 @@ export default function intro(c) {
     speaker: id => id === 'in_gate' ? c.out[0] : null,
     state(T, V) { // the world as it was
       V.doors.d_front = { ...V.doors.d_front, open: T >= W.door + 0.2 && T < SLAM ? 1 : 0 }; V.flags = { ...V.flags, gate_shut: T > SHUT - 0.47 ? 1 : 0 }; // the world's own gate: it takes half a second to slam
-      V.lights.yard = T < SLAM ? 'on' : 'dim'; V.lights.foyer = 'dim';
+      V.lights.yard = T < W.tear + 0.5 ? 'on' : 'dim'; V.lights.foyer = 'dim';
     },
     tick(T, dt, cam, view) {
       c.T = T; const s = cam.shot; on('lens', s.pos); on('cam', s.pos); on('door', [0, 1.6, 16]); on('gate', [0, 1.4, 37]); on('window', win); on('walkie', [0.1, 1.05, 38]); on('phone', side('sage', 0.2, -0.45, -0.3)); on('dex_run', [0, 1.4, 26]);
@@ -105,8 +106,8 @@ export default function intro(c) {
     },
     fade: T => T < W.phone ? 1 : T > W.tear + 0.5 && T < W.van ? 1 : T >= W.van && T < W.van + 0.6 ? 1 - (T - W.van) / 0.6 : 0,
     handover: 1.2,
-    /** Lit windows, in the order the front takes them: left wing, right wing, ground floor, upstairs, tower. They die one by one once the door is shut. */
-    windows: T => [...[0, 1, 3, 2].map(i => 1 - smooth(POPS[i], POPS[i] + 0.12, T)), undefined],
+    /** Lit windows, in the order the front takes them: left wing, right wing, ground floor, upstairs, tower. The phone saw a house with its lights on. A minute later there is one. */
+    windows: T => T < W.van ? undefined : [...[0, 1, 3, 2].map(i => 1 - smooth(W.van + 0.3 + i * 0.16, W.van + 0.4 + i * 0.16, T)), undefined], // they go as the picture comes back: you only half see it
     fear: T => T > DARK - 2.3 && T < DARK + 0.1 ? 0.5 : 0,
     grade: T => inPhone(T) ? 'contrast(1.18) saturate(.72) brightness(1.18)' : '',
     screen(T) {

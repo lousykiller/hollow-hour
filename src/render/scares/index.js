@@ -38,10 +38,6 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
     if (!def.keep) { const p = o.at || me; if (p) eye.set(p.x, p.y + 1.5, p.z); else eye.copy(camera.position); }
     stage.third = !!me && Math.hypot(camera.position.x - me.x, camera.position.z - me.z) > 0.9; stage.look0 = { x: e.setFromQuaternion(camera.quaternion).x, y: e.y }; stage.foe = ctx.foe; stage.camera = camera; stage.begin(camera, { ...o, t, keepRig: def.keep && W.rigged }); camera.fov = baseFov(camera);
     if (o.gentle && CATCHES[o.k]) gentleCatch(def, t, stage); else def.frame(t, stage, o);
-    if (def.hero && t > 0.125 && !o.gentle) { // stop motion: the camera and the light run on, the monster holds each pose for an eighth of a second
-      const beats = def.sfx || [], q = beats.reduce((m, [at]) => at <= t && at > m ? at : m, Math.floor(t * 8) / 8), keep = { ...stage.view }, un = Object.entries(stage.veil.material.uniforms).map(([n, u]) => [u, u.value?.clone?.() ?? u.value]).concat(Object.values(rig).map(u => [u, u.value?.clone?.() ?? u.value]));
-      stage.begin(camera, { ...o, t: q }); def.frame(q, stage, o); stage.view = keep; stage.t = t; for (const [u, val] of un) if (val?.copy) u.value.copy ? u.value.copy(val) : u.value = val; else u.value = val;
-    }
     if (o.gentle && def.keep) { stage.view.yaw *= 0.2; stage.veil.material.uniforms.uEdge.value *= 0.6; }
     apply(camera, def.keep, o.gentle ? (def.soft ? 0.7 : 0.2) : stage.amt);
   }

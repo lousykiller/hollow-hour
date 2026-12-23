@@ -35,7 +35,7 @@ export function createStrings(scene) {
   return {
     mesh,
     /** torches: [{x,y,z,yaw,pitch}], yours first */
-    begin(dt, torches, width, height) { T += dt; now = T; n = 0; u.uT.value = Math.floor(T * 12) / 12; u.uRes.value.set(width || 844, height || 390); for (let i = 0; i < 4; i++) { const t = torches[i]; if (!t) { u.uTp.value[i].w = 0; continue; } const c = Math.cos(t.pitch || 0); u.uTp.value[i].set(t.x, t.y, t.z, 1); u.uTd.value[i].set(-Math.sin(t.yaw) * c, Math.sin(t.pitch || 0), -Math.cos(t.yaw) * c); } },
+    begin(dt, torches, width, height) { T += dt; now = T; n = 0; u.uT.value = T; u.uRes.value.set(width || 844, height || 390); for (let i = 0; i < 4; i++) { const t = torches[i]; if (!t) { u.uTp.value[i].w = 0; continue; } const c = Math.cos(t.pitch || 0); u.uTp.value[i].set(t.x, t.y, t.z, 1); u.uTd.value[i].set(-Math.sin(t.yaw) * c, Math.sin(t.pitch || 0), -Math.cos(t.yaw) * c); } },
     /** once per hanging character and frame, after its pose. loose: their promise has been let go. up: where the threads go, metres above */
     add(c, id, kind, { loose = false, floor = 0, up = 7, k = 1, to = null } = {}) {
       const J = HUNG[kind], by = c.rig?.by; if (!J || !by) return;

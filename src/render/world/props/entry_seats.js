@@ -2,6 +2,9 @@
 import { TAU, WALNUT, MAHOG, EBONY, GOLD, mul, mix, clamp, arc, looks, twist, ribbon, book, crooked } from './entry_kit.js';
 
 import { strings } from './strings.js';
+import { write } from '../paint.js';
+import { WORLD_TEXT } from '../../../shared/text/world.js';
+import { seatOf } from './entry_dining.js';
 const OX = [0.42, 0.045, 0.07], MOSS = [0.1, 0.24, 0.15], INK = [0.08, 0.12, 0.24], OCHRE = [0.5, 0.3, 0.08];
 const nails = (B, pts, r = 0.008) => { for (const [x, y, z] of pts) B.lathe('brass', x, y, z, [[r, -r * 0.6], [r * 0.7, r * 0.5], [0, r * 0.7]], 5, { color: GOLD }); };
 
@@ -35,7 +38,20 @@ const chair = crooked(diningchair, { from: 0.5, tall: 1.5, top: 0.14, foot: 0.12
 /** The four chairs that matter slide back, a little, when their card is right. On Nanny's, a cushion has been waiting since 1926. */
 const KEYS = { di_seat_1: ['n', 'alistair'], di_seat_2: ['s', 'odette'], di_seat_3: ['w', 'nettle'], di_seat_4: ['e', 'pip'] };
 function keychair(P) {
-  const k = KEYS[P.id]; if (!k) return chair(P); const all = P.part('all', [0, 0, 0], () => chair(P)); let out = 0; P.update(S => { const ok = S.flags.places_done || S.puz.places?.seats?.[k[0]] === k[1]; out = S.snap ? +!!ok : out + ((ok ? 1 : 0) - out) * Math.min(1, S.dt * 2.5); all.position.z = out * 0.13; all.rotation.y = out * (k[0] === 'e' ? -0.22 : 0.12); });
+  const k = KEYS[P.id]; if (!k) return chair(P); const all = P.part('all', [0, 0, 0], () => chair(P)); let out = 0, neat = 0, knock = 0;
+  const ends = k[0] === 'n' || k[0] === 's', side = k[0] === 'n' ? -1 : 1, hers = S => ends && ((S.state.settings?.again | 0) > 0) === (k[0] === 'n'); // Mother's chair: by the south end, or the north on a second night
+  P.update(S => {
+    const mine = hers(S), done = !!S.flags.places_done, ok = done || S.puz.places?.seats?.[k[0]] === seatOf(S, k[0]), e = S.snap || S.fresh ? 1 : Math.min(1, S.dt * 2.5);
+    out += ((ok && !(mine && done) ? 1 : 0) - out) * e; neat += ((mine && done ? 1 : 0) - neat) * (e === 1 ? 1 : Math.min(1, S.dt * 1.1));
+    // she is in the house, and she still minds: bump it and it is crooked, look away and it is straight
+    if (mine && done && neat > 0.97 && S.near(0.62)) knock = Math.min(1, knock + S.dt * 6); else if (knock && !S.near(1.1) && !S.sees(P.pos[0], P.pos[1] + 0.6, P.pos[2], 0.7)) knock = 0;
+    const loose = mine ? 1 - neat : 0; all.position.z = out * 0.13 + loose * 0.17 - neat * 0.1 + knock * 0.12; all.position.x = loose * 0.05 + knock * 0.05; all.rotation.y = out * (k[0] === 'e' ? -0.22 : 0.12) + loose * 0.3 * side + knock * 0.27 * side;
+  });
+  if (ends) { // the morning after: so that somebody small could reach the table
+    const soft = P.part('soft', [0, 0.485, -0.12], b => { b.pillow('velvet', 0, 0.05, 0, 0.4, 0.13, 0.38, { e: 0.55, nu: 16, nv: 7, color: [0.75, 0.42, 0.1] }); for (const s of [-1, 1]) for (const q of [-1, 1]) b.pillow('linen', s * 0.185, 0.05, q * 0.17, 0.045, 0.045, 0.045, { e: 1, nu: 6, nv: 4, color: [0.9, 0.75, 0.4] }); }, { hidden: true });
+    const say = P.paint('mama_said', 150, 74, (g, W) => write(g, WORLD_TEXT.entry.mama, W / 2, 30, 18, { align: 'center', style: 'chalk', wobble: 0.7 })), chalk = P.part('mama', [0, 0.007, 0.6], b => b.flatCard('decal', say, 0, 0, 0, 0.86, 0.42), { hidden: true });
+    P.when(S => !!S.flags.morning && hers(S), v => { soft.visible = chalk.visible = v; });
+  }
   if (k[0] !== 'w') return; const c = P.part('whoopee', [0, 0.5, -0.03], b => { b.pillow('leather', 0, 0.02, 0, 0.27, 0.07, 0.27, { e: 0.9, nu: 12, nv: 5, color: [0.42, 0.2, 0.2] }); b.tube('leather', [[0, 0.02, -0.12, 0.022], [0.01, 0.015, -0.18, 0.016], [0.015, 0.0, -0.22, 0.028]], 6, { color: [0.36, 0.16, 0.16] }); }); P.update(S => { const z = S.puz.cushion; c.visible = !z || z.at === 'di_seat_3'; c.scale.y = z?.sat ? 0.35 : 1 + 0.06 * Math.sin(S.t * 2); });
 }
 

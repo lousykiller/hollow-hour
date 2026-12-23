@@ -1,11 +1,11 @@
 // NANNY NETTLE. A jointed china nursemaid who closed her eyes for one minute, at 3:06, and has pinned them open ever since.
 // Her skirt is a hand bell, her cap a paper bird in starched linen, and somebody else's key turns in her back. The buttons down her front are glass
 // eyes out of the nursery jar. Her face was broken once and glued badly; behind it there is no head, only the dark and more eyes.
-// Posed like stop motion: 8 poses a second, 12 for the bell. When she is watched nothing moves at all, not the key, not an eye.
+// She moves on every frame. When she is watched nothing moves at all, not the key, not an eye.
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, Rig, Builder, Poser, skinned, skinnedShare, cached,
   bodyMaterial, hookMaterial, makeCanvas } from './core.js';
-import { Character } from './base.js';
+import { Character, ease, wob, twitch } from './base.js';
 import { attachHats } from './hats.js';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -318,7 +318,7 @@ const basis = (m, f, n) => { _n.copy(n).addScaledVector(f, -n.dot(f)); if (_n.le
 
 const MODES = ['idle', 'watched', 'frozen', 'inspect', 'lean', 'scuttle', 'curtsy', 'rest', 'lunge', 'grab'];
 const LAID = [0.185, 0.27, 0.355, 0.44].map(r => [r, (poolY(r / 0.94, 0) + 0.010 - REST.y) / REST.sq]); // where the skirt buttons lie when it does
-const POSE = 1 / 8, SETTLE = 1 / 12;
+const POSE = 1 / 8;
 
 export const HEAD = { HC, RX, RY, HZ, EY, ER, HINGE, ROWS, CORE, TW, coreZ, headPoint, faceZ, zig, edgeA, cdf, girth, taperX, nape, hind, hash, noise, sprUV, cloth, faceMap, pipe, wingAt, crownAt, bandAt, HEM }; // for the close-up in scares/
 export function createNettle({ quality = 2 } = {}) {
@@ -364,9 +364,10 @@ export function createNettle({ quality = 2 } = {}) {
   function grip(S, a, m, i0, i1, th = 0.15, open = 0) { const k = S === 'L' ? 1 : -1, n = FN[S]; P.rot(n[0], open * -0.2, 0, k * a); P.rot(n[1], 0, 0, k * m); P.rot(n[2], open * 0.28, 0, k * i0); P.rot(n[3], 0, 0, k * i1); P.rot(n[4], open * 0.45, 0, k * th); }
   const both = (f) => { f('L', AL, GL, -1); f('R', AR, GR, 1); };
   // ---------------------------------------------------------- acting
-  let first = true, acc = 1, acc2 = 1, lastMode = '', force = false, poseN = 0, frozen = '', px = 0, pz = 0, crk = 0, openK = 0, lid = 1, keyA = 0.4, ph = 0;
+  let first = true, lastMode = '', force = false, poseN = 0, frozen = '', px = 0, pz = 0, crk = 0, openK = 0, lid = 1, keyA = 0.4, ph = 0;
   let hY = 0, hP = 0, hR = 0, swx = 0, swz = 0, svx = 0, svz = 0, squash = 1, tipX = 0, tipZ = 0, ex = 0, ep = 0, rows = 0, turned = 0;
   const h0 = { y: 0, p: 0, r: 0 }, head = (p, y, r) => { h0.p = p; h0.y = y; h0.r = r; };
+  const roam = (list, u) => { const i = Math.floor(u); return lerp(list[i % list.length], list[(i + 1) % list.length], smooth(0.55, 1, u - i)); }; // holds one, then slides to the next
   const wings = (up, back = 0, twist = 0) => { P.rot('wgL', twist, -back, -up); P.rot('wgR', twist, back, up); };
   const spine = (h, s, ch, n1 = 0, n2 = 0, y = 0, z = 0) => { P.rot('hips', h, y * 0.3, z * 0.3); P.rot('spine', s, y * 0.35, z * 0.35); P.rot('chest', ch, y * 0.35, z * 0.35); P.rot('neck', n1); P.rot('nk2', n2); };
   // caught in the act, seven ways
@@ -382,24 +383,24 @@ export function createNettle({ quality = 2 } = {}) {
   const plan = (s) => (s.pose ?? poseN) % POSES.length;
 
   function act(mode, t, at, s, h) {
-    const scare = mode === 'lunge' || mode === 'grab', still = mode === 'watched' || mode === 'frozen', snap = first || still, i8 = Math.floor(t * 8), rnd = hash(i8, 3, 1);
+    const scare = mode === 'lunge' || mode === 'grab', still = mode === 'watched' || mode === 'frozen', snap = first || still, rnd = wob(t * 5, 3, 1);
     let turn = 5, wind = 0.55, k = 0.88, kSq = 0.75, look = 0, w = 0, shut = 0; tipX = tipZ = 0;
     P.begin(); head(0, 0, 0); foot(GR, 0.078, 0.105, 0); foot(GL, 0.078, 0.105, 0);
     switch (mode) {
       case 'watched': case 'frozen': wind = 0; look = 0.35; POSES[plan(s)](); break;
       case 'scuttle': { // the bell comes across the floor on its own arms
-        ph += h * (9 + 3.5 * clamp(c.speed / 3, 0, 1)); const q = Math.sin(ph), l = (d) => Math.max(0, Math.cos(ph) * d), r3 = Math.floor(t * 3.3) % 3 - 1; wind = -7; turn = 14; k = 0.95; look = 0.8;
+        ph += h * (9 + 3.5 * clamp(c.speed / 3, 0, 1)); const q = Math.sin(ph), l = (d) => Math.max(0, Math.cos(ph) * d), r3 = roam([-1, 0, 1], t * 3.3); wind = -7; turn = 14; k = 0.95; look = 0.8;
         P.mov('hips', q * 0.04, -0.55 + Math.abs(q) * 0.03, 0.20); spine(-0.72, -0.50, -0.26, 0.55, 0.55, q * 0.26, q * 0.16); head(0.04, 0, r3 * 0.78); tipX = -0.12 + 0.14 * Math.abs(q); tipZ = q * 0.13; wings(-0.12 + 0.2 * Math.abs(q), 0.5, 0);
         both((S, A, G, d) => { const f = q * d, u = l(d); reach(A, 0, 0.47 + u * 0.12, 0.115 + u * 0.26, -0.72 - f * 0.25, 0.1, -0.5 + u * 0.4, -0.9, -0.2, -0.9, 0.3, 0.55, 1, 0.1); grip(S, -0.25 + u * 0.3, 0.8, -0.3 + u * 0.3, 0.75, -0.3, 1.2); kneel(G, 0.12, 0.62 + f * 0.12); }); break; }
       case 'inspect': { // down the line of beds: hands behind her, tiny steps, only the head goes from child to child
-        ph += h * (3 + c.speed * 6); const q = Math.sin(ph), l = Math.floor(t * 0.8); w = [-0.95, -0.35, -1.15, -0.6][l % 4]; turn = 30; P.mov('hips', q * 0.01, Math.abs(q) * 0.014, 0); spine(-0.02, -0.08, -0.05, -0.1, -0.08); head(-0.26, w, [0.12, 0.34, -0.2, 0.46][l % 4]); grip('R', 0.4, 0.5, 0.3, 0.4); grip('L', 0.4, 0.5, 0.3, 0.4); tipZ = q * 0.035; wings(0.04 * q, 0, 0); both((S, A, G, d) => foot(G, 0.078, 0.105 + Math.max(0, Math.cos(ph) * d) * 0.03, q * d * 0.1)); break; }
+        ph += h * (3 + c.speed * 6); const q = Math.sin(ph), l = t * 0.8; w = roam([-0.95, -0.35, -1.15, -0.6], l); turn = 30; P.mov('hips', q * 0.01, Math.abs(q) * 0.014, 0); spine(-0.02, -0.08, -0.05, -0.1, -0.08); head(-0.26, w, roam([0.12, 0.34, -0.2, 0.46], l)); grip('R', 0.4, 0.5, 0.3, 0.4); grip('L', 0.4, 0.5, 0.3, 0.4); tipZ = q * 0.035; wings(0.04 * q, 0, 0); both((S, A, G, d) => foot(G, 0.078, 0.105 + Math.max(0, Math.cos(ph) * d) * 0.03, q * d * 0.1)); break; }
       case 'lean': { // folds in half until her face is level with yours, slowly, then tilts
         const e = smooth(0, 1.1, at); w = at < 1.3 ? 0 : at < 1.5 ? 0.45 : 1; turn = 30; wind = 0.3; P.mov('hips', 0, -0.05 * e, 0.22 * e); spine(-0.30 * e, -0.52 * e, -0.30 * e, 0.22 * e, 0.25 * e); head(-0.03 - 0.02 * e, 0, 0.92 * w); grip('R', 0.4, 0.5, 0.3, 0.4); grip('L', 0.4, 0.5, 0.3, 0.4); tipX = 0.10 * e; wings(0.12 * e, -0.2 * e, 0); break; }
       case 'curtsy': { const e = smooth(0, 0.6, at) * smooth(2.4, 1.7, at); wind = 0.4; P.mov('hips', 0, -0.30 * e, 0.02); spine(-0.05 * e, -0.16 * e, -0.1 * e, -0.15 * e, -0.15 * e); head(-0.42 * e, 0, 0.2 * e); both((S, A) => { reach(A, 0, lerp(0.36, 0.44, e), lerp(0.72, 0.60, e), -0.10, 0.2, -0.95, -0.1, -0.9, 0, -0.4, 1, 0.1, 0.7); grip(S, 0.7, 0.8, 0.45, 0.7, 0.5); }); wings(-0.55 * e, 0.1 * e, 0); foot(GR, 0.11, 0.115, 0.30 * e); foot(GL, 0.05, 0.105, 0.14 * e); if (e > 0.5) { kneel(GR, 0.12, 0.46); kneel(GL, 0.06, 0.40); } break; }
       case 'rest': { // sitting in the ruins of her own skirt with nothing left to hold
         const br = Math.sin(t * 0.9); shut = 1; wind = 0.9 * smooth(3, 0, at); kSq = 0.5; k = 0.6; turn = 2.2; P.mov('hips', 0, -0.83, 0.10); spine(0.04, -0.10 + br * 0.008, -0.14 + br * 0.014, -0.12, -0.12, 0, 0.06); head(-0.24 + br * 0.012, 0.1, 0.40); both((S, A, G) => { reach(A, 0, 0.075, 0.315, -0.30, -0.85, -0.05, -0.5, 0.1, 1, 0, 1, -0.2, 0.7); grip(S, 0.3, 0.4, 0.2, 0.3, 0.1); reach(G, 0, 0.13, 0.055, -0.80, 0.1, 0.05, -1, 0.35, 1, 0.1, 0.1, 1, 0); }); wings(-0.42, 0.25, 0); break; }
       case 'lunge': { const e = at < 0.02 ? 0.65 : 1, j = (rnd - 0.5) * 0.12; wind = -10; turn = 40; k = 0.97; P.mov('hips', 0, -0.16 * e, -0.22 * e); spine(-0.24 * e, -0.36 * e, -0.2 * e, 0.12, 0.2, 0, j); head(0.06, j * 0.6, 0.18 + j * 2); both((S, A, G, d) => { reach(A, 0, 0.52 + j * 0.3 * d, 1.62 + j * 0.3, -0.72, -0.1, 0.5, -0.85, -0.4, -0.5, -0.75, 1, 0.35, 0.3); grip(S, 0.0, 0.65, -0.1, 0.55, -0.5, 1.5); }); tipX = 0.26 * e; wings(0.30, -0.2, -0.35); foot(GR, 0.1, 0.12, -0.3); foot(GL, 0.1, 0.15, 0.25); break; }
-      case 'grab': { const e = at < 0.02 ? 0.85 : 1, j = (rnd - 0.5) * 0.06; w = smooth(0.12, 0.42, at); wind = -10; turn = 40; k = 0.97; P.mov('hips', 0, -0.24 * e, 0.06 * e); spine(-0.22 * e, -0.3 * e, -0.2 * e, 0.05, 0.15, 0, j); head(0.04, 0, 0.12 + j * 2 - (at > 0.6 && hash(i8 >> 1, 1, 1) > 0.5 ? 0.3 : 0)); both((S, A) => { reach(A, 0, 0.42 - 0.1 * w, 1.22, -0.74, -0.3 - 0.3 * w, 0.35, -0.85, -0.95, 0, -0.2, 1, 0.1, 0.4); grip(S, 0.05 + w * 0.4, 0.5 + w * 0.4, w * 0.3, 0.45 + w * 0.3, -0.2, 1.2); }); tipX = 0.18; wings(0.32, -0.2, -0.35); break; }
+      case 'grab': { const e = at < 0.02 ? 0.85 : 1, j = (rnd - 0.5) * 0.06; w = smooth(0.12, 0.42, at); wind = -10; turn = 40; k = 0.97; P.mov('hips', 0, -0.24 * e, 0.06 * e); spine(-0.22 * e, -0.3 * e, -0.2 * e, 0.05, 0.15, 0, j); head(0.04, 0, 0.12 + j * 2 - 0.3 * smooth(0.6, 0.6 + 0.15, at) * smooth(0.42, 0.6, wob(t * 3, 1, 1))); both((S, A) => { reach(A, 0, 0.42 - 0.1 * w, 1.22, -0.74, -0.3 - 0.3 * w, 0.35, -0.85, -0.95, 0, -0.2, 1, 0.1, 0.4); grip(S, 0.05 + w * 0.4, 0.5 + w * 0.4, w * 0.3, 0.45 + w * 0.3, -0.2, 1.2); }); tipX = 0.18; wings(0.32, -0.2, -0.35); break; }
       default: { const l = Math.floor(t * 0.45), q = hash(l, 4, 2); look = 0.85; spine(0, -0.02, -0.03, -0.06, -0.04); head(-0.06, (q - 0.5) * 0.5, 0.17 + (hash(Math.floor(t * 1.3), 9, 2) > 0.8 ? 0.13 : 0)); grip('R', 0.25, 0.3, 0.15, 0.25); grip('L', 0.25, 0.3, 0.15, 0.25); wings(0.02 * Math.sin(t * 1.2), 0, 0); }
     }
     // her eyes. She is always looking at someone
@@ -408,13 +409,13 @@ export function createNettle({ quality = 2 } = {}) {
     const kk = snap ? 1 : 1 - Math.exp(-h * turn); hY += (h0.y - hY) * kk; hP += (h0.p - hP) * (snap ? 1 : Math.max(kk, 0.6)); hR += (h0.r - hR) * (snap ? 1 : 0.85);
     P.rot('neck', 0, hY * 0.2, -hR * 0.08); P.rot('nk2', 0, hY * 0.2, 0);
     // the face: k is how far the two halves stand apart
-    crk = s.crack !== undefined ? clamp(s.crack, 0, 1) : crk; const o = shut ? 0 : scare || fc === 'scare' ? Math.max(0.9, crk) : crk; openK = first || still ? o : lerp(openK, o, scare ? 0.8 : 0.6); if (openK < 0.004) openK = 0;
+    crk = s.crack !== undefined ? clamp(s.crack, 0, 1) : crk; const o = shut ? 0 : scare || fc === 'scare' ? Math.max(0.9, crk) : crk; openK = first || still ? o : lerp(openK, o, ease(scare ? 0.8 : 0.6, h)); if (openK < 0.004) openK = 0;
     const j = scare ? (rnd - 0.5) * 0.08 : 0, od = 1.08 * Math.pow(openK, 1.15); P.rot('hdL', 0.03 * openK, od + j, -0.10 * openK); P.rot('hdR', -0.02 * openK, -od * 0.86 + j, 0.05 * openK); P.mov('hdL', -0.012 * openK, 0, 0); P.mov('hdR', 0.010 * openK, -0.006 * openK, 0);
     ex = clamp(ty - hY, -0.42, 0.42); ep = clamp(tp - hP * 0.5, -0.3, 0.3); if (shut) ex = ep = 0; P.rot('eyL', ep, ex - od * 0.8, 0); P.rot('eyR', ep, ex + od * 0.7, 0);
-    lid = snap ? (shut ? 0 : 1) : lerp(lid, shut ? 0 : 1, shut ? 0.22 : 0.9); P.rot('ldL', lerp(-0.74, 0.78, lid), 0, 0); P.rot('ldR', lerp(-0.74, 0.74, lid), 0, 0); const pins = shut ? 0.001 : 1; P.scale('pnL', pins); P.scale('pnR', pins);
-    turned += ((shut ? 1 : 0) - turned) * (snap ? 1 : 0.18); // in the end they are only buttons
+    lid = snap ? (shut ? 0 : 1) : lerp(lid, shut ? 0 : 1, ease(shut ? 0.22 : 0.9, h)); P.rot('ldL', lerp(-0.74, 0.78, lid), 0, 0); P.rot('ldR', lerp(-0.74, 0.74, lid), 0, 0); const pins = shut ? 0.001 : 1; P.scale('pnL', pins); P.scale('pnR', pins);
+    turned += ((shut ? 1 : 0) - turned) * (snap ? 1 : ease(0.18, h)); // in the end they are only buttons
     for (let i = 0; i < BTN.length; i++) P.rot('b' + i, i > 2 ? tp * 0.4 - 0.12 : tp * 0.5, clamp(ty * 0.8, -0.55, 0.55) + turned * PI + (shut ? 0 : 0.10 * (hash(i, 1, 5) - 0.5)), 0);
-    P.scale('cap', c.hat ? 0.001 : 1); if (!still) keyA += wind * (shut ? h : POSE * (0.7 + 0.6 * (i8 & 1))); P.rot('key', 0, 0, keyA);
+    P.scale('cap', c.hat ? 0.001 : 1); if (!still) keyA += wind * h; P.rot('key', 0, 0, keyA);
     P.apply(h, still ? 'w' + plan(s) : mode, snap || scare && at < 0.02);
     rows = scare ? smooth(0, 0.5, at) * ROWS.length + 2 : 99; for (let i = 0; i < ROWS.length; i++) B['in' + i].scale.set(1, openK < 0.01 ? 0.02 : i < rows ? 1 : 0.12, 1); // in the dark, row after row, they open
     B.inC.scale.setScalar(openK > 0.35 || shut ? 0.001 : 1);
@@ -422,7 +423,7 @@ export function createNettle({ quality = 2 } = {}) {
     _q.setFromRotationMatrix(M[ix.nk2]).invert(); hb.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(hP, hY, hR, 'YXZ'))); fk(ix.head);
     // arms that belong to the head or the chest are only aimed now
     if (mode === 'idle') claspedAim(); else if (mode === 'inspect' || mode === 'lean') behindAim(); else if (still && plan(s) === 5) hideAim(); else if (still && plan(s) === 3) wringAim();
-    for (const A of LIMBS) solve(A, snap ? 1 : k); const drop = rig.rest.hips.y - B.hips.position.y, f = clamp(1 - drop / 0.985, 0.11, 1.05); squash = snap ? f : lerp(squash, f, kSq); if (snap) { swx = tipX; swz = tipZ; } skirt();
+    for (const A of LIMBS) solve(A, snap ? 1 : ease(k, h)); const drop = rig.rest.hips.y - B.hips.position.y, f = clamp(1 - drop / 0.985, 0.11, 1.05); squash = snap ? f : lerp(squash, f, ease(kSq, h)); if (snap) { swx = tipX; swz = tipZ; } skirt();
   }
   const claspedAim = () => { reach(AR, 1, 0.045, -0.2, -0.205, -0.85, -0.45, 0.0, 0.1, -0.3, 1, 1, -0.6, 0.25); reach(AL, 1, 0.03, -0.215, -0.24, -0.85, -0.45, 0.0, 0.1, -0.3, 1, 1, -0.6, 0.25); };
   const behindAim = () => { reach(AR, 1, 0.05, -0.16, 0.2, -0.8, -0.55, 0.05, 0, 0.1, -1, 1, -0.4, 0.8); reach(AL, 1, 0.04, -0.18, 0.225, -0.8, -0.55, 0.05, 0, 0.1, -1, 1, -0.4, 0.8); };
@@ -434,7 +435,7 @@ export function createNettle({ quality = 2 } = {}) {
     B.sk.scale.set(w, squash, w); B.sk.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(swx, yaw, swz, 'YXZ'))); const flat = smooth(0.4, REST.sq + 0.01, squash);
     mat.userData.u.uSuck.value = smooth(0.4, REST.sq + 0.01, squash); for (let i = 3; i < BTN.length; i++) { const o = B['b' + i], q = i - 3; o.scale.set(1 / w, lerp(1 / squash, 1 / w, flat), lerp(1 / w, 1 / squash, flat)); o.position.set(0, lerp(BTN[i][0] - 1.08, LAID[q][1], flat), lerp(btnZ(i), -LAID[q][0], flat)); o.rotation.x = lerp(o.rotation.x, PI / 2 * Math.cos(turned * PI), flat); }
   }
-  function settle(h) { // on the twelves: the bell swings
+  function settle(h) { // the bell swings
     svx += ((tipX - swx) * 90 - svx * 6) * h; svz += ((tipZ - swz) * 90 - svz * 6) * h; swx = clamp(swx + svx * h, -0.4, 0.45); swz = clamp(swz + svz * h, -0.35, 0.35); skirt(); B.wt.rotation.set(-swx * 0.5, 0, -swz * 0.9);
   }
 
@@ -444,12 +445,10 @@ export function createNettle({ quality = 2 } = {}) {
     dt = Math.min(dt, 0.1); if (!c.placed) first = true; c.place(dt, s); const mode = s.mode && MODES.includes(s.mode) ? s.mode : s.anim && MODES.includes(s.anim) ? s.anim : 'idle'; c.tick(mode, dt);
     const R = c.root.position; if (first) { px = R.x; pz = R.z; } const mv = Math.hypot(R.x - px, R.z - pz); px = R.x; pz = R.z; if (dt > 0) c.speed = lerp(c.speed, Math.min(8, s.speed ?? (mv > 1.2 ? 0 : mv / dt)), Math.min(1, dt * 6));
     const still = mode === 'watched' || mode === 'frozen', was = lastMode === 'watched' || lastMode === 'frozen'; if (still && !was) poseN++;
-    acc += dt; acc2 += dt;
-    if (still) { // not a thread of her moves until everybody has looked away. Only a new pose or a new crack is ever a reason to touch her
-      const id = plan(s) + ':' + (s.crack ?? crk); if (!was || first || force || id !== frozen) { frozen = id; act(mode, c.time, c.animT, s, POSE); lastMode = mode; first = force = false; acc = acc2 = 0; svx = svz = 0; }
+        if (still) { // not a thread of her moves until everybody has looked away. Only a new pose or a new crack is ever a reason to touch her
+      const id = plan(s) + ':' + (s.crack ?? crk); if (!was || first || force || id !== frozen) { frozen = id; act(mode, c.time, c.animT, s, POSE); lastMode = mode; first = force = false; svx = svz = 0; }
     } else {
-      const now = first || force || mode !== lastMode; if (now || acc >= POSE) { const h = first ? POSE : clamp(acc, 1 / 30, 0.2); acc = now ? 0 : acc % POSE; lastMode = mode; force = false; act(mode, c.time, c.animT, s, h); if (first) { swx = tipX; swz = tipZ; skirt(); first = false; } }
-      if (acc2 >= SETTLE) { acc2 %= SETTLE; settle(SETTLE); }
+      lastMode = mode; act(mode, c.time, c.animT, s, first ? POSE : dt); if (first) { swx = tipX; swz = tipZ; skirt(); first = false; } else settle(dt); force = false;
     }
     c.light(s, dt); mat.userData.u.uTime.value = fm.userData.u.uTime.value = 0; // nothing in her shader may tremble either
   };

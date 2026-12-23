@@ -1,0 +1,8 @@
+// node tests/foes/nights.mjs : no scare plays the same way two nights running, the first night is version 0, and she always leaves the balcony.
+import assert from 'node:assert/strict'; import { rig, STEP } from './bots.js'; import { ALTS, version } from '../../src/sim/foes/util.js';
+for (const k in ALTS) { let was = null; const seen = new Set(); for (let n = 0; n < 9; n++) { const v = version({ settings: { again: n } }, k); assert.ok(v >= 0 && v < ALTS[k]); if (!n) assert.equal(v, 0, k); assert.notEqual(v, was, k + ' night ' + n); was = v; seen.add(v); } assert.equal(seen.size, ALTS[k], k + ' shows them all'); }
+{ const s = { settings: {} }, a = [0, 0, 0, 0].map(() => version(s, 'hush_spot')); assert.deepEqual(a, [0, 1, 2, 0]); } console.log('ok   versions');
+const got = new Set(); for (let again = 0; again < 3; again++) { const g = rig(2, 5), s = g.s; s.settings.again = again; s.step = 'a1_door'; s.cp = 'n_foyer'; s.dir = { last: -99, done: {}, soft: 99 }; g.put({ x: 1, y: 0, z: 9 }); const lamp = s.lights.foyer; let t = 0, on = 0, stop = 0;
+  for (; t < 14; t += STEP) { g.step(() => ({})); const h = s.foes.hush; if (h) { on += STEP; if (h.mode === 'still') stop += STEP; assert.ok(h.y > 4, 'she stays up there'); } }
+  const e = g.ev.find(e => e.k === 'hush_balcony'); assert.ok(e, 'balcony ' + again); got.add(e.v); assert.ok(!s.foes.hush, 'she leaves'); assert.equal(s.lights.foyer, lamp, 'the lamp is as it was'); assert.equal(Object.values(s.players).filter(p => p.st !== 'ok').length, 0, 'nobody hurt'); console.log('ok   balcony v' + e.v, on.toFixed(1) + ' s', 'still ' + stop.toFixed(1)); }
+assert.equal(got.size, 3); console.log('nights ok');

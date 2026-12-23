@@ -1,12 +1,23 @@
 // Every word painted into the world: plaques, labels, chalk, notes. Keyed by zone, then by thing. Story canon is docs/STORY.md; do not contradict it.
 export const WORLD_TEXT = {
+  lived: { // what people left behind. The children's names and years match the jars in the Workshop
+    roles: ['QUEEN', 'THE MOON', 'A GHOST', 'WITCH', 'WIDOW'], seat: 'PIP', programme: 'TONIGHT\nONE SONG\nfor one\nguest', rows: 'ROW\n1,204,611', june: 'JUNE\n1967',
+    winch: 'MORNING\nWIND HERE', slate: ['TODAY', 'TODAY IS', 'STILL', 'TODAY'], doses: ['AM', 'PM', 'AM?'], horse: 'HORSE', wilf: 'WILF 1944',
+    count: ['ASLEEP', 'AWAKE'], again: 'COUNT AGAIN', shoes: ['Mina. Ada.', 'Rosa. Dev.', 'NEW'], cal: 'CAL 2009', sampler: ['I WILL', 'NOT', 'BLIN'], spare: 'ONE MORE',
+    labels: ['VIENNA', 'WAIT', 'PARIS', 'HOLD', 'HOME', 'THIS SIDE UP'],
+    hold: 'NOT YET', hands: ['TOO SOFT', 'TOO SLOW', 'TOO COLD', 'DROPS THINGS', 'LETS GO', 'BETTER', 'THIS ONE'], dada: ['DADA + ME', 'COME UP', 'LOOK, SUN', 'IS IT 8 YET'], clocks: 'QUIET. SHE IS SLEEPING',
+    bowls: 'CLEAN. ALL CLEAN.', dev: 'DEV 1974', devnote: 'EAT IT WHILE\nIT IS HOT', recipe: ['SOUP', 'SALT', 'MORE SALT', 'LOVE', 'A BOOT', 'TIME', 'CARROT', 'THE CARPET', 'HOPE', 'STILL HUNGRY'], lost: 'LOST PROPERTY\nCALL ANY MORNING', claims: ['1926', '1949', 'MINE'], tom: 'TOM 1938',
+    alan: 'ALAN 1959', camp: ['ALAN\'S CAMP', 'SHELF 9,041'], nine: 'PIP, 9?', wed: 'JUST MARRIED 1971', rosa: ['ROSA 1952', 'HIM', 'HIM', 'HIM AGAIN'], pip9: 'PIP IS 9\nOPEN IN THE\nMORNING', mina: 'MINA 1998\n5 MORE\nMINUTES',
+    channels: ['SPACE DAD', 'THE NIGHT', 'PIP SHOW', 'YOU'], tv: 'G.TV', seats: ['ME', 'DONNA', 'YOU?'], edith: ['EDITH', '1931'], score: ['BISCUITS', 'SUET 1,204', 'LATCH 31', 'NETTLE 8', 'THORNE 0', 'GERALD -9'],
+    council: ['SURVEY 2012', 'WALLS  YES', 'ROOF  MOST', 'ROOMS  20', 'ROOMS  21', 'ROOMS  23', 'STOP COUNTING'], pizza: 'HOT IN 30 MIN', bill: '2 LARGE\n1998\nNO TIP', post: ['FINAL BILL', 'TO PIP', 'HELLO?', 'LAST CHANCE'], boots: 'THEY WILL BE BACK',
+  },
   entry: {
     motto: 'ONE MORE MINUTE',
     arrived: 'ARRIVED', departed: 'DEPARTED',
     guests: [['1926', 'Two hundred for the party'], ['1931', 'Carol singers (4)'], ['1938', 'A man about the drains'], ['1949', 'Edith, selling brushes'], ['1950', 'Edith\'s sister, for Edith'], ['1963', 'Boy, after a ball'], ['1963', 'The ball'], ['1971', 'Honeymooners. Lost'], ['1986', 'Gerald. For a dare'], ['1998', 'Pizza. Still warm'], ['2012', 'Man from the council']],
     wren: 'Wren Calloway',
     gone: { suet_rest: 'Mr. Suet', nettle_rest: 'Nanny Nettle', thorne_rest: 'Mr. Thorne', latch_rest: 'Mr. Latch', keeper_rest: 'Mr. Vane', morning: 'Miss Pip' },
-    cards: { alistair: 'Father', odette: 'Mother', nettle: 'Nanny', pip: 'PIP' }, bowl: 'BISCUIT',
+    cards: { alistair: 'Father', odette: 'Mother', nettle: 'Nanny', pip: 'PIP' }, mama: 'MAMA SAID\nI COULD', bowl: 'BISCUIT',
     song: 'For Pip, to sleep by',
     phone: 'DO NOT\nDIAL\n307', tag: 'WILL\nCALL\nBACK', luggage: 'ONE NIGHT\nONLY',
     supper: 'SUPPER, 1926',
@@ -70,6 +81,7 @@ export const WORLD_TEXT = {
     cylinders: ['HUMMING', 'SCALES', 'LAUGHING', 'FIRST WORDS', 'SNEEZE', 'TEA, 4 PM', 'ODETTE'], shoes: 'For Pip, size eight. So you need never be tired.', plan: ['HOLD THE HAND', 'one more minute', '3:07'], film: 'FOR PIP', calendar: 'TOMORROW',
   },
   // What the books on the reading table spell each time the house shifts. Same nine books every time, until three more turn up.
+  door: { lintel: 'NO GUEST LEAVES', small: 'without a proper goodnight' }, // cut over the front door: Mr. Latch's promise
   again: { photo: 'last night' }, // the photograph in the foyer, from the second night on
   unseen: { shelf: ['DO NIGHT GO', 'GOOD THING', 'GOOD NIGHT', 'GOOD NIGHT PIP'] },
   grounds: {

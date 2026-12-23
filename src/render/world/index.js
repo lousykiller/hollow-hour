@@ -11,6 +11,7 @@ import { createPast, PAST_ROOM } from './past.js';
 import { createRoomLights, createDynamicLights, buildSprites } from './lights.js';
 import { createSight } from './dark/sight.js';
 import { createHerald } from './dark/herald.js';
+import { createDoorLight } from './doorlight.js';
 import { createFx } from './fx.js';
 import { inkScale } from '../style.js';
 import { createSky } from './sky.js';
@@ -40,6 +41,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
 
   for (const [id, r] of Object.entries(ROOMS)) shared.uRoomB.value[mansion.index[id]]?.set(r.low ?? r.y, BENDS[id] ?? 0.17);
   shared.uRoomB.value[PAST_ROOM].copy(shared.uRoomB.value[mansion.index.ballroom]);
+  const doorLight = createDoorLight(group, mansion.doors, mansion.index, ROOMS);
   const past = mansion.past && createPast(mansion.past.group, mansion.past.plane);
 
   // boxes the camera must stay out of: walls and fittings from the shell, plus furniture taller than a person's chest
@@ -126,7 +128,8 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       if (p.st !== 'hidden' && p.torch) {
         const yaw = isMe ? cam.yaw : p.yaw || 0, pitch = isMe ? cam.pitch : p.pitch || 0;
         const d = [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
-        const f = isMe && o.firstPerson ? 0.62 : 0.2, x = p.x + Math.cos(yaw) * 0.22 + d[0] * f, y = p.y + 1.25 + d[1] * f, z = p.z - Math.sin(yaw) * 0.22 + d[2] * f; // from your own eyes it starts past your hand
+        const tip = !isMe && view.tips?.[pid], near = tip && Math.hypot(tip.x - p.x, tip.z - p.z) < 1 ? tip : null; // the hand the light is really in
+        const f = isMe && o.firstPerson ? 0.62 : 0.2, x = near ? near.x : p.x + Math.cos(yaw) * 0.22 + d[0] * f, y = near ? near.y : p.y + 1.25 + d[1] * f, z = near ? near.z : p.z - Math.sin(yaw) * 0.22 + d[2] * f; // from your own eyes it starts past your hand
         const t = { x, y, z, dx: d[0], dy: d[1], dz: d[2], len: Math.max(1, Math.min(7, rayLen(o.free, x, y, z, d))) };
         if (isMe) local = t; else if (others.length < 3 && (!p.room || visible.has(p.room))) others.push(t);
       }
@@ -172,7 +175,8 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     fx.sparkle(view.interact || view.prompts);
     const size = renderer.getDrawingBufferSize(_v2); inkScale(size.y);
     herald.update(dt, { foes: state.foes, me, room: ROOMS[here], here, snap, viewHeight: size.y, fov: camera.fov, quality });
-    fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewHeight: size.y, fov: camera.fov, quality, ground: me.y });
+    doorLight.update(dt, { state, me, way: view.way ?? state.guide?.door, snap, visible, dawn: id => state.lights?.[id] === 'dawn' }); // the light under each door
+    fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewWidth: size.x, viewHeight: size.y, fov: camera.fov, quality, ground: me.y, dawn: state.lights?.yard === 'dawn' });
     first = false;
     return { here };
   }
