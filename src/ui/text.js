@@ -4,7 +4,7 @@ export const CHARS = {
   milo: { name: 'Milo', full: 'Milo Reyes', icon: 'torch', perk: 'Big battery', perkText: 'Flashlight lasts 40% longer', bio: 'Laughs when he is scared. Laughs a lot.', colour: '#e9ae2f' },
   sage: { name: 'Sage', full: 'Sage Okafor', icon: 'find', perk: 'Clue sense', perkText: 'Spots clues from further away', bio: 'Brought a notebook. Page one says "bad idea".', colour: '#6fb088' },
   dex: { name: 'Dex', full: 'Dex Marlow', icon: 'sprint', perk: 'Long sprint', perkText: 'Runs longer before puffing out', bio: 'Not scared. Walking fast on purpose.', colour: '#e0685c' },
-  ivy: { name: 'Ivy', full: 'Ivy Chen', icon: 'ear', perk: 'Soft feet', perkText: 'Makes 40% less noise', bio: 'Totally fine. Just holding the dog for a second.', colour: '#b592e0' },
+  ivy: { name: 'Ivy', full: 'Ivy Chen', icon: 'ear', perk: 'Soft feet', perkText: 'Makes 40% less noise', bio: 'Totally fine. Just closing her eyes for a second.', colour: '#b592e0' },
 };
 export const CHAR_IDS = Object.keys(CHARS);
 // Names come from this list only, so nobody can type anything nasty.
@@ -14,7 +14,7 @@ export const SPEAKERS = {
   milo: ['Milo', '#f0b93f'], sage: ['Sage', '#86cba0'], dex: ['Dex', '#f0877b'], ivy: ['Ivy', '#c5a6ee'], wren: ['Wren', '#ffdf5a'],
   pip: ['Pip', '#fff0d2'], voice: ['The Voice', '#e2b272'], keeper: ['The Keeper', '#e2b272'], keeperDark: ['The Keeper', '#ff7a5c'],
   nettle: ['Nanny Nettle', '#d9e3ea'], suet: ['Cook Suet', '#e59a63'], latch: ['Mr. Latch', '#a9b9d6'], odette: ['Odette', '#bcd9e6'], hush: ['The Hush', '#bcd9e6'],
-  thorne: ['Thorne', '#a7bd74'], biscuit: ['Biscuit', '#f2c48a'], portrait: ['A portrait', '#cdb98d'], house: ['', '#cdb98d'],
+  thorne: ['Thorne', '#a7bd74'], portrait: ['A portrait', '#cdb98d'], house: ['', '#cdb98d'],
 };
 
 export const PHRASES = [
@@ -36,11 +36,11 @@ export const ORDINAL = ['Prologue', 'Act One', 'Act Two', 'Act Three', 'Act Four
 export const TIPS = [
   'Push the stick gently to sneak. Sneaking makes no noise at all.',
   'If a friend falls asleep, hold WAKE beside them. You have 20 seconds.',
-  'Lost? Tap the paw. Biscuit knows where to go.',
+  'Lost? Follow the warm light. Still lost? Tap the candle.',
   'Your flashlight charges itself while it is off.',
   'Slam doors behind you. Then lean on them. Then regret it together.',
   'Wardrobes are good hiding places. Usually.',
-  'You can pet Biscuit at any time. This is important.',
+  'If you hear humming, go quiet. If the humming stops, run.',
   'Keys and clues are shared, so nobody can walk off with them.',
   'Pinch out to see more. Pinch all the way in to see too much.',
   'Call your friends on speaker. Screaming alone is a waste.',

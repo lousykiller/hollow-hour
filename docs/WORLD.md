@@ -45,7 +45,7 @@ Format: palette. **Big shape.** Props. *Story you can read without words.* Moves
 
 **Parlor.** Moss green damask, walnut, brass. **Grand piano under a sheet of moonlight.** Family portrait over the fire, settee, two wing chairs turned toward each other, gramophone, tea table with tea hanging mid-pour, bay curtains, music cabinet. *One wing chair is worn through, the other new.* Moves: dying fire, curtains. Touch: piano, gramophone, portrait plaque.
 
-**Dining Room.** Oxblood walls, white linen, silver. **Long table under a low twelve-candle fixture.** Mantel clock on the north side, place cards, sideboard, dog bowl marked BISCUIT, serving hatch, twelve chairs of which four matter. *The smallest chair has a cushion and scuffed rungs.* Flames lean. Changes: chairs pulled out, candles light one by one.
+**Dining Room.** Oxblood walls, white linen, silver. **Long table under a low twelve-candle fixture.** Mantel clock on the north side, place cards, sideboard, night-light by the kitchen door, serving hatch, twelve chairs of which four matter. *The smallest chair has a cushion and scuffed rungs.* Flames lean. Changes: chairs pulled out, candles light one by one.
 
 **Kitchen.** Cream tile, copper, soot. **Copper pots hanging in a cloud over the island.** Iron range, dresser, cold room door with frost creeping out, servant bell board, chalkboard, sink with one drip hanging, little table with one spotless setting per player, F-grade certificate, colander, rubber duck. *Tally marks by the hatch: suppers served, none eaten.* Drag stain to the cellar door. Steam, swinging pots after impacts. Changes: dents in range, dresser and cold-room door during the fight.
 

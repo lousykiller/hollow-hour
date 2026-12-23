@@ -1,4 +1,5 @@
 // The front hall's small things: a century of children's coats, luggage for one night, umbrellas, a cylinder phonograph, and a duck.
+import { lit } from './lived_hides.js';
 import { write } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { TAU, GOLD, OLD, WALNUT, MAHOG, EBONY, mul, clamp, looks, bearing, arc, turn, shiftAt, crooked } from './entry_kit.js';
@@ -28,6 +29,8 @@ function coatcloset(P) {
   for (let i = 0; i < 6; i++) { const x = -0.5 + i * 0.2, cc = [[0.12, 0.08, 0.06], [0.24, 0.05, 0.05], [0.1, 0.12, 0.1], [0.3, 0.2, 0.12], [0.08, 0.1, 0.2], [0.2, 0.2, 0.22]][i]; for (const s of i === 3 ? [1] : [-1, 1]) B.at({ x: x + s * 0.045, y: 0.13, z: -0.18 + P.rnd(-0.03, 0.03), ry: P.rnd(-14, 14) }, () => { B.pillow('leather', 0, 0.035, -0.03, 0.065, 0.07, 0.17, { color: cc, nu: 7, nv: 4 }); B.lathe('leather', 0, 0.03, 0.02, [[0.03, 0], [0.036, 0.14], [0.028, 0.14]], 6, { color: cc }); }); } // boots in pairs, except one
   const hang = COATS.map(([cw, ch, col, o], i) => P.part('coat' + i, [-w / 2 + 0.17 + i * (w - 0.34) / 7, h - 0.57, 0.03], b => coat(b, cw, ch, col, o), { ry: 58 + (i % 3) * 14 }));
   const tag = P.paint('coattag', 44, 62, (g, W, H) => { g.fillStyle = '#dcc99e'; g.fillRect(-3, -3, W + 6, H + 6); write(g, T.tag, W / 2, 20, 8, { align: 'center', width: 1.1 }); }); B.at({ x: 0.33, y: h - 0.98, z: -D - 0.012, rz: -7 }, () => B.card('paint', tag, 0, 0, 0, 0.075, 0.105)); B.tube('linen', [[0.33, h - 0.93, -D - 0.012, 0.002], [0.36, h - 0.52, 0.03, 0.002]], 3); P.lamp(0, h * 0.72, -D - 0.45, [1, 0.7, 0.42], 0.55, 2, 0);
+  B.at({ x: w / 2 - 0.13, y: h - 0.6, z: -D - 0.09, ry: 24 }, () => coat(B, 0.32, 1.3, [0.13, 0.15, 0.17], { double: true, trim: [0.06, 0.06, 0.08] })); // one too many: it hangs outside, and hides half of whoever is in there
+  lit(P, [-0.1, 1.3, -D - 0.05], b => { b.surf('glowA', (u, v) => [(0.5 - u) * (w - 0.12), 0.75 + v * (h - 1.35), D - 0.05], 5, 5, { color: p => { const k = Math.exp(-(p[0] ** 2) / 0.16 - ((p[1] - 1.3) / 0.42) ** 2); return [1.5 * k, 0.72 * k, 0.24 * k]; } }); P.halo(-0.1, 1.35, -D - 0.1, 1.3, 'base', 0.75); });
   const base = hang.map(n => n.rotation.y); let k = 0; P.update(S => { const p = S.near(6), away = p && !looks(p, P.pos[0], P.pos[2], 0.3); k += ((away ? 1 : 0) - k) * Math.min(1, S.dt * (away ? 0.5 : 6)); const pickd = Math.floor(S.t / 5) % 8, v = Math.sin((S.t % 5) / 5 * Math.PI); hang.forEach((n, i) => { const me = i === pickd ? v : 0; n.rotation.z = Math.sin(S.t * 1.1 + i) * 0.015 + me * 0.12 * Math.sin(S.t * 2.6); n.rotation.y = base[i] - me * k * 1.2; }); });
 }
 

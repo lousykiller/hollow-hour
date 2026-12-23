@@ -3,7 +3,7 @@
 // While a scene is on, the returned view has: cine:true, shot:{pos,look,fov,roll}, and a state whose players are the cast. The caller hides the live actors and draws that view.
 // A stage is render/cine/stage/<scene>.js: default (c) => { cast, shots, state?(T,S), tick?(T,dt), screen?(T) }.
 import * as THREE from 'three';
-import { createCharacter } from '../characters/index.js';
+import { createCharacter, ghostly } from '../characters/index.js';
 import { getWorld } from '../../sim/index.js';
 import { SCENES, sayLen } from '../../shared/scenes.js';
 import { createCineUI } from '../../ui/cine.js';
@@ -14,15 +14,18 @@ import power from './stage/power.js';
 import truth from './stage/truth.js';
 import odette from './stage/odette.js';
 import lift from './stage/lift.js';
+import memory from './stage/memory.js';
+import found from './stage/found.js';
 
-export const STAGES = { intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift };
+const SOON = { suet: ['suet'], nettle: ['nettle', 'pip'], thorne: ['thorne'], latch: ['latch', 'pip'], wren: ['wren'] };
+export const STAGES = { intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
 const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
 export function createCinema({ render, actors, audio, ui, line, send, host }) {
   const screen = createCineUI(host, { onSkip: on => send({ t: 'skip', on }) });
   let on = null, after = 0, lights = [], hereT = 0;
-  render.onFrame((view, dt, ctx) => { if (view.cine) for (const l of lights) ctx.pointHint(...l); });
+  render.onFrame((view, dt, ctx) => { if (view.cine || on?.stage.free) for (const l of lights) ctx.pointHint(...l); });
 
   function open(view) {
     const sc = view.state.scene, make = STAGES[sc.k]; if (!make) return null;
@@ -34,7 +37,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
     const s = { k: sc.k, c, T: 0, last: -0.001, actors: {}, heads: {}, soft: {}, gaze: {}, foot: {}, pre: 0, wait: true, cut: 0 };
     c.marks = s.heads; c.head = id => s.soft[id] || s.heads[id] || [0, 1.45, 0]; /* where to point a camera: their head without the bob of it */ c.anchor = (id, n) => { const a = s.actors[id]; return a?.ch.root.visible ? a.ch.getAnchor(n) : null; }; c.root = id => s.actors[id]?.ch.root;
     on = s; s.pose = {}; s.stage = make(c); const Q = render.quality;
-    for (const [id, a] of Object.entries(s.stage.cast)) { const ch = createCharacter(a.kind || id, { variant: a.variant || 0, quality: Q }); if (a.wear) ch.setHat?.(a.wear); render.scene.add(ch.root); s.actors[id] = { ch, a }; }
+    for (const [id, a] of Object.entries(s.stage.cast)) { const kind = a.kind || id, ch = !a.variant && pool.get(kind) || createCharacter(kind, { variant: a.variant || 0, quality: Q }); pool.delete(kind); if (a.wear) ch.setHat?.(a.wear); if (a.gold) ghostly(ch, 0xffc070, 0); ch.root.visible = false; render.scene.add(ch.root); s.actors[id] = { ch, a }; }
     for (const [id] of Object.entries(s.actors)) pose(s, id, 0, 0.016);
     return s;
   }
@@ -47,7 +50,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
     const y = act.y ?? a.y ?? climb(s, id, p, Math.max(0, getWorld().groundAt(p.x, 1, p.z)) || 0, dt), look = typeof act.look === 'string' ? s.heads[act.look] : act.look;
     const anim = act.anim || (p.speed > 3 ? 'run' : p.speed > 0.15 ? 'walk' : 'idle');
     s.pose[id] = { char: a.kind || id, x: p.x, y, z: p.z, yaw: act.yaw !== undefined ? act.yaw * Math.PI / 180 : p.yaw, pitch: act.pitch || 0, st: 'ok', torch: act.torch ? 1 : 0, beam: act.beam, room: getWorld().roomAt(p.x, y + 0.3, p.z), anim };
-    if (seen) { ch.setFace(act.face || 'auto'); ch.update(dt, { ...s.pose[id], mode: act.mode, speed: p.speed, look: gaze(s, id, look, p, y, h, dt), talk: T < (s.c.talk[id] || 0) ? audio.mouth?.(a.kind && a.kind !== 'hush' ? a.kind : id === 'her' ? 'odette' : id) ?? 0.8 : 0, lit: act.lit ?? 0.9, scared: act.scared, open: act.open, bound: act.bound }); const w = ch.headWorld(_v); h[0] = w.x; h[1] = w.y; h[2] = w.z; const q = s.soft[id], k = 1 - Math.exp(-dt * 4.5); if (!q || Math.hypot(h[0] - q[0], h[2] - q[2]) > 0.8) s.soft[id] = [...h]; else for (let i = 0; i < 3; i++) q[i] += (h[i] - q[i]) * k; } else delete s.pose[id];
+    if (seen) { if (a.gold) ghostly(ch, 0xffc070, s.stage.gold(T, id)); ch.setFace(act.face || 'auto'); ch.update(dt, { ...s.pose[id], mode: act.mode, speed: p.speed, look: gaze(s, id, look, p, y, h, dt), talk: T < (s.c.talk[id] || 0) ? audio.mouth?.(a.kind && a.kind !== 'hush' ? a.kind : id === 'her' ? 'odette' : id) ?? 0.8 : 0, lit: act.lit ?? 0.9, scared: act.scared, open: act.open, bound: act.bound, cleaver: act.cleaver }); const w = ch.headWorld(_v); h[0] = w.x; h[1] = w.y; h[2] = w.z; const q = s.soft[id], k = 1 - Math.exp(-dt * 4.5); if (!q || Math.hypot(h[0] - q[0], h[2] - q[2]) > 0.8) s.soft[id] = [...h]; else for (let i = 0; i < 3; i++) q[i] += (h[i] - q[i]) * k; } else delete s.pose[id];
   }
   const _v = new THREE.Vector3();
   /** Steps and porches are walked up, not jumped onto. */
@@ -77,9 +80,9 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
 
   function update(view, dt) {
     const sc = view.state?.scene;
-    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.T > 3) markSeen(k); const soft = on.stage.handover && !on.cut; if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } if (soft) render.rig.release(render.camera, on.stage.handover); close(); audio.music(view.state.flags.music || 'explore1'); after = soft ? 0 : 1; screen.end(k === 'intro' ? line('in_goal').text : '', soft); return { ...view, snap: true }; }
-    if (!sc || !STAGES[sc.k]) { if (after > 0) { after -= dt; screen.fade(clamp(after)); } screen.idle(dt); return view; }
-    const s = on || open(view), D = sc.data || {}, first = s.wait && !D.wait;
+    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.T > 3) markSeen(k); const soft = on.stage.handover && !on.cut; if (on.stage.free) { close(); audio.music(view.state.flags.music || 'explore1'); return view; } if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } if (soft) render.rig.release(render.camera, on.stage.handover); close(); audio.music(view.state.flags.music || 'explore1'); after = soft ? 0 : 1; screen.end(k === 'intro' ? line('in_goal').text : '', soft); return { ...view, snap: true }; }
+    if (!sc || !STAGES[sc.k]) { if (after > 0) { after -= dt; screen.fade(clamp(after)); } screen.idle(dt); if (view.state && !sc) ahead(view.state, dt); return view; }
+    const s = on || open(view), D = sc.data || {}, first = s.wait && !D.wait; if (s.stage.free) return room(s, view, dt);
     if (D.wait) { s.T = s.stage.shots[s.pre]?.t + 0.3 || 0; if (s.pre < s.stage.shots.length) s.pre++; /* behind the black, draw every shot once, so nothing has to be built when it is time to look */ else if ((hereT -= dt) < 0) { hereT = 1; send({ t: 'here', seen: seenIt(sc.k) ? 1 : 0 }); } }
     else { // ride our own clock, eased toward the host's
       const host = view.hostT - sc.t0; s.T = first || Math.abs(host - s.T) > 0.5 ? host : s.T + dt * (1 + clamp((Math.abs(host - s.T) > 0.1 ? host - s.T : 0) * 1.5, -0.3, 0.3)); if (first) s.last = s.T > 2 ? s.T - 0.1 : -0.001; s.wait = false;
@@ -91,7 +94,21 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
     screen.show({ ...s.stage.screen?.(T), waiting: D.wait ? Object.values(view.state.players).filter(p => p.st !== 'away').length > 1 : false, black: D.wait ? 1 : Math.max(s.cut, s.stage.fade?.(T) || 0), skip: !D.wait && !D.cut && SCENES[s.k].skip && T > 1.5 && T < s.c.dur - 2 ? { votes, voters, mine: !!D.skip?.[view.me] } : null }, dt);
     return { ...v, snap: first };
   }
+  /** Memories start on the touch of a hand, so whoever is in the next one is made ahead of time: one at a time, while nothing is chasing anybody. */
+  const pool = new Map(); let poolT = 0;
+  function ahead(S, dt) {
+    if ((poolT -= dt) > 0 || S.lobby || S.chase || S.boss) return; poolT = 1.5; const C = S.puz?.case || {}, want = new Set();
+    for (const id in SOON) if (id === 'wren' ? S.step === 'a3_wren' && !S.flags.wren_found : C[id]?.truth && !C[id].replay) for (const k of SOON[id]) want.add(k);
+    for (const [k, ch] of pool) if (!want.has(k)) { pool.delete(k); render.scene.remove(ch.root); ch.dispose?.(); }
+    for (const k of want) if (!pool.has(k)) { const ch = createCharacter(k, { variant: 0, quality: render.quality }); if (k !== 'wren') ghostly(ch, 0xffc070, 0); pool.set(k, ch); render.prepare?.(ch.root); return; }
+  }
+  /** A scene that happens in the room: the actors play it, and every player watches with their own eyes. */
+  function room(s, view, dt) {
+    const T = s.T = clamp(view.hostT - view.state.scene.t0, 0, s.c.dur); cues(s, s.last, T); s.last = T; s.wait = false; inRoom(s, view, T, dt); return view;
+  }
+  function inRoom(s, view, T, dt) { lights = []; s.pose = {}; for (const id in s.actors) pose(s, id, T, dt); s.stage.tick?.(T, dt, null, view); }
   function picture(s, view, T, dt) {
+    if (s.stage.free) { inRoom(s, view, T, dt); const [pos, look, fov] = s.stage.seen; s.shot = { i: 0, shot: { pos, look, fov } }; return { ...view, me: 'cine_key', cine: true, shot: { pos, look, fov }, state: { ...view.state, players: { cine_key: { x: pos[0], y: pos[1] - 1.4, z: pos[2], st: 'cine', yaw: 0, pitch: 0, room: s.stage.room } } }, prompts: [], interact: null, fear: 0, sleep: 0, fade: 0, chase: null }; }
     lights = []; s.pose = {}; for (const id in s.actors) pose(s, id, T, dt);
     const cam = shotAt(s.stage.shots, T, s.c.dur, { aspect: render.camera.aspect, calm: view.reduceMotion }); s.shot = cam;
     const S = { ...view.state, foes: {}, npcs: {}, doors: { ...view.state.doors }, lights: { ...view.state.lights }, players: {} };
@@ -108,5 +125,5 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
     /** Dev: the line being spoken at T, if any. */
     line(k, T) { for (const [t, kind, key, o = {}] of SCENES[k].cues) if (kind === 'say' && T >= t && !(o.if === 'shut' && !on?.c.out.length)) { const who = o.who || on?.stage.speaker?.(key), l = line(key, who ? { who, char: who } : {}); if (T < t + (audio.voiceSecs?.(l) || sayLen(l.text))) return l; } return null; },
     /** Dev and tests: draw scene k at time T with nothing running. view needs state.players and me. */
-    still(k, T, view, steps = 12, dt = 1 / 30) { if (on && on.k !== k) close(); view.state.scene = { k, t0: 0, dur: SCENES[k].dur, data: {} }; const s = on || open(view); let v; for (let i = steps; i >= 0; i--) v = picture(s, view, clamp(T - i * dt, 0, 1e9), dt); s.T = T; screen.show({ ...s.stage.screen?.(T), black: s.stage.fade?.(T) || 0, skip: SCENES[k].skip ? { votes: 0, voters: 1 } : null }, 9); return { ...v, snap: true }; } };
+    still(k, T, view, steps = 12, dt = 1 / 30) { if (on && on.k !== k) close(); view.state.scene = { k, t0: 0, dur: SCENES[k].dur, data: {} }; const s = on || open(view); let v; view.state.scene.data = s.stage.data || {}; for (let i = steps; i >= 0; i--) v = picture(s, view, clamp(T - i * dt, 0, 1e9), dt); s.T = T; screen.show({ ...s.stage.screen?.(T), black: s.stage.fade?.(T) || 0, skip: SCENES[k].skip ? { votes: 0, voters: 1 } : null }, 9); return { ...v, snap: true }; } };
 }

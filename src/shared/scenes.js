@@ -8,6 +8,7 @@
 //   cue    a one-off from public/music (audio.cue). options like sfx
 //   loop   a sound that goes on until the scene ends or the next loop cue. '' stops it
 //   shake  camera shake, key is the strength
+// free: the players keep their hands and feet. The scene plays in the room around them, and the camera is their own.
 //   if     options.if: 'shut' only when a friend nobody plays was left outside the gate
 const TW = [0, 2, -5]; // the middle of the workshop
 /** From the bare sheet on: her shadow, her, his voice, his hand, and Wren. */
@@ -22,6 +23,8 @@ const her = g => [
   [6.3, 'music', 'odette', { g: 0.5, fade: 1.5 }], [6.7, 'say', 'a6_hush_sorry_1'], [9.5, 'say', 'a6_hush_sorry_2'], ...(g ? [[12.1, 'say', 'ge_odette']] : []),
   [12.1 + g, 'say', 'a6_hush_door'], [14.6 + g, 'music', '', { fade: 1 }], [15.9 + g, 'sfx', 'house_groan'], [16.1 + g, 'shake', 0.35],
 ];
+/** Gold: 1926, for a few seconds, where it happened. */
+const gold = (dur, ...cues) => ({ dur, free: true, cues: [[0, 'music', 'theme-hum', { fade: 1.2, g: 0.55 }], ...cues] });
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
@@ -67,6 +70,13 @@ export const SCENES = {
     [0, 'music', '', { fade: 0.5 }], [0.1, 'sfx', 'crank'], [0.7, 'sfx', 'gear_grind', { vol: 0.5 }], [2.2, 'sfx', 'gear_grind', { vol: 0.45, rate: 0.9 }], [3.5, 'sfx', 'clock_unlock'], [3.9, 'sfx', 'servant_bell'], [4.4, 'sfx', 'gate_creak', { vol: 0.6 }],
     [5.2, 'cue', 'pendulum'], [6.6, 'sfx', 'clock_strike', { vol: 0.8 }], [6.7, 'cue', 'strings_all'], [6.7, 'shake', 0.25], [7.7, 'say', 'a7_keeper_start_1'],
   ] },
+  wren_found: { dur: 9.4, free: true, cues: [
+    [0, 'music', '', { fade: 0.4 }], [0.1, 'sfx', 'door_creak', { at: [-22.4, 6, -3.4] }], [1.3, 'say', 'a3_wren_found_1'], [4.5, 'music', 'safe', { fade: 1, g: 0.6 }], [4.7, 'say', 'a3_wren_found_2'], [5.6, 'sfx', 'cloth', { at: [-21.4, 6, -3.4] }],
+  ] },
+  replay_suet: gold(10.5, [2.6, 'say', 'mem_suet']),
+  replay_nettle: gold(16, [1.6, 'say', 'mem_nettle'], [10.0, 'sfx', 'small_gasp', { at: [-17.6, 6, 10], vol: 0.35 }]),
+  replay_thorne: gold(12, [1.8, 'say', 'mem_thorne'], [6.6, 'sfx', 'engine_die', { at: [-14.5, 1, -44], vol: 0.3, rate: 1.2 }]),
+  replay_latch: gold(14, [1.2, 'say', 'mem_latch']),
   truth: { dur: 41.2, skip: true, cues: [
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [0.7, 'sfx', 'drag'], [1.1, 'say', 'a6_replay_1'], [5.1, 'sfx', 'drag'], [5.4, 'say', 'a6_replay_2'], [10.6, 'sfx', 'drag'], [11.0, 'say', 'a6_replay_3'], ...after(16.2),
   ] },

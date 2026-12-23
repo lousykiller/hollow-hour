@@ -52,4 +52,9 @@ export default {
     P.part('wheel', [X + 0.05, 0.95, 0], b => b.at({ ry: 90 }, () => { b.tube('iron', arc(18, t => [Math.sin(t * TAU) * 0.24, Math.cos(t * TAU) * 0.24, 0, 0.016]), 5, { color: [0.8, 0.3, 0.26] }); for (let i = 0; i < 3; i++) { const a = i * TAU / 3; b.tube('iron', [[0, 0, 0, 0.012], [Math.sin(a) * 0.24, Math.cos(a) * 0.24, 0, 0.012]], 4, { color: [0.8, 0.3, 0.26] }); } b.tube('wood', [[0, 0.24, 0, 0.016], [0, 0.24, 0.1, 0.02]], 6, { color: MID }); }));
     B.lathe('iron', 0.0, 0, -0.1, [[0.2, 0], [0.25, 0.2], [0.24, 0.2], [0.2, 0.05]], 12, { color: [1.1, 1.1, 1.2] }); B.lathe('glass', 0, 0.13, -0.1, [[0.22, 0], [0, 0.001]], 12, { color: [0.3, 0.35, 0.42] }); const n = P.parts.wheel; P.shift(v => { n.rotation.x = v * 1.9; });
   },
+  /** A plain ledge on two brackets, worn smooth in the middle by something that sits there. */
+  lv_ledge(P) {
+    const { B, w, h, d } = P, c = p => mul(DARK, 0.9 + 0.7 * Math.exp(-(p[0] ** 2) / 0.02)); B.bevel('wood', -w / 2, h - 0.035, -d / 2, w / 2, h, d / 2, 0.01, { color: c });
+    for (const s of [-1, 1]) B.at({ x: s * (w / 2 - 0.08), y: h - 0.035, ry: -90 }, () => B.cut('wood', [[d / 2, 0], [d / 2, -0.17], [d / 2 - 0.035, -0.16], [0, -0.07], [-d / 2 + 0.05, 0]], -0.013, 0.013, { color: DARK }));
+  },
 };

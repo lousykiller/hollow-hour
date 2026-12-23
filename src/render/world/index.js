@@ -11,6 +11,7 @@ import { createPast, PAST_ROOM } from './past.js';
 import { createRoomLights, createDynamicLights, buildSprites } from './lights.js';
 import { createSight } from './dark/sight.js';
 import { createHerald } from './dark/herald.js';
+import { createGuide } from './dark/guide.js';
 import { createDoorLight } from './doorlight.js';
 import { createFx } from './fx.js';
 import { inkScale } from '../style.js';
@@ -37,7 +38,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
   }
   for (const a of mansion.animated) mansion.rooms[a.room].add(a.obj);
   const sprites = buildSprites(mansion); group.add(sprites.mesh);
-  const fx = createFx(group, mansion), roomLights = createRoomLights(mansion.ids, ROOMS), dyn = createDynamicLights(group, { shadowSize: quality >= 2 ? 1024 : 512 }), sky = createSky(), sight = createSight(ROOMS, mansion.ids, { plain: quality === 0 }), herald = createHerald(group); group.add(sky.mesh);
+  const fx = createFx(group, mansion), roomLights = createRoomLights(mansion.ids, ROOMS), dyn = createDynamicLights(group, { shadowSize: quality >= 2 ? 1024 : 512 }), sky = createSky(), sight = createSight(ROOMS, mansion.ids, { plain: quality === 0 }), herald = createHerald(group), guide = createGuide(); group.add(sky.mesh);
 
   for (const [id, r] of Object.entries(ROOMS)) shared.uRoomB.value[mansion.index[id]]?.set(r.low ?? r.y, BENDS[id] ?? 0.17);
   shared.uRoomB.value[PAST_ROOM].copy(shared.uRoomB.value[mansion.index.ballroom]);
@@ -135,7 +136,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       }
       if (p.y < 0.5) { const r = roomAt(p.x, p.y + 0.5, p.z); if (r === 'yard' || r === 'maze') fx.footstep(pid, p.x, p.y, p.z, p.yaw || 0); }
     }
-    dyn.torches(local, others, dt, snap, { power: sight.torch, reach: (view.gentle ? 13 : 9.5) + 4.5 * sight.outside, fear: view.fear || 0, t: time, still: !!view.reduceMotion || !!view.shot });
+    dyn.torches(local, others, dt, snap, { power: sight.torch, reach: (view.gentle ? 13 : 9.5) + 4.5 * sight.outside, fear: view.fear || 0, t: time, still: !!view.reduceMotion || !!view.shot, cold: sight.cold });
     sprites.begin();
     for (const t of others) { // a friend's flashlight glares only when it points at you, so it never hides their face from the side
       const ex = camera.position.x - t.x, ey = camera.position.y - t.y, ez = camera.position.z - t.z, at = Math.max(0, (ex * t.dx + ey * t.dy + ez * t.dz) / (Math.hypot(ex, ey, ez) || 1)), g = 0.12 + 0.88 * at ** 6;
@@ -152,14 +153,15 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     // ghosts glow and trail wisps
     for (const set of [state.foes, state.npcs]) for (const [id, f] of Object.entries(set || {})) {
       if (f.vis === false || f.vis === 0 || f.x === undefined) continue;
-      const kind = f.kind || id, warm = /pip/i.test(kind); if (!warm && !/hush|odette|biscuit/i.test(kind)) continue;
-      dyn.hint(f.x, f.y + 1.2, f.z, warm ? 0xffb46a : /biscuit/i.test(kind) ? 0xffd9a0 : 0x6f9cff, warm ? 5 : 3, 6);
+      const kind = f.kind || id, warm = /pip/i.test(kind); if (!warm && !/hush|odette/i.test(kind)) continue;
+      dyn.hint(f.x, f.y + 1.2, f.z, warm ? 0xffb46a : 0x6f9cff, warm ? 5 : 3, 6);
       if (Math.random() < dt * 8) fx.emit(f.x + (Math.random() - 0.5) * 0.7, f.y + 0.2 + Math.random() * 1.6, f.z + (Math.random() - 0.5) * 0.7, { vy: 0.15, life: 2, size: 0.12, grow: 0.1, alpha: 0.22, color: warm ? [1, 0.75, 0.45] : [0.4, 0.55, 0.9] });
     }
 
     const ctx = { dt, sight, lightState: id => roomLights.state(id), glow: (x, y, z, s, r, g, b) => sprites.add(x, y, z, s, r, g, b), pointHint: (x, y, z, c, i, r) => dyn.hint(x, y, z, c, i, r), fx };
     for (const a of mansion.animated) if (visible.has(a.room)) a.fn(time, ctx);
     { const f = sight.far(here); if (f) dyn.hint(...f, true); }
+    guide.update(dt, time, { state, me, here, snap, nav: view.nav, gloom: sight.gloom, sprites, dyn, eye: camera.position, off: !!view.menu || !!view.cine || !!view.shot }); // where to go next
     // gold motes rise around a memory
     if (memSpot) { dyn.hint(memSpot.x, memSpot.y + 1.6, memSpot.z, 0xffc267, 6, 7); if (Math.random() < dt * 14) fx.emit(memSpot.x + (Math.random() - 0.5) * 4, memSpot.y + Math.random() * 1.2, memSpot.z + (Math.random() - 0.5) * 4, { vy: 0.35, life: 2.6, size: 0.05, grow: -0.005, alpha: 0.8, color: [1.6, 1.1, 0.4] }); }
     // props
@@ -175,7 +177,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     fx.sparkle(view.interact || view.prompts);
     const size = renderer.getDrawingBufferSize(_v2); inkScale(size.y);
     herald.update(dt, { foes: state.foes, me, room: ROOMS[here], here, snap, viewHeight: size.y, fov: camera.fov, quality });
-    doorLight.update(dt, { state, me, way: view.way ?? state.guide?.door, snap, visible, dawn: id => state.lights?.[id] === 'dawn' }); // the light under each door
+    doorLight.update(dt, { state, me, way: view.way ?? state.guide?.door ?? guide.next, snap, visible, dawn: id => state.lights?.[id] === 'dawn' }); // the light under each door
     fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewWidth: size.x, viewHeight: size.y, fov: camera.fov, quality, ground: me.y, dawn: state.lights?.yard === 'dawn' });
     first = false;
     return { here };
