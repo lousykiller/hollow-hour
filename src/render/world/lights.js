@@ -4,6 +4,8 @@ import * as THREE from 'three';
 import { shared, MAX_ROOMS } from './materials.js';
 import { PAST_ROOM } from './past.js';
 import { BEND } from '../style.js';
+import { DARK } from './materials.js';
+import { darkV } from './dark/glsl.js';
 
 //                 candle/moon, electric, dawn, tint
 const MODES = {
@@ -46,12 +48,12 @@ export function createRoomLights(ids, rooms = {}) {
 
 // --- flames and halos ----------------------------------------------------------------------------
 const spriteMat = () => new THREE.ShaderMaterial({
-  uniforms: { uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: `${BEND}uniform vec2 uRoomB[${MAX_ROOMS}]; attribute vec3 iPos; attribute vec4 iA; attribute vec3 iC; uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}]; uniform float uTime;
+  uniforms: { ...DARK, uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `${BEND}${darkV(MAX_ROOMS)}uniform vec2 uRoomB[${MAX_ROOMS}]; attribute vec3 iPos; attribute vec4 iA; attribute vec3 iC; uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}]; uniform float uTime;
     varying vec2 vU; varying vec3 vC; varying float vT; varying float vS;
     void main(){ // iA: size, type (0 flame 1 halo), channel (0 candle 1 electric 2 always), room
       int r = int(iA.w + 0.5); vec4 w = uRoomW[r]; float on = iA.z < 0.5 ? min(1.15, w.x + w.y * 0.3) : iA.z < 1.5 ? w.y : 1.0;
-      on *= 1.0 - w.z * 0.8; vT = iA.y; vU = position.xy; vS = fract(sin(dot(iPos, vec3(12.99, 78.23, 37.72))) * 43758.5);
+      on *= 1.0 - w.z * 0.8; if (iA.z < 1.5) on *= mix(1.0, hhGloom(iPos) * (iA.z > 0.5 ? hhBulb(iPos, r) : 1.0), uRoomD[r]); vT = iA.y; vU = position.xy; vS = fract(sin(dot(iPos, vec3(12.99, 78.23, 37.72))) * 43758.5);
       vC = iC * on * mix(vec3(1.0), uRoomT[r], 0.6);
       vec4 mv = modelViewMatrix * vec4(iPos + hhBend(iPos, uRoomB[r]) * step(iA.z, 1.5), 1.0);
       vec2 q = position.xy * iA.x * step(0.01, on);
@@ -99,11 +101,12 @@ export function buildSprites(mansion) {
 }
 
 // --- flashlights and roaming lights --------------------------------------------------------------
+const WIDE = 0.68, BEAM = 0.44, CORE = Math.tan(BEAM) / Math.tan(WIDE); // half angles: the faint spill, the bright circle
 function cookie() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  // a hard bright circle, a thin brighter lip where the lens ends, and outside it a faint spill that only just finds the furniture
   g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
-  // a warm hot spot, a soft even spill and one faint lens edge; no hard rings, they read as grooves on flat walls
-  const gr = g.createRadialGradient(130, 126, 2, 128, 128, 127); gr.addColorStop(0, '#fff'); gr.addColorStop(0.2, '#fbf5e8'); gr.addColorStop(0.45, '#d6cdb9'); gr.addColorStop(0.7, '#aaa18e'); gr.addColorStop(0.8, '#9f967f'); gr.addColorStop(0.92, '#4a4438'); gr.addColorStop(1, '#000');
+  const gr = g.createRadialGradient(129, 127, 2, 128, 128, 127), R = CORE; for (const [at, c] of [[0, '#fff'], [R * 0.35, '#f6efe0'], [R * 0.7, '#cfc5ae'], [R * 0.9, '#d8cdb4'], [R * 0.97, '#c4b99f'], [R * 1.05, '#4c463b'], [R * 1.12, '#2e2b26'], [0.85, '#1d1b18'], [1, '#000']]) gr.addColorStop(at, c);
   g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
   g.filter = 'blur(9px)'; g.fillStyle = 'rgba(0,0,0,0.13)'; for (const [x, y, w, h, a] of [[88, 96, 30, 14, 0.5], [172, 150, 24, 34, 1.1], [120, 190, 40, 12, 0.1]]) { g.beginPath(); g.ellipse(x, y, w, h, a, 0, 7); g.fill(); } g.filter = 'none'; // smudges on the glass
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -113,34 +116,43 @@ const beamMat = () => new THREE.ShaderMaterial({
   vertexShader: `varying float vL; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vL = -position.z; vec4 w = modelMatrix * vec4(position,1.0); vP = w.xyz; vec4 mv = viewMatrix * w; vV = -mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }`,
   fragmentShader: `uniform float uTime; uniform float uI; varying float vL; varying vec3 vN; varying vec3 vV; varying vec3 vP;
     void main(){ float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.2); float n = 0.75 + 0.25 * sin(vP.x * 4.1 + uTime * 0.5) * sin(vP.y * 3.3 - uTime * 0.3) * sin(vP.z * 3.7 + uTime * 0.4);
-      float a = e * pow(1.0 - vL, 1.7) * smoothstep(0.0, 0.12, vL) * smoothstep(0.2, 1.5, length(vV)) * n * uI;
+      float a = e * pow(1.0 - vL, 2.4) * smoothstep(0.0, 0.12, vL) * smoothstep(0.8, 3.0, length(vV)) * n * uI;
       gl_FragColor = vec4(vec3(0.95, 0.85, 0.62) * a * 0.075, 1.0); }`,
 });
 
 export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
   const tex = cookie(), mat = beamMat();
-  const coneGeo = new THREE.ConeGeometry(Math.tan(0.34), 1, 24, 8, true); coneGeo.translate(0, -0.5, 0); coneGeo.rotateX(Math.PI / 2);
+  const coneGeo = new THREE.ConeGeometry(Math.tan(BEAM * 0.95), 1, 24, 8, true); coneGeo.translate(0, -0.5, 0); coneGeo.rotateX(Math.PI / 2);
   const spots = [0, 1, 2, 3].map(i => {
-    const s = new THREE.SpotLight(0xffe9c4, 0, 17, i ? 0.44 : 0.5, 0.95, 0.7); scene.add(s, s.target);
-    if (!i) { s.castShadow = true; s.shadow.mapSize.set(shadowSize, shadowSize); s.shadow.bias = -0.0008; s.shadow.normalBias = 0.03; s.shadow.camera.near = 0.15; s.shadow.camera.far = 18; s.map = tex; }
+    const s = new THREE.SpotLight(0xffe9c4, 0, 9.5, i ? BEAM : WIDE, i ? 0.18 : 0.1, 0.8); scene.add(s, s.target);
+    if (!i) { s.castShadow = true; s.shadow.mapSize.set(shadowSize, shadowSize); s.shadow.bias = -0.0008; s.shadow.normalBias = 0.03; s.shadow.camera.near = 0.15; s.shadow.camera.far = 12; s.map = tex; }
     const cone = new THREE.Mesh(coneGeo, mat); cone.visible = false; cone.renderOrder = 9; cone.frustumCulled = false; scene.add(cone);
     return { light: s, cone };
   });
   const points = [0, 1].map(() => { const p = new THREE.PointLight(0xffffff, 0, 6, 1.4); scene.add(p); return p; });
-  let wants = [], dim = -1;
+  let wants = [], dim = -1, held = null;
   const _d = new THREE.Vector3();
   return {
     spots,
     /** torches: [{x,y,z,dx,dy,dz}] local first (or null) */
-    torches(local, others, dt = 0, snap = false) {
+    /** power: 0..1.5 of the player's own torch (dips, battery, dazzle: dark/sight.js). reach: metres. */
+    torches(local, others, dt = 0, snap = false, { power = 1, reach = 9.5, fear = 0, t = 0, still = false } = {}) {
       // eyes get used to a torch held close to a wall: it dims with the wall's nearness, smoothly, so wood and paper at arm's length keep their colour
-      const near = local ? 0.4 + 0.6 * Math.min(1, Math.max(0, ((local.len || 6) - 0.9) / 3.1)) : 1; dim = dim < 0 || snap ? near : dim + (near - dim) * Math.min(1, dt * 5);
-      [local, ...[0, 1, 2].map(i => others[i])].forEach((t, i) => {
+      const near = local ? 0.3 + 0.7 * Math.min(1, Math.max(0, ((local.len || 6) - 0.7) / 3.3)) : 1; dim = dim < 0 || snap ? near : dim + (near - dim) * Math.min(1, dt * 5);
+      if (local) { // a torch is held in a hand: it swings a little after your eyes, breathes, and shakes when you are afraid
+        const w = still ? 0 : 1, sx = (Math.sin(t * 1.1) * 0.006 + Math.sin(t * 23) * 0.004 * fear) * w, sy = (Math.sin(t * 1.7 + 1) * 0.007 + Math.sin(t * 19 + 2) * 0.005 * fear) * w;
+        _d.set(local.dx + local.dz * sx, local.dy + sy, local.dz - local.dx * sx).normalize(); if (!held || snap || still || held.dot(_d) < 0.2) held = (held || new THREE.Vector3()).copy(_d); else held.lerp(_d, 1 - Math.exp(-dt * 13)).normalize();
+        local.dx = held.x; local.dy = held.y; local.dz = held.z;
+      } else held = null;
+      // the one shadow belongs to your torch. While yours is off, a friend's gets it, and throws their shadow and yours up the wall
+      const list = [local, others[0], others[1], others[2]]; let lent = false; if (!local && others[0]) { list[0] = others[0]; list[1] = null; lent = true; }
+      list.forEach((q, i) => {
         const s = spots[i];
-        if (!t) { s.light.intensity = 0; s.cone.visible = false; return; }
-        s.light.intensity = i ? 8.5 : 15 * dim; s.light.position.set(t.x, t.y, t.z); s.light.target.position.set(t.x + t.dx * 5, t.y + t.dy * 5, t.z + t.dz * 5);
-        s.cone.visible = true; s.cone.position.set(t.x, t.y, t.z); _d.set(t.x + t.dx, t.y + t.dy, t.z + t.dz); s.cone.lookAt(_d); s.cone.scale.set(t.len || 6, t.len || 6, t.len || 6);
+        if (!q) { s.light.intensity = 0; s.cone.visible = false; return; }
+        s.light.distance = reach; s.light.intensity = i || lent ? 18 : 31 * dim * power; s.light.position.set(q.x, q.y, q.z); s.light.target.position.set(q.x + q.dx * 5, q.y + q.dy * 5, q.z + q.dz * 5);
+        s.cone.visible = true; s.cone.position.set(q.x, q.y, q.z); _d.set(q.x + q.dx, q.y + q.dy, q.z + q.dz); s.cone.lookAt(_d); const len = q.len || 6; s.cone.scale.set(len, len, len);
       });
+      mat.uniforms.uI.value = 1.5 * Math.min(1.1, power);
     },
     /** request a roaming point light this frame */
     hint(x, y, z, color, intensity, range = 6) { wants.push({ x, y, z, color, intensity, range }); },

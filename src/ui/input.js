@@ -26,7 +26,7 @@ export function stickVector(dx, dy, r, wasWalking = false) {
 }
 
 export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 }) {
-  const input = { mx: 0, mz: 0, yaw: 0, pitch: -0.12, zoom: opts().view === 'first' ? 0 : FEEL.zoomDefault, back: false, jump: false, sprint: false, torch: false, sneak: false };
+  const input = { mx: 0, mz: 0, yaw: 0, pitch: -0.12, zoom: opts().view === 'first' ? 0 : FEEL.zoomDefault, back: false, jump: false, sprint: false, torch: true, sneak: false }; // the house is dark: the flashlight starts on
   const ptr = new Map();        // pointerId -> {kind, ...}
   const keys = new Set();
   let enabled = false, lookOnly = false, jumpQ = false, latch = false, walking = false, vx = 0, vy = 0, pinch = null, wantZoom = null, locked = false, kbm = false;
