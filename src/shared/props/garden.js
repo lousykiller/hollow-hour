@@ -9,6 +9,7 @@ export default {
   maze({ put }) {
     const c = MAZE.centre, at = (i, j) => MAZE.cell(i, j);
     put('sundial', c.x, c.z, 0, { id: 'mz_sundial' }); put('grave', c.x - 2.6, c.z - 3.2, 180, { id: 'mz_grave_pip' }); put('gardenbench', c.x + 2.6, c.z - 3.2, 180);
+    put('mz_pair', c.x + 3.3, c.z + 3.3, 45, { id: 'mz_pair', col: [[0, 0, 1.2, 0.5]] });
     [[2, 9], [10, 10], [2, 2], [10, 2]].forEach(([i, j], k) => { const p = at(i, j); put('pathlantern', p.x + 0.75, p.z + 0.75, 0, { id: 'mz_lamp_' + (k + 1) }); });
     [[4, 11], [8, 1], [0, 4]].forEach(([i, j], k) => { const p = at(i, j); put('hollowhedge', p.x, p.z, 0, { id: 'mz_hide_' + (k + 1), col: false }); });
     // Thorne's guests: hedge people in real hats, each pointing somewhere else. Kept against the hedges, out of the plaza.
