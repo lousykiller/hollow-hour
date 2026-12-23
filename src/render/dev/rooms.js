@@ -15,9 +15,9 @@ window.setView = (room = 'foyer', yaw = 0, pitch = 0, o = {}) => {
   const x = o.x ?? Math.max(x0 + 0.7, Math.min(x1 - 0.7, cx - fx * (x1 - x0) / 2 * back));
   const z = o.z ?? Math.max(z0 + 0.7, Math.min(z1 - 0.7, cz - fz * (z1 - z0) / 2 * back));
   const y = o.y ?? r.y;
-  const doors = {}; for (const d of DOORS) doors[d.id] = { open: o.open === true || (Array.isArray(o.open) && o.open.includes(d.id)) ? 1 : 0 };
+  const doors = {}; for (const d of DOORS) doors[d.id] = { open: o.open === true || (Array.isArray(o.open) && o.open.includes(d.id)) ? 1 : 0, locked: o.locked?.includes(d.id) ? 'story' : 0 };
   const lights = {}; for (const k in ROOMS) lights[k] = o.lights || 'on';
-  view = { me: 'p1', snap: true, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, puz: o.puz || {}, flags: o.flags || {}, settings: o.settings || {}, scene: o.scene, shift: o.shift, chase: o.chase, foes: o.foes, npcs: o.npcs, players: { p1: { x, y, z, yaw, pitch, room, st: 'ok', torch: !!o.torch, char: o.me || 'milo' }, ...o.players } }, interact: o.interact, fear: o.fear, sleep: o.sleep, windows: o.windows, cine: o.cine, gentle: o.gentle, brightness: o.brightness, reduceFlash: o.reduceFlash };
+  view = { me: 'p1', snap: true, way: o.way, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, puz: o.puz || {}, flags: o.flags || {}, settings: o.settings || {}, scene: o.scene, shift: o.shift, chase: o.chase, foes: o.foes, npcs: o.npcs, players: { p1: { x, y, z, yaw, pitch, room, st: 'ok', torch: !!o.torch, char: o.me || 'milo' }, ...o.players } }, interact: o.interact, fear: o.fear, sleep: o.sleep, windows: o.windows, cine: o.cine, gentle: o.gentle, brightness: o.brightness, reduceFlash: o.reduceFlash };
   for (let i = 0; i < (o.steps ?? 3); i++) { if (o.players || o.foes || o.npcs || actors) { actors ||= createActors(render); actors.update(view, i ? (o.step ?? 0.4) : 0.016, render.camera, render.world.visible); } render.update(view, i ? (o.step ?? 0.4) : 0.016); view.snap = i < 1; }
   return window.stats();
 };
