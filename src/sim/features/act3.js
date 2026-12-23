@@ -89,7 +89,7 @@ export const musicbox = {
     for (const i in WIND) if (z.prog[i] < 1) P(api, pid, out, 'musicbox', 'wind' + i, WIND[i], 'Wind the key', { hold: 99, icon: 'key', pri: 3, p: z.prog[i] });
     P(api, pid, out, 'musicbox', 'play', 'nu_musicbox', z.wound < 3 ? `Music box (${z.wound} of 3 wound)` : 'Play the music box', { icon: 'note', pri: 2 });
   },
-  use(api, pid, pr) { if (pr === 'musicbox:play' && api.state.puz.musicbox.wound >= 3) panel(api, pid, 'musicbox'); },
+  use(api, pid, pr) { const z = api.state.puz.musicbox; if (pr === 'musicbox:play' && z.wound >= 3) { z.open = 1; panel(api, pid, 'musicbox'); } },
   step(api, dt) {
     const z = api.state.puz.musicbox; if (!is(api, 'a3_nettle') || z.ok) return;
     for (const i in WIND) if (z.prog[i] < 1 && holding(api, 'musicbox:wind' + i).length) { z.prog[i] = Math.min(1, z.prog[i] + dt / WIND_S[Math.min(3, Math.max(0, api.present().length - 1))]); if (z.prog[i] >= 1) { const q = api.anchors[WIND[i]]; api.sfx('wound', q.x, q.y + 1, q.z); } }
