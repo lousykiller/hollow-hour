@@ -9,11 +9,12 @@ import { flag, sayLater } from './lib.js';
 export const WAIT_FIRST = 60, WAIT_REST = 20, CUT_S = 0.5; // seconds: for the first phone to load, for the others after it, and to fade out after a skip
 const awake = (api, p) => p.st === 'scene' && api.t - p.seen < PRESENT_S;
 
-/** Up to three of the times she caught somebody, spread over the party and the house, oldest first, for the film to run on into. */
+/** Up to three of the times she caught somebody, spread over the party and the house, oldest first, for the film to run on into.
+ *  One of them may be the Long Hand's: it goes last whatever its time, because that is where the film says who it was. by stays on the record. */
 export function herCatches(s, n = 3) {
-  const all = s.catches.filter(c => c.by === 'hush'), out = [], score = c => (out.some(o => o.pid === c.pid) ? 1 : 0) + (out.some(o => o.room === c.room) ? 1 : 0);
-  while (out.length < n && out.length < all.length) out.push(all.filter(c => !out.includes(c)).sort((a, b) => score(a) - score(b) || b.t - a.t)[0]);
-  return out.sort((a, b) => a.t - b.t).map(c => ({ ...c }));
+  const hand = s.catches.filter(c => c.by === 'longhand').at(-1), all = s.catches.filter(c => c.by === 'hush'), out = [], m = hand ? n - 1 : n, score = c => (out.some(o => o.pid === c.pid) ? 1 : 0) + (out.some(o => o.room === c.room) ? 1 : 0);
+  while (out.length < m && out.length < all.length) out.push(all.filter(c => !out.includes(c)).sort((a, b) => score(a) - score(b) || b.t - a.t)[0]);
+  return [...out.sort((a, b) => a.t - b.t), ...(hand ? [hand] : [])].map(c => ({ ...c }));
 }
 
 export const scenes = {
