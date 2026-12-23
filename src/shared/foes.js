@@ -10,12 +10,13 @@ export const NETTLE = { breath: 8.5, speed: [2.2, 2.8, 3.2, 3.6], view: 0.52, vi
   beds: [[-19.4, 11.7], [-17.6, 11.7], [-15.8, 11.7], [-14, 11.7], [-12.4, 11.7]], bedY: 5, lineZ: 10.45, look: 2.8, eyes: 3 }; // five little cots in a row; she inspects from lineZ
 export const LATCH = { waltz: 2.4, lunge: 6.6, tell: 1.2, reach: 1.0, tapEvery: [5, 3.4, 2.6, 2.2], decoys: [5, 7, 9, 11], beams: [1, 2, 2, 2], pinT: [3.4, 3.6, 3.8, 4], swap: [12, 10, 9, 8], pins: 4, duel: 3, duelTap: [4.2, 3.2, 2.8, 2.6], still: 2.6, slips: [[], [0.5], [0.35, 0.7], [0.6]], cone: 0.17, beamR: 16, shy: 5 };
 // Hitting back (sim/foes/hit.js): seconds, metres, and how much harder Dex does it. snow: [in the maze, in the last run]
-export const HIT = { dex: 1.6, reach: 2.4, stun: 1.5, spin: 3.6, spinCd: 14, snowR: 8.5, snow: [2.6, 1.5], snowCd: [14, 20], bowFrom: 0.35, bow: 2.4, light: 0.15, ow: 2, jam: 3, kickCd: 9, down: 8, pushR: 1.7, fist: 1.5 };
-export const THORNE = { breath: 10, track: 2.7, walk: 2.0, chase: 4.3, see: 6, reach: 1.1, reachT: 0.6, mazeT: 0.7, life: 40, stepLen: 1, confuse: 2.6, confuseCd: 9, lampR: 3.4, lampSlow: 0.55, lose: 3.5, c5: [[3.05, 3.5, 4.3], [3.4, 3.8, 4.8], [3.8, 4.2, 5.2], [3.9, 4.3, 5.2]], dazzle: [9, 7.5, 9, 7], ease: 0.9, easeMin: 0.7, easeSolo: [0.82, 0.5], beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
+export const HIT = { dex: 1.6, reach: 2.4, stun: 1.5, spin: 3.6, spinCd: 14, snowR: 8.5, snow: [2.6, 1.5], snowCd: [14, 20], bowFrom: 0.2, bow: 2.4, light: 0.15, ow: 2, jam: 3, kickCd: 8, down: 8, pushR: 2.1, fist: 1.5 };
+export const THORNE = { breath: 10, track: 2.7, walk: 2.0, chase: 4.3, see: 6, reach: 1.1, reachT: 0.6, mazeT: 0.7, life: 40, stepLen: 1, confuse: 2.6, confuseCd: 9, lampR: 3.4, lampSlow: 0.55, lose: 3.5, c5: [[3.05, 3.5, 4.3], [3.4, 3.8, 4.8], [3.8, 4.2, 5.2], [3.9, 4.3, 5.2]], dazzle: [9, 7.5, 9, 7], head: [3, 3, 4, 6.5], help: [18, 20, 22, 20], home: { wait: [4, 3, 4, 4], past: 9, r: 4.5, late: 8, max: 40 }, // head start, how often Wren lights one, and the last run to the sundial
+  ease: 0.9, easeMin: 0.7, easeSolo: [0.82, 0.5], beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
 export const SHEET = { at: { x: 9.7, y: 5, z: 3.4 }, wait: 3, view: 0.85, blink: 0.3, speed: 1.7, close: 1.35, touch: 0.95, stare: 0.45, run: 1.7 }; // the twelfth figure in the East Hall
 export const BRIAR = { tell: 1.0, reach: 1.05, mash: 8, auto: 3.2, every: { a4_lamps: [15, 22], a4_sundial: [18, 26], a4_chase: [6, 9] } };
 export const KEEPER = { breath: 8.5,
-  cx: 0, cz: -19, y: 20, r: 9.6, handSpeed: 0.6, handPace: [0.72, 1, 1, 1], handH: 0.6, handW: 0.18, handR: 9.6, inner: 2.2, tell: 1.5, slamR: 1.7, slamCd: [3.8, 3.2, 2.8, 2.5], hits: [4, 5, 6, 6],
+  cx: 0, cz: -19, y: 20, r: 9.6, handSpeed: 0.6, handPace: [0.72, 1, 1, 1], handH: 0.6, handW: 0.18, handR: 9.6, inner: 2.2, tell: 1.5, twice: 1.05, slamR: 1.7, slamCd: [3.8, 3.2, 2.8, 2.5], hits: [4, 5, 6, 6],
   face: 1.8, faces: [3, 4, 6, 8], windDown: [7, 6.5, 5, 4], reg: 24, dark: [12, 10, 9, 8], darkT: 0.9, burn: 4.6, reach: [13, 10, 8, 7], reachTell: [1.9, 1.7, 1.5, 1.5], reachR: 1.15, shutEvery: 8, shutT: 3, jetTell: 1, jetR: 1.1, jetEvery: [4.8, 4, 3.4, 3], cone: 0.24,
 };
 export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, deathSlow: [0.78, 0.86, 0.88, 0.88], lose: 2, loseT: 2.5, floor: 3.2, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
@@ -45,7 +46,7 @@ export const CHASES = {
     signs: [[1, 'RUN. Between the wine racks!'], [7, 'RUN. The stairs up!'], [10, 'Shoulder the door open!'], [11, 'RUN. Straight through the kitchen!'], [14, 'RUN. Round the long table!'], [17, 'RUN. Through the parlor!'], [19, 'Shoulder the door open!'], [20, 'RUN. To the night-light!']],
     pause: [[1, 1.8, 'crash'], [4, 0.8, 'crash'], [6, 0.6, 'crash'], [10, 0.8, 'wedge']], vault: 'va_crate', lock: [['d_dining', 0, 99]], bars: { d_cstair: [2.2, 2.8, 3.4, 4], d_parlor: [1.5, 2.4, 3, 3.6] }, done: 'cook_done',
     beats: [{ d: 0, scare: 'cook_there' }, { d: 0.9, say: 'c2_suet_start', who: 'suet' }] },
-  c3: { step: 'a3_carry', foe: 'hush', hs: 'c3_hs', dread: 3, pace: [1.04, 0.66, 0.69, 0.75], start: 'c3_s', startR: 6, carry: true,
+  c3: { step: 'a3_carry', foe: 'hush', hs: 'c3_hs', dread: 3, pace: [1.1, 0.66, 0.69, 0.72], start: 'c3_s', startR: 6, carry: true,
     route: ['c3_s', 'c3_1', 'c3_2', 'c3_3', 'c3_4', 'c3_5', 'c3_6', 'c3_7', 'c3_8', 'c3_9', 'c3_10', 'c3_11', 'c3_12', 'c3_13', 'c3_14', 'c3_end'], signs: [[1, 'RUN. Through the nursery!'], [4, 'RUN. Down the west hall!'], [6, 'Shoulder the door open!'], [7, 'RUN. Down the back stairs!'], [8, 'RUN. Through the kitchen!'], [10, 'RUN. Through the dining room!'], [13, 'Shoulder the door open!'], [14, 'RUN. To the night-light!']], shut: 'd_piproom', vault: 'va_chest', bars: { d_servtop: [2.3, 2.6, 3.2, 3.6], d_dining: [2.6, 2.6, 3.2, 3.6] }, done: 'carry_done',
     beats: [{ p: 0.22, say: 'c3_wren_left', who: 'wren' }, { p: 0.5, say: 'c3_wren_down', who: 'wren' }, { p: 0.55, say: 'c3_carrier', who: '@carrier' }, { p: 0.6, dog: 4.4 }] },
   c4: { step: 'a6_fold', foe: 'arms', hs: 'c4_hs', dread: 2.5, pace: [0.68, 0.7, 0.6, 0.6], head: 15, start: 'c4_s', startR: 6,
@@ -54,7 +55,7 @@ export const CHASES = {
     gaps: [[5.75, 5, 13.2], [-9, 5, 6], [-9, 5, -1]], beats: [{ d: 0, scare: 'brass_hand' }, { t: 0, say: 'c4_voice_count', who: 'voice' }] },
 };
 /** Where this player should run right now, in words, or null. */
-export const signOf = (chase, pid) => { const S = CHASES[chase?.id]?.signs, n = chase?.nx?.[pid] ?? 1; return S ? S.filter(q => q[0] <= n).pop()?.[1] || null : null; };
+export const signOf = (chase, pid) => { if (chase?.home !== undefined) return 'RUN. To the sundial!'; const S = CHASES[chase?.id]?.signs, n = chase?.nx?.[pid] ?? 1; return S ? S.filter(q => q[0] <= n).pop()?.[1] || null : null; };
 
 // THE GUESTS: coats nobody came back for. Dance music plays, they get up and waltz in pairs, and one of them has nobody. Stand still until it stops.
 export const GUESTS = { wind: 3.2, rise: 2.2, dance: [20, 24, 26, 26], fall: 7, couples: 3, spin: 1.9, orbit: 0.42, wander: 1.15, ask: 3.3, askTurn: 2.6, still: 0.35, warm: [0.75, 0.6, 0.55, 0.5], cool: 0.9, look: 2.4, reach: 0.85, after: 95, first: 55, max: 1,

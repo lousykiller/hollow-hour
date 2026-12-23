@@ -6,12 +6,12 @@ const who = (process.argv[2] || 'suet,nettle,thorne,latch,keeper').split(','), [
 const AT = {
   suet: { p: [-14, 0, -13.5], f: [-14, 0, -15.4], hold: 'Object.assign(f, { mode: "stunned", modeT: 1, _stun: 60, _bonk: 0, _tell: 0, tell: 0, _fury: 2 })', label: 'BONK HIM', ok: 'f._bonk === 1 && f._fury < 2' },
   nettle: { p: [-14, 5, 7.6], f: [-15, 5, 6.5], hold: 'f._wait = 0; f._bl = 60; B.t = Math.max(B.t, 60); B.hitAt = undefined', label: 'SPIN HER', ok: 'f._spin > 0' },
-  thorne: { p: [-14.5, 0, -46.5], f: [-14.5, 0, -51], hold: 'Object.assign(f, { _wait: 0, _brk: 0, _gagT: 0, _rch: null, _see: { pid: id, t: 0, x: P.x, y: 0, z: P.z }, mode: "chase" }); B.hitAt = undefined', label: 'THROW SNOW', ok: 'f._ball || f._wait > 0' },
+  thorne: { p: [-32.5, 0, -53.5], f: [-32.5, 0, -58], hold: 'Object.assign(f, { _wait: 0, _brk: 0, _gagT: 0, _rch: null, _see: { pid: id, t: 0, x: P.x, y: 0, z: P.z }, mode: "lunge", modeT: 0.35 }); B.hitAt = undefined', label: 'THROW SNOW', ok: 'f._ball || f._wait > 0' },
   latch: { p: [20, 0, -6.5], f: [20, 0, -10], hold: 'B.tap = 99; B.swap = 99; B.stop = 0; B.still = 0; f._tap = { pid: id, t: 0.5 }; f.mode = "bow"', label: 'BOW BACK', ok: 'f._cour > 0' },
   keeper: { p: [3.2, 20, -13.2], f: null, hold: 'B.t = Math.max(B.t, 30); B.slam = null; f._rec = 9; B.fist = { x: 2, z: -14.8, t: 9 }; B.hand = 0; B.hitAt = undefined', label: 'KICK IT', ok: 'B.ow > 0' },
 };
 const one = async id => {
-  const A = AT[id], F = BOSSES[id], errs = [], c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.DPR || 1, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(40000); p.on('pageerror', e => errs.push(e.stack.slice(0, 400)));
+  const A = AT[id], F = BOSSES[id], errs = [], c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.DPR || 1, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(40000); p.on('pageerror', e => errs.push(e.stack.slice(0, 400))); p.on('console', m => { if (/^actors: /.test(m.text())) errs.push(m.text().slice(0, 300)); }); // the actors swallow their own errors and only warn
   const shot = n => p.screenshot({ path: `.shots/hit-${id}-${n}.png` }), need = (ok, what) => { if (!ok) throw Error(what); }, run = js => p.evaluate(`(() => { const g = __hh.game, api = g.sim.api, S = g.sim.state, id = g.session.pid, P = S.players[id], B = S.boss, f = S.foes['${id}']; ${js} })()`);
   try {
     await p.goto(s.url + '?q=1&explore'); await p.getByText('Play solo').tap(); await p.locator('.start').tap({ timeout: 90000 }); await p.waitForFunction('__hh.mode==="play"', null, { timeout: 90000 });

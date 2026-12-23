@@ -31,15 +31,18 @@ export default {
     if (!knows(s, 'thorne')) { if (hot) learn(s, 'thorne'); else { this.prints(api, ps); this.lesson(api, f, ps, dt); return; } }
     this.prints(api, ps); this.briars(api, ps, dt); this.beasts(api, f, ps, dt); if (s.boss !== B) return; this.trim(api, f, ps, dt); trail(f, api.t);
     if (hot) {
-      if (!s.chase) { s.chase = { id: 'c5', ph: 'dread', t: 0, leg: 0, gap: 20, heat: 0.4, prog: 0 }; B.t = 0; api.say('c5_thorne_start', { who: 'thorne', now: 1 }); api.music('chase'); f._wait = s.flags.c5_soft ? 6 : 3; f._see = null; setMode(f, 'listen'); f._rch = null;
+      if (!s.chase) { s.chase = { id: 'c5', ph: 'dread', t: 0, leg: 0, gap: 20, heat: 0.4, prog: 0 }; B.t = 0; api.say('c5_thorne_start', { who: 'thorne', now: 1 }); api.music('chase'); f._wait = s.flags.c5_soft ? 6 : by(s, T.head); f._see = null; setMode(f, 'listen'); f._rch = null;
         // taken once already: he is found by a lamp that burns, as far as can be from the ones still dark. He is never between you and the last flame.
         if (s.flags.c5_soft) { const on = LAMPS.filter((_, i) => isLit(api, i)), off = LAMPS.filter((_, i) => !isLit(api, i)), A = api.anchors, d = q => Math.min(...off.map(o => dist(A[o], A[q]))), q = off.length && on.sort((a, b) => d(b) - d(a))[0]; if (q && ps.every(p => dist(p, A[q]) > 14)) { f.x = A[q].x; f.y = A[q].y; f.z = A[q].z; f._path = null; go(api, f, api.anchors.mz_thorne, 1.5, 0.6); } } }
       // a small party gets help: Wren has one flame going already, and lights another each time he has taken them twice. The last one is always theirs.
-      const L = s.puz.lamps, few = size(s) <= 2 ? 1 + Math.floor((s.flags.c5_soft || 0) / (size(s) === 1 ? 1 : 1.4)) : size(s) === 3 ? Math.min(2, Math.ceil(s.flags.c5_soft || 0)) : 0, late = Math.floor(s.chase.t / [16, 16, 19, 25][Math.min(3, size(s) - 1)]); // and nobody runs in there for ever
+      const L = s.puz.lamps, few = size(s) <= 2 ? 1 + Math.floor((s.flags.c5_soft || 0) / (size(s) === 1 ? 1 : 1.4)) : size(s) === 3 ? Math.min(2, Math.ceil(s.flags.c5_soft || 0)) : 0, late = Math.floor(s.chase.t / by(s, T.help)); // and nobody runs in there for ever
       if (L && (s.flags.c5_wren || 0) < Math.max(few, late) && ps.length && s.chase.t > 1) { s.flags.c5_wren = (s.flags.c5_wren || 0) + 1; const dark = [0, 1, 2, 3].filter(i => !L.lit[i]).sort((a, b) => dist(api.anchors[LAMPS[b]], ps[0]) - dist(api.anchors[LAMPS[a]], ps[0])); if (dark.length > 1) { const i = dark[0], q = api.anchors[LAMPS[i]]; L.lit[i] = 1; L.prog[i] = 1; B.lamps[i] = 1; B.prog++; api.sfx('lantern', q.x, q.y + 1, q.z); } }
       const c = s.chase; c.t += dt; c.prog = B.prog / 4; if (lostTwo(api, c, dt)) return; if (B.prog > 0 && !c.said) { c.said = 1; api.say('c5_wren_lamp', { who: 'wren' }); }
       if (c.lit === undefined) c.lit = B.prog; if (B.prog > c.lit && B.prog < 4) { f._wait = by(s, T.dazzle) / ease(s); f._see = null; f._rch = null; setMode(f, 'puzzled'); api.sfx('thorne_dazzled', f.x, f.y + 2, f.z); api.emit({ t: 'fx', k: 'lens_burst', x: f.x, y: 2, z: f.z }); } c.lit = B.prog; // a flame blinds him for a while
-      if (B.prog >= 4 && c.t > 5) { s.flags.thorne_calm = 1; return; }
+      // all four burn, and now he comes for the last thing left in the dark: whoever is not standing in the middle. Everybody still up has to run for the sundial.
+      if (B.prog >= 4 && c.t > 5) { const H = T.home, a = api.anchors.mz_sundial, in1 = ps.filter(p => dist(p, a) < H.r).length; if (c.home === undefined) { c.home = c.run = 0; f._wait = by(s, H.wait); f._see = null; f._rch = null; setMode(f, 'puzzled'); api.sfx('thorne_dazzled', f.x, f.y + 2, f.z); api.sfx('beam', a.x, 1.5, a.z); }
+        c.run += dt; if (f._wait > 0 && f._wait < 1 && c.run < H.past && ps.some(p => dist(p, a) > Math.max(H.r, dist(f, a) - 1))) f._wait = 1; // never waiting for you in front of the way out: he stands there seeing nothing until you have got by him
+        if (in1) c.home += dt; if (in1 && in1 === ps.length || c.home > H.late || c.run > H.max) { s.flags.thorne_calm = 1; return; } }
     }
     if (f.mode === 'grab') { if (f.modeT > 1.7) { f._wait = 3; setMode(f, 'puzzled'); } return; }
     // two flames burning: he draws off for a while. The breath in the middle of the maze.
