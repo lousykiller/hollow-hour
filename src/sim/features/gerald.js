@@ -1,0 +1,50 @@
+// The boy in the walls. Optional. Three blank walls, one secret knock, then the dumbwaiter to his den. Closes when act 6 begins.
+import { P, key, nearP, flag, act, cool, find, sayLater, walkTo, nearest } from './lib.js';
+
+export const SPOTS = ['ge_1', 'ge_2', 'ge_3'], SPOT_ACT = [2, 3, 5];
+// Shave and a haircut: when each knock lands, in beats.
+export const RHYTHM = [0, 1, 1.5, 2, 3];
+export const trailOpen = api => act(api) >= 2 && act(api) <= 5;
+export const wallOpen = (api, i) => trailOpen(api) && act(api) >= SPOT_ACT[i] && !api.state.puz.gerald.k[i] && !(+i === 0 && !api.state.flags.power_on);
+export function knockOk(taps, slack = 0.23) { // taps: ms of each knock. Any speed is fine, the shape is what counts.
+  if (!Array.isArray(taps) || taps.length !== 5 || taps.some((t, i) => !Number.isFinite(t) || (i && t <= taps[i - 1]))) return false;
+  const beat = (taps[4] - taps[0]) / 3; if (beat < 120 || beat > 1500) return false; return RHYTHM.every((b, i) => Math.abs((taps[i] - taps[0]) / beat - b) <= slack);
+}
+export const gerald = {
+  id: 'gerald',
+  init(api) { api.state.puz.gerald = { k: [0, 0, 0], miss: 0, met: 0 }; },
+  prompts(api, pid, out) {
+    const z = api.state.puz.gerald, A = api.anchors; if (!z) return;
+    SPOTS.forEach((a, i) => { if (wallOpen(api, i)) P(api, pid, out, 'gerald', 'k' + i, a, 'Knock', { icon: 'knock', pri: 2, r: 1.8 }); });
+    if (!api.state.flags.power_on) return;
+    P(api, pid, out, 'gerald', 'lift', 'ki_dumb', z.k.every(Boolean) && trailOpen(api) && A.de_dumb ? 'Climb in the dumbwaiter' : 'Dumbwaiter', { icon: 'lift', pri: 1 });
+    if (A.de_dumb) { P(api, pid, out, 'gerald', 'back', 'de_dumb', 'Back down to the kitchen', { icon: 'lift' }); if (z.met && (api.has('duck') || api.state.puz.dollhouse.duck) && !api.state.puz.kind.gerald) P(api, pid, out, 'gerald', 'duck', 'de_gerald', api.has('duck') ? 'Give Gerald his duck' : 'Tell Gerald about the giant duck', { icon: 'duck', pri: 5 }); }
+  },
+  use(api, pid, pr) {
+    const k = key('gerald', pr), z = api.state.puz.gerald, A = api.anchors; if (!k) return;
+    if (k[0] === 'k' && wallOpen(api, k[1])) { api.emit({ t: 'puzzle', k: 'gerald', open: 1, spot: +k[1], to: pid }); return; }
+    if (k === 'lift') {
+      if (!z.k.every(Boolean)) { api.say('lift_stuck', { to: pid }); return; } if (!trailOpen(api)) { api.say('lift_closed', { to: pid }); return; } if (!A.de_dumb) return;
+      const s = api.state.players[pid].slot; api.sfx('dumbwaiter', A.ki_dumb.x, 1, A.ki_dumb.z); api.tp(pid, A.de_dumb.x - 0.8 - (s % 2) * 0.8, A.de_dumb.y, A.de_dumb.z + (s >> 1) * 0.8, Math.PI); api.emit({ t: 'fade', to: pid });
+      if (!z.met) { z.met = 1; flag(api, 'gerald_found'); api.badge('found_gerald'); api.stat(pid, 'solves', 1); api.broadcast({ t: 'gerald_met', pid });
+        api.state.npcs.gerald = { kind: 'gerald', x: A.de_gerald.x, y: A.de_gerald.y, z: A.de_gerald.z, yaw: 0, mode: 'wave' };
+        sayLater(api, [2, 'ge_meet_1'], [6, 'ge_meet_2'], [10.5, 'ge_meet_3'], [17, 'ge_year_1'], [21, 'ge_year_2'], [25, 'ge_year_3'], [37, 'ge_bowls'], [45, 'ge_join']); z.talk = api.t + 50; } // the gap after ge_year_3 is the point
+    }
+    if (k === 'back') { api.tp(pid, A.ki_dumb.x + 1, 0, A.ki_dumb.z, -Math.PI / 2); api.emit({ t: 'fade', to: pid }); }
+    if (k === 'duck' && z.met) { const had = api.take('duck'); if (!had && !api.state.puz.dollhouse.duck) return; api.state.puz.kind.gerald = 1; api.say(had ? 'kind_gerald' : 'kind_gerald_big'); api.stat(pid, 'kind', 1); }
+  },
+  puz(api, pid, a) { // {spot, taps:[ms x5]}
+    const z = api.state.puz.gerald, i = a?.spot; if (!(i in SPOTS) || !wallOpen(api, i) || !nearP(api, pid, SPOTS[i], 3)) return; const q = api.anchors[SPOTS[i]];
+    if (!knockOk(a.taps, 0.23 + z.miss * 0.06)) { z.miss++; api.say('knock_wrong'); api.stat(pid, 'wrong', 1); return; } // kinder every miss
+    z.k[i] = 1; const n = z.k.filter(Boolean).length; api.sfx('two_bits', q.x, q.y + 1, q.z); api.say(n === 1 ? 'ge_knock_first' : 'knock_right'); find(api, pid, 'ge_note_' + n); api.emit({ t: 'note', id: 'ge_note_' + n });
+    if (n === 3) { api.say('lift_works'); api.sfx('ding', api.anchors.ki_dumb.x, 1, api.anchors.ki_dumb.z); }
+  },
+  follow(api, dt) { // he comes along, a little behind, once he has asked
+    const n = api.state.npcs.gerald, z = api.state.puz.gerald; if (!n || api.t < z.talk || api.state.flags.gerald_busy) return;
+    const [who, d] = nearest(api, n); if (!who || d < 3) { n.mode = 'idle'; return; } n.mode = d > 7 ? 'run' : 'walk'; walkTo(api, n, api.state.players[who], d > 7 ? 5.2 : 3.4, dt);
+    if (act(api) < 6 && cool(api, 'ge_chat', 70)) api.say('ge_chat');
+  },
+  step(api, dt) { gerald.follow(api, dt); // anyone still up there when the trail closes comes down
+    const A = api.anchors; if (A.de_dumb && act(api) === 6) for (const [pid, p] of Object.entries(api.state.players)) if (p.room === 'den') api.tp(pid, A.ki_dumb.x + 1, 0, A.ki_dumb.z, 0);
+  },
+};
