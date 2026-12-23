@@ -77,6 +77,8 @@ export function createRender(canvas, opts = {}) {
   }
 
   return {
+    /** Build an object's shaders in the background, before it is wanted. */
+    prepare(o) { post.aim(); try { renderer.compileAsync(o, camera, scene).catch(() => {}); } finally { renderer.setRenderTarget(null); } },
     warm, camera, scene, renderer, world, matlib, mansion, ready: world.ready, update, resize, makeLit, fx, rig,
     onProgress: world.onProgress,
     /** add a dynamic object (character, prop group); pass room to cull it with that room */
