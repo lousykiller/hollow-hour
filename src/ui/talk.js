@@ -43,7 +43,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   function updateToasts(dt) { for (let i = tl.length - 1; i >= 0; i--) { const t = tl[i]; t.t += dt; if (t.t > t.dur - 0.3) setCls(t.el, 'bye', true); if (t.t > t.dur) { t.el.remove(); tl.splice(i, 1); hud.relayout(); } } }
 
   // ---- a text on your phone. Only you got it
-  const phone = h('div.hh-text', { role: 'status' }, h('i.pic', icon('phone')), h('span', h('b'), h('small', 'now'), h('p'))); let phT = 0;
+  const phone = h('div.hh-text', { role: 'status' }, h('i.pic', icon('cell')), h('span', h('b'), h('small', 'now'), h('p'))); let phT = 0;
   function text({ name = 'Wren', text: t, dur = 6.5 }) { if (!t) return; setText(phone.querySelector('b'), name); setText(phone.querySelector('p'), t); phone.classList.remove('on'); void phone.offsetWidth; phone.classList.add('on'); phT = dur; live.textContent = name + ' texted: ' + t; }
 
   // ---- title cards
@@ -51,7 +51,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   function titleCard({ act, title, sub, kicker, dur = 4.2 } = {}) {
     const a = ACTS[act] || []; const t = title || a[0] || 'The Hollow Hour';
     card.replaceChildren(h('i.rule'), h('small', kicker ?? (act !== undefined ? ORDINAL[act] : '')), h('h1', t), h('p', sub ?? a[1] ?? ''), h('i.rule'));
-    card.classList.remove('on'); void card.offsetWidth; card.classList.add('on'); cardT = dur;
+    card.classList.remove('on'); void card.offsetWidth; card.classList.add('on'); cardT = dur; if (cur) { cur = null; q = q.filter(l => l.tag !== 'bark'); setCls(line, 'on', false); } // the card has the stage: what was being said stops being written
   }
 
   // ---- blackout and waking

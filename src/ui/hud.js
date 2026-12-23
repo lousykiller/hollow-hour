@@ -47,7 +47,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const viewB = small('view', 'Swap the camera', 'eye', () => { snd('ui_tap'); act('view'); });
   const clock = solid('div.hh-clock', { 'aria-label': 'Phone clock' }, h('i.cam'), h('span', h('b', '3'), h('b.colon', ':'), h('b', '07')), h('small', 'AM')), clockT = clock.children[1];
   const topL = h('div.hh-topl', menuB, clock), topR = h('div.hh-topr', hintB, viewB, chatB);
-  const objText = h('span'), chaseBar = h('div.chasebar', h('i.line'), h('i.hand', icon('hand')), h('i.you', icon('sprint')), h('em')), objective = solid('div.hh-objective', { role: 'status' }, objText, chaseBar);
+  const objText = h('span'), objective = solid('div.hh-objective', { role: 'status' }, objText);
   const strip = solid('div.hh-strip');
   // ---- bottom
   const ear = h('div.hh-ear', { 'aria-hidden': true }, icon('ear'), h('i'), h('i'), h('i')), slots = h('div.slots');
@@ -193,13 +193,14 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   }
 
   // ---- objective: announce big, then settle into the top line
-  let objId = null, announce = 0;
+  let objId = null, announce = 0, runT = 0, ran = null;
   function drawObjective(o, chase, dt) {
     const id = o ? (o.id ?? o.text) + '|' + o.text : null;
-    if (id !== objId) { objId = id; setText(objText, o?.text || ''); announce = o ? 3 : 0; dirty = 0; if (o) { objective.classList.remove('announce'); void objective.offsetWidth; } }
+    if (id !== objId) { objId = id; if (!chase) setText(objText, o?.text || ''); announce = o ? 3 : 0; dirty = 0; if (o) { objective.classList.remove('announce'); void objective.offsetWidth; } }
     if (announce > 0) { announce -= dt; if (announce <= 0) dirty = 0; }
-    setCls(objective, 'none', !o && !chase); setCls(objective, 'announce', announce > 0 && !chase); setCls(objective, 'chase', chase);
-    if (chase) { const gap = Math.max(0, +chase.gap || 0); setVar(chaseBar, '--g', clamp(1 - gap / 18, 0.03, 0.97).toFixed(3)); setText(chaseBar.lastChild, gap < 1.5 ? 'RIGHT BEHIND YOU' : `${Math.round(gap)} m behind you`); }
+    // a chase says RUN once, then the top of the screen goes empty. How far behind you she is, is for your ears and the BEHIND button
+    if (!!chase !== !!ran) { ran = chase; runT = chase ? 2.2 : 0; setText(objText, chase ? 'RUN.' : o?.text || ''); if (!chase) announce = 0; } if (runT > 0) runT -= dt;
+    setCls(objective, 'none', chase ? runT <= 0 : !o); setCls(objective, 'announce', announce > 0 && !chase); setCls(objective, 'chase', chase && runT > 0);
   }
 
   // ---- satchel

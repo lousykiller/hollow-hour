@@ -85,7 +85,7 @@ export function goal(api) { const id = caseNow(api), ph = id && phase(api, id); 
 export const HINT_AT = [35, 80, 130]; // seconds in a step before each hint may be asked for
 
 function setObjective(api) {
-  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
+  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = (!api.state.chase && OBJECTIVES[id + '_back']) || OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
 }
 export function goto(api, id) {
   const s = BY[id]; if (!s) return; const S = api.state; S.step = id; S.stepT = 0; S.act = id === 'end' ? 8 : id === 'end_minute' ? 7 : +id[1]; S.puz.hint = { n: 0, shown: [], k: goal(api), t: 0 };
