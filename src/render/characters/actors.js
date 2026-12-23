@@ -257,7 +257,7 @@ export function createActors(scene, opts = {}) {
     if (mk.look !== undefined && mk.look !== null) look = mk.look ? { x: eye.x, y: eye.y, z: eye.z } : null; if (mk.face !== e.mface) { e.mface = mk.face; c.setFace?.(mk.face || null); }
     if (r.anim && e.sp < 0.4 && ['walk', 'chase', 'idle', 'track', 'patrol'].includes(mode)) mode = M[r.anim] || r.anim; // a one-off gesture, only while standing
     const dd = mk.freeze ? 0 : d; mk.pose?.(c, 0); c.update(dd, { ...only(r), ...base, yaw: r.yaw ?? 0, mode, anim: mode, look, modeT: e.mt, tgt: r.tgt }); c.root.position.set(r.x, y, r.z); e.tilt = (e.tilt || 0) + ((r.mode === 'fly' ? -0.75 : 0) - (e.tilt || 0)) * Math.min(1, d * 7); if (e.kind === 'hush') { c.root.rotation.order = 'YXZ'; c.root.rotation.x = e.tilt; } mk.pose?.(c, 1); if (mk.hide) c.root.visible = false;
-    const g = s.flags?.gag, gt = g?.k === 'roadie' ? (s.t ?? 0) - g.t : 9; if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
+    if (e.kind === 'keeper' && s.npcs?.roadie?.mode === 'bite') e.bt ??= T; const g = s.npcs?.roadie || r, gt = e.bt === undefined ? 9 : T - e.bt; if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
     if (r.ghost) ghostly(c, 0xffc070, smooth(0, 0.8, e.mt) * (r.mode === 'rest' ? 1 : smooth(7, 6, T - e.born)));
   }
   // The Understudy: your friend's own puppet, but somebody else is moving it. No torch, a head that is a little late.

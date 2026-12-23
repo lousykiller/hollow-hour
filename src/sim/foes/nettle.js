@@ -1,6 +1,6 @@
 // NANNY NETTLE. She moves only when nobody is looking. Someone must watch while others wind three keys and play the song.
 import { NETTLE } from '../../shared/foes.js';
-import { list, caseOf, released, release, upright, dist, clamp, clear, spawn, drop, setMode, go, caught, by, sees, yawTo, turn, size, gagged, near, later, canCatch, petWatch, petFree, knows, learn, teach } from './util.js';
+import { list, caseOf, released, release, upright, dist, clamp, clear, spawn, drop, setMode, go, caught, by, sees, yawTo, turn, size, near, later, canCatch, petWatch, petFree, knows, learn, teach } from './util.js';
 export default {
   id: 'nettle',
   step(api, dt) {
@@ -17,7 +17,6 @@ export default {
     if (!knows(s, 'nettle')) return this.lesson(api, f, dt);
     if (f.mode === 'grab') { if (f.modeT > 1.6) { const h = api.anchors.nu_nettle; Object.assign(f, { x: h.x, y: h.y, z: h.z, _path: null, _wait: 4 }); setMode(f, 'watched'); } return; }
     if (f._wait > 0) { f._wait -= dt; return; }
-    if (gagged(api, f, dt, ['roadie'])) { f._creak = 0; setMode(f, 'watched'); return; } // a very small dog has her by the hem
     const ps = upright(s); let seen = ps.some(p => sees(api, p, f, NETTLE.view, NETTLE.viewR));
     if (size(s) === 1 && petWatch(api, 'roadie', NETTLE.pet, f, B.t % (NETTLE.petOn + NETTLE.petOff) < NETTLE.petOn, B)) seen = true; // alone: Roadie holds her for you, for as long as he dares
     f._bl = (f._bl ?? NETTLE.blinkMin) - dt; let blink = false; // the lamps gutter: for a third of a second nobody is looking

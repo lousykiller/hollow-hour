@@ -1,6 +1,6 @@
 // MR. LATCH. Many tailcoats waltz; one of them is him. Light makes the false ones scatter and holds the real one. Two beams pin him.
 import { LATCH } from '../../shared/foes.js';
-import { gagged, caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, sees, yawTo, turn, wrap, canCatch, size, TAU, knows, learn, teach } from './util.js';
+import { caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, sees, yawTo, turn, wrap, canCatch, size, TAU, knows, learn, teach } from './util.js';
 const C = { x: 20, z: -10, y: 0 };
 // The waltz is a pure function of time and slot, so nothing about it needs to be synced or can drift.
 const orbit = (i, n, t) => { const ring = i % 2, a = i / n * TAU + t * (ring ? -0.36 : 0.3), rx = ring ? 6.6 : 3.7, rz = ring ? 7.4 : 4.2, w = 0.5 * Math.sin(t * 1.7 + i); return { x: C.x + Math.cos(a) * (rx + w), z: C.z + Math.sin(a) * (rz + w), spin: a * 2 + t * 1.5 }; };
@@ -31,7 +31,6 @@ export default {
       if (f.light >= 1) { f._cut = 0; f._keep = 0; B.pins++; B.prog = B.pins; s.flags.latch_pins = B.pins; f.light = 0; setMode(f, 'burning'); api.sfx('latch_burn', f.x, 1.5, f.z); api.shake(0.5); api.say('a5_latch_pinned', { who: 'latch' }); } } else { setMode(f, 'pinned'); f.light = Math.max(0, f.light - dt * 0.05); if (f._seen > 1.6 && !f._cry) { f._cry = 1; api.say('a5_latch_second', { who: 'latch' }); } if (f._seen > 3) { f._seen = 0; this.swap(api, f, N); } } f._tap = null; return; }
     f._seen = 0; f._cry = 0; f.light = Math.max(f._keep || 0, f.light - dt * 0.12);
     if (B.shy > 0) { setMode(f, 'bow'); return; }
-    if (gagged(api, f, dt, ['roadie'])) { f._tap = null; B.stop = Math.max(B.stop || 0, 0.2); setMode(f, 'idle'); return; } // Roadie always knows which dancer is him
     // the tap: he bows at someone, then steps through the shadow at them
     if (f._tap) { const p = s.players[f._tap.pid]; f._tap.t += dt; if (!p || p.st !== 'ok') { f._tap = null; return; } if (f._tap.t < LATCH.tell) { setMode(f, 'bow'); turn(f, yawTo(f, p), 8, dt); return; } setMode(f, 'lunge'); const d = dist(f, p), m = LATCH.lunge * dt; turn(f, yawTo(f, p), 6, dt); f.x -= Math.sin(f.yaw) * m; f.z -= Math.cos(f.yaw) * m; if (d < LATCH.reach && canCatch(api, p)) { f._tap = null; return caught(api, f, p, 'latch'); } if (f._tap.t > LATCH.tell + 1.1) { f._tap = null; this.swap(api, f, N); } return; }
     const o = orbit(f._slot, N, B.clock), d = Math.hypot(o.x - f.x, o.z - f.z), k = d > 0.01 ? Math.min(1, (d > 1 ? 4 : 9) * dt / d) : 1; f.x += (o.x - f.x) * k; f.z += (o.z - f.z) * k; f.yaw = wrap(o.spin); setMode(f, 'waltz');
