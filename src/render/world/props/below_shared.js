@@ -4,7 +4,7 @@ import { B2w, puff } from './below_kitchen.js';
 
 /** Barrel with iron hoops and a chalk mark. */
 export function cask(B, r, h, o = {}) {
-  const n = o.seg || 14, bulge = t => r * (0.8 + 0.2 * Math.sin(Math.PI * (0.12 + 0.76 * t)) ** 0.8), tone = p => { const i = Math.round((Math.atan2(p[0], p[2]) / TAU + 1) * n) % n, k = (0.78 + ((i * 37) % 11) * 0.035) * (0.7 + 0.3 * Math.min(1, p[1] / (h * 0.4))); return [0.92 * k, 0.88 * k, 0.76 * k]; };
+  const n = o.seg || 14, bulge = t => r * (0.8 + 0.2 * Math.sin(Math.PI * (0.12 + 0.76 * t)) ** 0.8), tone = p => { const i = Math.round((Math.atan2(p[0], p[2]) / TAU + 1) * n) % n, k = (0.78 + ((i * 37) % 11) * 0.035) * (0.7 + 0.3 * Math.min(1, p[1] / (h * 0.4))), q = o.tint || [0.92, 0.88, 0.76]; return [q[0] * k, q[1] * k, q[2] * k]; };
   B.lathe('wood', 0, 0, 0, Array.from({ length: 7 }, (_, i) => [bulge(i / 6), h * i / 6]), n, { color: tone }); if (o.lid !== false) B.lathe('wood', 0, h - 0.04, 0, [[bulge(1) * 0.98, 0], [0, 0.002]], n, { color: DARK }); B.lathe('wood', 0, 0, 0, [[bulge(1), h], [bulge(1) * 0.9, h], [bulge(1) * 0.9, h - 0.05]], n, { color: OAK });
   for (const t of [0.07, 0.27, 0.73, 0.93]) { const a = bulge(t - 0.025) + 0.006, b = bulge(t + 0.025) + 0.006; B.lathe('iron', 0, h * t, 0, [[a, -h * 0.028], [b, h * 0.028]], n, { color: [0.75, 0.62, 0.58] }); }
 }

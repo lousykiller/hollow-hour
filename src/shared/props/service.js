@@ -37,11 +37,13 @@ export default {
     put('slate', -21.82, -18.95, 270, { y: 1.72, text: 'supper' }); put('flightwall', -19.18, -17.8, 90, { y: 0, w: 0.6, paint }); put('dampcook', -20.5, -19.82, 180, { y: 0.9, w: 2.0, h: 2.45 }); put('coldspill', -20.5, -16.6, 0, { y: 3, i: 0.7, r: 5 }); put('coldspill', -20.5, -12.6, 0, { y: 0.6, i: 0.5, r: 5 });
   },
   cellar({ put, N, S, W, E }) {
-    put('winerack', -16.2, 4.5, 0, { id: 'ce_rack_1', gap: [-4.6, 1.4], candle: 3.9 }); put('winerack', -13.8, 0.5, 0, { id: 'ce_rack_2', candle: -4.6 }); put('winerack', -14.75, -3.5, 0, { id: 'ce_rack_3', w: 8.6, candle: 1.2 }); // the furnace stands where its last two bays were
+    put('winerack', -16.2, 4.5, 0, { id: 'ce_rack_1', gap: [-4.6, 1.4], candle: 3.9 }); put('winerack', -13.8, 0.5, 0, { id: 'ce_rack_2', candle: 1.3 }); put('winerack', -14.75, -3.5, 0, { id: 'ce_rack_3', w: 8.6, candle: 1.2 }); // the furnace stands where its last two bays were
     put('furnace', -20.45, -3.5, 0, { id: 'ce_furnace', col: [[0, 0, 2.8, 1.1]] }); /* square in front of the stairs: its face is the first thing you see */ N('coalheap', -12.6, { w: 2.9, h: 1.25, d: 1.15 }); S('fusebox', -14, { id: 'ce_fusebox' }); E('valve', 2.5, { id: 'ce_valve' }); put('steampipe', -8.35, 5.35, 90);
     put('hidebarrel', -21.35, 2.2, 270, { id: 'ce_hide', w: 0.95, d: 0.95 }); put('crate', -15, -1.5, 90, { id: 'va_crate' }); S('preserves', -17.4); S('barrel', -19.4);
     E('heightpost', -2.2, { id: 'ce_heights' }); put('nook', -8.3, -3.4, 90, { y: -4.42 }); put('_candelabra', -18.9, -7.55); S('_candelabra', -10.4);
-    put('tinytable', -21.35, 6.1, 270, { sign: true }); put('tinytable', -15.6, 0.5, 200, { y: -2.9 }); // the end of the maze, and the top of a wine rack
-    put('loose', -11.9, -5.75, 0, { id: 'ce_prints' }); put('mist', -15, 0); put('rat', -15.5, -5.6, 0, { run: 7 }); put('drain', -11.9, -5.6);
+    put('tinytable', -21.35, 6.1, 270, { sign: true }); put('tinytable', -11.2, 0.5, 200, { y: -2.9 }); // the end of the maze, and the top of a wine rack
+    put('loose', -11.9, -5.75, 0, { id: 'ce_prints' }); put('mist', -15, 0);
+    // a barrel with a front door, the arch at the end of the middle aisle, and the shelf that came down on top of the other shelf (overhead: people run under it)
+    N('tun', -16.0, { id: 'ce_tun' }); put('brickarch', -21.77, -1.65, 270, { id: 'ce_arch' }); put('toprack', -13.8, 0.5, 0, { id: 'ce_toprack', y: -2.9, fallAt: -1.1 }); put('smashed', -13.8, 2.8, 12, { id: 'ce_smashed' }); put('rat', -15.5, -5.6, 0, { run: 7 }); put('drain', -11.9, -5.6);
   },
 };

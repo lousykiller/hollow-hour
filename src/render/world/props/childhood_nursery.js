@@ -10,6 +10,11 @@ const roll = (n, R, a) => { n.rotation.x = a; n.position.z = -R * a; };
 const runner = (b, m, x, R, a0, a1, r, color) => b.tube(m, Array.from({ length: 9 }, (_, i) => { const a = a0 + (a1 - a0) * i / 8; return [x, -R * Math.cos(a) + r, R * Math.sin(a), r]; }), 6, { color });
 
 export default {
+  /** The painted balloon's rope ladder. It has come out of the painting (render/world/overhead.js), and it sways as if somebody had just gone up it. */
+  skyladder(P) {
+    const { h } = P, n = P.part('rope', [0, h, 0], b => { const L = h - 0.12, w = 0.15, rope = [1.0, 0.78, 0.5], x = (s, y) => s * w + 0.012 * Math.sin(y * 9 + s); for (const s of [-1, 1]) b.tube('linen', Array.from({ length: 9 }, (_, i) => { const y = -i / 8 * L - (s > 0 && i === 8 ? 0.14 : 0); return [x(s, y), y, 0.02 * Math.sin(y * 4), 0.013]; }), 4, { color: rope }); for (let i = 1; i < 7; i++) { const y = -i / 6.4 * L, t = i === 5 ? 0.09 : 0.012 * (i % 3 - 1); b.tube('wood', [[-w - 0.035, y - t, 0.02 * Math.sin(y * 4), 0.017], [w + 0.035, y + t, 0.02 * Math.sin(y * 4), 0.017]], 5, { color: [0.95, 0.62, 0.36] }); } });
+    P.update(S => { n.rotation.x = 0.07 * Math.sin(S.t * 0.9) + 0.02 * Math.sin(S.t * 2.3); n.rotation.y = 0.16 * Math.sin(S.t * 0.41); });
+  },
   /** Tall crib, barred like a cage, with a lace canopy. Something under the blanket breathes until you come close. */
   crib(P) {
     const { B, w, h, d } = P, x = w / 2 - 0.04, z = d / 2 - 0.04, c = grime(CREAM, 0, 0.8, 0.6), spin = (y0, y1, px, pz, r = 0.009) => { const a = P.rnd(-0.035, 0.035), e = P.rnd(-0.03, 0.03), side = Math.abs(pz) > z - 0.01, q = (t, k) => [px + (side ? k : 0), y0 + (y1 - y0) * t, pz + (side ? 0 : k)]; B.tube('lacquer', [[...q(0, a), r], [...q(0.4, a * 0.3), r * 1.9], [...q(1, e), r * 0.8]], 4, { color: CREAM }); }; // no two bars agree
