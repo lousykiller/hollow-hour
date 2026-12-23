@@ -90,7 +90,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     for (const [id, r] of seen) {
       const part = !start.has(id) && (r[0] > -0.98 || r[1] > -0.98 || r[2] < 0.98 || r[3] < 0.98) ? narrow(new THREE.Frustum(), pm, r) : null; if (part) openings.set(id, part);
       const sliver = part && (r[2] - r[0] < 0.16 || r[3] - r[1] < 0.2 || (r[2] - r[0]) * (r[3] - r[1]) < 0.09); // a narrow glimpse far off: walls and light, no furniture
-      for (const c of pieces[id] || []) c.visible = !part || !(sliver && c.name.includes(':props')) && part.intersectsBox(c.geometry.boundingBox);
+      for (const c of pieces[id] || []) c.castShadow = c.casts && (!part || start.size > 1), c.visible = !part || !(sliver && c.name.includes(':props')) && part.intersectsBox(c.geometry.boundingBox);
     }
     return new Set(seen.keys());
   }
@@ -181,7 +181,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     for (const m of [...mansion.meshes]) {
       const r = ROOMS[m.userData.room], home = mansion.rooms[m.userData.room]; if (m.parent !== home || m.isBatchedMesh) continue;
       home.remove(m); const low = r.low ?? r.y, pad = 0.15 + (BENDS[m.userData.room] ?? 0.17) * 1.2 + (r.outdoor ? 0.8 : 0);
-      for (const c of chunkMesh(m, pad, m.name === 'foyer:solid:props' ? 6800 : undefined)) { if (c.castShadow) thriftyShadow(c, r); home.add(c); (pieces[m.userData.room] ||= []).push(c); }
+      for (const c of chunkMesh(m, pad, m.name === 'foyer:solid:props' ? 6800 : undefined)) { if (c.castShadow) thriftyShadow(c, r); c.casts = c.castShadow; home.add(c); (pieces[m.userData.room] ||= []).push(c); }
     }
     say(1, 'ready');
     return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), filled: +paint.filled.toFixed(2) };

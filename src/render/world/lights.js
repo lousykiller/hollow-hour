@@ -122,7 +122,7 @@ export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
   const coneGeo = new THREE.ConeGeometry(Math.tan(0.34), 1, 24, 8, true); coneGeo.translate(0, -0.5, 0); coneGeo.rotateX(Math.PI / 2);
   const spots = [0, 1, 2, 3].map(i => {
     const s = new THREE.SpotLight(0xffe9c4, 0, 17, i ? 0.44 : 0.5, 0.95, 0.7); scene.add(s, s.target);
-    if (!i) { s.castShadow = true; s.shadow.mapSize.set(shadowSize, shadowSize); s.shadow.bias = -0.0008; s.shadow.normalBias = 0.03; s.shadow.camera.near = 0.15; s.shadow.camera.far = 18; s.map = tex; }
+    if (!i) { s.castShadow = true; s.shadow.mapSize.set(shadowSize, shadowSize); s.shadow.bias = -0.0008; s.shadow.normalBias = 0.03; s.shadow.camera.near = 0.15; s.shadow.camera.far = 14; s.map = tex; }
     const cone = new THREE.Mesh(coneGeo, mat); cone.visible = false; cone.renderOrder = 9; cone.frustumCulled = false; scene.add(cone);
     return { light: s, cone };
   });

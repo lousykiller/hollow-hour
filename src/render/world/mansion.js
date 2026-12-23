@@ -630,7 +630,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
 /** A flashlight shadow does not need every triangle: floors, snow, crumbs under 3 cm and anything far overhead stay out of it. Casting triangles go to the front of the index. */
 export function thriftyShadow(m, r) {
   const g = m.geometry, ix = g.index?.array, p = g.attributes.position.array; if (!ix) return;
-  const base = r.low ?? r.y, tall = r.outdoor ? base + 4.6 : base + 9, tiny = r.style === 'ballroom' ? 0.13 : 0.03, cast = [], rest = [];
+  const base = r.low ?? r.y, tall = r.outdoor ? base + 4.6 : base + 9, tiny = r.style === 'ballroom' ? 0.13 : 0.06, cast = [], rest = [];
   for (let i = 0; i < ix.length; i += 3) {
     const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, low = Math.min(p[a + 1], p[b + 1], p[c + 1]), high = Math.max(p[a + 1], p[b + 1], p[c + 1]);
     const e = (u, v) => Math.max(Math.abs(p[u] - p[v]), Math.abs(p[u + 1] - p[v + 1]), Math.abs(p[u + 2] - p[v + 2])), flat = high - base < 0.06 || r.outdoor && high < 0.6 && high - low < 0.12 && e(a, b) > 0.6;
