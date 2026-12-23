@@ -1,6 +1,7 @@
 // The Years: they hold on to each other while a hundred years go by outside, and all through the house whoever was waiting stops waiting.
 import { cueAt, SCENES } from '../../../shared/scenes.js';
 import { mix, smooth } from '../kit.js';
+import { PETS } from '../../characters/pets.js';
 
 export const Y = 20, HUG = [-2.6, -24.2]; // the middle of the huddle, in front of the great face
 /** Everybody in the tower at the end, standing close. at(i): where the players are. */
@@ -8,6 +9,7 @@ export function family(c, acts) {
   const cast = {}, n = c.party.length, ger = !!c.state.flags?.gerald_found, SPOT = [[-0.72, 0.42], [0.74, 0.38], [-1.12, -0.32], [1.16, -0.3]];
   c.party.forEach((p, i) => { const [x, z] = SPOT[i]; cast['p' + i] = { kind: p.char, variant: p.variant, wear: p.wear, y: Y, path: [[0, HUG[0] + x, HUG[1] + z, 180 + x * 26]], acts: acts.player(i) }; });
   cast.wren = { y: Y, path: [[0, HUG[0], HUG[1] + 0.5, 180]], acts: acts.wren }; cast.willow = { kind: 'willow', y: Y, path: [[0, HUG[0], HUG[1] + 0.8, 180]], acts: [[0, { mode: 'sit' }]] }; cast.roadie = { kind: 'roadie', y: Y, path: [[0, HUG[0], HUG[1] + 0.8, 180]], acts: [[0, { mode: 'carried', look: 'sun' }]] };
+  if (PETS.benny) cast.benny = { kind: 'benny', y: Y, path: [[0, HUG[0] + 0.12, HUG[1] + 0.92, 170]], acts: [[0, { mode: 'sit', look: 'sun' }]] }; // on her feet, so that nobody goes anywhere
   if (ger) cast.gerald = { y: Y, path: [[0, HUG[0] + (n > 3 ? 1.7 : 1.2), HUG[1] - 0.05, 160]], acts: acts.gerald };
   return cast;
 }
@@ -40,7 +42,7 @@ export default function years(c) {
   const shots = [
     { t: 0, pos: [[-2.0, Y + 1.75, -20.4], [-2.15, Y + 1.7, -20.8]], look: [[-2.6, Y + 1.45, -24.6], [-2.6, Y + 1.4, -24.6]], fov: [54, 50], hand: 1.4 }, // hold on to each other
     { t: 5.25, pos: [[-4.6, Y + 0.7, -20.2], [-3.7, Y + 0.8, -19.6]], look: [[-1.7, Y + 1.9, -28], [-1.4, Y + 2.1, -28]], fov: [66, 70], hand: 0.6, ease: 'line' }, // small, against all of it
-    ...(ger ? [{ t: IN, pos: () => { const h = c.head('gerald'); return [h[0] + 0.3, h[1] + 0.02, h[2] + 1.55]; }, look: () => { const h = c.head('gerald'); return [h[0] - 0.25, h[1] - 0.12, h[2]]; }, fov: [44, 38], hand: 1, key: () => [[-0.6, Y + 2.8, -21.6], c.head('gerald')] }] : []),
+    ...(ger ? [{ t: IN, pos: () => { const h = c.head('gerald'); return [h[0] + 0.3, h[1] + 0.02, h[2] + 1.55]; }, look: () => { const h = c.head('gerald'); return [h[0] - 0.25, h[1] - 0.12, h[2]]; }, fov: [46, 40], hand: 1 }] : []),
     ...INSET,
     { t: OUT, pos: [[-1.75, Y + 0.95, -20.6], [-1.85, Y + 1.0, -20.75]], look: () => { const h = c.head('pip'); return [h[0] - 0.1, h[1] + 0.05, h[2]]; }, fov: [46, 42], hand: 0.8 }, // nine
     { t: 24.15, pos: [[-3.9, Y + 1.9, -18.4], [-3.7, Y + 1.8, -18.9]], look: [[-1.9, Y + 1.0, -27], [-2.0, Y + 1.0, -27]], fov: [62, 60], hand: 0.3, ease: 'out' }, // and it stops
