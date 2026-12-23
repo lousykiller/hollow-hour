@@ -456,5 +456,10 @@
   "bark_guilt_dex.0": "[flat, hollow] I dared her. That's the whole story. [voice cracking] I DARED her.",
   "bark_guilt_ivy.0": "[very soft] She looked back at us from the porch. [long pause] I waved.",
   "bark_soup_milo.0": "[touched, surprised by it] He's making soup for GHOSTS. [softly] That's the nicest scary thing I've ever seen.",
-  "bark_dawn_ivy.0": "[quiet awe] That yellow. Morning yellow. [breath catches] I've never mixed it right."
+  "bark_dawn_ivy.0": "[quiet awe] That yellow. Morning yellow. [breath catches] I've never mixed it right.",
+  "in_milo_laugh.0": ["[bursts out laughing] Oh my gosh, she's ACTUALLY doing it!", 0],
+  "mem_suet.0": "[warm, gentle, a little hurt] Not a bite? [brightening, hopeful] Never mind. I'll make it better tomorrow.",
+  "mem_nettle.0": "[tender, hushed] Sleep, poppet. [yawns] I'll just rest my eyes. [drifting off] Only a minute.",
+  "mem_thorne.0": "[digging, out of breath, cheerful] He'll get through. I'll have it clear. [determined] He'll get through.",
+  "mem_latch.0": "[bright, charming, rushed] Goodnight, sir! Goodnight, madam! Mind the step. [laughing warmly] Goodnight, goodnight!"
 }
