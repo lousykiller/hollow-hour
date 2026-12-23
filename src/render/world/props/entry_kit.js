@@ -1,7 +1,7 @@
 // Small helpers and tabletop things shared by the foyer, parlor and dining models.
 export const TAU = Math.PI * 2;
 export const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k], mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
-export const WALNUT = [0.62, 0.45, 0.36], MAHOG = [0.86, 0.5, 0.38], EBONY = [0.2, 0.17, 0.18], GOLD = [1.15, 0.98, 0.7], OLD = [0.75, 0.62, 0.42];
+export const WALNUT = [0.62, 0.45, 0.36], MAHOG = [0.86, 0.5, 0.38], EBONY = [0.2, 0.17, 0.18], GOLD = [0.78, 0.69, 0.54], OLD = [0.5, 0.43, 0.34], GILT = [1.15, 0.98, 0.7]; // GILT only on clocks and memories
 /** Turn an angle toward another at a steady rate. */
 export const turn = (a, b, max) => { let d = (b - a) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; return a + clamp(d, -max, max); };
 /** Is this player looking at the thing? k is the cosine of the half angle. */
@@ -41,3 +41,15 @@ export function stick(P, x, y, z, h = 0.2, o = {}) { P.B.lathe(o.mat || 'brass',
 export function photo(P, key, x, y, z, w, h, ry, draw, px = 56) { const r = P.paint(key, px, Math.round(px * h / w), draw); P.B.at({ x, y: y + h / 2 + 0.012, z, ry, rx: 9 }, B => { ringFrame(B, 'brass', w, h, [[-0.002, -0.004], [0.002, -0.012], [0.014, -0.012], [0.018, 0]], { color: GOLD }); B.card('paint', r, 0, 0, -0.003, w, h); patch(B, 'panel', [-w / 2 - 0.018, -h / 2 - 0.018, 0.002], [w / 2 + 0.018, -h / 2 - 0.018, 0.002], [w / 2 + 0.018, h / 2 + 0.018, 0.002], [-w / 2 - 0.018, h / 2 + 0.018, 0.002], [0, 0, 1]); B.box('panel', -0.012, -h / 2, 0.002, 0.012, h * 0.2, 0.03); }); }
 /** Seeded generator for paintings, so every phone paints the same. */
 export const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
+
+/** Draw something, then push every point of it (and the pivots of its moving parts) through f([x,y,z]). This is how straight furniture gets crooked. */
+export function bend(P, f, draw) {
+  const B = P.B, M = B.m, inv = M && M.clone().invert(), start = new Map([...B.buckets].map(([k, b]) => [k, b.ri.length])), had = new Set(Object.values(P.parts)), mul3 = (m, p) => { const e = m.elements, [x, y, z] = p; return [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]]; }; draw();
+  for (const [k, b] of B.buckets) for (let i = (start.get(k) || 0) * 3; i < b.pos.length; i += 3) { let p = [b.pos[i], b.pos[i + 1], b.pos[i + 2]]; if (inv) p = mul3(inv, p); p = f(p); if (M) p = mul3(M, p); b.pos[i] = p[0]; b.pos[i + 1] = p[1]; b.pos[i + 2] = p[2]; }
+  const fresh = Object.values(P.parts).filter(n => !had.has(n)); for (const n of fresh) if (!fresh.includes(n.parent)) n.position.set(...f(n.position.toArray()));
+}
+/** A model made crooked. from: height where it starts to stretch; tall: how much; top: how much wider the top gets; foot: how pinched the feet are; lean, wob: metres sideways. */
+export const crooked = (model, o = {}) => Object.assign(P => {
+  const { from = P.h * 0.45, tall = 1, top = 0.1, foot = 0.08, lean = 0.05, wob = 0.012, back = 0 } = o, L = P.rnd(-1, 1) * lean, W = P.rnd(0, 6), R = P.rnd(-1, 1) * lean * 0.6;
+  bend(P, ([x, y, z]) => { const t = Math.min(1.4, y / P.h), up = Math.max(0, y - from), k = t < 0.45 ? 1 - foot * (1 - t / 0.45) ** 2 : 1 + top * (t - 0.45) / 0.55, w = wob * Math.sin(y * 11 + W) * Math.min(1, y * 8); return [x * k + L * t * t + w, y < from ? y : from + up * tall + x * R * up * 2, z * (1 + (k - 1) * 0.5) + w * 0.6 + back * up * up]; }, () => model(P));
+}, model);

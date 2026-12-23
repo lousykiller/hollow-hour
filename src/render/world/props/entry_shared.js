@@ -1,5 +1,5 @@
 // Consoles, plant stands, palms, busts, folding screens and the suit of armour that is as scared of you as you are of it.
-import { TAU, WALNUT, MAHOG, EBONY, GOLD, mul, mix, clamp, arc, turn, looks, bearing, twist, ribbon, books, vase, stems, stick, photo, cup, plate, patch, seeded } from './entry_kit.js';
+import { TAU, WALNUT, MAHOG, EBONY, GOLD, mul, mix, clamp, arc, turn, looks, bearing, twist, ribbon, books, vase, stems, stick, photo, cup, plate, patch, seeded, crooked } from './entry_kit.js';
 import { write } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 
@@ -88,4 +88,4 @@ function screen(P) {
   let at = 0, away = 0, first = true; P.update(S => { const seen = looks(S.me, P.pos[0], P.pos[2], 0.6) && S.dist < 9; away = seen ? 0 : away + S.dt; if (first || away > 3) { away = -4; first = false; P.parts['l' + at].visible = false; at = (at + 1) % 6; P.parts['l' + at].visible = true; } });
 }
 export { fronds, TOPS };
-export default { console: console_, stand, palm, bust, screen };
+export default { console: crooked(console_, { top: 0.03, foot: 0.05, lean: 0.03, wob: 0.014 }), stand: crooked(stand, { top: 0.12, foot: 0.08, lean: 0.05, wob: 0.016 }), palm, bust: crooked(bust, { top: 0, foot: 0, lean: 0.05, wob: 0.01 }), screen: crooked(screen, { from: 0.9, tall: 1.12, top: 0.08, foot: 0.03, lean: 0.06 }) };

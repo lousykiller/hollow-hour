@@ -1,7 +1,7 @@
 // Chairs, sofas, benches, stools. The front (where your knees go) faces -Z.
-import { TAU, WALNUT, MAHOG, EBONY, GOLD, mul, mix, clamp, arc, looks, twist, ribbon, book } from './entry_kit.js';
+import { TAU, WALNUT, MAHOG, EBONY, GOLD, mul, mix, clamp, arc, looks, twist, ribbon, book, crooked } from './entry_kit.js';
 
-const OX = [0.42, 0.045, 0.07], MOSS = [0.1, 0.24, 0.15], INK = [0.1, 0.13, 0.32], OCHRE = [0.5, 0.3, 0.08];
+const OX = [0.42, 0.045, 0.07], MOSS = [0.1, 0.24, 0.15], INK = [0.08, 0.12, 0.24], OCHRE = [0.5, 0.3, 0.08];
 const nails = (B, pts, r = 0.008) => { for (const [x, y, z] of pts) B.lathe('brass', x, y, z, [[r, -r * 0.6], [r * 0.7, r * 0.5], [0, r * 0.7]], 5, { color: GOLD }); };
 
 /** Carved back board: arched crest with a moon cut out of it. */
@@ -116,4 +116,7 @@ function stool(P) {
   if (!P.o.spin) { B.at({ y: h - 0.1 }, () => seat(B)); return; }
   const top = P.part('top', [0, h - 0.1, 0], seat); let sp = 0.7; P.update(S => { sp += ((S.near(3.2) ? 0 : 0.7) - sp) * Math.min(1, S.dt * 1.5); top.rotation.y += sp * S.dt; });
 }
-export default { diningchair, wingchair, sofa, hallchair, bench, stool };
+export default {
+  diningchair: crooked(diningchair, { from: 0.5, tall: 1.5, top: 0.14, foot: 0.12, lean: 0.07, back: 0.12 }), wingchair: crooked(wingchair, { from: 0.55, tall: 1.38, top: 0.16, foot: 0.14, lean: 0.08 }), sofa: crooked(sofa, { from: 0.5, tall: 1.4, top: 0.03, foot: 0.06, lean: 0.05 }),
+  hallchair: crooked(hallchair, { from: 0.48, tall: 1.55, top: 0.22, foot: 0.14, lean: 0.08, back: 0.1 }), bench: crooked(bench, { top: 0.04, foot: 0.1, lean: 0.04, wob: 0.016 }), stool: crooked(stool, { top: 0.1, foot: 0.12, lean: 0.03, wob: 0.014 }),
+};
