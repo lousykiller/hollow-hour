@@ -24,7 +24,7 @@ export const SIZES = {
   // the grand wing: east hall, Odette, library, gallery, ballroom
   turnedpic: [0.6, 0.8, 0.07, 'ghost'], footprints: [1, 0.01, 1, 'ghost'], frozencurtain: [2.9, 3.3, 1.2, 'ghost'], bouquets: [0.8, 0.7, 0.6, 'ghost'], honeytray: [0.44, 0.2, 0.36, 'ghost'], poster: [0.7, 1.05, 0.03, 'ghost'], letterheap: [1.0, 0.35, 0.7, 'ghost'], pearlrug: [6.6, 0.02, 8.0, 'ghost'],
   ladder: [0.6, 3.4, 0.95, 'see'], bookledge: [0.56, 0.06, 0.3, 'ghost'], bookpile: [0.45, 0.45, 0.4, 'low see'], riddleshelf: [1.5, 3.7, 0.26, 'ghost'], blankwall: [1.0, 2.3, 0.1, 'ghost'], coatstand: [0.6, 1.85, 0.6, 'see'],
-  birthday: [0.6, 0.8, 0.06, 'ghost'], kidnote: [0.66, 1.0, 0.05, 'ghost'], salver: [0.4, 0.88, 0.4, 'see'], coatrail: [1.6, 1.95, 0.5, 'see'], lastdoor: [1.7, 2.95, 0.16, 'ghost'], musicstand: [0.5, 1.2, 0.4, 'ghost'], partyfloor: [5, 0.01, 5, 'ghost'], garland: [3.6, 1.6, 0.3, 'ghost'],
+  birthday: [0.6, 0.8, 0.06, 'ghost'], kidnote: [0.6, 0.55, 0.05, 'ghost'], coatrail: [1.6, 1.95, 0.5, 'see'], lastdoor: [1.7, 2.95, 0.16, 'ghost'], coathand: [0.3, 1.9, 0.26, 'see'], partyfloor: [5, 0.01, 5, 'ghost'], garland: [3.6, 1.6, 0.3, 'ghost'],
   // garden
   flowerbed: [2.2, 0.6, 2.2, 'low see'], pane: [0.9, 2.1, 0.5, 'see'], planter: [2.4, 0.75, 0.8, 'low see'], bigpot: [0.7, 1.4, 0.7, 'see'], potcupboard: [1.3, 2.1, 0.7, 'hide'], fernwall: [1.6, 2.4, 0.6], basinpool: [1.6, 0.6, 1.6, 'low see'],
   sundial: [0.8, 1.05, 0.8, 'see'], grave: [0.7, 0.9, 0.25, 'see'], pathlantern: [0.4, 2.4, 0.4, 'see'], statue: [0.8, 2.3, 0.8], hollowhedge: [1.3, 2.2, 0.9, 'hide'], gardenbench: [1.5, 0.85, 0.55, 'low see'],

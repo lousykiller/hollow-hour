@@ -56,6 +56,12 @@ export function openBook(B, y, w, d, color, page, rise = 0.028) {
     B.surf('parchment', (u, v) => f(u, v, 0), 5, 1, { color: [0.95, 0.86, 0.68] });
     if (page) { const [a, b, c, e] = page; B.surf('decal', (u, v) => f(u, v, 0.002), 5, 1, { uv: (u, v) => [a + (c - a) * (0.5 - (s > 0 ? u : u - 1) / 2), b + (e - b) * (1 - v)] }); } }
 }
+/** A coat hanging from a hook at the origin: L long, w across the shoulders. */
+export function coat(b, L, w, c, ph = 0, o = {}) {
+  b.surf(o.mat || 'velvet', (u, v) => { const a = u * TAU, t = 1 - v, sh = smooth(t / 0.16), r = mix(0.05, w / 2, sh) * (1 + 0.16 * t), f = 1 + 0.13 * t * Math.sin(a * 6 + ph) + 0.05 * Math.sin(a * 3 - ph), front = -Math.cos(a) > 0.93 ? 0.8 : 1; return [Math.sin(a) * r * f, -0.03 - 0.1 * smooth(Math.abs(Math.sin(a)) * sh) - t * (L - 0.13) - 0.02 * t * Math.sin(a * 6 + ph), Math.cos(a) * r * 0.48 * f * front]; }, o.nu || 20, o.nv || 7, { color: p => { const k = (0.62 + 0.5 * clamp(1 + p[1] / L)) * (Math.abs(p[0]) < 0.02 && p[2] < 0 ? 0.35 : 1); return c.map(q => q * k); } });
+  for (const s of [-1, 1]) b.tube(o.mat || 'velvet', [[s * w * 0.4, -0.13, 0, 0.055], [s * w * 0.56, -0.34, -0.02, 0.06], [s * w * 0.55, -0.62, -0.05, 0.058], [s * w * 0.53, -0.68, -0.055, 0.05]], 7, { color: c.map(q => q * 0.85) });
+  if (o.collar) b.surf('velvet', (u, v) => { const a = (u - 0.5) * 4.6; return [Math.sin(a) * (0.075 + 0.06 * (1 - v)), -0.02 - 0.09 * (1 - v), -0.02 - Math.cos(a) * (0.05 + 0.07 * (1 - v))]; }, 8, 2, { color: o.collar });
+}
 /** A body under a dust sheet: head, slumped shoulders, folds that open toward the floor. H tall, in metres. */
 export function draped(B, mat, H, o = {}) {
   const k = o.k ?? H / 1.75, head = (o.head ?? 0.125) * k, sh = (o.shoulder ?? 0.27) * k, foot = o.foot ?? 0.37, n = o.folds ?? 8, ph = o.phase ?? 0, tilt = (o.tilt ?? 0.03) * k, bow = (o.bow ?? 0.05) * k, hh = head * 2.35, nv = o.nv || 26;

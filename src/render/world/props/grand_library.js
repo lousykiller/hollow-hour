@@ -1,6 +1,6 @@
 // Library: a globe where every country is HERE, stacks that breathe, the shelf of four books, and an uncle in oils who has opinions.
 import { WORLD_TEXT } from '../../../shared/text/world.js';
-import { TAU, clamp, mix, smooth, write, specks, whenAway, facing, frame, book, pile, openBook, ground, varnish, paper, BOOKS } from './grand_kit.js';
+import { TAU, clamp, mix, smooth, write, specks, whenAway, facing, frame, book, pile, openBook, paper, coat, BOOKS } from './grand_kit.js';
 import { squiggle, INK } from './grand_shared.js';
 import { uncle } from './grand_pictures.js';
 const T = WORLD_TEXT.grand, OAKY = [0.95, 0.7, 0.52], DARK = [0.62, 0.45, 0.36], GREYS = [[0.3, 0.3, 0.34], [0.36, 0.35, 0.36], [0.24, 0.25, 0.3]];
@@ -15,13 +15,6 @@ function spines(B, P, x0, x1, y, h, d, z, pal) {
     if (!l || l.h < b.h - 0.02 || l.z > b.z + 0.012) B.quad('leather', [b.x, y, b.z + d], [0, 0, -d], [0, b.h, 0], o); if (!r || r.h < b.h - 0.02 || r.z > b.z + 0.012) B.quad('leather', [b.x + b.w, y, b.z], [0, 0, d], [0, b.h, 0], o);
     if (b.gilt) B.quad('brass', [b.x + b.w - 0.002, y + b.h * 0.76, b.z - 0.002], [-b.w + 0.004, 0, 0], [0, 0.014, 0], { cell: 9, color: [1.2, 0.95, 0.6] }); });
 }
-/** A coat hanging from a hook at the origin: L long, w across the shoulders. */
-export function coat(b, L, w, c, ph = 0, o = {}) {
-  b.surf(o.mat || 'velvet', (u, v) => { const a = u * TAU, t = 1 - v, sh = smooth(t / 0.16), r = mix(0.05, w / 2, sh) * (1 + 0.16 * t), f = 1 + 0.13 * t * Math.sin(a * 6 + ph) + 0.05 * Math.sin(a * 3 - ph), front = -Math.cos(a) > 0.93 ? 0.8 : 1; return [Math.sin(a) * r * f, -0.03 - 0.1 * smooth(Math.abs(Math.sin(a)) * sh) * (t < 0.3 ? 1 : 1) - t * (L - 0.13) - 0.02 * t * Math.sin(a * 6 + ph), Math.cos(a) * r * 0.48 * f * front]; }, o.nu || 20, o.nv || 7, { color: p => { const k = (0.62 + 0.5 * clamp(1 + p[1] / L)) * (Math.abs(p[0]) < 0.02 && p[2] < 0 ? 0.35 : 1); return c.map(q => q * k); } });
-  for (const s of [-1, 1]) b.tube(o.mat || 'velvet', [[s * w * 0.4, -0.13, 0, 0.055], [s * w * 0.56, -0.34, -0.02, 0.06], [s * w * 0.55, -0.62, -0.05, 0.058], [s * w * 0.53, -0.68, -0.055, 0.05]], 7, { color: c.map(q => q * 0.85) });
-  if (o.collar) b.surf('velvet', (u, v) => { const a = (u - 0.5) * 4.6; return [Math.sin(a) * (0.075 + 0.06 * (1 - v)), -0.02 - 0.09 * (1 - v), -0.02 - Math.cos(a) * (0.05 + 0.07 * (1 - v))]; }, 8, 2, { color: o.collar });
-}
-
 export default {
   /** The great globe, lit from inside. It turns by itself, stops for company, and has only ever been to one place. */
   globe(P) {
