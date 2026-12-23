@@ -1,8 +1,10 @@
 # THE HOLLOW HOUR: design
 
+> REVIEW_STORY.md is adopted in full and WINS wherever it differs from this file (lullaby lines, deaths tucked in, puzzle clues and solutions, Wren's shove, the hold-then-release ending, Odette's Room). Carry Wren is hunted by the Hush. Exact lines come from its script.
+
 One line: four friends walk into a mansion where it has been 3:07 AM for a hundred years, to get the fifth friend out.
 
-Audience: teenagers on phones, 1 to 4 players online, 35 to 50 minutes first run. Fear level: PG-13. No gore, no weapons. Fear comes from sound, sightlines, timing and being hunted. Original world, names and art.
+Audience: teenagers on phones, 1 to 4 players online, 35 to 50 minutes first run. Fear level (owner's call): PG-14 and INTENSE. It must make them tense, jump and scream. Some blood and violence is fine (old stains, dragging marks, a bloody handprint, hits that land hard, violent grabs); nothing grotesque, no dismemberment, no torture, no cruelty lingered on, no harm shown to Pip. Full scares are properly loud and in your face. Fear comes from being hunted, sound, sightlines, timing and sudden violence. Original world, names and art.
 
 ## Theme: "Everyone in this house is keeping a promise."
 In 1926 Pip Vane, eight, lay dying of a sleeping sickness. Her father Alistair, a clockmaker, built a clock that stops the night so morning could never take her. It worked. It has been 3:07 ever since. Everyone in the house is stuck keeping the last promise they made, long after it stopped being kind.
@@ -98,3 +100,6 @@ At least four authored chases of 40 to 90 seconds with a hunter visibly gaining,
 Caught in normal play: you go down, a friend has 20 s to wake you. Not woken, caught in a chase alone, or everybody down: black, a held breath, and you WAKE at the last checkpoint, in bed sheets, gasping, back in the same situation (as in Hello Neighbor). The world keeps solved puzzles. Checkpoints are few: the six night-lights, about one an act. The house notices: small changes after each death (a chair moved, a tally on the wall, a new line).
 ### Laugh out loud
 Horror and comedy alternate; a laugh resets the nerves for the next scare. Needed: at least 12 real jokes, most of them physical and player-caused. Seeds: Suet's kitchen has a terrible inspection certificate and he is hurt by it; a haunted toilet that flushes at tense moments; you can wear the stockpot, a lampshade, a colander, a wig, and foes comment; Biscuit steals the key and wants to be chased; a suit of armour that is just as scared of you; the speaking tube politely puts you on hold with hold music mid-chase; a rubber duck that squeaks when stepped on during a stealth section; a portrait that heckles your puzzle guesses; ragdoll tumbles down stairs with bowling-pin sounds; fart cushion on the dining chairs, set by Pip a century ago, that Mr. Latch sits on; dance emote makes the waltzing ghosts copy you, and if all players dance the boss is briefly too embarrassed to attack; awards at the end that roast everyone.
+
+### Intensity (Rama, 2026-12-23)
+PG-14. Every act needs one moment that makes a group scream out loud, and a slow stretch of dread before it. Catches are violent and fast: a face fills the screen, a hand drags you backwards down the hall by the ankle, the phone view hits the floor, black. The tucked-in wake-up is eerie because of that contrast. Suet slams through doors and throws cleavers that stick in the wall; Nettle's face splits wider each time you look back; Latch pulls people into the floor by their shadow; the Keeper hits hard enough to throw players across the room. Blood: dried stains, drag marks to the cellar door, a handprint that is fresh the second time you pass. Gentle mode stays for anyone who wants it.
