@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { Wall, Builder } from './geo.js';
 import { gear, disc, T } from './mansion.js';
 import { ELEC, MOON, WARM, newel } from './fixtures.js';
-import { icicles, lump, live } from './props/grounds_kit.js';
+import { icicles, lump, live, snowHeight } from './props/grounds_kit.js';
 
 const TAU = Math.PI * 2;
 export const YARD_MOON = [-0.38, 0.40, -0.83];
@@ -17,7 +17,7 @@ function box(C, mat, x0, y0, z0, x1, y1, z1, color, cell = 1.2, skip) { C.B.box(
 function extWindow(C, F, s, y, w, h, lit, arch = true) {
   const B = C.B, r = w / 2, spring = arch ? y + h - r : y + h;
   const col = lit >= 2 ? [2.1, 1.15, 0.42] : lit === 1 ? [0.85, 0.42, 0.13] : [0.035, 0.07, 0.16];
-  const glass = lit === 3 ? 'glowA' : lit ? 'glowW' : 'glowA'; // 3: the one window that is awake before the power is back
+  const glass = lit === 3 ? 'glowN' : lit ? 'glowW' : 'glowA'; // 3: the one window that is awake before the power is back
   B.surf(glass, (u, v) => { const x = s - r + w * u, top = arch ? spring + Math.sqrt(Math.max(0, r * r - (x - s) ** 2)) : y + h; return F.p(x, y + (top - y) * v, 0.04); }, arch ? 8 : 1, 3,
     { color: p => { const k = 0.55 + 0.6 * (1 - Math.min(1, (p[1] - F.o[1] - y) / h)); return col.map(c => c * k); } });
   if (lit) for (const e of [-1, 1]) B.surf(glass, (u, v) => { const x = s + e * (r * (0.995 - (e > 0 ? 1 - u : u) * (0.36 + 0.24 * (1 - v) ** 2 * (v > 0.3 ? 1 : 0.55)))), top = arch ? spring + Math.sqrt(Math.max(0, r * r - (x - s) ** 2)) : y + h; return F.p(x, y + (top - y) * v, 0.046); }, 5, 4, { color: p => { const k = 0.5 + 0.35 * Math.sin((p[0] - s) * 55); return [col[0] * 0.3 * k, col[1] * 0.14 * k, col[2] * 0.16 * k]; } });
@@ -144,8 +144,8 @@ function porch(C, F) {
   icicles(B, [-4.1, 4.02, 19.0], [4.1, 4.02, 19.0], 30, 0.55, 31);
   // door surround
   const dz = 16 + T + 0.03;
-  for (const x of [-1.55, 1.55]) box(C, 'stone', x - 0.22, 0, dz, x + 0.22, 3.4, dz + 0.2, stone);
-  box(C, 'stone', -1.95, 3.4, dz, 1.95, 3.78, dz + 0.3, stone);
+  for (const x of [-1.55, 1.55]) box(C, 'stone', x - 0.22, 0, dz, x + 0.22, 3.4, dz + 0.2, stone.map(c => c * 0.66));
+  box(C, 'stone', -1.95, 3.4, dz, 1.95, 3.78, dz + 0.3, stone.map(c => c * 0.66));
   for (const x of [-1.3, 1.3]) B.quad('stone', [x, 0, x < 0 ? dz : 16], [0, 0, x < 0 ? 16 - dz : dz - 16], [0, 3.4, 0], { color: [0.4, 0.4, 0.45] });
   // hanging lantern
   const y = 3.45, z = 17.9;
@@ -155,7 +155,7 @@ function porch(C, F) {
   C.flame(0, y, z, 0.18, 'electric'); C.halo(0, y, z, 2.2, 'electric', 0.55);
   C.lamp(0, y - 0.3, z, ELEC, 2.6, 8, 1);
   C.lamp(0, y - 0.3, z, WARM, 0.55, 5, 0);
-  for (const x of [-2.6, 2.6]) { B.lathe('stone', x, 0, 17.0, [[0.18, 0], [0.3, 0.55], [0.36, 0.6]], 8, { color: stone }); B.lathe('bark', x, 0.6, 17.0, [[0.3, 0], [0.34, 0.3], [0.2, 0.8], [0, 1.2]], 8, { color: [0.3, 0.5, 0.35] }); }
+  // the two bay trees by the door are the prop yd_bays, props/entry_yard.js
 }
 
 function tree(C, x, z, h, seed) {
@@ -209,7 +209,7 @@ function van(C, x, z) {
 export function buildYard(C, r, mapdata) {
   const B = C.B;
   // snowfield with drifts; the drive stays flat
-  const hgt = (x, z) => { const d = Math.max(0, Math.abs(x) - 5) / 5; return -0.02 + Math.min(1, d) * (0.18 + 0.22 * Math.sin(x * 0.55 + z * 0.3) * Math.sin(z * 0.41 - x * 0.2) + 0.1 * Math.sin(x * 1.7) * Math.sin(z * 1.3)) + Math.max(0, d - 1.6) * 0.5; };
+  const hgt = snowHeight;
   B.surf('snow', (u, v) => { const x = -34 + 68 * u, z = 58 - 43 * v; return [x, hgt(x, z), z]; }, 68, 48, {
     color: p => { const ax = Math.abs(p[0]), rut = p[2] > 19 ? Math.exp(-((ax - 1.05) ** 2) * 9) : 0, lane = ax < 2.6 && p[2] > 19 ? 0.86 : 1, k = lane - rut * 0.34; return [k, k, k * 1.02]; },
   });

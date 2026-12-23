@@ -17,10 +17,12 @@ window.setView = (room = 'foyer', yaw = 0, pitch = 0, o = {}) => {
   const y = o.y ?? r.y;
   const doors = {}; for (const d of DOORS) doors[d.id] = { open: o.open === true || (Array.isArray(o.open) && o.open.includes(d.id)) ? 1 : 0 };
   const lights = {}; for (const k in ROOMS) lights[k] = o.lights || 'on';
-  view = { me: 'p1', snap: true, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, puz: o.puz || {}, flags: o.flags || {}, scene: o.scene, foes: o.foes, npcs: o.npcs, players: { p1: { x, y, z, yaw, pitch, room, st: 'ok', torch: !!o.torch, char: o.me || 'milo' }, ...o.players } }, interact: o.interact, fear: o.fear, sleep: o.sleep, windows: o.windows, cine: o.cine };
+  view = { me: 'p1', snap: true, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, puz: o.puz || {}, flags: o.flags || {}, scene: o.scene, shift: o.shift, foes: o.foes, npcs: o.npcs, players: { p1: { x, y, z, yaw, pitch, room, st: 'ok', torch: !!o.torch, char: o.me || 'milo' }, ...o.players } }, interact: o.interact, fear: o.fear, sleep: o.sleep, windows: o.windows, cine: o.cine };
   for (let i = 0; i < (o.steps ?? 3); i++) { if (o.players || o.foes || o.npcs || actors) { actors ||= createActors(render); actors.update(view, i ? (o.step ?? 0.4) : 0.016, render.camera, render.world.visible); } render.update(view, i ? (o.step ?? 0.4) : 0.016); view.snap = i < 1; }
   return window.stats();
 };
+/** Let time pass in the current view: fn(view) may change it first. n frames of dt seconds. */
+window.step = (fn, n = 1, dt = 0.05) => { fn?.(view); view.snap = false; for (let i = 0; i < n; i++) { if (actors) actors.update(view, dt, render.camera, render.world.visible); render.update(view, dt); } return window.stats(); };
 window.near = (id, o = {}) => {
   const p = render.world.prop(id); if (!p) throw new Error('no prop ' + id);
   const a = (p.ry + 180 + (o.side ?? 20)) * Math.PI / 180, big = Math.max(p.w, p.h, p.d), dist = o.dist ?? big * 1.1 + 0.9, x = p.x + Math.sin(a) * dist, z = p.z + Math.cos(a) * dist, ty = p.y + (o.at ?? p.h * 0.5);

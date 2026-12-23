@@ -17,7 +17,7 @@ import { dialTexture } from './dial.js';
 import { ANCHORS } from '../../shared/anchors.js';
 
 // how much each room leans; tall rooms and rooms you can climb in lean less
-const BENDS = { foyer: 0.06, yard: 0.07, tower: 0.03, ballroom: 0.1, maze: 0.14, cellar: 0.12, servstair: 0.03, cellarstair: 0.03 };
+const BENDS = { westhall: 0.09, easthall: 0.1, gallery: 0.09, foyer: 0.06, yard: 0.07, tower: 0.03, ballroom: 0.1, maze: 0.14, cellar: 0.12, servstair: 0.03, cellarstair: 0.03 };
 
 /** opts: { renderer, scene, quality 0|1|2, map, syncBake, only:[rooms] (dev) } */
 export function createWorldView({ renderer, scene, quality = 2, map, syncBake = false, only = null }) {
@@ -128,7 +128,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       }
       if (p.y < 0.5) { const r = roomAt(p.x, p.y + 0.5, p.z); if (r === 'yard' || r === 'maze') fx.footstep(pid, p.x, p.y, p.z, p.yaw || 0); }
     }
-    dyn.torches(local, others);
+    dyn.torches(local, others, dt, view.snap);
     sprites.begin();
     for (const t of others) { // a friend's flashlight glares only when it points at you, so it never hides their face from the side
       const ex = camera.position.x - t.x, ey = camera.position.y - t.y, ez = camera.position.z - t.z, at = Math.max(0, (ex * t.dx + ey * t.dy + ez * t.dz) / (Math.hypot(ex, ey, ez) || 1)), g = 0.12 + 0.88 * at ** 6;
@@ -156,8 +156,10 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     if (memSpot) { dyn.hint(memSpot.x, memSpot.y + 1.6, memSpot.z, 0xffc267, 6, 7); if (Math.random() < dt * 14) fx.emit(memSpot.x + (Math.random() - 0.5) * 4, memSpot.y + Math.random() * 1.2, memSpot.z + (Math.random() - 0.5) * 4, { vy: 0.35, life: 2.6, size: 0.05, grow: -0.005, alpha: 0.8, color: [1.6, 1.1, 0.4] }); }
     // props
     const S = { state, puz: state.puz || {}, flags: state.flags || {}, items: state.puz?.items || {}, t: time, dt, snap, players, me, here, reduceFlash: !!view.reduceFlash, cine: !!view.cine, light: ctx.lightState, glow: ctx.glow, hint: ctx.pointHint, emit: fx.emit, shared };
-    for (const u of mansion.updaters) if (visible.has(u.room)) { S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }
-    mansion.parts.update(visible, sprites, openings);
+    // Not while you watch: S.sees(x, y, z, r) is true when this player could be looking at that spot. Things change only while it is false (P.unseen in props/index.js).
+    S.sees = (x, y, z, r) => openings.get(u0.room)?.intersectsSphere(_eye.set(_v3.set(x, y, z), r)) ?? frustum.intersectsSphere(_eye.set(_v3.set(x, y, z), r));
+    for (const u of mansion.updaters) if (visible.has(u.room)) { u0 = u; S.fresh = !lastVisible.has(u.room); S.shift = state.shift?.[u.room] || 0; S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }
+    lastVisible = visible; mansion.parts.update(visible, sprites, openings);
     past?.update(dt, camera, me, here, snap);
     o.during?.({ time, visible, camera, here, ...ctx });
     sprites.end();
@@ -168,7 +170,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     first = false;
     return { here };
   }
-  const _v2 = new THREE.Vector2();
+  const _v2 = new THREE.Vector2(), _v3 = new THREE.Vector3(), _eye = new THREE.Sphere(); let lastVisible = new Set(), u0 = null;
   function rayLen(free, x, y, z, d) { let t = 0.3; while (t < 7 && free(x + d[0] * t, y + d[1] * t, z + d[2] * t)) t += 0.3; return t + 0.3; }
 
   const ready = (async () => {
@@ -179,7 +181,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     for (const m of [...mansion.meshes]) {
       const r = ROOMS[m.userData.room], home = mansion.rooms[m.userData.room]; if (m.parent !== home || m.isBatchedMesh) continue;
       home.remove(m); const low = r.low ?? r.y, pad = 0.15 + (BENDS[m.userData.room] ?? 0.17) * 1.2 + (r.outdoor ? 0.8 : 0);
-      for (const c of chunkMesh(m, pad)) { if (c.castShadow) thriftyShadow(c, r); home.add(c); (pieces[m.userData.room] ||= []).push(c); }
+      for (const c of chunkMesh(m, pad, m.name === 'foyer:solid:props' ? 6800 : undefined)) { if (c.castShadow) thriftyShadow(c, r); home.add(c); (pieces[m.userData.room] ||= []).push(c); }
     }
     say(1, 'ready');
     return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), filled: +paint.filled.toFixed(2) };

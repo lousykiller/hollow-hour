@@ -29,6 +29,10 @@ Materials: `wood panel oak bark` · `brass copper iron` · `velvet linen leather
 
 `P.update(S => {...})` runs every frame while the room can be seen. `S` = `{ state, puz, flags, items, t, dt, snap, players, me, dist, near(m), light(room), glow, hint, emit, reduceFlash }`. `P.when(S => value, (value, instant) => {...})` runs only on change; jump straight to the end pose when `instant`. No `Math.random()` in anything two friends would compare; decoration may differ.
 
+**Not while you watch.** `P.shift(n => {...}, {r, y})` runs when the house shifts this room (`state.shift[room]` goes up), but only once this player is not looking at the prop, so nobody sees it happen. Show version `n`: a doll with its head turned, one more coat on the hooks. `P.unseen(S => value, fn)` does the same for any value. Never move anything solid. Test with `setView(room, yaw, pitch, {shift:{foyer:2}})`.
+
+**Strings.** `strings(P, [[x,y,z], ...], top)` from `props/strings.js` hangs a thing from fine threads.
+
 The world never decides anything: it shows `state`. Decorative life (a rocking chair that stops when you look, a curtain, an eye that follows) is welcome and local. No strobing: nothing brighter or darker more than 3 times a second, and calmer when `S.reduceFlash`.
 
 ## Bar
