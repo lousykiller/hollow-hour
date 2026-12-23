@@ -8,7 +8,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'ce_post', room: 'cellar', x: -13.2, y: -5, z: -6.2, ry: 0, type: 'clue', h: 1.2 },
   { id: 'ga_note', room: 'gallery', x: 10.6, y: 0, z: -2.2, ry: 90, type: 'clue', h: 1.5 },
   { id: 'pr_stars', room: 'piproom', x: -20.4, y: 5, z: -2.4, ry: 0, type: 'clue', h: 2 },
-  { id: 'fo_phone', room: 'foyer', x: -2.6, y: 0, z: 15.4, ry: 0, type: 'telephone', h: 0.9 },
+  { id: 'fo_phone', room: 'foyer', x: -3.3, y: 0, z: 15.4, ry: 0, type: 'telephone', h: 0.9 },
   // Speaking tubes (fo_tube is the first)
   { id: 'pa_tube', room: 'parlor', x: -7.4, y: 0, z: 12.6, ry: 90, type: 'speaking_tube', h: 1.4 },
   { id: 'wh_tube', room: 'westhall', x: -10.6, y: 5, z: 6, ry: 270, type: 'speaking_tube', h: 1.4 },
@@ -53,4 +53,13 @@ PUZZLE_ANCHORS.push(
   { id: 'ge_2', room: 'nursery', x: -22.6, y: 5, z: 2.6, ry: 270, type: 'blank_wall', h: 1.1 },
   { id: 'ge_3', room: 'library', x: 20.5, y: 0, z: 6, ry: 90, type: 'blank_wall', h: 1.1 },
   { id: 'pa_roadie', room: 'parlor', x: -12.8, y: 0, z: 8.2, ry: 180, type: 'npc', h: 0.5 },
+  // The residents' cases: their truths, the coat check, the guest book
+  { id: 'ki_tray', room: 'kitchen', x: -15, y: 0, z: -19.4, ry: 0, type: 'truth', h: 0.9 },
+  { id: 'nu_rocker', room: 'nursery', x: -19.2, y: 5, z: 3.9, ry: 200, type: 'truth', h: 0.6 },
+  { id: 'mz_bag', room: 'maze', x: -17.2, y: 0, z: -48.4, ry: 180, type: 'truth', h: 1.9 },
+  { id: 'ba_list', room: 'ballroom', x: 23.9, y: 0, z: -19, ry: 0, type: 'truth', h: 1.5 },
+  ...[22.2, 23.2, 24.6, 25.6].map((x, i) => ({ id: 'ba_hook_' + (i + 1), room: 'ballroom', x, y: 0, z: -18.9, ry: 0, type: 'coat_hook', h: 1.6 })),
+  { id: 'fo_book', room: 'foyer', x: -2.1, y: 0, z: 15.4, ry: 180, type: 'guest_book', h: 1.2 },
+  { id: 'ws_jars', room: 'workshop', x: 6.3, y: 0, z: -11.8, ry: 90, type: 'jars', h: 1.2 },
+  { id: 'od_bed', room: 'odette', x: 19.4, y: 5, z: 2.6, ry: 0, type: 'bed', h: 0.7 },
 );

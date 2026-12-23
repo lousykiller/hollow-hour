@@ -17,7 +17,9 @@ export function headPt(az, el, lift = 0) {
   return [HRX * c * sp(Math.sin(az)) * jawScale(y) * k, HY + y * k, -HRZ * c * sp(Math.cos(az)) * k];
 }
 
-export const SKIN = { milo: '#c98f68', sage: '#8a5a3c', dex: '#e3ac84', ivy: '#f0c6a4', wren: '#eab48f', pip: '#ffdfc8', alistair: '#d6ab90', odette: '#ecc3a8' };
+export const SKIN = { milo: '#c98f68', sage: '#8a5a3c', dex: '#e3ac84', ivy: '#f0c6a4', wren: '#eab48f', pip: '#ffdfc8', alistair: '#d6ab90', odette: '#ecc3a8', gerald: '#efbd97', donna: '#efbd97' };
+// Gerald and his little sister: the same hair, the same sea-green eyes, the same freckles.
+const KIN_HAIR = '#9c5524', KIN_FACE = { eye: '#1f6b6e', eyeLight: '#79d0c0', brow: '#70391a', freckles: true };
 export const LOOKS = {
   milo: { height: 1.66, hair: '#3a2417', top: '#d9a21f', pants: '#34405c', shoe: '#e8e2d6', accent: '#23262e',
     face: { eye: '#5a3418', brow: '#2c1a10', freckles: true, smirk: true } },
@@ -35,6 +37,11 @@ export const LOOKS = {
     face: { eye: '#4a5a68', brow: '#8a847e', browW: 12, old: true, tiredBags: true, blush: 0.12, size: 0.88 } },
   odette: { height: 1.74, hair: '#3a2218', top: '#7ea0c4', pants: '#7ea0c4', shoe: '#4a3a40', accent: '#f1e6d8',
     face: { eye: '#4a3a5a', brow: '#3a2218', lashes: true, lip: '#a8484e', size: 0.94, blush: 0.24 } },
+  gerald: { height: 1.6, hair: KIN_HAIR, top: '#44689a', pants: '#8eadcc', shoe: '#c8352e', accent: '#f08a24', ghost: true,
+    glow: 0x1d2b3c, rim: 0xa8d4ff, rimAmt: 0.7, fade: 1.2, solid: true, float: 0.06, faceGlow: 0x162230,
+    face: { ...KIN_FACE, blush: 0.2, size: 1.04 } },
+  donna: { height: 1.68, hair: KIN_HAIR, top: '#4f6b4a', pants: '#38435c', shoe: '#7a5434', accent: '#b8404a',
+    face: { ...KIN_FACE, lashes: true, lip: '#a85252', size: 0.95, blush: 0.22, old: true } },
 };
 const HUES = [0, 0.52, 0.3, 0.74]; // duplicate picks: rotate the signature garment
 
@@ -45,6 +52,7 @@ const RIG = (() => {
     ['sh' + S, 'chest', k * 0.2, 0.99, 0, 'ZXY'], ['el' + S, 'sh' + S, k * 0.262, 0.805, 0, 'ZXY'], ['ha' + S, 'el' + S, k * 0.296, 0.625, 0, 'ZXY'],
     ['th' + S, 'hips', k * 0.108, 0.59, 0, 'ZXY'], ['kn' + S, 'th' + S, k * 0.112, 0.34, 0], ['ft' + S, 'kn' + S, k * 0.115, 0.1, 0]);
   d.push(['torch', 'haR', 0.296, 0.57, -0.01]);
+  d.push(['phonesNeck', 'chest', 0, 1.05, 0], ['phonesEars', 'head', 0, HY, 0], ['cordNeck', 'hips', -0.16, 0.69, -0.12], ['cordEars', 'hips', -0.16, 0.69, -0.12]); // Gerald's headphones: one set or the other is shown
   return d;
 })();
 
@@ -162,6 +170,28 @@ const HAIR = {
     }
     for (const [a, e] of [[-0.25, 1.25], [0.1, 1.35], [0.4, 1.2]]) lock(b, col, [[a, e, 0.0], [a + 0.15, e + 0.05, 0.16], [a + 0.55, e, 0.17]], 0.011, { seg: 5, sides: 4 });
     for (const k of [-1, 1]) b.add(tube([[k * 0.002, HY - 0.083, frontZ(0, -0.083) - 0.02], [k * 0.04, HY - 0.086, frontZ(0.04, -0.086) - 0.024], [k * 0.082, HY - 0.108, frontZ(0.082, -0.108) - 0.016], [k * 0.108, HY - 0.098, frontZ(0.108, -0.1) - 0.008]], [0.012, 0.022, 0.013, 0.001], { seg: 8, sides: 6 }), { bone: 'head', color: col, tile: 'hair' });
+  },
+  gerald(b, col, q) { // 1986: centre parting, feathered wings, a bit long at the back
+    scalp(b, col, { front: 0.66, side: -0.05, back: -0.6, lift: 0.075, part: 1, q: q * 0.92 });
+    for (const k of [-1, 1]) {
+      for (let i = 0; i < 3; i++) { // the wings: up off the parting and swept back over the ears
+        const e = 1.28 - i * 0.27;
+        lock(b, col, [[k * 0.04, e, 0.07], [k * (0.42 + i * 0.1), e - 0.16 + (i ? 0 : 0.02), 0.25 - i * 0.02], [k * (1.05 + i * 0.1), e - 0.42, 0.22], [k * (1.75 + i * 0.08), e - 0.62, 0.11], [k * (2.2 + i * 0.05), e - 0.66, 0.05]], 0.044, { flat: 1.7, seg: 7, sides: 5 });
+      }
+      for (let i = 0; i < 3; i++) { const a = k * (1.95 + i * 0.45); lock(b, col, [[a, 0.55, 0.07], [a + k * 0.1, -0.1, 0.13], [a + k * 0.14, -0.6, 0.09], [a + k * 0.28, -0.82, 0.14]], 0.043, { flat: 1.9, seg: 6, sides: 5 }); }
+    }
+    lock(b, col, [[PI, 0.6, 0.07], [PI, -0.1, 0.12], [PI + 0.05, -0.75, 0.1]], 0.05, { flat: 1.9, seg: 6 });
+  },
+  donna(b, col, q) { // the same colour, going grey, in a practical bob
+    const grey = new THREE.Color('#bcb6b2'), base = new THREE.Color(col);
+    const salt = '#' + base.clone().lerp(grey, 0.5).getHexString(), half = '#' + base.clone().lerp(grey, 0.2).getHexString();
+    scalp(b, col, { front: 0.62, side: -0.15, back: -0.6, lift: 0.07, part: 1, q });
+    for (let i = 0; i < 13; i++) {
+      const a = 1.02 + i * ((TAU - 2.04) / 12), k = Math.sin(a) >= 0 ? 1 : -1;
+      lock(b, i % 4 === 1 ? salt : i % 2 ? half : col, [[a, 1.15, 0.08], [a, 0.45, 0.16], [a - k * 0.03, -0.25, 0.16], [a - k * 0.12, -0.62, 0.12], [a - k * 0.16, -0.66, 0.05]], 0.049, { flat: 1.9, seg: 7, sides: 5 });
+    }
+    for (const [a, e, c, w] of [[-0.1, 1.3, salt, 0.03], [0.05, 1.28, col, 0.045], [0.3, 1.25, half, 0.04]]) lock(b, c, [[a, e, 0.06], [a + 0.45, 0.9, 0.17], [a + 1.0, 0.55, 0.14], [a + 1.4, 0.2, 0.09]], w, { flat: 1.8, seg: 8 });
+    lock(b, salt, [[-0.15, 1.3, 0.06], [-0.6, 0.92, 0.15], [-1.1, 0.5, 0.14], [-1.3, 0.0, 0.1]], 0.036, { flat: 1.8, seg: 8 });
   },
   odette(b, col, q) { // swept up into a low bun, loose tendrils
     scalp(b, col, { front: 0.62, side: -0.05, back: -0.6, lift: 0.07, q });
@@ -403,6 +433,81 @@ function dress(kind, b, pal, q) {
     b.add(loft([{ y: 0.715, rx: 0.165, rz: 0.124, e: 2.6 }, { y: 0.76, rx: 0.163, rz: 0.123, e: 2.6 }], { seg: 22, capA: false, capB: false }), { bone: 'spine', color: accent, tile: 'lace' });
     for (const d of [-1, 1]) b.add(tube([[0, 0.73, -0.13], [d * 0.075, 0.7, -0.165], [d * 0.06, 0.52, -0.235]], [0.013, 0.02, 0.01, 0.004], { seg: 7, sides: 4, flat: 1.8 }), { bone: 'coat', color: accent });
     b.add(blob(0.022, 0.028, 0.012, { w: 10, h: 8 }), { bone: 'chest', color: '#f0d890', metal: 0.8, rough: 0.25, p: [0, 0.975, -0.145] });
+  } else if (kind === 'gerald') {
+    // striped T-shirt: crisp bands, each its own ring
+    const prof = [[0.6, 0.176, 0.136], [0.67, 0.186, 0.142], [0.77, 0.17, 0.128], [0.9, 0.204, 0.14], [0.995, 0.2, 0.123], [1.045, 0.142, 0.1], [1.074, 0.084, 0.08]];
+    const at = (y) => { let i = 0; while (i < prof.length - 2 && y > prof[i + 1][0]) i++; const [y0, a, c] = prof[i], [y1, d, e] = prof[i + 1], t = clamp((y - y0) / (y1 - y0), 0, 1); return { y, rx: lerp(a, d, t), rz: lerp(c, e, t), e: 2.6 }; };
+    const cuts = [0.63, 0.67, 0.715, 0.77, 0.815, 0.86, 0.9, 0.945, 0.995, 1.04, 1.074];
+    for (let i = 0; i < cuts.length - 1; i++) b.add(loft([at(cuts[i]), at(cuts[i + 1])], { seg: Math.round(18 * q), capA: false, capB: false }), { color: i % 2 ? '#c8463a' : '#f3ead6', tile: 'knit', skin: torsoSkin });
+    // open denim jacket
+    const jk = (u, v) => {
+      const y = lerp(0.66, 1.052, v), gap = lerp(0.34, 0.3, v) + smooth(0.6, 1, v) * 0.36, a = lerp(gap, TAU - gap, u);
+      const p = at(y), f = 1.11 + 0.015 * Math.sin(a * 9 + y * 30);
+      return [Math.sin(a) * p.rx * f, y, -Math.cos(a) * p.rz * f * 1.03];
+    };
+    b.add(surface(Math.round(24 * q), 10, jk, { closed: false }), { color: top, tile: 'denim', skin: torsoSkin, paint: (x, y, z, c) => c.multiplyScalar(0.86 + 0.2 * smooth(0.66, 1.02, y)) });
+    for (const u of [0, 1]) { const pts = []; for (let i = 0; i <= 8; i++) { const p = jk(u, i / 8); pts.push([p[0] * 1.02, p[1], p[2] * 1.02]); } b.add(tube(pts, 0.011, { seg: 9, sides: 4 }), { color: _shade(top, 0.75), tile: 'denim', skin: torsoSkin }); }
+    { const pts = []; for (let i = 0; i <= 14; i++) pts.push(jk(i / 14, 0.02)); b.add(tube(pts, 0.015, { seg: 18, sides: 4 }), { color: _shade(top, 0.78), tile: 'denim', skin: torsoSkin }); }
+    both(k => {
+      b.add(blob(0.066, 0.014, 0.052, { e2: 3, w: 10, h: 6 }), { bone: 'chest', color: _shade(top, 1.12), tile: 'denim', p: [k * 0.084, 1.052, -0.092], r: [-0.62, k * 0.55, -k * 0.5] }); // collar
+      b.add(blob(0.05, 0.013, 0.011, { e1: 4, e2: 4, w: 10, h: 6 }), { bone: 'chest', color: _shade(top, 0.72), tile: 'denim', p: [k * 0.135, 0.935, -0.143], r: [0, -k * 0.45, 0] });
+    });
+    // two pin badges
+    b.add(blob(0.028, 0.028, 0.008, { w: 14, h: 8 }), { bone: 'chest', color: '#ffd23a', metal: 0.3, rough: 0.25, emit: 0.15, p: [0.136, 0.894, -0.166], r: [0, -0.45, 0] });
+    for (const [dx, dy] of [[-0.008, 0.007], [0.008, 0.007], [-0.009, -0.007], [0, -0.011], [0.009, -0.007]]) b.add(blob(0.0038, 0.0042, 0.003, { w: 6, h: 4 }), { bone: 'chest', color: '#2a1c14', p: [0.139 + dx, 0.894 + dy, -0.1745 + dx * 0.45] });
+    b.add(blob(0.022, 0.022, 0.007, { w: 12, h: 7 }), { bone: 'chest', color: '#d8333a', metal: 0.3, rough: 0.25, emit: 0.15, p: [0.102, 0.852, -0.17], r: [0, -0.35, 0] });
+    b.add(torus(0.011, 0.0035, 10, 4), { bone: 'chest', color: '#f6f2ea', p: [0.103, 0.852, -0.178], r: [0, -0.35, 0] });
+    hips(b, pants); belt(b, '#5a3a22');
+    both(k => {
+      arm(b, k, top, { ...o, tile: 'denim', fat: 1.07, cuff: _shade(top, 0.82) }); leg(b, k, { q, color: pants });
+      shoe(b, k, sh, { q, sole: '#f4f0e6', lace: '#f4f1ea' });
+      const x = k * 0.115, bone = 'ft' + (k < 0 ? 'L' : 'R');
+      b.add(loft([{ y: 0.205, x, rx: 0.084, rz: 0.09 }, { y: 0.14, x, rx: 0.085, rz: 0.091 }, { y: 0.09, x, rx: 0.082, rz: 0.095 }], { seg: Math.round(16 * q), capA: false, capB: false }), { bone, color: sh, tile: 'weave' });
+      b.add(torus(0.082, 0.012, Math.round(18 * q), 5), { bone, color: '#f4f0e6', tile: 'rubber', p: [x, 0.205, 0], r: [PI / 2, 0, 0], s: [1, 1.07, 1] });
+      b.add(blob(0.033, 0.055, 0.018, { e1: 3, w: 10, h: 8 }), { bone, color: '#f4f0e6', tile: 'weave', p: [x, 0.19, -0.088], r: [-0.35, 0, 0] }); // tongue flopping out
+      // laces trailing on the floor
+      b.add(tube([[x + k * 0.02, 0.14, -0.1], [x + k * 0.085, 0.1, -0.13], [x + k * 0.1, 0.012, -0.15], [x + k * 0.15, 0.008, -0.12]], 0.0075, { seg: 8, sides: 4 }), { bone, color: '#f4f1ea' });
+      b.add(tube([[x - k * 0.02, 0.14, -0.1], [x - k * 0.03, 0.09, -0.17], [x + k * 0.01, 0.01, -0.215], [x + k * 0.07, 0.008, -0.22]], 0.0075, { seg: 8, sides: 4 }), { bone, color: '#f4f1ea' });
+    });
+    // Walkman on the belt
+    const wx = -0.166, wz = -0.108, wr = [0, 0.75, 0];
+    b.add(blob(0.05, 0.07, 0.022, { e1: 6, e2: 6, w: 14, h: 10 }), { bone: 'hips', color: '#b9c0cc', tile: 'brushed', metal: 0.8, rough: 0.3, p: [wx, 0.625, wz], r: wr });
+    b.add(blob(0.033, 0.024, 0.006, { e1: 5, e2: 5, w: 10, h: 6 }), { bone: 'hips', color: '#1c2028', rough: 0.15, p: [wx - 0.015, 0.633, wz - 0.016], r: wr });
+    for (const d of [-1, 1]) b.add(torus(0.008, 0.0028, 10, 4), { bone: 'hips', color: '#e8e4da', p: [wx - 0.0195 + d * 0.0105, 0.633, wz - 0.021 - d * 0.0098], r: wr });
+    b.add(blob(0.036, 0.009, 0.007, { e1: 5, e2: 5, w: 8, h: 4 }), { bone: 'hips', color: accent, emit: 0.15, p: [wx - 0.016, 0.584, wz - 0.017], r: wr });
+    // orange foam headphones, round the neck or on the ears, each with its cable
+    const foam = { color: accent, tile: 'wool', rough: 0.95, emit: 0.08 }, chrome = { color: '#c4cad4', metal: 0.85, rough: 0.3 };
+    // each cord hangs between the Walkman and its headphones, so hiding both bones folds it to nothing
+    const cord = (set, top) => (x, y) => ['cord' + set, 'phones' + set, smooth(0.7, top, y)];
+    { const band = []; for (let i = 0; i <= 8; i++) { const a = lerp(-2.45, 2.45, i / 8); band.push([Math.sin(a) * 0.118, 1.062 - 0.008 * Math.cos(a), 0.01 + Math.cos(a) * 0.105]); }
+      b.add(tube(band, 0.009, { seg: Math.round(20 * q), sides: 5 }), { bone: 'phonesNeck', ...chrome });
+      for (const k of [-1, 1]) { const p = [k * 0.092, 1.035, -0.103]; b.add(torus(0.028, 0.019, Math.round(14 * q), 5), { bone: 'phonesNeck', ...foam, p, r: [-0.55, -k * 0.5, 0] }); b.add(blob(0.03, 0.03, 0.01, { w: 10, h: 6 }), { bone: 'phonesNeck', ...chrome, p, r: [-0.55, -k * 0.5, 0] }); }
+      b.add(tube([[-0.096, 1.02, -0.12], [-0.13, 0.93, -0.17], [-0.085, 0.82, -0.168], [-0.135, 0.72, -0.165], [wx, 0.69, wz - 0.012]], 0.0055, { seg: 20, sides: 4 }), { bone: 'phonesNeck', color: '#20222a', skin: cord('Neck', 1.02) }); }
+    { const band = []; for (let i = 0; i <= 8; i++) { const a = lerp(-1.55, 1.55, i / 8); band.push([Math.sin(a) * 0.345, HY - 0.02 + Math.cos(a) * 0.388, 0.02]); }
+      b.add(tube(band, 0.01, { seg: Math.round(18 * q), sides: 5, normal: [0, 0, 1] }), { bone: 'phonesEars', ...chrome });
+      for (const k of [-1, 1]) { b.add(torus(0.042, 0.03, Math.round(14 * q), 5), { bone: 'phonesEars', ...foam, p: [k * 0.318, HY - 0.035, 0.018], r: [0, PI / 2, 0] }); b.add(blob(0.012, 0.044, 0.044, { w: 8, h: 10 }), { bone: 'phonesEars', ...chrome, p: [k * 0.338, HY - 0.035, 0.018] }); }
+      b.add(tube([[-0.33, HY - 0.085, 0.01], [-0.29, 1.13, -0.08], [-0.17, 1.0, -0.175], [-0.085, 0.85, -0.17], [-0.135, 0.72, -0.165], [wx, 0.69, wz - 0.012]], 0.0055, { seg: 22, sides: 4 }), { bone: 'phonesEars', color: '#20222a', skin: cord('Ears', 1.25) }); }
+  } else if (kind === 'donna') {
+    torso(b, top, { q, bulk: 1.13, hem: 0.52, waist: 0.185, chest: 0.224, tile: 'quilt', folds: 0.02, seg: 28, hemColor: _shade(top, 0.78) });
+    hips(b, pants);
+    both(k => { arm(b, k, top, { ...o, tile: 'quilt', fat: 1.17, endFat: 1.1, cuff: _shade(top, 0.75) }); leg(b, k, { q, color: pants }); shoe(b, k, sh, { q, sole: '#2c2018', lace: '#e8dcc0' }); });
+    both(k => b.add(loft([{ y: 0.17, x: k * 0.115, rx: 0.087, rz: 0.094 }, { y: 0.09, x: k * 0.115, rx: 0.086, rz: 0.098 }], { seg: 14, capA: false, capB: false }), { bone: 'ft' + (k < 0 ? 'L' : 'R'), color: sh, tile: 'leather' }));
+    hoodDown(b, top, _shade(top, 0.7), q);
+    b.add(torus(0.16, 0.036, Math.round(26 * q), 6, PI * 1.25), { bone: 'chest', color: '#c9b79a', tile: 'fur', p: [0, 1.03, 0.045], r: [PI / 2 - 0.3, 0, -PI * 0.125] }); // fur trim
+    // zip and flap pockets
+    b.add(tube([[0, 0.53, -0.17], [0, 0.6, -0.184], [0, 0.77, -0.16], [0, 0.9, -0.176], [0, 1.0, -0.152]], 0.0075, { seg: 14, sides: 4 }), { color: '#d8c9a0', metal: 0.7, rough: 0.35, skin: torsoSkin });
+    both(k => pocket(b, _shade(top, 0.85), k * 0.112, 0.655, 0.064, 0.048, -0.161, 'quilt', 'hips'));
+    // scarf, wound once with two ends
+    b.add(torus(0.096, 0.037, Math.round(26 * q), 8), { bone: 'chest', color: accent, tile: 'knit', p: [0, 1.068, -0.004], r: [PI / 2 - 0.12, 0, 0], s: [1.06, 1, 1] });
+    for (const [x, len, c] of [[0.045, 0.34, accent], [0.095, 0.24, '#' + _shade(accent, 0.82).getHexString()]]) {
+      b.add(tube([[x * 0.6, 1.06, -0.12], [x, 0.97, -0.188], [x * 1.1, 1.05 - len, -0.19]], [0.026, 0.032, 0.033, 0.004], { seg: 8, sides: 6, flat: 0.34, normal: [0, 0, 1] }), { color: c, tile: 'knit', skin: torsoSkin });
+      for (const d of [-1, 0, 1]) b.add(tube([[x * 1.1 + d * 0.018, 1.055 - len, -0.19], [x * 1.1 + d * 0.022, 1.02 - len, -0.192]], 0.004, { seg: 2, sides: 3 }), { color: '#f0e4d0', skin: torsoSkin });
+    }
+    // thermos in her left hand
+    const tx = -0.335, tz = -0.035;
+    b.add(loft([{ y: 0.46, x: tx, z: tz, rx: 0.043 }, { y: 0.475, x: tx, z: tz, rx: 0.047 }, { y: 0.64, x: tx, z: tz, rx: 0.047 }, { y: 0.665, x: tx, z: tz, rx: 0.036 }], { seg: 14 }), { bone: 'haL', color: '#c03a32', metal: 0.6, rough: 0.28 });
+    b.add(loft([{ y: 0.662, x: tx, z: tz, rx: 0.04 }, { y: 0.715, x: tx, z: tz, rx: 0.038 }], { seg: 14 }), { bone: 'haL', color: '#d4d8de', metal: 0.9, rough: 0.25 });
+    for (const y of [0.49, 0.62]) b.add(torus(0.048, 0.005, 16, 4), { bone: 'haL', color: '#d4d8de', metal: 0.9, rough: 0.25, p: [tx, y, tz], r: [PI / 2, 0, 0] });
   } else if (kind === 'pip') {
     torso(b, top, { q, tile: 'lace', bulk: 0.9, folds: 0.02, waist: 0.17, chest: 0.19 });
     skirt(b, top, { q, waist: 0.165, hem: 0.27, y0: 0.76, y1: 0.24, tile: 'weave', scallop: true });
@@ -652,6 +757,8 @@ export function poseHuman(c, P, anim, t, at, s) {
         };
         if (k === 'milo') { mix('R', 0.85, -0.2, 0.85, 2.15); P.rot('head', Math.sin(t * 8.5) * 0.09 * f, 0, Math.sin(t * 4.25) * 0.1 * f); P.mov('hips', 0, -Math.abs(Math.sin(t * 8.5)) * 0.018 * f, 0); }
         else if (k === 'sage') { mix('R', 1.05, -0.75, 0.0, 2.15); P.rot('head', -0.1 * f, 0, 0); }
+        else if (k === 'gerald') { const n = Math.sin(t * 7); mix('L', 0.5, -0.5, -0.05, 1.5 + n * 0.1); P.rot('head', Math.abs(n) * 0.11 * f, 0, Math.sin(t * 3.5) * 0.09 * f); P.rot('ftR', Math.max(0, n) * 0.28 * f); P.rot('hips', 0, Math.sin(t * 3.5) * 0.09 * f, 0); } // lost in the tape
+        else if (k === 'donna') { mix('L', 0.55, -0.35, 0.08, 1.55, 0.1); mix('R', 0.5, -0.8, 0.0, 1.4); P.rot('head', -0.12 * f, 0.1 * f, 0.08 * f); } // warming her hands on the thermos
         else if (k === 'dex') { mix('L', 0.62, -1.15, 0.12, 1.55); mix('R', 0.72, -1.15, 0.12, 1.5); P.rot('chest', 0.07 * f); P.rot('head', 0.1 * f, Math.sin(t * 1.4) * 0.3 * f, 0); }
         else if (k === 'ivy') { mix('L', 0.15, -0.6, -0.02, 0.9); mix('R', -0.45, 0, -0.12, 0.35); P.rot('head', -0.18 * f, 0, 0.14 * f); legPose(P, 'R', 0.18 * f, -0.3 * f, 0.55 * f, -0.08 * f); }
         else if (k === 'wren') { mix('L', -0.35, 0, -0.08, 0.3); mix('R', -0.35, 0, -0.08, 0.3); const r = Math.sin(t * 4.2) * f; P.mov('hips', 0, Math.max(0, r) * 0.028, 0); P.rot('ftL', -r * 0.18); P.rot('ftR', -r * 0.18); P.rot('head', 0, 0, r * 0.08); }
@@ -674,7 +781,7 @@ function zShape() {
 
 const AUTO_FACE = { asleep: 'asleep', scared: 'scared', held: 'scared', hidden: 'scared', scream: 'scared', fall: 'scared', dance: 'smile', wave: 'smile', dragged: 'scared', thrown: 'scared', ragdoll: 'scared', wakeGasp: 'scared', carried: 'scared', carry: 'grit', brace: 'grit', vault: 'grit', stumble: 'scared', pet: 'smile', come: 'smile', hold: 'grit' };
 
-export function createHuman(kind, { variant = 0, quality = 2 } = {}) {
+export function createHuman(kind, { variant = 0, quality = 2, headphones: headphonesAt = 'neck' } = {}) {
   const pal = { ...LOOKS[kind] };
   if (variant && !pal.ghost) {
     const sig = ['top']; if (kind === 'odette') sig.push('pants');
@@ -686,15 +793,17 @@ export function createHuman(kind, { variant = 0, quality = 2 } = {}) {
   const rig = new Rig(RIG);
   const geo = cached(`h:${kind}:${variant}:${quality}`, () => { const b = new Builder(RIG); dress(kind, b, pal, q); flashlight(b); return b.build(); });
   const ghost = !!pal.ghost;
-  const mat = c.use(bodyMaterial(ghost ? { ghost: true, glow: 0xa06a38, rim: 0xffdcae, rimAmt: 0.9 } : { side: THREE.DoubleSide }));
+  const mat = c.use(bodyMaterial(ghost ? { ghost: true, glow: pal.glow ?? 0xa06a38, rim: pal.rim ?? 0xffdcae, rimAmt: pal.rimAmt ?? 0.9 } : { side: THREE.DoubleSide }));
+  if (pal.fade) mat.userData.u.uFade.value = pal.fade; // above 1 makes a ghost more solid
   const mesh = skinned(geo, rig, mat); c.body.add(mesh);
-  if (ghost) {
+  if (pal.solid) { mat.depthWrite = true; mesh.renderOrder = 2; mesh.castShadow = false; } // a faint ghost: one pass is enough
+  else if (ghost) {
     const d = skinnedShare(geo, mesh, c.use(depthOnlyMaterial())); d.renderOrder = 1; mesh.renderOrder = 2; c.body.add(d); mesh.castShadow = false;
   }
   const hb = rig.by.head, rest = rig.rest.head;
   const patch = cached('face:human', () => facePatch(frontZ, 0.43, -0.215, 0.148, 0.0035));
   const face = new Face({ lid: '#' + new THREE.Color(SKIN[kind]).getHexString(), spacing: 51, size: 1.06, mouthY: 194, ...pal.face }, patch,
-    ghost ? { glow: 0x3a2814 } : {});
+    ghost ? { glow: pal.faceGlow ?? 0x3a2814 } : {});
   face.mesh.position.set(0, HY - rest.y, 0); hb.add(face.mesh); c.faces.push(face); c.use(face.material);
   c.anchor('head', hb, 0, HY - rest.y, 0); c.anchor('ankle', rig.by.ftR, 0, 0.03, 0); c.anchor('ankleL', rig.by.ftL, 0, 0.03, 0); c.anchor('torch', rig.by.torch, 0, -0.12, 0); c.anchor('hand', rig.by.haR, 0, -0.06, 0); c.anchor('chest', rig.by.chest);
   const height0 = kind === 'wren' ? 1.62 : 1.64;
@@ -704,6 +813,7 @@ export function createHuman(kind, { variant = 0, quality = 2 } = {}) {
     const h = c.own; const glow = halo(0xffb867, 2.3, 0.3); glow.position.y = 0.8; c.body.add(glow); h.push(glow.material);
     const g2 = halo(0xffe0b0, 0.8, 0.3); g2.position.set(0, 0.85, -0.18); c.body.add(g2); h.push(g2.material);
   }
+  if (kind === 'gerald') { const glow = halo(0x7fb4ff, 2.0, 0.16); glow.position.y = 0.8; c.body.add(glow); c.own.push(glow.material); }
   const P = new Poser(rig, 12); c.poser = P; c.rig = rig;
   attachHats(c, hb, HY - rest.y, kind === 'wren' ? 1.14 : kind === 'sage' ? 1.08 : 1);
 
@@ -727,6 +837,8 @@ export function createHuman(kind, { variant = 0, quality = 2 } = {}) {
       if (anim === 'sneak') P.rot('shR', 0.35);
     }
     P.scale('torch', s.torch && anim !== 'asleep' ? 1 : 0.001);
+    const onEars = (s.headphones ?? headphonesAt) === 'ears';
+    for (const n of ['phones', 'cord']) { P.scale(n + 'Ears', onEars ? 1 : 0.001); P.scale(n + 'Neck', onEars ? 0.001 : 1); }
     // head and eyes follow
     let ex = 0, ey = 0;
     const awake = !['asleep', 'ragdoll', 'dragged', 'wakeGasp', 'brace'].includes(anim);
@@ -738,7 +850,7 @@ export function createHuman(kind, { variant = 0, quality = 2 } = {}) {
     if (s.emoteHead) P.rot('head', ...s.emoteHead);
     const stateKey = anim === 'dance' ? 'dance' + c.danceVariant : anim + (torchUp ? '+t' : '');
     P.apply(dt, stateKey);
-    if (ghost) c.body.position.y = 0.13 + Math.sin(c.time * 1.7) * 0.045;
+    if (ghost) c.body.position.y = (pal.float ?? 0.13) + Math.sin(c.time * 1.7) * 0.045 * Math.min(1, (pal.float ?? 0.13) * 10);
     face.update(dt, AUTO_FACE[anim] || (s.scared ? 'scared' : 'neutral'), anim === 'scream' || anim === 'dragged' ? 1 : anim === 'wakeGasp' && c.animT > 0.3 && c.animT < 2.2 ? 0.8 : (s.talk || 0), ex, ey);
     if (face.forced === 'scare') face.forced = 'scared';
     c.light(s, dt);
