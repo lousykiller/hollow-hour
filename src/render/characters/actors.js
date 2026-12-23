@@ -58,7 +58,7 @@ export function createActors(scene, opts = {}) {
   }
   function poseBriar(e, f, dt, cam) {
     const { root, hs, R } = e.c, t = e.mt ?? 0; root.position.set(f.x, f.y || 0, f.z); root.rotation.y = f.yaw || 0; const L = e.lit;
-    hs.forEach(({ h }, i) => { const Q = Math.floor(T * 8) / 8, j = Math.sin(Q * 27 + i * 2) * 0.03, len = f.mode === 'tell' ? lerp(-0.55, -0.12, smooth(0, 0.9, t)) + 0.02 * Math.sin(T * 19 + i) : f.mode === 'grab' ? lerp(-0.12, 0.52, 1 - 2 ** (-14 * t)) : f.mode === 'hold' ? 0.5 + 0.05 * Math.sin(T * 5 + i) : lerp(0.5, -0.6, smooth(0, 0.6, t));
+    hs.forEach(({ h }, i) => { const Q = T, j = Math.sin(Q * 27 + i * 2) * 0.03, len = f.mode === 'tell' ? lerp(-0.55, -0.12, smooth(0, 0.9, t)) + 0.02 * Math.sin(T * 19 + i) : f.mode === 'grab' ? lerp(-0.12, 0.52, 1 - 2 ** (-14 * t)) : f.mode === 'hold' ? 0.5 + 0.05 * Math.sin(T * 5 + i) : lerp(0.5, -0.6, smooth(0, 0.6, t));
       const c = f.mode === 'tell' ? 0.12 + 0.1 * Math.sin(T * 6 + i * 2) : f.mode === 'grab' ? (t < 0.13 ? 0 : 0.7) : f.mode === 'hold' ? 0.72 + 0.06 * Math.sin(T * 9 + i) : 0.4; h.curl(c); h.rotation.set(-PI / 2 - (i ? -0.12 : 0.16) + j, 0, j + (i ? 0.12 : -0.1)); h.position.set(0, 0, -len - 0.05); });
     const lp = v.set(lerp(f.x, eye.x, 0.35), 1.5, lerp(f.z, eye.z, 0.35)).applyMatrix4(cam.matrixWorldInverse); R.uP0.value.copy(lp); R.uC0.value.setRGB(1.6 * L + 0.4, 1.7 * L + 0.4, 2.1 * L + 0.5); R.uP1.value.set(f.x + 0.4, 2.2, f.z).applyMatrix4(cam.matrixWorldInverse); R.uC1.value.setRGB(1.5, 1.9, 3.0); R.uAmb.value.setRGB(0.07, 0.09, 0.14); R.uRimC.value.setRGB(0.25, 0.35, 0.6);
     if (f.mode === 'tell' || (f.mode === 'grab' && t < 0.2)) for (let i = 0; i < 9; i++) { const k = (T * 1.7 + i * 0.37) % 1, a = f.yaw || 0; puffs.add(f.x - Math.sin(a) * 0.12 + Math.cos(a) * (((i * 0.61) % 1) - 0.5) * 0.8, 1.35 - k * k * 1.3, f.z - Math.cos(a) * 0.12 - Math.sin(a) * (((i * 0.61) % 1) - 0.5) * 0.8, 0.09 + 0.12 * k, 0.75, 0.82, 0.95, 0.5 * (1 - k) * smooth(0, 0.3, t + 0.2)); }
@@ -92,7 +92,7 @@ export function createActors(scene, opts = {}) {
   let slam = null, shock = null;
   let claw = null; function reach(q, s, camera, Y) { // his other hand: huge, brass, and coming down for one of you
     if (!claw) { const h = hand('brass', 1), g = new THREE.Group(); g.add(h); h.rotation.order = 'YXZ'; claw = { g, h, R: ownRig(g) }; g.scale.setScalar(2.1); scene.add(g); }
-    const { g, h, R } = claw, t = q.t, D = q.dur || 1.7, left = D - t, hold = Math.floor(t * 8) / 8, k = smooth(0, D - 0.65, hold), drop = left < 0.16 ? 1 - left / 0.16 : 0, f = Object.values(s.foes || {}).find(o => o.kind === 'keeper') || { x: 0, z: -22 }, a = Math.atan2(q.x - f.x, q.z - f.z);
+    const { g, h, R } = claw, t = q.t, D = q.dur || 1.7, left = D - t, hold = t, k = smooth(0, D - 0.65, hold), drop = left < 0.16 ? 1 - left / 0.16 : 0, f = Object.values(s.foes || {}).find(o => o.kind === 'keeper') || { x: 0, z: -22 }, a = Math.atan2(q.x - f.x, q.z - f.z);
     g.visible = true; const y = lerp(lerp(6, 2.5, k), 1.05, drop * drop); g.position.set(q.x - Math.sin(a) * 0.35, Y + y, q.z - Math.cos(a) * 0.35); g.rotation.set(0, a, 0); h.rotation.set(PI + 0.42 - 0.2 * drop, 0, 0.12 * Math.sin(hold * 9)); h.curl(left < 0.1 ? 0.85 : 0.06 + 0.12 * Math.abs(Math.sin(hold * 13)));
     const M = camera.matrixWorldInverse; R.uP0.value.set(q.x, Y + 0.4, q.z + 1).applyMatrix4(M); R.uC0.value.setRGB(9, 5.4, 2.2); R.uP1.value.set(q.x + 2.5, Y + 6, q.z).applyMatrix4(M); R.uC1.value.setRGB(9, 11, 17); R.uAmb.value.setRGB(0.05, 0.05, 0.08); R.uRimC.value.setRGB(0.3, 0.35, 0.6); R.uFar.value = 0;
   }
@@ -206,14 +206,22 @@ export function createActors(scene, opts = {}) {
   }
   const pick = p => ({ x: p.x, y: p.y, z: p.z, yaw: p.face ?? p.yaw });
 
+  // What the house sends is right but abrupt: full speed from one tick to the next, a corner in one turn of the head. Everything that is not a player eases into it.
+  const HARD = new Set(['cleaver', 'topiary', 'arm', 'arms', 'beast']), chase1 = (g, k, to, dt, w) => { const x = g[k] - to, tmp = (g['v' + k] + w * x) * dt, q = Math.exp(-w * dt); g['v' + k] = (g['v' + k] - w * tmp) * q; g[k] = to + (x + tmp) * q; };
+  function eased(e, dt) {
+    const r = e.r; if (e.group === 'p' || r.on || HARD.has(e.kind)) { e.ez = null; return r; } let g = e.ez; const yaw = r.yaw || 0, y = r.y || 0;
+    if (!g || !e.show || Math.hypot(r.x - g.x, y - g.y, r.z - g.z) > 1.5) g = e.ez = { x: r.x, y, z: r.z, a: yaw, vx: 0, vy: 0, vz: 0, va: 0 };
+    else { chase1(g, 'x', r.x, dt, 24); chase1(g, 'y', y, dt, 24); chase1(g, 'z', r.z, dt, 24); const to = g.a + Math.atan2(Math.sin(yaw - g.a), Math.cos(yaw - g.a)); chase1(g, 'a', to, dt, 14); }
+    return Object.assign(Object.create(null), r, { x: g.x, y: g.y, z: g.z, yaw: r.yaw === undefined ? undefined : g.a });
+  }
   function step(e, s, dt, camera, ctx, pid0, fade) {
-    const r = e.r, c = e.c, mine = e.group === 'p' && e.pid === pid0; e.off = e.show ? 0 : e.off + dt; c.root.visible = e.show;
+    const r = eased(e, dt), c = e.c, mine = e.group === 'p' && e.pid === pid0; e.off = e.show ? 0 : e.off + dt; c.root.visible = e.show;
     // speed from what we actually see move
     if (e.px !== null && dt > 0) { const v1 = Math.min(9, Math.hypot(r.x - e.px, r.z - e.pz) / dt); e.sp += ((v1 > 8.5 ? 0 : v1) - e.sp) * Math.min(1, dt * 9); } e.px = r.x; e.pz = r.z;
     if (r.mode !== e.mode) { e.mode = r.mode; e.mt = r.modeT < 0.5 ? r.modeT : 0; } else e.mt = (e.mt || 0) + dt;
     if (!e.show) { if (e.kind === 'topiary') { const p = nearest(s, r)?.p; e.grow = s.flags?.topiary || 0; c.update(0.03, { x: r.x, y: 0, z: r.z, yaw: r.yaw, grow: e.grow, look: p ? { x: p.x, y: (p.y || 0) + 1.35, z: p.z } : null, seen: false, lit: e.lit }); } if (c.taken && e.off > 1) { /* keep the look, skip the work */ } return; }
     const want = roomLit(e.room, s, ctx) * (r.lit ?? 1) * (ctx?.sight ? Math.max(e.group === 'p' ? 0.4 : 0.1, ctx.sight.at(r.x, (r.y || 0) + 1.2, r.z, e.room)) : 1); e.lit += (want - e.lit) * Math.min(1, dt * 4); e.tint.lerp(_c.set(TINT[ctx?.lightState?.(e.room) || s.lights?.[e.room]] ?? 0xffffff), Math.min(1, dt * 4));
-    e.acc = (e.acc || 0) + dt; if (e.lvl === 2 && !mine && (frame + (e.born * 60 | 0)) % (e.d > 18 ? 3 : 2)) { c.root.position.set(r.x, r.y || 0, r.z); return; } const d = Math.min(0.1, e.acc); e.acc = 0; if (e.off === 0 && e.hid) c.placed = false; e.hid = 0;
+    e.acc = (e.acc || 0) + dt; if (e.lvl === 2 && !mine && e.group === 'p' && (frame + (e.born * 60 | 0)) % (e.d > 18 ? 3 : 2)) { c.root.position.set(r.x, r.y || 0, r.z); return; } const d = Math.min(0.1, e.acc); e.acc = 0; if (e.off === 0 && e.hid) c.placed = false; e.hid = 0;
 
     if (e.kind === 'cleaver') { c.root.position.set(r.x, r.y || 0, r.z); c.root.rotation.y = (r.yaw || 0) + PI / 2; c.u.uLit.value = e.lit; if (r.mode === 'stuck') c.spin.rotation.set(0, 0, -2.3 + 0.12 * Math.sin(e.mt * 60) * Math.exp(-e.mt * 7)); else c.spin.rotation.z = -T * 19; return; }
     if (e.kind === 'topiary') { c.update(d, { x: r.x, y: 0, z: r.z, yaw: r.yaw, grow: e.grow ??= s.flags?.topiary || 0, look: null, seen: true, lit: e.lit, tint: e.tint }); return; }
@@ -250,11 +258,10 @@ export function createActors(scene, opts = {}) {
     const g = s.flags?.gag, gt = g?.k === 'roadie' ? (s.t ?? 0) - g.t : 9; if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
     if (r.ghost) ghostly(c, 0xffc070, smooth(0, 0.8, e.mt) * (r.mode === 'rest' ? 1 : smooth(7, 6, T - e.born)));
   }
-  // The Understudy: your friend's own puppet, but somebody else is moving it. Fewer poses, no torch, a head that is a little late.
+  // The Understudy: your friend's own puppet, but somebody else is moving it. No torch, a head that is a little late.
   function mimic(e, r, s, d, base) {
-    const c = e.c, up = r.mode === 'hoist' ? smooth(0.12, 1.45, e.mt) : 0, walk = r.mode === 'walk' && e.sp > 0.2; e.beat = (e.beat || 0) + d; e.held ??= 1;
-    if (e.beat < 1 / 6 && !e.held && !up) { c.root.position.set(r.x, base.y, r.z); return; } const n = nearest(s, r), t = Math.min(0.25, e.beat); e.beat = 0; e.held = 0;
-    c.update(t, { ...base, yaw: r.yaw ?? 0, anim: walk ? 'walk' : r.mode === 'beckon' ? 'idle' : 'idle', emote: r.mode === 'beckon' && !up ? 'wave' : null, torch: 0, speed: walk ? 1.6 : 0, scared: false, talk: talk[r.who] > T ? 0.5 : 0, look: n && !up ? { x: n.p.x, y: (n.p.y || 0) + 1.35, z: n.p.z } : null });
+    const c = e.c, up = r.mode === 'hoist' ? smooth(0.12, 1.45, e.mt) : 0, walk = r.mode === 'walk' && e.sp > 0.2;
+    const n = nearest(s, r); c.update(d, { ...base, yaw: r.yaw ?? 0, anim: walk ? 'walk' : r.mode === 'beckon' ? 'idle' : 'idle', emote: r.mode === 'beckon' && !up ? 'wave' : null, torch: 0, speed: walk ? 1.6 : 0, scared: false, talk: talk[r.who] > T ? 0.5 : 0, look: n && !up ? { x: n.p.x, y: (n.p.y || 0) + 1.35, z: n.p.z } : null });
     const B = c.rig?.by; if (B?.head) { nudge(B.head, 'z', up ? 0.5 * up : 0.17); if (B.shL && B.shR) { nudge(B.shL, 'z', -0.16 - 1.5 * smooth(0, 0.25, up)); nudge(B.shR, 'z', 0.16 + 1.5 * smooth(0, 0.25, up)); } if (up) nudge(B.head, 'x', -0.7 * smooth(0, 0.2, up)); }
     c.root.position.set(r.x, base.y + up * up * 7 + (up ? 0.05 * Math.sin(e.mt * 40) * (1 - up) : 0), r.z);
   }

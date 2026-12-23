@@ -1,11 +1,11 @@
 // MR. SUET, the cook. "No child goes hungry in my house." One supper came back untouched, and he has cooked it again every night for a hundred years.
 // A puppet made of a great flour sack on legs much too thin for it, with a stockpot riveted over his head. He hunts by sound and smell.
 // His stomach is a stove. Behind the little iron door a table is laid for one, and nobody has touched the plate.
-// He is posed like stop motion: body 8 poses a second, everything that hangs from him 12, while the root glides on every frame.
+// He moves on every frame; what hangs from him swings a little behind.
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, Rig, Builder, Poser, skinned, skinnedShare, cached,
   bodyMaterial, hookMaterial, makeCanvas, halo } from './core.js';
-import { Character } from './base.js';
+import { Character, ease, wob, twitch } from './base.js';
 import { createCleaver } from './enemies.js'; // the one he throws is the one he holds
 
 const PI = Math.PI, TAU = PI * 2;
@@ -411,10 +411,10 @@ export function createSuet({ quality = 2 } = {}) {
   const HANG = [hang('ap1', 0, -0.05, 1), hang('ap2', 0, 0.02, 1), hang('lad', -0.05, 0, 1), hang('sp1', 0, -0.04, 1), hang('sp2', 0, -0.04, 1), hang('tl1', 0.04, -0.05, 1), hang('tl2', 0, 0, 1), hang('hdl', 0, 0, 0)];
 
   // ---------------------------------------------------------- acting
-  let first = true, force = false, acc = 1, acc2 = 1, lastMode = '', headP = 0, headY = 0, headR = 0, phase = 0, off = false, door = 0, fire = 0.4, fireT = 0.4, belly = 0, bellyV = 0, sag = 0, sagV = 0, lastHip = 1, hipV = 0, seat = 0, dripT = 0, dripOn = false, clock = 0, px = 0, py = 0, pz = 0, vWx = 0, vWz = 0, aWx = 0, aWz = 0, wind = 0, lastAt = 0; const dp = V();
+  let first = true, lastMode = '', headP = 0, headY = 0, headR = 0, phase = 0, off = false, door = 0, fire = 0.4, fireT = 0.4, belly = 0, bellyV = 0, sag = 0, sagV = 0, lastHip = 1, hipV = 0, seat = 0, dripT = 0, dripOn = false, clock = 0, px = 0, py = 0, pz = 0, vWx = 0, vWz = 0, aWx = 0, aWz = 0, wind = 0; const dp = V();
   c.speed = 0;
   function act(mode, t, at, s, h) {
-    const snap = first, scare = isScare(mode), br = Math.sin(t * 1.5), i8 = Math.floor(t * 8), rnd = hash(i8, 3, 1), talk = clamp(s.talk || 0, 0, 1), tell = clamp(s.tell || 0, 0, 1);
+    const snap = first, scare = isScare(mode), br = Math.sin(t * 1.5), rnd = wob(t * 5, 3, 1), talk = clamp(s.talk || 0, 0, 1), tell = clamp(s.tell || 0, 0, 1);
     let hp = -0.17, hy = 0, hr = 0, look = 0.7, k = 0.86, turn = 5, doorT = 0, w = 0, legs = 0, hipY = -0.04; fireT = 0.42 + 0.08 * br; seat = 0; wind = 0;
     P.begin();
     const stand = (sp = 0.27, z = 0) => { foot(LR, sp, 0, -0.02 + z, 0, 0.12); foot(LL, sp, 0, -0.02 - z, 0, 0.12); };
@@ -454,20 +454,20 @@ export function createSuet({ quality = 2 } = {}) {
         const e = at < 0.02 ? 0.55 : 1, j = (rnd - 0.5) * 0.10, chop = at < 0.24 ? 0 : 1; hipY = -0.13 * e; P.mov('hips', 0, 0, -0.10 * e); P.rot('hips', 0.10 * e); P.rot('spine', 0.04 * e, 0, j * 0.5); P.rot('chest', -0.34 * e, 0, j); P.mov('head', 0, 0.03, -0.09 * e); hp = -0.30; hr = 0.16 + j * 2; look = 0.6; turn = 40; k = 0.97; doorT = 2.15 * e; fireT = 1.7; wind = 1.6;
         foot(LL, 0.32, 0, -0.34 * e, 0, 0.1); foot(LR, 0.32, 0, 0.22 * e, -0.4 * e, 0.2); if (chop) hand(AR, 0, 0.98, 1.70 + j, -0.76, 0.12, 0.55, -0.80, -0.7, -0.5, -0.6, 1, 0.1, 0.3); else hand(AR, 0, 0.92, 2.34, -0.22, -0.05, 0.98, 0.1, -0.35, -0.1, -0.95, 1, -0.1, 0.2); hand(AL, 0, 0.86, 1.94 - j, -0.70, -0.05, 0.75, -0.65, -0.55, -0.35, -0.8, 1, 0, 0.3); grip('R', 1.0, 1.35, -0.5); grip('L', -0.1, 0.55, -0.5, 1.3); break; }
       case 'grab': { // both hands come round from the sides, to sit you down
-        const e = at < 0.02 ? 0.8 : 1, j = (rnd - 0.5) * 0.06; w = smooth(0.12, 0.5, at); hipY = -0.20 * e; P.mov('hips', 0, 0, -0.06 * e); P.rot('hips', 0.08); P.rot('spine', 0.02, 0, j * 0.5); P.rot('chest', -0.46 * e, 0, j); P.mov('head', 0, -0.02, -0.12 * e); hp = -0.42; hr = 0.12 + j * 2 - (at > 0.5 && hash(i8 >> 1, 1, 1) > 0.5 ? 0.24 : 0); look = 0.5; turn = 40; k = 0.97; doorT = 2.3 * e; fireT = 1.7; wind = 0.9;
+        const e = at < 0.02 ? 0.8 : 1, j = (rnd - 0.5) * 0.06; w = smooth(0.12, 0.5, at); hipY = -0.20 * e; P.mov('hips', 0, 0, -0.06 * e); P.rot('hips', 0.08); P.rot('spine', 0.02, 0, j * 0.5); P.rot('chest', -0.46 * e, 0, j); P.mov('head', 0, -0.02, -0.12 * e); hp = -0.42; hr = 0.12 + j * 2 - 0.24 * smooth(0.5, 0.5 + 0.15, at) * smooth(0.42, 0.6, wob(t * 3, 1, 1)); look = 0.5; turn = 40; k = 0.97; doorT = 2.3 * e; fireT = 1.7; wind = 0.9;
         foot(LL, 0.33, 0, -0.26, 0, 0.1); foot(LR, 0.33, 0, 0.10, -0.2, 0.2); for (const A of [AR, AL]) hand(A, 0, lerp(0.88, 0.50, w), 1.42 + j * A.k, lerp(-0.72, -0.98, w), lerp(-0.10, -0.55, w), 0.22, lerp(-0.95, -0.8, w), -0.95, 0.05, lerp(-0.1, 0.5, w), 1, 0.1, 0.1); grip('R', 0.15 + 0.35 * w, 0.4 + 0.4 * w, -0.4 + 0.4 * w, 1.2); grip('L', 0.15 + 0.35 * w, 0.4 + 0.4 * w, -0.4 + 0.4 * w, 1.2); break; }
       default: { // idle: smells something. Pats the door, to see that it is keeping warm
-        const cy = t % 5.2, sn = cy > 3.0 && cy < 4.0 ? [0.20, 0.02, 0.24, 0.04, 0.26, 0.26, 0.08, 0][Math.floor((cy - 3) * 8)] : 0, pat = cy > 0.6 && cy < 1.9 ? [0, 1, 0, 1, 0, 0][Math.floor((cy - 0.6) * 4.6) % 6] : 0; stand(0.25, 0.015); hipY = -0.045 + 0.012 * br; P.mov('hips', 0.02 * Math.sin(t * 0.7), 0, 0); P.rot('hips', 0, 0, 0.02 * Math.sin(t * 0.7)); P.rot('spine', -0.03 + 0.012 * br - sn * 0.2); P.rot('chest', -0.12 + 0.02 * br - sn * 0.3); P.mov('head', 0, sn * 0.12, -sn * 0.25); hp = -0.19 + sn * 1.2; hr = 0.08 * Math.sin(t * 0.55) - 0.05; hy = 0.24 * Math.sin(t * 0.42);
+        const cy = t % 5.2, sn = cy > 3.0 && cy < 4.0 ? [0.20, 0.02, 0.24, 0.04, 0.26, 0.26, 0.08, 0][Math.round((cy - 3) * 7)] : 0, pat = cy > 0.6 && cy < 1.9 ? [0, 1, 0, 1, 0, 0][Math.floor((cy - 0.6) * 4.6) % 6] : 0; stand(0.25, 0.015); hipY = -0.045 + 0.012 * br; P.mov('hips', 0.02 * Math.sin(t * 0.7), 0, 0); P.rot('hips', 0, 0, 0.02 * Math.sin(t * 0.7)); P.rot('spine', -0.03 + 0.012 * br - sn * 0.2); P.rot('chest', -0.12 + 0.02 * br - sn * 0.3); P.mov('head', 0, sn * 0.12, -sn * 0.25); hp = -0.19 + sn * 1.2; hr = 0.08 * Math.sin(t * 0.55) - 0.05; hy = 0.24 * Math.sin(t * 0.42);
         hand(AR, 0, 0.93, 0.90 + 0.012 * br, -0.10, 0.10, -1, -0.10, -1, 0, 0, 1, 0.2, 0.7); hand(AL, 3, 0.60, -0.24, -0.44 - 0.07 * (1 - pat), -0.85, -0.10, -0.42 + 0.2 * pat, 0.1, 0.0, 1, 1, 0.1, 0.1); grip('R', 1.0, 1.35, -0.5); grip('L', 0.15, 0.3, -0.2, 0.3); }
     }
     if (legs) { foot(LR, 0.52, 0.01, -0.56, 0.95, 0.45, 1.2); foot(LL, 0.54, 0.01, -0.53, 0.95, 0.5, 1.2); if (mode === 'stunned') { LR.tp.y += 0.03 * Math.max(0, Math.sin(t * 2.4)); } }
-    if (talk > 0.02) { hr += (hash(i8, 5, 5) - 0.5) * 0.10 * talk; hp += 0.05 * talk * rnd; P.rot('jaw', -0.30 * talk * (0.4 + 0.6 * rnd), 0, 0); }
+    if (talk > 0.02) { hr += (wob(t * 5, 5, 5) - 0.5) * 0.10 * talk; hp += 0.05 * talk * rnd; P.rot('jaw', -0.30 * talk * (0.4 + 0.6 * rnd), 0, 0); }
     P.mov('hips', 0, hipY, 0); hipV = (hipY - lastHip) / h; lastHip = hipY;
     // where he turns the pot. He cannot see you; this is his ears
     const la = look > 0 ? c.lookAngles(s, 2.3) : null; if (la) { hy = hy * 0.3 + clamp(la[0], -1.0, 1.0) * look; hp = hp + clamp(la[1], -0.6, 0.35) * look * 0.5; }
     const kk = snap || scare ? 1 : 1 - Math.exp(-h * turn * 1.6); headY += (clamp(hy, -1.1, 1.1) - headY) * kk; headP += (hp - headP) * (snap || scare ? 1 : 0.8); headR += (hr - headR) * (snap || scare ? 1 : 0.8);
     P.rot('neck', 0, headY * 0.25, 0); P.mov('head', headR * -0.10, 0, 0);
-    off = mode === 'unmasked'; const eye = !off && (scare || c.forcedFace === 'scare'); P.scale('eye', eye ? 1 : 0.001); if (eye) { P.rot('pot', 0.06, 0, (rnd - 0.5) * 0.05); P.rot('eye', clamp(la ? la[1] : 0, -0.3, 0.3) + (hash(i8, 8, 1) - 0.5) * 0.12, clamp(la ? la[0] - headY : 0, -0.4, 0.4) + (hash(i8, 9, 1) - 0.5) * 0.12, 0); }
+    off = mode === 'unmasked'; const eye = !off && (scare || c.forcedFace === 'scare'); P.scale('eye', eye ? 1 : 0.001); if (eye) { P.rot('pot', 0.06, 0, (rnd - 0.5) * 0.05); P.rot('eye', clamp(la ? la[1] : 0, -0.3, 0.3) + (wob(t * 5, 8, 1) - 0.5) * 0.12, clamp(la ? la[0] - headY : 0, -0.4, 0.4) + (wob(t * 5, 9, 1) - 0.5) * 0.12, 0); }
     P.scale('stars', mode === 'stunned' ? 1 : 0.001); P.rot('stars', 0.08 * Math.sin(t * 5), t * 3.2, 0.1);
     door = snap || scare ? doorT : lerp(door, doorT, doorT > door ? 0.75 : 0.5); P.rot('door', 0, door + (fireT > 0.9 && door < 0.3 ? 0.05 * rnd : 0), 0);
     const bl = off && !snap ? (hash(Math.floor(t * 0.7), 7, 7) > 0.55 && (t * 0.7) % 1 < 0.12 ? 0.05 : 0.43) : 0.43; P.rot('ldL', lerp(-0.6, 0.55, bl), 0, 0.14); P.rot('ldR', lerp(-0.6, 0.55, bl), 0, -0.14);
@@ -476,15 +476,15 @@ export function createSuet({ quality = 2 } = {}) {
     face.visible = off; if (off) { _m.copy(M[ix.head]).invert().multiply(_m2.makeRotationFromEuler(_e.set(0.0, 0.55, 0.02, 'YXZ')).setPosition(1.12, 0.022, -0.52)); _m.decompose(B.pot.position, B.pot.quaternion, _s); }
     fk(ix.pot); fk(ix.belly); fk(ix.door);
     // hands were aimed with last pose's body; aim again now that it has moved
-    for (const A of [AR, AL, LR, LL]) solve(A, snap || (scare && at < 0.02) ? 1 : A === LR || A === LL ? 1 : k);
+    for (const A of [AR, AL, LR, LL]) solve(A, snap || (scare && at < 0.02) ? 1 : A === LR || A === LL ? 1 : ease(k, h));
     cleaver.visible = held(mode, at, s);
   }
   const held = (mode, at, s) => s.cleaver !== false && !['unmasked', 'sit', 'stunned', 'grab', 'shrug'].includes(mode) && !(mode === 'throw' && at >= c.releaseTime && at < 1.4);
 
-  // ---------------------------------------------------------- everything that swings, on the 12s
+  // ---------------------------------------------------------- everything that swings, at its own pace
   function settle(h, t) {
     const cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), ax = clamp(aWx * cy - aWz * sy, -14, 14), az = clamp(aWx * sy + aWz * cy, -14, 14); // acceleration in his own frame
-    if (h > 0) { const m = lastMode, go = m === 'walk' || m === 'chase' || m === 'charge' ? 1 : 0; bellyV += (-belly * 70 - bellyV * 5 + Math.cos(phase) * go * 5.5 - ax * 0.5) * h; belly = clamp(belly + bellyV * h, -0.12, 0.12); sagV += (-sag * 90 - sagV * 6 + clamp(hipV, -3, 3) * 5 + az * 0.4) * h; sag = clamp(sag + sagV * h, -0.10, 0.12); hipV *= 0.5;
+    if (h > 0) { const m = lastMode, go = m === 'walk' || m === 'chase' || m === 'charge' ? 1 : 0; bellyV += (-belly * 70 - bellyV * 5 + Math.cos(phase) * go * 5.5 - ax * 0.5) * h; belly = clamp(belly + bellyV * h, -0.12, 0.12); sagV += (-sag * 90 - sagV * 6 + clamp(hipV, -3, 3) * 5 + az * 0.4) * h; sag = clamp(sag + sagV * h, -0.10, 0.12); hipV *= 0.5 ** (h * 12);
       B.belly.rotation.x = sag; B.belly.rotation.z = belly; fk(ix.belly); }
     for (const H of HANG) { const p = par[H.i]; fk(ix.door); const pm = M[p];
       _d.set(H.wx - ax * 0.05, -1, H.wz - az * 0.05 + wind * 0.12); if (go01()) { _d.x += Math.cos(phase + H.i) * 0.10; _d.z += Math.sin(phase * 2 + H.i) * 0.08; } if (seat > 0.3 && H.lim) _d.set(_d.x * 0.5 + H.wx * 3, -0.42, -1); _d.normalize();
@@ -496,7 +496,7 @@ export function createSuet({ quality = 2 } = {}) {
   }
   const go01 = () => lastMode === 'walk' || lastMode === 'chase' || lastMode === 'charge';
 
-  const face0 = c.setFace.bind(c); c.setFace = (n) => { const was = c.forcedFace; face0(n); if (n === 'auto') c.forcedFace = null; if (c.forcedFace !== was) force = true; };
+  const face0 = c.setFace.bind(c); c.setFace = (n) => { face0(n); if (n === 'auto') c.forcedFace = null; };
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); if (!c.placed) first = true;
     c.place(dt, s); const mode = s.mode && MODES.includes(s.mode) ? s.mode : s.anim && MODES.includes(s.anim) ? s.anim : 'idle'; c.tick(mode, dt);
@@ -504,9 +504,8 @@ export function createSuet({ quality = 2 } = {}) {
     let mx = R.x - px, mz = R.z - pz; if (Math.hypot(mx, mz) > 1.2 || Math.abs(R.y - py) > 1.2) mx = mz = 0; px = R.x; py = R.y; pz = R.z;
     if (dt > 0) { const e = Math.min(1, dt * 8), ox = vWx, oz = vWz; vWx += (mx / dt - vWx) * e; vWz += (mz / dt - vWz) * e; const f = Math.min(1, dt * 10); aWx += ((vWx - ox) / dt - aWx) * f; aWz += ((vWz - oz) / dt - aWz) * f; }
     const sp = Math.min(8, s.speed ?? Math.hypot(vWx, vWz)); c.speed = first ? sp : lerp(c.speed, sp, Math.min(1, dt * 6));
-    acc += dt; acc2 += dt; const beat = mode === 'throw' && lastAt < 0.5 && c.animT >= 0.5, now = first || force || beat || mode !== lastMode, posed = now || acc >= POSE; lastAt = c.animT; // the throw lands on its own beat
-    if (posed) { const h = first ? POSE : clamp(acc, 1 / 30, 0.2); acc = now ? 0 : acc % POSE; lastMode = mode; force = false; act(mode, c.time, c.animT, s, h); } else cleaver.visible = held(mode, c.animT, s);
-    if (first) { settle(0, c.time); first = false; fire = fireT; for (let i = 0; i < 8; i++) settle(SETTLE, c.time); acc2 = 0; } else if (acc2 >= SETTLE) { acc2 %= SETTLE; settle(SETTLE, c.time); } else if (posed) settle(0, c.time);
+    lastMode = mode; act(mode, c.time, c.animT, s, first ? POSE : dt);
+    if (first) { settle(0, c.time); first = false; fire = fireT; for (let i = 0; i < 8; i++) settle(SETTLE, c.time); } else settle(dt, c.time);
     fire += (fireT - fire) * Math.min(1, dt * (isScare(mode) ? 24 : 5)); const f = fire * (0.92 + 0.10 * Math.sin(c.time * 7.3) * Math.sin(c.time * 3.1 + 1)); heat.value.set(f, clamp(door / 1.2, 0, 1)); // embers breathe, they do not flash
     const g = clamp(f - 0.62, 0, 1) * 0.28 + heat.value.y * 0.16; glow.visible = g > 0.02; glow.material.opacity = g;
     c.light(s, dt); mat.userData.u.uTime.value = fm.userData.u.uTime.value = clock;

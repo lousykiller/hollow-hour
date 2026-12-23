@@ -232,7 +232,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   let clockKey = '', beat = 0, stamShow = 0, wasSolo = null;
   function update(view, dt) {
     const state = view.state || {}, meId = typeof view.me === 'string' ? view.me : view.me?.pid ?? view.me?.id, me = (typeof view.me === 'object' ? view.me : state.players?.[meId]) || null;
-    const st = me?.st || 'ok', chase = (view.chase === undefined ? state.chase : view.chase) ?? null, asleep = st === 'asleep', scene = st === 'scene' || st === 'held';
+    const st = me?.st || 'ok', chase = view.chase ?? (view.chase === undefined && state.chase?.ph !== 'dread' ? state.chase : null), asleep = st === 'asleep', scene = st === 'scene' || st === 'held';
     setCls(root, 'st-asleep', asleep); setCls(root, 'taking', asleep && !!view.taking); setCls(root, 'st-scene', scene); setCls(root, 'st-hidden', st === 'hidden'); setCls(root, 'chasing', !!chase && !asleep);
     if (el._st !== st) { el._st = st; dirty = 0; }
 

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, surface, blob, tube, torus, sphere, Rig, Builder, Poser, skinned, cached,
   bodyMaterial, halo } from './core.js';
-import { Character, stepper } from './base.js';
+import { Character } from './base.js';
 import { attachHats } from './hats.js';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -299,7 +299,7 @@ function makePet(kind, spec) {
   const c = new Character(spec.height); c.kind = kind;
   const rig = new Rig(spec.rig), g = cached(kind, spec.geo);
   const [mat, eye] = petMaterial(c, spec.mat); 
-  c.body.add(skinned(g, rig, mat)); const step = stepper(12);
+  c.body.add(skinned(g, rig, mat));
   const glow = halo(spec.halo, spec.haloSize, spec.haloAmt); glow.position.y = spec.height * 0.45; c.body.add(glow); c.own.push(glow.material);
   c.anchor('head', rig.by.head, 0, spec.headUp, -0.01); c.anchor('pet', rig.by.head, 0, spec.petUp, 0); c.anchor('mouth', rig.by.jaw, ...spec.mouth);
   attachHats(c, rig.by.head, spec.hatY, spec.hatScale);
@@ -314,7 +314,7 @@ function makePet(kind, spec) {
     px = s.x || 0; pz = s.z || 0; speed = lerp(speed, Math.min(8, s.speed ?? moved), Math.min(1, dt * 6));
     if (mode === 'idle' && speed > 0.2) mode = speed > 1.6 ? 'run' : 'walk';
     c.tick(mode, dt);
-    dt = first ? 1e-4 : step(dt, mode); first = false; if (dt) {
+    dt = first || !dt ? 1e-4 : dt; first = false;
     P.begin();
     // body pitch / offset; applied to bones, then the paws are solved against it
     const B = { p: 0, y: 0, z: 0, cp: 0, hp: 0 };
@@ -324,7 +324,7 @@ function makePet(kind, spec) {
     out.after?.();
     blink -= dt; if (blink < 0) { blink = 2 + Math.random() * 4; closed = out.slowBlink ? 0.45 : 0.13; } closed = Math.max(0, closed - dt);
     const e = closed > 0 && !out.noBlink ? 0.08 : out.eyes;
-    rig.by.eyeL.scale.set(1, e, 1); rig.by.eyeR.scale.set(1, e, 1); }
+    rig.by.eyeL.scale.set(1, e, 1); rig.by.eyeR.scale.set(1, e, 1);
     c.light(s, dt);
   };
   c.update(0, {});
