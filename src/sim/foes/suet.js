@@ -27,8 +27,10 @@ export default {
     if (f._ring) { f._ring.t -= dt; const t = api.anchors[BELL_TARGET[f._ring.k]]; turn(f, yawTo(f, t), 5, dt); setMode(f, 'listen'); if (f._ring.t <= 0) { const k = f._ring.k; f._ring = null; charge(api, f, t, k); } return; }
     const got = tryReach(api, f, ps.filter(p => !p.sneak || dist(p, f) < 0.8), SUET.reach, 0.5, dt); if (got) return this.take(api, f, got); if (f._rch) { setMode(f, 'listen'); return; }
     f._quiet = Math.max(0, f._quiet - dt); f._cd = Math.max(0, (f._cd ?? 4) - dt);
-    const n = f._quiet ? null : hear(api, f, SUET.hear, HERE);
+    // somebody is knocking on the hatch: he goes to it, and only a real racket takes him away
+    const knock = stealth && (s.puz.hatch?.until ?? 0) > api.t, n = f._quiet ? null : hear(api, f, SUET.hear * (knock ? 0.4 : 1), HERE);
     if (n) { f._quiet = 1.2; f._n = (f._n || 0) + 1; const d = dist(f, n); if (d > 4 && !f._cd && boss) { f._aim = { x: n.x, y: n.y, z: n.z }; f.yaw = yawTo(f, n); setMode(f, 'throw'); api.sfx('suet_grunt', f.x, 2, f.z); return; } api.say('a2_suet_hears', { who: 'suet' }); return charge(api, f, n, 'noise'); }
+    if (knock) { const q = SUET.hatch; if (dist(f, q) > 0.4) { go(api, f, q, SUET.walk * 1.7, dt); setMode(f, 'walk'); } else { turn(f, Math.PI, 5, dt); setMode(f, 'listen'); } f._lis = by(s, SUET.listen); return; }
     // walk his rounds, stopping to listen
     f._lis = (f._lis ?? by(s, SUET.listen)) - dt; if (f._lis < 0) { if (f.mode !== 'listen' && api.rng() < 0.4) api.say('a2_suet_mutter', { who: 'suet' }); setMode(f, 'listen'); if (f._lis < -SUET.listenT) f._lis = by(s, SUET.listen); return; }
     const q = api.anchors[PAT[f._pat]], r = go(api, f, q, SUET.walk, dt); setMode(f, 'walk'); if (r !== 'go') f._pat = (f._pat + (r === 'stuck' ? 2 : 1)) % 4;

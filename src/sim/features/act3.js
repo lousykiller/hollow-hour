@@ -8,7 +8,10 @@ export const DOLL_ROOMS = ['foyer', 'parlor', 'dining', 'kitchen', 'westhall', '
 // The dollhouse calls you out. With friends, once the dolls are home, candles show in the windows of rooms nobody is in. Only the
 // dollhouse shows which. One of you stays and looks, one of you goes there ALONE and waits CANDLE_S. Everybody takes a turn (three at
 // most). After ALONE_S without a candle, anybody will do and nobody has to look. A lone player skips it.
-export const CANDLE_S = 4, ALONE_S = 45, WINDOWS = [['kitchen', 'dining'], ['piproom', 'westhall']];
+export const CANDLE_S = 4, ALONE_S = 45, WINDOWS = [['dining', 'parlor'], ['piproom', 'westhall']]; // never the kitchen: She does not go in there, so it would be the easy one
+// Whoever stands at the dollhouse can guide the others: tap a room and a candle shows them the way to it, tap a friend and they hear "Hide".
+// state.puz.dollhouse.call = { r: room, by: pid, t } until somebody else gets there, or CALL_S.
+export const CALL_S = 40, WARN_S = 4;
 const mid = r => { const b = ROOMS[r].b; return { x: (b[0] + b[2]) / 2, y: ROOMS[r].y, z: (b[1] + b[3]) / 2 }; };
 const linked = api => Object.values(api.state.players).filter(p => p.st !== 'away').length;   // napping friends still count
 export const windows = {
@@ -36,15 +39,22 @@ export const windows = {
 };
 export const dollhouse = {
   id: 'dollhouse',
-  init(api) { api.state.puz.dollhouse = { dolls: { pip: null, nettle: null, odette: null, alistair: null }, win: null, face: 0, falls: 0, duck: 0, shakeT: -99, pokeT: {} }; },
-  step: (api, dt) => windows.step(api, dt),
+  init(api) { api.state.puz.dollhouse = { dolls: { pip: null, nettle: null, odette: null, alistair: null }, win: null, face: 0, falls: 0, duck: 0, pokeT: {} }; },
+  step(api, dt) {
+    windows.step(api, dt); const s = api.state, c = s.puz.dollhouse.call; if (!c) return;
+    if (s.t - c.t > CALL_S || api.present().some(p => p !== c.by && s.players[p].room === c.r)) delete s.puz.dollhouse.call;
+  },
   prompts(api, pid, out) { P(api, pid, out, 'dollhouse', 'look', 'nu_dollhouse', 'Look inside', { icon: 'house', pri: 2 }); },
   use(api, pid, pr) { if (pr === 'dollhouse:look') panel(api, pid, 'dollhouse'); },
-  puz(api, pid, a) { // {doll, room|null} | {face:1} | {poke:pid} | {shake:1} | {duck:1}
+  puz(api, pid, a) { // {doll, room|null} | {face:1} | {call:room} | {warn:pid} | {poke:pid} | {duck:1}
     const z = api.state.puz.dollhouse, q = api.anchors.nu_dollhouse; if (!a || !nearP(api, pid, q, 4)) return;
     if (a.face) { if (!z.face) { z.face = 1; api.sfx('tiny_creak', q.x, q.y + 1, q.z); } return; }
+    if (a.call) { // light the way to a room
+      if (!DOLL_ROOMS.includes(a.call) || a.call === 'clock' || linked(api) < 2 || !cool(api, 'dh_call_' + pid, 0.5)) return; if (z.call?.r === a.call) { delete z.call; return; }
+      const m = mid(a.call); z.call = { r: a.call, by: pid, t: api.t }; api.sfx('candle', m.x, m.y + 1, m.z); for (const p of api.present()) if (p !== pid) { api.sfx('tiny_creak', undefined, undefined, undefined, { to: p }); if (!(z.told ??= {})[p]) { z.told[p] = 1; api.say('dh_call', { to: p }); } } return;
+    }
+    if (a.warn) { const p = api.state.players[a.warn]; if (p?.st === 'ok' && a.warn !== pid && cool(api, 'dh_warn_' + a.warn, WARN_S)) { api.sfx('whisper', undefined, undefined, undefined, { to: a.warn }); api.say('dh_warn', { to: a.warn }); } return; }
     if (a.poke) return dollhouse.poke(api, pid, a.poke);
-    if (a.shake) { if (api.t - z.shakeT < 8 || api.state.chase) return; z.shakeT = api.t; api.shake(0.6); api.sfx('house_groan'); api.say('g_shake'); api.emit({ t: 'dust' }); api.stat(pid, 'pokes', 1); return; }
     if (a.duck) { if (z.duck || !api.take('duck')) return; z.duck = 1; flag(api, 'big_duck'); api.sfx('squeak', q.x, q.y + 1, q.z); api.say('g_bigduck'); api.shake(0.8); api.badge('big_duck'); api.stat(pid, 'gags', 1); return; }
     if (api.state.flags.dollhouse_done || z.win || !(a.doll in DOLLS)) return;
     if (a.room !== null && (!DOLL_ROOMS.includes(a.room) || (a.room === 'clock' && !z.face))) return;

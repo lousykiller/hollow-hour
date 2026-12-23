@@ -1,5 +1,5 @@
 // The last dance: the humming books, the gallery clocks, goodnight.
-import { P, key, panel, nearP, flag, cool, is, sayLater, again } from './lib.js';
+import { P, key, panel, nearP, flag, cool, is, sayLater, again, holding } from './lib.js';
 
 export const BOOKS = ['escapements', 'songs', 'nurse', 'mornings'];
 export const library = {
@@ -55,4 +55,35 @@ export const goodnight = {
   },
   step(api) { if (is(api, 'a5_night') && !api.state.flags.goodnights && api.all('goodnight', p => api.state.puz.goodnight.said[p])) { flag(api, 'goodnights'); flag(api, 'verses', 4); api.badge('proper_goodnight'); sayLater(api, [2, 'case_latch_onemore']); } },
   solve(api) { return api.state.flags.goodnights ? [{ go: 'ba_latch', wait: 1 }] : [{ go: goodnight.spot(api), emote: 'goodnight', who: 'all' }]; },
+};
+
+// Winding the house: three clocks a long way apart, and all three must be going at the same moment before the great clock will open.
+// Each runs down by itself: soon with friends, so that you have to spread out, and slowly for somebody alone, who has to run.
+// Every time they all run down it gets kinder. state.puz.wind = { read, left: [s, s, s], fails }.
+export const WINDERS = ['wh_wind', 'di_wind', 'ga_wind'], RUNS = [0, 55, 26, 13, 13], TURN_S = 1.4;
+const linkedN = api => Math.min(4, Math.max(1, api.present().length));
+export const runs = api => RUNS[linkedN(api)] * (1 + 0.5 * Math.min(4, api.state.puz.wind.fails));
+export const wind = {
+  id: 'wind',
+  init(api) { api.state.puz.wind = { read: 0, left: [0, 0, 0], fails: 0 }; },
+  prompts(api, pid, out) { const z = api.state.puz.wind; if (is(api, 'a5_wind') && z.read && !api.state.flags.house_wound) WINDERS.forEach((a, i) => { const f = z.left[i] / runs(api); if (f < 0.7 || api.state.players[pid].hold?.id === 'wind:' + i) P(api, pid, out, 'wind', i, a, f > 0 ? 'Keep it going' : 'Wind the clock', { hold: TURN_S, icon: 'clock', pri: 3, r: 2.6, ...(f > 0 ? { p: f } : {}) }); }); },
+  use(api, pid, pr) {
+    const i = +key('wind', pr), z = api.state.puz.wind, q = api.anchors[WINDERS[i]]; if (!q || !z.read || api.state.flags.house_wound) return; const was = z.left[i] > 0; z.left[i] = runs(api);
+    api.sfx('clock_turn', q.x, q.y + 1.4, q.z); if (was) return;
+    const n = z.left.filter(v => v > 0).length; if (n === 3) { flag(api, 'house_wound'); api.stat(pid, 'solves', 1); api.sfx('clocks_spin', 0, 4, 2); api.sfx('bell_big', 0, 5, 1); api.shake(0.4); api.say('wind_done'); return; }
+    api.sfx('clock_strike'); api.say('wind_' + n);   // heard all over the house, so that friends in other rooms know
+  },
+  step(api, dt) {
+    const s = api.state, z = (s.puz.wind ??= { read: 0, left: [0, 0, 0], fails: 0 }); if (!is(api, 'a5_wind') || s.flags.house_wound) return;
+    if (!z.read) { if (api.present().some(p => nearP(api, p, 'fo_cyl', 4.5)) || s.stepT > 90) { z.read = 1; api.say('wind_read'); } return; }
+    const before = z.left.filter(v => v > 0).length; if (!before) return;
+    z.left = z.left.map((v, i) => { if (v <= 0) return 0; const q = api.anchors[WINDERS[i]], n = Math.max(0, v - dt); if (cool(api, 'wind_t' + i, n < 5 ? 0.35 : 1)) api.sfx('hold_tick', q.x, q.y + 1.4, q.z); if (!n) api.sfx('clunk', q.x, q.y + 1.4, q.z); return n; });
+    const n = z.left.filter(v => v > 0).length; if (n < before) { api.say(n ? 'wind_stop' : 'wind_none'); if (!n) z.fails++; }
+  },
+  // Friends take one clock each and stay with it. Alone, or two of you: whoever is free runs to the next.
+  solve(api) {
+    const z = api.state.puz.wind, ps = api.present(); if (!z.read) return [{ go: 'fo_cyl', who: 'all' }]; const go = i => ({ go: WINDERS[i], hold: 'wind:' + i, secs: TURN_S });
+    if (ps.length < 2) return [2, 1, 0].filter(i => z.left[i] <= 0).map(go);
+    return ps.map((pid, k) => { const mine = ps.length === 2 ? (k ? [2, 1] : [0]) : k < 3 ? [k] : [1], i = mine.find(j => z.left[j] <= 0) ?? mine.at(-1); return { pid, ...(z.left[i] > runs(api) * 0.6 ? { go: WINDERS[i], wait: 1 } : go(i)) }; });
+  },
 };

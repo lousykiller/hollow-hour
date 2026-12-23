@@ -1,10 +1,10 @@
 // Every puzzle, secret and gag, in the order they run. Each keeps its state in state.puz[id].
 import { items, notes, locks } from './items.js';
 import { places, piano, kdoor } from './act1.js';
-import { fuses, bells, soup, pipbell } from './act2.js';
+import { fuses, hatch, bells, soup, pipbell } from './act2.js';
 import { dollhouse, musicbox, wren } from './act3.js';
 import { frontdoor, panes, lamps, watering } from './act4.js';
-import { library, gallery, goodnight } from './act5.js';
+import { library, gallery, goodnight, wind } from './act5.js';
 import { cylinders, film, gift, greatbells, letgo } from './act6.js';
 import { pets } from './pets.js';
 import { gerald } from './gerald.js';
@@ -16,7 +16,7 @@ import { plan } from './plan.js';
 import { gains } from './gains.js';
 import { jars } from './jars.js';
 import { scenes } from './scenes.js';
-export const FEATURES = [items, notes, locks, places, piano, kdoor, fuses, bells, soup, pipbell, dollhouse, musicbox, wren, frontdoor, panes, lamps, watering, library, gallery, goodnight, cylinders, film, gift, greatbells, letgo,
+export const FEATURES = [items, notes, locks, places, piano, kdoor, fuses, hatch, bells, soup, pipbell, dollhouse, musicbox, wren, frontdoor, panes, lamps, watering, library, gallery, goodnight, wind, cylinders, film, gift, greatbells, letgo,
   pets, gerald, phone, tubes, ducks, kindness, stairs, duck, bigduck, seat, toilet, armour, dance, squeaky, awards, cases, bowl, coat, guestbook, scenes, jars, plan, gains];
 // The quest's own hooks, as a feature, so the core can deliver hint taps and scene ends to it.
 import * as QUEST from '../quest.js';
