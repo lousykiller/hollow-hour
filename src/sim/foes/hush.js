@@ -43,7 +43,7 @@ export default {
     // senses
     let best = null, bv = 0; for (const p of ps) { if (!canCatch(api, p)) continue; const d = dist(f, p), r = p.torch ? HUSH.sightTorch : HUSH.sight * (p.sneak ? 0.7 : 1); if (d > r || Math.abs(p.y - f.y) > 2.2) continue; if (d > 1.8 && Math.abs(wrap(yawTo(f, p) - f.yaw)) > HUSH.cone / 2 + (mode === 'chase' ? 1 : 0)) continue; if (!clear(api, f, p, 2, 1.2)) continue; const v = 1.4 - d / r; if (v > bv) { bv = v; best = p; } }
     const heard = hear(api, f, 1), out = p => inLamp(s, p) || barred(api, roomOf(api, p));
-    if (mode === 'chase' || mode === 'reach') return this.hunt(api, f, ps, best, dt, out);
+    if ((mode === 'chase' || mode === 'reach') && mine(s)) return this.hunt(api, f, ps, best, dt, out);
     if (best) { f.tgt = best.pid; f.aware = Math.min(1, f.aware + dt * (0.5 + bv * 1.3)); f._see = { x: best.x, y: best.y, z: best.z }; turn(f, face(f, best), 3, dt);
       if (f.aware >= 1) { setMode(f, "chase"); this.start(s, f); f._pre = HUSH.spotT; api.emit({ t: 'scare', k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: best.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); api.stat?.(best.pid, 'spotted', 1); }
       else if (f.aware > 0.35) { setMode(f, 'listen'); } if (f.aware > 0.35) return; }

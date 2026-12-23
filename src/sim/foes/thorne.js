@@ -2,7 +2,7 @@
 // leaves none, and crossing your own trail confuses him. Lit lanterns slow him and calm the hedge.
 import { THORNE as T, BRIAR } from '../../shared/foes.js';
 import { MAZE } from '../../shared/mapdata.js';
-import { list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, hear, sees, gagged, later, canCatch, size } from './util.js';
+import { caseOf, released, release, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, hear, sees, gagged, later, canCatch, size } from './util.js';
 
 const STEPS = ['a4_lamps', 'a4_sundial', 'a4_chase'], out = p => p.z < -34 && p.y < 3, LAMPS = ['mz_lamp_1', 'mz_lamp_2', 'mz_lamp_3', 'mz_lamp_4'];
 const isLit = (api, i) => { const l = api.state.puz.lamps?.lit; return !!l && !!l[i]; };
@@ -12,16 +12,24 @@ export default {
   id: 'thorne',
   step(api, dt) {
     const s = api.state, st = s.step; let f = s.foes.thorne;
-    if (!STEPS.includes(st)) { if (f && f.mode === 'rest' && /^a4_/.test(st || '')) return; if (f) { drop(s, 'thorne'); dropAll(s, 'beast_'); dropAll(s, 'briar_'); s.tracks = []; for (const p of list(s)) p.snag = 0; } if (s.chase?.id === 'c5') s.chase = null; if (s.boss?.id === 'thorne') s.boss = null; return; }
+    if (!STEPS.includes(st)) { if (f && f.mode === 'rest' && /^a4_/.test(st || '')) return; if (f) { drop(s, 'thorne'); dropAll(s, 'beast_'); dropAll(s, 'briar_'); drop(s, 'shears'); s.tracks = []; for (const p of list(s)) p.snag = 0; } if (s.chase?.id === 'c5') s.chase = null; if (s.boss?.id === 'thorne') s.boss = null; return; }
     if (s.flags.thorne_rest) return;
     if (!f) { f = spawn(s, 'thorne', 'thorne', api.anchors.mz_thorne, 'track', { sniff: 0, _wait: 6 }); [1, 2].forEach(i => spawn(s, 'beast_' + i, 'beast', api.anchors['mz_beast_' + i], 'still', { variant: i - 1, pose: 0 })); }
+    if (s.flags.thorne_calm) { // he stands at the sundial, still looking, until somebody tells him the truth
+      if (s.boss?.id === 'thorne') { s.boss = null; s.chase = null; dropAll(s, 'briar_'); drop(s, 'shears'); f._see = null; f._rch = null; f._path = null; for (const p of list(s)) { p.snag = 0; if (p.st === 'asleep') api.wake(p.pid); } api.music('calm'); }
+      const a = api.anchors.mz_sundial, q = { x: a.x + 1.5, y: 0, z: a.z + 1 }; if (!f._at) { if (dist(f, q) > 22) Object.assign(f, { x: a.x + 3.2, z: a.z + 1 }); const r = go(api, f, q, 1.9, dt); setMode(f, 'walk'); if (r === 'there' || r === 'stuck') f._at = 1; if (!caseOf(s, 'thorne')) f._at = 1; return; }
+      if (!released(s, 'thorne', 1)) { setMode(f, 'listen'); const p = upright(s).filter(out).sort((x, y) => dist(x, f) - dist(y, f))[0]; if (p) turn(f, yawTo(f, p), 1.5, dt); return; }
+      const k = caseOf(s, 'thorne'); if (k && f._rel > 11 || !k) setMode(f, 'rest'); else setMode(f, 'listen'); if (release(api, f, dt, k ? [[0.5, 'case_thorne_home_1', 'thorne'], [5, 'case_thorne_home_2', 'thorne'], [11.5, 'a4_thorne_rest_1', 'thorne'], [16, 'a4_thorne_rest_2', 'thorne']] : [[0, 'a4_thorne_rest_1', 'thorne'], [4.5, 'a4_thorne_rest_2', 'thorne']], k ? 18 : 0)) s.flags.thorne_rest = 1; return;
+    }
+    f._at = 0;
     if (s.boss?.id !== 'thorne') s.boss = { id: 'thorne', ph: 1, t: 0, prog: 0, goal: 4, lamps: [0, 0, 0, 0] };
     const B = s.boss, ps = upright(s).filter(out), hot = st === 'a4_chase'; B.t += dt; B.lamps = [0, 1, 2, 3].map(i => +isLit(api, i)); B.prog = B.lamps.reduce((a, b) => a + b, 0); B.ph = hot ? 2 : 1;
-    this.prints(api, ps); this.briars(api, ps, dt); this.beasts(api, f, ps, dt); trail(f, api.t);
+    this.prints(api, ps); this.briars(api, ps, dt); this.beasts(api, f, ps, dt); this.trim(api, f, ps, dt); trail(f, api.t);
     if (hot) {
       if (!s.chase) { s.chase = { id: 'c5', ph: 'dread', t: 0, leg: 0, gap: 20, heat: 0.4, prog: 0 }; B.t = 0; api.say('c5_thorne_start', { who: 'thorne' }); api.music('chase'); f._wait = 3; f._see = null; setMode(f, 'listen'); f._rch = null; }
       const c = s.chase; c.t += dt; c.prog = B.prog / 4; if (B.prog > 0 && !c.said) { c.said = 1; api.say('c5_wren_lamp', { who: 'wren' }); }
-      if (B.prog >= 4 && c.t > 5) { s.chase = null; s.boss = null; s.flags.thorne_rest = 1; setMode(f, 'rest'); dropAll(s, 'briar_'); for (const p of list(s)) p.snag = 0; api.say('a4_thorne_rest_1', { who: 'thorne' }); later(api, 4.5, 'a4_thorne_rest_2', 'thorne'); api.music('calm'); for (const p of list(s)) if (p.st === 'asleep') api.wake(p.pid); return; }
+      if (c.lit === undefined) c.lit = B.prog; if (B.prog > c.lit && B.prog < 4) { f._wait = by(s, T.dazzle); f._see = null; f._rch = null; setMode(f, 'puzzled'); api.sfx('thorne_dazzled', f.x, f.y + 2, f.z); api.emit({ t: 'fx', k: 'lens_burst', x: f.x, y: 2, z: f.z }); } c.lit = B.prog; // a flame blinds him for a while
+      if (B.prog >= 4 && c.t > 5) { s.flags.thorne_calm = 1; return; }
     }
     if (f.mode === 'grab') { if (f.modeT > 1.7) { f._wait = 3; setMode(f, 'puzzled'); } return; }
     if (gagged(api, f, dt, ['petdog', 'roadie', 'lampshade'])) { setMode(f, 'puzzled'); return; }
@@ -33,9 +41,9 @@ export default {
     if (f._see) { const v = f._see, p = s.players[v.pid]; v.t += dt; if (p && p.st === 'ok' && v.t < 1.2) { v.x = p.x; v.y = p.y; v.z = p.z; }
       if (v.t > T.lose || !p || p.st !== 'ok') { f._see = null; f._wait = hot ? 0.4 : 1.2; setMode(f, 'puzzled'); return; }
       f.tgt = v.pid; f.sniff = 0; if (hot) { s.chase.gap = dist(f, p); s.chase.heat = clamp(1.05 - s.chase.gap / 18, 0.45, 1); }
-      if (dist(f, v) > 0.6) go(api, f, v, (hot ? T.c5[1] : T.chase) * slow * (dist(f, v) < 2 ? 0.92 : 1), dt, { every: 0.25 }); setMode(f, f._rch ? 'lunge' : 'chase'); return; }
+      if (dist(f, v) > 0.6) go(api, f, v, (hot ? by(s, T.c5)[1] : T.chase) * slow * (dist(f, v) < 2 ? 0.92 : 1), dt, { every: 0.25 }); setMode(f, f._rch ? 'lunge' : 'chase'); return; }
     if (hot) { // no print to read in the dark: he storms toward whoever is nearest, faster the further away he is
-      const p = ps.reduce((a, q) => !a || dist(q, f) < dist(a, f) ? q : a, null), d = dist(p, f); f.tgt = p.pid; s.chase.gap = d; s.chase.heat = clamp(1.05 - d / 22, 0.4, 1); go(api, f, p, (d > 18 ? T.c5[2] : T.c5[0]) * slow, dt); setMode(f, 'chase'); return; }
+      const p = ps.reduce((a, q) => !a || dist(q, f) < dist(a, f) ? q : a, null), d = dist(p, f); f.tgt = p.pid; s.chase.gap = d; s.chase.heat = clamp(1.05 - d / 22, 0.4, 1); go(api, f, p, (d > 18 ? by(s, T.c5)[2] : by(s, T.c5)[0]) * slow, dt); setMode(f, 'chase'); return; }
     this.read(api, f, ps, slow, dt);
   },
   // follow the trail: nearest fresh print, then the next one by the same feet
@@ -75,6 +83,15 @@ export default {
   // the hedge talks. Once, to one player only, it uses Wren's voice.
   voices(api, ps, p) { const s = api.state, B = s.boss; if (!s.flags.hedge_mimic && B.t > 50 && s.npcs.wren) { s.flags.hedge_mimic = 1; api.say('a4_hedge_mimic', { to: p.pid }); later(api, 3.5, 'a4_wren_mimic', 'wren'); } else if (api.rng() < 0.4) api.say('a4_hedge_whisper', { to: p.pid }); },
   free(api, pid) { const p = api.state.players[pid]; if (!p) return; p.snag = 0; api.emit({ t: 'scare', k: 'snag_free', to: pid, x: p.x, y: p.y, z: p.z }); api.sfx('briar_tear', p.x, p.y + 0.4, p.z); },
+  // He corrects you. Stand still by a hedge too long and his shears slide out of it, slowly, and take something harmless. Snip.
+  trim(api, f, ps, dt) {
+    const s = api.state, B = s.boss, S = B.still ||= {}, h = s.foes.shears; B.tcd = (B.tcd ?? 20) - dt;
+    if (h) { const p = s.players[h.tgt]; if (h.mode === 'emerge') { if (h.modeT < T.trim.tell) return; setMode(h, 'snip'); api.sfx('shears_snip', h.x, 1.5, h.z); if (p && Math.hypot(p.x - h.x, p.z - h.z) < 1.7) { p.trims = (p.trims || 0) + 1; api.emit({ t: 'scare', k: 'snip', to: p.pid, n: p.trims, x: h.x, y: 1.5, z: h.z }); api.say('case_thorne_snip', { who: 'thorne' }); later(api, 2.5, 'case_thorne_snipped', p.pid); } } else if (h.mode === 'snip' ? h.modeT > 0.7 : h.modeT > 0.8) { if (h.mode === 'snip') setMode(h, 'retract'); else drop(s, 'shears'); } return; }
+    for (const p of ps) { const q = S[p.pid] ||= { x: p.x, z: p.z, t: 0 }; if (Math.hypot(p.x - q.x, p.z - q.z) > 0.6 || p.snag > 0) { q.x = p.x; q.z = p.z; q.t = 0; continue; } q.t += dt; if (q.t < T.trim.still || B.tcd > 0 || s.chase || dist(f, p) < 9) continue; const e = hedgeNear(p.x, p.z); if (!e || e.d > 2) continue;
+      q.t = 0; B.tcd = T.trim.every; spawn(s, 'shears', 'shears', { x: e.x, y: 0, z: e.z }, 'emerge', { yaw: yawTo(e, p), tgt: p.pid }); api.sfx('hedge_rustle', e.x, 1.4, e.z); return; }
+    // four small shapes at the centre. Each time somebody passes, they look a little more like your party
+    const a = api.anchors.mz_sundial, n = ps.some(p => dist(p, a) < 6); if (n && !B.nearC && (B.topT ?? -99) < api.t - 20) { s.flags.topiary = Math.min(3, (s.flags.topiary || 0) + 1); B.topT = api.t; if (s.flags.topiary === 2) api.say('case_thorne_topiary', { who: ps[0].pid }); } B.nearC = n;
+  },
   // topiary: ornamental until he is near and nobody is looking. They bowl you over; they do not catch.
   beasts(api, f, ps, dt) {
     const s = api.state; for (const [id, b] of Object.entries(s.foes)) if (b.kind === 'beast') {

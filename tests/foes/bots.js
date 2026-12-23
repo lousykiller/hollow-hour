@@ -13,7 +13,7 @@ export function rig(n, seed = 1, skill = 0.6) {
     // walk toward a point along a real path, opening doors on the way. Returns input.
     walk(b, to, o = {}) {
       const p = g.me(b), m = b.m; b.think -= STEP; if (b.think <= 0 || !b.goal || Math.hypot(b.goal.x - to.x, b.goal.z - to.z) > 0.7) { b.path = W.path(m, to, s, { through: id => !s.doors[id].locked || s.doors[id].locked === 'stuck', avoid: o.avoid }); b.think = 0.8; b.goal = { x: to.x, z: to.z }; b.k = 0; }
-      const L = b.path; if (!L) return {}; while (b.k < L.length - 1 && Math.hypot(L[b.k].x - m.x, L[b.k].z - m.z) < 0.25) b.k++; const q = L[b.k] || to; if (b.k >= L.length - 1 && Math.hypot(q.x - m.x, q.z - m.z) < (o.stop ?? 0.4)) return { there: true };
+      const L = b.path; if (!L) return { mx: 0, mz: 1, yaw: Math.atan2(-(to.x - m.x), -(to.z - m.z)) }; while (b.k < L.length - 1 && Math.hypot(L[b.k].x - m.x, L[b.k].z - m.z) < 0.25) b.k++; const q = L[b.k] || to; if (b.k >= L.length - 1 && Math.hypot(q.x - m.x, q.z - m.z) < (o.stop ?? 0.4)) return { there: true };
       for (const d of W.DOORS) if (!s.doors[d.id].open && !s.doors[d.id].locked && d.kind !== 'arch' && Math.hypot(d.x - m.x, d.z - m.z) < 1.6 && Math.abs(d.y - m.y) < 1.2 && L.slice(b.k, b.k + 4).some(z => Math.hypot(z.x - d.x, z.z - d.z) < 1.3) && s.t - (b.mem[d.id] || -9) > 0.6) { b.mem[d.id] = s.t; g.intent(b, { t: 'use', id: 'core:door:' + d.id }); }
       return { mx: 0, mz: 1, yaw: Math.atan2(-(q.x - m.x), -(q.z - m.z)), sprint: !!o.sprint, sneak: !!o.sneak, jump: !!o.jump };
     },
