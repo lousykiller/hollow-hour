@@ -11,6 +11,14 @@ const FADE = [3, 3, 2, 2, 1, 1, 0], POWER = [0, 0, 0.5, 1], WAIT = 3, A = Array.
 const away = (p, q) => Math.hypot(p.x - q.x, p.z - q.z) + Math.abs((p.y || 0) - (q.y || 0)) * 3;
 const FRONT = DOORS.find(d => d.id === 'd_front'), LANTERN = [0, 3.4, 17.9]; // the porch lantern burns from the start and is the first signpost of all
 
+// It shows the way, never the answer. state.objective comes from the solver, so its spot can be a hidden card or the right bell: only steps listed as 'open' may use it.
+// An anchor: the place the puzzle belongs to. ['room']: lead them to the room and say nothing more. Not listed: no light.
+const PLACE = { a1_cards: 'di_table', a1_piano: 'pa_piano', a1_door: 'open', a1_hunt: 'open', a2_sneak: 'ce_fusebox', a2_fuses: 'ce_fusebox', a2_valve: 'ce_fusebox', a2_chase: 'open', a2_boss: ['kitchen'], a2_soup: ['kitchen'], a3_up: 'open', a3_dolls: 'nu_dollhouse', a3_nettle: ['nursery'], a3_wren: ['piproom'], a3_carry: 'open' };
+function placeOf(o) {
+  if (/_back$/.test(o.id)) return o; if (/^case_/.test(o.id)) return null; const p = PLACE[o.id];
+  return !p ? null : p === 'open' ? o : Array.isArray(p) ? middle(p[0]) : A[p] || null;
+}
+const middle = id => { const { b, y } = ROOMS[id]; return { x: (b[0] + b[2]) / 2, y, z: (b[1] + b[3]) / 2, room: id, vague: true }; };
 export const guideLevel = state => typeof state.guide === 'number' ? state.guide : !state.step || state.step === 'none' ? 0 : FADE[state.act] ?? 0;
 
 /** The door to take next from me to a goal in another room, or null. Locked doors only when there is no other way. */
@@ -31,18 +39,19 @@ export const moodOf = state => state.mood || (state.flags?.hides_lit ? HIDES : n
 const HIDES = { room: 'foyer', cold: 1, warm: ['fo_hide', 'fo_hide_2', 'fo_hide_3', 'fo_hide_4'].filter(id => A[id]).map(id => [A[id].x + (A[id].x > 0 ? -0.7 : 0.7), A[id].y + 1.2, A[id].z]) };
 /** Where the light should be: { x, y, z, door } or null. */
 export function signpost(state, me) {
-  const o = state.objective, ch = state.chase, C = ch && CHASES[ch.id];
+  const ch = state.chase, C = ch && CHASES[ch.id];
   if (C && ch.ph !== 'armed') { // the first corner of the route that is still ahead
     let i = 0, near = 1e9; C.route.forEach((id, k) => { const d = away(me, A[id]); if (d < near) { near = d; i = k; } }); while (i < C.route.length - 1 && away(me, A[C.route[i]]) < 4.5) i++;
     const a = A[C.route[i]]; return { x: a.x, y: a.y + 2, z: a.z };
   }
   const porch = { x: LANTERN[0], y: LANTERN[1], z: LANTERN[2], lamp: true, door: FRONT };
   if (me.room === 'yard' && /^a0_/.test(state.step || '')) return porch; // whatever the words say, the way in is the porch
-  if (!o || o.x === undefined || !me.room) return null;
+  const o = state.objective && placeOf(state.objective); if (!o || o.x === undefined || !me.room) return null;
   const goal = { x: o.x, y: o.y || 0, z: o.z, room: o.room || roomOf(o) }, at = DOORS.find(q => Math.abs(q.y - goal.y) < 1.5 && Math.hypot(q.x - goal.x, q.z - goal.z) < 1); if (at) goal.rooms = [at.a, at.b]; // the goal is a door: either side of it will do
-  const here = goal.rooms ? goal.rooms.includes(me.room) : goal.room === me.room, d = here ? at : nextDoor(me, goal, state.doors);
+  const here = goal.rooms ? goal.rooms.includes(me.room) : goal.room === me.room; if (here && o.vague) return null;
+  const d = here ? at : nextDoor(me, goal, state.doors);
   if (d) { const along = d.axis === 'z' ? [Math.sign(me.x - d.x) || 1, 0] : [0, Math.sign(me.z - d.z) || 1], h = Math.min(d.h, 2.9) + 0.35; return { x: d.x + along[0] * 0.4, y: d.y + h, z: d.z + along[1] * 0.4, door: d, foot: { x: d.x, y: d.y, z: d.z } }; }
-  if (!here) return null;
+  if (!here) return null; if (o.type === 'puzzle') return { x: goal.x, y: goal.y + 2.1, z: goal.z };
   return { x: goal.x, y: goal.y + (goal.y - Math.floor(goal.y / 5) * 5 > 0.4 ? 0.7 : 1.75), z: goal.z };
 }
 
