@@ -16,6 +16,7 @@ export const WORLD_TEXT = {
     fort: 'NO GROWN UPS', toybox: 'PIP', calendar: 'DECEMBER', pets: ['BISCUIT', 'WILLOW', 'ROADIE'], medicine: ['SLEEP', 'WAKE', 'MORE'], photo: 'A.V.',
     den: { rules: 'CLUBHOUSE RULES\n1. NO TALL LADIES\n2. KNOCK RIGHT\n3. BRING SNACKS\n4. NO CRYING\n   (ONLY AT NIGHT)', tally: 'TIMES I CHECKED MY WATCH', tallySmall: 'IT IS PROBABLY JUST BROKEN',
       map: { title: 'THE HOUSE. BY GERALD. TOP SECRET', soup: 'SOUP', cook: 'POT HEAD GUY. NICE?', lady: 'TALL LADY WALKS HERE. DO NOT', doll: 'DOLL LADY. SO MANY EYES', me: 'ME', ball: 'GHOST DISCO', tick: 'TICKING. WEIRD', cold: 'COLD', out: 'DOOR (STUCK)', maze: 'HA HA NO' },
+      height: ['86', '87', '88', '89', '90', '91', '92', '93', '94', '95'], heightNote: 'ANY DAY NOW',
       posters: [['THE WALL', 'KNOCKERS', 'LIVE. IN HERE. TONIGHT'], ['KARATE', 'LIBRARIAN 3', 'THIS TIME ITS OVERDUE'], ['GHOST', 'DEFENSE LEAGUE', 'MEMBERS: ME']],
       comics: ['CAPTAIN GRAVY', 'ROBOT DAD', 'SLIME COP'], bowls: 'SOUP. DAY 1', bowlsAsk: 'WHO WASHES THESE', pack: 'GERALD', watch: '3:07' },
   },

@@ -10,7 +10,7 @@ export function crook(P, o, draw) {
   const q = Math.sin(P.pos[0] * 12.9 + P.pos[2] * 78.2) * 43758.5, r1 = (q - Math.floor(q)) * 2 - 1, r2 = Math.sin(q * 1.7), r3 = Math.cos(q * 2.3), wob = o.wob ?? 0.009;
   const taper = o.taper ?? 0.13, lean = (o.lean ?? 0.05) * (Math.abs(r1) < 0.35 ? Math.sign(r1 || 1) * 0.35 : r1), twist = (o.twist ?? 4) * r2 * D;
   const bend = p => {
-    const t = Math.max(0, p.y / H), s = 1 + taper * (t * t - 0.55 * Math.sin(Math.min(1, t) * Math.PI)), c = Math.cos(twist * t), k = Math.sin(twist * t), x = p.x * s, z = p.z * (1 + (s - 1) * 0.6), w = wob * Math.min(1, t * 3), l = lean * H * t * t;
+    let t = Math.max(0, p.y / H); if (t > 1) t = 1 + (t - 1) * 0.35; const s = 1 + taper * (t * t - 0.55 * Math.sin(Math.min(1, t) * Math.PI)), c = Math.cos(twist * t), k = Math.sin(twist * t), x = p.x * s, z = p.z * (1 + (s - 1) * 0.6), w = wob * Math.min(1, t * 3), l = lean * H * t * t;
     return p.set(x * c + z * k + l + w * Math.sin(p.y * 7 + p.z * 5 + r3 * 9), p.y + w * 0.8 * Math.sin(p.x * 6 + r1 * 7), z * c - x * k + l * 0.4 * r3 + w * Math.sin(p.y * 5.3 + p.x * 4 + r2 * 9));
   };
   // make builder b bend what it draws. to: its coordinates -> the prop's own space; from: the way back

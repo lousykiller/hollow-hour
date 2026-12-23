@@ -27,7 +27,7 @@ export const SIZES = {
   // the den (1986)
   nest: [2.5, 0.45, 2.0, 'low see'], milkcrate: [0.42, 0.36, 0.42, 'low see'], bowlstack: [1.2, 1.0, 0.5, 'see'], bike: [1.6, 1.0, 0.4, 'see'], dumbwaiter: [1.1, 1.9, 0.3, 'ghost'], comics: [1.2, 0.2, 0.9, 'ghost'], tallywall: [3.2, 1.8, 0.03, 'ghost'], drawnmap: [1.5, 1.1, 0.03, 'ghost'], stringlights: [7, 0.4, 9, 'ghost'], backpack: [0.4, 0.5, 0.3, 'ghost'], poster: [0.62, 0.82, 0.02, 'ghost'], keepout: [0.6, 0.7, 0.02, 'ghost'],
   // childhood rooms, small things and marks
-  groove: [0.9, 0.01, 2.0, 'ghost'], teaparty: [1.4, 0.5, 1.3, 'ghost'], chart: [1.1, 0.85, 0.03, 'ghost'], crack: [0.6, 0.9, 0.02, 'ghost'], floorblocks: [1.2, 0.2, 0.6, 'ghost'], bracket: [0.5, 0.3, 0.2, 'ghost'], paleframe: [0.55, 0.7, 0.01, 'ghost'], calendar: [0.4, 0.55, 0.02, 'ghost'], starsong: [1.2, 0.02, 7.0, 'ghost'], boats: [2.4, 0.2, 1.4, 'ghost'], chalkbox: [0.5, 0.1, 0.4, 'ghost'], petbeds: [1.0, 0.35, 0.7, 'ghost'],
+  groove: [0.9, 0.01, 2.0, 'ghost'], teaparty: [1.4, 0.5, 1.3, 'ghost'], chart: [1.1, 0.85, 0.03, 'ghost'], crack: [0.6, 0.9, 0.02, 'ghost'], floorblocks: [1.2, 0.2, 0.6, 'ghost'], bracket: [0.5, 0.3, 0.2, 'ghost'], paleframe: [0.55, 0.7, 0.01, 'ghost'], calendar: [0.4, 0.55, 0.02, 'ghost'], starsong: [1.2, 0.02, 7.0, 'ghost'], boats: [2.4, 0.2, 1.4, 'ghost'], chalkbox: [0.5, 0.1, 0.4, 'ghost'], petbeds: [1.0, 0.35, 0.7, 'ghost'], growth: [0.55, 1.7, 0.02, 'ghost'],
   // yard
   log: [5.6, 0.75, 0.8, 'low see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], topiary: [1.0, 2.0, 1.0],
   // things on walls or ceilings, or too small to block anyone

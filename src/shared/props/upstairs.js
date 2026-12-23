@@ -36,6 +36,6 @@ export default {
     put('dumbwaiter', -13.32, 5, 90, { id: 'de_dumb', y: 10.35 }); put('nest', -19.35, 6.6, 270, { id: 'de_bed' }); put('tallywall', -16.5, 4.18, 180, { id: 'de_wall', y: 10.4 });
     put('milkcrate', -15, 13.45, 0, { id: 'de_radio' }); put('milkcrate', -14.4, 13.4, 20); put('milkcrate', -19.6, 8.3, 10, { id: 'de_crate' }); W('bowlstack', 11.3, { id: 'de_bowls' });
     put('bike', -13.7, 8.6, 90, { id: 'de_bike' }); put('comics', -17.4, 8.4, 25, { id: 'de_comics' }); put('drawnmap', -17.9, 13.8, 0, { id: 'de_map', y: 10.7 }); put('backpack', -18.7, 5.0, 200, { id: 'de_pack' }); put('stringlights', -17, 9, 0, { id: 'de_lights', y: 12.3 });
-    E('trunk', 11.6, { id: 'de_trunk', w: 1.0 }); put('poster', -20.83, 9.5, 270, { id: 'de_poster_1', y: 10.45, n: 0 }); put('poster', -19.55, 13.83, 0, { id: 'de_poster_2', y: 10.6, n: 1 }); put('poster', -13.17, 10.3, 90, { id: 'de_poster_3', y: 10.45, n: 2 }); put('keepout', -18.75, 4.18, 180, { id: 'de_rules', y: 10.85 });
+    E('trunk', 11.6, { id: 'de_trunk', w: 1.0 }); put('poster', -20.83, 9.75, 270, { id: 'de_poster_1', y: 10.45, n: 0 }); put('poster', -19.55, 13.83, 0, { id: 'de_poster_2', y: 10.6, n: 1 }); put('poster', -13.17, 9.75, 90, { id: 'de_poster_3', y: 10.45, n: 2 }); put('keepout', -18.75, 4.18, 180, { id: 'de_rules', y: 10.85 }); put('growth', -14.35, 4.18, 180, { id: 'de_growth', y: 10.05 });
   },
 };
