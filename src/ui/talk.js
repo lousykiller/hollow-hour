@@ -38,7 +38,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   // ---- toasts
   const toasts = h('div.hh-toasts'), tl = [], held = []; // held: what came while a title card was up
   function toast(a, ico) {
-    const t = typeof a === 'object' && a ? a : { text: a, icon: ico }; if (!t.text) return; if (cardT > 0 || outT > 0) { held.push(t); return; } // after the title card
+    const t = typeof a === 'object' && a ? a : { text: a, icon: ico }; if (!t.text) return; if (cardT > 0 || outT > 0 || root.classList.contains('gaining')) { held.push(t); if (held.length > 4) held.splice(Math.max(0, held.findIndex(x => !x.badge)), 1); return; } // one thing at a time: after the title card, and after the paper that says what you won
     const e = h(`div.hh-toast${t.badge ? '.badge' : ''}`, { 'data-solid': true, role: 'status' }, t.badge ? h('i.wax', icon(t.icon || 'seal')) : icon(t.icon || 'seal'), h('span', t.badge && h('small', 'New badge'), String(t.text).slice(0, 120)));
     toasts.append(e); tl.push({ el: e, t: 0, dur: t.dur || (t.badge ? 4.5 : 3.4) }); while (tl.length > 2) tl.shift().el.remove(); hud.relayout();
   }
@@ -85,7 +85,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
     get black() { return bMode; },
     update(dt) {
       updateSubs(dt); updateToasts(dt); if (phT > 0 && (phT -= dt) <= 0) phone.classList.remove('on');
-      if (cardT > 0) { cardT -= dt; if (cardT <= 0) { card.classList.remove('on'); outT = 0.6; } } else if (outT > 0) { if ((outT -= dt) <= 0) setCls(root, 'carded', false); } else if (held.length && tl.length < 2) toast(held.shift());
+      if (cardT > 0) { cardT -= dt; if (cardT <= 0) { card.classList.remove('on'); outT = 0.6; } } else if (outT > 0) { if ((outT -= dt) <= 0) setCls(root, 'carded', false); } else if (held.length && tl.length < 2 && !root.classList.contains('gaining')) toast(held.shift());
       if (bMode === 'wake') { bT += dt; if (bT > 4.4) endBlack(); }
     },
   };
