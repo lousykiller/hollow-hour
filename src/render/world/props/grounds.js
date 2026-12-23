@@ -2,4 +2,5 @@
 import yard from './grounds_yard.js';
 import life from './grounds_life.js';
 import glass from './grounds_glass.js';
-export default { ...yard, ...life, ...glass };
+import maze from './grounds_maze.js';
+export default { ...yard, ...life, ...glass, ...maze };

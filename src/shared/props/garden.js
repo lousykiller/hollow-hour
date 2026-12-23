@@ -11,5 +11,8 @@ export default {
     put('sundial', c.x, c.z, 0, { id: 'mz_sundial' }); put('grave', c.x - 2.6, c.z - 3.2, 180, { id: 'mz_grave_pip' }); put('grave', c.x - 1, c.z - 3.2, 180, { id: 'mz_grave_biscuit', w: 0.5, h: 0.6 }); put('gardenbench', c.x + 2.6, c.z - 3.2, 180);
     [[2, 9], [10, 10], [2, 2], [10, 2]].forEach(([i, j], k) => { const p = at(i, j); put('pathlantern', p.x + 0.75, p.z + 0.75, 0, { id: 'mz_lamp_' + (k + 1) }); });
     [[4, 11], [8, 1], [0, 4]].forEach(([i, j], k) => { const p = at(i, j); put('hollowhedge', p.x, p.z, 0, { id: 'mz_hide_' + (k + 1), col: false }); });
+    // Thorne's guests: hedge people in real hats, each pointing somewhere else. Kept against the hedges, out of the plaza.
+    [[6, 10, 0.72, 0, 0, 'bowler', 'lantern', 70], [4, 8, -0.72, 0.1, 270, 'top', 'glove', -60], [9, 7, 0.1, -0.72, 180, 'bonnet', 'lantern', 40], [3, 5, 0, 0.72, 0, 'boater', 'glove', 95], [8, 3, -0.72, 0, 270, 'cap', 'lantern', -35], [11, 4, 0.72, 0, 90, 'bowler', 'glove', 20], [1, 11, 0, -0.72, 180, 'top', 'lantern', -80]].forEach(([i, j, dx, dz, ry, hat, holds, point]) => { const p = at(i, j); put('topiary', p.x + dx, p.z + dz, ry, { kind: 'person', hat, holds, point, w: 0.55, d: 0.55 }); });
+    for (const id of ['mz_hedges', 'mz_haunts', 'mz_prints']) put('loose', c.x, c.z, 0, { id }); put('loose', -17.2, -48.4, 180, { id: 'mz_bag' });
   },
 };
