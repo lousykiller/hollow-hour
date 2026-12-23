@@ -10,6 +10,7 @@ import { buildMaze } from './maze.js';
 import { buildDen } from './den.js';
 import { buildProps } from './props/index.js';
 import { createParts } from './parts.js';
+import { PAST_ROOM } from './past.js';
 import { FURNITURE, COLLIDERS } from '../../shared/props.js';
 
 export const T = 0.15; // half wall thickness: every room face is inset by this
@@ -603,17 +604,20 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const built = buildProps(C, FURNITURE, { parts, paint, only }); C.B = B; out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
   for (const g of PB.geometries()) addMesh(g.room, g.mat, g.geometry, true);
   // fake reflections: mirrored copies of the bright things below polished floors and behind the ballroom mirrors
-  const reflect = (room, mats, axis, plane) => {
-    for (const g of B.geometries(b => b.room === room && mats.includes(b.mat))) {
-      const src = new THREE.Mesh(g.geometry, matlib.get(g.mat)); src.userData = { room, mat: g.mat }; out.meshes.push(src); // baked, never drawn: the copy borrows its light
+  const reflect = (room, mats, axis, plane, slot) => {
+    const whole = !mats && out.meshes.filter(m => m.userData.room === room && !m.name.endsWith(':props') && !['mirror', 'shaft'].includes(m.userData.mat) && !m.userData.bakeFrom).map(m => ({ mat: m.userData.mat, geometry: m.geometry }));
+    for (const g of whole || B.geometries(b => b.room === room && mats.includes(b.mat))) {
+      if (!whole) { const src = new THREE.Mesh(g.geometry, matlib.get(g.mat)); src.userData = { room, mat: g.mat }; out.meshes.push(src); } // baked, never drawn: the copy borrows its light
       const geo = g.geometry.clone(), p = geo.attributes.position.array, n = geo.attributes.normal.array, k = axis === 'y' ? 1 : 2;
       for (let i = 0; i < p.length / 3; i++) { p[i * 3 + k] = 2 * plane - p[i * 3 + k]; n[i * 4 + k] *= -1; }
       const ix = geo.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
-      geo.computeBoundingSphere(); geo.computeBoundingBox(); addMesh(room, g.mat, geo).userData.bakeFrom = g.geometry;
+      if (slot) { const am = geo.attributes.aMat; if (am) for (let i = 0; i < am.count; i++) am.setY(i, slot); }
+      geo.computeBoundingSphere(); geo.computeBoundingBox(); const m = addMesh(room, g.mat, geo); m.userData.bakeFrom = g.geometry;
+      if (slot) { m.castShadow = false; out.past.group.add(m); }
     }
   };
   if (!only || only.includes('foyer')) reflect('foyer', ['window', 'glowE', 'glowB'], 'y', 0);
-  if (!only || only.includes('ballroom')) { reflect('ballroom', ['window', 'glowE', 'glowB'], 'y', 0); reflect('ballroom', ['window', 'glowE', 'glowB', 'brass', 'linen'], 'z', -0.02 - T); }
+  if (!only || only.includes('ballroom')) { out.past = { plane: -0.02 - T, group: new THREE.Group() }; out.past.group.name = 'past'; group.add(out.past.group); reflect('ballroom', null, 'z', out.past.plane, PAST_ROOM); reflect('ballroom', ['window', 'glowE', 'glowB'], 'y', 0); }
   // doors
   for (const d of DOORS) out.doors[d.id] = d.kind === 'arch' ? { def: d, open: 1, leaf: false } : buildDoor(d, ROOMS, matlib, parts, index);
   parts.finish(group);

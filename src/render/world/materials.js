@@ -10,7 +10,7 @@ export const shared = {
   uRoomT: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector3(1, 1, 1)) },
   uProbe0: { value: blank3d() }, uProbe1: { value: blank3d() }, uProbe2: { value: blank3d() },
   uProbeMin: { value: new THREE.Vector3() }, uProbeStep: { value: new THREE.Vector3(1, 1, 1) },
-  uTime: { value: 0 }, uFlash: { value: 0 },
+  uTime: { value: 0 }, uFlash: { value: 0 }, uGust: { value: 0 },
 };
 
 // Packed house vertices: aCol = colour as sqrt(c / 4) so it can exceed 1, aMat = (material row, room, -, -), aL0..aL2 = baked light, with the main light's direction in their fourth bytes.
