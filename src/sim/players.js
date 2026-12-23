@@ -9,9 +9,9 @@ export function playersApi(api) {
   const others = pid => Object.entries(state.players).filter(([id, p]) => id !== pid && (p.st === 'ok' || p.st === 'hidden')).map(([id]) => id);
   const self = {
     addPlayer(pid, info = {}) {
-      const old = state.players[pid]; if (old) { if (old.st === 'away') { old.st = state.scene ? 'scene' : 'ok'; old.stT = 0; } if (info.char) old.char = info.char; if (info.name !== undefined) old.name = info.name; old.seen = state.t; return old; }
+      const old = state.players[pid]; if (old) { if (old.st === 'away') { old.st = state.scene && !state.scene.free ? 'scene' : 'ok'; old.stT = 0; } if (info.char) old.char = info.char; if (info.name !== undefined) old.name = info.name; old.seen = state.t; return old; }
       const used = new Set(Object.values(state.players).map(p => p.slot)); let slot = info.slot ?? 0; while (used.has(slot)) slot++;
-      const p = newPlayer(slot, info, api.cpSpot(slot)); p.variant = Object.values(state.players).filter(q => q.char === p.char).length; p.seen = state.t; if (state.scene) p.st = 'scene';
+      const p = newPlayer(slot, info, api.cpSpot(slot)); p.variant = Object.values(state.players).filter(q => q.char === p.char).length; p.seen = state.t; if (state.scene && !state.scene.free) p.st = 'scene';
       state.players[pid] = p; self.tp(pid, p.x, p.y, p.z, p.yaw); api.emit({ t: 'joined', pid }); return p;
     },
     removePlayer(pid) { const p = state.players[pid]; if (!p) return; p.st = 'away'; p.stT = RULES.keepAway; p.hold = null; p.hide = null; p.carry = null; api.emit({ t: 'left', pid }); },

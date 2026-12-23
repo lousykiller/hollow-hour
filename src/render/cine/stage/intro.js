@@ -57,7 +57,7 @@ export default function intro(c) {
   // four frames of somebody in the hall, just before the picture tears
   cast.tall = { kind: 'hush', from: W.tear - 0.4, to: W.tear, path: [[0, 0.15, 12.6, 180]], acts: [[0, { mode: 'still', lit: 0.5, look: 'lens' }]] };
   // Wren films them, films herself, films the door
-  cast.wren = { from: W.self, to: W.back, path: [[0, 0, 29.6, 180], [W.self, 0, 29.6, 180], [W.back, 0.05, 27.8, 180]], acts: [[0, { look: 'lens', face: 'talk' }]] };
+  cast.wren = { from: W.self - 0.5, to: W.back, /* out of sight, already in her pose, when it cuts to her */ path: [[0, 0, 29.6, 180], [W.self, 0, 29.6, 180], [W.back, 0.05, 27.8, 180]], acts: [[0, { look: 'lens', face: 'talk', y: -20 }], [W.self, { look: 'lens', face: 'talk' }]] };
 
   const H = id => c.head(id), side = (id, dx, dy, dz) => { const h = H(id); return [h[0] + dx, h[1] + dy, h[2] + dz]; };
   const near = (id, d) => () => side(id, ...d), win = WIN, cam3 = (x, y, z) => [x, y, z];

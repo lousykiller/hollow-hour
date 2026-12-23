@@ -27,3 +27,16 @@ export function children() {
     g.restore(); tex.needsUpdate = true;
   } };
 }
+
+/** A row of n party guests seen as their coats: no faces, only shoulders, collars and hats. White on nothing, to be tinted. */
+export function coats(n) {
+  const cv = document.createElement('canvas'); cv.width = 128 * n; cv.height = 256; const g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  for (let i = 0; i < n; i++) {
+    const x = i * 128 + 64, w = 25 + (i * 7) % 9, long = i % 2, top = 34 + (i * 11) % 18; g.fillStyle = 'rgba(255,255,255,.62)'; g.strokeStyle = 'rgba(255,255,255,.95)'; g.lineWidth = 2;
+    g.beginPath(); g.moveTo(x - 10, top + 34); g.bezierCurveTo(x - w - 6, top + 38, x - w - 8, top + 70, x - w - 9, top + 112); g.lineTo(x - w + 4, top + 112); g.lineTo(x - w - (long ? 14 : 4), 246); g.quadraticCurveTo(x, 252, x + w + (long ? 14 : 4), 246); g.lineTo(x + w - 4, top + 112); g.lineTo(x + w + 9, top + 112); g.bezierCurveTo(x + w + 8, top + 70, x + w + 6, top + 38, x + 10, top + 34); g.closePath(); g.fill(); g.stroke();
+    g.beginPath(); g.ellipse(x, top + 18, 12, 15, 0, 0, 7); g.fill();
+    if (long) { g.beginPath(); g.ellipse(x, top + 8, 25, 8, -0.12, 0, 7); g.fill(); g.stroke(); } else { g.fillRect(x - 13, top - 22, 26, 28); g.fillRect(x - 20, top + 4, 40, 4); }
+    g.beginPath(); g.moveTo(x - 9, top + 36); g.lineTo(x, top + 70); g.lineTo(x + 9, top + 36); g.moveTo(x, top + 70); g.lineTo(x, 236); g.stroke();
+  }
+  return { tex };
+}
