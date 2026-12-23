@@ -21,9 +21,9 @@ export const nearest = (f, ps) => { let b = null, bd = 1e9; for (const p of ps) 
 export const roomOf = (api, o) => api.world.roomAt(o.x, o.y + 0.3, o.z);
 
 // Doors: what a foe may walk through (it opens anything not locked), and what light and sight pass through right now.
-export const passable = s => { const o = {}; for (const d of DOORS) { const q = s.doors[d.id]; if (!q || !q.locked || q.open) o[d.id] = true; } return o; };
-export const openNow = s => { const o = {}; for (const d of DOORS) { const q = s.doors[d.id]; if (d.kind === 'arch' && !q || q && q.open) o[d.id] = true; } return o; };
-export const clear = (api, a, b, ha = 1.6, hb = 1.2) => api.world.ray(a.x, a.y + ha, a.z, b.x, b.y + hb, b.z, openNow(api.state)) >= 0.99;
+export const passable = s => id => !s.doors[id]?.locked; // foes deal with any door that is not locked
+export const clear = (api, a, b, ha = 1.6, hb = 1.2) => api.world.ray(a.x, a.y + ha, a.z, b.x, b.y + hb, b.z, api.state, { low: false }) >= 0.99;
+export const canCatch = (api, p) => (p.st === 'ok' || p.st === 'hidden') && !(p.safe > api.t);
 
 export function setMode(f, mode) { if (f.mode !== mode) { f.mode = mode; f.modeT = 0; } }
 export function spawn(s, id, kind, at, mode = 'idle', extra) { return s.foes[id] = { kind, x: at.x, y: at.y, z: at.z, yaw: (at.ry || 0) * Math.PI / 180, mode, modeT: 0, tgt: null, vis: 1, ...extra }; }
@@ -39,7 +39,7 @@ export function sees(api, p, o, half, range) { // is o on player p's screen, nea
   if (p.st !== 'ok') return false; const d = dist(p, o); if (d > range || Math.abs(o.y - p.y) > 3) return false;
   return Math.abs(wrap(yawTo(p, o) - p.yaw)) < half + Math.atan2(0.3, Math.max(d, 0.6)) && clear(api, p, o, 1.5, 1.3);
 }
-export const cast = (api, f, len = 14) => { const x = f.x - Math.sin(f.yaw) * len, z = f.z - Math.cos(f.yaw) * len; return len * clamp(api.world.ray(f.x, f.y + 0.9, f.z, x, f.y + 0.9, z, openNow(api.state)), 0, 1); };
+export const cast = (api, f, len = 14) => { const x = f.x - Math.sin(f.yaw) * len, z = f.z - Math.cos(f.yaw) * len; return len * clamp(api.world.ray(f.x, f.y + 0.9, f.z, x, f.y + 0.9, z, api.state, { low: false }), 0, 1); };
 
 function doorAhead(api, f, nx, nz) {
   for (const d of DOORS) { if (Math.abs(d.y - f.y) > 1.6 || !api.world.doorBlocks(api.state, d.id)) continue;
@@ -52,7 +52,7 @@ export function go(api, f, to, speed, dt, o = {}) {
   const s = api.state; f._rp = (f._rp ?? 0) - dt;
   const moved = !f._to || Math.hypot(f._to.x - to.x, f._to.z - to.z) > 0.5 || Math.abs(f._to.y - to.y) > 1;
   if (!f._path || (f._rp <= 0 && moved) || f._rp < -3) {
-    const p = api.world.path({ x: f.x, y: f.y, z: f.z }, { x: to.x, y: to.y, z: to.z }, passable(s), o.path);
+    const p = api.world.path({ x: f.x, y: f.y, z: f.z }, { x: to.x, y: to.y, z: to.z }, s, { through: passable(s), ...o.path });
     f._path = p && p.length ? p.map(q => ({ x: q.x, y: q.y, z: q.z })) : null; f._pi = 0; f._rp = o.every || 0.35; f._to = { x: to.x, y: to.y, z: to.z };
     if (!f._path) return 'stuck';
   }
@@ -69,9 +69,9 @@ export function stepTo(api, f, q, left, dt, o = {}) {
   const dx = q.x - f.x, dz = q.z - f.z, d = Math.hypot(dx, dz); if (d < 1e-4) { f.y = q.y; return { m: left }; }
   const m = Math.min(left, d), nx = f.x + dx / d * m, nz = f.z + dz / d * m, door = o.ghost ? null : doorAhead(api, f, nx, nz);
   turn(f, Math.atan2(-dx, -dz), o.turn || 9, dt);
-  if (door) { f._door = door.id; if (api.pound(door.id, dt, f.kind)) { f._door = null; f._burst = 0.35; } return { door: door.id, m: 0 }; }
+  if (door) { f._door = door.id; if (api.pound(door.id, dt)) { f._door = null; f._burst = 0.35; } return { door: door.id, m: 0 }; }
   f._door = null; f.x = nx; f.z = nz; const g = api.world.groundAt(nx, f.y + 0.6, nz);
-  if (g !== null && g !== undefined && Math.abs(g - f.y) < 1.2) f.y = g; else f.y += clamp(q.y - f.y, -m, m);
+  if (Number.isFinite(g) && Math.abs(g - f.y) < 1.2) f.y = g; else f.y += clamp(q.y - f.y, -m, m);
   return { m };
 }
 // One shove the client applies to its own body.
@@ -79,10 +79,9 @@ export function knock(api, p, from, power, up = 2, stun = 0.4) { const d = Math.
 
 // The loudest thing f can hear this tick, or null. Noise radii are metres; walls are ignored on purpose (the house carries sound).
 export function hear(api, f, gain = 1, pick) {
-  let b = null, bs = 0; const s = api.state;
+  let b = null, bs = 0;
   const add = (n, r) => { const v = r * gain - Math.hypot(n.x - f.x, n.z - f.z) - Math.abs(n.y - f.y) * 1.5; if (v > bs && (!pick || pick(n))) { bs = v; b = { x: n.x, y: n.y, z: n.z, pid: n.pid || null, v }; } };
-  for (const n of api.noises || []) add(n, n.r);
-  for (const p of upright(s)) if (p.noise > 0) add(p, p.noise);
+  for (const n of api.noises) add(n, n.r); // players' own noise is already in this list
   return b;
 }
 // Foes react to gags: one pause per gag. Returns true while pausing.
@@ -99,20 +98,22 @@ export function tryReach(api, f, ps, reach, reachT, dt) { // returns the caught 
   if (f._rch) { const p = api.state.players[f._rch.pid]; f._rch.t += dt; if (!p || p.st !== 'ok') { f._rch = null; return null; }
     if (f._rch.t < reachT) return null; f._rch = null; f._rcd = 0.7; const h = rewound(f, p, api.t); return Math.abs(h.y - p.y) < 1.6 && dist(h, p) < reach + 0.15 && clear(api, f, p, 1.3, 1) ? p : null; }
   if ((f._rcd = Math.max(0, (f._rcd || 0) - dt)) > 0) return null;
-  for (const p of ps) if (p.st === 'ok' && Math.abs(p.y - f.y) < 1.4 && dist(f, p) < reach + 0.35 && clear(api, f, p, 1.3, 1)) { f._rch = { pid: p.pid, t: 0 }; return null; }
+  for (const p of ps) if (p.st === 'ok' && canCatch(api, p) && Math.abs(p.y - f.y) < 1.4 && dist(f, p) < reach + 0.35 && clear(api, f, p, 1.3, 1)) { f._rch = { pid: p.pid, t: 0 }; return null; }
   return null;
 }
-// Everyone's way of being caught goes through here: log it, play it, hand the body to the lead's down rules.
+// Everyone's way of being caught goes through here: play it, then hand the body to the lead's down rules.
 export function caught(api, f, p, kind) {
-  const s = api.state; if (p.st !== 'ok' && p.st !== 'hidden') return;
-  (s.catches ||= []).push({ pid: p.pid, by: kind, room: roomOf(api, p), x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +(p.yaw || 0).toFixed(2), t: +api.t.toFixed(1) }); if (s.catches.length > 60) s.catches.shift();
+  if (!canCatch(api, p)) return;
   api.emit({ t: 'scare', k: 'catch_' + kind, to: p.pid, x: p.x, y: p.y, z: p.z });
   if (f) { setMode(f, 'grab'); f.modeT = 0; f.tgt = p.pid; f._rch = null; }
   api.down(p.pid, kind);
 }
 // A blow throws you; the second one inside 14 s puts you down.
 export function blow(api, p, from, kind, power = 7) {
-  const s = api.state, h = (s.hurt ||= {})[p.pid] ||= { n: 0, t: -99 }; if (p.st !== 'ok' || api.t - h.t < 1.3) return false;
+  const s = api.state, h = (s.hurt ||= {})[p.pid] ||= { n: 0, t: -99 }; if (p.st !== 'ok' || p.safe > api.t || api.t - h.t < 1.3) return false;
   h.n = api.t - h.t > 14 ? 1 : h.n + 1; h.t = api.t; if (h.n >= 2) { h.n = 0; caught(api, null, p, kind); return true; }
   api.emit({ t: 'scare', k: 'hit', to: p.pid, x: from.x, y: from.y ?? p.y, z: from.z }); knock(api, p, from, power, 4, 0.8); return true;
 }
+// Say something a little later. The queue is state, so a new host still says it.
+export const later = (api, sec, id, who) => { (api.state.lines ||= []).push({ at: api.t + sec, id, who }); };
+export function stepLines(api) { const q = api.state.lines; if (!q?.length) return; for (const l of q) if (l.at <= api.t) api.say(l.id, { who: l.who }); api.state.lines = q.filter(l => l.at > api.t); }

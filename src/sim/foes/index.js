@@ -1,1 +1,6 @@
-export const FOES = [];
+// Everything that hunts, in the order it thinks. See docs/FOES.md for the fields these publish.
+import chase from './chase.js'; import hush from './hush.js'; import suet from './suet.js'; import nettle from './nettle.js';
+import latch from './latch.js'; import thorne from './thorne.js'; import keeper from './keeper.js'; import scares from './scares.js';
+import { stepLines } from './util.js';
+const clock = { id: 'foeclock', step(api, dt) { for (const f of Object.values(api.state.foes)) f.modeT = Math.round((f.modeT + dt) * 1000) / 1000; stepLines(api); } };
+export const FOES = [clock, chase, hush, suet, nettle, latch, thorne, keeper, scares];

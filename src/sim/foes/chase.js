@@ -18,32 +18,37 @@ export function project(L, p, from, back = 6, ahead = 14) {
     const d = Math.hypot(p.x - a.x - dx * k, (p.y - a.y - dy * k) * 2, p.z - a.z - dz * k), m = L.at[i] + k * Math.sqrt(l2); if (d < bd - 0.05) { bd = d; best = m; } }
   return { m: best, off: bd };
 }
-function begin(api, id) {
-  const s = api.state, C = CHASES[id]; s.chase = { id, ph: 'armed', t: 0, leg: 0, prog: 0, gap: 99, heat: 0, pr: {}, h: 0, beats: {}, paused: 0, pd: {}, tries: s.chase?.id === id ? s.chase.tries : 0 };
-  drop(s, C.foe); dropAll(s, 'arm_');
-}
+// Before the hunter wakes, state.arm = {id, tries} waits for someone to enter the start zone. state.chase exists only while it is on,
+// because doors read it to offer Slam and Brace.
+function arm(api, id, tries = 0) { const s = api.state, C = CHASES[id]; s.arm = { id, tries }; s.chase = null; drop(s, C.foe); dropAll(s, 'arm_'); if (C.atEnd) delete s.flags[C.atEnd]; for (const p of list(s)) if (p.carry === 'wren') p.carry = null; if (s.npcs.wren && C.carry) s.npcs.wren.on = null; }
+function stop(api) { const s = api.state, id = s.chase?.id || s.arm?.id, C = CHASES[id]; if (C) { for (const [d] of C.lock || []) api.unlock(d, true); if (C.shut) api.unlock(C.shut, true); drop(s, C.foe); dropAll(s, 'arm_'); } s.chase = null; s.arm = null; }
 function fire(api, b) {
   const s = api.state, c = s.chase; if (b.scene) api.emit({ t: 'scene', k: b.scene }); if (b.sfx) api.emit({ t: 'sfx', k: b.sfx }); if (b.flag) s.flags[b.flag] = 1;
   if (b.stop) c.paused = Math.max(c.paused, b.stop);
-  if (b.say) { const who = b.who === '@carrier' ? list(s).find(p => p.carry)?.pid : b.who; if (who) api.say(b.say, { who }); }
+  if (b.say) { const who = b.who === '@carrier' ? list(s).find(p => p.carry === 'wren')?.pid : b.who; if (who) api.say(b.say, { who }); }
   if (b.scare) { const f = s.foes[CHASES[c.id].foe] || api.anchors[CHASES[c.id].start]; api.emit({ t: 'scare', k: b.scare, x: f.x, y: f.y, z: f.z }); }
 }
-export function finish(api) { const s = api.state, C = CHASES[s.chase.id]; if (C.lock) for (const [d] of C.lock) api.unlock(d); drop(s, C.foe); dropAll(s, 'arm_'); s.chase = null; s.flags[C.done] = 1; for (const p of list(s)) { if (p.carry) p.carry = 0; if (p.st === 'asleep' || p.st === 'held') api.wake(p.pid); } const w = s.npcs.wren; if (w) w.on = null; api.music('safe'); }
+export function finish(api) {
+  const s = api.state, c = s.chase, C = CHASES[c.id], L = line(api, c.id), end = L.pts[L.pts.length - 1]; stop(api); s.flags[C.done] = 1; api.music('safe'); let i = 0;
+  for (const p of list(s)) { if (p.carry === 'wren') p.carry = null; if (p.st === 'away') continue; if (p.st === 'asleep') api.wake(p.pid); if (c.out[p.pid] && p.st === 'ok') { const k = i++; api.tp(p.pid, end.x + (k % 2 ? 0.5 : -0.5), end.y, end.z + (k > 1 ? 0.5 : -0.5), 0); } }
+  if (s.npcs.wren) s.npcs.wren.on = null;
+}
 
 export default {
   id: 'chase',
   step(api, dt) {
-    const s = api.state, id = Object.keys(CHASES).find(k => CHASES[k].step === s.step);
-    if (!id) { if (s.chase && CHASES[s.chase.id]) { drop(s, CHASES[s.chase.id].foe); dropAll(s, 'arm_'); s.chase = null; } return; }
-    const C = CHASES[id]; if (s.flags[C.done]) return;
-    if (!s.chase || s.chase.id !== id) begin(api, id);
-    const c = s.chase, L = line(api, id), ps = awake(s); c.t += dt;
-    if (c.ph === 'armed') { // waits for someone to walk into the start zone; for Wren, for someone to pick her up
-      const w = s.npcs.wren; if (C.carry) { if (!w) s.npcs.wren = { kind: 'wren', x: L.pts[0].x, y: L.pts[0].y, z: L.pts[0].z, yaw: 0, mode: 'sit', on: null }; else if (!w.on && size(s) > 1) { w.x = L.pts[0].x; w.y = L.pts[0].y; w.z = L.pts[0].z; } }
-      const ready = C.carry && size(s) > 1 ? !!s.npcs.wren.on : ps.some(p => near(p, L.pts[0], C.startR)); if (!ready) return;
-      c.ph = 'dread'; c.t = 0; for (const [d] of C.lock || []) api.lock(d, 'jammed'); if (C.shut) { api.closeDoor(C.shut); api.lock(C.shut, 'jammed'); }
-      const at = api.anchors[C.hs]; if (C.foe !== 'arms') spawn(s, C.foe, C.foe, at, C.foe === 'hush' ? 'still' : 'listen'); api.music('dread'); return;
+    const s = api.state, id = Object.keys(CHASES).find(k => CHASES[k].step === s.step), C = CHASES[id];
+    if (!id || s.flags[C.done]) { if (s.arm || CHASES[s.chase?.id]) stop(api); return; }
+    if (s.scene) return;
+    if (!CHASES[s.chase?.id]) { if (s.arm?.id !== id) arm(api, id); const L = line(api, id), w0 = L.pts[0], ps = upright(s); let w = s.npcs.wren;
+      if (C.carry) { w ||= s.npcs.wren = { kind: 'wren' }; if (!w.on) Object.assign(w, { x: w0.x, y: w0.y, z: w0.z, yaw: Math.PI, mode: 'sit', on: null }); }
+      const ready = C.carry && size(s) > 1 ? !!w.on : ps.some(p => near(p, w0, C.startR)); if (!ready) return;
+      s.chase = { id, ph: 'dread', t: 0, leg: 0, prog: 0, gap: 99, heat: 0, pr: {}, h: 0, beats: {}, paused: 0, pd: {}, out: {}, tries: s.arm.tries };
+      for (const [d] of C.lock || []) api.lock(d, 'jammed'); if (C.shut) { api.closeDoor(C.shut); api.lock(C.shut, 'jammed'); }
+      if (C.foe !== 'arms') spawn(s, C.foe, C.foe, api.anchors[C.hs], C.foe === 'hush' ? 'still' : 'listen'); api.music('dread'); return;
     }
+    const c = s.chase, L = line(api, id), ps = upright(s); c.t += dt; if (C.carry) carry(api, c, C, L, dt);
+    for (const p of list(s)) if (p.st === 'waking') c.out[p.pid] = 1; // sent back to bed: out of this one, and brought along at the end
     const f = s.foes[C.foe], beatKey = (b, i) => { if (!c.beats[i]) { c.beats[i] = 1; fire(api, b); } };
     if (c.ph === 'dread') {
       c.heat = clamp(c.t / C.dread, 0, 1) * 0.5; C.beats.forEach((b, i) => b.d !== undefined && c.t >= b.d && beatKey(b, i));
@@ -53,12 +58,11 @@ export default {
     }
     // ---- running
     for (const p of list(s)) { if (c.pr[p.pid] === undefined) c.pr[p.pid] = Math.max(0, c.h); if (p.st !== 'ok') continue; const q = project(L, p, c.pr[p.pid]); if (q.off < 5) c.pr[p.pid] = q.m; }
-    const run = upright(s); let lead = 0, last = 1e9; for (const p of run) { lead = Math.max(lead, c.pr[p.pid]); last = Math.min(last, c.pr[p.pid]); }
-    if (!run.length) { c.heat = 1; if (!awake(s).length) return; }
+    const run = upright(s).filter(p => !c.out[p.pid]); let lead = 0, last = 1e9; for (const p of run) { lead = Math.max(lead, c.pr[p.pid]); last = Math.min(last, c.pr[p.pid]); }
+    if (!run.length) { c.heat = 1; if (!list(s).some(p => p.st === 'asleep' && !c.out[p.pid])) api.wipe('chase'); return; }
     c.prog = Math.max(c.prog, lead / L.len); c.leg = pointAt(L, lead).i; if (last < 1e9) c.gap = Math.max(0, last - c.h); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);
     C.beats.forEach((b, i) => { if ((b.t !== undefined && c.t >= b.t) || (b.p !== undefined && c.prog >= b.p)) beatKey(b, i); });
     for (const [d, , until] of C.lock || []) if (until < 90 && c.leg >= until - 1 && lead >= L.at[until] - 2 && s.doors[d]?.locked) { api.unlock(d); api.openDoor(d); }
-    carry(api, c, C, L, dt);
     // the end
     const end = L.pts[L.pts.length - 1], there = p => near(p, end, 3.2), all = run.length && run.every(there) && (!C.carry || !s.npcs.wren || near(s.npcs.wren, end, 3.6));
     if (C.atEnd && lead > L.len - 3 && !s.flags[C.atEnd]) { s.flags[C.atEnd] = 1; if (id === 'c4') C.beats.forEach((b, i) => b.end && beatKey(b, i)); }
@@ -70,19 +74,19 @@ export default {
     hunt(api, f, c, C, L, run, pace, dt);
   },
   prompts(api, pid, out) {
-    const s = api.state, c = s.chase, me = s.players[pid]; if (!c || !me || me.st !== 'ok' || !CHASES[c.id]) return; const C = CHASES[c.id], w = s.npcs.wren;
-    if (C.carry && w && !w.on && !me.carry && size(s) > 1 && near(me, w, 2)) out.push({ id: 'chase:carry', x: w.x, y: w.y + 0.9, z: w.z, label: 'CARRY WREN', hold: 0.6, icon: 'carry' });
-    if (C.gate && s.flags[C.atEnd] && c.gate < 1 | c.gate === undefined) { const e = api.anchors.ss_lift; if (near(me, e, 2.4)) out.push({ id: 'chase:gate', x: e.x, y: e.y + 1.2, z: e.z, label: 'PULL THE GATE', hold: by(s, C.gate), icon: 'hold' }); }
+    const s = api.state, c = s.chase, me = s.players[pid]; id = c?.id || s.arm?.id, C = CHASES[id]; if (!C || !me || me.st !== 'ok') return; const w = s.npcs.wren;
+    if (C.carry && w && !w.on && !me.carry && size(s) > 1 && near(me, w, 2)) out.push({ id: 'chase:carry', x: w.x, y: w.y + 0.9, z: w.z, label: 'Carry Wren', hold: 0.6, icon: 'carry' });
+    if (c && C.gate && s.flags[C.atEnd] && !(c.gate >= 1)) { const e = api.anchors.ss_lift; if (near(me, e, 2.4)) out.push({ id: 'chase:gate', x: e.x, y: e.y + 1.2, z: e.z, label: 'Pull the gate', hold: by(s, C.gate), icon: 'hold' }); }
   },
   use(api, pid, id) {
-    const s = api.state, c = s.chase; if (!c) return; if (id === 'chase:carry' && s.npcs.wren && !s.npcs.wren.on) { s.npcs.wren.on = pid; s.players[pid].carry = 'wren'; } if (id === 'chase:gate') c.gate = 1;
+    const s = api.state, c = s.chase; if (id === 'chase:carry' && s.npcs.wren && !s.npcs.wren.on) { s.npcs.wren.on = pid; s.players[pid].carry = 'wren'; } if (id === 'chase:gate' && c) c.gate = 1;
   },
-  event(api, ev) { if (ev.t === 'wipe' && api.state.chase && CHASES[api.state.chase.id]) { const t = api.state.chase.tries + 1, id = api.state.chase.id; if (CHASES[id].atEnd) delete api.state.flags[CHASES[id].atEnd]; for (const p of list(api.state)) p.carry = 0; if (api.state.npcs.wren) api.state.npcs.wren.on = null; begin(api, id); api.state.chase.tries = t; } },
+  event(api, ev) { if (ev.t !== 'wipe') return; const s = api.state, id = CHASES[s.chase?.id] ? s.chase.id : s.arm?.id; if (id) { const t = s.chase ? s.chase.tries + 1 : s.arm.tries; stop(api); arm(api, id, t); } },
 };
 
 function carry(api, c, C, L, dt) {
   const s = api.state, w = s.npcs.wren; if (!C.carry || !w) return;
-  if (w.on) { const p = s.players[w.on]; if (!p || p.st !== 'ok' || !p.carry) { if (p) p.carry = 0; w.on = null; w.mode = 'sit'; } else { w.x = p.x; w.y = p.y; w.z = p.z; w.yaw = p.yaw; w.mode = 'carried'; } }
+  if (w.on) { const p = s.players[w.on]; if (!p || p.st !== 'ok' || p.carry !== 'wren') { if (p?.carry === 'wren') p.carry = null; w.on = null; w.mode = 'sit'; } else { w.x = p.x; w.y = p.y; w.z = p.z; w.yaw = p.yaw; w.mode = 'carried'; } }
   else if (size(s) === 1) { const p = upright(s)[0]; if (!p) return; c.w = clamp((c.w || 0) + Math.min(4.6 * dt, Math.max(0, c.pr[p.pid] - 0.9 - (c.w || 0))), 0, L.len); const q = pointAt(L, c.w); w.yaw = Math.atan2(w.x - q.x, w.z - q.z) || w.yaw; w.x = q.x; w.y = q.y; w.z = q.z; w.mode = 'limp'; }
 }
 function hunt(api, f, c, C, L, run, pace, dt) {
@@ -106,7 +110,7 @@ function front(api, c, C, L, run, pace, dt) {
   const s = api.state; if (c.gate === undefined && s.flags[C.atEnd]) c.gate = 0;
   const stop = L.len - 4.5; c.h = Math.min(stop, c.h + pace * dt * (c.paused > 0 ? 0 : 1)); const q = pointAt(L, Math.max(0, c.h));
   s.foes.arms = { kind: 'arms', x: q.x, y: q.y, z: q.z, yaw: 0, mode: 'sweep', modeT: c.t, tgt: null, vis: 0, front: +c.h.toFixed(2) };
-  for (const p of run) if (c.pr[p.pid] < c.h - 0.4 && c.h < stop) caught(api, null, p, 'arms');
+  for (const p of run) if (c.pr[p.pid] < c.h - 0.4 && c.h < stop) { caught(api, null, p, 'arms'); if (s.chase !== c) return; }
   c.armCd = (c.armCd ?? 1.2) - dt; if (c.armCd <= 0 && run.length && c.h < stop - 6) { // one arm at a time, 4 to 6 m ahead of someone, off to one side
     c.armCd = 1.5 + api.rng(); const p = run[Math.floor(api.rng() * run.length)], m = c.pr[p.pid] + 4 + api.rng() * 2, a = pointAt(L, m), b = pointAt(L, m + 0.5), yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)), side = api.rng() < 0.5 ? 1 : -1; c.arms = (c.arms || 0) + 1;
     spawn(s, 'arm_' + c.arms % 5, 'arm', { x: a.x + Math.cos(yaw) * side * 1.1, y: a.y, z: a.z - Math.sin(yaw) * side * 1.1 }, 'rise', { yaw: yaw + side * Math.PI / 2 }); api.emit({ t: 'fx', k: 'burst_floor', x: a.x, y: a.y, z: a.z }); api.sfx('brass_burst', a.x, a.y, a.z); }
