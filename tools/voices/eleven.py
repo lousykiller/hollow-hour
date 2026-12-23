@@ -89,8 +89,8 @@ def take(ids, who, text, seed=7, act=None, fx=None):
 NUM = {'three': '3', 'oh': '0', 'seven': '7'}
 def words(t): return re.sub(r"[^a-z0-9 ]", '', re.sub(r"\[[^\]]*\]", ' ', t.lower()).replace("-", ' ').replace('\u2019', "'")).split()
 def heard(f):
-    """What a stranger hears in this take, by speech to text. Cached beside the file."""
-    c = f + '.txt'
+    """What a stranger hears in this take, by speech to text. Cached beside the file, per recording: a line with new words is a new recording."""
+    c = f"{f}.{hashlib.sha1(open(f, 'rb').read()).hexdigest()[:10]}.txt"
     if not os.path.exists(c):
         r = subprocess.run(['curl', '-sS', '--retry', '4', 'https://api.elevenlabs.io/v1/speech-to-text', '-F', 'model_id=scribe_v1', '-F', 'language_code=en', '-F', 'tag_audio_events=false', '-F', f'file=@{f}'], capture_output=True, text=True).stdout
         try: open(c, 'w').write(json.loads(r)['text'])

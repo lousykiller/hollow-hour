@@ -21,7 +21,7 @@ export const shadowBefore = (r, o, c, sc, g) => { const t = g.userData.tail; if 
 /** [full, middle, far] for a geometry, or null while it waits its turn. */
 export function levels(g, size) {
   const v = cache.get(g); if (v) return v.length === 3 ? v : null; cache.set(g, [g]);
-  JOBS.push(() => { const m = simplify(g, size * 0.015), f = simplify(g, size * 0.03, true); if (g.index?.count > 2400) { const s = simplify(f, size * 0.045, true); shadowTail(g, s); if (m.index.count) shadowTail(m, s); } cache.set(g, [g, m, f]); for (const q of [m, f]) cache.set(q, cache.get(g)); }); return null;
+  JOBS.push(() => { const own = g.userData.lower, m = own ? own[0]() : simplify(g, size * 0.015), f = own ? own[1]() : simplify(g, size * 0.03, true); if (g.index?.count > 2400) { const s = simplify(own ? g : f, size * 0.045, true); shadowTail(g, s); if (m.index.count) shadowTail(m, own ? simplify(m, size * 0.045, true) : s); } cache.set(g, [g, m, f]); for (const q of [m, f]) cache.set(q, cache.get(g)); }); return null;
 }
 /** at most one level set per call; true if it did anything */
 export const lodStep = () => { const j = JOBS.shift(); if (j) j(); return !!j; };

@@ -1,6 +1,6 @@
 // MR. LATCH. Many tailcoats waltz; one of them is him. Light makes the false ones scatter and holds the real one. Two beams pin him.
 import { LATCH } from '../../shared/foes.js';
-import { gagged, caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, yawTo, turn, wrap, canCatch, TAU } from './util.js';
+import { gagged, caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, yawTo, turn, wrap, canCatch, size, TAU } from './util.js';
 const C = { x: 20, z: -10, y: 0 };
 // The waltz is a pure function of time and slot, so nothing about it needs to be synced or can drift.
 const orbit = (i, n, t) => { const ring = i % 2, a = i / n * TAU + t * (ring ? -0.36 : 0.3), rx = ring ? 6.6 : 3.7, rz = ring ? 7.4 : 4.2, w = 0.5 * Math.sin(t * 1.7 + i); return { x: C.x + Math.cos(a) * (rx + w), z: C.z + Math.sin(a) * (rz + w), spin: a * 2 + t * 1.5 }; };
@@ -25,8 +25,9 @@ export default {
     if (f.mode === 'grab') { if (f.modeT > 1.6) this.swap(api, f, N); return; }
     if (f.mode === 'burning') { if (f.modeT > 2.4) { if (B.pins >= LATCH.pins) { s.flags.latch_pinned = 1; dropAll(s, 'dancer_'); setMode(f, 'sit'); } else { this.swap(api, f, N); B.tap = 0.6; B.mad = 1; } } return; }
     const need = Math.min(by(s, LATCH.beams), Math.max(1, ps.length));
-    if (beams.length) { f._seen = (f._seen || 0) + dt; if (beams.length >= need) { f.light = clamp(f.light + dt / by(s, LATCH.pinT), 0, 1); setMode(f, 'pinned'); if (f.light >= 1) { B.pins++; B.prog = B.pins; s.flags.latch_pins = B.pins; f.light = 0; setMode(f, 'burning'); api.sfx('latch_burn', f.x, 1.5, f.z); api.shake(0.5); api.say('a5_latch_pinned', { who: 'latch' }); } } else { setMode(f, 'pinned'); f.light = Math.max(0, f.light - dt * 0.05); if (f._seen > 1.6 && !f._cry) { f._cry = 1; api.say('a5_latch_second', { who: 'latch' }); } if (f._seen > 3) { f._seen = 0; this.swap(api, f, N); } } f._tap = null; return; }
-    f._seen = 0; f._cry = 0; f.light = Math.max(0, f.light - dt * 0.12);
+    if (beams.length) { f._seen = (f._seen || 0) + dt; if (beams.length >= need) { f.light = clamp(f.light + dt / by(s, LATCH.pinT), 0, 1); setMode(f, 'pinned'); const hard = size(s) > 1 && !s.puz.case?.latch?.wrong, cut = (LATCH.slips[hard ? B.pins : Math.min(1, B.pins)] || [])[f._cut || 0]; if (cut && f.light >= cut) { f._cut = (f._cut || 0) + 1; f._keep = cut; this.swap(api, f, N); api.sfx('latch_slip', f.x, 1.5, f.z); if (B.pins > 1 && hard) { B.tap = 0.7; B.mad = 1; } return; } // he learns: from the second time on he slips the beam, and the last time he comes for you as he goes
+      if (f.light >= 1) { f._cut = 0; f._keep = 0; B.pins++; B.prog = B.pins; s.flags.latch_pins = B.pins; f.light = 0; setMode(f, 'burning'); api.sfx('latch_burn', f.x, 1.5, f.z); api.shake(0.5); api.say('a5_latch_pinned', { who: 'latch' }); } } else { setMode(f, 'pinned'); f.light = Math.max(0, f.light - dt * 0.05); if (f._seen > 1.6 && !f._cry) { f._cry = 1; api.say('a5_latch_second', { who: 'latch' }); } if (f._seen > 3) { f._seen = 0; this.swap(api, f, N); } } f._tap = null; return; }
+    f._seen = 0; f._cry = 0; f.light = Math.max(f._keep || 0, f.light - dt * 0.12);
     if (B.shy > 0) { setMode(f, 'bow'); return; }
     if (gagged(api, f, dt, ['roadie'])) { f._tap = null; B.stop = Math.max(B.stop || 0, 0.2); setMode(f, 'idle'); return; } // Roadie always knows which dancer is him
     // the tap: he bows at someone, then steps through the shadow at them

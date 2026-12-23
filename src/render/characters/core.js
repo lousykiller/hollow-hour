@@ -64,7 +64,7 @@ export function hookMaterial(mat, o = {}) {
     uGlow: { value: new THREE.Color(o.glow ?? 0x000000) }, uSuck: { value: 0 }, uCrawl: { value: 0 }, uStop: { value: 0 }, uClock: { value: 0 }, uLook: { value: new THREE.Vector3() }, uAtlas: { value: o.atlas ? atlas() : null },
   };
   mat.userData.u = u; mat.userData.opts = o;
-  const F = { atlas: !!o.atlas, flow: !!o.flow, ghost: !!o.ghost, suck: !!o.suck, waltz: !!o.waltz, ink: !o.ghost && o.ink !== false, soft: +(o.softSkin || 0), all: !!o.softAll };
+  const F = { atlas: !!o.atlas, flow: !!o.flow, ghost: !!o.ghost, suck: !!o.suck, waltz: !!o.waltz, ink: !o.ghost && o.ink !== false, soft: +(o.softSkin || 0), all: !!o.softAll, lined: !!o.lined };
   mat.customProgramCacheKey = () => 'hh-char' + JSON.stringify(F) + mat.type;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, F.ink ? INK_UNIFORMS : null);
@@ -132,7 +132,7 @@ export function hookMaterial(mat, o = {}) {
         float fr = pow(1.0 - ndv, 3.0);
         ${F.ink ? `float sk = 1.0; ${F.soft ? `${F.all ? '' : 'if (abs(vSurf.w - 6.0) < 0.4)'} sk = clamp(${(0.46 * F.soft).toFixed(3)} / max(dot(outgoingLight, vec3(0.299,0.587,0.114)) / max(dot(diffuseColor.rgb, vec3(0.299,0.587,0.114)), 0.05), 0.02), 1.6, 9.0);` : ''} // living faces take fewer lines, or every kid grows a beard
           outgoingLight = hhInk(outgoingLight*sk, diffuseColor.rgb, vObj, normalize(vObjN), ndv, uCrawl)/(sk > 1.0 ? sk*0.9 : 1.0);
-          float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = smoothstep(0.34, 0.20, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.07)*smoothstep(0.15,0.5,bk);
+          float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = smoothstep(0.34, 0.20, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.07)*smoothstep(0.15,0.5,bk)${F.lined ? '*(gl_FrontFacing ? 1.0 : 0.0)' : ''};
           outgoingLight += uRim * rl * uRimAmt * 1.1 * (0.45 + 0.55*uLit);` : 'outgoingLight += uRim * fr * uRimAmt * (0.45 + 0.55*uLit);'}
         ${F.ghost ? `
           float fr2 = pow(1.0 - ndv, 1.6);
@@ -183,7 +183,11 @@ function weldSeam(g, rows, cols) { // average normals across the duplicated UV s
 const spow = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
 
 // Grid surface from fn(u, v) -> [x,y,z]; u wraps around when closed.
-export function surface(nu, nv, fn, { closed = true, flip = false, uvScale = [1, 1] } = {}) {
+// Coarser copies for when somebody is far away: tess(0.5, build) runs the same recipe with half the segments and leaves out the crumbs.
+let TESS = 1; const seg_ = (n, min) => TESS === 1 ? n : Math.min(n, Math.max(min, Math.round(n * TESS)));
+export const tess = (k, fn) => { const was = TESS; TESS = k; try { return fn(); } finally { TESS = was; } }, fine = fn => tess(Math.max(TESS, 0.8), fn); // fine: this part keeps its shape at any distance
+export const surface = (nu, nv, fn, o) => grid(seg_(nu, 6), seg_(nv, 2), fn, o);
+function grid(nu, nv, fn, { closed = true, flip = false, uvScale = [1, 1] } = {}) {
   const pos = [], uv = [], idx = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const p = fn(i / nu, j / nv); pos.push(p[0], p[1], p[2]); uv.push(i / nu * uvScale[0], j / nv * uvScale[1]);
@@ -198,7 +202,7 @@ export function surface(nu, nv, fn, { closed = true, flip = false, uvScale = [1,
 
 // Loft through horizontal rings {y, rx, rz, x, z, e}; e = superellipse exponent (2 round, 4 boxy).
 export function loft(rings, { seg = 16, capA = true, capB = true, fold = null, uvd = 9, sub = 1 } = {}) {
-  let R = rings.map(r => ({ x: 0, z: 0, e: 2.2, ...r, rz: r.rz ?? r.rx }));
+  seg = seg_(seg, 8); if (TESS < 0.8) sub = 1; let R = rings.map(r => ({ x: 0, z: 0, e: 2.2, ...r, rz: r.rz ?? r.rx }));
   if (sub > 1) {
     const out = [], K = ['y', 'x', 'z', 'rx', 'rz', 'e'];
     for (let i = 0; i < R.length - 1; i++) for (let s = 0; s < sub; s++) {
@@ -216,7 +220,7 @@ export function loft(rings, { seg = 16, capA = true, capB = true, fold = null, u
   let len = 0; const vs = rows.map((r, i) => { if (i) len += Math.hypot(r.y - rows[i - 1].y, r.rx - rows[i - 1].rx, r.z - rows[i - 1].z); return len; });
   const maxR = Math.max(...R.map(r => (r.rx + r.rz) / 2));
   const up = last.y >= first.y;
-  const g = surface(seg, rows.length - 1, (u, v) => {
+  const g = grid(seg, rows.length - 1, (u, v) => {
     const r = rows[Math.round(v * (rows.length - 1))];
     const a = u * TAU + Math.PI / 2, c = Math.cos(a), s = Math.sin(a);
     const m = fold ? fold(a, r.y, v) : 1;
@@ -229,7 +233,7 @@ export function loft(rings, { seg = 16, capA = true, capB = true, fold = null, u
 
 // Superellipsoid: the bevelled rounded form used for almost everything.
 export function blob(rx, ry, rz, { e1 = 2, e2 = 2, w = 16, h = 12, deform = null, uvd = 9 } = {}) {
-  const g = surface(w, h, (u, v) => {
+  const g = grid(seg_(w, 5), seg_(h, 3), (u, v) => {
     const th = u * TAU + Math.PI / 2, ph = (v - 0.5) * Math.PI;
     const cp = spow(Math.cos(ph), 2 / e1), sp = spow(Math.sin(ph), 2 / e1);
     let p = [rx * cp * spow(Math.cos(th), 2 / e2), ry * sp, rz * cp * spow(Math.sin(th), 2 / e2)];
@@ -243,7 +247,7 @@ export function blob(rx, ry, rz, { e1 = 2, e2 = 2, w = 16, h = 12, deform = null
 
 // Tube through points with radius(t) and optional flattening, ends closed.
 export function tube(pts, radius, { seg = 8, sides = 6, flat = 1, normal = null, uvd = 9 } = {}) {
-  const curve = new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V(...p)));
+  seg = seg_(seg, 2); sides = seg_(sides, 3); const curve = new THREE.CatmullRomCurve3(pts.map(p => p.isVector3 ? p : V(...p)));
   const rf = typeof radius === 'function' ? radius : Array.isArray(radius)
     ? (t) => { const k = t * (radius.length - 1), i = Math.min(radius.length - 2, k | 0); return lerp(radius[i], radius[i + 1], k - i); }
     : () => radius;
@@ -258,7 +262,7 @@ export function tube(pts, radius, { seg = 8, sides = 6, flat = 1, normal = null,
     n.addScaledVector(tg, -n.dot(tg)).normalize(); prevN = n;
     P.push(p); N.push(n); B.push(V().crossVectors(tg, n));
   }
-  const g = surface(sides, seg + 2, (u, v) => {
+  const g = grid(sides, seg + 2, (u, v) => {
     const k = Math.round(v * (seg + 2)) - 1, j = clamp(k, 0, seg);
     const r = (k < 0 || k > seg) ? 0.0001 : rf(j / seg);
     const a = u * TAU, c = Math.cos(a) * r * flat, s = Math.sin(a) * r, p = P[j];
@@ -268,7 +272,7 @@ export function tube(pts, radius, { seg = 8, sides = 6, flat = 1, normal = null,
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * len * uvd);
   return g;
 }
-export const torus = (r, tr, seg = 20, sides = 6, arc = TAU) => new THREE.TorusGeometry(r, tr, sides, seg, arc);
+export const torus = (r, tr, seg = 20, sides = 6, arc = TAU) => new THREE.TorusGeometry(r, tr, seg_(sides, 3), seg_(seg, 8), arc);
 export const sphere = (r, w = 8, h = 6) => new THREE.SphereGeometry(r, w, h);
 
 // Flat toothed wheel in the XY plane, bevelled by an inset back and front face.
@@ -313,7 +317,7 @@ export class Builder {
   constructor(defs) { this.defs = defs; this.index = {}; defs.forEach((d, i) => this.index[d[0]] = i); this.parts = []; }
   // o: bone, color, tile, rough, metal, emit, p, r, s, skin(x,y,z)->[boneA,boneB,wB], paint(x,y,z,c), flow(x,y,z), mirror
   add(geo, o = {}) {
-    const g = geo;
+    const g = geo; if (TESS < 0.8) { g.computeBoundingSphere(); if (g.boundingSphere.radius < 0.0135 - 0.01 * (TESS > 0.5)) return g; }
     if (o.s || o.r || o.p) {
       const m = new THREE.Matrix4().compose(V(...(o.p || [0, 0, 0])),
         new THREE.Quaternion().setFromEuler(new THREE.Euler(...(o.r || [0, 0, 0]))),

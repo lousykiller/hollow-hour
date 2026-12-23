@@ -3,20 +3,20 @@ import { h, setText, setCls } from './dom.js';
 import { icon, dial } from './icons.js';
 import { portrait } from './portraits.js';
 import { wax } from './art.js';
-import { NOTICES } from './text.js';
+import { NOTICES, ACTS, PLACES, ORDINAL } from './text.js';
 import { HAS } from './settings.js';
 import { nameOf } from './hud.js';
 import { createFront } from '../front/index.js';
 export { CODE_LETTERS } from '../front/index.js';
 
 
-export function createScreens({ root, emit, act, audio, settings, setSetting, toast }) {
+export function createScreens({ root, emit, act, audio, settings, setSetting, toast, chapters = [], report = () => '' }) {
   const base = h('div.hh-screens'), over = h('div.hh-over', { hidden: true });
   const tapped = (fn, k = 'ui_tap') => e => { audio?.sfx?.(k); fn(e); };
   const btn = (label, fn, { cls = '', ico, sub } = {}) => h(`button.hh-btn${cls ? '.' + cls : ''}`, { onclick: tapped(fn) }, ico && icon(ico), h('span', label, sub && h('small', sub)));
   const paper = (cls, ...kids) => h(`section.hh-paper${cls}`, ...kids);
   const spin = () => h('i.hh-spin', dial());
-  let live = null, name = null, overName = null, data = {};
+  let live = null, name = null, overName = null, data = {}, alone = true;
 
   // ---- share
   const shareUrl = d => d.url || (d.code ? location.origin + location.pathname + '#' + d.code : location.href);
@@ -50,7 +50,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
     // ---- sheets over the game
     pause(d) {
       return sheet('The house does not pause', '.pause', h('p', d.solo ? 'It is only you in here, so we did stop the clocks. More than usual.' : 'Your friends are still playing. Find a quiet corner first.'), !d.solo && d.code && h('div.partycode', h('small', 'Party code'), codeTiles(d.code)),
-        h('div.stack', btn('Keep playing', closeOver, { cls: 'primary', ico: 'torch' }), !d.solo && btn('Invite friends', () => share(data.code ? data : d), { ico: 'share' }), btn('Settings', () => openOver('settings', { from: 'pause', d }), { ico: 'gear' }), btn('Leave', () => openOver('leave', d), { ico: 'leave' })));
+        h('div.stack', btn('Keep playing', closeOver, { cls: 'primary', ico: 'torch' }), !d.solo && btn('Invite friends', () => share(data.code ? data : d), { ico: 'share' }), btn('Settings', () => openOver('settings', { from: 'pause', d }), { ico: 'gear' }), d.solo && chapters.length > 0 && btn('Chapters', () => openOver('chapters', { from: 'pause', d }), { ico: 'book', sub: 'For testing' }), btn('Leave', () => openOver('leave', d), { ico: 'leave' })));
     },
     leave(d) { return sheet('Leave the house?', '.ask', h('p', d.solo ? 'Your place is saved. The house will remember you.' : 'Your friends can carry on without you. You can come back with the same code.'), h('div.stack', btn('Stay', closeOver, { cls: 'primary' }), btn('Leave', () => { closeOver(); emit('leave'); }, { ico: 'leave' }))); },
     satchel(d) { const it = d.items || []; return sheet('Satchel', '.satchel', h('p', it.length ? 'Shared by everyone, so nobody can run off with the key.' : 'Empty. Go and find something.'), h('div.items', { 'data-scroll': true }, ...it.map(g => h('div', d.iconOf(g.id), h('span', g.name, g.n > 1 && h('em', ' x' + g.n)))))); },
@@ -69,12 +69,22 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
         sw('lefty', 'Left-handed', 'Swaps the stick and the buttons'),
         HAS.realVoice && sw('realVoice', 'Real voice', 'The phone listens for how loud you are, on your phone only. Nothing is recorded or sent.'),
         seg('subs', 'Subtitles', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]),
-        seg('quality', 'Picture', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']], 'Low is cooler and smoother')));
+        seg('quality', 'Picture', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']], 'Low is cooler and smoother'),
+        h('div.set', h('label', 'Phone report', h('small', 'How smoothly the game runs here, as text to paste to whoever is fixing it')), btn('Copy', async () => { const t = report(); try { await navigator.clipboard.writeText(t); toast('Phone report copied.', 'copy'); } catch { try { await navigator.share({ text: t }); } catch { /* they closed it */ } } }, { ico: 'copy' })),
+        chapters.length > 0 && h('div.set', h('label', 'Chapters', h('small', 'For testing. Spoils the story.')), h('div.seg', h('button', { onclick: tapped(() => openOver('chapters', { from: 'settings', d }), 'ui_open') }, 'Jump to a chapter')))));
       s._back = () => d.from === 'pause' ? openOver('pause', d.d || {}) : closeOver(); return s;
     },
   };
+  // For testing: start at any act with everything before it done. Not part of the game, so it says so at the top.
+  V.chapters = d => {
+    const inGame = !name, who = h('div.seg', { role: 'radiogroup', 'aria-label': 'Who is playing' }), pick = v => { alone = v; [...who.children].forEach((b, i) => { b.classList.toggle('on', !i === v); b.setAttribute('aria-checked', !i === v); }); };
+    who.append(...[['Alone', true], ['With friends', false]].map(([t, v]) => h('button', { role: 'radio', onclick: tapped(() => pick(v)) }, t))); pick(alone);
+    const s = sheet('Jump to a chapter', '.chapters', h('p.warn', icon('warn'), h('span', 'For testing. This spoils the story.', inGame && ' It also leaves the game you are in.')), who,
+      h('div.list', { 'data-scroll': true }, ...chapters.map(c => h('button.chapter', { onclick: tapped(() => { closeOver(); emit('chapter', { k: c.k, solo: alone }); }, 'door_creak') }, h('i', { 'aria-hidden': 'true' }, String(c.act)), h('span', h('small', c.note ? ORDINAL[c.act] : PLACES[c.act] || ''), h('b', c.name || ACTS[c.act]?.[0] || c.k), c.note && h('small', c.note))))));
+    s._back = () => d.from === 'settings' ? openOver('settings', d.d || {}) : d.from === 'pause' ? openOver('pause', d.d || {}) : closeOver(); return s;
+  };
   root.append(base, over);
-  const front = createFront({ root, base, emit, audio, settings, share: d => share(d), go: (n, d) => go(n, d), openOver: (n, d) => openOver(n, d), data: () => data }); Object.assign(V, front.views);
+  const front = createFront({ root, base, emit, audio, settings, share: d => share(d), go: (n, d) => go(n, d), openOver: (n, d) => openOver(n, d), data: () => data, chapters }); Object.assign(V, front.views);
   function sheet(title, cls, ...kids) {
     const el = h('div.hh-sheet', { onclick: e => { if (e.target === el) back(); } }, paper(cls, h('header', h('h2', title), h('button.hh-small.x', { 'aria-label': 'Close', onclick: tapped(() => back(), 'ui_back') }, icon('close'))), ...kids)), back = () => (el._back || closeOver)();
     return el;

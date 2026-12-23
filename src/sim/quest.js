@@ -3,12 +3,14 @@
 import { OBJECTIVES, HINTS, HINTS2 } from '../shared/text/puzzles.js';
 import { places, piano, kdoor } from './features/act1.js';
 import { fuses, bells } from './features/act2.js';
+import { herCatches } from './features/scenes.js';
 import { dollhouse, musicbox, wren } from './features/act3.js';
 import { frontdoor, panes, lamps } from './features/act4.js';
 import { library, gallery, goodnight } from './features/act5.js';
 import { cylinders, film, gift, greatbells, letgo } from './features/act6.js';
 import { cases, phase, caseNow } from './features/cases.js';
 import { biscuit } from './features/pets.js';
+import { CHASES } from '../shared/foes.js';
 import { viaDoors, sayLater, cool, doorPos, flag, again } from './features/lib.js';
 
 const F = api => api.state.flags, P = api => Object.values(api.state.players);
@@ -64,9 +66,9 @@ export const STEPS = [
   { id: 'a5_night', done: api => F(api).goodnights && F(api).latch_rest, back: api => !F(api).latch_pinned && !api.state.puz.case.latch.done && 'a5_latch', solve: api => (phase(api, 'latch') === 'goodnight' ? goodnight.solve(api) : cases.solve(api, 'latch')), exit(api) { api.give('cyl_3'); api.toast('cyl_3'); sayLater(api, [2, 'a5_cylinder']); } },
 
   { id: 'a6_clock', done: api => F(api).cylinders_in, solve: cylinders.solve, exit: api => { open(api, 'd_clock'); sayLater(api, [2, 'a6_clock_open']); } },
-  { id: 'a6_film', during(api) { if (api.state.cp !== 'n_workshop' && anyIn(api, 'workshop')) api.checkpoint('n_workshop'); }, done: api => F(api).film_done && !api.state.scene, solve: film.solve },
-  { id: 'a6_give', done: api => F(api).hush_voice, solve: gift.solve },
-  { id: 'a6_fold', done: api => F(api).fold_done, solve: wait('c4_end'), exit(api) { for (const [id, p] of Object.entries(api.state.players)) if (p.st !== 'away') { if (p.st !== 'scene') api.setSt(id, 'ok'); const s = api.anchors['sp_tower_' + (p.slot % 4)]; api.tp(id, s.x, s.y, s.z, -Math.PI / 2); } api.state.chase = null; api.checkpoint('n_tower'); api.scene('lift', 6); } },
+  { id: 'a6_film', during(api) { if (api.state.cp !== 'n_workshop' && anyIn(api, 'workshop')) api.checkpoint('n_workshop'); }, done: api => F(api).film_done && !api.state.scene, solve: film.solve, exit(api) { const c = herCatches(api.state); api.scene(c.length ? 'truth' : 'truth_free', 0, { c }); } },
+  { id: 'a6_give', done: api => F(api).hush_voice, solve: gift.solve, exit: api => api.scene(F(api).gerald_found ? 'odette_ger' : 'odette', 0, { pid: F(api).giver }) },
+  { id: 'a6_fold', done: api => F(api).fold_done, solve: wait('c4_end'), exit(api) { for (const [id, p] of Object.entries(api.state.players)) if (p.st !== 'away') { if (p.st !== 'scene') api.setSt(id, 'ok'); const s = api.anchors['sp_tower_' + (p.slot % 4)]; api.tp(id, s.x, s.y, s.z, -Math.PI / 2); } api.state.chase = null; api.checkpoint('n_tower'); api.scene('lift'); } },
 
   { id: 'a7_p1', done: api => F(api).keeper_p1, solve: api => (api.t - api.state.puz.greatbells.t > 6 ? [['moon', 'star', 'bird', 'door'].find(k => k !== api.state.boss?.lastBell)].map(k => ({ go: 'to_bell_' + k, use: 'greatbells:' + k })) : [{ go: 'to_hush', wait: 1 }]) },
   { id: 'a7_p2', done: api => F(api).keeper_p2, solve: wait('to_regulator') },
@@ -82,20 +84,31 @@ export const STEPS = [
 const BY = Object.fromEntries(STEPS.map((s, i) => [s.id, { ...s, i }]));
 // Inside a resident's case the goal changes several times in one step, so hints and objectives follow the case.
 export function goal(api) { const id = caseNow(api), ph = id && phase(api, id); return id && !['fight', 'goodnight'].includes(ph) ? `case_${id}_${ph}` : api.state.step; }
+/** How much the house helps: 3 at first, 0 at the end. The goal line, the map mark, the guiding light and the guide's voice all read state.guide, so they fade together. */
+export const guideFor = act => act < 2 ? 3 : act < 4 ? 2 : act < 6 ? 1 : 0;
 export const HINT_AT = [35, 80, 130]; // seconds in a step before each hint may be asked for
 
+// Caught, and awake again at the night-light: nothing is hunting until they go back to where it began, so "RUN." would be a lie.
+// Returns the way back there, or null.
+export function wayBack(api) {
+  const S = api.state, C = CHASES[S.arm?.id];
+  if (C && C.step === S.step && S.arm.tries > 0 && !S.chase) return api.anchors[C.start];
+  if (S.step === 'a4_chase' && S.flags.c5_soft && !S.flags.thorne_calm && !P(api).some(p => p.st !== 'away' && p.room === 'maze')) return api.anchors.mz_in;   // the maze has no start line: it is on again as soon as one of them is inside
+  return null;
+}
 function setObjective(api) {
-  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = (!api.state.chase && OBJECTIVES[id + '_back']) || OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
+  const back = wayBack(api); if (back) { api.state.objective = { id: api.state.step + '_back', text: OBJECTIVES[api.state.step + '_back'], x: back.x, y: back.y, z: back.z, room: back.room ?? null }; return; }
+  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
 }
 export function goto(api, id) {
-  const s = BY[id]; if (!s) return; const S = api.state; S.step = id; S.stepT = 0; S.act = id === 'end' ? 8 : id === 'end_minute' ? 7 : +id[1]; S.puz.hint = { n: 0, shown: [], k: goal(api), t: 0 };
+  const s = BY[id]; if (!s) return; const S = api.state; S.step = id; S.stepT = 0; S.act = id === 'end' ? 8 : id === 'end_minute' ? 7 : +id[1]; S.guide = guideFor(S.act); S.puz.hint = { n: 0, shown: [], k: goal(api), t: 0 };
   if (s.lines) sayLater(api, ...s.lines.map(([d, k]) => [d, k, null, id])); s.enter?.(api); api.broadcast({ t: 'step', id }); setObjective(api);
 }
 export const solve = api => BY[api.state.step]?.solve(api) ?? [];
 
 export function init(api) {
   api.state.puz.hint = { n: 0, shown: [], k: 'a0_van', t: 0 }; api.state.puz.later = []; api.state.puz.cool ??= {};
-  api.state.act = 0; sayLater(api, ...STEPS[0].lines);
+  api.state.act = 0; api.state.guide = guideFor(0); sayLater(api, ...STEPS[0].lines);
 }
 // Someone who dropped out and came back must never be shut out of the place the party has moved on to.
 function strays(api) {
@@ -118,7 +131,7 @@ export function hint(api, pid) {
   h.shown.push(t[h.n]); h.n++; api.emit({ t: 'hint', n: h.n, of: t.length, text: h.shown.at(-1) });
 }
 export function sceneEnd(api, k) {
-  if (k !== 'years') return; const S = api.state; flag(api, 'morning'); api.lightsAll('dawn'); S.foes = {}; for (const id in S.doors) { S.doors[id].locked = 0; S.doors[id].open = 1; } for (const k of ['biscuit', 'willow', 'roadie', 'pip']) delete S.npcs[k];
+  if (k !== 'years') return; const S = api.state; flag(api, 'morning'); api.lightsAll('dawn'); S.foes = {}; for (const id in S.doors) { S.doors[id].locked = 0; S.doors[id].open = 1; } for (const k of ['biscuit', 'willow', 'roadie', 'pip', 'wren']) delete S.npcs[k];
   for (const [id, p] of Object.entries(S.players)) if (p.st !== 'away') { api.setSt(id, 'ok'); p.wear ??= null; const a = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(id, a.x, a.y, a.z, Math.PI / 2); }   // facing breakfast, with the open door beside them
   const v = api.anchors.yd_van; S.npcs.willow = { kind: 'willow', x: v.x, y: v.y, z: v.z, yaw: 0, mode: 'sit', living: 1, stay: 1, high: 1 }; S.npcs.roadie = { kind: 'roadie', x: v.x - 1.6, y: v.y, z: v.z - 1.2, yaw: 0, mode: 'idle', living: 1, stay: 1, on: null, shiver: 0 };
   sayLater(api, [5, 'ep_latch_door'], [12, 'ep_wren_dare'], [16, 'ep_dex'], [19, 'ep_wren_five']);

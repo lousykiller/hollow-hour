@@ -129,7 +129,8 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       if (p.st !== 'hidden' && p.torch) {
         const yaw = isMe ? cam.yaw : p.yaw || 0, pitch = isMe ? cam.pitch : p.pitch || 0;
         const d = [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
-        const f = isMe && o.firstPerson ? 0.62 : 0.2, x = p.x + Math.cos(yaw) * 0.22 + d[0] * f, y = p.y + 1.25 + d[1] * f, z = p.z - Math.sin(yaw) * 0.22 + d[2] * f; // from your own eyes it starts past your hand
+        const tip = !isMe && view.tips?.[pid], near = tip && Math.hypot(tip.x - p.x, tip.z - p.z) < 1 ? tip : null; // the hand the light is really in
+        const f = isMe && o.firstPerson ? 0.62 : 0.2, x = near ? near.x : p.x + Math.cos(yaw) * 0.22 + d[0] * f, y = near ? near.y : p.y + 1.25 + d[1] * f, z = near ? near.z : p.z - Math.sin(yaw) * 0.22 + d[2] * f; // from your own eyes it starts past your hand
         const t = { x, y, z, dx: d[0], dy: d[1], dz: d[2], len: Math.max(1, Math.min(7, rayLen(o.free, x, y, z, d))) };
         if (isMe) local = t; else if (others.length < 3 && (!p.room || visible.has(p.room))) others.push(t);
       }

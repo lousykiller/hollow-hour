@@ -6,26 +6,39 @@
 //   music  a recorded piece (audio/score.js), until the scene ends (then the game's own music comes back). '' is silence. options {fade: seconds, g: volume}.
 //          The build pieces climb and stop dead: leave a second or two of nothing after them, before the hit
 //   cue    a one-off from public/music (audio.cue). options like sfx
+//   loop   a sound that goes on until the scene ends or the next loop cue. '' stops it
 //   shake  camera shake, key is the strength
 //   if     options.if: 'shut' only when a friend nobody plays was left outside the gate
+const TW = [0, 2, -5]; // the middle of the workshop
+/** From the bare sheet on: her shadow, her, his voice, his hand, and Wren. */
+const after = t => [
+  [t + 1.7, 'sfx', 'sting_soft'], [t + 3.2, 'loop', ''], [t + 3.3, 'music', 'build-3', { fade: 0.1, g: 0.9 }], // his voice comes in under the climb, which is over at t + 13.1
+  [t + 5.6, 'say', 'a6_voice_ask_1'], [t + 9.0, 'say', 'a6_voice_ask_2'], [t + 14.0, 'say', 'a6_wren_move'], [t + 14.45, 'sfx', 'brass_punch', { at: TW }], [t + 14.45, 'shake', 1], [t + 14.5, 'sfx', 'sting_big'],
+  [t + 15.7, 'say', 'a6_wren_shotgun'], [t + 21.4, 'sfx', 'floor_flip', { at: TW, vol: 1.6 }], [t + 21.4, 'shake', 0.8],
+];
+/** Her voice, back after a century. g: seconds made for Gerald, when he is there to hear it. */
+const her = g => [
+  [0, 'music', '', { fade: 0.4 }], [0.5, 'cue', 'silk'], [1.7, 'cue', 'needle'], [2.7, 'cue', 'string_taut'], [3.55, 'cue', 'string_fall'], [3.95, 'cue', 'inhale'], [5.0, 'say', 'a6_hush_pip', { who: 'odette' }],
+  [6.3, 'music', 'odette', { g: 0.5, fade: 1.5 }], [6.7, 'say', 'a6_hush_sorry_1'], [9.5, 'say', 'a6_hush_sorry_2'], ...(g ? [[12.1, 'say', 'ge_odette']] : []),
+  [12.1 + g, 'say', 'a6_hush_door'], [14.6 + g, 'music', '', { fade: 1 }], [15.9 + g, 'sfx', 'house_groan'], [16.1 + g, 'shake', 0.35],
+];
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
-    dur: 44.4, skip: true, wait: true, // wait: hold on black until every phone has loaded
+    dur: 41.8, skip: true, wait: true, // wait: hold on black until every phone has loaded
     cues: [
       // Wren's phone, a few minutes ago. No music, only what the phone heard. Milo is still laughing while she films the door.
       [0, 'music', ''], [0.6, 'sfx', 'phone_rec'], [0.6, 'sfx', 'wind_gust'], [1.1, 'say', 'title_dare_1'], [3.25, 'say', 'title_dare_2'], [5.5, 'say', 'title_dare_3'],
       [8.3, 'sfx', 'lights_buzz', { at: [0, 3, 18] }], [8.6, 'say', 'title_dare_4', { over: 1.4 }], [9.4, 'sfx', 'door_creak', { at: [0, 1, 16] }], [12.4, 'sfx', 'phone_glitch'], [12.4, 'music', 'dread', { fade: 1, g: 0.8 }],
-      // the dead van, and the walkie
-      [13.0, 'sfx', 'engine_die', { at: [2, 1, 41.6], vol: 0.7 }], [13.5, 'say', 'in_van_1'], [17.15, 'sfx', 'radio_on'], [17.4, 'say', 'a0_wren_in_1', { radio: 1 }], [20.3, 'say', 'in_dex_laugh'], [20.3, 'music', '', { fade: 0.4 }],
-      [22.3, 'sfx', 'door_slam', { at: [0, 1, 16], vol: 5 }], [22.3, 'shake', 0.5], [22.9, 'sfx', 'radio_on'], [22.9, 'music', 'build-2', { fade: 0.1, g: 0.8 }], [23.1, 'say', 'a0_wren_shut', { radio: 1 }],
-      // the climb is over at 28.95, and then there is nothing until the shape in the window moves
-      [24.1, 'sfx', 'lights_pop', { at: [-14, 6, 17], vol: 0.35 }], [24.8, 'sfx', 'lights_pop', { at: [12, 6, 17], vol: 0.4 }], [25.5, 'sfx', 'lights_pop', { at: [-4, 6, 17], vol: 0.45 }], [26.2, 'sfx', 'lights_pop', { at: [4, 2, 17], vol: 0.5 }],
-      [27.7, 'say', 'in_ivy_window'], [29.9, 'sfx', 'sting_soft'],
-      [31.6, 'music', 'theme-hum', { fade: 0.5, g: 0.6 }], [32.8, 'say', 'in_dex_sister'], [34.6, 'say', 'a0_dex_going'], [34.8, 'sfx', 'torch_on'], [35.05, 'sfx', 'torch_on'], [35.3, 'sfx', 'torch_on'],
+      // the dead van, and the walkie. The house has gone dark; one window has not
+      [12.9, 'sfx', 'engine_die', { at: [2, 1, 41.6], vol: 0.7 }], [13.35, 'sfx', 'lights_pop', { at: [-4, 6, 17], vol: 0.3 }], [13.2, 'say', 'in_van_1'], [16.45, 'sfx', 'radio_on'], [16.75, 'say', 'a0_wren_in_1', { radio: 1 }], [19.45, 'say', 'in_dex_laugh'], [19.5, 'music', '', { fade: 0.4 }],
+      [21.4, 'sfx', 'door_slam', { at: [0, 1, 16], vol: 5 }], [21.4, 'shake', 0.5], [21.55, 'music', 'build-2', { fade: 0.1, g: 0.8 }], [21.85, 'sfx', 'radio_on'], [22.05, 'say', 'a0_wren_shut', { radio: 1 }],
+      // the climb is over at 27.6, in the middle of Ivy's line, and then there is nothing until the shape in the window moves
+      [26.0, 'say', 'in_ivy_window'], [28.2, 'sfx', 'sting_soft'],
+      [29.9, 'music', 'theme-hum', { fade: 0.5, g: 0.6 }], [30.9, 'say', 'in_dex_sister'], [32.4, 'say', 'a0_dex_going'], [32.6, 'sfx', 'torch_on'], [32.85, 'sfx', 'torch_on'], [33.1, 'sfx', 'torch_on'],
       // the gate
-      [36.2, 'music', '', { fade: 0.5 }], [36.8, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [37.6, 'sfx', 'gate_slam', { at: [0, 1, 36], vol: 2.2 }], [37.6, 'shake', 0.7], [38.1, 'say', 'in_gate', { if: 'shut' }],
-      [40.7, 'sfx', 'clock_strike', { at: [0, 18, 9], vol: 2.5 }], [40.7, 'sfx', 'sting_mid'], [41.0, 'music', 'theme-house', { fade: 0.2 }],
+      [33.8, 'music', '', { fade: 0.5 }], [34.4, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [35.2, 'sfx', 'gate_slam', { at: [0, 1, 36], vol: 2.2 }], [35.2, 'shake', 0.7], [35.7, 'say', 'in_gate', { if: 'shut' }],
+      [38.2, 'sfx', 'clock_strike', { at: [0, 18, 9], vol: 2.5 }], [38.2, 'sfx', 'sting_mid'], [38.5, 'music', 'theme-house', { fade: 0.2 }],
     ],
   },
   // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is.
@@ -47,6 +60,19 @@ export const SCENES = {
       [8.2, 'sfx', 'lights_pop', { at: [-14, -2, 6], vol: 0.3 }], [8.8, 'sfx', 'lights_pop', { at: [-17, -2, 6], vol: 0.3 }], [9.8, 'cue', 'stomach', { at: [-20.4, -3.4, 6.2] }], // and then nothing at all
     ],
   },
+  // The film runs on into tonight. The first is for a party the Hush has caught, the second for one she never touched.
+  odette: { dur: 17, skip: true, cues: her(0) },
+  odette_ger: { dur: 23, skip: true, cues: her(6) },
+  lift: { dur: 16.8, skip: true, cues: [
+    [0, 'music', '', { fade: 0.5 }], [0.1, 'sfx', 'crank'], [0.7, 'sfx', 'gear_grind', { vol: 0.5 }], [2.2, 'sfx', 'gear_grind', { vol: 0.45, rate: 0.9 }], [3.5, 'sfx', 'clock_unlock'], [3.9, 'sfx', 'servant_bell'], [4.4, 'sfx', 'gate_creak', { vol: 0.6 }],
+    [5.2, 'cue', 'pendulum'], [6.6, 'sfx', 'clock_strike', { vol: 0.8 }], [6.7, 'cue', 'strings_all'], [6.7, 'shake', 0.25], [7.7, 'say', 'a7_keeper_start_1'],
+  ] },
+  truth: { dur: 41.2, skip: true, cues: [
+    [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [0.7, 'sfx', 'drag'], [1.1, 'say', 'a6_replay_1'], [5.1, 'sfx', 'drag'], [5.4, 'say', 'a6_replay_2'], [10.6, 'sfx', 'drag'], [11.0, 'say', 'a6_replay_3'], ...after(16.2),
+  ] },
+  truth_free: { dur: 31.5, skip: true, cues: [
+    [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [1.3, 'say', 'a6_replay_none'], [2.5, 'sfx', 'brass_punch', { vol: 0.5 }], ...after(6.5),
+  ] },
 };
 /** Where the intro leaves each player: far enough in that the camera behind them is inside the gate too. */
 export const START = { x: slot => (slot % 4) * 1.1 - 1.65, z: 32.7 };
