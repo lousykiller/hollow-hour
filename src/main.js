@@ -6,6 +6,8 @@ import { createRender } from './render/index.js';
 import { createActors } from './render/actors.js';
 import { createMenuScene } from './front/scene.js';
 import { createCinema } from './render/cine/index.js';
+import { thrifty } from './audio/score.js';
+import { createGuard } from './guard.js';
 import { createMic } from './audio/mic.js';
 import { createReport } from './ui/report.js';
 import { createPanels } from './ui/panels/index.js';
@@ -21,6 +23,7 @@ const audio = createAudio(), ui = createUI(document.getElementById('ui'), { audi
 audio.loadVoices();
 const testBrokers = location.hostname === '127.0.0.1' && q.get('brokers')?.split(','); // tests only
 const QUALITY = { auto: 'auto', low: 0, medium: 1, high: 2 };
+const guard = createGuard(); if (guard.light) thrifty();
 let render = null, actors = null, cinema = null, panels = null, game = null, ready = false, mode = 'title', last = 0, room = null, solo = false, scene = null, lastAct = null, me = loadMe(), started = false, credits = null, wasChase = 0, lock = null;
 
 function loadMe() { try { const m = JSON.parse(localStorage.getItem('hh.me')); if (m?.char) return m; } catch { /* first visit */ } return { char: ['milo', 'sage', 'dex', 'ivy'][Math.floor(Math.random() * 4)], name: '' }; }
@@ -34,7 +37,9 @@ function build() {
   return building ||= (async () => {
     await new Promise(r => setTimeout(r, 30)); // let the screen paint first
     const { getWorld } = await import('./sim/index.js');
-    render = createRender(canvas, { quality: q.has('q') ? +q.get('q') : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
+    guard.busy(true); render = createRender(canvas, { light: guard.light, quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'hidden') { lostHidden = true; return; } guard.lost(); again(); });
+    canvas.addEventListener('webglcontextrestored', () => { if (lostHidden) again(); });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
     boot.house = performance.now(); await render.ready; boot.light = performance.now(); await render.warm(); boot.shaders = performance.now();
     actors = createActors(render, { onSfx: (k, o) => audio.sfx(k, { x: o?.x, y: o?.y, z: o?.z, lead: 0 }) }); await actors.ready; boot.people = performance.now();
@@ -58,8 +63,10 @@ function sameBuild(b) {
   if (b === BUILD || b === gone || q.get('b') === b || !/^[a-z0-9]{6,12}$/.test(b)) return;
   saveMe(); const to = new URLSearchParams(location.search); to.set('b', b); const code = room; game?.leave(); location.replace(location.pathname + '?' + to + '#' + code);
 }
-function home() { if (!q.has('b')) return title(); leave(); q.delete('b'); location.replace(location.pathname + (q.size ? '?' + q : '')); } // back to the newest version
+function home() { if (!q.has('b')) return title(); leave(); q.delete('b'); const rest = q.toString(); location.replace(location.pathname + (rest ? '?' + rest : '')); } // back to the newest version
 
+let lostHidden = false;
+function again() { game?.leave(); location.reload(); } // the picture is gone for good: open the page again, in the same party
 let chapter = null;
 function start({ create = false, code = null, isSolo = false, resume = null, jump = null, from = null }) {
   leave(); solo = isSolo; room = isSolo ? null : code || genRoomCode(); mode = 'lobby'; chapter = jump; if (jump && jump !== 'a0') lastAct = -1; if (resume?.char) me.char = resume.char;
@@ -144,4 +151,4 @@ for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventLi
 const invited = normalizeRoomCode(location.hash.slice(1));
 if (invited) start({ code: invited }); else { title(); warm(); }
 requestAnimationFrame(frame);
-window.__hh = { build: BUILD, get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };
+window.__hh = { build: BUILD, guard, get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };

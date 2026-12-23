@@ -6,7 +6,7 @@ export { MAX_PLAYERS };
 
 const STEP = 0.05, MAX_CATCHUP = 0.25;
 const SEND_MS = 1000 / 12, SLOW_MS = 200, FULL_MS = 2000;
-const HOST_SILENCE = 4000, STAGGER = 1000, STALL = 3000, DOUBT = 1500, NO_ROOM = 10000;
+const HOST_SILENCE = 4000, STAGGER = 1000, STALL = 3000, DOUBT = 1500, NO_ROOM = 10000, QUIET = 3500, FULL_WAIT = 13000; // the last is longer than a ghost can live
 const FAST = ['players', 'foes', 'npcs', 't'];
 
 function storedKey() {
@@ -18,6 +18,9 @@ function storedKey() {
   return key;
 }
 
+/** Names this tab, also after a reload or a crash, so a page that comes back takes its own seat and leaves no ghost in it. */
+function tabId() { try { const s = globalThis.sessionStorage; let t = s.getItem('hh-tab'); if (!t) s.setItem('hh-tab', t = randomId(8)); return t; } catch { return null; } }
+
 /**
  * createHostSim(stateOrNull) returns the sim of TECH.md. create:true for the phone that made the room.
  * transport:null is solo play. onStatus: 'connecting'|'host'|'client'|'migrating'|'full'|'noroom'|'closed'.
@@ -27,6 +30,7 @@ export function createSession({ transport = null, me, create = false, createHost
   now = () => performance.now() }) {
   const myId = transport?.id ?? 'solo';
   const key = me.key ?? (transport ? storedKey() : 'solo');
+  const tab = me.tab ?? tabId(); let fullAt = 0;
   const out = emitter();
   let list = [], state = null, sim = null, status = null, left = false;
   let auth = { term: 0, slot: 99, id: null }; // whose word we follow
@@ -39,6 +43,8 @@ export function createSession({ transport = null, me, create = false, createHost
   const post = (to, msg, reliable = true) => transport?.send(to, msg, { reliable });
   const alive = id => id === myId || !!transport?.peers.has(id);
 
+  const quiet = id => { const p = transport?.peers.get(id); return id !== myId && (!p || p.heard !== undefined && Date.now() - p.heard > QUIET); }; // a phone that says nothing: its page crashed
+
   function setStatus(s) { if (s !== status) { status = s; onStatus?.(s); } }
   function publishRoster() { onRoster?.(list.map(e => ({ ...e, host: e.id === auth.id, me: e.id === myId }))); }
 
@@ -47,7 +53,7 @@ export function createSession({ transport = null, me, create = false, createHost
     const oldHost = list.find(e => e.id === auth.id && e.id !== myId);
     if (oldHost) oldHost.on = false; // it rejoins with a hello if it is still there
     for (const e of list) if (e.on && !alive(e.id)) e.on = false;
-    const self = seat(list, { id: myId, key: mine()?.pid ?? key, name: me.name, char: me.char }, alive);
+    const self = seat(list, { id: myId, key: mine()?.pid ?? key, name: me.name, char: me.char, tab }, alive);
     sim = createHostSim(state ? structuredClone(state) : null);
     state = sim.state;
     auth = { term, slot: self.slot, id: myId };
@@ -71,7 +77,7 @@ export function createSession({ transport = null, me, create = false, createHost
 
   function admit(from, msg) {
     const known = list.find(e => e.id === from && e.on);
-    const e = seat(list, { id: from, key: msg.key, name: msg.name, char: msg.char }, alive);
+    const e = seat(list, { id: from, key: msg.key, name: msg.name, char: msg.char, tab: msg.tab }, alive, quiet);
     if (!e) return post(from, { m: 'full', term: auth.term, slot: auth.slot });
     if (!known) syncPlayers();
     sendRoster();
@@ -147,24 +153,25 @@ export function createSession({ transport = null, me, create = false, createHost
       auth = { term: msg.term, slot: msg.slot, id: from };
       fastT = -1; doubtUntil = 0;
       if (now() - lastHello > 500) hello(); // a joiner has only just said hello
-      setStatus('client');
+      if (mine()?.on) setStatus('client'); // a newcomer is in once the host's list says so
       publishRoster();
     } else auth.term = msg.term;
     hostHeard = now();
     hostLeft = false;
-    if (status === 'migrating' || status === 'connecting') setStatus('client');
+    if ((status === 'migrating' || status === 'connecting') && mine()?.on) setStatus('client');
     return true;
   }
 
   function hello() {
     lastHello = now();
-    post(auth.id, { m: 'hello', key, name: me.name, char: me.char });
+    post(auth.id, { m: 'hello', key, tab, name: me.name, char: me.char });
   }
 
   const handlers = {
     roster(m) {
+      if (m.list.some(e => e.id === myId)) fullAt = 0;
       if (onBuild && (m.b ?? null) !== build) { const f = onBuild; onBuild = null; f(m.b ?? null); }
-      list = m.list;
+      list = m.list; if (mine()?.on && status !== 'client') setStatus('client');
       publishRoster();
     },
     slow(m) {
@@ -180,7 +187,9 @@ export function createSession({ transport = null, me, create = false, createHost
       onState?.(state);
     },
     ev(m) { for (const e of m.e) onEvent?.(e); },
-    full() { setStatus('full'); leave(); },
+    full() { // a seat may still be held by a page that crashed: ask again for a few seconds before giving up
+      fullAt ||= now(); if (now() - fullAt > FULL_WAIT) { setStatus('full'); leave(); }
+    },
   };
 
   function receive(msg, from) {
