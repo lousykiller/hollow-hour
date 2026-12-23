@@ -2,7 +2,9 @@
 // ry in degrees: the way the THING faces (0 faces -Z, 90 faces -X, 180 +Z, 270 +X). y is the floor; h, when present, is how high above it the item sits (on a table, a shelf).
 // Checked by tests/shared/map.mjs and tests/world/props.mjs. Furniture standing at an anchor carries the same id in shared/props.js.
 import { MAZE } from './mapdata.js';
+import { PUZZLE_ANCHORS } from './anchors.puzzles.js';
 const list = [
+  ...PUZZLE_ANCHORS,
   {id:'sp_yard_0',room:'yard',x:-1.5,y:0,z:40,ry:0,type:'spawn'},
   {id:'sp_yard_1',room:'yard',x:-0.5,y:0,z:40,ry:0,type:'spawn'},
   {id:'sp_yard_2',room:'yard',x:0.5,y:0,z:40,ry:0,type:'spawn'},
