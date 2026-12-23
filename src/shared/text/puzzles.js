@@ -130,7 +130,16 @@ export const LINES = {
   g_jars_most: { who: null, text: '{name}\'s jar is beating the fastest. Everyone can see that.' },
   g_jar_gerald: { who: null, text: 'This label says GERALD, 1986. It is slow. It is still beating.' },
   g_jar_gerald_2: { who: null, text: 'GERALD, 1986. It is going like a drum. He knows the way out now.' },
-  g_jar_old: { who: null, text: 'The ink has faded off this one. It stopped a long time ago.' },
+  g_jar_edith: { who: null, text: 'EDITH, 1931. Quiet. Those are her mittens in the parlor.' },
+  g_jar_tom: { who: null, text: 'TOM, 1938. Quiet. His gas mask is still down in the cellar.' },
+  g_jar_wilf: { who: null, text: 'WILF, 1944. Quiet. The little train in Pip\'s room has his name on it.' },
+  g_jar_rosa: { who: null, text: 'ROSA, 1952. Quiet. The red shoes in the ballroom were hers.' },
+  g_jar_alan: { who: null, text: 'ALAN, 1959. Quiet. He built that hut of books in the library.' },
+  g_jar_june: { who: null, text: 'JUNE, 1967. Quiet. The record player upstairs was hers.' },
+  g_jar_dev: { who: null, text: 'DEV, 1974. Quiet. Mr. Suet still packs a lunch with this name on it.' },
+  g_jar_mina: { who: null, text: 'MINA, 1998. Quiet. Her sleeping bag is in the nursery. It looked slept in.' },
+  g_jar_cal: { who: null, text: 'CAL, 2009. Quiet. Nobody ever picked up that phone in the west hall.' },
+  g_jar_all: { who: null, text: 'You read every name. For one second, all nine of them beat.' },
   g_cushion: { who: 'latch', text: 'I beg your pardon. That was the chair.' },
   g_dance: { who: 'latch', text: 'Oh. Dancing. I shall wait. Do say when it is over.' },
   g_petboss: { who: 'suet', text: 'No dogs in the kitchen! Has he eaten?' },
@@ -334,6 +343,7 @@ export const CASES = {
 };
 
 export const BADGES = {
+  roll_call: ['Roll Call', 'Read every name on the old jars.'],
   small_wolf: ['Small Wolf', 'Let Roadie have a go at a boss.'], bedside_manner: ['Bedside Manner', 'Give all four of them what they need, first time.'],
   stayed_in_the_light: ['Stayed in the Light', 'Finish the first hunt without being caught.'], clean_plate: ['Clean Plate', 'Eat the soup.'], didnt_blink: ['Didn\'t Blink', 'Stare Nanny down.'], proper_goodnight: ['Proper Goodnight', 'Say it back.'],
   perfect_pitch: ['Perfect Pitch', 'Play the song right the first time.'], light_sleeper: ['Light Sleeper', 'Finish without falling asleep once.'], most_naps: ['Most Naps', 'Fall asleep ten times.'], carried_home: ['Carried Home', 'Carry Wren out.'],
