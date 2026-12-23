@@ -29,9 +29,12 @@ export const panes = {
 };
 
 export const LAMPS = ['mz_lamp_1', 'mz_lamp_2', 'mz_lamp_3', 'mz_lamp_4'];
+// One flame alone will not stay. With friends in the maze, the first lantern gutters after LONELY seconds unless a second is lit,
+// so two of you light up at two corners together. It is kinder the second time, and the third time it stays.
+export const LONELY = [14, 26];
 export const lamps = {
   id: 'lamps',
-  init(api) { api.state.puz.lamps = { lit: [0, 0, 0, 0], prog: [0, 0, 0, 0] }; },
+  init(api) { api.state.puz.lamps = { lit: [0, 0, 0, 0], prog: [0, 0, 0, 0], outs: 0, alone: 0 }; },
   active: api => is(api, 'a4_lamps', 'a4_chase'),
   secs: api => (is(api, 'a4_chase') ? 2 : 4),
   prompts(api, pid, out) { if (!lamps.active(api)) return; const z = api.state.puz.lamps; LAMPS.forEach((a, i) => { if (!z.lit[i]) P(api, pid, out, 'lamps', i, a, 'Light the lantern', { hold: 99, icon: 'flame', pri: 5, p: z.prog[i] }); }); },
@@ -41,6 +44,9 @@ export const lamps = {
       z.prog[i] = Math.min(1, z.prog[i] + dt / lamps.secs(api)); if (z.prog[i] < 1) continue;
       z.lit[i] = 1; const q = api.anchors[LAMPS[i]]; api.sfx('lantern', q.x, q.y + 1, q.z); for (const pid of holding(api, 'lamps:' + i)) api.stat(pid, 'solves', 1);
     }
+    const on = z.lit.filter(Boolean).length; if (on !== 1 || !is(api, 'a4_lamps') || api.present().length < 2 || z.outs >= LONELY.length) { z.alone = 0; return; }
+    const i = z.lit.indexOf(1), q = api.anchors[LAMPS[i]], was = z.alone; if (!was) api.say('lamp_lonely'); z.alone += dt; const left = LONELY[z.outs] - z.alone; if (left < 5 && left + dt >= 5) api.sfx('candle', q.x, q.y + 1.4, q.z);
+    if (left <= 0) { z.lit[i] = 0; z.prog[i] = 0.5; z.alone = 0; z.outs++; api.sfx('breath', q.x, q.y + 1.4, q.z); api.say('lamp_out'); }
   },
   out(api) { const z = api.state.puz.lamps; z.lit = [0, 0, 0, 0]; z.prog = [0, 0, 0, 0]; api.sfx('lanterns_die'); },
   solve(api) { const z = api.state.puz.lamps, o = LAMPS.map((a, i) => ({ go: a, hold: 'lamps:' + i, secs: 99 })).filter((_, i) => !z.lit[i]); return o.length ? o : [{ go: 'mz_in', wait: 1 }]; },
