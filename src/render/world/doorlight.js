@@ -1,5 +1,5 @@
 // Light under the doors, so the house itself says where you can go.
-//  - A door you can open spills cool light on the floor and through its keyhole. A locked one is dark. The way forward is warm and brighter.
+//  - A door you can open spills cool light on the floor and through its keyhole, and a thread of it round the frame. A locked one is dark. The way forward is warm and brighter.
 //  - Whoever stands behind it blocks the light: two feet. A friend, or not. In a restless house (state.shift) there are sometimes feet with nobody above them.
 //  - The Hush takes this light like any other (hhGloom). One draw for the whole house.
 import * as THREE from 'three';
@@ -22,12 +22,13 @@ export function createDoorLight(scene, doors, index, ROOMS) {
     vertexShader: `${darkV(MAX_ROOMS)}attribute vec4 iPos, iDir, iC; attribute float iKey, iR; varying vec3 vQ, vC; varying float vF, vH, vKey, vR;
       void main(){ vec3 nrm = vec3(iDir.x, 0.0, iDir.y), side = vec3(iDir.y, 0.0, -iDir.x); float hw = iDir.z * 0.5; vec3 p = iPos.xyz; vC = iC.rgb * hhGloom(iPos.xyz + nrm * 0.5); vF = iC.a; vH = hw; vKey = iKey; vR = iR;
         if (position.z < 0.5) { float w = hw + position.y * iR * 0.5; p += side * position.x * w + nrm * (0.05 + position.y * iR) + vec3(0.0, 0.012, 0.0); vQ = vec3(position.x * w, position.y, 0.0); }
-        else { p += side * position.x * hw + nrm * 0.075 + vec3(0.0, position.y * 1.35, 0.0); vQ = vec3(position.x * hw, position.y * 1.35, 1.0); }
+        else { p += side * position.x * hw + nrm * 0.075 + vec3(0.0, position.y * iDir.w, 0.0); vQ = vec3(position.x * hw, position.y * iDir.w, 1.0); vR = iDir.w; }
         gl_Position = dot(vC, vec3(1.0)) < 0.003 ? vec4(2.0, 2.0, 2.0, 1.0) : projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
     fragmentShader: `varying vec3 vQ, vC; varying float vF, vH, vKey, vR; float feet(float x, float soft){ return vF > 5.0 ? 1.0 : 1.0 - 0.94 * (smoothstep(0.065 + soft, 0.045 - soft * 0.3, abs(x - vF - 0.12)) + smoothstep(0.065 + soft, 0.045 - soft * 0.3, abs(x - vF + 0.12))); }
       void main(){ float a; if (vQ.z < 0.5) { float m = vQ.y * vR, x = vQ.x / (vH + m * 0.5) * vH, e = smoothstep(vH, vH - 0.12 - 0.5 * vQ.y, abs(x)); a = e * (0.75 * exp(-m * 9.3) + 0.34 * pow(1.0 - vQ.y, 2.2)) * feet(x, 0.02 + min(m, 2.5) * 0.05); } // fans out from the gap
         else { float gap = smoothstep(0.045, 0.02, vQ.y) * 2.4 * feet(vQ.x, 0.01), kx = vKey < 5.0 ? abs(vQ.x - vKey) : abs(abs(vQ.x) - 0.13), ky = vQ.y - 1.0; // the crack and the keyhole
-          float hole = max(smoothstep(0.020, 0.012, length(vec2(kx, ky))), smoothstep(0.012, 0.006, kx - 0.006 * smoothstep(0.0, -0.05, ky)) * step(-0.055, ky) * step(ky, 0.0)); a = gap * smoothstep(vH, vH - 0.03, abs(vQ.x)) + hole * 2.2 + 0.25 * exp(-(kx * kx + ky * ky) * 160.0); }
+          float hole = max(smoothstep(0.020, 0.012, length(vec2(kx, ky))), smoothstep(0.012, 0.006, kx - 0.006 * smoothstep(0.0, -0.05, ky)) * step(-0.055, ky) * step(ky, 0.0)); a = gap * smoothstep(vH, vH - 0.03, abs(vQ.x)) + hole * 2.2 + 0.25 * exp(-(kx * kx + ky * ky) * 160.0);
+          float rim = min(vH - abs(vQ.x), vR - vQ.y); a += (0.55 * smoothstep(0.035, 0.012, rim) + 0.09 * exp(-rim * 14.0)) * (1.0 - 0.35 * vQ.y / vR); } // and a thread of it round the frame, so a door you can open has a shape in the dark
         if (a < 0.004) discard; gl_FragColor = vec4(vC * a, 1.0); }` }));
   mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.name = 'doorlight'; scene.add(mesh);
   const hash = v => { const s = Math.sin(v * 127.1) * 43758.5; return s - Math.floor(s); };
