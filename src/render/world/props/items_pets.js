@@ -1,4 +1,4 @@
-// Willow's and Roadie's things, and two small things of the house. The animals themselves are characters. Nothing of theirs stands in the yard, the hall, the dining room or the parlor; the china cats in the dining room are only china.
+// Willow's and Roadie's things, and two small things of the house. The animals themselves are characters. Nothing of theirs stands in the yard, the hall, the dining room or the parlor; the china cats on the kitchen shelf are only china.
 import { T, TAU, DULL, arc, ring, rod, ball, cup, write } from './items_kit.js';
 export default {
   /** Roadie's bed: a gentleman's top hat on its side with a silk handkerchief, and a warning. */
