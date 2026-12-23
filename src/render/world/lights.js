@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { shared, MAX_ROOMS } from './materials.js';
 import { PAST_ROOM } from './past.js';
+import { BEND } from '../style.js';
 
 //                 candle/moon, electric, dawn, tint
 const MODES = {
@@ -22,7 +23,7 @@ export function createRoomLights(ids, rooms = {}) {
       if (nextBolt <= 0) { flashT = 0; nextBolt = 18 + 25 * Math.abs(Math.sin(t * 13.7)); }
       let flash = flashT < 0.09 ? 1 : flashT < 0.16 ? 0.15 : flashT < 0.26 ? 0.75 : Math.max(0, 0.5 - (flashT - 0.26));
       if (reduceFlash) flash *= 0.15;
-      shared.uFlash.value = flash; shared.uTime.value = t;
+      shared.uFlash.value = flash; shared.uTime.value = t; shared.uInkTime.value = t;
       for (let i = 0; i < ids.length && i < MAX_ROOMS; i++) {
         const want = lights?.[ids[i]] || 'dim';
         if (want !== mode[i] && !wait[i]) { const roll = from && !snap && (want === 'on' || want === 'off'); const lag = roll ? Math.min(2.2, Math.hypot(mid[i][0] - from[0], mid[i][1] - from[1], (mid[i][2] - from[2]) * 2) * 0.06) : 0; wait[i] = 0.001 + (want === 'off' && roll ? 2.2 - lag : lag); } // darkness comes from far away and reaches you last
@@ -45,14 +46,14 @@ export function createRoomLights(ids, rooms = {}) {
 
 // --- flames and halos ----------------------------------------------------------------------------
 const spriteMat = () => new THREE.ShaderMaterial({
-  uniforms: { uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-  vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec3 iC; uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}]; uniform float uTime;
+  uniforms: { uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `${BEND}uniform vec2 uRoomB[${MAX_ROOMS}]; attribute vec3 iPos; attribute vec4 iA; attribute vec3 iC; uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}]; uniform float uTime;
     varying vec2 vU; varying vec3 vC; varying float vT; varying float vS;
     void main(){ // iA: size, type (0 flame 1 halo), channel (0 candle 1 electric 2 always), room
       int r = int(iA.w + 0.5); vec4 w = uRoomW[r]; float on = iA.z < 0.5 ? min(1.15, w.x + w.y * 0.3) : iA.z < 1.5 ? w.y : 1.0;
       on *= 1.0 - w.z * 0.8; vT = iA.y; vU = position.xy; vS = fract(sin(dot(iPos, vec3(12.99, 78.23, 37.72))) * 43758.5);
       vC = iC * on * mix(vec3(1.0), uRoomT[r], 0.6);
-      vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
+      vec4 mv = modelViewMatrix * vec4(iPos + hhBend(iPos, uRoomB[r]) * step(iA.z, 1.5), 1.0);
       vec2 q = position.xy * iA.x * step(0.01, on);
       if (iA.y < 0.5) { q.x *= 0.62; q.x += sin(uTime * 9.0 + vS * 20.0 + position.y * 3.0) * 0.07 * iA.x * (position.y + 0.5); q.y *= 1.0 + 0.09 * sin(uTime * 13.0 + vS * 40.0); mv.z += 0.03; }
       else { mv.z += min(0.35, iA.x * 0.2); }
