@@ -112,9 +112,9 @@ export function caught(api, f, p, kind) {
   api.down(p.pid, kind);
 }
 // A blow throws you; the second one inside 14 s puts you down.
-export function blow(api, p, from, kind, power = 7, soft = 0) { // soft: it hurts and throws, but never finishes anyone
-  const s = api.state, h = (s.hurt ||= {})[p.pid] ||= { n: 0, t: -99 }; if (p.st !== 'ok' || p.safe > api.t || api.t - h.t < 1.3) return false;
-  h.n = api.t - h.t > 14 || soft ? 1 : h.n + 1; h.t = api.t; if (h.n >= 2) { h.n = 0; caught(api, null, p, kind); return true; }
+export function blow(api, p, from, kind, power = 7, soft = 0) { // soft 1: it hurts but never finishes anyone; soft 2: it only throws
+  const s = api.state, h = (s.hurt ||= {})[p.pid] ||= { n: 0, t: -99 }; if (p.st !== 'ok' || p.safe > api.t || api.t - Math.max(h.t, h.s || -99) < 1.3) return false;
+  if (soft > 1) h.s = api.t; else { h.n = api.t - h.t > 14 || soft ? 1 : h.n + 1; h.t = api.t; } if (h.n >= 2) { h.n = 0; caught(api, null, p, kind); return true; }
   api.emit({ t: 'scare', k: 'hit', to: p.pid, x: from.x, y: from.y ?? p.y, z: from.z }); knock(api, p, from, power, 4, 0.8); return true;
 }
 // The cases (docs/CASES.md). After the last boss stage a resident waits, harmless, until the party has chosen what they need.

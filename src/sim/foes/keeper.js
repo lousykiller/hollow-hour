@@ -22,8 +22,8 @@ export default {
   aid(api, id, at, mode) { const s = api.state, A = s.flags.aided ||= {}; if (A[id] || !released(s, id, s.flags[id + '_rest'])) return false; A[id] = 1; spawn(s, 'aid_' + id, id, { x: at.x, y: at.y ?? K.y, z: at.z }, mode, { ghost: 1, yaw: yawTo(at, { x: K.cx, z: K.cz }) }); api.say('help_' + id, { who: id }); api.sfx('ghost_arrive', at.x, K.y + 1.5, at.z); return true; },
   hush(api) { const s = api.state, h = s.foes.hush; if (!h) spawn(s, 'hush', 'hush', api.anchors.to_hush, 'sing'); else if (h.mode !== 'sing') setMode(h, 'sing'); },
   sweep(api, B, ps, dt, rate = 1) { // the minute hand, knee high: jump it
-    B.hand = wrap(B.hand + K.handSpeed * rate * dt); const dx = -Math.sin(B.hand), dz = -Math.cos(B.hand);
-    for (const p of ps) { const x = p.x - K.cx, z = p.z - K.cz, al = x * dx + z * dz, off = x * dz - z * dx; if (al > K.inner && al < K.handR && Math.abs(off) < K.handW && p.y - K.y < K.handH) if (blow(api, p, { x: p.x - dz * Math.sign(rate), z: p.z + dx * Math.sign(rate) }, 'keeper', 6, 1)) { api.sfx('brass_hit', p.x, p.y + 0.6, p.z); if (api.state.boss !== B) return false; } }
+    B.hand = wrap(B.hand + K.handSpeed * by(api.state, K.handPace) * rate * dt); const dx = -Math.sin(B.hand), dz = -Math.cos(B.hand);
+    for (const p of ps) { const x = p.x - K.cx, z = p.z - K.cz, al = x * dx + z * dz, off = x * dz - z * dx; if (al > K.inner && al < K.handR && Math.abs(off) < K.handW && p.y - K.y < K.handH) if (blow(api, p, { x: p.x - dz * Math.sign(rate), z: p.z + dx * Math.sign(rate) }, 'keeper', 6, size(api.state) < 2 ? 2 : 1)) { api.sfx('brass_hit', p.x, p.y + 0.6, p.z); if (api.state.boss !== B) return false; } }
     return true;
   },
   slam(api, f, B, ps, dt, pick) { // a ring on the floor, a held breath, a fist
