@@ -904,5 +904,17 @@ false
 4,
 "Horror game sound effect, heard from another room of an old empty mansion, no music, no speech. An empty rocking chair rocking slowly, four creaks, then stopping suddenly.",
 false
+],
+[
+"glass_tap",
+0.6,
+"Horror game sound effect, close and dry, no music, no speech. A fingernail tapping a glass jar twice.",
+false
+],
+[
+"jar_rattle",
+1,
+"Horror game sound effect, close and dry, no music, no speech. A glass jar with a tiny clock inside rattling on a shelf.",
+false
 ]
 ]
