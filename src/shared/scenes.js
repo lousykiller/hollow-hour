@@ -91,7 +91,7 @@ export const SCENES = {
   // She asked for it to be over, and he puts it down.
   morning: { dur: 64, skip: true, cues: [
     [0, 'music', 'dawn', { fade: 2.5, g: 0.5 }], [1.6, 'say', 'a7_pip_sleepy'], [7.6, 'say', 'a7_keeper_long'], [11.2, 'say', 'a7_pip_long'], [19.2, 'say', 'a7_keeper_sorry'], [26.2, 'say', 'a7_pip_minute'], [29.6, 'cue', 'string_fall', { vol: 0.7 }],
-    [32.2, 'say', 'a7_pip_pets'], [41.8, 'say', 'a7_pip_wren'], [52.2, 'say', 'a7_keeper_goodnight'], [56.0, 'say', 'a7_odette_morning'],
+    [32.2, 'say', 'a7_pip_pets'], [42.6, 'say', 'a7_pip_wren'], [52.2, 'say', 'a7_keeper_goodnight'], [56.0, 'say', 'a7_odette_morning'],
   ] },
   truth: { dur: 41.2, skip: true, cues: [
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [0.7, 'sfx', 'drag'], [1.1, 'say', 'a6_replay_1'], [5.1, 'sfx', 'drag'], [5.4, 'say', 'a6_replay_2'], [10.6, 'sfx', 'drag'], [11.0, 'say', 'a6_replay_3'], ...after(16.2),

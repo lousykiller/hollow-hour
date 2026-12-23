@@ -116,7 +116,7 @@ export const roadie = {
     if (n._go && api.t > n._go) { go(api, 'roadie'); return; } if (n._go || n.on || n._eat > api.t) return;
     if (WHO[act(api)] !== 'roadie' || busy(api) && !s.boss) { if (unseen(api, n, 5) ) go(api, 'roadie'); return; }
     // The boy in the nursery wall.
-    const w = wallOpen(api, 1) && api.anchors[SPOTS[1]]; if (w && nearest(api, w)[1] < 7 && dist(n, w) < 14) { if (walkTo(api, n, { x: w.x, y: w.y, z: w.z }, 2, dt) || dist(n, w) < 1.6) { n.mode = 'growl'; if (cool(api, 'dog_wall', 1e6)) { api.say('dog_wall'); api.sfx('dog_growl', n.x, n.y + 0.3, n.z); } } else n.mode = 'walk'; return; }
+    const w = wallOpen(api, 1) && api.anchors[SPOTS[1]]; if (w && nearest(api, w)[1] < 7 && dist(n, w) < 14) { if (walkTo(api, n, { x: w.x, y: w.y, z: w.z }, 2, dt) || dist(n, w) < 1.6) { n.mode = 'growl'; if (cool(api, 'dog_wall', 1e6)) { api.say('dog_wall'); api.sfx('tiny_growl', n.x, n.y + 0.3, n.z); } } else n.mode = 'walk'; return; }
     if (n._idle > api.t) { n.mode = n.shiver > 0.4 ? 'shake' : 'idle'; return; }
     // Put down, he goes home on his own. He has a door to mind.
     const h = home(api, 'roadie'); if (dist(n, h) < 0.6) { n.mode = n.shiver > 0.4 ? 'shake' : 'sit'; return; } if (dist(n, h) > 20 && unseen(api, n)) { make(api, 'roadie', h, { mode: 'sit', shiver: n.shiver }); return; } n.mode = 'walk'; walkTo(api, n, h, 1.8, dt);

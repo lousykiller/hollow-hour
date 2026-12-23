@@ -71,7 +71,7 @@ let chapter = null;
 function start({ create = false, code = null, isSolo = false, resume = null, jump = null, from = null }) {
   leave(); solo = isSolo; room = isSolo ? null : code || genRoomCode(); mode = 'lobby'; chapter = jump; if (jump && jump !== 'a0') lastAct = -1; if (resume?.char) me.char = resume.char;
   if (!isSolo) history.replaceState(null, '', location.pathname + location.search + '#' + room);
-  build().catch(() => {});
+  if (!code) build().catch(() => {}); // a friend joins first and builds after: a phone busy with the house hears nobody
   const R = { update() {}, shake: a => render?.shake(a), flash: () => render?.flash(), playScare: (k, o) => render?.playScare(k, o), snap: () => { snap = true; } };
   const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => { actors?.event?.(e, s); render?.world?.event?.(e, s); }, hazards: (s, m) => actors?.hazards?.(s, m), isSoft: k => actors?.isSoft?.(k), ownsSound: k => actors?.ownsSound?.(k) };
   const P = { open: id => panels?.open(id), isOpen: () => panels?.isOpen?.(), event: (e, s) => panels?.event?.(e, s) };
@@ -87,6 +87,7 @@ function status(s) {
   else if (s === 'full') { ui.show('full', { code: room }); game = null; mode = 'title'; }
   else if (s === 'migrating') { if (mode === 'play') ui.show('reconnecting'); }
   else if (s === 'client' || s === 'host') {
+    build().catch(() => {});
     if (was === 'migrating' && mode === 'play') { const h = game?.session.roster.find(e => e.host || e.id === game.state?.hostId); ui.show('hostchanged', h && h.pid !== game.session.pid ? { name: h.name } : {}); }
     if (mode === 'lobby' && s === 'client') ui.show('lobby', lobbyData());
   }

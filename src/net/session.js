@@ -6,7 +6,7 @@ export { MAX_PLAYERS };
 
 const STEP = 0.05, MAX_CATCHUP = 0.25;
 const SEND_MS = 1000 / 12, SLOW_MS = 200, FULL_MS = 2000;
-const HOST_SILENCE = 4000, STAGGER = 1000, STALL = 3000, DOUBT = 1500, NO_ROOM = 10000, QUIET = 3500, FULL_WAIT = 13000; // the last is longer than a ghost can live
+const HOST_SILENCE = 4000, STAGGER = 1000, STALL = 3000, DOUBT = 1500, NO_ROOM = 12000, QUIET = 3500, FULL_WAIT = 13000; // the last is longer than a ghost can live
 const FAST = ['players', 'foes', 'npcs', 't'];
 
 function storedKey() {
@@ -34,7 +34,7 @@ export function createSession({ transport = null, me, create = false, createHost
   const out = emitter();
   let list = [], state = null, sim = null, status = null, left = false;
   let auth = { term: 0, slot: 99, id: null }; // whose word we follow
-  let hostHeard = now(), hostLeft = false, lastTick = now(), doubtUntil = 0, born = now();
+  let hostHeard = now(), hostLeft = false, lastTick = now(), doubtUntil = 0, waited = 0; // waited: time this phone was really listening, so a phone that freezes while it loads does not give up
   let acc = 0, lastFast = 0, lastSlow = 0, lastFull = 0, lastHello = -1e9, lastPose = 0, lastRoster = 0;
   let pose = null, intents = [], sentKeys = new Map(), goneKeys = [], fastT = -1;
 
@@ -211,9 +211,9 @@ export function createSession({ transport = null, me, create = false, createHost
     return t - hostHeard > (hostLeft ? 0 : silence(state)) + rank * STAGGER;
   }
 
-  function clientTick(t) {
+  function clientTick(t, gap) {
     if (auth.id === null) {
-      if (t - born > NO_ROOM) { setStatus('noroom'); }
+      if ((waited += Math.min(gap, 250)) > NO_ROOM) { setStatus('noroom'); }
     } else if (t - hostHeard > 1500 || hostLeft) {
       setStatus('migrating');
       if (takeoverDue(t)) return becomeHost(auth.term + 1);
@@ -233,7 +233,7 @@ export function createSession({ transport = null, me, create = false, createHost
     const t = now(), gap = t - lastTick;
     lastTick = t;
     if (gap > STALL) { doubt(); hostHeard = t; }
-    if (!sim) return clientTick(t);
+    if (!sim) return clientTick(t, gap);
     if (t < doubtUntil) return;
     hostTick(t, gap / 1000);
   }
