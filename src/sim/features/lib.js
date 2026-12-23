@@ -11,6 +11,8 @@ export const is = (api, ...steps) => steps.includes(api.state.step);
 export const stepT = api => api.state.stepT;
 export const flag = (api, k, v = 1) => { api.state.flags[k] = v; };
 export const act = api => api.state.act;
+// The house remembers: after somebody on the host's phone has finished a night, a few answers have moved.
+export const again = s => (s.settings.again | 0) > 0;
 
 // Push a prompt when the player is close enough. Ids are "feature:key".
 export function P(api, pid, out, fid, key, a, label, o = {}) {

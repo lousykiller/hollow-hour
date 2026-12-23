@@ -10,4 +10,4 @@ export function loadSettings() {
 }
 export function saveSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } }
 /** Switches that stay hidden until the thing behind them works. Turn realVoice on when the loudness input is in. */
-export const HAS = { realVoice: false };
+export const HAS = { realVoice: true };

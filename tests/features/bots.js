@@ -36,7 +36,7 @@ export function party(n, seed, o = {}) {
     if (!o.foes && b.s.state.stepT > 6) for (const [at, f, when] of FOE_FLAGS) if (at === st && !b.s.state.flags[f] && (when?.(b.s.state) ?? true)) { b.s.state.flags[f] = 1; b.tick(); return; }
     const g = solve(b.s.api), ps = b.live().filter(p => b.s.state.players[p].st === 'ok' && !o.idle?.includes(p));
     if (!g.length) { b.tick(4); return; }
-    const jobs = new Map(); if (g[0].who === 'all') for (const p of ps) jobs.set(p, g[0]); else g.slice(0, ps.length).forEach((x, i) => { if (!x.wait) jobs.set(ps[i], x); });
+    const jobs = new Map(); if (g[0].who === 'all') for (const p of ps) jobs.set(p, g[0]); else if (g[0].pid) for (const x of g) jobs.set(x.pid, x); else g.slice(0, ps.length).forEach((x, i) => { if (!x.wait) jobs.set(ps[i], x); });
     for (const [p, x] of jobs) { const q = b.s.state.players[p]; if (b.s.state.step !== st || b.s.state.scene) break; if (x.hold && q.hold?.id === x.hold) continue; if (x.emote && q.emote === x.emote && b.s.state.t - q.emoteT < 2) continue; b.act(p, x); }
     for (const p of ps) if (!jobs.has(p) && b.s.state.players[p].hold) b.s.intent(p, { t: 'hold', on: false });
     b.tick(st === 'a7_p4' ? 12 : 6);

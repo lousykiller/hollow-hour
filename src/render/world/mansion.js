@@ -597,7 +597,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const PB = new Builder(1.2), parts = createParts(matlib); PB.uvScale = B.uvScale; C.B = PB;
   const built = buildProps(C, FURNITURE, { parts, paint, only }), loose = buildProps(C, ITEMS_PLACED, { parts, paint, only }); C.B = B;
   Object.assign(built.props, loose.props); built.missing.push(...loose.missing); built.updaters.push(...loose.updaters, ...runItems(loose.props, ids, Object.fromEntries(ids.map((id, i) => [id, i])))); out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
-  for (const g of PB.geometries()) addMesh(g.room, g.mat, g.geometry, true);
+  for (const g of PB.geometries()) addMesh(g.room, g.mat, g.geometry, true); PB.buckets.clear();
   // fake reflections: mirrored copies of the bright things below polished floors and behind the ballroom mirrors
   const reflect = (room, mats, axis, plane, slot) => {
     const whole = !mats && out.meshes.filter(m => m.userData.room === room && !m.name.endsWith(':props') && !['mirror', 'shaft'].includes(m.userData.mat) && !m.userData.bakeFrom).map(m => ({ mat: m.userData.mat, geometry: m.geometry }));
@@ -615,7 +615,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   if (!only || only.includes('ballroom')) { out.past = { plane: -0.02 - T, group: new THREE.Group() }; out.past.group.name = 'past'; group.add(out.past.group); reflect('ballroom', null, 'z', out.past.plane, PAST_ROOM); reflect('ballroom', ['window', 'glowE', 'glowB'], 'y', 0); }
   // doors
   for (const d of DOORS) out.doors[d.id] = d.kind === 'arch' ? { def: d, open: 1, leaf: false } : buildDoor(d, ROOMS, matlib, parts, index);
-  parts.finish(group);
+  parts.finish(group); B.buckets.clear(); // the loose lists are packed now; keeping them would cost a phone 85 MB
   out.group = group;
   return out;
 }
