@@ -96,7 +96,7 @@ export function createStage({ gentle = () => false, still = () => false, noflash
     const beam = (x, z, X, Y, Z, y = -0.45) => ({ char: 'milo', x, y, z, yaw: yawTo(x, z, X, Z), pitch: Math.atan2(Y - (y + 1.25), Math.hypot(X - x, Z - z)), st: 'away', room: 'yard', torch: hl > 0 });
     players.me = beam(-3.5, 43.4, -3.3, 0.95, 37.6); if (hl) { players.h2 = beam(-0.9, 43.4, -1.3, 0.95, 37.6); }
     const input = { yaw: players.me.yaw, pitch: players.me.pitch, zoom: 0 };
-    return { me: 'me', input, prompts: [], reduceMotion: still(), reduceFlash: noflash(), fear: act?.k === 'gate' && act.t > 1.2 ? 0.7 : 0, exposure: mode === 'title' ? 1.35 : 1.15, menu: { base, window: lamp, figure: figure || drift > 3, all, drift }, state: { t, players, foes, npcs, doors, lights: { yard: lights }, flags: {}, puz: {} }, shot: { pos, look: lookAt, fov: cam.fov * (1 - punch * 0.45) }, flash };
+    return { me: 'me', input, prompts: [], reduceMotion: still(), reduceFlash: noflash(), fear: act?.k === 'gate' && act.t > 1.2 ? 0.7 : 0, exposure: mode === 'title' ? 1.35 : 1.15, windows: all ? [1, 1, 1, 1, 1] : [0, 0, 0, 0, -1], menu: { base, window: lamp, figure: figure || drift > 3, all, drift }, state: { t, players, foes, npcs, doors, lights: { yard: lights }, flags: {}, puz: {} }, shot: { pos, look: lookAt, fov: cam.fov * (1 - punch * 0.45) }, flash };
   }
 
   return {
