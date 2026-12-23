@@ -11,6 +11,7 @@
 }
 html,body{margin:0;height:100%;overflow:hidden;background:#07080c;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}html input,html textarea{-webkit-user-select:text;user-select:text}
+@media (display-mode:standalone),(display-mode:fullscreen){#app{height:100vh}}
 #app,#view,#ui{position:fixed;inset:0}#view{width:100%;height:100%;display:block}#ui{pointer-events:none}
 
 .hh{position:fixed;inset:0;height:100vh;height:100dvh;overflow:hidden;pointer-events:none;color:var(--chalk);font:500 16px/1.3 var(--text);font-variant-numeric:lining-nums tabular-nums;
@@ -270,6 +271,8 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .chapters .list{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:0 18px;min-height:0}
 .chapter{display:flex!important;align-items:center;gap:12px;min-height:56px;text-align:left;color:#111627;border-bottom:1px solid rgba(36,48,84,.35)!important}.chapter:active{background:rgba(36,48,84,.16)!important}.chapter i{flex:none;width:38px;text-align:center;font:400 30px/1 var(--display);font-style:normal;color:var(--wax)}.chapter b{display:block;font:400 20px/1.1 var(--display)}.chapter small{display:block;font:500 15px/1.15 var(--text);color:#243054}
 
+.hh-sheet .fullhow{width:min(520px,100%);display:block;overflow-y:auto}.fullhow p,.fullhow ol{margin:0 0 10px;font-size:17px;line-height:1.35}.fullhow ol{padding-left:24px}.fullhow li{margin:0 0 8px}.fullhow b{font-weight:800;display:inline-block}.fullhow .ico{display:inline-block;width:20px;height:20px;vertical-align:-4px}.fullhow .code{padding:8px 12px;background:rgba(17,23,41,.09)}.fullhow .big{font-size:20px;letter-spacing:.12em}.fullhow .fine{font-size:15px;margin:0}
+
 
 /* ================= The front: title, join, host, who is going in, loading. Seen from inside a dead van. ================= */
 @font-face{font-family:Anton;src:url(fonts/anton-latin-400-normal.woff2) format("woff2");font-display:swap}
@@ -324,7 +327,9 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .fr-photo{position:absolute!important;right:calc(var(--m-r) + 14px);bottom:calc(var(--m-b) + 6px);width:122px;height:92px;transform:rotate(5deg);perspective:500px;text-shadow:none}.fr-photo span{position:absolute;inset:0;background:#e9e4d6;color:#1d2433;box-shadow:0 5px 16px rgba(0,0,0,.7);backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .5s;display:grid;place-items:center;align-content:center;padding:5px}.fr-photo .pics{display:grid;grid-template-columns:repeat(5,1fr);width:100%;height:58px;overflow:hidden;filter:saturate(.55) sepia(.3) brightness(.8)}.fr-photo .portrait{width:170%;margin-left:-35%;height:58px}.fr-photo .portrait:nth-child(3){filter:brightness(1.35) saturate(1.7)}
 .fr-photo em{font:400 18px/1.05 var(--hand);font-style:normal}.fr-photo .rear{transform:rotateY(180deg)}.fr-photo.over .front{transform:rotateY(-180deg)}.fr-photo.over .rear{transform:none}.fr-photo .rear em{color:#7d1016;font-size:21px}.fr-photo .front{display:block}.fr-photo:not(.over) .rear,.fr-photo.over .front{visibility:hidden;transition:transform .5s,visibility 0s .25s}.fr-photo .front em{display:block;text-align:center;margin-top:3px}
 .fr-photo .pics.real{display:block;position:relative;filter:sepia(.45) saturate(.75) contrast(1.05)}.pics.real img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.pics .four{opacity:0;transition:opacity 5s linear}.pics .four.in{opacity:1}
-.fr-test{position:absolute!important;right:calc(var(--m-r) + 58px);top:var(--m-t);min-height:48px;padding:4px 12px!important;color:var(--cold)!important;font:400 17px/1.1 var(--display)!important;text-align:right}.fr-test small{display:block;font:500 15px/1.1 var(--text)}.tall .fr-test{right:auto;left:calc(var(--m-l) - 4px);text-align:left}
+.fr-full{position:absolute!important;right:calc(var(--m-r) + 56px);top:var(--m-t);min-height:48px;display:flex!important;align-items:center;gap:7px;padding:0 10px!important;color:var(--ice)!important;font:400 17px/1 var(--display)!important}.fr-full .ico{width:21px;height:21px}
+.short .fr-join>.full{display:none!important}.fr-join>.full,.fr-create>.full{position:absolute!important;left:auto!important;right:var(--m-r);top:var(--m-t)}.fr-lobby .full{pointer-events:auto}
+.fr-test{position:absolute!important;right:calc(var(--m-r) + 212px);top:var(--m-t);min-height:48px;padding:4px 12px!important;color:var(--cold)!important;font:400 17px/1.1 var(--display)!important;text-align:right}.fr-test small{display:block;font:500 15px/1.1 var(--text)}.tall .fr-test{right:auto;left:calc(var(--m-l) - 4px);text-align:left}
 .short .fr-photo{width:104px;height:80px}.short .fr-photo .pics,.short .fr-photo .portrait{height:47px}
 
 /* join and host */
