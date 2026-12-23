@@ -1,10 +1,12 @@
 // NANNY NETTLE. She moves only when nobody is looking. Someone must watch while others wind three keys and play the song.
 import { NETTLE } from '../../shared/foes.js';
 import { list, caseOf, released, release, upright, dist, clamp, clear, spawn, drop, setMode, go, caught, by, sees, yawTo, turn, size, near, later, canCatch, petWatch, petFree, knows, learn, teach } from './util.js';
+const lamps = (api, f) => { if (f?._bk) { f._bk = 0; api.light('nursery', 'dim'); } }; // never leave them guttering
 export default {
   id: 'nettle',
   step(api, dt) {
     const s = api.state; let f = s.foes.nettle;
+    if (f?._bk && (s.step !== 'a3_nettle' || s.puz.musicbox?.ok || s.flags.nettle_calm)) lamps(api, f);
     if (s.step !== 'a3_nettle') { if (f && f.mode !== 'rest') drop(s, 'nettle'); if (s.boss?.id === 'nettle') s.boss = null; if (f && !/^a3_/.test(s.step || '')) drop(s, 'nettle'); return; }
     if (!f) f = spawn(s, 'nettle', 'nettle', api.anchors.nu_nettle, 'idle', { crack: 0, pose: 0, _wait: 5 });
     if (s.flags.nettle_calm && !s.flags.nettle_rest) { if (s.boss?.id === 'nettle') s.boss = null; petFree(s); f._cy = (f._cy || 0) + dt; if (f._cy < 2.6) { setMode(f, 'curtsy'); return; } if (!released(s, 'nettle', 1)) { setMode(f, 'watched'); return; } if (f.mode !== 'rest') { setMode(f, 'rest'); f._k = caseOf(s, 'nettle') ? 1 : 0; } if (release(api, f, dt, [[f._k ? 1 : 0, 'a3_pip_blink', 'pip'], [f._k ? 5 : 2.6, 'a3_nettle_rest_1', 'nettle'], [f._k ? 8.5 : 5.6, 'a3_nettle_rest_2', 'nettle']], f._k ? 11 : 2.6)) s.flags.nettle_rest = 1; return; }
@@ -19,7 +21,7 @@ export default {
     if (f.mode === 'grab') { if (f.modeT > 1.6) { const h = api.anchors.nu_nettle; Object.assign(f, { x: h.x, y: h.y, z: h.z, _path: null, _wait: 4 }); setMode(f, 'watched'); } return; }
     if (f._wait > 0) { f._wait -= dt; return; }
     const ps = upright(s); let seen = ps.some(p => sees(api, p, f, NETTLE.view, NETTLE.viewR));
-    if (size(s) === 1 && petWatch(api, 'roadie', NETTLE.pet, f, B.t % (NETTLE.petOn + NETTLE.petOff) < NETTLE.petOn, B)) seen = true; // alone: Roadie holds her for you, for as long as he dares
+    if ((B.n0 ?? size(s)) === 1 && petWatch(api, 'roadie', NETTLE.pet, f, B.t % (NETTLE.petOn + NETTLE.petOff) < NETTLE.petOn, B)) seen = true; // alone: Roadie holds her for you, for as long as he dares
     if (size(s) > 1 && (f._wd ??= B.prog) !== B.prog) { if (B.prog > f._wd) { f._bl = Math.min(f._bl ?? 9, 0.9); f._long = 1; } f._wd = B.prog; } // a key clicks home, and the lamps go out for longer than a blink
     f._bl = (f._bl ?? by(s, NETTLE.blinkMin) * 0.6) - dt; let blink = false; // the lamps gutter: for a third of a second nobody is looking
     if (f._bl < 0) { if (f._bl > -(f._long ? NETTLE.keyBlink : NETTLE.blinkT)) blink = true; else { f._long = 0; f._bl = by(s, NETTLE.blinkMin) * (1 - B.prog * 0.12) + api.rng() * (size(s) > 1 ? 3 : 6); } if (blink && !f._bk) { f._bk = 1; api.emit({ t: 'scare', k: 'nettle_blink', x: f.x, y: f.y, z: f.z }); api.light('nursery', 'flicker'); } } else if (f._bk) { f._bk = 0; api.light('nursery', 'dim'); }
@@ -61,5 +63,5 @@ export default {
     if (seen) { L.seen += dt; setMode(f, 'watched'); } else if (L.t > 1.5) slip(NETTLE.speed[0] * 0.6, 1.5); // look away and she comes on, and stops
     if (L.t > 6 && L.seen > 1 || L.t > 11) { learn(s, 'nettle'); f._les = null; f._wait = 1.5; setMode(f, 'watched'); }
   },
-  event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.boss?.id === 'nettle') { drop(s, 'nettle'); s.boss = null; petFree(s); } },
+  event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.boss?.id === 'nettle') { lamps(api, s.foes.nettle); drop(s, 'nettle'); s.boss = null; petFree(s); } },
 };

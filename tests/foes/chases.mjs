@@ -1,13 +1,15 @@
 // node tests/foes/chases.mjs [seeds] [c1|c2|c3|c4|c5] : average players run every authored chase, one process per chase and party
 // size. Prints how often someone is caught on the first try, how often everyone is, and how long it takes.
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { rig, runner, STEP, ANCHORS } from './bots.js'; import { CHASES } from '../../src/shared/foes.js'; import { BOSSES } from './brains.js';
+import { rig, runner, STEP, ANCHORS } from './bots.js'; import { CHASES } from '../../src/shared/foes.js'; import { BOSSES } from './brains.js'; import { MAZE } from '../../src/shared/mapdata.js';
 const args = process.argv.slice(2), verbose = args.includes('-v'), SEEDS = +args[0] || 12, only = args.find(a => /^c\d$/.test(a)), LIMIT = 240;
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, med = a => a.sort((x, y) => x - y)[a.length >> 1] || 0;
 
 // c5 has no route: the lanterns are out, and Thorne is between you and them until all four burn. Legs are how many burn.
 function maze(n, k) {
   const F = BOSSES.thorne, g = rig(n, k), s = g.s; for (const d of Object.values(s.doors)) d.locked = 0; Object.assign(s.flags, F.flags, { thorne_met: 1 }); s.cp = F.cp; s.step = 'a4_chase'; s.stepT = 0; s.act = 4; g.put(ANCHORS.mz_sundial);
+  for (const b of g.bots.slice(1)) if (g.R() < 0.6) { const q = MAZE.cell(3 + Math.floor(g.R() * 7), 3 + Math.floor(g.R() * 7)); g.sim.api.tp(b.pid, q.x, 0, q.z, 0); } // one lifts the key, the others are wherever they were looking
+  g.flush();
   const out = { first: 0, total: 0, at: [], gaps: [] }; let nc = 0, w = 0, lit = 0; for (let t = 0; t < LIMIT && !F.done(s); t += STEP) { g.step((b, p) => F.brain(g, b, p)); const c = s.chase; if (c?.ph === 'run') { out.total += STEP; if (c.gap < 90) out.gaps.push(c.gap); } if (s.catches.length > nc) { if (s.wipes <= 1) out.first = 1; nc = s.catches.length; out.at.push(lit); } lit = s.boss?.prog ?? lit; w = s.wipes; }
   out.torn = g.ev.some(e => e.t === 'scare' && e.slip) ? 1 : 0; out.wiped = w ? 1 : 0; out.tries = 1 + w; out.done = F.done(s) ? 1 : 0; out.run = w ? null : out.total; out.gap = med(out.gaps); delete out.gaps; return out;
 }

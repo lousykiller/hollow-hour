@@ -21,6 +21,7 @@ export default {
     const duel = B.pins >= LATCH.duel; // the last dance: everybody else has gone home, and he comes for his coat himself
     if (duel && !B.dark) { B.dark = 1; B.was = s.lights.ballroom; api.light('ballroom', 'flicker'); } if (duel && B.dark > 0 && (B.dark += dt) > 2.2) { B.dark = -1; api.light('ballroom', B.was); }
     if (duel) for (const id in s.foes) if (id.startsWith('dancer_')) { const d = s.foes[id]; if (d.mode !== 'split') { setMode(d, 'split'); api.sfx('shadow_split', d.x, 1.4, d.z); } else if (d.modeT > 1.1) delete s.foes[id]; }
+    if (f._slot >= N) f._slot %= N; if (!duel) for (const id in s.foes) if (id.startsWith('dancer_') && +id.slice(7) >= N) delete s.foes[id]; // somebody left: a smaller dance
     if (!duel) for (let i = 0; i < N; i++) { const id = 'dancer_' + i; if (i === f._slot) { if (s.foes[id]) delete s.foes[id]; continue; } const o = orbit(i, N, B.clock); this.drift(ps, o); const d = s.foes[id] || spawn(s, id, 'latch', { x: o.x, y: 0, z: o.z }, 'waltz', { fake: 1 });
       if (f._les?.id === id && d.mode !== 'split') continue;
       if (d.mode === 'split') { if (d.modeT > 1.1) { d.vis = 0; if (d.modeT > 3.5) { d.vis = 1; setMode(d, 'waltz'); } } continue; } d.x = o.x; d.z = o.z; d.yaw = wrap(o.spin); setMode(d, B.shy > 0 ? 'bow' : 'waltz');
@@ -64,5 +65,5 @@ export default {
   // Dancers have no shadows either. They lean toward anyone who has lost theirs.
   drift(ps, o) { const p = ps.find(q => q.noshadow); if (p) { const d = Math.hypot(p.x - o.x, p.z - o.z); if (d > 1.5) { const k = Math.min(1.8, d - 1.4) / d; o.x += (p.x - o.x) * k; o.z += (p.z - o.z) * k; } } },
   swap(api, f, N) { const s = api.state; f._slot = (f._slot + 1 + Math.floor(api.rng() * (N - 1))) % N; const o = orbit(f._slot, N, s.boss.clock || 0); delete s.foes['dancer_' + f._slot]; f.x = o.x; f.z = o.z; f._tap = null; f._seen = 0; setMode(f, 'waltz'); s.boss.swap = by(s, LATCH.swap); api.sfx('latch_swap', 20, 2, -10); },
-  event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.boss?.id === 'latch') { drop(s, 'latch'); dropAll(s, 'dancer_'); s.boss = null; s.flags.latch_tries = (s.flags.latch_tries || 0) + 1; s.flags.latch_pins = Math.max(0, s.flags.latch_pins || 0); } },
+  event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.boss?.id === 'latch') { if (s.boss.dark > 0) api.light('ballroom', s.boss.was); drop(s, 'latch'); dropAll(s, 'dancer_'); s.boss = null; s.flags.latch_tries = (s.flags.latch_tries || 0) + 1; s.flags.latch_pins = Math.max(0, s.flags.latch_pins || 0); } },
 };

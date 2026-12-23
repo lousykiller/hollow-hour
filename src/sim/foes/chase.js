@@ -53,12 +53,13 @@ export default {
       if (C.carry) { w ||= s.npcs.wren = { kind: 'wren' }; if (!w.on) Object.assign(w, { x: w0.x, y: w0.y, z: w0.z, yaw: Math.PI, mode: 'sit', on: null }); }
       const ready = C.carry && size(s) > 1 ? !!w.on : ps.some(p => near(p, w0, C.startR)); if (!ready) { if (C.foe === 'hush') about(api, s, L, dt); return; }
       if (s.arm.lamp) { api.light(s.arm.lamp[0], s.arm.lamp[1]); s.arm.lamp = null; }
-      s.chase = { id, ph: 'dread', t: 0, leg: 0, prog: 0, gap: 99, heat: 0, pr: {}, h: 0, beats: {}, paused: 0, pd: {}, out: {}, tries: s.arm.tries };
+      s.chase = { id, ph: 'dread', t: 0, leg: 0, prog: 0, gap: 99, heat: 0, pr: {}, h: 0, beats: {}, paused: 0, pd: {}, out: {}, tries: s.arm.tries, np: size(s), in: Object.fromEntries(list(s).filter(p => p.st !== 'away').map(p => [p.pid, 1])) };
       for (const [d] of C.lock || []) api.lock(d, 'jammed'); for (const d in C.bars) { api.closeDoor(d, true); s.doors[d].locked = 'stuck'; } if (C.shut) { api.closeDoor(C.shut); api.lock(C.shut, 'jammed'); }
       if (C.foe !== 'arms') spawn(s, C.foe, C.foe, C.hs.x === undefined ? api.anchors[C.hs] : C.hs, C.foe === 'hush' ? 'still' : 'listen'); if (C.first) s.foes[C.foe].vis = 0; api.music('dread'); return;
     }
     const c = s.chase, L = line(api, id), ps = upright(s); c.t += dt; if (C.carry) carry(api, c, C, L, dt);
     for (const p of list(s)) if (p.st === 'waking') c.out[p.pid] = 1; // sent back to bed: out of this one, and brought along at the end
+    crew(api, c);
     const f = s.foes[C.foe], beatKey = (b, i) => { if (!c.beats[i]) { c.beats[i] = 1; fire(api, b); } };
     if (c.ph === 'dread') {
       c.heat = clamp(c.t / C.dread, 0, 1) * 0.5; C.beats.forEach((b, i) => b.d !== undefined && c.t >= b.d && beatKey(b, i));
@@ -80,14 +81,16 @@ export default {
     for (const [d, , until] of C.lock || []) if (until < 90 && c.leg >= until - 1 && lead >= L.at[until] - 2 && s.doors[d]?.locked) { api.unlock(d); api.openDoor(d); }
     // the end
     const end = L.pts[L.pts.length - 1], there = p => near(p, end, 3.2), all = run.length && run.every(there) && (!C.carry || !s.npcs.wren || near(s.npcs.wren, end, 3.6));
+    // everybody else is there, and it has long gone past the one who stood still (or put the phone down): do not wait for them
+    const lag = run.filter(p => !there(p)); if (lag.length && lag.length < run.length && lag.every(p => c.pr[p.pid] < c.h - 3 && s.npcs.wren?.on !== p.pid)) { if ((c.lagT = (c.lagT || 0) + dt) > 4) { c.lagT = 0; for (const p of lag) c.out[p.pid] = 1; } } else c.lagT = 0;
     if (C.atEnd && lead > L.len - 3 && !s.flags[C.atEnd]) { s.flags[C.atEnd] = 1; }
     if (C.endFlag ? s.flags[C.endFlag] : C.gate ? c.gate >= 1 && all : all) { C.beats.forEach((b, i) => b.end && beatKey(b, i)); return finish(api); }
-    const slow = Math.max(CHASE.floor / CHASE.mid, Math.pow(CHASE.deathSlow, c.tries)) * by(s, C.pace) * (c.loose && id !== 'c1' && !(id === 'c3' && size(s) === 1) ? CHASE.stung : 1); // you got away from it once, and it did not like that
+    const slow = Math.max(CHASE.floor / CHASE.mid, Math.pow(of(c, CHASE.deathSlow), c.tries)) * of(c, C.pace) * (c.loose && !(c.np === 1 && c.tries) && id !== 'c1' && !(id === 'c3' && c.np === 1) ? CHASE.stung : 1); // you got away from it once, and it did not like that
     if (c.dog && f) { stroke(api, c, f, L, dt); if (c.paused > 0) return; }
     if (c.paused > 0) { c.paused -= dt; if (f) setMode(f, C.foe === 'suet' ? 'stunned' : 'still'); if (C.foe !== 'arms') return; }
     // Never more than a room behind, whoever you are: out of sight it covers ground faster than you can; at your heels it is only as fast as `pace` says.
     // While somebody has a shoulder to a door it comes on slowly, looking at them. That is the worst part, and it is what gives them the time.
-    const near1 = CHASE.close * slow * lerpT(by(s, CHASE.away), 1, c.t / CHASE.awayT), work = run.some(p => p.hold) || C.atEnd && s.flags[C.atEnd];
+    const near1 = CHASE.close * slow * lerpT(of(c, CHASE.away), 1, c.t / CHASE.awayT), work = run.some(p => p.hold) || C.atEnd && s.flags[C.atEnd];
     const pace = (near1 + (CHASE.far - near1) * Math.pow(clamp((c.gap - CHASE.closeGap) / (CHASE.farGap - CHASE.closeGap), 0, 1), CHASE.bend) + clamp((c.gap - CHASE.farGap) * 0.25, 0, CHASE.rush)) * (work && c.gap < CHASE.farGap ? CHASE.savour : 1);
     if (C.foe === 'arms') return front(api, c, C, L, run, pace, dt);
     if (seek(api, f, c, L, run, hid, pace, dt)) return;
@@ -95,9 +98,9 @@ export default {
   },
   prompts(api, pid, out) {
     const s = api.state, c = s.chase, me = s.players[pid], id = c?.id || s.arm?.id, C = CHASES[id]; if (!C || !me || me.st !== 'ok') return; const w = s.npcs.wren;
-    if (C.carry && w && !w.on && !me.carry && size(s) > 1 && near(me, w, 2)) out.push({ id: 'chase:carry', x: w.x, y: w.y + 0.9, z: w.z, label: 'Carry Wren', hold: 0.6, icon: 'carry' });
-    if (c) for (const d in C.bars) if (s.doors[d].locked === 'stuck') { const q = api.world.doorById[d]; if (near(me, q, 2.2)) out.push({ id: 'chase:bar:' + d, x: q.x, y: q.y + 1.3, z: q.z, label: 'Shoulder it!', hold: by(s, C.bars[d]), icon: 'brace', pri: 3 }); }
-    if (c && C.gate && s.flags[C.atEnd] && !(c.gate >= 1)) { const e = api.anchors.ss_lift; if (near(me, e, 2.4)) out.push({ id: 'chase:gate', x: e.x, y: e.y + 1.2, z: e.z, label: 'Pull the gate', hold: by(s, C.gate), icon: 'hold' }); }
+    if (C.carry && w && !w.on && !me.carry && (c?.np ?? size(s)) > 1 && near(me, w, 2)) out.push({ id: 'chase:carry', x: w.x, y: w.y + 0.9, z: w.z, label: 'Carry Wren', hold: 0.6, icon: 'carry' });
+    if (c) for (const d in C.bars) if (s.doors[d].locked === 'stuck') { const q = api.world.doorById[d]; if (near(me, q, 2.2)) out.push({ id: 'chase:bar:' + d, x: q.x, y: q.y + 1.3, z: q.z, label: 'Shoulder it!', hold: of(c, C.bars[d]) * Math.pow(0.8, Math.min(3, c.tries || 0)), icon: 'brace', pri: 3 }); }
+    if (c && C.gate && s.flags[C.atEnd] && !(c.gate >= 1)) { const e = api.anchors.ss_lift; if (near(me, e, 2.4)) out.push({ id: 'chase:gate', x: e.x, y: e.y + 1.2, z: e.z, label: 'Pull the gate', hold: of(c, C.gate), icon: 'hold' }); }
   },
   use(api, pid, id) {
     const s = api.state, c = s.chase; if (id === 'chase:carry' && s.npcs.wren && !s.npcs.wren.on) { s.npcs.wren.on = pid; s.players[pid].carry = 'wren'; } if (id === 'chase:gate' && c) c.gate = 1;
@@ -109,11 +112,19 @@ export default {
   event(api, ev) { if (ev.t !== 'wipe') return; const s = api.state, id = CHASES[s.chase?.id] ? s.chase.id : s.arm?.id; if (id) { const t = s.chase ? s.chase.tries + 1 : s.arm.tries; stop(api); arm(api, id, t); } },
 };
 
+// Who is running. Somebody who joins halfway, or comes back after the line dropped and finds it has gone past them, sits this one out like a friend who
+// was sent back to bed, and is brought along at the end. When somebody leaves, the ones left get a moment, and one more chance to tear loose.
+function crew(api, c) {
+  const s = api.state; c.in ||= Object.fromEntries(list(s).map(p => [p.pid, 1])); c.gone ||= {}; let n = 0;
+  for (const p of list(s)) { if (p.st === 'away') { c.gone[p.pid] = 1; continue; } if (!c.in[p.pid]) { c.in[p.pid] = 2; c.out[p.pid] = 1; } if (c.gone[p.pid]) { delete c.gone[p.pid]; if (c.ph === 'run' && (c.pr[p.pid] ?? 0) < c.h + 3) c.out[p.pid] = 1; } if (c.in[p.pid] === 1) n++; }
+  n = Math.max(1, n); if (n < c.np && c.ph === 'run') { c.loose = null; c.paused = Math.max(c.paused || 0, 2.5); } c.np = n;
+}
+const of = (c, a) => a[clamp(c.np || 1, 1, a.length) - 1];
 const lerpT = (a, b, t) => a + (b - a) * clamp(t, 0, 1); // four of you do not get through a door as fast as one: it is slower off the mark, and at full pace after `awayT`
 function carry(api, c, C, L, dt) {
   const s = api.state, w = s.npcs.wren; if (!C.carry || !w) return;
   if (w.on) { const p = s.players[w.on]; if (!p || p.st !== 'ok' || p.carry !== 'wren') { if (p?.carry === 'wren') p.carry = null; w.on = null; w.mode = 'sit'; } else { w.x = p.x; w.y = p.y; w.z = p.z; w.yaw = p.yaw; w.mode = 'carried'; } }
-  else if (size(s) === 1) { const p = upright(s)[0]; if (!p) return; c.w = clamp((c.w || 0) + Math.min(4.6 * dt, Math.max(0, c.pr[p.pid] - 0.9 - (c.w || 0))), 0, L.len); const q = pointAt(L, c.w); w.yaw = Math.atan2(w.x - q.x, w.z - q.z) || w.yaw; w.x = q.x; w.y = q.y; w.z = q.z; w.mode = 'limp'; }
+  else if (c.np === 1) { const p = upright(s).find(q => !c.out[q.pid]); if (!p) return; c.w = clamp((c.w || 0) + Math.min(4.6 * dt, Math.max(0, c.pr[p.pid] - 0.9 - (c.w || 0))), 0, L.len); const q = pointAt(L, c.w); w.yaw = Math.atan2(w.x - q.x, w.z - q.z) || w.yaw; w.x = q.x; w.y = q.y; w.z = q.z; w.mode = 'limp'; }
   else if (c.ph === 'run') { if (c.w === undefined || c.wOn) c.w = project(L, w, Math.max(0, c.h), 4, 60).m; c.w = Math.min(L.len, c.w + 1.5 * dt); const q = pointAt(L, c.w); w.yaw = Math.atan2(w.x - q.x, w.z - q.z) || w.yaw; w.x = q.x; w.y = q.y; w.z = q.z; w.mode = 'limp'; } // put down: she hobbles on by herself
   c.wOn = !!w.on;
 }

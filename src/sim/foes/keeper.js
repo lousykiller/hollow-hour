@@ -5,10 +5,12 @@ const PH = { a7_p1: 1, a7_p2: 2, a7_p3: 3, a7_p4: 4, a7_letgo: 5, end_minute: 5 
 // beside them, where they can watch it land, and never off the edge of the floor
 const shy = p => { const d = Math.hypot(p.x - K.cx, p.z - K.cz) || 1, k = d > 5.6 ? (d - 3.4) / d : (d + 3.4) / d; return { x: K.cx + (p.x - K.cx) * k, z: K.cz + (p.z - K.cz) * k, bell: p.bell }; };
 const LINE = { 1: 'a7_keeper_sound', 2: 'a7_keeper_sight', 3: 'a7_keeper_light' };
+const steady = api => { const B = api.state.boss; if (B?.gut) { B.gut = 0; api.light('tower', 'dim'); } }; // the lamp never goes on guttering after the round it belongs to
 export default {
   id: 'keeper',
   step(api, dt) {
     const s = api.state, ph = PH[s.step]; let f = s.foes.keeper;
+    if (s.boss?.gut && s.boss.ph !== ph) steady(api);
     if (!ph) { if (f && !/^a7_/.test(s.step || '')) drop(s, 'keeper'); dropAll(s, 'face_'); dropAll(s, 'aid_'); if (s.boss?.id === 'keeper') s.boss = null; return; }
     if (!f) f = spawn(s, 'keeper', 'keeper', api.anchors.to_keeper, 'idle', { arm: 'R', prog: 0 });
     if (s.boss?.id !== 'keeper' || s.boss.ph !== ph) { const old = s.boss?.id === 'keeper' ? s.boss.hand : 0; s.boss = { id: 'keeper', ph, t: 0, prog: 0, goal: ph === 1 ? by(s, K.hits) : ph === 3 ? 4 : 1, hand: old, slam: null, lens: s.flags.k_lens ? [...s.flags.k_lens] : [0, 0, 0, 0], shut: 0, jets: [], reg: 0, letgo: ph === 5 ? 1 : 0, hits: 0, scd: 4, bn: s.puz.greatbells?.n || 0, lastBell: null }; dropAll(s, 'face_'); if (ph < 4) drop(s, 'hush'); if (LINE[ph]) { s.boss.t = -K.breath; s.boss.rest = 1; } if (LINE[ph] && ph === 1) api.say(LINE[ph], { who: 'keeper' }); api.music(ph < 4 ? 'silence' : 'lullaby'); if (ph === 4) { s.flags.keeper_dark = 1; api.light('tower', 'off'); } }
@@ -45,7 +47,7 @@ export default {
   sight(api, f, B, ps, dt) {
     const s = api.state, N = by(s, K.faces); setMode(f, 'search'); if (ps.length) turn(f, yawTo(f, api.anchors.to_regulator), 0.6, dt);
     if (!B.made) { B.made = 1; for (let i = 0; i < N; i++) { const a = api.anchors['to_face_' + (i % 4 + 1)], k = i > 3 ? 2.4 : 0; spawn(s, 'face_' + i, 'face', { x: a.x - Math.sign(a.x) * k * 0.4, y: a.y, z: a.z + (a.z < -19 ? k : -k) }, 'still', { pose: i % 5 }); } }
-    let stare = false; if (size(s) === 1) { const q = Object.values(s.foes).filter(q => q.kind === 'face').reduce((a, q) => !a || q.mode === 'creep' && a.mode !== 'creep' ? q : a, null); stare = petWatch(api, 'willow', [2.5, K.y, -16], q || f, B.t % 10 < 6, B); } // alone: Willow stares them all down, until she has to wash
+    let stare = false; if ((B.n0 ?? size(s)) === 1) { const q = Object.values(s.foes).filter(q => q.kind === 'face').reduce((a, q) => !a || q.mode === 'creep' && a.mode !== 'creep' ? q : a, null); stare = petWatch(api, 'willow', [2.5, K.y, -16], q || f, B.t % 10 < 6, B); } // alone: Willow stares them all down, until she has to wash
     if (B.t > 9 && Object.values(s.foes).some(q => q.kind === 'face' && q.mode === 'creep' && ps.some(p => dist(p, q) < 3)) && this.aid(api, 'nettle', { x: 3, z: -11.5 }, 'watched')) B.held = 6; if (B.held > 0) { B.held -= dt; stare = true; }
     // the lamp gutters. For one breath nobody can see, and they all come at once
     B.dcd = (B.dcd ?? by(s, K.dark)) - dt; const gut = B.dcd < 0; if (gut && !B.gut) { B.gut = 1; api.light('tower', 'flicker'); api.sfx('lamp_gutter', 0, K.y + 3, K.cz); api.emit({ t: 'scare', k: 'faces_dark', x: K.cx, y: K.y, z: K.cz }); } if (B.dcd < -K.darkT) { B.gut = 0; B.dcd = by(s, K.dark) * (1 - B.reg * 0.35) * (0.85 + api.rng() * 0.3); api.light('tower', 'dim'); } if (gut && !(B.held > 0)) stare = false;
@@ -64,5 +66,5 @@ export default {
     for (const j of B.jets) { j.t += dt; if (j.t > K.jetTell && j.t < K.jetTell + 0.9) for (const p of ps) if (Math.hypot(p.x - j.x, p.z - j.z) < K.jetR) { blow(api, p, j, 'keeper', 5, knows(s, 'grip') ? 0 : 2); if (s.boss !== B) return; } } B.jets = B.jets.filter(j => j.t < K.jetTell + 1.2);
   },
   prompts(api, pid, out) { const s = api.state, a = api.anchors.to_regulator; if (s.boss?.id === 'keeper' && s.boss.ph === 2 && s.boss.reg < 1) out.push({ id: 'keeper:reg', x: a.x, y: a.y + 1.2, z: a.z, label: 'Crank the regulator', icon: 'hold', hold: 99, pri: 2 }); },
-  event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.boss?.id === 'keeper') { dropAll(s, 'face_'); s.boss = null; petFree(s); } },
+  event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.boss?.id === 'keeper') { steady(api); dropAll(s, 'face_'); s.boss = null; petFree(s); } },
 };

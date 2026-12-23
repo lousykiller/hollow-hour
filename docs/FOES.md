@@ -91,6 +91,7 @@ Everybody bound by a promise hangs from threads seen only in torchlight; the tab
 - `node tests/foes/habits.mjs`, `hiding.mjs`, `understudy.mjs`, `director.mjs`: a few seconds each
 - `settings.nofoes` in createSim: an empty house, for puzzle tests.
 - `node tests/foes/chases.mjs [seeds] [c1..c5] [-v players]`
+- `node tests/foes/comings.mjs [-v]`: friends join, leave, drop out, come back or stand still in the middle of every chase, and lights, dancers, bells and pets come out right.
 - `node tests/foes/fury.mjs`: the cook's repeated charges leave one player alone a way out from every spot in the kitchen.
 - `node tests/foes/fights.mjs [seeds] [meal|suet|nettle|latch|thorne|keeper|hush|case_*] [-v players]`
 - `tests/foes/brains.js`: how an average player fights each boss, `FIGHTS[step](g)` returns `(b, p) => input`.
@@ -127,6 +128,15 @@ What to aim for: a chase catches somebody in roughly half of all runs; hardly an
 - **Latch's last round** is a duel (`LATCH.duel`): the other dancers leave and he comes more often.
 - **Nettle, with friends**: once a fight she blinks to a wound key nobody is looking at and starts to undo it (`NETTLE.thief`). Look at her and she stops. She never does it once somebody has had the music box open (`puz.musicbox.open`). The further her face has come open (`crack`), the paler it glows. Winding a key takes longer with more players (`WIND_S` in features/act3.js).
 - **The Keeper** stoops (`low`) in his first rounds, so his face is in the picture on an upright phone.
+
+## Coming and going
+- **Who is running** (`crew` in chase.js): `state.chase.np` counts the ones who were there at the start. Pace, stuck doors, the gate and the two-down rule go by it. Somebody who joins halfway, or comes back after the line dropped and finds the hunter already past, is in `chase.out`: nobody hunts them, and they are brought along at the end. When somebody leaves, the hunter pauses for 2.5 s and a small party gets its tear-loose back.
+- **Standing still**: when everybody else is at the end and the hunter is more than 3 m past somebody for 4 s, that one is brought along too, so a phone on the sofa cannot keep a chase from ending. Not whoever carries Wren.
+- **Help stays** (`n0` on `state.chase` and `state.boss`): the fewest players this chase or fight has had. A friend who drops in does not take away tearing loose or the pet who is holding her.
+- **Trying again**: each lost try slows the hunter (`CHASE.deathSlow`, by party size, most for one player), and a stuck door gives way 20% sooner, three times at most. Alone, a second try no longer has the angrier hunter after tearing loose.
+- **Lights**: Nettle, Latch and the Keeper put their room's light back when a round ends, when they are beaten and when the party is sent back.
+- **The cook, raging**: a bell rung during his charges is kept, and he goes for it when he is done.
+- **A lantern lit in c5** blinds Thorne for `THORNE.dazzle` seconds (by party size), and he can be walked past while it lasts.
 
 ## The twelfth sheet (sheet.js)
 Once a night, in act 5, the first time somebody is in the East Hall with nothing hunting: `foes.sheet` (kind `sheet`, modes `stand`, `fall`) stands in front of the eleven figures on the stage. It moves only while nobody at all is looking (`sees`, 18 m), and stops 1.35 m from somebody. Walk into it, or turn round and find it there, and the sheet falls empty; 1.7 s later small feet run behind that player. Harmless, not solid, leaves for any chase, boss or the Hush. Test: `node tests/foes/sheet.mjs`.
