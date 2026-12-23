@@ -90,3 +90,7 @@ Each milestone ships with a screenshot sheet of every room at 844x390 in every l
 - **The Hedge Maze** (`grounds_clipped.js`, `grounds_maze.js`): clipped walls with square corner posts and a lid of snow, in which about two lengths in three have gone wrong (belly, lean, uncut top, claws, somebody standing up inside). A clipped head faces the garden door with the first lantern burning behind its teeth; the mouth is a window, the way in is the arch on its left. Eleven shapes on the posts (teapot, key, moon, crow, boot, screw, balls, crown, fish, pawn, candle) and a pair of hares name the corners and turn their flat side to you. The three arches with a court behind them lead to the sundial.
 - **Cases** (docs/CASES.md): the Signs of each resident are ours. Each truth object and gold replay needs a clear 4 by 4 m patch beside it.
 - How to model: docs/PROPS.md.
+
+## Memory
+
+Safari closes a page that holds too much. The house gives its own copies back once the GPU has them: room and part geometry, pattern arrays and the paint sheet's canvas. So never read `geometry.attributes.*.array` of a room or part after `world.ready`; paint again with `P.repaint`, which sends only that picture. If the GPU context is lost, the page reloads. `node tools/memory.mjs` prints what the built game holds, chapter by chapter.

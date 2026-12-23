@@ -258,7 +258,7 @@ export const SETS = {
 
 /** Every surface pattern, drawn into two texture arrays: colour + roughness, and bumps. One layer per name. */
 export function createTextures({ scale = 1, anisotropy = 4 } = {}) {
-  const names = Object.keys(SETS), N = Math.max(128, 512 * scale) | 0, L = names.length, sets = {}, A = new Uint8Array(N * N * 4 * L), B = new Uint8Array(N * N * 2 * L);
+  const names = Object.keys(SETS), N = Math.max(128, 512 * scale) | 0, L = names.length, sets = {}; let A = new Uint8Array(N * N * 4 * L), B = new Uint8Array(N * N * 2 * L);
   names.forEach((name, layer) => { const [px, tile, ns] = SETS[name]; sets[name] = { layer, tile, ns, n: Math.min(N, Math.max(128, px * scale) | 0) }; });
   const arr = (data, format, srgb) => { const t = new THREE.DataArrayTexture(data, N, N, L); t.format = format; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anisotropy; t.unpackAlignment = 1; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const colour = arr(A, THREE.RGBAFormat, true), normal = arr(B, THREE.RGFormat, false);
@@ -291,7 +291,8 @@ export function createTextures({ scale = 1, anisotropy = 4 } = {}) {
       for (const _ of gen(names[i])) { const dt = performance.now() - t0; if (dt > 14) { worst = Math.max(worst, dt); await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); } }
       onProgress?.((i + 1) / L);
     }
-    colour.needsUpdate = normal.needsUpdate = true; return { worstSlice: worst };
+    for (const t of [colour, normal]) { t.onUpdate = () => { t.onUpdate = null; t.image = { ...t.image, data: null }; }; t.needsUpdate = true; } // the GPU has them now: 40 MB back
+    A = B = null; return { worstSlice: worst };
   }
   return { sets, colour, normal, generate, bytes: () => N * N * L * 6 * 1.33, dispose() { colour.dispose(); normal.dispose(); } };
 }
