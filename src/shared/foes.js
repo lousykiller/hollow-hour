@@ -27,11 +27,13 @@ export const BARRED = ['yard', 'odette', 'workshop', 'tower', 'cellar', 'cellars
 // Authored chases with a route. Points are anchor ids; the hunter starts at `hs` after `dread` seconds and never shortcuts.
 // pace = speed factor by party size. head = metres a front starts behind. bars = {door: seconds to shoulder it open, by party size}: jammed until someone holds; friends holding too make it quicker.
 // pause = [route index, seconds, effect]: things that cost the hunter time. beats fire once by clock t (seconds after `run`) or progress p.
+// first = the shape of a first sight: heard for `hear` seconds, there for `seen` seconds once somebody looks (or until `wait`), then the lights go, and `gone` seconds later she is coming.
+// On another try there is nothing left to show: the lights go almost at once.
 export const CHASES = {
-  c1: { step: 'a1_hunt', foe: 'hush', hs: { x: -8.4, y: 0, z: -7.2, ry: 90 }, dread: 8, pace: [0.8, 0.92, 0.94, 0.95], start: 'c1_s', startR: 4,
+  c1: { step: 'a1_hunt', foe: 'hush', hs: { x: -8.4, y: 0, z: -7.2, ry: 90 }, dread: 8, first: { hear: 1.5, seen: 0.9, wait: 5.2, gone: 1.7 }, pace: [0.8, 0.92, 0.94, 0.95], start: 'c1_s', startR: 4,
     route: ['c1_s', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'c1_5', 'c1_6', 'c1_7', 'c1_8', 'c1_g', 'c1_9', 'c1_10', 'c1_end'],
     lock: [['d_dining', 0, 9]], vault: 'va_sofa', atEnd: 'c1_door', endFlag: 'kitchen_open', done: 'hunt1_done',
-    beats: [{ d: 0, scene: 'lights_die', lights: 'off' }, { d: 3, sfx: 'lullaby_groan' }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
+    beats: [{ d: 0, sfx: 'lullaby_groan', at: 1 }, { d: 0.1, sfx: 'door_creak', at: 1 }, { d: 0.8, sfx: 'hush_step', at: 1 }, { d: 1.3, sfx: 'hush_step', at: 1 }, { dark: 1, scene: 'lights_die', lights: 'off', sfx: 'hush_glide', at: 1 }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
   c2: { step: 'a2_chase', foe: 'suet', hs: { x: -20.6, y: -5, z: 6.2, ry: 270 }, dread: 3.2, pace: [1.12, 1.14, 1.15, 1.15], start: 'c2_s', startR: 5,
     route: ['c2_s', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'c2_6', 'c2_7', 'c2_8', 'c2_9', 'c2_10', 'c2_end'],
     pause: [[2, 1.5, 'crash'], [4, 1.5, 'crash'], [6, 1.5, 'crash'], [10, 3, 'wedge']], vault: 'va_crate', bars: { d_cstair: [2.6, 3, 3.6, 4.2] }, done: 'cook_done',

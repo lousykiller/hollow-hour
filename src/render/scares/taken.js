@@ -69,7 +69,8 @@ const mainMesh = c => c.taken?.mesh || c.body.children.find(o => o.isSkinnedMesh
 const leg = (B, S, th, kn, out, f) => { const q = S === 'L' ? -1 : 1, a = B['th' + S].rotation; a.x = lerp(a.x, th, f); a.z = lerp(a.z, out * q, f); B['kn' + S].rotation.x = lerp(B['kn' + S].rotation.x, kn, f); };
 
 const LOOK = {
-  hush: { anim: 'asleep', open(c, T) { T.quilt = prop(T, quiltGeo(), c.body); T.quilt.position.x = 0.08; T.quilt.scale.set(1.1, 1, 1.05); T.quilt.scale.y = 0.01; }, step(c, T) { T.quilt.scale.y = smooth(0, 0.7, T.t) * (1 + 0.035 * Math.sin(T.t * 1.5)); }, off(c, T, k) { T.quilt.position.y = k * 0.9; T.quilt.rotation.x = -k * 2.2; T.quilt.position.z = k * 0.8; T.quilt.scale.setScalar(Math.max(0.01, 1 - k * k)); } },
+  hush: { anim: 'asleep', open(c, T) { T.quilt = prop(T, quiltGeo(), c.body); T.quilt.position.x = 0.08; T.quilt.scale.set(1.1, 1, 1.05); T.quilt.scale.y = 0.01; }, step(c, T, f, dt, s) { T.quilt.scale.y = smooth(0, 0.7, T.t) * (1 + 0.035 * Math.sin(T.t * 1.5)); const o = s.own, up = Math.floor(smooth(0.5, 2.6, T.t) * 9) / 9; // seen from inside, somebody draws it up to your chin, a tug at a time
+    T.quilt.rotation.y = o ? PI / 2 : 0; T.quilt.position.set(o ? 0.16 : 0.08, o ? lerp(-0.12, 0.05, up) : 0, o ? lerp(-0.75, -0.2, up) : 0); }, off(c, T, k) { T.quilt.position.y = k * 0.9; T.quilt.rotation.x = -k * 2.2; T.quilt.position.z = k * 0.8; T.quilt.scale.setScalar(Math.max(0.01, 1 - k * k)); } },
   suet: { anim: 'sit', open(c, T) { const B = c.rig.by; T.table = prop(T, tableGeo(), c.body); T.bib = prop(T, bibGeo(), B.chest); T.bib.position.set(0, 0, 0); T.spoon = prop(T, spoonGeo(), c.anchors.hand); c.setFace('asleep'); },
     step(c, T, f) { const B = c.rig.by, n = (T.t * 0.23) % 1, nod = n < 0.8 ? smooth(0.1, 0.8, n) : 1 - smooth(0.8, 0.86, n), g = smooth(0, 0.4, T.t); T.table.scale.setScalar(Math.max(0.01, g)); T.bib.scale.setScalar(Math.max(0.01, g));
       arm(B, 'R', 0, 0.72 - nod * 0.16, -0.12, 0.18, 0.95 - nod * 0.3, f, 0.0); arm(B, 'L', 0, 0.72, -0.12, 0.3, 0.72, f); B.spine.rotation.x = lerp(B.spine.rotation.x, 0.06 - nod * 0.12, f); B.neck.rotation.x = lerp(B.neck.rotation.x, -0.1 - nod * 0.25, f); B.head.rotation.set(-0.05 - nod * 0.45, 0, 0.1 * Math.sin(T.t * 0.7)); },
@@ -85,13 +86,15 @@ const LOOK = {
   latch: { anim: 'idle', calm: true, open(c, T, W) { const g = T.partner = W.make(c.kind, { variant: c.variant || 0 }); T.pm = bodyMaterial({ ghost: true, glow: 0x3a1f78, rim: 0xa078ff, rimAmt: 1.2, side: THREE.DoubleSide }); T.pm.color.set(0x140a26); g.body.traverse(o => { if (o.isSkinnedMesh) { o.material = T.pm; o.castShadow = false; o.renderOrder = 3; } else if (o.isMesh) o.visible = false; }); g.use(T.pm); c.setFace('asleep'); },
     place(T, s) { const a = T.t * 0.75, r = 0.21; T.a = a; return { ...s, x: s.x + Math.sin(a) * r, z: s.z + Math.cos(a) * r, y: s.y + 0.015 * Math.abs(Math.sin(T.t * 2.4)), yaw: a }; },
     step(c, T, f, dt, s) { const B = c.rig.by, G = T.partner.rig.by, st = Math.sin(T.t * 2.4), r = 0.21, k = smooth(0, 0.6, T.t); T.pm.userData.u.uFade.value = 0.85 * k;
-      T.partner.update(dt, { ...s, x: s.x - Math.sin(T.a) * r * 1.05, z: s.z - Math.cos(T.a) * r * 1.05, yaw: T.a + PI, anim: 'idle', torch: 0 });
+      const pr = s.own ? 0.52 : r * 1.05; T.partner.update(dt, { ...s, x: s.x - Math.sin(T.a) * pr, z: s.z - Math.cos(T.a) * pr, yaw: T.a + PI, anim: 'idle', torch: 0 });
       for (const [b, S, d] of [[B, 'L', 1], [G, 'R', -1]]) arm(b, S, 0, 0.5, 0.1, 1.35 + st * 0.05, 0.35, S === 'L' ? f : 1); arm(B, 'R', 0, 0.95, -0.15, 0.25, 0.75, f); arm(G, 'L', 0, 0.75, -0.35, 0.3, 1.0, 1); for (const b of [B, G]) { leg(b, 'L', 0.16 * st, -0.2 * Math.max(0, st), 0.06, 1); leg(b, 'R', -0.16 * st, -0.2 * Math.max(0, -st), 0.06, 1); b.hips.rotation.z = 0.06 * st; }
       B.spine.rotation.x = -0.12 * f; B.neck.rotation.x = -0.12 * f; B.head.rotation.set(-0.35 * f, 0.1, 0.38 * f + 0.05 * st); G.head.rotation.set(-0.16, 0, 0.2); },
     off(c, T, k, dt, s) { T.pm.userData.u.uFade.value = 0.85 * (1 - k); T.partner.update(dt, { ...s, x: s.x - Math.sin(T.a) * (0.25 + k * 0.7), z: s.z - Math.cos(T.a) * (0.25 + k * 0.7), y: s.y + k * 0.4, yaw: T.a + PI, anim: 'wave' }); } },
 };
 function prop(T, geo, parent) { const m = new THREE.Mesh(geo, T.pmat); m.castShadow = false; parent.add(m); T.props.push(m); return m; }
 export const TAKERS = Object.keys(LOOK);
+/** seen from inside, for the first seconds: how high your eyes are, where they are drawn to, and whether you are being danced round */
+export const EYES = { dur: 4.2, hush: { y: 0.6, pitch: -0.3 }, suet: { y: 0.92, pitch: -0.5 }, nettle: { y: 1.5, pitch: -0.12 }, thorne: { y: 1.5, pitch: -0.12 }, latch: { y: 1.5, pitch: -0.05, spin: 1 } };
 
 /** W: {make(kind, opts), bits}. One instance serves everybody. */
 export function createTaken(W) {

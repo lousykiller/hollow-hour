@@ -4,7 +4,7 @@ import { createCharacter, createCleaver, createWaltzers, ghostly, HUMANS } from 
 import { clamp, lerp, smooth } from './core.js';
 import { createScares, SOFT } from '../scares/index.js';
 import { hushTurn } from '../scares/hush4.js';
-import { createTaken } from '../scares/taken.js';
+import { createTaken, TAKERS, EYES } from '../scares/taken.js';
 import { createPuffs, createBits } from '../scares/fx.js';
 import { levels, lodStep, simplify, shadowBefore, shadowAfter } from '../scares/lod.js';
 import { createEyes } from './eyes.js';
@@ -150,7 +150,7 @@ export function createActors(scene, opts = {}) {
   const update = (...a) => { safe('update', () => frameOf(...a)); };
   // When nobody is left to wake you, the rules put you back to bed in the same instant as the catch. The picture may not know that yet:
   // while a catch plays you are still where she found you, and the black waits its turn.
-  let spot = null, held = false, stWas = null, flipT = -9, shown = false;
+  let takeT = 0, spot = null, held = false, stWas = null, flipT = -9, shown = false;
   /** true from the instant you are caught until the catch has finished playing: the hit lands a breath after the rules have moved on */
   function wakeHeld(vw) {
     const s = vw?.state, me = s?.players?.[vw.me]; if (!me || me.st !== 'waking' || !spot || vw.cine) return false; if (scares.busy) return true;
@@ -169,8 +169,10 @@ export function createActors(scene, opts = {}) {
     if (vw.cine) { if (!cine) { cine = true; for (const e of live.values()) { e.c.root.visible = false; if (e.c.taken) taken.close(e.c); } for (const m of extras()) if (m) m.visible = false; scares.clear(); } puffs.begin(); return; } cine = false; // a cutscene brings its own cast
     ctx ||= seenCtx; const pid0 = vw.me, me = s.players?.[pid0]; if (visible && !visible.has) visible = new Set(visible);
     camera.updateMatrixWorld(); camera.getWorldPosition(eye); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); puffs.begin(); if (s.act !== undefined && s.act !== act) { act = s.act; plan(act); }
+    takeT = me?.st === 'asleep' && (vw.input?.zoom ?? 9) < 0.7 && !vw.shot && TAKERS.includes(me.by || 'hush') ? takeT + (scares.busy ? 0 : dt) : 0; vw.taking = takeT > 0 && takeT < EYES.dur; // first your own hands, then the view from outside
+    if (vw.taking) { const K = EYES[me.by || 'hush']; vw.sleep = 0.12 + 0.7 * smooth(EYES.dur - 0.9, EYES.dur, takeT); vw.input = { ...vw.input, back: 0, taking: K.y, yaw: K.spin ? (live.get('p:' + pid0)?.c.taken?.a ?? vw.input.yaw) : vw.input.yaw, pitch: lerp(vw.input.pitch || 0, K.pitch, smooth(0, 1.1, takeT)) }; }
     const list = [], fade = scares.busy ? 0 : vw.playerFade ?? render?.playerFade ?? 1; // a catch looks out of your own eyes
-    own = !scares.busy && !vw.shot && !!me && fade < 0.04 && ['ok', 'waking', 'hidden', undefined].includes(me.st); if (!own) eyes.reset();
+    own = !scares.busy && !vw.shot && !!me && fade < 0.04 && (vw.taking || ['ok', 'waking', 'hidden', undefined].includes(me.st)); if (!own) eyes.reset();
     { const cy = camera.rotation.y, T_ = []; if (me && !scares.busy && !vw.shot && me.st !== 'asleep') for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && Math.abs((f.y || 0) - (me.y || 0)) < 3 && (HUNT.has(f.mode) || f.aware > 0.35)) T_.push({ x: f.x, z: f.z, w: f.tgt === pid0 ? 1 : HUNT.has(f.mode) ? 0.75 : 0.45 }); eyes.edge(camera, cy, T_, dt, camera.aspect); }
     for (const e of live.values()) e.seen = 0;
     const add = (key, kind, r, group, id, room) => { const e = get(key, kind, r); if (!e) return; e.seen = 1; e.r = r; e.group = group; e.pid = id; e.room = room; list.push(e); };
@@ -233,7 +235,7 @@ export function createActors(scene, opts = {}) {
       const hat = r.wear || null; if (e.group === 'p' && !mine && !!r.noshadow !== !!e.dark) { e.dark = !!r.noshadow; e.lvl = -1; level(e, e.want ?? 0); } if (hat !== e.hat) { e.hat = hat; c.setHat?.(hat); } const says = talk[e.pid] > T ? 0.35 + 0.55 * Math.abs(Math.sin(T * 13 + e.born) * Math.sin(T * 7.3)) : r.talk || 0; e.dread ??= 99;
       if (e.group === 'p') {
         if (mine) { fadeMe(e, own ? 1 : fade); if (own) { c.yaw = base.yaw = camera.rotation.y; for (const m of c.meshes) m.castShadow = false; } }
-        if (r.st === 'asleep') { taken.step(c, r.by || 'hush', d, base); return; }
+        if (r.st === 'asleep') { taken.step(c, r.by || 'hush', d, mine && own ? { ...base, own: 1 } : base); if (mine && own) eyes.pose(c, camera, dt, { anim: 'taken_' + (r.by || 'hush'), torch: false, fear: 0.5, speed: 0, by: r.by || 'hush', t: takeT }); return; }
         const q = playerPose(e, e.pid, r, s, d); c.update(d, { ...base, anim: q.anim, emote: q.emote, torch: q.torch, scared: q.scared, talk: says, pitch: mine && own ? 0 : r.pitch || 0, look: mine && own ? null : q.torch && !(e.dread < 9) ? null : e.look, speed: r.speed ?? e.sp });
         if (mine && own) { if (c.taken) taken.after(c, d, base); eyes.pose(c, camera, dt, { anim: r.carry === 'roadie' ? 'carry' : q.anim === 'idle' && r.sneak ? 'sneak' : q.anim, torch: q.torch, fear: Math.max(clamp(1.25 - e.dread / 9, 0, 1), eyes.amount * 0.8), speed: e.sp }); return; }
         if (r.carry === 'roadie' || Object.values(s.npcs || {}).some(n => n.on === e.pid && (n.kind || '') === 'roadie')) { cradle(e); e.arms = 1; } if (q.scared && q.anim !== 'run') shiver(e, clamp(1.4 - e.dread / 6, 0, 1)); if (c.taken) taken.after(c, d, base); return;
