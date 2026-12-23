@@ -18,7 +18,7 @@ export default {
     if (f.mode === 'stunned') { if (f.modeT > f._stun) { setMode(f, 'shrug'); if (f._warm) { f._warm = 0; } } return; }
     if (f.mode === 'shrug') { if (f.modeT > 1.6) setMode(f, 'idle'); return; }
     if (f.mode === 'throw') { if (f.modeT > SUET.throwT && !f._thr) { f._thr = 1; this.fling(api, f); } if (f.modeT > SUET.throwT + 0.7) { f._thr = 0; setMode(f, 'idle'); f._cd = SUET.throwCd; } return; }
-    if (f.mode !== 'charge' && !(f._tell > 0) && gagged(api, f, dt, ['duck', 'colander', 'stockpot', 'certificate', 'petdog'])) { setMode(f, 'shrug'); f.modeT = 0.3; return; }
+    if (f.mode !== 'charge' && !(f._tell > 0) && gagged(api, f, dt, ['duck', 'colander', 'stockpot', 'certificate', 'petdog', 'roadie'])) { setMode(f, 'shrug'); f.modeT = 0.3; return; }
     if (f._tell > 0) { f._tell -= dt; f.tell = clamp(1 - f._tell / SUET.tell, 0, 1); if (f._tell <= 0) { f.tell = 0; setMode(f, 'charge'); } return; }
     if (f.mode === 'charge') return this.run(api, f, ps, dt);
     // bells: he runs at whatever rings, from anywhere in the room
@@ -39,7 +39,7 @@ export default {
     const target = BELL_TARGET[f._why]; if (!target) { if (f._run >= f._len - 0.3) { api.sfx('suet_thud', f.x, 1, f.z); api.shake(0.3); f._stun = 1.2; setMode(f, 'stunned'); } else { setMode(f, 'listen'); f._quiet = 0.8; f._lis = -0.1; } return; }
     api.emit({ t: 'fx', k: 'crash', x: f.x, y: 1, z: f.z, what: f._why }); api.shake(0.7); api.noise(f.x, 0, f.z, 0.1);
     if (B && f._why === B.need) { B.prog++; s.flags.suet_hits = B.prog; B.need = SUET.need[B.prog] || null; api.sfx('crash_' + f._why, f.x, 1, f.z); f._stun = SUET.stun; api.say('a2_suet_' + f._why, { who: 'suet' }); setMode(f, 'stunned'); if (B.prog >= 3) { B.cold = 1; B.ph = 2; s.flags.suet_calm = 1; } }
-    else { api.sfx('pot_clang', f.x, 2, f.z); f._stun = 1.6; setMode(f, 'stunned');  }
+    else { api.sfx('pot_clang', f.x, 2, f.z); f._stun = 1.6; setMode(f, 'stunned'); api.say('a2_suet_wrong', { who: 'suet' });  }
   },
   fling(api, f) { const s = api.state, i = (f._cl = ((f._cl || 0) + 1) % 4), t = f._aim, d = Math.max(1, dist(f, t)); s.foes['cleaver_' + i] = { kind: 'cleaver', x: f.x, y: 1.5, z: f.z, yaw: yawTo(f, t), mode: 'fly', modeT: 0, tgt: null, vis: 1, _vx: (t.x - f.x) / d * SUET.cleaver, _vz: (t.z - f.z) / d * SUET.cleaver, _l: cast(api, f, 16) - 0.2, _d: 0 }; api.sfx('cleaver', f.x, 1.5, f.z); },
   cleavers(api, dt) { const s = api.state; for (const [id, c] of Object.entries(s.foes)) if (c.kind === 'cleaver') { if (c.mode === 'stuck') { if (c.modeT > 8) delete s.foes[id]; continue; } c.x += c._vx * dt; c.z += c._vz * dt; c._d += SUET.cleaver * dt; for (const p of upright(s)) if (dist(p, c) < 0.5 && Math.abs(p.y) < 1 && !p.sneak) { blow(api, p, { x: c.x - c._vx * 0.1, z: c.z - c._vz * 0.1 }, 'suet', 4); c._d = 99; } if (c._d >= c._l) { c.mode = 'stuck'; c.modeT = 0; api.emit({ t: 'fx', k: 'cleaver_stick', x: c.x, y: c.y, z: c.z }); api.sfx('cleaver_stick', c.x, c.y, c.z); } } },

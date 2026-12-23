@@ -1,6 +1,6 @@
 // THE KEEPER, wearing the clock tower. Four phases that recall every boss: SOUND, SIGHT, LIGHT, then her song in the dark.
 import { KEEPER as K } from '../../shared/foes.js';
-import { list, upright, near, dist, clamp, spawn, drop, dropAll, setMode, go, caught, blow, knock, by, sees, lit, yawTo, turn, size, gagged, canCatch, wrap, TAU } from './util.js';
+import { list, upright, near, dist, clamp, spawn, drop, dropAll, setMode, go, caught, blow, knock, by, sees, lit, yawTo, turn, size, gagged, wrap, later } from './util.js';
 const PH = { a7_p1: 1, a7_p2: 2, a7_p3: 3, a7_p4: 4, a7_letgo: 5 }, BELL = { moon: 'to_bell_moon', star: 'to_bell_star', bird: 'to_bell_bird', door: 'to_bell_door' }, LENS = ['to_lens_1', 'to_lens_2', 'to_lens_3', 'to_lens_4'];
 const LINE = { 1: 'a7_keeper_sound', 2: 'a7_keeper_sight', 3: 'a7_keeper_light' };
 export default {
@@ -13,7 +13,7 @@ export default {
     const B = s.boss, ps = upright(s).filter(p => p.y > 18); B.t += dt; f.prog = clamp((ph - 1 + (B.prog / B.goal || 0)) / 4, 0, 1); const prey = ps.reduce((a, p) => !a || dist(p, f) < dist(a, f) ? p : a, null); f.tgt = prey?.pid || null;
     if (ph === 5) { this.hush(api); B.hand = 0; if (s.flags.let_go) { f.open = clamp((f.open || 0) + dt / 3, 0, 1); if (f.open >= 1 && !s.flags.keeper_rest) { s.flags.keeper_rest = 1; setMode(f, 'rest'); } } else setMode(f, 'letgo'); if (f.mode !== 'rest') turn(f, 0, 2, dt); return; }
     if (ph === 4) { this.hush(api); B.hand = 0; setMode(f, 'dark'); return; }
-    if (gagged(api, f, dt, ['roadie'])) { setMode(f, 'struck'); B.slam = null; return; }
+    if (gagged(api, f, dt, ['roadie'])) { if (!B.bit) { B.bit = 1; api.say('a7_keeper_bitten', { who: 'keeper' }); later(api, 3, 'a7_roadie', 'wren'); } setMode(f, 'struck'); B.slam = null; return; }
     if (B.t < 2.5) { if (prey) turn(f, yawTo(f, prey), 1.5, dt); return; } // a breath before each phase
     if (ph === 1) this.sound(api, f, B, ps, dt); else if (ph === 2) this.sight(api, f, B, ps, dt); else this.glass(api, f, B, ps, dt);
   },

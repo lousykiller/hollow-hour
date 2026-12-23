@@ -64,14 +64,16 @@ export default {
     for (const p of list(s)) if (p.snag > 0) { p.snag -= dt / BRIAR.auto; if (p.snag <= 0 || p.st !== 'ok') this.free(api, p.pid); }
     B.bcd = (B.bcd ?? ev[0]) - dt;
     if (B.bcd <= 0 && ps.length) { B.bcd = (ev[0] + api.rng() * (ev[1] - ev[0])) / (1 + 0.15 * (size(s) - 1)); const p = ps[Math.floor(api.rng() * ps.length)], v = B.pv?.[p.pid] || [0, 0], x = p.x + v[0] * BRIAR.tell, z = p.z + v[1] * BRIAR.tell, h = hedgeNear(x, z);
-      if (h && h.d < 1.5 && !lampNear(api, { x, z }, 5) && !(p.snag > 0)) { B.bn = ((B.bn || 0) + 1) % 6; spawn(s, 'briar_' + B.bn, 'briar', { x: h.x, y: 0, z: h.z }, 'tell', { yaw: Math.atan2(h.x - x, h.z - z) }); api.sfx('hedge_rustle', h.x, 1, h.z); } }
+      if (h && h.d < 1.5 && !lampNear(api, { x, z }, 5) && !(p.snag > 0)) { B.bn = ((B.bn || 0) + 1) % 6; spawn(s, 'briar_' + B.bn, 'briar', { x: h.x, y: 0, z: h.z }, 'tell', { yaw: Math.atan2(h.x - x, h.z - z) }); api.sfx('hedge_rustle', h.x, 1, h.z); if (!s.chase) this.voices(api, ps, p); } }
     B.pv = {}; const was = B.pp || {}; B.pp = {}; for (const p of ps) { B.pp[p.pid] = [p.x, p.z, ...(was[p.pid] ? [0.8 * (was[p.pid][2] || 0) + 0.2 * (p.x - was[p.pid][0]) / dt, 0.8 * (was[p.pid][3] || 0) + 0.2 * (p.z - was[p.pid][1]) / dt] : [0, 0])]; B.pv[p.pid] = [B.pp[p.pid][2], B.pp[p.pid][3]]; }
     for (const [id, h] of Object.entries(s.foes)) if (h.kind === 'briar') {
-      if (h.mode === 'tell' && h.modeT > BRIAR.tell) { setMode(h, 'grab'); api.sfx('briar_snap', h.x, 1, h.z); const tx = h.x - Math.sin(h.yaw) * 0.7, tz = h.z - Math.cos(h.yaw) * 0.7, p = ps.find(q => Math.hypot(q.x - tx, q.z - tz) < BRIAR.reach && !(q.snag > 0) && canCatch(api, q)); if (p) { p.snag = 1; p.hold = null; h.tgt = p.pid; api.emit({ t: 'scare', k: 'snag', to: p.pid, x: h.x, y: 0.4, z: h.z }); api.stat(p.pid, 'snags'); } }
+      if (h.mode === 'tell' && h.modeT > BRIAR.tell) { setMode(h, 'grab'); api.sfx('briar_snap', h.x, 1, h.z); const tx = h.x - Math.sin(h.yaw) * 0.7, tz = h.z - Math.cos(h.yaw) * 0.7, p = ps.find(q => Math.hypot(q.x - tx, q.z - tz) < BRIAR.reach && !(q.snag > 0) && canCatch(api, q)); if (p) { p.snag = 1; p.hold = null; h.tgt = p.pid; api.emit({ t: 'scare', k: 'snag', to: p.pid, x: h.x, y: 0.4, z: h.z }); api.stat(p.pid, 'snags'); if (!B.snagged) { B.snagged = 1; api.say('a4_snag', { who: p.pid }); } } }
       else if (h.mode === 'grab' && h.modeT > 0.3) setMode(h, h.tgt && s.players[h.tgt]?.snag > 0 ? 'hold' : 'retract');
       else if (h.mode === 'hold' && !(s.players[h.tgt]?.snag > 0)) setMode(h, 'retract');
       else if (h.mode === 'retract' && h.modeT > 0.7) delete s.foes[id]; }
   },
+  // the hedge talks. Once, to one player only, it uses Wren's voice.
+  voices(api, ps, p) { const s = api.state, B = s.boss; if (!s.flags.hedge_mimic && B.t > 50 && s.npcs.wren) { s.flags.hedge_mimic = 1; api.say('a4_hedge_mimic', { to: p.pid }); later(api, 3.5, 'a4_wren_mimic', 'wren'); } else if (api.rng() < 0.4) api.say('a4_hedge_whisper', { to: p.pid }); },
   free(api, pid) { const p = api.state.players[pid]; if (!p) return; p.snag = 0; api.emit({ t: 'scare', k: 'snag_free', to: pid, x: p.x, y: p.y, z: p.z }); api.sfx('briar_tear', p.x, p.y + 0.4, p.z); },
   // topiary: ornamental until he is near and nobody is looking. They bowl you over; they do not catch.
   beasts(api, f, ps, dt) {
@@ -85,7 +87,7 @@ export default {
     const s = api.state, me = s.players[pid]; if (!s.boss || s.boss.id !== 'thorne') return; if (me.snag > 0) { o.length = 0; o.push({ id: 'thorne:tear', x: me.x, y: me.y + 0.9, z: me.z, label: 'Tear free!', icon: 'mash', hold: 0, always: 1, pri: 9 }); return; }
     for (const [id, p] of Object.entries(s.players)) if (id !== pid && p.snag > 0 && dist(p, me) < 2.4) o.push({ id: 'thorne:pull:' + id, x: p.x, y: p.y + 1, z: p.z, label: 'Pull them free', icon: 'pull', hold: 0.7, pri: 3 });
   },
-  use(api, pid, id) { const s = api.state; if (id === 'thorne:tear') { const p = s.players[pid]; p.snag -= 1 / BRIAR.mash; if (p.snag <= 0.001) this.free(api, pid); } else if (id.startsWith('thorne:pull:')) { this.free(api, id.slice(12)); api.stat(pid, 'pulls'); } },
+  use(api, pid, id) { const s = api.state; if (id === 'thorne:tear') { const p = s.players[pid]; p.snag -= 1 / BRIAR.mash; if (p.snag <= 0.001) this.free(api, pid); } else if (id.startsWith('thorne:pull:')) { this.free(api, id.slice(12)); api.stat(pid, 'pulls'); api.say('a4_snag_free', { who: pid }); } },
   event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.foes.thorne && !s.flags.thorne_rest) { drop(s, 'thorne'); dropAll(s, 'beast_'); dropAll(s, 'briar_'); s.tracks = []; for (const p of list(s)) p.snag = 0; if (s.chase?.id === 'c5') s.chase = null; if (s.boss?.id === 'thorne') s.boss = null; } },
 };
 function hedgeNear(x, z) { let b = null; for (const [x0, z0, x1, z1] of MAZE.hedges) { const cx = clamp(x, x0, x1), cz = clamp(z, z0, z1), d = Math.hypot(x - cx, z - cz); if (d > 0.36 && (!b || d < b.d)) { const k = 0.35 / d; b = { d, x: cx + (x - cx) * k, z: cz + (z - cz) * k }; } } return b; }

@@ -38,7 +38,7 @@ export default {
   id: 'chase',
   step(api, dt) {
     const s = api.state, id = Object.keys(CHASES).find(k => CHASES[k].step === s.step), C = CHASES[id];
-    if (!id || s.flags[C.done]) { if (s.arm || CHASES[s.chase?.id]) stop(api); return; }
+    if (!id || s.flags[C.done]) { if (s.arm || s.chase?.ph && CHASES[s.chase.id]) stop(api); return; }
     if (s.scene) return;
     if (!CHASES[s.chase?.id]) { if (s.arm?.id !== id) arm(api, id); const L = line(api, id), w0 = L.pts[0], ps = upright(s); let w = s.npcs.wren;
       if (C.carry) { w ||= s.npcs.wren = { kind: 'wren' }; if (!w.on) Object.assign(w, { x: w0.x, y: w0.y, z: w0.z, yaw: Math.PI, mode: 'sit', on: null }); }
@@ -74,7 +74,7 @@ export default {
     hunt(api, f, c, C, L, run, pace, dt);
   },
   prompts(api, pid, out) {
-    const s = api.state, c = s.chase, me = s.players[pid]; id = c?.id || s.arm?.id, C = CHASES[id]; if (!C || !me || me.st !== 'ok') return; const w = s.npcs.wren;
+    const s = api.state, c = s.chase, me = s.players[pid], id = c?.id || s.arm?.id, C = CHASES[id]; if (!C || !me || me.st !== 'ok') return; const w = s.npcs.wren;
     if (C.carry && w && !w.on && !me.carry && size(s) > 1 && near(me, w, 2)) out.push({ id: 'chase:carry', x: w.x, y: w.y + 0.9, z: w.z, label: 'Carry Wren', hold: 0.6, icon: 'carry' });
     if (c && C.gate && s.flags[C.atEnd] && !(c.gate >= 1)) { const e = api.anchors.ss_lift; if (near(me, e, 2.4)) out.push({ id: 'chase:gate', x: e.x, y: e.y + 1.2, z: e.z, label: 'Pull the gate', hold: by(s, C.gate), icon: 'hold' }); }
   },

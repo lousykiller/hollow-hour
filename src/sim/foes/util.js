@@ -106,6 +106,7 @@ export function caught(api, f, p, kind) {
   if (!canCatch(api, p)) return;
   api.emit({ t: 'scare', k: 'catch_' + kind, to: p.pid, x: p.x, y: p.y, z: p.z });
   if (f) { setMode(f, 'grab'); f.modeT = 0; f.tgt = p.pid; f._rch = null; }
+  if (kind === 'hush' && (api.state.flags.hush_catches = (api.state.flags.hush_catches || 0) + 1) === 2) later(api, 8, 'clue_ankle');
   api.down(p.pid, kind);
 }
 // A blow throws you; the second one inside 14 s puts you down.
