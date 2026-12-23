@@ -2,6 +2,7 @@
 //   show(kind, anim, t, angle, opts)   sheet(kinds, anims, opts)   counts(kinds)
 import * as THREE from 'three';
 import { createCharacter, countTris } from '../characters/index.js';
+import { loadKid } from '../characters/kids/real.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
@@ -52,6 +53,7 @@ function renderCell(c, angle, x, y, w, h, opts) {
   renderer.setViewport(x, innerHeight - y - h, w, h); renderer.setScissor(x, innerHeight - y - h, w, h); renderer.setScissorTest(true);
   renderer.render(scene, cam);
 }
+window.real = (...k) => Promise.all(k.map(loadKid)); // the sculpted ones
 window.show = (kind, anim = 'idle', t = 1, angle = 0.45, opts = {}) => {
   clear(); const c = actor(kind, anim, t, opts); live.push(c);
   renderCell(c, angle, 0, 0, innerWidth, innerHeight, opts);

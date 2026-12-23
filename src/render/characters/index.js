@@ -6,8 +6,9 @@ import { PETS } from './pets.js';
 import { KEEPER_KINDS } from './keeper.js';
 import { THORNE_KINDS } from './thorne.js';
 import { EXTRA_KINDS } from './extras.js';
+import { HOST_KINDS } from './host.js';
 
-const FOES = { ...ENEMIES, ...KEEPER_KINDS, ...THORNE_KINDS, ...EXTRA_KINDS };
+const FOES = { ...ENEMIES, ...KEEPER_KINDS, ...THORNE_KINDS, ...EXTRA_KINDS, ...HOST_KINDS };
 
 export { hookMaterial, bodyMaterial, countTris, atlas } from './core.js';
 export { EXPRESSIONS } from './face.js';

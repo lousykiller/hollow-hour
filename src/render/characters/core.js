@@ -64,14 +64,14 @@ export function hookMaterial(mat, o = {}) {
     uGlow: { value: new THREE.Color(o.glow ?? 0x000000) }, uSuck: { value: 0 }, uCrawl: { value: 0 }, uStop: { value: 0 }, uClock: { value: 0 }, uLook: { value: new THREE.Vector3() }, uAtlas: { value: o.atlas ? atlas() : null },
   };
   mat.userData.u = u; mat.userData.opts = o;
-  const F = { atlas: !!o.atlas, flow: !!o.flow, ghost: !!o.ghost, suck: !!o.suck, waltz: !!o.waltz, ink: !o.ghost && o.ink !== false, soft: +(o.softSkin || 0), all: !!o.softAll, lined: !!o.lined };
+  const F = { atlas: !!o.atlas, flow: !!o.flow, ghost: !!o.ghost, suck: !!o.suck, waltz: !!o.waltz, ink: !o.ghost && o.ink !== false, soft: +(o.softSkin || 0), all: !!o.softAll, lined: !!o.lined, real: !!o.real, hair: !!o.hair };
   mat.customProgramCacheKey = () => 'hh-char' + JSON.stringify(F) + mat.type;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, F.ink ? INK_UNIFORMS : null);
     let vs = sh.vertexShader, fs = sh.fragmentShader;
     vs = vs.replace('#include <common>', `#include <common>
       uniform float uTime, uWave; uniform vec3 uDrag;
-      ${F.atlas ? 'attribute vec4 aSurf; varying vec4 vSurf; varying vec2 vDet;' : ''}
+      ${F.atlas ? 'attribute vec4 aSurf; varying vec4 vSurf; varying vec2 vDet;' : F.real ? 'attribute vec4 aSurf; varying vec4 vSurf;' : ''}
       ${F.flow ? 'attribute float aFlow; varying float vFlow;' : ''}
       ${F.suck ? 'attribute vec3 aSuck; uniform float uSuck;' : ''}
       ${F.waltz ? `uniform float uStop, uClock; uniform vec3 uLook;
@@ -88,7 +88,7 @@ export function hookMaterial(mat, o = {}) {
       .replace('#include <beginnormal_vertex>', `#include <beginnormal_vertex>
       ${F.waltz ? '{ float ph; objectNormal = hhRot(objectNormal, hhTurn(ph)); }' : ''}`)
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-      ${F.atlas ? 'vSurf = aSurf; vDet = uv;' : ''}
+      ${F.atlas ? 'vSurf = aSurf; vDet = uv;' : F.real ? 'vSurf = aSurf;' : ''}
       ${F.flow ? `vFlow = aFlow; {
         float f = aFlow * aFlow; float a = atan(position.z, position.x);
         float w = sin(uTime*2.3 + a*3.0 + position.y*3.1) * 0.6 + sin(uTime*3.7 - a*5.0 + position.y*5.3) * 0.4;
@@ -105,7 +105,7 @@ export function hookMaterial(mat, o = {}) {
       vObj = transformed; vObjN = normal;`);
     fs = fs.replace('#include <common>', `#include <common>
       uniform float uLit, uRimAmt, uTime, uFade, uBurn, uCrawl; varying vec3 vObjN; uniform vec3 uTint, uRim, uGlow;
-      ${F.atlas ? 'uniform sampler2D uAtlas; varying vec4 vSurf; varying vec2 vDet;' : ''}
+      ${F.atlas ? 'uniform sampler2D uAtlas; varying vec4 vSurf; varying vec2 vDet;' : F.real ? 'varying vec4 vSurf;' : ''}
       ${F.flow ? 'varying float vFlow;' : ''}
       varying vec3 vObj; ${F.ink ? INK_GLSL : ''}
       float hhN(vec3 p){ return fract(sin(dot(floor(p), vec3(12.9898,78.233,37.719)))*43758.5453); }
@@ -119,6 +119,7 @@ export function hookMaterial(mat, o = {}) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurf.y;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.z * 0.6;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vSurf.x;');
+    if (F.real) fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurf.y;'); // surf.w: 0 cloth, 0.25 skin, 0.5 eye, 0.75 teeth
     fs = fs.replace('#include <opaque_fragment>', `
       { vec3 wn = inverseTransformDirection(normal, viewMatrix);
         vec3 V_ = normalize(vViewPosition);
@@ -130,9 +131,11 @@ export function hookMaterial(mat, o = {}) {
           float env = smoothstep(-0.4,0.9,wr.y)*0.7 + pow(max(dot(wr, normalize(vec3(0.6,0.5,-0.6))),0.0), 8.0)*1.6 + pow(max(dot(wr, normalize(vec3(-0.7,0.2,0.6))),0.0), 16.0)*1.0;
           outgoingLight += diffuseColor.rgb * env * vSurf.z * (0.25 + 0.75*uLit) * uTint; }` : ''}
         float fr = pow(1.0 - ndv, 3.0);
-        ${F.ink ? `float sk = 1.0; ${F.soft ? `${F.all ? '' : 'if (abs(vSurf.w - 6.0) < 0.4)'} sk = clamp(${(0.46 * F.soft).toFixed(3)} / max(dot(outgoingLight, vec3(0.299,0.587,0.114)) / max(dot(diffuseColor.rgb, vec3(0.299,0.587,0.114)), 0.05), 0.02), 1.6, 9.0);` : ''} // living faces take fewer lines, or every kid grows a beard
-          outgoingLight = hhInk(outgoingLight*sk, diffuseColor.rgb, vObj, normalize(vObjN), ndv, uCrawl)/(sk > 1.0 ? sk*0.9 : 1.0);
-          float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = smoothstep(0.34, 0.20, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.07)*smoothstep(0.15,0.5,bk)${F.lined ? '*(gl_FrontFacing ? 1.0 : 0.0)' : ''};
+        ${F.ink ? `float sk = 1.0; ${F.soft ? `${F.all ? '' : F.real ? 'if (vSurf.w > 0.1)' : 'if (abs(vSurf.w - 6.0) < 0.4)'} sk = clamp(${(0.46 * F.soft).toFixed(3)} / max(dot(outgoingLight, vec3(0.299,0.587,0.114)) / max(dot(diffuseColor.rgb, vec3(0.299,0.587,0.114)), 0.05), 0.02), 1.6, 9.0);` : ''} // living faces take fewer lines, or every kid grows a beard
+          ${F.real ? 'vec3 raw = outgoingLight; float lum_ = dot(raw, vec3(0.299,0.587,0.114)) / max(dot(diffuseColor.rgb, vec3(0.299,0.587,0.114)), 0.05);' : ''}
+          outgoingLight = hhInk(outgoingLight*sk, diffuseColor.rgb, vObj, normalize(vObjN), ${F.hair ? '1.0' : 'ndv'}, uCrawl)/(sk > 1.0 ? sk*0.9 : 1.0);
+          ${F.real ? `outgoingLight = mix(outgoingLight, raw, ${F.hair ? '0.7' : '(vSurf.w > 0.1 ? 0.8 : 0.45)'} * smoothstep(0.02, 0.2, lum_)); // real people: paint in the light, ink only where it gets dark` : ''}
+          float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = ${F.hair ? '0.25*' : ''}smoothstep(0.34, 0.20, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.07)*smoothstep(0.15,0.5,bk)${F.lined ? '*(gl_FrontFacing ? 1.0 : 0.0)' : ''};
           outgoingLight += uRim * rl * uRimAmt * 1.1 * (0.45 + 0.55*uLit);` : 'outgoingLight += uRim * fr * uRimAmt * (0.45 + 0.55*uLit);'}
         ${F.ghost ? `
           float fr2 = pow(1.0 - ndv, 1.6);
