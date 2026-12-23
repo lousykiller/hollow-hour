@@ -37,17 +37,19 @@ export function createUI(host, { audio = null } = {}) {
     const c = root.classList; c.toggle('lefty', S.lefty); c.toggle('calm', S.reduceMotion); c.toggle('noflash', S.reduceFlash);
     root.dataset.subs = S.subs; audio?.setVolume?.(S.master, S.music); audio?.setGentle?.(S.scares === 'gentle'); hud.relayout();
   }
-  function setSetting(k, v) { if (!(k in S) || S[k] === v) return; S = { ...S, [k]: v }; saveSettings(S); applySettings(); emit('settings', { ...S }); }
+  function setSetting(k, v) { if (!(k in S) || S[k] === v) return; S = { ...S, [k]: v }; if (k === 'view') inp.setView(v); saveSettings(S); applySettings(); emit('settings', { ...S }); }
 
   const playing = () => !screens.name && !screens.over && !blocked && !talk.black;
   function sync() { inp.enable(playing() && !dead && lastSt !== 'scene' && lastSt !== 'held', lastSt === 'asleep'); if (!playing()) hud.release(); root.classList.toggle('busy', !playing()); hud.relayout(); }
   function act(k) {
     if (k === 'changed') { sync(); return; }
+    if (k === 'view') { const v = inp.input.zoom < 0.7 ? 'third' : 'first'; if (S.view === v) inp.setView(v); setSetting('view', v); return; }
     if (k === 'pause') { sfx('ui_open'); screens.openOver('pause', party); }
     else if (k === 'wheel') talk.wheelOpen() ? talk.closeWheel() : talk.openWheel();
     else if (k === 'satchel') { sfx('ui_open'); screens.openOver('satchel', { items: hud.items, iconOf: id => icon(iconFor(id)) }); }
   }
   function onKey(code, down) {
+    if (code === 'KeyQ') { inp.input.back = down && playing(); return down; }
     if (!down) { if (code === 'KeyE') hud.keyUse(false); return false; }
     if (screens.over || screens.name) return screens.key(code);
     if (talk.wheelOpen()) { if (code === 'Escape' || code === 'KeyT') { talk.closeWheel(); return true; } return false; }

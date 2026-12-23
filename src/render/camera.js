@@ -34,7 +34,7 @@ export function createRig(mapdata, mansion) {
     for (let t = 0.06; t <= max + 1e-6; t += 0.07) { if (!free(a[0] + dir[0] * t, a[1] + dir[1] * t, a[2] + dir[2] * t)) break; good = t; }
     return good;
   }
-  let dist = 3.2, side = 0.45, sy = null, shakeA = 0, t = 0, px = 0, pz = 0;
+  let look = 0, fpK = 0, step = 0, dist = 3.2, side = 0.45, sy = null, shakeA = 0, t = 0, px = 0, pz = 0;
   return {
     free, fade: 1, firstPerson: false,
     /** A cutscene owns the camera: view.shot is { pos:[x,y,z], look:[x,y,z], fov, roll? }. */
@@ -46,15 +46,21 @@ export function createRig(mapdata, mansion) {
       return { yaw: me.torch ? me.yaw : yaw, pitch: me.torch ? me.pitch : pitch, forward: [dx, dy, dz] }; // the first flashlight follows `me`
     },
     shake(a) { shakeA = Math.min(1.5, shakeA + a); },
-    update(camera, p, input, dt, { reduceMotion = false, snap = false } = {}) {
+    update(camera, p, input, dt, { reduceMotion = false, snap = false, gentle = false } = {}) {
       t += dt;
-      const yaw = input.yaw ?? p.yaw ?? 0, pitch = Math.max(-1.25, Math.min(1.25, input.pitch ?? p.pitch ?? 0));
-      const zoom = input.zoom ?? 3.2, fp = zoom < 0.7;
+      // LOOK BEHIND: a fast glance over the shoulder; your feet keep going the way they were
+      look += ((input.back ? 1 : 0) - look) * (snap ? 1 : 1 - Math.exp(-dt * 16)); if (look < 0.002) look = 0;
+      const yaw = (input.yaw ?? p.yaw ?? 0) + Math.PI * 0.96 * look, pitch = Math.max(-1.25, Math.min(1.25, input.pitch ?? p.pitch ?? 0));
+      let zoom = input.zoom ?? 3.2; const out = p.st === 'asleep' || p.st === 'waking' || p.emote === 'dance' || !!p.dragged, fp = zoom < 0.7 && !out; // asleep, taken or dancing: step outside yourself
+      if (zoom < 0.7 && out) zoom = 3.2;
       if (snap || sy === null || Math.hypot(p.x - px, p.z - pz) > 3 || Math.abs(p.y - sy) > 2) { sy = p.y; snap = true; }
       px = p.x; pz = p.z; sy += (p.y - sy) * Math.min(1, dt * 14);
       const fx = -Math.sin(yaw) * Math.cos(pitch), fy = Math.sin(pitch), fz = -Math.cos(yaw) * Math.cos(pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw);
       let pos;
-      if (fp) { pos = [p.x, sy + (p.st === 'asleep' ? 0.4 : p.sneak ? 1.15 : 1.52), p.z]; dist = 0; this.fade = 0; }
+      if (fp) { pos = [p.x, sy + (p.st === 'asleep' ? 0.4 : p.sneak ? 1.15 : 1.52), p.z]; dist = 0; this.fade = 0;
+        // a small bob, in time with the feet; Gentle and Reduce motion hold it still
+        const v = p.st === 'ok' ? Math.min(1, (p.speed || 0) / 5.6) : 0; step += dt * (5 + 7 * v); const b = reduceMotion || gentle ? 0 : v; pos[1] += Math.abs(Math.sin(step)) * 0.045 * b - 0.02 * b; pos[0] += rx * Math.sin(step) * 0.022 * b; pos[2] += rz * Math.sin(step) * 0.022 * b;
+      }
       else {
         const head = [p.x, sy + (p.sneak ? 1.3 : 1.65), p.z];
         const wantSide = Math.min(0.5, zoom * 0.18), s = march(head, [rx, 0, rz], wantSide);
@@ -70,7 +76,8 @@ export function createRig(mapdata, mansion) {
       const k = reduceMotion ? 0 : shakeA;
       camera.position.set(pos[0] + Math.sin(t * 47) * 0.03 * k, pos[1] + Math.sin(t * 61) * 0.03 * k, pos[2]);
       camera.rotation.set(pitch + Math.sin(t * 39) * 0.012 * k, yaw + Math.sin(t * 31) * 0.009 * k, Math.sin(t * 27) * 0.012 * k, 'YXZ');
-      const fov = camera.aspect < 1 ? 78 : 62;
+      fpK += ((fp ? 1 : 0) - fpK) * (snap ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs((fp ? 1 : 0) - fpK) < 0.01) fpK = fp ? 1 : 0;
+      const fov = camera.aspect < 1 ? 78 + 6 * fpK : 62 + 13 * fpK;
       if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
       return { yaw, pitch, forward: [fx, fy, fz] };
     },

@@ -114,6 +114,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
       const s = sheet('Settings', '.settings', h('div.sets', { 'data-scroll': true },
         sl('master', 'Volume', 0, 1, pc), sl('music', 'Music', 0, 1, pc),
         seg('scares', 'Scares', [['full', 'Full'], ['gentle', 'Gentle']], 'Gentle: no loud stings, no faces in your face'),
+        seg('view', 'Camera', [['first', 'Your eyes'], ['third', 'Behind you']], 'The eye button swaps it any time'),
         sl('sensitivity', 'Look speed', 0.3, 2, v => v.toFixed(1) + 'x'),
         sw('reduceFlash', 'Reduce flashing'), sw('reduceMotion', 'Reduce motion', 'Less shake and sway'),
         sw('lefty', 'Left-handed', 'Swaps the stick and the buttons'),

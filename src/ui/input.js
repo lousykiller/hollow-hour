@@ -26,7 +26,7 @@ export function stickVector(dx, dy, r, wasWalking = false) {
 }
 
 export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 }) {
-  const input = { mx: 0, mz: 0, yaw: 0, pitch: -0.12, zoom: FEEL.zoomDefault, jump: false, sprint: false, torch: false, sneak: false };
+  const input = { mx: 0, mz: 0, yaw: 0, pitch: -0.12, zoom: opts().view === 'first' ? 0 : FEEL.zoomDefault, back: false, jump: false, sprint: false, torch: false, sneak: false };
   const ptr = new Map();        // pointerId -> {kind, ...}
   const keys = new Set();
   let enabled = false, lookOnly = false, jumpQ = false, latch = false, walking = false, vx = 0, vy = 0, pinch = null, wantZoom = null, locked = false, kbm = false;
@@ -43,6 +43,8 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
     const l = looks().filter(p => p.right);
     if (l.length === 2) { pinch = { a: l[0], b: l[1], d: Math.max(24, Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y)), z: Math.max(input.zoom, FEEL.zoomFP * 0.9) }; vx = vy = 0; }
   }
+  /** Swap between your own eyes and the camera behind you. */
+  function setView(v) { input.zoom = v === 'first' ? 0 : FEEL.zoomDefault; }
   function setZoom(z) { input.zoom = z < FEEL.zoomFP ? 0 : Math.min(z, FEEL.zoomMax); }
 
   function down(e) {
@@ -147,7 +149,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
   function jump() { if (enabled && !lookOnly) jumpQ = true; }
   const held = c => [...keys].some(k => KEYS[k] === c);
   const api = {
-    input, stick, button, jump, releaseAll,
+    input, stick, button, jump, releaseAll, setView,
     get kbm() { return kbm; }, get enabled() { return enabled; }, get pointers() { return ptr.size; },
     toggleTorch() { input.torch = !input.torch; },
     sprint: { // hold to run, or tap once to keep running until you stop
@@ -157,7 +159,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
     enable(on, look = false) {
       lookOnly = look; if (look && stick.on) for (const [id, p] of ptr) if (p.kind === 'stick') drop(id, true);
       if (on === enabled) return; enabled = on;
-      if (!on) { releaseAll(); if (locked) document.exitPointerLock?.(); input.mx = input.mz = 0; input.jump = input.sprint = input.sneak = false; }
+      if (!on) { releaseAll(); if (locked) document.exitPointerLock?.(); input.mx = input.mz = 0; input.jump = input.sprint = input.sneak = input.back = false; }
     },
     update(dt, { winded = false } = {}) {
       input.jump = jumpQ; jumpQ = false;

@@ -126,7 +126,7 @@ export function createAudio(opts = {}) {
   function soften(k, s, o) { return gentle && s.soft ? { vol: (o.vol ?? 1) * (s.scare || k.startsWith('sting') ? 0.1 : 0.55), lowpass: 2200 } : null; }
   function sfx(k, o = {}) {
     if (!ac || !unlocked) return;
-    const rec = vo.index?.fx?.[k], s = recipe(k) || (rec && { p: k.startsWith('scare_') ? 9 : 6, w: 0.2, j: 0.03, v: 1, scare: k.startsWith('scare_') && !CREEP.has(k), soft: k.startsWith('scare_') }); if (!s) return;
+    const fx = vo.index?.fx, rec = fx?.[k] && fx[k + '~2'] ? fx[[k, k + '~2', k + '~3', k + '~4'][Math.floor(rand() * 4)]] || fx[k] : fx?.[k], s = recipe(k) || (rec && { p: k.startsWith('scare_') ? 9 : 6, w: 0.2, j: 0.03, v: 1, scare: k.startsWith('scare_') && !CREEP.has(k), soft: k.startsWith('scare_') }); if (!s) return;
     if (rec) return recorded(k, rec, s, o);
     const variant = Math.floor(rand() * s.v), r = getSfx(k, variant, false, true);
     const jolt = s.scare && !gentle, lead = jolt ? o.lead ?? LEAD : 0, wait = (o.delay || 0) + lead;
@@ -160,7 +160,7 @@ export function createAudio(opts = {}) {
     p.setValueAtTime(0.02, Math.max(at, t + 0.13)); p.linearRampToValueAtTime(0.35, at + 0.3); p.setTargetAtTime(1, at + 1.2, 0.7);
   }
   function loop(k, id = k, o = {}) {
-    if (!recipe(k)) return;
+    if (!recipe(k) && !vo.index?.fx?.[k]) return;
     let e = loops.get(id);
     if (e && e.k === k) { Object.assign(e.o, o); place(e); return; }
     if (e) stopLoop(id);
@@ -168,13 +168,14 @@ export function createAudio(opts = {}) {
     if (ac && unlocked) startLoop(e, id);
   }
   function startLoop(e, id) {
+    const rec = vo.index?.fx?.[e.k]; if (rec) { fxBuf(rec[0]).then(buf => { if (!buf || disposed || loops.get(id) !== e || e.v) return; e.lvl = rec[2]; e.v = playBuf(buf, { ...e.o, loop: true, prio: 7, wet: 0.35 }); if (e.v) place(e); }); return; }
     const r = getSfx(e.k, 0, true, true), s = r.s;
     when(r.buf, r.ready, buf => { if (loops.get(id) !== e || e.v) return; e.v = playBuf(buf, { ...e.o, loop: true, prio: s.p + 2, wet: s.w }); if (e.v) place(e); }, 1e9);
   }
   function place(e) {
     const v = e.v; if (!v) return;
     const sp = spatial(e.o), t = ac.currentTime;
-    v.gain.gain.setTargetAtTime((e.o.vol ?? 1) * sp.g, t, 0.06);
+    v.gain.gain.setTargetAtTime((e.o.vol ?? 1) * (e.lvl ?? 1) * sp.g, t, 0.06);
     v.lp?.frequency.setTargetAtTime(Math.min(sp.lp || 18000, ac.sampleRate * 0.45), t, 0.08);
     v.pan?.pan.setTargetAtTime(sp.pan, t, 0.05);
     if (e.o.rate) v.src.playbackRate.setTargetAtTime(e.o.rate, t, 0.05);
