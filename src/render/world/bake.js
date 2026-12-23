@@ -78,7 +78,7 @@ function shade(R, px, py, pz, nx, ny, nz, probe) {
     const c = l.c, lum = (c[0] + c[1] + c[2]) * k; lx += dx * lum; ly += dy * lum; lz += dz * lum; ls += lum;
     if (l.ch) { er += c[0] * k; eg += c[1] * k; eb += c[2] * k; } else { br += c[0] * k; bg += c[1] * k; bb += c[2] * k; }
     // dawn: light pours through every window, warm
-    if (l.window || l.sun) { const w = k * (l.sun ? 3.0 : 4.6); dr += w * 1.0; dg += w * 0.66; db += w * 0.36; }
+    if (l.window || l.sun) { const w = k * (l.sun ? 2.4 : l.room === 'tower' ? 1.1 : 4.6); dr += w * 1.0; dg += w * 0.66; db += w * 0.36; }
   }
   const A = R.amb, up = 0.88 + 0.12 * ny, m = ao * sky * up;
   res[0] = br * (0.55 + 0.45 * ao) + A[0][0] * m; res[1] = bg * (0.55 + 0.45 * ao) + A[0][1] * m; res[2] = bb * (0.55 + 0.45 * ao) + A[0][2] * m;
