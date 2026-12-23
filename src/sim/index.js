@@ -30,7 +30,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
     else if (what === 'locked') { const d = world.doorById[arg]; api.sfx('door_locked', d.x, d.y + 1, d.z); api.emit({ t: 'locked', to: pid, door: arg, why: state.doors[arg].locked }); }
     else if (what === 'slam') api.slam(arg, pid);
     else if (what === 'wake') api.wake(arg, pid);
-    else if (what === 'hide') { const a = ANCHORS[arg]; p.back = [p.x, p.y, p.z]; api.setSt(pid, 'hidden', { hide: arg }); api.tp(pid, a.x, a.y, a.z, a.ry * Math.PI / 180 + Math.PI); api.sfx('door_creak', a.x, a.y + 1, a.z, { vol: 0.4 }); api.broadcast({ t: 'hide', pid, at: arg }); }
+    else if (what === 'hide') { const a = ANCHORS[arg]; p.back = [p.x, p.y, p.z]; api.setSt(pid, 'hidden', { hide: arg }); api.tp(pid, a.x, a.y, a.z, a.look ? Math.atan2(a.x - a.look[0], a.z - a.look[1]) : a.ry * Math.PI / 180); api.sfx('door_creak', a.x, a.y + 1, a.z, { vol: 0.4 }); api.broadcast({ t: 'hide', pid, at: arg }); }
     else if (what === 'unhide') { api.setSt(pid, 'ok'); if (p.back) api.tp(pid, ...p.back, p.yaw); }
   }
   const start = () => { delete state.lobby;

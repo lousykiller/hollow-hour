@@ -3,7 +3,7 @@ export const WORLD_TEXT = {
   lived: { // what people left behind. The children's names and years match the jars in the Workshop
     roles: ['QUEEN', 'THE MOON', 'A GHOST', 'WITCH', 'WIDOW'], seat: 'PIP', programme: 'TONIGHT\nONE SONG\nfor one\nguest', rows: 'ROW\n1,204,611', june: 'JUNE\n1967',
     winch: 'MORNING\nWIND HERE', slate: ['TODAY', 'TODAY IS', 'STILL', 'TODAY'], doses: ['AM', 'PM', 'AM?'], horse: 'HORSE', wilf: 'WILF 1944',
-    count: ['ASLEEP', 'AWAKE'], again: 'COUNT AGAIN', shoes: ['Mina. Ada.', 'Rosa. Dev.', 'NEW'], cal: 'CAL 2009', sampler: ['I WILL', 'NOT', 'BLIN'], spare: 'ONE MORE',
+    gloves: 'GLOVES, ODD', count: ['ASLEEP', 'AWAKE'], again: 'COUNT AGAIN', shoes: ['Mina. Ada.', 'Rosa. Dev.', 'NEW'], cal: 'CAL 2009', sampler: ['I WILL', 'NOT', 'BLIN'], spare: 'ONE MORE',
     labels: ['VIENNA', 'WAIT', 'PARIS', 'HOLD', 'HOME', 'THIS SIDE UP'],
     hold: 'NOT YET', hands: ['TOO SOFT', 'TOO SLOW', 'TOO COLD', 'DROPS THINGS', 'LETS GO', 'BETTER', 'THIS ONE'], dada: ['DADA + ME', 'COME UP', 'LOOK, SUN', 'IS IT 8 YET'], clocks: 'QUIET. SHE IS SLEEPING',
     bowls: 'CLEAN. ALL CLEAN.', dev: 'DEV 1974', devnote: 'EAT IT WHILE\nIT IS HOT', recipe: ['SOUP', 'SALT', 'MORE SALT', 'LOVE', 'A BOOT', 'TIME', 'CARROT', 'THE CARPET', 'HOPE', 'STILL HUNGRY'], lost: 'LOST PROPERTY\nCALL ANY MORNING', claims: ['1926', '1949', 'MINE'], tom: 'TOM 1938',

@@ -22,7 +22,10 @@ const list = [
   {id:'fo_biscuit',room:'foyer',x:0,y:0,z:8,ry:180,type:'npc'},
   {id:'fo_hush_a',room:'foyer',x:-4.6,y:5,z:14.5,ry:270,type:'foe'},
   {id:'fo_hush_b',room:'foyer',x:4.6,y:5,z:14.5,ry:270,type:'foe'},
-  {id:'fo_hide',room:'foyer',x:5.9,y:0,z:15.4,ry:0,type:'hide'},
+  {id:'fo_hide',room:'foyer',x:5.5,y:0,z:15.14,ry:0,type:'hide',look:[0,8]}, // look: what you face from inside (else straight out of the front)
+  {id:'fo_hide_2',room:'foyer',x:-4.2,y:0,z:15.68,ry:0,type:'hide',look:[0,8]},
+  {id:'fo_hide_3',room:'foyer',x:4.95,y:0,z:11.95,ry:90,type:'hide',look:[0,8]},
+  {id:'fo_hide_4',room:'foyer',x:-4.02,y:0,z:6.5,ry:248,type:'hide',look:[0,8]},
   {id:'fo_armour',room:'foyer',x:5.5,y:0,z:0.6,ry:180,type:'use'},
   {id:'pc_1',room:'foyer',x:-3.1,y:0,z:0.5,ry:180,type:'pickup',h:0.82},
   {id:'pc_2',room:'foyer',x:4.1,y:0,z:5.6,ry:90,type:'pickup',h:0.68},
