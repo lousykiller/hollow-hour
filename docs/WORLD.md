@@ -82,3 +82,8 @@ Format: palette. **Big shape.** Props. *Story you can read without words.* Moves
 4. **Wow pass.** Fable review from screenshots, then fixes, until Looks and World score 8 or more from someone who did not build it.
 
 Each milestone ships with a screenshot sheet of every room at 844x390 in every light state, draw call and triangle counts from the worst view, zero console errors, and a collider check: every anchor reachable, every door passable, no prop in a door swing or chase lane (1.6 m clear on chase routes).
+
+## 6. Agreements with the other threads
+- Puzzle spots live in `src/shared/anchors.puzzles.js` (puzzles thread writes ids, the world thread may move positions). `src/shared/anchors.js` spreads them in. `type` names the prop to model there. Nobody hard-codes a position.
+- Every player-facing word painted in the world (signs, plaques, room names) lives in `src/shared/text/world.js`, keyed by id.
+- Not approved yet, so not built: an attic den above the nursery and Pip's Room (floor near y 10), reached by a dumbwaiter in the kitchen. Kept free for it: the space above the west wing, and the kitchen's west wall from z -17 to z -13.
