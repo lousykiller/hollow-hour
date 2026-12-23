@@ -1,5 +1,6 @@
 // The Drive (mansion facade, porch, gates, van, dead trees, snow) and the Clock Tower interior.
 import { bend } from '../style.js';
+import { stillFlakes } from './storm.js';
 import { crookPine } from './props/grounds_kit.js';
 import * as THREE from 'three';
 import { Wall, Builder } from './geo.js';
@@ -114,18 +115,8 @@ function dormer(C, x, y, z, lit) {
   for (const s of [-1, 1]) B.tube('stone', [[x + s * 0.97, y + 1.18, z + 0.28, 0.06], [x, y + 2.07, z + 0.28, 0.06]], 4, { color: [0.7, 0.72, 0.85] });
 }
 
-/** Snow that has stopped falling. It hangs in the air round the porch and swirls aside when somebody walks through it. */
-function stillSnow(C) {
-  const n = 520, g = new THREE.BufferGeometry(), q = new Float32Array(n * 3), P = [0, 1, 2, 3].map(() => new THREE.Vector3(0, -99, 0)); let s = 91; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < n; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 9; q.set([Math.sin(a) * r, 0.15 + R() * 5.5, Math.max(19.4 + R() * 0.3, 18 + Math.cos(a) * r)], i * 3); }
-  g.setAttribute('position', new THREE.BufferAttribute(q, 3)); const U = { uP: { value: P }, uT: { value: 0 }, uS: { value: 500 } };
-  const m = new THREE.Points(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    vertexShader: `uniform vec3 uP[4]; uniform float uT; uniform float uS; varying float vA; void main(){ vec3 p = position; p += 0.02 * sin(vec3(p.y, p.z, p.x) * 9.0 + uT * 0.4);
-      for (int i = 0; i < 4; i++) { vec3 d = p - uP[i] - vec3(0.0, 1.0, 0.0); float k = smoothstep(2.0, 0.2, length(d * vec3(1.0, 0.55, 1.0))); vec2 o = normalize(d.xz + 0.001); p.xz += (o * 0.75 + vec2(-o.y, o.x) * 1.1) * k; p.y += k * 0.3 * sin(uT * 2.0 + position.x * 20.0); }
-      vec4 mv = modelViewMatrix * vec4(p, 1.0); vA = 0.75 * smoothstep(0.3, 1.2, -mv.z); gl_PointSize = min(13.0, uS * (0.035 + 0.03 * fract(position.x * 7.3)) / -mv.z); gl_Position = projectionMatrix * mv; }`,
-    fragmentShader: `varying float vA; void main(){ float d = length(gl_PointCoord - 0.5) * 2.0, a = smoothstep(1.0, 0.25, d) * vA; if (a < 0.01) discard; gl_FragColor = vec4(vec3(0.66, 0.78, 1.0) * a, 1.0); }` }));
-  m.frustumCulled = false; m.renderOrder = 10; C.animate(m, t => { U.uT.value = t; let i = 0; for (const p of Object.values(live.S?.players || {})) if (i < 4) P[i++].set(p.x, p.y, p.z); for (; i < 4; i++) P[i].y = -99; });
-}
+/** Snow that has stopped falling (storm.js): it hangs in the air round the porch and swirls aside when somebody walks through it. */
+function stillSnow(C) { const f = stillFlakes(); C.animate(f.mesh, t => f.tick(t, live.S?.players, live.S?.state?.lights?.yard === 'dawn')); }
 
 function porch(C, F) {
   const B = C.B, stone = [0.8, 0.8, 0.9];

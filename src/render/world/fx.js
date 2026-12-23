@@ -1,6 +1,7 @@
 // Particles and ground decals: dust motes, falling snow, embers, breath, steam, ghost wisps, sparkles, footprints.
 import * as THREE from 'three';
 import { shared } from './materials.js';
+import { createStorm } from './storm.js';
 
 const uScale = { value: 400 };
 function points(n, vertex, fragment, uniforms = {}, blending = THREE.AdditiveBlending) {
@@ -19,15 +20,7 @@ export function createFx(scene, mansion) {
       vA = 0.35 * smoothstep(0.4, 1.4, -mv.z) * smoothstep(5.0, 2.5, -mv.z) * (0.5 + 0.5 * sin(uTime * 0.8 + position.x * 90.0));
       gl_PointSize = min(6.0, uScale * 0.014 / -mv.z); gl_Position = projectionMatrix * mv; }`, DOT, { uColor: { value: new THREE.Color(1.0, 0.82, 0.55) } });
   const uWind = { value: new THREE.Vector2() }, uGust = { value: 0 }, uGround = { value: 0 }; let gust = 0, outT = 0; // distance the wind has carried things, and how hard it blows now (0..1)
-  const snow = points(1600, `uniform float uTime; uniform float uScale; uniform vec2 uWind; varying float vA;
-    void main(){ vec3 box = vec3(26.0, 13.0, 26.0); float fall = 1.3 + position.x * 1.2; vec3 p = position * box;
-      p.y -= uTime * fall; p.x += uWind.x * (0.8 + position.y * 0.4) + sin(uTime * 1.3 + position.z * 60.0) * 0.5; p.z += uWind.y + cos(uTime * 1.1 + position.y * 40.0) * 0.4;
-      p = mod(p - cameraPosition + box * 0.5, box) - box * 0.5 + cameraPosition;
-      if (p.z < 19.3 && p.z > 2.0 && abs(p.x) < 22.0 && p.y < 11.0 - 5.0 * step(16.2, p.z) * step(6.0, abs(p.x))) p.y = -50.0;
-      if (p.z < 19.3 && abs(p.x) < 4.3 && p.y < 5.0) p.y = -50.0;
-      if (p.z > 14.0 && distance(p.xz, vec2(0.0, 18.0)) < 9.0) p.y = -50.0; // near the porch the snow has stopped: see stillSnow in exterior.js
-      vec4 mv = viewMatrix * vec4(p, 1.0); vA = (0.45 + position.y * 0.5) * smoothstep(0.3, 1.2, -mv.z);
-      gl_PointSize = min(14.0, uScale * (0.03 + position.z * 0.035) / -mv.z); gl_Position = projectionMatrix * mv; }`, DOT, { uWind, uColor: { value: new THREE.Color(0.62, 0.72, 0.95) } });
+  const storm = createStorm(scene, uWind); // falling snow: storm.js
   // spindrift: soft sheets of snow the gusts lift off the ground
   const drift = points(150, `uniform float uTime; uniform float uScale; uniform vec2 uWind; uniform float uGust; uniform float uGround; varying float vA;
     void main(){ vec3 box = vec3(24.0, 1.0, 24.0); vec3 p = position * box; p.x += uWind.x * (1.5 + position.y * 0.5); p.z += uWind.y * 1.5 + sin(uTime * 0.6 + position.x * 20.0) * 0.8;
@@ -36,7 +29,7 @@ export function createFx(scene, mansion) {
       vec4 mv = viewMatrix * vec4(p, 1.0); float band = smoothstep(0.35, 0.8, sin(p.x * 0.35 + uTime * 0.9) * 0.5 + 0.5);
       vA = (0.12 + uGust) * band * 0.24 * smoothstep(1.5, 5.0, -mv.z) * smoothstep(13.0, 9.0, length(p.xz - cameraPosition.xz)); gl_PointSize = min(200.0, uScale * (0.9 + position.x) / -mv.z); gl_Position = projectionMatrix * mv; }`,
     `varying float vA; uniform vec3 uColor; void main(){ vec2 q = (gl_PointCoord - 0.5) * vec2(2.0, 8.0); float a = smoothstep(1.0, 0.0, length(q)) * vA; if (a < 0.004) discard; gl_FragColor = vec4(uColor * a, 1.0); }`, { uWind, uGust, uGround, uColor: { value: new THREE.Color(0.55, 0.68, 0.95) } });
-  scene.add(dust, snow, drift);
+  scene.add(dust, drift);
   // embers above each hearth, one draw per room
   for (const id of mansion.ids) {
     const list = mansion.embers.filter(e => e.room === id); if (!list.length) continue;
@@ -89,11 +82,11 @@ export function createFx(scene, mansion) {
     sparkle(list) { sparkTargets = list || []; },
     /** 0..1, how hard the wind blows right now. Hedges, lanterns and curtains can lean with it. */
     get gust() { return gust; },
-    update(dt, { outdoor, indoorDust, viewHeight, fov, quality, ground = 0 }) {
+    update(dt, { outdoor, indoorDust, viewWidth, viewHeight, fov, quality, ground = 0, dawn = false }) {
       outT += dt; const g = Math.sin(outT * 0.31) + Math.sin(outT * 0.53 + 1.7) * 0.7 + Math.sin(outT * 0.117 + 4) * 0.6; gust += (Math.max(0, Math.min(1, g * 0.6)) - gust) * Math.min(1, dt * 1.2);
       uGust.value = gust; uGround.value = ground; uWind.value.x += dt * (1.5 + gust * 5); uWind.value.y += dt * (0.4 + gust * 1.2); shared.uGust.value = gust; drift.visible = outdoor && quality > 0;
       uScale.value = viewHeight / (2 * Math.tan(fov * Math.PI / 360));
-      snow.visible = outdoor; snow.geometry.setDrawRange(0, quality > 1 ? 1600 : quality > 0 ? 1000 : 500);
+      storm.update(outdoor, quality, viewWidth, viewHeight, 1.5 + gust * 5, 0.4 + gust * 1.2, dawn);
       dust.visible = indoorDust && quality > 0;
       for (let i = 0; i < N; i++) {
         const p = parts[i];
