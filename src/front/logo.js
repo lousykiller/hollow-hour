@@ -2,7 +2,9 @@
 import { h, svg } from '../ui/dom.js';
 
 const W = 620, TRACK = 0.015;
-let art = null; // drawn once per page, shared by every copy
+let art = null, right = false; // drawn once per page, shared by every copy. right: drawn with our own letters, not the phone's
+// Safari can say a font is ready when it is not, so ask a canvas: does naming it change how wide a word is?
+const lettered = () => { const m = document.createElement('canvas').getContext('2d'), w = f => { m.font = `60px ${f}`; return m.measureText('HOLLOW').width; }; return Math.abs(w('Federo, monospace') - w('monospace')) > 1; };
 function rnd(seed) { return () => (seed = (seed * 16807) % 2147483647) / 2147483647; }
 
 function paint(scale) {
@@ -32,20 +34,20 @@ function paint(scale) {
 /** logo() -> <h1>. el.look(x, y) turns the eyes (-1..1); el.stare(seconds) opens them; el.tick(dt). */
 export function logo() {
   const el = h('h1.fr-logo', { 'aria-label': 'The Hollow Hour' }), box = h('div.art', { 'aria-hidden': 'true' }); el.append(box);
-  let eyes = [], hand = null, open = 0, wait = 6, t = 0, tock = 0;
+  let eyes = [], hand = null, open = 0, wait = 6, t = 0, tock = 0, mine = false, look = 0;
   const pct = (v, of) => (v / of * 100).toFixed(2) + '%';
   function build() {
-    art ||= paint(Math.min(2, Math.max(1, (window.devicePixelRatio || 1) * 0.75))); const c = document.createElement('canvas'); c.width = art.canvas.width; c.height = art.canvas.height; c.getContext('2d').drawImage(art.canvas, 0, 0); box.style.aspectRatio = `${W}/${art.H}`; box.replaceChildren(c);
+    if (art && !right && lettered()) art = null; if (!art) { right = lettered(); art = paint(Math.min(2, Math.max(1, (window.devicePixelRatio || 1) * 0.75))); } const c = document.createElement('canvas'); c.width = art.canvas.width; c.height = art.canvas.height; c.getContext('2d').drawImage(art.canvas, 0, 0); box.style.aspectRatio = `${W}/${art.H}`; box.replaceChildren(c);
     const put = (o, cls, k, inner) => { const e = h('i.' + cls, inner); e.style.cssText = `left:${pct(o.x - o.rx * k, W)};top:${pct(o.y - o.ry * k, art.H)};width:${pct(o.rx * 2 * k, W)};height:${pct(o.ry * 2 * k, art.H)}`; box.append(e); return e; };
     eyes = ['HOLLOW1', 'HOLLOW4'].map(k => { const p = h('i.pupil'); put(art.holes[k], 'eye', 0.72, p); return p; });
     const clock = svg('<svg viewBox="-50 -50 100 100"><path d="M0-42v7M0 42v-7M42 0h-7M-42 0h7" stroke="currentColor" stroke-width="4"/><path d="M0 0L27 3" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><g class="mh"><path d="M0 5L0-37" stroke="currentColor" stroke-width="4.2" stroke-linecap="round"/></g><circle r="4.5" fill="currentColor"/></svg>'); hand = clock.querySelector('.mh'); put(art.holes.HOUR1, 'clock', 0.86, clock);
   }
-  const go = () => { try { build(); } catch { box.textContent = 'The Hollow Hour'; box.className = 'plain'; } };
+  const go = () => { try { build(); mine = right; } catch { box.textContent = 'The Hollow Hour'; box.className = 'plain'; } };
   if (document.fonts?.check?.('60px Federo') || !document.fonts?.load) go(); else Promise.race([document.fonts.load('60px Federo'), new Promise(r => setTimeout(r, 1500))]).then(go, go);
   el.look = (x, y) => { for (const p of eyes) p.style.transform = `translate(${(x * 26).toFixed(1)}%,${(y * 20).toFixed(1)}%)`; };
   el.stare = (s = 2) => { open = Math.max(open, s); };
   el.tick = dt => {
-    t += dt; if (open > 0) { open -= dt; if (open <= 0) wait = 7 + (t * 7.3) % 9; } else if ((wait -= dt) < 0) open = 1.6 + (t * 3.1) % 1.6;
+    t += dt; if (!mine && box.firstChild && (look -= dt) < 0) { look = 0.4; if (lettered()) go(); } if (open > 0) { open -= dt; if (open <= 0) wait = 7 + (t * 7.3) % 9; } else if ((wait -= dt) < 0) open = 1.6 + (t * 3.1) % 1.6;
     el.classList.toggle('awake', open > 0 && !(open % 1.7 < 0.13)); // a blink now and then
     if (hand) { tock += dt; const u = tock % 5.2; hand.setAttribute('transform', `rotate(${(42 + (u < 3.6 ? 0 : u < 4.1 ? (u - 3.6) * 9 : u < 4.6 ? 4.5 + Math.sin(u * 60) * 0.7 : Math.max(0, 4.5 - (u - 4.6) * 60))).toFixed(2)})`); }
   };

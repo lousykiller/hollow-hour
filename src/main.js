@@ -42,7 +42,9 @@ function build() {
 }
 
 function leave() { mic.stop(); ui.listening(false); game?.leave(); game = null; panels?.close(); actors?.clear?.(); cinema?.close(); cinema?.screen.clear(); mode = 'title'; room = null; started = false; scene = null; lastAct = null; credits = null; ui.block(false); lock?.release?.().catch(() => {}); lock = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
-function title() { leave(); const s = loadSave(); audio.music('title'); if (!building) setTimeout(() => build().catch(() => {}), 400); ui.show('title', { canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
+// Phones allow no sound before a touch, so the first title waits for one (front/index.js), and the music gets going before the heavy building starts.
+async function warm() { await ui.front.touched; for (let i = 0; i < 40 && (i < 5 || audio.stats().unlocked && !audio.score.playing()); i++) await new Promise(r => setTimeout(r, 100)); build().catch(() => {}); }
+function title() { leave(); const s = loadSave(); audio.music('title'); ui.show('title', { gate: !q.has('q') || q.has('gate'), canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
 const lobbyData = () => ({ code: room, solo, status: game?.session.status, isHost: !!game?.session.isHost, roster: (game?.session.roster || []).map(e => { const p = game.state?.players[e.pid]; return { ...e, char: p?.char || e.char, name: p?.name || e.name, me: e.pid === game.session.pid, host: e.pid === game.state?.host || e.host }; }), char: me.char, busy: !ready });
 const url = () => location.origin + location.pathname + '#' + room;
 
@@ -124,6 +126,6 @@ addEventListener('resize', () => render?.resize());
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, x => x.preventDefault());
 
 const invited = normalizeRoomCode(location.hash.slice(1));
-if (invited) start({ code: invited }); else title();
+if (invited) start({ code: invited }); else { title(); warm(); }
 requestAnimationFrame(frame);
 window.__hh = { get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };

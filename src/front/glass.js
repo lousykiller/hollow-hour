@@ -28,25 +28,29 @@ const wheel = () => svg('<svg class="wheel" viewBox="0 0 300 150" aria-hidden="t
 const walkie = () => svg('<svg class="walkie" viewBox="0 0 60 110" aria-hidden="true"><path d="M14 40V4a4 4 0 0 1 8 0v36z" fill="#0a0e16"/><rect x="8" y="34" width="44" height="74" rx="7" fill="#1a2233" stroke="#5d77a6" stroke-opacity=".5"/><path d="M17 74h26M17 80h26M17 86h26M17 92h26" stroke="#060910" stroke-width="3"/><rect x="16" y="42" width="20" height="14" rx="2" fill="#0a1410"/><circle class="led" cx="44" cy="48" r="3.4" fill="#ff3b2e"/><path d="M12 98l38 6" stroke="#f2c62a" stroke-width="7" opacity=".85"/></svg>');
 const charm = () => svg('<svg class="charm" viewBox="0 0 40 120" aria-hidden="true"><path d="M20 0v58" stroke="#7f8ba6" stroke-width="1.2"/><path d="M27 60a15 15 0 1 0 6 21 12 12 0 1 1-6-21z" fill="#c9b684"/><path d="M22 88v12" stroke="#7f8ba6" stroke-width="1"/><path d="M22 98l2.6 5.4 6 .8-4.400 4.100 1.100 5.900-5.300-2.900-5.300 2.900 1.100-5.900-4.400-4.100 6-.8z" fill="#c9b684"/></svg>');
 const PAW = [[0, 6, 9, 7.5], [-10, -5, 4, 5.4], [-3.6, -10.5, 4, 5.6], [3.8, -10.5, 4, 5.6], [10.2, -5, 4, 5.4]];
-const HAND = (() => { const o = [[0, 0, 15, 17, 0]]; for (const [a, l, r] of [[-0.42, 34, 5], [-0.13, 39, 5.4], [0.14, 38, 5.2], [0.42, 32, 4.6]]) for (let k = 14; k < l; k += 4) o.push([Math.sin(a) * k * 1.1, -Math.cos(a) * k, r, r, 0]); for (let k = 0; k < 4; k++) o.push([-15 - k * 4, 4 - k * 4.4, 5.6, 5.6, 0]); return o; })();
+const PALM = [[-7.5, 4, 8.5, 12], [7.5, 5, 7.5, 11.5], [0, -8, 15, 6], [0, 8, 8, 8]];
+const HAND = (() => { const o = [...PALM]; for (const [a, l, r] of [[-0.4, 38, 4.3], [-0.12, 45, 4.6], [0.14, 43, 4.4], [0.42, 34, 3.8]]) for (const [k, q, n] of [[0.5, 1, 5.4], [0.76, 0.96, 5], [1, 1.04, 5.6]]) o.push([Math.sin(a) * l * k * 1.05, -Math.cos(a) * l * k, r * q, n, a]); for (const [x, y, r] of [[-17.5, 1, 5.4], [-23.5, -7, 5.2]]) o.push([x, y, r, r * 1.35, -0.75]); return o; })();
 
 /** createGlass(root) -> { el, mode(k), melt(), update(dt), wipe(x,y), paw(), black(on), flash() } */
 export function createGlass({ calm = () => false } = {}) {
   const c = h('canvas.fr-ice'), digits = h('b', '3:07'), radio = h('div.radio', h('span', digits, h('small', 'AM')));
   const van = h('div.fr-van', roof(), h('i.pillar.l'), h('i.pillar.r'), charm(), h('div.dash', dash(), wheel(), radio, walkie())), flashEl = h('i.fr-flash'), blackEl = h('i.fr-black');
   const el = h('div.fr-glass', { 'aria-hidden': 'true' }, h('i.fr-sky'), c, van, h('i.fr-shade'), flashEl, blackEl);
-  el.hidden = true; let g = c.getContext('2d'), P = null, w = 0, hh = 0, k = 1, mode = 'off', target = 'full', ready = false, meltT = 0, acc = 0, prev = null, t = 0, tick = 9, jump = 0, size = '';
+  el.hidden = true; let g = c.getContext('2d'), P = null, w = 0, hh = 0, k = 1, mode = 'off', target = 'full', ready = false, meltT = 0, acc = 0, prev = null, t = 0, tick = 9, jump = 0, size = '', held = false;
   function resize() {
     const W = el.clientWidth, H = el.clientHeight, key = W + 'x' + H; if (!W || !H || key === size) return; size = key; k = Math.min(1, 1100 / Math.max(W, H)); w = c.width = Math.round(W * k); hh = c.height = Math.round(H * k); P = ice(w, hh); g = c.getContext('2d'); g.drawImage(P[target], 0, 0);
   }
-  const print = (shapes, x, y, s, rot, a) => { g.save(); g.globalCompositeOperation = 'destination-out'; g.translate(x * k, y * k); g.rotate(rot); g.scale(s * k, s * k); for (const [X, Y, rx, ry] of shapes) { g.fillStyle = `rgba(0,0,0,${a})`; g.beginPath(); g.ellipse(X, Y, rx, ry, 0, 0, 7); g.fill(); } g.restore(); };
+  const print = (shapes, x, y, s, rot, a) => { g.save(); g.globalCompositeOperation = 'destination-out'; g.translate(x * k, y * k); g.rotate(rot); g.scale(s * k, s * k); for (const [X, Y, rx, ry, q = 0] of shapes) { g.save(); g.translate(X, Y); g.rotate(q); g.scale(rx * 1.12, ry * 1.12); const f = g.createRadialGradient(0, 0, 0.55, 0, 0, 1); f.addColorStop(0, `rgba(0,0,0,${a})`); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(-1, -1, 2, 2); g.restore(); } g.restore(); };
   return {
     el,
-    mode(m) { if (m === mode) return; mode = m; el.dataset.m = m; el.hidden = m === 'off'; target = ready && m !== 'join' && m !== 'create' ? 'edge' : 'full'; if (ready && target === 'edge') meltT = 1.6; if (m !== 'off') resize(); },
+    mode(m) { if (m === mode) return; mode = m; el.dataset.m = m; el.hidden = m === 'off'; target = ready && !held && m !== 'join' && m !== 'create' ? 'edge' : 'full'; if (ready && target === 'edge') meltT = 1.6; if (m !== 'off') resize(); },
     /** The house is ready behind the ice: let it through. */
-    melt() { if (ready) return; ready = true; setCls(el, 'ready', true); if (mode === 'title') { target = 'edge'; meltT = 2.6; } },
+    melt() { if (ready) return; ready = true; setCls(el, 'ready', true); if (mode === 'title' && !held) { target = 'edge'; meltT = 2.6; } },
     wipe(x, y, first) { if (!P || mode === 'line' || mode === 'off') { prev = null; return; } g.save(); g.globalCompositeOperation = 'destination-out'; const r = 25 * k; x *= k; y *= k; if (first || !prev) prev = [x, y]; const d = Math.hypot(x - prev[0], y - prev[1]), n = Math.max(1, d / (r * 0.35) | 0); for (let i = 1; i <= n; i++) blob(g, prev[0] + (x - prev[0]) * i / n, prev[1] + (y - prev[1]) * i / n, r, 0.75); g.restore(); prev = [x, y]; },
-    hand(x, y) { if (P && mode !== 'line') print(HAND, x, y, 1.05, -0.12, 0.9); },
+    hand(x, y, s = 1.05, rot = -0.12) { if (P && mode !== 'line') print(HAND, x, y, s, rot, 0.9); },
+    /** The gate: the ice stays shut, and there is one small handprint on the far side of it. */
+    hold(on) { held = on; setCls(el, 'held', on); if (!on && ready && mode === 'title') { target = 'edge'; meltT = 2.6; } },
+    jolt() { van.animate?.([{ translate: '0 0' }, { translate: '5px -4px' }, { translate: '-4px 3px' }, { translate: '0 0' }], 150); },
     paw() { if (!P) return; const W = w / k, H = hh / k, y = H * 0.74; for (const [dx, r] of [[-0.03, -0.15], [0.04, 0.12]]) print(PAW, W * (0.66 + dx), y, 1.5, r, 0.95); },
     flash(a = 1) { flashEl.style.transition = 'none'; flashEl.style.opacity = a; flashEl.offsetWidth; flashEl.style.transition = 'opacity .7s'; flashEl.style.opacity = 0; },
     black(on, secs = 0.5) { blackEl.style.transitionDuration = (on ? secs : 0) + 's'; setCls(blackEl, 'on', on); },
@@ -58,7 +62,7 @@ export function createGlass({ calm = () => false } = {}) {
       if ((tick -= dt) < 0) { tick = 11 + (t * 5.7) % 8; jump = 0.5; } if (jump > 0) { jump -= dt; digits.textContent = jump > 0.12 ? (jump * 20 & 1 ? '3:08' : '3:0 ') : '3:07'; if (jump <= 0) digits.textContent = '3:07'; }
       if (!P || mode === 'line') return;
       if (meltT > 0) { meltT -= dt; g.save(); g.globalCompositeOperation = 'destination-out'; const u = 1 - meltT / 2.6; for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * u; blob(g, w * (0.54 + Math.cos(a) * r * 0.46), hh * (0.44 + Math.sin(a) * r * 0.5), hh * (0.05 + Math.random() * 0.13), 0.5); } g.restore(); }
-      if ((acc += dt) > 0.3) { acc = 0; const a = meltT > 0 ? 0.05 : target === 'full' ? 0.18 : 0.1; g.globalCompositeOperation = 'destination-out'; g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(0, 0, w, hh); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(P[target], 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
+      if ((acc += dt) > 0.3) { acc = 0; const a = meltT > 0 ? 0.05 : target === 'full' ? 0.18 : 0.1; g.globalCompositeOperation = 'destination-out'; g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(0, 0, w, hh); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(P[target], 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (held) print(HAND, w / k / 2, hh / k * 0.4, 1.7, 0.1, 0.6); }
     },
   };
 }
