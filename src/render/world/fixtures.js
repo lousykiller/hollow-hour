@@ -66,7 +66,7 @@ export function hearth(C, F, s, H, o = {}) {
   if (!o.range) for (let k = -2; k <= 2; k++) { const [x, y, z] = F.p(s + k * op * 0.33, 0.17, 0.3 + (k & 1) * 0.06);
     B.lathe('glowB', x, y, z, [[0, -0.07], [0.11, -0.02], [0.08, 0.05], [0, 0.07]], 5, { color: k & 1 ? [1.6, 0.42, 0.08] : [0.8, 0.16, 0.03] });
     if (!(k & 1)) C.flame(x, y + 0.2 + (k ? 0 : 0.1), z, k ? 0.34 : 0.56, 'base'); else C.flame(x, y + 0.1, z + 0.02, 0.27, 'base'); }
-  if (!o.range) for (const [dy, k] of [[0.16, 0.13], [0.27, -0.1]]) { const a = F.p(s - op * 0.7, dy - 0.05, 0.28 + k * 0.3), b = F.p(s + op * 0.7, dy + 0.03, 0.34 - k * 0.3); B.tube('bark', [[...a, 0.07], [...b, 0.06]], 6, { color: [0.13, 0.08, 0.06] }); }
+  if (!o.range) for (const [dy, k] of [[0.16, 0.13], [0.27, -0.1]]) { const a = F.p(s - op * 0.7, dy - 0.05, 0.28 + k * 0.3), b = F.p(s + op * 0.7, dy + 0.03, 0.34 - k * 0.3); B.tube('wood', [[...a, 0.07], [...b, 0.06]], 6, { color: [0.3, 0.24, 0.21] }); }
   const [hx, hy, hz] = F.p(s, 0.5, d + 0.25); C.halo(hx, hy, hz, 2.6, 'base', 0.5);
   const [lx, ly, lz] = F.p(s, 0.75, d + (o.range ? 1.1 : 0.5)); C.lamp(lx, ly, lz, [1.0, 0.42, 0.14], o.range ? 1.7 : 2.4, 8, 0, { flick: true, hearth: true });
   if (!o.range) C.ember(F.p(s, 0.25, 0.35));
