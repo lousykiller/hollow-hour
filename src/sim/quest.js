@@ -74,7 +74,7 @@ export const STEPS = [
 ];
 const BY = Object.fromEntries(STEPS.map((s, i) => [s.id, { ...s, i }]));
 // Inside a resident's case the goal changes several times in one step, so hints and objectives follow the case.
-export function goal(api) { const id = caseNow(api), ph = id && phase(api, id); return id && !['fight', 'again', 'goodnight'].includes(ph) ? `case_${id}_${ph}` : api.state.step; }
+export function goal(api) { const id = caseNow(api), ph = id && phase(api, id); return id && !['fight', 'goodnight'].includes(ph) ? `case_${id}_${ph}` : api.state.step; }
 export const HINT_AT = [35, 80, 130]; // seconds in a step before each hint may be asked for
 
 function setObjective(api) {

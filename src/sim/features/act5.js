@@ -31,6 +31,7 @@ export const gallery = {
   use(api, pid, pr) { const i = +key('gallery', pr); if (CLOCKS[i] && !api.state.flags.gallery_done) this.turn(api, pid, i, 1); },
   turn(api, pid, i, d) {
     const z = api.state.puz.gallery, q = api.anchors[CLOCKS[i]]; z.h[i] = ((z.h[i] - 1 + d + 12) % 12) + 1; api.sfx('clock_turn', q.x, q.y + 1, q.z);
+    if (z.h[i] === HOURS[i] && !z.said?.[i] && !HOURS.every((h, j) => z.h[j] === h)) { (z.said ??= {})[i] = 1; api.sfx('chime', q.x, q.y + 1, q.z); api.say('clock_' + i); }
     if (HOURS.every((h, j) => z.h[j] === h)) { flag(api, 'gallery_done'); z.h = [3, 3, 3, 3]; api.say('clocks_done'); api.sfx('clocks_spin', 9, 1.5, -10); api.stat(pid, 'solves', 1); }
   },
   solve(api) { const z = api.state.puz.gallery; return CLOCKS.map((a, i) => ({ go: a, use: 'gallery:' + i })).filter((_, i) => z.h[i] !== HOURS[i]); },

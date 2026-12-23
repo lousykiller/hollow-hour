@@ -42,7 +42,7 @@ export const musicbox = {
   init(api) { api.state.puz.musicbox = { prog: [0, 0, 0], wound: 0, played: [], ok: 0, slips: 0 }; },
   prompts(api, pid, out) {
     if (!is(api, 'a3_nettle')) return; const z = api.state.puz.musicbox; if (z.ok) return;
-    for (const i in WIND) if (z.prog[i] < 1) P(api, pid, out, 'musicbox', 'wind' + i, WIND[i], 'Wind the key', { hold: 99, icon: 'key', pri: 3 });
+    for (const i in WIND) if (z.prog[i] < 1) P(api, pid, out, 'musicbox', 'wind' + i, WIND[i], 'Wind the key', { hold: 99, icon: 'key', pri: 3, p: z.prog[i] });
     P(api, pid, out, 'musicbox', 'play', 'nu_musicbox', z.wound < 3 ? `Music box (${z.wound} of 3 wound)` : 'Play the music box', { icon: 'note', pri: 2 });
   },
   use(api, pid, pr) { if (pr === 'musicbox:play' && api.state.puz.musicbox.wound >= 3) panel(api, pid, 'musicbox'); },

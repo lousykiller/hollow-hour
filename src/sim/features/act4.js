@@ -34,7 +34,7 @@ export const lamps = {
   init(api) { api.state.puz.lamps = { lit: [0, 0, 0, 0], prog: [0, 0, 0, 0] }; },
   active: api => is(api, 'a4_lamps', 'a4_chase'),
   secs: api => (is(api, 'a4_chase') ? 2 : 4),
-  prompts(api, pid, out) { if (!lamps.active(api)) return; const z = api.state.puz.lamps; LAMPS.forEach((a, i) => { if (!z.lit[i]) P(api, pid, out, 'lamps', i, a, 'Light the lantern', { hold: 99, icon: 'flame', pri: 5 }); }); },
+  prompts(api, pid, out) { if (!lamps.active(api)) return; const z = api.state.puz.lamps; LAMPS.forEach((a, i) => { if (!z.lit[i]) P(api, pid, out, 'lamps', i, a, 'Light the lantern', { hold: 99, icon: 'flame', pri: 5, p: z.prog[i] }); }); },
   step(api, dt) {
     if (!lamps.active(api)) return; const z = api.state.puz.lamps;
     for (let i = 0; i < 4; i++) if (!z.lit[i] && holding(api, 'lamps:' + i).length) {

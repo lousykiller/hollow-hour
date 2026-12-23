@@ -15,7 +15,7 @@ export const act = api => api.state.act;
 // Push a prompt when the player is close enough. Ids are "feature:key".
 export function P(api, pid, out, fid, key, a, label, o = {}) {
   const q = pos(api, a), p = api.state.players[pid]; if (!q || !p || Math.hypot(p.x - q.x, p.z - q.z) > 4) return false; // the core does the exact range check
-  out.push({ id: fid + ':' + key, x: q.x, y: q.y + (o.h ?? q.h ?? 1.1), z: q.z, r: o.r ?? 2.2, label, hold: o.hold ?? 0, icon: o.icon ?? 'hand', pri: o.pri ?? 0 }); return true;
+  out.push({ id: fid + ':' + key, x: q.x, y: q.y + (o.h ?? q.h ?? 1.1), z: q.z, r: o.r ?? 2.2, label, hold: o.hold ?? 0, icon: o.icon ?? 'hand', pri: o.pri ?? 0, ...(o.p !== undefined ? { p: o.p } : {}) }); return true; // p: shared progress 0 to 1, for a hold that never ends by itself
 }
 export const key = (fid, id) => (id.startsWith(fid + ':') ? id.slice(fid.length + 1) : null);
 export const panel = (api, pid, k) => api.emit({ t: 'puzzle', k, open: 1, to: pid });

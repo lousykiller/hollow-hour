@@ -1,5 +1,5 @@
 // Goodnight: the place cards, the piano, the kitchen door.
-import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater } from './lib.js';
+import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater, cool } from './lib.js';
 
 export const SEATS = { n: 'di_seat_1', s: 'di_seat_2', w: 'di_seat_3', e: 'di_seat_4' };
 export const PLACES = { n: 'alistair', s: 'odette', w: 'nettle', e: 'pip' };
@@ -16,8 +16,10 @@ export const places = {
     const old = z.seats[a.seat], q = api.anchors[SEATS[a.seat]];
     if (a.card !== null && !(Object.values(PLACES).includes(a.card) && api.has('card_' + a.card))) return;
     if (old) { api.give('card_' + old); z.seats[a.seat] = null; }
-    if (a.card) { api.take('card_' + a.card); z.seats[a.seat] = a.card; const right = PLACES[a.seat] === a.card; api.sfx(right ? 'candle' : 'card', q.x, q.y + 1, q.z); if (!right) api.stat(pid, 'wrong', 1); }
-    if (Object.keys(PLACES).every(k => z.seats[k] === PLACES[k])) { flag(api, 'places_done'); api.say('cards_done'); api.sfx('chime', q.x, q.y + 1, q.z); api.stat(pid, 'solves', 1); }
+    if (a.card) { api.take('card_' + a.card); z.seats[a.seat] = a.card; api.sfx('card', q.x, q.y + 1, q.z); }
+    const full = Object.keys(PLACES).every(k => z.seats[k]); z.lit = 0;   // the candles only judge a full table
+    if (Object.keys(PLACES).every(k => z.seats[k] === PLACES[k])) { z.lit = 1; flag(api, 'places_done'); api.say('cards_done'); api.sfx('candle', q.x, q.y + 1, q.z); api.sfx('chime', q.x, q.y + 1, q.z); api.stat(pid, 'solves', 1); }
+    else if (full && a.card) { api.stat(pid, 'wrong', 1); api.sfx('steam', q.x, q.y + 1, q.z); if (cool(api, 'cards_wrong', 4)) api.say('cards_wrong'); }
   },
   solve(api) {
     const it = api.state.puz.items, z = api.state.puz.places.seats, out = [];
