@@ -1,0 +1,70 @@
+// Third-person follow camera (Roblox feel) that never enters walls, floors or furniture.
+const T = 0.15, M = 0.16;
+
+export function createRig(mapdata, mansion) {
+  const { ROOMS, DOORS, RAMPS } = mapdata;
+  const floorAt = (id, r, x, z) => {
+    for (const rm of RAMPS) if (rm.room === id && x >= rm.b[0] && x <= rm.b[2]) {
+      if (z >= rm.b[1] && z <= rm.b[3]) return rm.y0 + (rm.y1 - rm.y0) * (z - rm.b[1]) / (rm.b[3] - rm.b[1]);
+      if (id === 'cellarstair') return z < rm.b[1] ? rm.y0 : rm.y1;
+    }
+    return r.low ?? r.y;
+  };
+  const doorOpen = d => d.kind === 'arch' || (mansion.doors[d.id]?.open ?? 0) > 0.6;
+  function free(x, y, z) {
+    let ok = false;
+    for (const id in ROOMS) {
+      const r = ROOMS[id], b = r.b;
+      if (x < b[0] + T + M || x > b[2] - T - M || z < b[1] + T + M || z > b[3] - T - M) continue;
+      if (y < floorAt(id, r, x, z) + 0.18 || y > r.y + r.h - 0.28) continue;
+      const s = mansion.solids[id];
+      if (s && s.some(q => x > q[0] - M && x < q[3] + M && y > q[1] - M && y < q[4] + M && z > q[2] - M && z < q[5] + M)) continue;
+      ok = true; break;
+    }
+    if (ok) return true;
+    for (const d of DOORS) {
+      if (!doorOpen(d) || y < d.y + 0.15 || y > d.y + d.h - 0.2) continue;
+      const along = d.axis === 'x' ? x - d.x : z - d.z, across = d.axis === 'x' ? z - d.z : x - d.x;
+      if (Math.abs(along) < d.w / 2 - 0.14 && Math.abs(across) < T + M + 0.12) return true;
+    }
+    return false;
+  }
+  function march(a, dir, max) {
+    let good = 0;
+    for (let t = 0.06; t <= max + 1e-6; t += 0.07) { if (!free(a[0] + dir[0] * t, a[1] + dir[1] * t, a[2] + dir[2] * t)) break; good = t; }
+    return good;
+  }
+  let dist = 3.2, side = 0.45, sy = null, shakeA = 0, t = 0, px = 0, pz = 0;
+  return {
+    free, fade: 1, firstPerson: false,
+    shake(a) { shakeA = Math.min(1.5, shakeA + a); },
+    update(camera, p, input, dt, { reduceMotion = false, snap = false } = {}) {
+      t += dt;
+      const yaw = input.yaw ?? p.yaw ?? 0, pitch = Math.max(-1.25, Math.min(1.25, input.pitch ?? p.pitch ?? 0));
+      const zoom = input.zoom ?? 3.2, fp = zoom < 0.7;
+      if (snap || sy === null || Math.hypot(p.x - px, p.z - pz) > 3 || Math.abs(p.y - sy) > 2) { sy = p.y; snap = true; }
+      px = p.x; pz = p.z; sy += (p.y - sy) * Math.min(1, dt * 14);
+      const fx = -Math.sin(yaw) * Math.cos(pitch), fy = Math.sin(pitch), fz = -Math.cos(yaw) * Math.cos(pitch), rx = Math.cos(yaw), rz = -Math.sin(yaw);
+      let pos;
+      if (fp) { pos = [p.x, sy + (p.st === 'asleep' ? 0.4 : p.sneak ? 1.15 : 1.52), p.z]; dist = 0; this.fade = 0; }
+      else {
+        const head = [p.x, sy + (p.sneak ? 1.3 : 1.65), p.z];
+        const wantSide = Math.min(0.5, zoom * 0.18), s = march(head, [rx, 0, rz], wantSide);
+        side = snap || s < side ? s : side + (s - side) * Math.min(1, dt * 4);
+        const piv = [head[0] + rx * side, head[1], head[2] + rz * side];
+        const back = [-fx, -fy + 0.0, -fz], allow = march(piv, back, zoom);
+        dist = snap || allow < dist ? allow : dist + (allow - dist) * Math.min(1, dt * 3.5);
+        pos = [piv[0] + back[0] * dist, piv[1] + back[1] * dist, piv[2] + back[2] * dist];
+        this.fade = Math.max(0, Math.min(1, (dist - 0.45) / 0.8));
+      }
+      this.firstPerson = fp || this.fade < 0.05;
+      shakeA *= Math.exp(-dt * 3.5);
+      const k = reduceMotion ? 0 : shakeA;
+      camera.position.set(pos[0] + Math.sin(t * 47) * 0.03 * k, pos[1] + Math.sin(t * 61) * 0.03 * k, pos[2]);
+      camera.rotation.set(pitch + Math.sin(t * 39) * 0.012 * k, yaw + Math.sin(t * 31) * 0.009 * k, Math.sin(t * 27) * 0.012 * k, 'YXZ');
+      const fov = camera.aspect < 1 ? 78 : 62;
+      if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      return { yaw, pitch, forward: [fx, fy, fz] };
+    },
+  };
+}

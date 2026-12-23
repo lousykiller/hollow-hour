@@ -1,0 +1,79 @@
+// Animated door leaves, one builder per kind. Leaves are lit by the probe grid so they match both rooms.
+import * as THREE from 'three';
+import { Builder } from './geo.js';
+
+function panelLeaf(B, w, h, kind, mirrored) {
+  const th = 0.045;
+  if (kind === 'bookcase') {
+    B.box('panel', 0, 0, -0.04, w, h, 0.04);
+    let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    const cols = [[0.25, 0.03, 0.03], [0.03, 0.12, 0.09], [0.04, 0.06, 0.2], [0.3, 0.17, 0.05], [0.14, 0.02, 0.1]];
+    for (const sg of [-1, 1]) for (let r = 0; r < 5; r++) {
+      const y = 0.14 + r * (h - 0.2) / 5;
+      B.box('panel', 0.02, y - 0.04, sg > 0 ? 0.04 : -0.13, w - 0.02, y, sg > 0 ? 0.13 : -0.04);
+      for (let p = 0.07; p < w - 0.12;) { const bw = 0.06 + R() * 0.08, bh = 0.3 + R() * 0.16; B.box('linen', p, y, sg > 0 ? 0.04 : -0.11 - R() * 0.01, p + bw - 0.006, y + bh, sg > 0 ? 0.11 + R() * 0.01 : -0.04, { color: cols[(R() * 5) | 0] }); p += bw; }
+    }
+    for (const x of [0.02, w - 0.06]) B.box('panel', x, 0, -0.14, x + 0.04, h, 0.14);
+    return;
+  }
+  if (kind === 'plain') {
+    const n = Math.round(w / 0.24);
+    for (let i = 0; i < n; i++) B.box('panel', i * w / n + 0.004, 0.005, -th, (i + 1) * w / n - 0.004, h - 0.005, th, { color: [1.2 + (i & 1) * 0.25, 1.1 + (i & 1) * 0.2, 1] });
+    for (const y of [0.35, h - 0.5]) for (const sg of [-1, 1]) B.box('soot', 0, y, sg > 0 ? th : -th - 0.014, w * 0.8, y + 0.09, sg > 0 ? th + 0.014 : -th, { color: [1.3, 1.3, 1.4] });
+  } else {
+    B.box('panel', 0.005, 0.005, -th, w - 0.005, h - 0.005, th, { color: [1.05, 0.9, 0.8] });
+    const rows = [[0.22, h * 0.3], [h * 0.36, h * 0.72], [h * 0.78, h - 0.16]];
+    for (const [y0, y1] of rows) for (const sg of [-1, 1]) {
+      if (kind === 'swing' && y0 > h * 0.75) continue;
+      const face = (i, t, col) => B.box('panel', 0.13 + i, y0 + i, sg > 0 ? th : -th - t, w - 0.13 - i, y1 - i, sg > 0 ? th + t : -th, { color: col, skip: sg > 0 ? 'z' : 'Z' });
+      face(0, 0.012, [1.5, 1.25, 1.05]); face(0.045, 0.022, [0.85, 0.7, 0.6]);
+    }
+  }
+  // furniture
+  const kx = w - 0.13;
+  for (const sg of [-1, 1]) {
+    const z0 = sg > 0 ? th : -th - 0.012, z1 = sg > 0 ? th + 0.012 : -th;
+    B.box('brass', kx - 0.045, 0.92, z0, kx + 0.045, 1.2, z1);
+    B.tube('brass', [[kx, 1.06, sg * th, 0.014], [kx, 1.06, sg * (th + 0.05), 0.016], [kx, 1.06, sg * (th + 0.07), 0.045], [kx, 1.06, sg * (th + 0.1), 0.028]], 7);
+    B.box('brass', 0.08, 0.04, z0, w - 0.08, 0.17, z1, { color: [0.8, 0.7, 0.5] });
+    if (kind === 'swing') {
+      const cy = h * 0.82; B.tube('brass', Array.from({ length: 17 }, (_, i) => { const a = i / 16 * Math.PI * 2; return [w / 2 + Math.cos(a) * 0.2, cy + Math.sin(a) * 0.2, sg * (th + 0.01), 0.03]; }), 5);
+      B.surf('glowA', (u, v) => { const a = -u * sg * Math.PI * 2, r = 0.19 * (1 - v); return [w / 2 + Math.cos(a) * r, cy + Math.sin(a) * r, sg * (th + 0.006)]; }, 16, 1, { color: [0.03, 0.06, 0.12] });
+    }
+    if (kind === 'clock') {
+      const cy = h * 0.66; B.tube('brass', Array.from({ length: 25 }, (_, i) => { const a = i / 24 * Math.PI * 2; return [w / 2 + Math.cos(a) * 0.55, cy + Math.sin(a) * 0.55, sg * (th + 0.035), 0.03]; }), 5);
+      for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; B.tube('brass', [[w / 2 + Math.cos(a) * 0.4, cy + Math.sin(a) * 0.4, sg * (th + 0.035), 0.016], [w / 2 + Math.cos(a) * 0.52, cy + Math.sin(a) * 0.52, sg * (th + 0.035), 0.016]], 3); }
+    }
+  }
+}
+
+export function buildDoor(d, ROOMS, matlib) {
+  const group = new THREE.Group(); group.name = d.id;
+  const dbl = d.kind === 'double' || d.kind === 'clock';
+  const w = dbl ? d.w / 2 : d.w, h = d.h - 0.01;
+  const b = ROOMS[d.b].b, bc = d.axis === 'x' ? (b[1] + b[3]) / 2 : (b[0] + b[2]) / 2;
+  const sign = d.axis === 'x' ? (bc < d.z ? 1 : -1) : (bc > d.x ? 1 : -1);
+  const pivots = [];
+  for (let k = 0; k < (dbl ? 2 : 1); k++) {
+    const B = new Builder(1.5); B.uvScale = matlib.tileSizes(); B.setRoom(d.id, 0);
+    panelLeaf(B, w, h, d.kind === 'double' ? 'panel' : d.kind, k === 1);
+    const pivot = new THREE.Group();
+    for (const g of B.geometries()) { const m = new THREE.Mesh(g.geometry, matlib.get(g.mat, true)); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = g.mat === 'panel'; pivot.add(m); }
+    const off = (k ? 1 : -1) * d.w / 2;
+    if (d.axis === 'x') { pivot.position.set(d.x + off, d.y, d.z); pivot.userData.base = k ? Math.PI : 0; }
+    else { pivot.position.set(d.x, d.y, d.z + off); pivot.userData.base = k ? Math.PI / 2 : -Math.PI / 2; }
+    pivot.userData.sign = k ? -sign : sign; pivot.rotation.y = pivot.userData.base;
+    group.add(pivot); pivots.push(pivot);
+  }
+  const max = d.kind === 'bookcase' ? 1.55 : d.kind === 'clock' ? 1.75 : 1.65;
+  return { def: d, group, pivots, open: 0, target: 0,
+    update(dt) {
+      if (this.open === this.target) return;
+      const sp = dt * (d.kind === 'bookcase' || d.kind === 'clock' ? 0.55 : d.id === 'd_front' ? 1.6 : 2.2);
+      this.open = this.target > this.open ? Math.min(this.target, this.open + sp) : Math.max(this.target, this.open - sp);
+      const e = this.open * this.open * (3 - 2 * this.open);
+      for (const p of pivots) p.rotation.y = p.userData.base + p.userData.sign * e * max;
+    },
+    set(v, instant) { this.target = v; if (instant) { this.open = v === 0 ? 0.0001 : v - 0.0001; this.update(10); } },
+  };
+}

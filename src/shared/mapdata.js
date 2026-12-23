@@ -12,13 +12,15 @@ export const ROOMS = {
   westhall:    { name: 'West Hall',        b: [-11, -9, -7, 16],  y: 5,  h: 4.4, style: 'hall', act: 3 },
   nursery:     { name: 'Nursery',          b: [-23, 2, -11, 16],  y: 5,  h: 4.4, style: 'nursery', act: 3 },
   piproom:     { name: "Pip's Room",       b: [-23, -9, -11, 2],  y: 5,  h: 4.4, style: 'piproom', act: 3 },
-  easthall:    { name: 'East Hall',        b: [7, 0, 11, 16],     y: 5,  h: 4.4, style: 'hall', act: 4 },
-  odette:      { name: "Odette's Room",    b: [11, 0, 23, 16],    y: 5,  h: 4.4, style: 'odette', act: 4 },
-  library:     { name: 'Library',          b: [7, 0, 21, 16],     y: 0,  h: 4.6, style: 'library', act: 4 },
-  gallery:     { name: 'Gallery',          b: [7, -20, 11, 0],    y: 0,  h: 4.6, style: 'gallery', act: 4 },
-  ballroom:    { name: 'Ballroom',         b: [11, -20, 29, 0],   y: 0,  h: 8.5, style: 'ballroom', act: 4 },
-  workshop:    { name: 'The Workshop',     b: [-7, -14, 7, 0],    y: 0,  h: 4.6, style: 'workshop', act: 5 },
-  tower:       { name: 'The Clock Tower',  b: [-11, -30, 11, -8], y: 20, h: 14,  style: 'tower', act: 6 },
+  easthall:    { name: 'East Hall',        b: [7, 0, 11, 16],     y: 5,  h: 4.4, style: 'hall', act: 5 },
+  odette:      { name: "Odette's Room",    b: [11, 0, 23, 16],    y: 5,  h: 4.4, style: 'odette', act: 5 },
+  library:     { name: 'Library',          b: [7, 0, 21, 16],     y: 0,  h: 4.6, style: 'library', act: 5 },
+  gallery:     { name: 'Gallery',          b: [7, -20, 11, 0],    y: 0,  h: 4.6, style: 'gallery', act: 5 },
+  ballroom:    { name: 'Ballroom',         b: [11, -20, 29, 0],   y: 0,  h: 8.5, style: 'ballroom', act: 5 },
+  workshop:    { name: 'The Workshop',     b: [-7, -14, 7, 0],    y: 0,  h: 4.6, style: 'workshop', act: 6 },
+  glasshouse:  { name: 'The Glasshouse',   b: [-23, -34, -9.5, -20], y: 0, h: 6.5, style: 'glasshouse', act: 4 },
+  maze:        { name: 'The Hedge Maze',   b: [-34, -73, 5, -34], y: 0,  h: 30,  style: 'maze', outdoor: true, act: 4 },
+  tower:       { name: 'The Clock Tower',  b: [-11, -30, 11, -8], y: 20, h: 14,  style: 'tower', act: 7 },
 };
 
 // Doors sit on a shared wall. axis 'x' = wall runs along x (door at constant z). w = clear width.
@@ -42,6 +44,8 @@ export const DOORS = [
   { id: 'd_bookcase', a: 'library', b: 'gallery',     axis: 'x', x: 9,     z: 0,   y: 0, w: 1.8, h: 2.8, kind: 'bookcase' },
   { id: 'd_ball1',    a: 'gallery', b: 'ballroom',    axis: 'z', x: 11,    z: -5,  y: 0, w: 2.4, h: 3.2, kind: 'double' },
   { id: 'd_ball2',    a: 'gallery', b: 'ballroom',    axis: 'z', x: 11,    z: -16, y: 0, w: 2.4, h: 3.2, kind: 'double' },
+  { id: 'd_glass',    a: 'kitchen', b: 'glasshouse',  axis: 'x', x: -17,   z: -20, y: 0, w: 1.6, h: 2.6, kind: 'plain' },
+  { id: 'd_maze',     a: 'glasshouse', b: 'maze',     axis: 'x', x: -14.5, z: -34, y: 0, w: 2.2, h: 3.0, kind: 'glass' },
   { id: 'd_clock',    a: 'foyer',   b: 'workshop',    axis: 'x', x: 0,     z: 0,   y: 0, w: 2.0, h: 3.0, kind: 'clock' },
 ];
 
@@ -73,8 +77,31 @@ export const SPAWN = { room: 'yard', x: 0, y: 0, z: 40, yaw: 0 }; // yaw 0 looks
 export const NIGHTLIGHTS = [
   { id: 'n_foyer',   room: 'foyer',    x: 2.6,   y: 0,  z: 14.6, r: 2.5 },
   { id: 'n_kitchen', room: 'dining',   x: -8.2,  y: 0,  z: -6.6, r: 2.5 },
-  { id: 'n_west',    room: 'westhall', x: -7.8,  y: 5,  z: 12.0, r: 2.5 },
+  { id: 'n_west',    room: 'westhall', x: -7.5,  y: 5,  z: 11.5, r: 1.8 },
+  { id: 'n_glass',   room: 'glasshouse', x: -10.6, y: 0, z: -21.4, r: 2.5 },
   { id: 'n_library', room: 'library',  x: 8.2,   y: 0,  z: 14.6, r: 2.5 },
   { id: 'n_workshop', room: 'workshop', x: 6,    y: 0,  z: -1.2, r: 2.5 },
   { id: 'n_tower',   room: 'tower',    x: 0,     y: 20, z: -9.2, r: 2.0 },
 ];
+
+// Lifts move the party between places as a scene plus teleport.
+export const LIFTS = [{ id: 'ss_lift', from: 'servstair', to: 'tower', b: [-9.3, -22, -7.2, -20] }];
+
+// The hedge maze: 13 x 13 cells of 3 m, fixed layout (never seeded: players may learn it), with loops so nobody is trapped.
+// Hedges are centre lines [x0,z0,x1,z1], 0.7 m thick, 2.7 m tall, solid.
+export const MAZE = (() => {
+  const N = 13, S = 3, [X0, Z0] = ROOMS.maze.b; let r = 3071926;
+  const rnd = () => { r = (r + 0x6D2B79F5) | 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  const open = new Set(), key = (a, b) => (a < b ? a + '|' + b : b + '|' + a), id = (i, j) => j * N + i;
+  const nb = (i, j) => [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]].filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N);
+  const plaza = (i, j) => i >= 5 && i <= 7 && j >= 5 && j <= 7;
+  const seen = new Set([id(6, 12)]), st = [[6, 12]];
+  while (st.length) { const [i, j] = st[st.length - 1]; const o = nb(i, j).filter(([a, b]) => !seen.has(id(a, b)) && !plaza(a, b)); if (!o.length) { st.pop(); continue; } const [a, b] = o[(rnd() * o.length) | 0]; seen.add(id(a, b)); open.add(key(id(i, j), id(a, b))); st.push([a, b]); }
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { if (plaza(i, j)) { nb(i, j).forEach(([a, b]) => plaza(a, b) && open.add(key(id(i, j), id(a, b)))); continue; } const ex = nb(i, j).filter(([a, b]) => open.has(key(id(i, j), id(a, b)))); if (ex.length === 1 && rnd() < 0.6) { const o = nb(i, j).filter(([a, b]) => !plaza(a, b) && !open.has(key(id(i, j), id(a, b)))); if (o.length) { const [a, b] = o[(rnd() * o.length) | 0]; open.add(key(id(i, j), id(a, b))); } } }
+  open.add(key(id(5, 6), id(4, 6))); open.add(key(id(7, 6), id(8, 6))); open.add(key(id(6, 5), id(6, 4)));
+  const H = []; const x = i => X0 + i * S, z = j => Z0 + j * S;
+  for (let j = 0; j <= N; j++) { let run = null; for (let i = 0; i <= N; i++) { const wall = i < N && !(j === N && i === 6) && (j === 0 || j === N || !open.has(key(id(i, j - 1), id(i, j)))); if (wall && run === null) run = i; if (!wall && run !== null) { H.push([x(run), z(j), x(i), z(j)]); run = null; } } }
+  for (let i = 0; i <= N; i++) { let run = null; for (let j = 0; j <= N; j++) { const wall = j < N && (i === 0 || i === N || !open.has(key(id(i - 1, j), id(i, j)))); if (wall && run === null) run = j; if (!wall && run !== null) { H.push([x(i), z(run), x(i), z(j)]); run = null; } } }
+  const cell = (i, j) => ({ x: x(i) + S / 2, z: z(j) + S / 2 });
+  return { N, S, hedges: H, cell, isOpen: (i, j, a, b) => open.has(key(id(i, j), id(a, b))), centre: cell(6, 6), entrance: cell(6, 12) };
+})();

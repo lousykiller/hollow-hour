@@ -1,0 +1,18 @@
+// Public API for every character in The Hollow Hour.
+import { createHuman, LOOKS } from './humans.js';
+import { ENEMIES } from './enemies.js';
+import { createBiscuit } from './biscuit.js';
+
+export { hookMaterial, bodyMaterial, countTris, atlas } from './core.js';
+export { EXPRESSIONS } from './face.js';
+
+export const HUMANS = Object.keys(LOOKS);
+
+export function createCharacter(kind, opts = {}) {
+  if (LOOKS[kind]) return createHuman(kind, opts);
+  if (ENEMIES[kind]) return ENEMIES[kind](opts);
+  if (kind === 'biscuit') return createBiscuit(opts);
+  throw new Error('unknown character ' + kind);
+}
+export { HATS, hatGeometry } from './hats.js';
+export { createCleaver, createWaltzers } from './enemies.js';
