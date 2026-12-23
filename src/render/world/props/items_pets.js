@@ -1,4 +1,4 @@
-// Willow's and Roadie's things, and two small things of the house. The animals themselves are characters. Nothing of theirs may stand in the yard, the hall, the dining room or the parlor.
+// Willow's and Roadie's things, and two small things of the house. The animals themselves are characters. Nothing of theirs stands in the yard, the hall, the dining room or the parlor; the china cats in the dining room are only china.
 import { T, TAU, DULL, arc, ring, rod, ball, cup, write } from './items_kit.js';
 export default {
   /** Roadie's bed: a gentleman's top hat on its side with a silk handkerchief, and a warning. */
@@ -17,6 +17,21 @@ export default {
   tinshelf(P) {
     const { B, w, d } = P, y = 0.92, c = [1.05, 0.8, 0.6]; B.bevel('wood', -w / 2, y - 0.03, -d / 2, w / 2, y, d / 2, 0.008, { color: c }); for (const k of [-1, 1]) B.at({ x: k * (w / 2 - 0.07), y: y - 0.03, ry: -90 }, () => B.cut('wood', [[d / 2, 0], [d / 2, -0.24], [d / 2 - 0.035, -0.23], [0.02, -0.12], [-d / 2 + 0.05, -0.035], [-d / 2 + 0.03, 0]], -0.012, 0.012, { color: c.map(q => q * 0.85), round: true })); B.bevel('wood', -w / 2, y + 0.38, d / 2 - 0.03, w / 2, y + 0.47, d / 2, 0.006, { color: c });
     for (const x of [-0.16, 0, 0.16]) rod(B, 'brass', [[x, y + 0.42, d / 2 - 0.03], [x, y + 0.41, d / 2 - 0.07], [x, y + 0.435, d / 2 - 0.085]], 0.006, { color: DULL, seg: 5 });
+  },
+  /** High shelf over the dining room night-light: a china cat at each end and a gap in the middle, worn clean. Anything could sit there in the dark. After a look away the china cats have turned to watch the gap. */
+  catshelf(P) {
+    const { B, w, d } = P, c = [0.62, 0.42, 0.34], china = [[1.25, 1.22, 1.12], [0.42, 0.5, 0.72]];
+    B.bevel('wood', -w / 2, -0.035, -d / 2, w / 2, 0, d / 2, 0.01, { color: c }); B.bevel('wood', -w / 2 + 0.04, -0.075, d / 2 - 0.03, w / 2 - 0.04, -0.035, d / 2, 0.006, { color: c });
+    for (const k of [-1, 1]) B.at({ x: k * (w / 2 - 0.16), y: -0.035, ry: -90 }, () => B.cut('wood', [[d / 2, 0], [d / 2, -0.26], [d / 2 - 0.04, -0.25], [0.03, -0.13], [-d / 2 + 0.05, -0.05], [-d / 2 + 0.03, 0]], -0.016, 0.016, { color: c, round: true }));
+    B.lathe('lacquer', 0, 0.0015, -0.01, [[0.12, 0], [0, 0.0005]], 18, { color: [0.75, 0.52, 0.4] }); // where the dust has been sat off
+    const cat = (n, x, k, col) => { P.part(n, [x, 0, -0.01], b => {
+      b.lathe('porcelain', 0, 0, 0, [[0.075, 0], [0.08, 0.02], [0.07, 0.09], [0.045, 0.17], [0.034, 0.2]], 14, { color: col }); b.pillow('porcelain', 0, 0.235, -0.012, 0.1, 0.09, 0.088, { e: 0.95, nu: 12, nv: 8, color: col });
+      for (const s of [-1, 1]) { b.lathe('porcelain', s * 0.032, 0.262, -0.006, [[0.02, 0], [0.012, 0.03], [0.001, 0.05]], 6, { color: col }); b.pillow('porcelain', s * 0.03, 0.012, -0.07, 0.034, 0.028, 0.05, { nu: 8, nv: 5, color: col }); }
+      b.tube('porcelain', arc(10, 0, 1, t => [k * (0.07 + 0.035 * Math.sin(t * 3)), 0.02 + t * 0.1, 0.03 - t * 0.05, 0.013 * (1 - t * 0.4)]), 6, { color: col });
+      const F = P.paint('chinacat', 56, 40, g => { g.strokeStyle = '#1b1626'; g.lineCap = 'round'; g.lineWidth = 2.2; for (const q of [-1, 1]) { g.beginPath(); g.arc(28 + q * 12, 15, 6, 0.15, 2.99); g.stroke(); for (const i of [0, 1]) { g.beginPath(); g.moveTo(28 + q * 12, 27 + i * 4); g.lineTo(28 + q * 26, 24 + i * 8); g.stroke(); } } g.beginPath(); g.moveTo(25, 24); g.lineTo(31, 24); g.lineTo(28, 28); g.closePath(); g.stroke(); }); b.card('decal', F, 0, 0.234, -0.0585, 0.084, 0.06);
+    }, { ry: k * 6 }); return P.parts[n]; };
+    const a = cat('left', -0.42, -1, china[0]), b = cat('right', 0.42, 1, china[1]); // asleep, both of them
+    P.shift(n => { const t = n >= 1 ? 62 : 6; a.rotation.y = -t * Math.PI / 180; b.rotation.y = t * Math.PI / 180; }, { r: 1 });
   },
   /** Striped ball in the great hall. It rolls when you walk into it. When you have gone, it goes back to where she left it. */
   ball(P) {
