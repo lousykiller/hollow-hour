@@ -2,7 +2,6 @@
 import * as THREE from 'three';
 import { cueAt, SCENES } from '../../../shared/scenes.js';
 import { clamp, mix, smooth } from '../kit.js';
-import { PETS } from '../../characters/pets.js';
 import { carry, Y } from './years.js';
 
 export default function morning(c) {
@@ -16,14 +15,14 @@ export default function morning(c) {
   // he is down on one knee, so that their faces are level
   cast.pa = { kind: 'alistair', voice: 'keeper', y: Y, path: [[0, ...PA, 128], [WREN - 0.4, ...PA, 128], [WREN - 0.4, -1.35, -23.0, 120], [WALK, -1.35, -23.0, 120], [WALK + 0.8, -1.2, -23.7, 15], [GONE + 1.2, LIGHT[0] + 0.55, LIGHT[1]]], acts: [[0, { look: 'pip', face: 'neutral', anim: 'kneel' }], [LONG + 3.4, { look: 'pip', face: 'sad', anim: 'kneel' }], [SORRY, { look: 'pa_hand', face: 'sad', anim: 'kneel' }], [SORRY + 3.0, { look: 'pip', face: 'sad', anim: 'kneel' }], [FALL + 0.2, { look: 'pip', face: 'neutral', anim: 'kneel' }], [WREN - 0.4, { look: 'pip', face: 'neutral' }]] };
   cast.pip = { y: Y, path: [[0, ...PIP, 236], [DOWN, ...PIP, 236], [DOWN, -2.7, -21.75, 78], [WREN - 0.4, -2.7, -21.75, 78], [WREN - 0.4, -2.95, -21.95, 98], [WALK - 0.1, -2.95, -21.95, 98], [WALK + 2.0, -1.1, -24.3], [GONE + 1.2, LIGHT[0], LIGHT[1]]],
-    acts: [[0, { look: 'pa', face: 'neutral', lit: LIT }], [LONG + 0.2, { look: 'sun_low', face: 'neutral', lit: LIT }], [LONG + 3.4, { look: 'pa', face: 'neutral', lit: LIT }], [DOWN, { look: 'willow', face: 'neutral', lit: LIT }], [PETS + 1.4, { look: 'roadie', face: 'neutral', lit: LIT }], [WREN - 0.6, { look: 'wren', face: 'neutral', lit: LIT }], [WREN + 4.6, { look: 'wren', face: 'talk', lit: LIT }], [WALK, { face: 'neutral', lit: LIT }], [GOOD, { look: 'pa', lit: LIT }], [LAST - 1, { lit: LIT }]] };
+    acts: [[0, { look: 'pa', face: 'neutral', lit: LIT }], [LONG + 0.2, { look: 'sun_low', face: 'neutral', lit: LIT }], [LONG + 3.4, { look: 'pa', face: 'neutral', lit: LIT }], [DOWN, { look: 'willow', face: 'neutral', lit: LIT }], [PETS + 2.3, { look: 'roadie', face: 'neutral', lit: LIT }], [PETS + 3.8, { look: 'benny', face: 'smile', lit: LIT }], [PETS + 5.6, { look: 'willow', face: 'neutral', lit: LIT }], [WREN - 0.6, { look: 'wren', face: 'neutral', lit: LIT }], [WREN + 4.6, { look: 'wren', face: 'talk', lit: LIT }], [WALK, { face: 'neutral', lit: LIT }], [GOOD, { look: 'pa', lit: LIT }], [LAST - 1, { lit: LIT }]] };
   cast.odette = { y: Y, path: [[0, OD, -23.5, 180], [WALK + 0.2, OD, -23.5, 180], [WALK + 1.6, -2.1, -24.6], [GONE + 1.2, LIGHT[0] - 0.6, LIGHT[1]]], acts: [[0, { look: 'pip', face: 'neutral' }], [LONG + 3, { look: 'pa', face: 'neutral' }], [FALL, { look: 'pip', face: 'smile' }], [WALK + 0.2, { look: 'pip', face: 'neutral' }]] };
   // Go and pick somebody. They think about it. The dog goes first
-  const DP = SPOT[0], CP = SPOT[Math.min(1, n - 1)], GO = PETS + 5.6;
+  const DP = SPOT[0], CP = SPOT[Math.min(1, n - 1)], GO = PETS + 8.1;
   cast.roadie = { kind: 'roadie', y: Y, path: [[0, WR[0], WR[1], 240], [DOWN, WR[0], WR[1], 240], [DOWN, -3.4, -21.3, 265], [GO, -3.4, -21.3, 265], [GO + 1.6, DP[0] + 0.4, DP[1] + 0.3], [GO + 1.9, DP[0] + 0.4, DP[1] + 0.3, 250]], acts: [[0, { mode: 'carried', look: 'pip' }], [DOWN, { mode: 'sit', look: 'pip' }], [GO - 0.2, { mode: 'idle' }], [GO + 1.8, { mode: 'sit', look: 'pip' }]] };
   cast.willow = { kind: 'willow', y: Y, path: [[0, WR[0], WR[1], 240], [DOWN, WR[0], WR[1], 240], [DOWN, -3.42, -21.75, 270], [GO + 1.4, -3.42, -21.75, 270], [GO + 3.4, CP[0] + (n > 1 ? 0.4 : -0.45), CP[1] - 0.15], [GO + 3.8, CP[0] + (n > 1 ? 0.4 : -0.45), CP[1] - 0.15, 250]], acts: [[0, { mode: 'sit' }], [DOWN, { mode: 'sit', look: 'pip' }], [GO + 1.3, { mode: 'idle' }], [GO + 3.6, { mode: 'sit', look: 'pip' }]] };
 
-  if (PETS.benny) { const [x, z] = SPOT[Math.min(2, n - 1)], X = x - 0.35, Z = z + 0.35; cast.benny = { kind: 'benny', y: Y, path: [[0, WR[0] + 0.1, WR[1] + 0.45, 200], [DOWN, WR[0] + 0.1, WR[1] + 0.45, 200], [DOWN, -3.62, -21.05, 285], [GO + 2.2, -3.62, -21.05, 285], [GO + 4.4, X, Z], [GO + 4.8, X, Z, 250]], acts: [[0, { mode: 'sit', look: 'pip' }], [GO + 2.0, { mode: 'idle' }], [GO + 4.6, { mode: 'sit', look: 'pip' }]] }; } // he is the last to understand
+  { const [x, z] = SPOT[Math.min(2, n - 1)], X = x - 0.35, Z = z + 0.35; cast.benny = { kind: 'benny', y: Y, path: [[0, WR[0] + 0.1, WR[1] + 0.45, 200], [DOWN, WR[0] + 0.1, WR[1] + 0.45, 200], [DOWN, -4.0, -21.55, 262], [GO + 1.3, -4.0, -21.55, 262], [GO + 3.3, X, Z], [GO + 3.7, X, Z, 250]], acts: [[0, { mode: 'sit', look: 'pip' }], [GO + 1.1, { mode: 'idle' }], [GO + 3.5, { mode: 'sit', look: 'pip' }]] }; } // he is the last to understand
 
   // the threads of the promise, on both of them, until she says it
   const mat = c.keep(new THREE.MeshBasicMaterial({ color: 0xffe2ae, transparent: true, opacity: 0.5, depthWrite: false })), geo = c.keep(new THREE.CylinderGeometry(0.0035, 0.0035, 9, 4)), threads = [[PIP, -0.16, 1.0], [PIP, 0.02, 1.12], [PIP, 0.17, 1.0], [PA, -0.24, 0.95], [PA, 0.03, 1.2], [PA, 0.25, 0.95]].map(([p, x, y]) => { const m = new THREE.Mesh(geo, mat); m.position.set(p[0] + x, Y + y - 0.05 + 4.5, p[1]); m.userData.y = m.position.y; c.group.add(m); return m; });
@@ -34,7 +33,8 @@ export default function morning(c) {
     { t: LONG - 0.3, pos: [[-1.35, Y + 1.12, -20.75], [-1.5, Y + 1.12, -20.85]], look: low('pip', 0.1), fov: [38, 32], hand: 0.5 },
     { t: SORRY - 0.5, pos: [[-2.75, Y + 1.25, -20.7], [-2.65, Y + 1.25, -20.9]], look: low('pa', 0.12), fov: [36, 31], hand: 0.5 },
     { t: PUT - 0.35, pos: [[-2.15, Y + 1.0, -19.75], [-2.15, Y + 1.1, -19.4]], look: [[-2.13, Y + 0.85, -22.2], [-2.13, Y + 1.0, -22.2]], fov: [42, 46], hand: 0.4 }, // both of them, and the threads
-    { t: DOWN, pos: [[-2.75, Y + 0.5, -19.3], [-3.0, Y + 0.55, -19.4]], look: [[-3.35, Y + 0.6, -22.2], [-3.6, Y + 0.66, -22.2]], fov: [48, 50], hand: 0.6 }, // down where the animals are
+    { t: DOWN, pos: [[-4.75, Y + 0.72, -20.0], [-4.6, Y + 0.72, -20.15]], look: [[-3.05, Y + 0.47, -21.8], [-3.05, Y + 0.5, -21.8]], fov: [46, 41], hand: 0.5 }, // she says all three names
+    { t: GO - 0.5, pos: [[-2.75, Y + 0.5, -19.3], [-3.0, Y + 0.55, -19.4]], look: [[-3.35, Y + 0.6, -22.2], [-3.6, Y + 0.66, -22.2]], fov: [48, 50], hand: 0.6 }, // down where the animals are
     { t: WREN - 0.4, pos: [[-4.45, Y + 1.3, -21.2], [-4.3, Y + 1.27, -21.3]], look: low('pip', 0.12), fov: [40, 34], hand: 0.5 },
     { t: WALK + 0.1, pos: [[-2.9, Y + 1.1, -18.9], [-2.2, Y + 1.15, -20.0]], look: [[-1.2, Y + 1.35, -28], [-0.4, Y + 1.5, -28]], fov: [58, 52], hand: 0.3, ease: 'io' }, // hand in hand
     { t: GONE + 1.4, pos: [[-3.7, Y + 1.35, -27.0], [-3.9, Y + 1.35, -26.7]], look: [[-4.75, Y + 0.95, -22.9], [-4.75, Y + 0.95, -22.9]], fov: [50, 46], hand: 0.4 }, // and the ones who stay

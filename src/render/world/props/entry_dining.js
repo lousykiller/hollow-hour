@@ -5,7 +5,7 @@ import { TAU, GOLD, OLD, GILT, WALNUT, MAHOG, mul, mix, clamp, looks, arc, plate
 
 const T = WORLD_TEXT.entry, SILVER = [1.7, 1.74, 1.86], INKY = [0.03, 0.03, 0.04], BONE = [0.55, 0.52, 0.45], RIGHT = { n: 'alistair', s: 'odette', w: 'nettle', e: 'pip' };
 /** Whose chair is it tonight? On a second night the parents have swapped ends (sim/features/act1.js). In the morning Pip has her mother's. */
-export const seatOf = (S, k) => { const b = (S.state.settings?.again | 0) > 0, who = b && k === 'n' ? 'odette' : b && k === 's' ? 'alistair' : RIGHT[k]; return !S.flags.morning ? who : who === 'odette' ? 'pip' : who === 'pip' ? null : who; };
+export const seatOf = (S, k) => { const b = (S.state.settings?.again | 0) > 0, who = b && k === 'n' ? 'odette' : b && k === 's' ? 'alistair' : RIGHT[k]; return !S.flags.morning ? who : who === 'odette' ? 'pip' : who === 'pip' ? 'odette' : who; };
 const rightSeat = k => S => S.puz.places?.seats?.[k] === seatOf(S, k) || !!S.flags.places_done;
 /** Tarnished dome with a finial. */
 const dome = (B, r, h, c = SILVER) => { B.lathe('iron', 0, 0, 0, [[r * 1.06, 0], [r * 1.08, 0.012], [r, 0.02], [r * 0.97, h * 0.4], [r * 0.74, h * 0.78], [r * 0.25, h], [0.012, h * 1.04], [0.01, h * 1.12], [0.026, h * 1.2], [0, h * 1.32]], 14, { color: p => mul(c, 1.1 + 0.25 * Math.sin(p[0] * 30 + p[1] * 21)) }); };

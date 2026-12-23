@@ -12,6 +12,7 @@ import { cylinders, film, gift, greatbells, letgo } from './features/act6.js';
 import { cases, phase, caseNow } from './features/cases.js';
 import { plan } from './features/plan.js';
 import { CHASES } from '../shared/foes.js';
+import { VAN_SPOT } from '../shared/scenes.js';
 import { viaDoors, sayLater, cool, doorPos, flag, again } from './features/lib.js';
 
 const F = api => api.state.flags, P = api => Object.values(api.state.players);
@@ -65,9 +66,9 @@ export const STEPS = [
   { id: 'a4_maze', done: api => anyIn(api, 'maze'), solve: api => (api.state.puz.items.garden_key ? [{ go: 'gh_flower', use: 'items:garden_key' }] : [...viaDoors(api, 'd_maze'), { go: 'mz_in', who: 'all' }].slice(0, 1)) },
   { id: 'a4_lamps', lines: [[4, 'a4_pip_garden'], [14, 'a4_sage_quiet'], [20, 'new_tracks']], done: api => api.state.puz.lamps.lit.every(Boolean), solve: lamps.solve, exit(api) { api.state.puz.items.library_key = 'mz_sundial'; } },
   { id: 'a4_sundial', done: api => F(api).sundial_taken, solve: () => [{ go: 'mz_sundial', use: 'items:library_key' }], exit: api => lamps.out(api) },
-  { id: 'a4_chase', done: api => F(api).thorne_rest, solve: api => (F(api).thorne_calm ? cases.solve(api, 'thorne') : lamps.solve(api)), exit: api => sayLater(api, [10, 'a4_gate_back']) },
+  { id: 'a4_chase', done: api => F(api).thorne_rest, solve: api => (F(api).thorne_calm ? cases.solve(api, 'thorne') : lamps.solve(api)) },
 
-  { id: 'a5_open', lines: [[12, 'a5_voice_back']], done: api => !api.state.doors.d_library.locked && anyIn(api, 'library'), solve: api => [...viaDoors(api, 'd_library'), { go: 'li_riddle', who: 'all' }].slice(0, 1), exit: api => api.checkpoint('n_library') },
+  { id: 'a5_open', done: api => !api.state.doors.d_library.locked && anyIn(api, 'library'), solve: api => [...viaDoors(api, 'd_library'), { go: 'li_riddle', who: 'all' }].slice(0, 1), exit: api => api.checkpoint('n_library') },
   { id: 'a5_books', lines: [[20, 'a5_voice_odette'], [45, 'a5_pip_chair'], [70, 'a5_pip_willow']], done: api => F(api).library_done, solve: library.solve, exit: api => open(api, 'd_bookcase') },
   { id: 'a5_clocks', lines: [[8, 'a5_voice_further']], done: api => F(api).gallery_done, solve: gallery.solve, exit: api => open(api, 'd_ball1', 'd_ball2') },
   { id: 'a5_latch', lines: [[3, 'new_mirror'], [30, 'a5_pip_morning']], done: api => F(api).latch_pinned, solve: wait('ba_latch') },
@@ -88,9 +89,9 @@ export const STEPS = [
   { id: 'a7_letgo', done: api => F(api).let_go && (F(api).keeper_rest || api.t - (F(api).let_go_t ??= api.t) > 25) && !api.state.scene, solve: letgo.solve, exit: api => { flag(api, 'dawn'); api.scene('years'); } }, // a hundred years of days and nights
   { id: 'end_minute', side: 1, enter: api => { api.scene('minute'); }, done: () => false, solve: letgo.solve },
   { id: 'a7_dawn', enter(api) { /* the party is moved when the years stop */ }, done: api => F(api).morning && !api.state.scene && leaving(api), solve: api => [{ go: 'yd_porch', who: 'all' }] },
-  { id: 'end', enter(api) { api.broadcast({ t: 'end' }); const S = api.state, n = S.puz.awards.plates; flag(api, 'ending', S.flags.gerald_found ? 'home' : 'morning'); api.say(n >= 10 ? 'end_all' : n ? 'end_some' : 'end_0', { vars: { n: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] } }); if (S.flags.pizza) sayLater(api, [6, 'end_pizza']); api.emit({ t: 'end', awards: S.puz.awards });
+  { id: 'end', enter(api) { api.broadcast({ t: 'end' }); const S = api.state; flag(api, 'ending', S.flags.gerald_found ? 'home' : 'morning'); api.scene(S.flags.gerald_found ? 'home' : 'van');
     S.flags.awards = S.puz.awards.list.map(a => ({ ...a, char: S.players[a.pid]?.char, name: S.players[a.pid]?.name, line: a.text })); S.flags.keepsakes = S.found.filter(f => f.startsWith('k_')); },
-    during(api) { if (api.state.stepT > 16 && !api.state.flags.credits) { flag(api, 'credits'); api.scene('credits', 3600); } }, done: () => false, solve: () => [] },
+    during(api) { const F = api.state.flags; if (F.epilogue && api.t - F.epilogue > 14 && !F.credits && !api.state.scene) { flag(api, 'credits'); api.scene('credits', 3600); } }, done: () => false, solve: () => [] },
 ];
 const BY = Object.fromEntries(STEPS.map((s, i) => [s.id, { ...s, i }]));
 // Inside a resident's case the goal changes several times in one step, so hints and objectives follow the case.
@@ -180,11 +181,20 @@ export function hint(api, pid) {
   if (pid) api.stat(pid, 'hints', 1); if (h.n >= Math.min(may, t.length)) { api.emit({ t: 'hint', n: h.n, of: t.length, text: h.shown.at(-1) ?? null, next: HINT_AT[h.n] ? Math.max(0, Math.ceil(HINT_AT[h.n] - T)) : 0, to: pid }); if (h.n < t.length) api.say('hint_wait', { to: pid }); return; }
   h.shown.push(t[h.n]); h.n++; api.emit({ t: 'hint', n: h.n, of: t.length, text: h.shown.at(-1) });
 }
+/** The picture is over and everybody is still standing by the van. A last look round, the plates, and then the credits. */
+function epilogue(api, home) {
+  const S = api.state, n = S.puz.awards.plates, N = S.npcs; flag(api, 'epilogue', api.t); delete S.flags.gate_shut; if (!home) flag(api, 'attic_out');
+  for (const [id, p] of Object.entries(S.players)) if (p.st !== 'away') { const [x, z] = VAN_SPOT[p.slot % 4]; api.tp(id, x, 0, z, home ? Math.PI : 0); } // looking at the two of them, or back at the house
+  const put = (kind, x, y, z, yaw, mode) => { N[kind] = { kind, x, y, z, yaw, mode, living: 1, stay: 1 }; }; put('willow', 3.45, 2.84, 41.45, 1.4, 'sit'); put('roadie', 1.98, 1.36, 41.05, 1.6, 'sit'); put('benny', 2.0, 1.36, 41.9, 1.6, 'sit'); put('wren', -1.25, 0, 39.85, home ? Math.PI : 0, 'idle');
+  if (home) { flag(api, 'gerald_busy'); put('gerald', -0.95, 0, 43.28, Math.PI, 'idle'); put('donna', -0.9, 0, 43.82, 0, 'idle'); }
+  sayLater(api, [1.5, n >= 10 ? 'end_all' : n ? 'end_some' : 'end_0', { vars: { n: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] } }]); if (S.flags.pizza) sayLater(api, [7.5, 'end_pizza']); api.emit({ t: 'end', awards: S.puz.awards });
+}
 export function sceneEnd(api, k) {
   if (k === 'minute') { sayLater(api, [0.8, 'end_stay_retry', 0, 'end_minute'], [8, 'end_stay_wren', 0, 'end_minute']); return; }
+  if (k === 'home' || k === 'van') { epilogue(api, k === 'home'); return; }
   if (k === 'years') { api.scene('morning'); return; } if (k !== 'morning') return; // time has caught up, and now somebody has to say goodbye
   const S = api.state; flag(api, 'morning'); api.lightsAll('dawn'); S.foes = {}; for (const id in S.doors) { S.doors[id].locked = 0; S.doors[id].open = 1; } for (const k of ['benny', 'willow', 'roadie', 'pip', 'wren']) delete S.npcs[k];
   for (const [id, p] of Object.entries(S.players)) if (p.st !== 'away') { api.setSt(id, 'ok'); p.wear ??= null; const a = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(id, a.x, a.y, a.z, Math.PI / 2); }   // facing breakfast, with the open door beside them
-  const v = api.anchors.yd_van; S.npcs.willow = { kind: 'willow', x: v.x, y: v.y, z: v.z, yaw: 0, mode: 'sit', living: 1, stay: 1, high: 1 }; S.npcs.roadie = { kind: 'roadie', x: v.x - 1.6, y: v.y, z: v.z - 1.2, yaw: 0, mode: 'idle', living: 1, stay: 1, on: null, shiver: 0 }; S.npcs.benny = { kind: 'benny', x: v.x - 2.5, y: v.y, z: v.z - 0.4, yaw: 0, mode: 'sit', living: 1, stay: 1 };
+  const v = api.anchors.yd_van; S.npcs.willow = { kind: 'willow', x: v.x, y: v.y, z: v.z, yaw: 0, mode: 'sit', living: 1, stay: 1, high: 1 }; S.npcs.roadie = { kind: 'roadie', x: v.x - 1.6, y: v.y, z: v.z - 1.2, yaw: 0, mode: 'idle', living: 1, stay: 1, on: null, shiver: 0 }; S.npcs.benny = { kind: 'benny', x: 2.0, y: 1.36, z: 41.9, yaw: 1.6, mode: 'loaf', living: 1, stay: 1 };
   sayLater(api, [5, 'ep_latch_door'], [12, 'ep_wren_dare'], [16, 'ep_dex'], [19, 'ep_wren_five']);
 }

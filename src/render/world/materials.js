@@ -81,8 +81,10 @@ vTint = HH_COLOR; vTex = uv;
   float k = 1.0 - smoothstep(uSee.x, uSee.y, distance(hhW.xyz, uEye)), patch_ = smoothstep(0.35, 1.2, dot(e0, LM) * w.x);
   float moon = mix(1.0, max(k * uSee.z, patch_ * uPatch) * uSee.w * (0.25 + 0.75 * live), D);
   float pool = mix(1.0, (0.16 + 0.94 * smoothstep(0.03, 0.50, dot(e1, LM))) * hhBulb(hhW.xyz, ri) * live, D);
+  // with the power back a lit room has a floor: warm light off the walls, so a chair outside every pool keeps its colour. Dead near her like any bulb.
+  vec3 fill = vec3(0.15, 0.098, 0.056) * D * live * w.y * (0.8 + 0.3 * hhN.y) * (0.35 + 0.65 * smoothstep(0.0, 0.12, dot(e1, LM)));
   vSight = mix(1.0, max(k * max(uSee.z, 0.5), 0.10), D);
-  vBaked = (e0 * w.x * mix(moon, 1.0, warm) + e1 * w.y * pool + l2 * l2 * 4.0 * w.z) * uRoomT[ri] + w.w * vec3(0.30, 0.40, 0.65);
+  vBaked = (e0 * w.x * mix(moon, 1.0, warm) + e1 * w.y * pool + fill + l2 * l2 * 4.0 * w.z) * uRoomT[ri] + w.w * vec3(0.30, 0.40, 0.65);
 }
 `;
 const FRAG_HEAD = /* glsl */`
