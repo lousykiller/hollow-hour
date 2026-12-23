@@ -2,6 +2,7 @@
 import { createHuman, LOOKS } from './humans.js';
 import { ENEMIES } from './enemies.js';
 import { createBiscuit } from './biscuit.js';
+import { PETS } from './pets.js';
 import { KEEPER_KINDS } from './keeper.js';
 import { THORNE_KINDS } from './thorne.js';
 
@@ -16,7 +17,9 @@ export function createCharacter(kind, opts = {}) {
   if (LOOKS[kind]) return createHuman(kind, opts);
   if (FOES[kind]) return FOES[kind](opts);
   if (kind === 'biscuit') return createBiscuit(opts);
+  if (PETS[kind]) return PETS[kind](opts);
   throw new Error('unknown character ' + kind);
 }
+export { createWillow, createRoadie } from './pets.js';
 export { HATS, hatGeometry } from './hats.js';
 export { createCleaver, createWaltzers } from './enemies.js';
