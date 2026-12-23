@@ -2,7 +2,7 @@
 // puz.case[id] = { truth, replay, wrong, ready, done, order, votes, lies }. The foes set the calm flag; a wrong pick clears it and they fight one more stage.
 import { P, key, panel, nearP, flag, is, find, sayLater, walkTo, okP, cool, dist, holding, aloud } from './lib.js';
 
-export const REPLAY_S = 9, WATCH_S = 5, READ_S = 5, VOTE_S = 12, VOTE_R = 8;
+export const REPLAY_S = 9, WATCH_S = 5, READ_S = 5, VOTE_S = 12, VOTE_R = 8, HAND2_S = 9;
 export const CASE = {
   suet: { steps: ['a2_boss', 'a2_soup'], calm: 'suet_calm', rest: 'suet_rest', truth: 'ki_tray', from: api => api.state.flags.suet_calm || api.state.boss?.cold || api.state.puz.case.suet.wrong, spot: 'ki_soup', who: 'ki_soup', picks: ['feast', 'empty', 'tray'], right: 'tray', note: ['case_suet_note'], take: "Take Pip's tray", set: 'Set the tray down' },
   nettle: { steps: ['a3_nettle'], calm: 'nettle_calm', rest: 'nettle_rest', truth: 'nu_rocker', spot: 'nu_rocker', who: 'nu_nettle', picks: ['dark', 'eye', 'watch'], right: 'watch', note: ['case_nettle_book'], take: 'Look under the cushion', set: 'Read the last page here' },
@@ -39,14 +39,15 @@ export const cases = {
     if (canChoose(api, id)) P(api, pid, out, 'cases', 'choose', where(api, id), 'What do they need?', { icon: 'heart', pri: 7, r: 2.8 });
     if (z.ready && !z.done && id === 'nettle') P(api, pid, out, 'cases', 'watch', 'nu_rocker', 'Take the watch', { icon: 'eye', pri: 7, hold: 99, p: z.p });
     if (z.ready && !z.done && id === 'thorne') { const w = where(api, id); P(api, pid, out, 'cases', 'read', w, 'Read it to him', { icon: 'sheet', pri: 7, hold: 99, r: 3, p: z.p }); if (Object.values(api.state.players).filter(p => p.st === 'ok').length > 1) if (Object.values(api.state.players).some(p => p.hold?.id === 'cases:read')) P(api, pid, out, 'cases', 'light', w, 'Hold a light up for them', { icon: 'flame', pri: 6, hold: 99, r: 3, p: z.p }); }
-    if (z.ready && !z.done && id === 'latch') { const n = api.state.npcs.pip; if (n && !z.hand) P(api, pid, out, 'cases', 'hand', { x: n.x, y: n.y, z: n.z, h: 0.9 }, "Take Pip's hand", { icon: 'hand', pri: 7 }); }
+    if (z.ready && !z.done && id === 'latch') { const n = api.state.npcs.pip; if (n && !z.hand) P(api, pid, out, 'cases', 'hand', { x: n.x, y: n.y, z: n.z, h: 0.9 }, "Take Pip's hand", { icon: 'hand', pri: 7 }); else if (n && z.ask && !z.took && !z.hand2 && z.hand !== pid) P(api, pid, out, 'cases', 'hand2', { x: n.x, y: n.y, z: n.z, h: 0.9 }, 'Take her other hand', { icon: 'hand', pri: 7 }); }
   },
   use(api, pid, pr) {
     const k = key('cases', pr), id = caseNow(api); if (!k || !id) return; const c = CASE[id], z = Z(api, id), a = api.anchors[c.truth];
     if (k === 'truth' && canTake(api, id)) { z.truth = 1; api.give('truth_' + id); api.toast('truth_' + id); api.sfx('pickup_gold', a.x, a.y + 1, a.z); api.stat(pid, 'solves', 1); find(api, pid, 'note_case_' + id); api.emit({ t: 'note', id: 'note_case_' + id }); c.note.forEach((n, i) => sayLater(api, [0.5 + i * 5, n])); }
     if (k === 'replay' && canReplay(api, id)) { const s = api.anchors[c.spot]; z.replay = 1; api.sfx('gold_replay', s.x, s.y + 1, s.z); api.scene('replay_' + id, REPLAY_S, { id, x: s.x, y: s.y, z: s.z }); }
     if (k === 'choose' && canChoose(api, id)) for (const p of voters(api, id)) api.emit({ t: 'puzzle', k: 'case', open: 1, case: id, to: p });   // everybody standing here decides together
-    if (k === 'hand' && z.ready && !z.done && !z.hand && api.state.npcs.pip) { z.hand = pid; api.sfx('small_gasp', a.x, 1, a.z); api.state.npcs.pip.on = pid; }
+    if (k === 'hand' && z.ready && !z.done && !z.hand && api.state.npcs.pip) { const n = api.state.npcs.pip; z.hand = pid; api.sfx('small_gasp', n.x, 1, n.z); n.on = pid; z.from ??= { x: n.x, y: n.y, z: n.z }; }
+    if (k === 'hand2' && z.ask && !z.hand2 && z.hand && z.hand !== pid && api.state.npcs.pip) { const n = api.state.npcs.pip; z.hand2 = pid; n.on2 = pid; api.sfx('small_gasp', n.x, 1, n.z); }
   },
   puz(api, pid, a) { // {pick}: one vote each, and you may change your mind
     const id = caseNow(api); if (!id || !canChoose(api, id) || !CASE[id].picks.includes(a?.pick) || !nearP(api, pid, where(api, id), VOTE_R)) return; const z = Z(api, id); z.votes[pid] = a.pick; z.vt ??= api.t; cases.tally(api, id);
@@ -85,8 +86,12 @@ export const cases = {
     if (L.done) { if (S.act > 5) delete S.npcs.pip; return; }
     if (L.hand && !okP(api, L.hand)) { L.hand = null; n.on = null; n.mode = 'wait'; }     // fell asleep or left: she waits where she is, anyone may take over
     if (!L.hand) return; const h = S.players[L.hand], to = where(api, 'latch');
+    // It is a big floor. A little way out she stops and wants somebody on her other side, but only if somebody is there, and she does not insist.
+    if (L.hand2 && (!okP(api, L.hand2) || dist(n, S.players[L.hand2]) > 6)) { L.hand2 = null; n.on2 = null; }
+    if (!L.ask && L.from && dist(n, L.from) > 2.2 && dist(n, to) > 4.5 && api.present().some(q => q !== L.hand && S.players[q].room === 'ballroom' && dist(S.players[q], n) < 14)) { L.ask = api.t; api.say('case_latch_other', { who: 'pip' }); }
+    if (L.ask && !L.took && (L.hand2 || api.t - L.ask > HAND2_S)) L.took = 1; if (L.ask && !L.took) { n.mode = 'wait'; return; }
     if (dist(n, h) > 1.1) { n.mode = 'walk'; walkTo(api, n, h, 3, dt); } else n.mode = 'wait';
-    if (dist(n, to) < 3.2) { cases.solved(api, 'latch', L.hand); L.hand = null; n.on = null; n.mode = 'curtsy'; sayLater(api, [0.4, 'case_latch_pip_1'], [6, 'case_latch_pip_2'], [11.5, 'case_latch_pip_3'], [18, 'case_latch_pip_4']); }
+    if (dist(n, to) < 3.2) { cases.solved(api, 'latch', L.hand); L.hand = L.hand2 = null; n.on = n.on2 = null; n.mode = 'curtsy'; sayLater(api, [0.4, 'case_latch_pip_1'], [6, 'case_latch_pip_2'], [11.5, 'case_latch_pip_3'], [18, 'case_latch_pip_4']); }
   },
   // Taking the watch means watching. Look away from Pip and it starts to slip; something behind you would like you to.
   watching(api, dt) {
@@ -107,10 +112,10 @@ export const cases = {
     if (ph === 'truth') return [{ go: c.truth, hold: 'cases:truth', secs: 1 }];
     if (ph === 'replay') return [{ go: c.spot, use: 'cases:replay' }];
     if (ph === 'choose' || ph === 'choose2') return [{ go: at, puz: 'cases', a: { pick: c.right }, who: 'all' }];
-    if (ph === 'release' && id === 'suet') return [{ go: 'ki_soup', hold: 'soup:eat', secs: 4 }];
+    if (ph === 'release' && id === 'suet') return [{ go: 'ki_soup', hold: 'soup:eat', secs: 99, who: 'all' }];
     if (ph === 'release' && id === 'nettle') return [{ go: 'nu_rocker', hold: 'cases:watch', secs: 99, look: api.state.npcs.pip ? { x: api.state.npcs.pip.x, z: api.state.npcs.pip.z } : null }];
     if (ph === 'release' && id === 'thorne') return [{ go: at, hold: 'cases:read', secs: 99 }, ...(api.present().length > 1 ? [{ go: at, hold: 'cases:light', secs: 99 }] : [])];
-    if (ph === 'release' && id === 'latch') { const n = api.state.npcs.pip; return z.hand || !n ? [{ go: at, wait: 1, who: z.hand ? 'all' : undefined }] : [{ go: { x: n.x, y: n.y, z: n.z }, use: 'cases:hand' }]; }
+    if (ph === 'release' && id === 'latch') { const n = api.state.npcs.pip, two = n && z.ask && !z.took && api.present().find(q => q !== z.hand); if (two) return [{ pid: two, go: { x: n.x, y: n.y, z: n.z }, use: 'cases:hand2' }]; return z.hand || !n ? [{ go: at, wait: 1, who: z.hand ? 'all' : undefined }] : [{ go: { x: n.x, y: n.y, z: n.z }, use: 'cases:hand' }]; }
     return [{ go: at, wait: 1 }];
   },
 };

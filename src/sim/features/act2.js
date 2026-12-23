@@ -1,5 +1,5 @@
 // Supper: fuses, steam, bells, soup.
-import { P, key, panel, nearP, flag, holding, fling, sayLater, again, is, cool } from './lib.js';
+import { P, key, panel, nearP, flag, holding, fling, sayLater, again, is, cool, linkedN } from './lib.js';
 import { cases } from './cases.js';
 
 export const FUSES = { K: 'copper', G: 'glass', U: 'iron' };
@@ -82,13 +82,16 @@ export const bells = {
   },
 };
 
+export const SUPPER_S = 4, SUPPER_MIN = 0.4;
 export const soup = {
-  id: 'soup',
+  id: 'soup', // one supper, and everybody at the table finishes it together: quick with every spoon, slow with one
+  init(api) { api.state.puz.soup = { p: 0, t: 0 }; },
   open: api => !!(api.state.flags.suet_calm && api.state.puz.case.suet.ready && !api.state.flags.soup_eaten), // only once the right plate is in front of him
-  prompts(api, pid, out) { if (soup.open(api)) P(api, pid, out, 'soup', 'eat', 'ki_soup', "Finish Pip's supper", { hold: 4, icon: 'soup', pri: 5 }); },
-  use(api, pid, pr) {
-    if (pr !== 'soup:eat' || !soup.open(api)) return;
-    flag(api, 'soup_eaten'); flag(api, 'verses', 2); api.give('cyl_1'); api.give('nursery_key'); api.toast('cyl_1'); api.toast('nursery_key'); api.badge('clean_plate'); cases.solved(api, 'suet', pid);
+  prompts(api, pid, out) { if (soup.open(api)) P(api, pid, out, 'soup', 'eat', 'ki_soup', "Finish Pip's supper", { hold: 99, icon: 'soup', pri: 5, p: api.state.puz.soup?.p ?? 0 }); },
+  step(api, dt) {
+    if (!soup.open(api)) return; const z = (api.state.puz.soup ??= { p: 0, t: 0 }), at = holding(api, 'soup:eat'); if (!at.length) return; const share = at.length / linkedN(api), pid = at[0];
+    z.p = Math.min(1, z.p + dt / SUPPER_S * Math.max(SUPPER_MIN, share)); if (share < 1 && (z.t += dt) > 2 && !z.told) { z.told = 1; api.say('supper_share', { to: pid }); } if (z.p < 1) return;
+    for (const q of at) api.state.players[q].hold = null; flag(api, 'soup_eaten'); flag(api, 'verses', 2); api.give('cyl_1'); api.give('nursery_key'); api.toast('cyl_1'); api.toast('nursery_key'); api.badge('clean_plate'); cases.solved(api, 'suet', pid);
     sayLater(api, [0.3, 'case_suet_read'], [6.5, 'case_suet_pip'], [10.5, 'case_suet_turn']);
   },
 };

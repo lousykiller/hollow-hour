@@ -112,7 +112,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       if (!a || a.behind) { const b = bearing(view, me, p); a = { x: b < 0 ? area.x : area.x + area.w, y: area.y + area.h * 0.55 }; off = true; }
       let w = q.w, at = place(a.x - w / 2, a.y - q.h / 2, w, q.h, area, solids);
       if (!at) at = place(a.x - 26, a.y - q.h / 2, w = q.h, q.h, area, solids); // crowded: shrink to its picture
-      if (at && q.held && p.id === 'film:crank') { const lo = { x: area.x + area.w / 2 - q.h / 2, y: area.y + area.h - q.h }; at = lo; w = q.h; } setCls(q.el, 'mini', at && w !== q.w); // the film is the thing to look at
+      if (at && q.held && p.id.startsWith('film:')) { const lo = { x: area.x + area.w / 2 - q.h / 2, y: area.y + area.h - q.h }; at = lo; w = q.h; } setCls(q.el, 'mini', at && w !== q.w); // the film is the thing to look at
       if (at && p.id === 'core:unhide') at = { x: area.x, y: area.y + area.h - q.h }; // never in front of what you are hiding from
       if (!at) { q.el.style.visibility = 'hidden'; continue; }
       q.el.style.visibility = '';

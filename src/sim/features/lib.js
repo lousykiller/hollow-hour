@@ -25,6 +25,10 @@ export const key = (fid, id) => (id.startsWith(fid + ':') ? id.slice(fid.length 
 export const panel = (api, pid, k) => api.emit({ t: 'puzzle', k, open: 1, to: pid });
 export const holding = (api, id) => Object.keys(api.state.players).filter(pid => okP(api, pid) && api.state.players[pid].hold?.id === id);
 export function shuffle(api, list) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(api.rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+/** How many phones are playing just now, 1 to 4. Works in prompts too, where api has no present(). */
+export const linkedN = api => Math.min(4, Math.max(1, Object.values(api.state.players).filter(p => p.st !== 'away').length));
+/** Somebody other than `not` whose thumb is on this button. */
+export const holder = (api, id, not) => Object.entries(api.state.players).find(([q, p]) => q !== not && p.hold?.id === id)?.[0];
 export const spawnItem = (api, item, anchor) => { api.state.puz.items[item] = anchor; };
 export const foe = (api, k) => api.state.foes[k];
 export const foeNear = (api, k, a, r) => { const f = foe(api, k), q = pos(api, a); return !!f && f.vis !== 0 && dist(f, q) <= r; };

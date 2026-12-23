@@ -1,35 +1,88 @@
 // The truth, and 3:08: cylinders, projector, the gift, the great bells, letting go.
-import { P, key, flag, holding, is, nearP, SONG, cool } from './lib.js';
+import { P, key, flag, holding, is, SONG, cool, linkedN, holder } from './lib.js';
+import { lit } from '../foes/util.js';
+/** The great pendulum swings from the winding of the house until the machine has its voices. Then it stops by itself. */
+export const swinging = s => !!s.flags.house_wound && !s.flags.cylinders_in;
 
+// Three voices, and a pendulum that knocks the arm out of the groove. Somebody holds it still while the others set the voices; alone it only takes longer.
+export const SET_S = 1.2, SWING_S = 3.2;
 export const cylinders = {
   id: 'cylinders',
   init(api) { api.state.puz.cylinders = { in: [] }; },
-  prompts(api, pid, out) { if (is(api, 'a6_clock')) for (const n of [1, 2, 3]) if (api.has('cyl_' + n)) { P(api, pid, out, 'cylinders', n, 'fo_cyl', 'Set a voice in the clock', { hold: 1, icon: 'cyl', pri: 4 }); break; } },
+  mine(api, pid) { // everybody gets a different voice, and keeps it until it is set
+    const have = [1, 2, 3].filter(n => api.has('cyl_' + n)), now = +key('cylinders', api.state.players[pid].hold?.id ?? '');
+    return have.includes(now) ? now : have.find(n => !holder(api, 'cylinders:' + n, pid));
+  },
+  prompts(api, pid, out) {
+    if (!is(api, 'a6_clock')) return; const n = cylinders.mine(api, pid), still = !swinging(api.state) || holder(api, 'cylinders:pend');
+    if (n) P(api, pid, out, 'cylinders', n, 'fo_cyl', 'Set a voice in the clock', { hold: still ? SET_S : SWING_S, icon: 'cyl', pri: 4 });
+    if (swinging(api.state) && linkedN(api) > 1 && (!still || holder(api, 'cylinders:pend') === pid)) P(api, pid, out, 'cylinders', 'pend', 'fo_pend', 'Hold the pendulum', { hold: 99, icon: 'hand', pri: 4, p: 1 });
+  },
+  step(api) { if (is(api, 'a6_clock') && swinging(api.state) && !holder(api, 'cylinders:pend') && cool(api, 'pend', 1.5)) api.sfx('hold_tick', 0, 4.4, 0.6); },
+  hold(api, pid, pr, t) { if (+key('cylinders', pr) && t > 0.8 && swinging(api.state) && linkedN(api) > 1 && !holder(api, 'cylinders:pend') && !api.state.puz.cylinders.told) { api.state.puz.cylinders.told = 1; api.say('clock_swing'); } },
   use(api, pid, pr) {
     const n = +key('cylinders', pr), z = api.state.puz.cylinders; if (!n || !is(api, 'a6_clock') || !api.take('cyl_' + n)) return;
-    z.in.push(n); api.sfx('cylinder', 2.4, 1.4, 0.5); api.emit({ t: 'voice', n }); if (z.in.length === 3) { flag(api, 'cylinders_in'); api.stat(pid, 'solves', 1); api.sfx('clock_open', 0, 2, 0); api.shake(0.6); }
+    z.in.push(n); api.sfx('cylinder', 2.4, 1.4, 0.5); api.emit({ t: 'voice', n }); if (z.in.length === 3) { flag(api, 'cylinders_in'); api.stat(pid, 'solves', 1); api.sfx('clock_open', 0, 2, 0); api.sfx('clunk', 0, 4, 0.4); api.shake(0.6); }
   },
-  solve(api) { const n = [1, 2, 3].find(k => api.has('cyl_' + k)); return n ? [{ go: 'fo_cyl', hold: 'cylinders:' + n, secs: 1 }] : []; },
+  solve(api) {
+    const ps = api.present(), left = [1, 2, 3].filter(k => api.has('cyl_' + k)), set = n => ({ go: 'fo_cyl', hold: 'cylinders:' + n, secs: SET_S }); if (ps.length < 2 || !swinging(api.state)) return left.slice(0, 1).map(set);
+    const pend = ps.find(q => holder(api, 'cylinders:pend') === q) ?? ps[0], free = left.filter(n => !holder(api, 'cylinders:' + n)), out = [{ pid: pend, go: 'fo_pend', hold: 'cylinders:pend', secs: 99 }];
+    for (const pid of ps) { if (pid === pend) continue; const now = +key('cylinders', api.state.players[pid].hold?.id ?? ''), n = left.includes(now) ? now : free.shift(); if (n) out.push({ pid, ...set(n) }); }
+    return out;
+  },
 };
 
-export const FILM_S = 20;
+// The film is long and the lamp in the machine is old. Two of you: somebody shines a flashlight into it. Three or four: somebody pulls the sheet straight at each side.
+// Whatever is missing makes it slower and harder to see, and never stops it. state.puz.film = { p, run, light, sheet } (render draws light and sheet, 0 to 1).
+export const FILM_S = 20, FILM_MIN = 0.4, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
 export const film = {
   id: 'film',
-  init(api) { api.state.puz.film = { p: 0, run: 0 }; },
-  prompts(api, pid, out) { if (is(api, 'a6_film')) P(api, pid, out, 'film', 'crank', 'ws_projector', 'Crank the projector', { hold: 99, icon: 'turn', pri: 4, p: api.state.puz.film.p }); },
-  step(api, dt) {
-    const z = api.state.puz.film; if (!is(api, 'a6_film')) return; const on = holding(api, 'film:crank').length ? 1 : 0;
-    if (z.run && !on && z.p < 1) { api.sfx('film_sag', 0, 1.5, -6.5); if (cool(api, 'film', 12)) api.say('film_stop'); } z.run = on;
-    if (on) { const b = z.p; z.p = Math.min(1, z.p + dt / FILM_S); for (const [at, id] of [[0.1, 'a6_film_1'], [0.75, 'a6_film_2']]) if (b < at && z.p >= at) api.say(id); if (b < 0.45 && z.p >= 0.45) for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p }); if (z.p >= 1) { flag(api, 'film_done'); z.run = 0; } }
+  init(api) { api.state.puz.film = { p: 0, run: 0, light: 1, sheet: 1 }; },
+  lamp: (api, not) => api.present().find(q => !not.includes(q) && lit(api, api.state.players[q], api.anchors.ws_projector, 0.25, 3.4)),
+  prompts(api, pid, out) {
+    if (!is(api, 'a6_film')) return; const z = api.state.puz.film, o = { hold: 99, pri: 4, p: z.p };
+    P(api, pid, out, 'film', 'crank', 'ws_projector', 'Crank the projector', { ...o, icon: 'turn' });
+    if (linkedN(api) > 2 && z.p > 0) for (const k in SIDES) { const h = holder(api, 'film:' + k, pid); if (!h) P(api, pid, out, 'film', k, SIDES[k], 'Pull the sheet', { ...o, icon: 'hand' }); }
   },
-  solve: () => [{ go: 'ws_projector', hold: 'film:crank', secs: 99 }],
+  step(api, dt) {
+    const z = api.state.puz.film; if (!is(api, 'a6_film')) return; const crank = holding(api, 'film:crank'), on = crank.length ? 1 : 0, n = api.present().length;
+    const ends = Object.keys(SIDES).flatMap(k => holding(api, 'film:' + k)), needEnds = Math.max(0, Math.min(2, n - 2)), lamp = on && film.lamp(api, [...crank, ...ends]), needLamp = n > 1 ? 1 : 0;
+    const was = z.light; z.light = !needLamp || lamp ? 1 : 0; if (needLamp && lamp && !was && cool(api, 'film_lamp', 3)) api.sfx('torch_on', 0, 1.3, -6.5); z.sheet = needEnds ? Math.min(1, ends.length / needEnds) : 1;
+    if (z.run && !on && z.p < 1) { api.sfx('film_sag', 0, 1.5, -6.5); if (cool(api, 'film', 12)) api.say('film_stop'); } z.run = on; if (!on) return;
+    const filled = (lamp ? 1 : 0) + Math.min(needEnds, ends.length), b = z.p; z.p = Math.min(1, z.p + dt / FILM_S * Math.max(FILM_MIN, (1 + filled) / (1 + needLamp + needEnds)));
+    z.miss = z.light && z.sheet >= 1 ? 0 : (z.miss || 0) + dt; if (z.miss > 3 && api.quiet()) { const k = !z.light && !z.film_dark ? 'film_dark' : z.sheet < 1 ? 'film_sheet' : 'film_dark'; if (!z[k]) { z[k] = 1; z.miss = -5; api.say(k); } }
+    for (const [at, id] of [[0.1, 'a6_film_1'], [0.75, 'a6_film_2']]) if (b < at && z.p >= at) api.say(id);
+    if (b < 0.35 && z.p >= 0.35) for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p });
+    if (z.p > 0.55 && ends.length && !z.breath) { z.breath = 1; api.say('film_breath', { to: ends[0] }); }   // only the one with a hand on the sheet can tell
+    if (z.p > 0.55 && lamp && !z.shadow) { z.shadow = 1; api.say('film_shadow', { to: lamp }); }
+    if (z.p >= 1) { flag(api, 'film_done'); z.run = 0; }
+  },
+  solve(api) {
+    const ps = api.present(), z = api.state.puz.film; if (ps.length < 2) return [{ go: 'ws_projector', hold: 'film:crank', secs: 99 }];
+    const jobs = [{ go: 'ws_projector', hold: 'film:crank', secs: 99 }, { go: { x: 1, y: 0, z: -4.6 }, shine: 'ws_projector' }, ...(z.p > 0 ? Object.keys(SIDES).map(k => ({ go: SIDES[k], hold: 'film:' + k, secs: 99 })) : [])];
+    return ps.slice(0, jobs.length).map((pid, i) => ({ pid, ...jobs[i] }));
+  },
 };
 
+// She comes no nearer while anybody in the room is moving. One of you holds it out, and everybody else keeps still. Nobody has to be good at it for long.
+export const GIVE_S = 4, GIVE_ALONE_S = 2, GIVE_KIND_S = 25;
+const MOVING = new Set(['walk', 'run', 'sneak', 'jump', 'fall']);
 export const gift = {
   id: 'gift',
-  prompts(api, pid, out) { if (is(api, 'a6_give') && api.has('cyl_blank')) P(api, pid, out, 'gift', 'give', 'ws_hush', 'Hold out the cylinder', { hold: 2, icon: 'cyl', pri: 6, r: 2.6 }); },
-  use(api, pid, pr) { if (pr === 'gift:give' && is(api, 'a6_give') && api.take('cyl_blank')) { flag(api, 'hush_voice'); flag(api, 'verses', 5); flag(api, 'giver', pid); api.stat(pid, 'solves', 1); } },
-  solve(api) { return api.has('cyl_blank') ? [{ go: 'ws_hush', hold: 'gift:give', secs: 2 }] : api.state.puz.items.cyl_blank ? [{ go: 'ws_blank', use: 'items:cyl_blank' }] : []; },
+  init(api) { api.state.puz.gift = { p: 0, t: 0 }; },
+  prompts(api, pid, out) { if (is(api, 'a6_give') && api.has('cyl_blank') && !holder(api, 'gift:give', pid)) P(api, pid, out, 'gift', 'give', 'ws_hush', 'Hold out the cylinder', { hold: 99, icon: 'cyl', pri: 6, r: 2.6, p: api.state.puz.gift?.p ?? 0 }); },
+  step(api, dt) {
+    if (!is(api, 'a6_give')) return; const s = api.state, z = (s.puz.gift ??= { p: 0, t: 0 }), pid = holding(api, 'gift:give')[0]; if (!pid || !api.has('cyl_blank')) { z.p = Math.max(0, z.p - dt / 6); return; }
+    z.t += dt; const here = api.present().filter(q => s.players[q].room === 'workshop'), restless = z.t < GIVE_KIND_S ? here.filter(q => q !== pid && MOVING.has(s.players[q].anim)) : [];
+    const f = s.foes.hush, q0 = api.anchors.ws_hush; if (f && Math.hypot(f.x - q0.x, f.z - q0.z) < 2.4) f.z += (q0.z + (restless.length ? 1.65 : 1.2) - f.z) * Math.min(1, dt * 2.5);   // she leans away, and comes back
+    if (restless.length) { z.p = Math.max(0, z.p - dt / 10); if (cool(api, 'give_still', 9)) for (const q of restless) api.say('give_still', { to: q }); return; }
+    z.p = Math.min(1, z.p + dt / (here.length > 1 ? GIVE_S : GIVE_ALONE_S)); if (z.p < 1 || !api.take('cyl_blank')) return;
+    s.players[pid].hold = null; flag(api, 'hush_voice'); flag(api, 'verses', 5); flag(api, 'giver', pid); api.stat(pid, 'solves', 1);
+  },
+  solve(api) {
+    if (api.has('cyl_blank')) return api.present().map((pid, i) => ({ pid, go: i ? 'ws_m_' + i : 'ws_hush', ...(i ? { wait: 1 } : { hold: 'gift:give', secs: 99 }) }));
+    return api.state.puz.items.cyl_blank ? [{ go: 'ws_blank', use: 'items:cyl_blank' }] : [];
+  },
 };
 
 export const GREAT = { moon: 'to_bell_moon', star: 'to_bell_star', bird: 'to_bell_bird', door: 'to_bell_door' };
