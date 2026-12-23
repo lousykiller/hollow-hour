@@ -1,0 +1,156 @@
+// The puzzle screens. Each is make(ctx, data) -> { title, at, el, side?, cls?, w?, sig(state), draw(state) }. State only ever changes through ctx.send.
+import { h, setText, setCls, setVar } from '../dom.js';
+import { icon } from '../icons.js';
+import { portrait } from '../portraits.js';
+import { nameOf, colourOf } from '../hud.js';
+import { SCRIPT } from '../../shared/script.js';
+import { CASES, ITEMS, KEEPSAKES, LINES } from '../../shared/text/puzzles.js';
+import { ANCHORS } from '../../shared/anchors.js';
+import { PLACES, SEATS, KEYS } from '../../sim/features/act1.js';
+import { DOLL_ROOMS } from '../../sim/features/act3.js';
+import { RHYTHM } from '../../sim/features/gerald.js';
+import { bookPages } from '../../sim/features/cases.js';
+
+const first = t => (Array.isArray(t) ? t[0] : t) ?? '';
+export const words = id => first(SCRIPT[id]?.text ?? LINES[id]?.text);
+export const titleOf = id => LINES[id]?.title ?? (id.startsWith('ge_note') ? 'A note pushed through the wall' : 'A note');
+const clue = (s, id) => (s.found.includes(id) ? h('p.hp-clue', h('b', titleOf(id)), words(id)) : null);
+const nameItem = id => ITEMS[id]?.name ?? id;
+/** Choose a thing, then choose where it goes. Tapping a full place takes the thing back. */
+function carry(ctx, { prefix, put, take }) {
+  let sel = null; const tray = h('div.hp-tray');
+  return { tray, get sel() { return sel; }, redraw: null,
+    spot(id, full) { if (full) { ctx.sfx('ui_tap'); take(id); } else if (sel) { const v = sel; sel = null; ctx.sfx('place'); put(id, v); } else ctx.sfx('ui_back'); this.redraw?.(); },
+    draw(s, chip) { const have = s.satchel.filter(i => i.startsWith(prefix)).map(i => i.slice(prefix.length)); if (!have.includes(sel)) sel = have.length === 1 ? have[0] : null; tray.replaceChildren(...have.map(k => { const b = chip(k); setCls(b, 'on', k === sel); b.addEventListener('click', () => { sel = sel === k ? null : k; ctx.sfx('ui_tap'); this.redraw?.(); }); return b; }), ...(have.length ? [] : [h('p.hp-tip', 'Nothing in the satchel fits here. Keep looking.')])); } };
+}
+
+// ---- the dining table
+const WHO = { alistair: 'Father', odette: 'Mother', pip: 'Pip', nettle: 'Nanny' };
+function places(ctx, d) {
+  const slots = {}, c = carry(ctx, { prefix: 'card_', put: (seat, card) => ctx.send({ seat, card }), take: seat => ctx.send({ seat, card: null }) });
+  for (const k in SEATS) slots[k] = h('button.hp-slot', { style: `grid-area:${k}`, onclick: () => c.spot(k, slots[k]._full) });
+  const el = h('div', { style: 'display:grid;justify-items:center;gap:4px' }, h('span.hp-mark', 'the mantel clock'), h('div.hp-table', slots.n, slots.w, h('div.cloth', 'Supper'), slots.e, slots.s)), side = h('div.hp-side');
+  const p = { title: 'Set the table', at: 'di_table', reach: 6.5, el, side, sig: s => [s.puz.places, s.satchel, s.found.length],
+    draw(s) {
+      const z = s.puz.places.seats; if (d.seat && !z[d.seat] && c.sel) d.seat = null; c.draw(s, k => h('button.hp-chip', icon('card'), WHO[k]));
+      for (const k in slots) { const v = z[k], b = slots[k]; b._full = !!v; b.replaceChildren(...(v ? [icon(PLACES[k] === v ? 'candle' : 'card'), h('span', WHO[v])] : [h('span', { n: 'Head of the table', s: 'Foot of the table', w: 'Wall side', e: 'Foyer side' }[k])])); setCls(b, 'full', !!v); setCls(b, 'lit', PLACES[k] === v); setCls(b, 'want', !v && !!c.sel); }
+      side.replaceChildren(h('h3', 'Place cards'), c.tray, h('p.hp-tip', 'Tap a card, then a seat.'), clue(s, 'note_portrait') ?? h('p.hp-tip', 'Somebody in this house painted a family supper once.')); if (s.flags.places_done) ctx.closeSoon();
+    } }; c.redraw = () => p.draw(ctx.state()); return p;
+}
+
+// ---- piano and music box
+function keyboard(ctx, inst, id) {
+  const keys = KEYS.map(k => { const b = h('button.hp-key', { 'aria-label': k }, icon(k)); const up = () => b.classList.remove('down'); b.addEventListener('pointerdown', e => { e.preventDefault(); b.classList.add('down'); ctx.note(k, inst); ctx.send({ k }); setTimeout(up, 160); }); b.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); ctx.note(k, inst); ctx.send({ k }); } }); return b; });
+  const played = h('div.hp-played', { 'aria-label': 'The last five notes' }, ...[0, 1, 2, 3, 4].map(() => h('i')));
+  return { row: h('div.hp-keys', ...keys), played, draw(z) { [...played.children].forEach((n, i) => { const k = z.played[i]; if (n._k !== k) { n._k = k; n.replaceChildren(...(k ? [icon(k)] : [])); } setCls(n, 'on', !!k); }); }, num: n => { const b = keys[n]; if (b) b.dispatchEvent(new PointerEvent('pointerdown', { cancelable: true })); } };
+}
+function piano(ctx) {
+  const K = keyboard(ctx, 'piano'), top = h('div.hp-scraps'), el = h('div', { style: 'display:grid;gap:10px;justify-items:center;width:100%' }, top, K.played, K.row);
+  return { title: 'The parlor piano', at: 'pa_piano', el, w: '640px', num: K.num, sig: s => [s.puz.piano, s.satchel.length, s.flags.piano_done],
+    draw(s) { K.draw(s.puz.piano); const a = s.satchel.includes('sheet_a'), b = s.satchel.includes('sheet_b'); top.replaceChildren(...(b ? [h('div.hp-scrap', icon('star'), icon('door'), h('small', 'fine'))] : []), ...(a ? [h('div.hp-scrap', h('small', 'For Pip'), icon('moon'), icon('star'), icon('bird'))] : []), ...(a || b ? [] : [h('p.hp-tip', 'Seven keys, seven little pictures. No music on the stand.')])); if (s.flags.piano_done) ctx.closeSoon(900); } };
+}
+function musicbox(ctx) {
+  const K = keyboard(ctx, 'musicbox'), hint = h('div'), el = h('div.hp-music', { style: 'display:grid;gap:10px;justify-items:center;width:100%' }, K.played, K.row, hint);
+  return { title: 'The music box', at: 'nu_musicbox', el, w: '620px', num: K.num, sig: s => [s.puz.musicbox, s.found.length], danger: 1, draw(s) { K.draw(s.puz.musicbox); hint.replaceChildren(...[clue(s, 'note_stars') ?? h('p.hp-tip', 'It wants the song you already know.')]); if (s.puz.musicbox.ok) ctx.closeSoon(700); } };
+}
+
+// ---- fuse box
+function fuses(ctx) {
+  const slots = {}, c = carry(ctx, { prefix: 'fuse_', put: (slot, fuse) => ctx.send({ slot, fuse }), take: slot => ctx.send({ slot, fuse: null }) }), g = h('div.hp-gauge', h('i'));
+  for (const k of ['K', 'G', 'U']) slots[k] = h('button.hp-slot', { 'aria-label': 'Slot ' + k, onclick: () => c.spot(k, slots[k]._full) });
+  const side = h('div.hp-side'), p = { title: 'The fuse box', at: 'ce_fusebox', el: h('div.hp-fuses', ...Object.values(slots)), side, sig: s => [s.puz.fuses, s.satchel],
+    draw(s) {
+      const z = s.puz.fuses; c.draw(s, k => h('button.hp-chip', h(`i.hp-fuse.${k}`), k[0].toUpperCase() + k.slice(1)));
+      for (const k in slots) { const b = slots[k]; b._full = !!z[k]; b.replaceChildren(h('b', k), z[k] ? h(`i.hp-fuse.${z[k]}`) : h('span', 'empty')); setCls(b, 'want', !z[k] && !!c.sel); }
+      setVar(g, '--p', Math.min(1, z.steam / 14).toFixed(2)); const n = [z.K, z.G, z.U].filter(Boolean).length;
+      side.replaceChildren(h('p.hp-clue', h('b', 'Painted on the lid'), 'Copper for Kitchen. Glass for Great Hall. Iron for Upstairs. Steam before spark.'), h('h3', 'Fuses'), c.tray, h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', 'All three are in. Somebody hold the valve, somebody throw the lever.')] : [])); if (s.flags.power_on) ctx.closeSoon();
+    } }; c.redraw = () => p.draw(ctx.state()); return p;
+}
+
+// ---- dollhouse
+const DOLL = { pip: ['Pip', '#d9483a'], nettle: ['Nanny', '#4b5b78'], odette: ['Mother', '#8fb7a0'], alistair: ['Father', '#3a2a1c'] };
+const ROOM = { nursery: ['Nursery', '#7d5a78', 3], piproom: ["Pip's Room", '#3f5a86', 3], westhall: ['West Hall', '#7b3a30', 3], odette: ["Mother's", '#4d7868', 3], parlor: ['Parlor', '#345544', 2], dining: ['Dining', '#7a2f2a', 2], foyer: ['Foyer', '#8a6432', 2], kitchen: ['Kitchen', '#6d7a72', 2], library: ['Library', '#5b4020', 2], ballroom: ['Ballroom', '#94763c', 2] };
+const doll = k => h('i.hp-doll', { style: `--d:${DOLL[k][1]}`, 'aria-label': DOLL[k][0] });
+function dollhouse(ctx) {
+  const c = carry(ctx, { prefix: 'doll_', put: (room, k) => ctx.send({ doll: k, room }), take: room => { const z = ctx.state().puz.dollhouse.dolls, k = Object.keys(z).find(d => z[d] === room); if (k) ctx.send({ doll: k, room: null }); } }), B = {}, side = h('div.hp-side');
+  for (const k in ROOM) B[k] = h('button.hp-room', { style: `--c:${ROOM[k][1]};grid-column:span ${ROOM[k][2]}`, onclick: () => c.spot(k, B[k]._full) }, h('div.who'), h('span', ROOM[k][0]));
+  const face = B.clock = h('button.hp-clockface', { 'aria-label': 'The little clock', onclick: () => { const z = ctx.state().puz.dollhouse; if (!z.face) { ctx.sfx('tiny_creak'); ctx.send({ face: 1 }); } else c.spot('clock', B.clock._full); } });
+  const el = h('div.hp-house', h('div.hp-roof', face), ...Object.keys(ROOM).map(k => B[k]));
+  const p = { title: 'The dollhouse', at: 'nu_dollhouse', el, side, w: '780px', sig: s => [s.puz.dollhouse, s.satchel, s.found.length, Object.values(s.players).map(q => [q.room, q.st])],
+    draw(s) {
+      const z = s.puz.dollhouse, ps = Object.entries(s.players).filter(([, q]) => q.st !== 'away'); c.draw(s, k => h('button.hp-chip', doll(k), DOLL[k][0]));
+      for (const k of DOLL_ROOMS) { const b = B[k], inn = Object.keys(z.dolls).filter(d => z.dolls[d] === k); b._full = inn.length > 0 && !c.sel; setCls(b, 'want', !!c.sel && (k !== 'clock' || !!z.face)); const kids = [...inn.map(doll), ...ps.filter(([, q]) => q.room === k).map(([, q]) => h('i.hp-mini', { style: `--c2:${colourOf(q)}` }, portrait(q.char)))]; if (k === 'clock') { setCls(b, 'open', !!z.face); b.replaceChildren(...(inn.length ? inn.map(doll) : [icon(z.face ? 'door' : 'clock')])); } else b.firstChild.replaceChildren(...kids); }
+      const pals = ps.filter(([id]) => id !== ctx.me()); const done = s.flags.dollhouse_done;
+      side.replaceChildren(...(done ? [h('p.hp-tip', 'Everyone is where they were at 3:07.')] : [h('h3', 'Dolls'), c.tray]), ...['note_watch', 'note_diary', 'note_order', 'note_photo'].map(n => (done ? null : clue(s, n))).filter(Boolean),
+        h('h3', 'There is a tiny you in here'), h('div.hp-row', ...pals.map(([id, q]) => h('button.hp-flick', { style: `--c2:${colourOf(q)}`, 'aria-label': 'Flick ' + nameOf(q), onclick: () => ctx.send({ poke: id }) }, portrait(q.char))),
+          h('button.hp-chip', { onclick: () => { el.classList.remove('shaking'); void el.offsetWidth; el.classList.add('shaking'); ctx.send({ shake: 1 }); } }, icon('warn'), 'Shake it'), s.satchel.includes('duck') && !z.duck ? h('button.hp-chip', { onclick: () => ctx.send({ duck: 1 }) }, icon('duck'), 'Put the duck in') : null, z.duck ? h('p.hp-tip', 'There is a duck in the foyer. It is not a small duck any more.') : null));
+    } }; c.redraw = () => p.draw(ctx.state()); return p;
+}
+
+// ---- library
+const BOOK = { escapements: ['On Escapements', 'A. Vane', '#27414f'], songs: ['Songs for a Small Hour', 'O. Vane', '#4d6b57'], nurse: ['The Watchful Nurse', 'N. Nettle', '#6a3340'], mornings: ['My Favourite Mornings', 'P. Vane, aged 8', '#a3702a'] };
+function library(ctx) {
+  const c = carry(ctx, { prefix: 'book_', put: (slot, book) => ctx.send({ slot: +slot, book }), take: slot => ctx.send({ slot: +slot, book: null }) }), B = [0, 1, 2, 3].map(i => h('button.hp-slot', { onclick: () => c.spot(String(i), B[i]._full) })), side = h('div.hp-side');
+  const p = { title: 'Four empty places', at: 'li_shelf', el: h('div.hp-shelf', ...B), side, sig: s => [s.puz.library, s.satchel, s.found.length],
+    draw(s) {
+      const z = s.puz.library; c.draw(s, k => h('button.hp-chip.book', { style: `--b:${BOOK[k][2]}` }, BOOK[k][0]));
+      B.forEach((b, i) => { const k = z.slots[i]; b._full = !!k; b.replaceChildren(...(k ? [h('span', BOOK[k][0]), h('span', { style: 'font-weight:500' }, BOOK[k][1])] : [h('span', ['First', 'Second', 'Third', 'Last'][i])])); setCls(b, 'full', !!k); if (k) setVar(b, '--b', BOOK[k][2]); setCls(b, 'want', !k && !!c.sel); });
+      side.replaceChildren(h('h3', 'Books that hum'), c.tray, clue(s, 'note_riddle') ?? h('p.hp-tip', 'There is a riddle carved somewhere in this room.')); if (s.flags.library_done) ctx.closeSoon();
+    } }; c.redraw = () => p.draw(ctx.state()); return p;
+}
+
+// ---- the wall Gerald lives in
+function gerald(ctx, d) {
+  let taps = [], idle = 0; const pips = h('div.hp-pips'), tip = h('p.hp-tip'), clear = () => { taps = []; show(); };
+  const show = () => { const s = ctx.state(), help = (s?.puz.gerald.miss ?? 0) > 0, T = taps.length > 1 ? Math.max(taps.at(-1) - taps[0], taps.length > 4 ? 1 : 1200) : 1200; pips.replaceChildren(...(help ? RHYTHM.map(r => h('i.ghost', { style: `left:${5 + r * 30}%` })) : []), ...taps.map(t => h('i.on', { style: `left:${5 + Math.min(1, (t - taps[0]) / T) * 90}%` }))); };
+  const knock = () => { const t = performance.now(); taps.push(t); ctx.sfx('knock'); wall.classList.add('hit'); setTimeout(() => wall.classList.remove('hit'), 70); show(); clearTimeout(idle); if (taps.length === 5) { const T = taps.map(v => Math.round(v - taps[0])); taps = taps.slice(); ctx.send({ spot: d.spot, taps: T }); idle = setTimeout(clear, 1100); } else idle = setTimeout(clear, 2200); };
+  const wall = h('button.hp-wall', { 'aria-label': 'Knock on the wall' }, icon('knock')); wall.addEventListener('pointerdown', e => { e.preventDefault(); knock(); }); wall.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); knock(); } });
+  const demo = h('button.hp-chip', { onclick: () => RHYTHM.forEach(r => setTimeout(() => ctx.sfx('knock'), r * 330)) }, icon('ear'), 'Hear it');
+  const side = h('div.hp-side'); return { title: 'A blank wall', at: 'ge_' + (d.spot + 1), el: h('div', { style: 'display:grid;gap:10px;justify-items:center;width:100%' }, wall, pips), side, w: '600px', off: () => clearTimeout(idle), sig: s => [s.puz.gerald],
+    draw(s) { const m = s.puz.gerald.miss; setText(tip, m === 0 ? 'It sounds hollow. Somebody is holding their breath in there. What knock does everybody know?' : m === 1 ? 'Five knocks. Shave and a haircut...' : 'Shave and a haircut, two bits. The circles show when each knock falls.'); side.replaceChildren(tip, ...(m > 1 ? [demo] : [])); show(); if (s.puz.gerald.k[d.spot]) ctx.closeSoon(500); } };
+}
+
+// ---- telephone
+function phone(ctx) {
+  let n = '', timer = 0, busy = 0; const line = h('div.hp-line', { role: 'status' }), ring = h('div.hp-ring');
+  const call = () => { clearTimeout(timer); if (!n) return; ctx.send({ n }); ctx.sfx('click'); n = ''; timer = setTimeout(() => setText(line, ''), 1500); };
+  const dial = k => { if (performance.now() < busy || n.length > 6) return; clearTimeout(timer); const steps = k === 0 ? 10 : k, ms = 160 + steps * 22; busy = performance.now() + ms; n += k; setText(line, n); ring.classList.remove('back'); ring.style.transform = `rotate(${steps * 27 + 20}deg)`; ctx.sfx('dial'); setTimeout(() => { ring.classList.add('back'); ring.style.transform = ''; }, 170); timer = setTimeout(call, 4000); };
+  ring.append(...[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((k, i) => { const a = (-60 - i * 30) * Math.PI / 180; return h('button.hp-num', { style: `--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)}`, onclick: () => dial(k) }, String(k)); }));
+  const side = h('div.hp-side'); return { title: 'The telephone', at: 'fo_phone', el: h('div.hp-dial', ring, h('i.hp-stop')), side, w: '560px', off: () => clearTimeout(timer), num: i => dial((i + 1) % 10), sig: s => [s.found.length],
+    draw(s) { side.replaceChildren(line, h('button.hh-btn.primary', { onclick: call }, icon('phone'), 'Call'), h('button.hp-chip', { onclick: () => { n = ''; setText(line, ''); clearTimeout(timer); } }, icon('close'), 'Start again'), clue(s, 'note_flyer') ?? h('p.hp-tip', 'It has a dial tone. In 1926 it probably had fewer ghosts on the line.')); } };
+}
+
+// ---- what does this person need?
+function choice(ctx, d) {
+  const id = d.case, T = CASES[id], btns = {}, z0 = ctx.state().puz.case[id];
+  for (const k of z0.order) btns[k] = h('button.hh-btn', { onclick: () => { ctx.sfx('ui_tap'); ctx.send({ pick: k }, 'cases'); } }, T.picks[k]);
+  const note = h('div'), p = { title: T.ask, cls: 'hp-choice', at: null, el: h('div.hp-picks', note, ...z0.order.map(k => btns[k])), w: '560px', sig: s => [s.puz.case[id]],
+    draw(s) { note.replaceChildren(...[clue(s, 'note_case_' + id)].filter(Boolean)); if (s.puz.case[id].done) ctx.closeSoon(); },
+    event(e) { if (e.t === 'puzzle' && e.k === 'case' && !e.open) { for (const k in btns) { btns[k].disabled = true; setCls(btns[k], k === e.pick ? 'picked' : 'gone', true); } ctx.closeSoon(800); } } }; return p;
+}
+
+// ---- notes, guest book, casebook
+const NAME = { suet: 'Mr. Suet, cook', nettle: 'Nanny Nettle', thorne: 'Thorne, gardener', latch: 'Mr. Latch, butler' };
+function guestPages(s) {
+  const pages = bookPages(s), out = s.puz.book.out ?? {}, ps = Object.entries(s.players), sign = words('gb_signout').replace(/^DEPARTED, /, '');
+  return [h('div.hp-guests', h('small', 'ARRIVED'), h('small', 'DEPARTED'), ...pages.flatMap(p => [h('span', NAME[p.id]), h('span.out', p.departed ? '3:07' : '')]), ...(s.flags.gerald_found ? [h('span', 'Gerald, by the wall'), h('span.out', '')] : []), ...ps.flatMap(([id, q]) => [h('span.wet', nameOf(q)), h('span.out', out[id] ? sign : '')])),
+    ...pages.map(p => h('div.hp-case', ...p.lines.map((l, i) => (i ? h('span', words(l)) : h('b', words(l))))))];
+}
+function guestbook(ctx) {
+  const list = h('div.hp-list', { 'data-scroll': true }); return { title: 'The guest book', at: 'fo_book', el: list, w: '600px', sig: s => [s.puz.case, s.flags, s.puz.book, s.act], draw(s) { list.replaceChildren(...guestPages(s)); } };
+}
+function note(ctx, d) { return { title: titleOf(d.id), at: null, el: h('p.hp-note', words(d.id)), w: '560px', sig: () => 0, draw() {} }; }
+function casebook(ctx, d) {
+  let tab = d.tab ?? 'notes'; const list = h('div.hp-list', { 'data-scroll': true }), tabs = h('div.hp-tabs', { role: 'tablist' });
+  const T = { notes: 'Notes', guests: 'Guest book', keeps: 'Found things', hints: 'Hints' };
+  const p = { title: 'Casebook', at: null, el: h('div', { style: 'display:grid;gap:8px;width:100%' }, tabs, list), w: '700px', sig: s => [s.found, s.puz.hint, s.puz.case, s.puz.ducks.got.length, tab],
+    draw(s) {
+      tabs.replaceChildren(...Object.keys(T).map(k => h(`button${k === tab ? '.on' : ''}`, { role: 'tab', onclick: () => { tab = k; ctx.sfx('ui_tap'); p.draw(ctx.state()); list.scrollTop = 0; } }, T[k])));
+      if (tab === 'notes') { const n = s.found.filter(i => !i.startsWith('k_')).reverse(); list.replaceChildren(...(n.length ? n.map((i, j) => { const e = h('details', h('summary', icon('sheet'), titleOf(i)), h('p', words(i))); if (j < 2) e.open = true; return e; }) : [h('p.hp-tip', 'Nothing yet. Anything you read in the house is kept here for everybody.')])); }
+      if (tab === 'guests') list.replaceChildren(...guestPages(s));
+      if (tab === 'keeps') list.replaceChildren(h('div.hp-keeps', ...Object.keys(KEEPSAKES).map(k => (s.found.includes(k) ? h('div', h('b', KEEPSAKES[k].name), KEEPSAKES[k].text) : h('div.no', h('b', 'Not found'), 'Somebody lost something.')))), h('p.hp-tip', `Ducks: ${s.puz.ducks.got.length} of 8.`));
+      if (tab === 'hints') list.replaceChildren(...(s.puz.hint.shown.length ? s.puz.hint.shown.map(t => h('p.hp-clue', t)) : [h('p.hp-tip', 'Ask Biscuit. The longer you are stuck, the more he will tell you.')]), h('button.hp-chip', { onclick: () => ctx.hint() }, icon('paw'), 'Ask Biscuit'));
+    } }; return p;
+}
+export const PANELS = { places, piano, musicbox, fuses, dollhouse, library, gerald, phone, case: choice, guestbook, note, casebook };
+export const spotOf = id => ANCHORS[id];
