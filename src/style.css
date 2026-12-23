@@ -86,7 +86,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .hh-objective.none{visibility:hidden}
 .hh-objective.announce{animation:announce 3.1s cubic-bezier(.3,0,.2,1) both}@keyframes announce{0%{opacity:0;transform:translate(-50%,54px) scale(1.15)}10%,74%{opacity:1;transform:translate(-50%,54px) scale(1.32);color:#eae2cd}100%{transform:translate(-50%,0)}}
 .hh-objective.announce{max-width:calc((100% - 2*(max(var(--m-l),var(--m-r)) + 142px))/1.32)}.calm .hh-objective.announce{animation:fadein .4s}@keyframes fadein{from{opacity:0}}
-.hh-objective.chase{font:400 21px/1.1 var(--display);color:#ede6d4;background:linear-gradient(90deg,transparent,rgba(96,12,6,.82) 14%,rgba(96,12,6,.82) 86%,transparent);padding-bottom:7px}
+.hh-objective.chase{font:400 21px/1.1 var(--display);color:#ede6d4;background:linear-gradient(90deg,transparent,rgba(96,12,6,.82) 14%,rgba(96,12,6,.82) 86%,transparent);padding-bottom:7px}.hh-objective.chase.turn{animation:turn .5s cubic-bezier(.2,1.6,.4,1)}@keyframes turn{0%{transform:translateX(-50%) scale(1.5)}100%{transform:translateX(-50%) scale(1)}}.calm .hh-objective.chase.turn{animation:none}
 
 .hh-strip{position:absolute;left:var(--m-l);top:calc(var(--m-t) + 54px);display:grid;gap:5px}.hh-strip.none{visibility:hidden}
 .hh-strip .row{display:flex;align-items:center;gap:7px;height:36px;--c:#fff}
