@@ -24,6 +24,7 @@ export default function intro(c) {
   const walkie = new THREE.Group(); walkie.add(new THREE.Mesh(keep(new THREE.BoxGeometry(0.075, 0.16, 0.045)), black)); { const a = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.007, 0.01, 0.15, 6)), black); a.position.set(0.024, 0.15, 0); const l = new THREE.Mesh(keep(new THREE.SphereGeometry(0.009, 8, 6)), red); l.position.set(-0.02, 0.085, -0.02); walkie.add(a, l); }
   const phone = new THREE.Group(); phone.add(new THREE.Mesh(keep(new THREE.BoxGeometry(0.085, 0.17, 0.012)), black)); { const s = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.075, 0.155)), glow); s.position.z = 0.0075; phone.add(s); }
   group.add(walkie, phone);
+  { const still = c.render.scene.getObjectByName('stillsnow'); if (still) { still.visible = false; keep({ dispose() { still.visible = true; } }); } } // the frozen flakes by the porch: on camera they read as snow that forgot to fall
 
   // ---- the cast. Everyone is here, whoever is playing. Extra players who picked the same friend stand in too.
   const spot = { sage: [-1.9, 38.7], milo: [-0.75, 39.1], dex: [0.35, 38.75], ivy: [1.35, 39.15] };
