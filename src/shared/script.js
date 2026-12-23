@@ -228,7 +228,7 @@ export const SCRIPT = {
   a7_pip_long: { who: 'pip', text: "The longest. I'd like it to be over now.", dur: 6 },
   a7_keeper_sorry: { who: 'keeper', text: 'I only wanted one more minute.', dur: 5 },
   a7_pip_minute: { who: 'pip', text: 'I know, Papa. You can put it down.', dur: 6 },
-  a7_pip_pets: { who: 'pip', text: "Willow. Roadie. You don't have to look after me any more. Go and pick somebody.", dur: 7 },
+  a7_pip_pets: { who: 'pip', text: "Willow. Roadie. Benny. You don't have to look after me any more. Go and pick somebody.", dur: 7 },
   a7_pip_wren: { who: 'pip', text: "It's so bright, Wren. You were right. It's just morning.", dur: 6 },
   a7_keeper_goodnight: { who: 'keeper', text: 'Goodnight, Pip.', dur: 6 },
   a7_odette_morning: { who: 'odette', text: 'Good morning, Pip.', dur: 7 },
@@ -251,7 +251,7 @@ export const SCRIPT = {
   // Only if a friend was shut outside the gate
   ep_lights_1: { who: 'wren', text: 'You kept the lights on.', dur: 4 },
   ep_lights_2: { who: 'party', text: 'Said we would.', dur: 4 },
-  ep_van_pets_1: { who: 'wren', text: 'Why is there a cat on the van? And a very small, very angry dog?' },
+  ep_van_pets_1: { who: 'wren', text: 'Why is there a cat on the van? And a tiny, angry dog? And a loaf of bread with ears?' },
   ep_van_pets_2: { who: 'wren', text: "Oh no. They've picked us." },
   ep_walkie: { who: 'pip', text: 'Good morning.', dur: 5 },
   // Morning: Gerald was not found
@@ -393,6 +393,7 @@ export const SCRIPT = {
   new_case: { who: 'wren', text: "He's not mean. I think he's stuck. Like, a hundred years stuck." }, // Suet has stopped charging: the first case
   new_roadie: { who: 'wren', text: "Oh, THAT'S the monster? Hi, Roadie. He's been guarding our door all night." }, // act 3, once the huge shadow turns out to be a chihuahua
   new_blink: { who: 'wren', text: "Don't take your eyes off her. She only moves when you look away." }, // Nettle, through the wardrobe door
+  new_benny: { who: 'pip', text: "That's Benny. He counts us. He doesn't like it when one is missing." }, // act 4, once the thing tunnelling through the snow turns out to be a corgi
   new_tracks: { who: 'pip', text: "He isn't following you. He's following where you've been." }, // maze, before Thorne is close
   new_mirror: { who: 'pip', text: "I don't like the mirrors in there. Somebody is always missing." },
   new_goodnight: { who: 'pip', text: "Mr. Latch says goodnight to everyone. Nobody ever says it back." },
@@ -469,6 +470,18 @@ export const SCRIPT = {
   wake_chalk_4: { who: 'pip', tag: 'chalk', text: 'AGAIN?' },
   wake_voice_6: { who: 'voice', text: 'I have lost count of you. I never lose count.' },
   wake_odette: { who: 'odette', text: ['Up you get. Nearly morning.', 'There. No harm done. Again.', 'I have you. Go on.'] },
+
+  // ---------- What each friend can do. Once a night each. docs/STORY.md, "What each friend can do" ----------
+  pw_ivy: { who: 'ivy', text: "I'd fit in there. I really wish I hadn't noticed that." }, // first time near a gap
+  pw_dex: { who: 'dex', text: "Oh, I can lift that. Nobody talk to me. I'm having a moment." }, // first time near a heavy thing
+  pw_milo: { who: 'milo', text: 'Little footprints. Bare feet. You all see those, right? ...Right?' }, // the first time they show
+  pw_sage: { who: 'sage', text: "Something's off about this one. Hang on, I'm writing it down." }, // her first pencil note
+  pw_ask_ivy: { who: 'party', text: 'That gap is Ivy sized. I am not Ivy sized.' }, // only with Ivy in the party, and never said by her
+  pw_ask_dex: { who: 'party', text: "It won't budge. This is the one time I'd LIKE Dex to show off." }, // only with Dex in the party, and never said by him
+  pw_milo_run: { who: 'milo', text: 'This way! The little feet are RUNNING!' }, // start of a long chase. Never c5: no footprints of hers outdoors
+  pw_dex_throw: { who: 'dex', text: "It went after the noise. I'm a genius. Somebody tell Wren." }, // whispered: it is still close by
+  pw_pip_milo: { who: 'pip', text: "You're the funny one. I walked slowly so you could keep up." }, // act 5, with Milo in the party: whose feet they were
+  pw_pip_ivy: { who: 'pip', text: 'Those were my hiding places. Mama always pretended she couldn\'t find me.' }, // act 5, if Ivy has used a gap. A clue to the twist
 
   // ---------- Barks ----------
   bark_enter_milo: { who: 'milo', tag: 'bark', text: ["Love the vibe. Very 'nobody has blinked since 1926'.", "Four stars. Wouldn't sleep here."] },
