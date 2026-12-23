@@ -16,7 +16,7 @@ function vine(P, pts, seed, o = {}) {
   const B = P.B, R = rng(seed), L = leafRects(P).leaf; B.tube('wood', pts.map(([x, y, z], i) => [x, y, z, (o.r || 0.014) * (1 - i / pts.length * 0.6)]), 4, { color: [0.7, 0.9, 0.5] });
   for (let i = 0; i < pts.length - 1; i++) for (let k = 0; k < (o.n || 2); k++) { const t = R(), p = [0, 1, 2].map(q => mix(pts[i][q], pts[i + 1][q], t)), a = R() * TAU, c = R(0.9, 1.6), d = [Math.sin(a), 0.3, Math.cos(a)]; leafCard(B, L[k & 1], [p[0] + d[0] * 0.04, p[1], p[2] + d[2] * 0.04], d, d, (o.size || 0.22) * R(0.7, 1.2), { spin: R() * TAU, both: true, color: [c * 0.8, c, c * 0.7] }); }
 }
-const FROND = (k, c = 1) => ({ nv: 5, color: [0.92 * k * c, 1.05 * k, 0.95 * k * c] });
+const FROND = (k, c = 1) => ({ nv: 5, color: [1.5 * k * c, 1.75 * k, 1.5 * k * c] });
 
 /** Coloured pane in a brass swivel frame. A wren on top points the way it faces. The first pane also moves every beam. */
 function pane(P) {
@@ -124,8 +124,8 @@ export default {
 
   /** Thorne's bench. Every tool has its outline on the board; the biggest outline is empty, and it is the shears. */
   pottingbench(P) {
-    const { B, w, h, d } = P, R = P.rnd; for (let i = 0; i < 4; i++) B.bevel('wood', -w / 2, h - 0.055, -d / 2 + i * d / 4 + 0.003, w / 2, h, -d / 2 + (i + 1) * d / 4 - 0.003, 0.008, { color: [1.0, 0.78, 0.55].map(c => c * R(0.75, 1.1)) }); B.legs('wood', w - 0.06, d - 0.06, 0, h - 0.05, 0.045, 'plain', { color: [0.75, 0.6, 0.45] }); B.bevel('wood', -w / 2 + 0.05, 0.22, -d / 2 + 0.06, w / 2 - 0.05, 0.26, d / 2 - 0.04, 0.008, { color: [0.7, 0.55, 0.42] });
-    B.bevel('wood', -w / 2, h, d / 2 - 0.05, w / 2, h + 0.95, d / 2, 0.01, { color: p => { const k = 0.65 + 0.4 * lump(p[0] * 2, p[1] * 9, 0); return [0.95 * k, 0.74 * k, 0.55 * k]; } }); B.bevel('wood', -w / 2 - 0.03, h + 0.93, d / 2 - 0.16, w / 2 + 0.03, h + 0.97, d / 2, 0.008, { color: [0.9, 0.7, 0.5] });
+    const { B, w, h, d } = P, R = P.rnd; for (let i = 0; i < 4; i++) B.bevel('wood', -w / 2, h - 0.055, -d / 2 + i * d / 4 + 0.003, w / 2, h, -d / 2 + (i + 1) * d / 4 - 0.003, 0.008, { color: [0.62, 0.55, 0.48].map(c => c * R(0.75, 1.1)) }); B.legs('wood', w - 0.06, d - 0.06, 0, h - 0.05, 0.045, 'plain', { color: [0.5, 0.45, 0.42] }); B.bevel('wood', -w / 2 + 0.05, 0.22, -d / 2 + 0.06, w / 2 - 0.05, 0.26, d / 2 - 0.04, 0.008, { color: [0.48, 0.43, 0.4] });
+    B.bevel('wood', -w / 2, h, d / 2 - 0.05, w / 2, h + 0.95, d / 2, 0.01, { color: p => { const k = 0.65 + 0.4 * lump(p[0] * 2, p[1] * 9, 0); return [0.5 * k, 0.5 * k, 0.5 * k]; } }); B.bevel('wood', -w / 2 - 0.03, h + 0.93, d / 2 - 0.16, w / 2 + 0.03, h + 0.97, d / 2, 0.008, { color: [0.9, 0.7, 0.5] });
     for (const [x, r] of [[-0.75, 0.13], [-0.42, 0.16], [-0.05, 0.12], [0.3, 0.17], [0.7, 0.15]]) pot(B, x, 0.26, R(-0.1, 0.12), r, r * 1.5); for (const [x, r] of [[-0.82, 0.08], [-0.6, 0.07], [0.62, 0.09], [0.85, 0.075]]) { pot(B, x, h + 0.97, d / 2 - 0.09, r, r * 1.3); }
     const z = d / 2 - 0.056, ol = { color: [1.6, 1.5, 1.3] }; // shears outline in chalk paint
     B.tube('linen', [[0.35, h + 0.86, z, 0.007], [0.42, h + 0.45, z, 0.007], [0.44, h + 0.2, z, 0.007], [0.36, h + 0.12, z, 0.007], [0.33, h + 0.22, z, 0.007], [0.4, h + 0.45, z, 0.007], [0.5, h + 0.86, z, 0.007], [0.46, h + 0.5, z, 0.007], [0.52, h + 0.22, z, 0.007], [0.6, h + 0.14, z, 0.007], [0.58, h + 0.24, z, 0.007], [0.44, h + 0.45, z, 0.007], [0.35, h + 0.86, z, 0.007]], 3, ol);
