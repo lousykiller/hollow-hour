@@ -61,7 +61,7 @@ export default {
     S('lv_lost', -12.0, { id: 'lv_lost' }); put('lv_tom', -11.4, 6.55, 12, { id: 'lv_tom' }); N('lv_mangle', -16.0, { id: 'lv_mangle' }); put('lv_drip', -11.2, 2.0, 0, { c: 3.2 });
   },
   library({ put }) { put('lv_gap', 18.0, 0.57, 180, { id: 'gap_library' }); put('lv_alan', 14.6, 12.3, 0, { id: 'lv_alan' }); put('lv_drip', 16.4, 5.4, 0, { c: 4.4 }); put('lv_plaster', 16.2, 5.2, 0, { id: 'lv_li_plaster', c: 4.4 }); },
-  gallery({ put, N, S, W, E }) { put('lv_easel', 9.1, -19.2, 180, { id: 'lv_easel' }); E('lv_scraped', -18.6, { id: 'lv_scraped' }); W('lv_honeymoon', -0.75, { id: 'lv_honeymoon' }); W('lv_peel', -16.6, { y: 1.3, w: 0.9, h: 1.8 }); put('lv_plaster', 9.6, -11.6, 40, { id: 'lv_ga_plaster', w: 1.1, d: 0.9 }); },
+  gallery({ put, N, S, W, E }) { put('lv_easel', 7.75, -17.9, 215, { id: 'lv_easel' }); E('lv_scraped', -18.6, { id: 'lv_scraped' }); W('lv_honeymoon', -0.75, { id: 'lv_honeymoon' }); W('lv_peel', -16.6, { y: 1.3, w: 0.9, h: 1.8 }); put('lv_plaster', 9.6, -11.6, 40, { id: 'lv_ga_plaster', w: 1.1, d: 0.9 }); },
   ballroom({ put, N, S, W, E }) { S('lv_gap', 15.85, { id: 'gap_ballroom', d: 0.36 }); put('lv_rosa', 17.05, -0.75, 20, { id: 'lv_rosa' }); W('lv_presents', -2.95 - 0.1, { id: 'lv_presents' }); },
   nursery({ put, W, E }) { W('lv_gap', 7.3, { id: 'gap_nursery' }); put('lv_mina', -11.75, 6.5, 0, { id: 'lv_mina' }); },
   den({ put, N, S, W, E }) { S('lv_boxtv', -16.35, { id: 'lv_boxtv' }); put('lv_cushions', -16.35, 11.75, 180, { id: 'lv_cushions' }); },

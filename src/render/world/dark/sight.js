@@ -51,7 +51,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
     /** [strength, metres] of the pale lines the pen scratches into solid dark (post.js) */
     get scratch() { return [cur.here * (1 - 0.95 * cur.lit) * (0.85 + 0.9 * cur.level + 0.5 * young), 6 + cur.far * 1.2 + 4 * young]; },
     /** 0..1: how much of the room light on something at this spot reaches these eyes. Characters use it, so a figure in the dark is a darker shape until a beam finds it. */
-    at(x, y, z, room) { const D = shared.uRoomD.value[ids.indexOf(room)] ?? 1, e = shared.uEye.value, d = Math.hypot(x - e.x, y - e.y, z - e.z), k = 1 - ease(clamp((d - cur.near) / (cur.far - cur.near))); return mix(1, k * cur.level, D); },
+    at(x, y, z, room) { const D = shared.uRoomD.value[ids.indexOf(room)] ?? 1, e = shared.uEye.value, d = Math.hypot(x - e.x, y - e.y, z - e.z), k = 1 - ease(clamp((d - cur.near) / (cur.far - cur.near))); const v = mix(1, k * cur.level, D); return api.unlit(room) ? v : Math.max(v, 0.75 * api.gloom(x, y, z)); }, // the light floor of a powered room is for people too
     update(dt, t, { view, state, me, here, camera, snap, lights, reduceFlash }) {
       const on = !!me.torch && me.st !== 'hidden', calm = !!reduceFlash, gentle = !!view.gentle, foes = Object.values(state.foes || {}).filter(f => f.x !== undefined && f.vis !== false && f.vis !== 0);
       modes = lights;
@@ -79,7 +79,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
       ids.forEach((id, i) => { const m = lights?.[id]; shared.uRoomD.value[i] = dark * (DEPTH[id] ?? 1) * (m === 'dawn' ? 0 : 1); });
 
       cur.here = shared.uRoomD.value[ids.indexOf(here)] ?? dark; // no pale lines where it is morning, and hardly any where the power is on
-      const lit = here && !api.unlit(here) && rooms[here] && !rooms[here].outdoor ? 1 : 0; cur.lit = snap ? lit : cur.lit + (lit - cur.lit) * Math.min(1, dt * 1.5);
+      const lit = here && !api.unlit(here) && rooms[here] && !rooms[here].outdoor ? api.gloom(me.x, me.y + 1.5, me.z) : 0; cur.lit = snap ? lit : cur.lit + (lit - cur.lit) * Math.min(1, dt * (lit < cur.lit ? 5 : 1.5)); // back at once when she kills the lamps round you
 
       // the dark she carries
       const she = foes.filter(f => HUNTS.test(f.kind || '')).sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0], ch = state.chase, run = ch?.ph === 'run', C = ch && CHASES[ch.id];

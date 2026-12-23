@@ -59,27 +59,6 @@ export default {
       const lit = L.some(q => q.k > 0.1); wing.visible = !lit && !S.flags.hush_voice && S.dist > 3.2 && S.dist < 9 && Math.sin(S.t * 0.13 + 1) > -0.2; });
   },
 
-  /** Canopy bed, slept in on neither side. When nobody looks, the blanket is somewhere else. */
-  canopybed(P) {
-    const { B, w, h, d } = P, W = w / 2, D = d / 2, c = FRENCH, silk = [0.33, 0.28, 0.42], RIB = [0.74, 0.69, 0.66];
-    // a spine overhead, and six pairs of ribs that close over whoever lies down
-    const sp = t => [0.03 * Math.sin(t * 5), h - 0.16 + 0.12 * Math.sin(t * Math.PI) - 0.5 * smooth((t - 0.86) / 0.14), mix(-D + 0.02, D - 0.03, t)]; B.tube('lacquer', [...Array.from({ length: 9 }, (_, i) => [...sp(i / 8), 0.036]), [0, h * 0.62, D - 0.05, 0.05], [0, 1.2, D - 0.05, 0.06]], 6, { color: RIB });
-    for (let i = 0; i < 11; i++) { const [x, y, z] = sp((i + 0.4) / 11.6); B.pillow('lacquer', x, y, z, 0.11, 0.1, 0.075, { e: 0.8, nu: 7, nv: 4, color: RIB }); B.tube('lacquer', [[x, y + 0.03, z, 0.02], [x, y + 0.13, z - 0.05, 0.002]], 4, { color: RIB }); }
-    for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const q = i / 5, [x, y, z] = sp(0.04 + q * 0.84), whole = i === 0 || i === 5, k = 1 - 0.1 * Math.abs(q - 0.5), lo = whole ? 0 : 1.05 + 0.16 * ((i * 3 + (s > 0 ? 1 : 0)) % 3); B.tube('lacquer', [[x, y, z, 0.034], [s * W * 0.5, y - 0.03, z - 0.05, 0.032], [s * W * 0.93 * k, y - 0.42, z - 0.08, 0.034], [s * (W + 0.02), mix(lo, y, 0.45), z - 0.07, 0.03], ...(whole ? [[s * (W - 0.03), 0.5, z, 0.034], [s * (W + 0.02), 0.0, z - 0.03, 0.026]] : [[s * (W - 0.02), lo + 0.1, z - 0.03, 0.02], [s * (W - 0.13), lo, z + 0.01, 0.004]])], 6, { color: p => RIB.map(c2 => c2 * (0.62 + 0.4 * clamp(p[1] / 1.6))) }); }
-    for (const s of [-1, 1]) B.bevel('lacquer', s > 0 ? W - 0.1 : -W + 0.02, 0.28, -D + 0.1, s > 0 ? W - 0.02 : -W + 0.1, 0.44, D - 0.1, 0.012, { color: c }); B.bevel('lacquer', -W + 0.08, 0.28, -D + 0.03, W - 0.08, 0.5, -D + 0.09, 0.012, { color: c });
-    { const o = [[-W + 0.06, 0.3], [W - 0.06, 0.3], [W + 0.02, 1.3], [W * 0.72, 1.12], [W * 0.5, 1.52], [W * 0.24, 1.3], [0, 1.72], [-W * 0.24, 1.3], [-W * 0.5, 1.52], [-W * 0.72, 1.12], [-W - 0.02, 1.3]]; B.cut('lacquer', o, D - 0.09, D - 0.03, { color: c }); for (let i = 0; i < 3; i++) B.pillow('velvet', (i - 1) * 0.55, 0.9 + (i === 1 ? 0.1 : 0), D - 0.1, 0.44, i === 1 ? 0.78 : 0.58, 0.09, { e: 0.7, nu: 9, nv: 5, color: silk }); }
-    // what is left of the curtains: two long rags off the ribs at the head, one over the foot
-    const rag = (x, z, s, wide, L) => B.surf('velvet', (u, v) => { const t = 1 - v, a = u * 11, y0 = h - 0.62; return [x + s * 0.03 * Math.sin(a) - s * 0.12 * t * (1 - t), y0 - t * (L + 0.24 * Math.sin(u * 7 + z)), z + (u - 0.5) * wide * (1 - 0.35 * t) + 0.02 * Math.cos(a)]; }, 12, 5, { color: p => silk.map(q => q * (0.5 + 0.45 * clamp(p[1] / 2))) }); for (const s of [-1, 1]) rag(s * (W + 0.03), D - 0.34, s, 0.52, 1.75); rag(-W - 0.02, -D + 0.38, -1, 0.44, 1.1);
-    // mattress, sheet with its fold, pillows without a dent
-    B.pillow('linen', 0, 0.52, -0.02, w - 0.22, 0.26, d - 0.34, { e: 0.22, nu: 12, nv: 5, color: PEARL }); for (const s of [-1, 1]) { B.pillow('linen', s * 0.44, 0.76, D - 0.36, 0.78, 0.2, 0.46, { e: 0.55, nu: 10, nv: 5, color: [0.95, 0.92, 0.95] }); }
-    const quilt = (top, hump) => (b) => b.surf('velvet', (u, v) => { const x = (u - 0.5) * 2, z = mix(-D + 0.07, top, v), ax = Math.abs(x), flat = 0.78, over = Math.max(0, ax - flat) / (1 - flat), X = Math.sign(x) * (Math.min(ax, flat) / flat * (W - 0.08) + over * 0.015), q = hump ? 0.17 * Math.exp(-(((X - 0.42) / 0.2) ** 2)) * Math.exp(-(((z - 0.05) / 0.62) ** 4)) * (1 + 0.25 * Math.exp(-(((z + 0.1) / 0.14) ** 2))) : 0; const foot = clamp((-D + 0.16 - z) / 0.09); return [X, 0.7 + q + 0.014 * Math.sin(u * 42) * Math.sin(v * 30) - over * 0.4 - foot * 0.3, z - foot * 0.03]; }, 20, 14, { color: p => { const g = Math.abs(Math.sin(p[0] * 11) * Math.sin(p[2] * 11)); return [0.32 + g * 0.15, 0.28 + g * 0.13, 0.42 + g * 0.16]; } });
-    const fold = z => b => b.pillow('linen', 0, 0.725, z, w - 0.14, 0.045, 0.24, { e: 0.35, nu: 18, nv: 5, color: [0.95, 0.92, 0.96], f: p => [p[0], p[1] - Math.max(0, Math.abs(p[0]) - W + 0.14) * 1.4, p[2]] });
-    const A = P.part('neat', [0, 0, 0], b => { quilt(0.18, 0)(b); fold(0.26)(b); }), C = P.part('risen', [0, 0, 0], b => { quilt(0.6, 1)(b); }, { hidden: true });
-    whenAway(P, 2.2, n => { const up = n % 2 === 1; A.visible = !up; C.visible = up; }); let sink = 0; P.when(S => Object.keys(S.puz.book?.bed || {}).length, (v, now) => { if (v && !now) { A.visible = false; C.visible = true; sink = 1; } }); // sit down, and somebody on the other side rolls over
-    P.update(S => { sink = Math.max(0, sink - S.dt * 0.35); C.rotation.z = 0.035 * Math.sin(sink * Math.PI); if (C.visible) C.scale.y = 1 + 0.006 * Math.sin(S.t * 1.5) * (S.dist < 2 ? 0 : 1); }); // it breathes until you lean in
-    P.lamp(0, 1.7, -D - 0.4, [0.62, 0.68, 1], 0.55, 4, 0);
-  },
-
   /** The curtain blew in the night the clock stopped, and never came down. Frozen stiff, with snow on the sill. */
   frozencurtain(P) {
     const { B, w, d } = P, H = 3.05, zb = d / 2;

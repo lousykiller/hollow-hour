@@ -22,15 +22,19 @@ export default {
     put('bench', 9, -13.6, 90, { w: 1.5, d: 0.42 }); E('armour', -7.9, { id: 'ga_armour' }); E('armour', -13.2); E('bust', -1.5); W('bust', -6.0); W('bust', -15.0); put('kidnote', 10.82, -2.2, 90, { id: 'ga_plates', y: 1.8 });
     // Pip, eight, every few years for a hundred years. n = how far along; the frames get cheaper
     [[10.81, -3.3, 90], [7.19, -4.3, 270], [10.81, -6.75, 90], [7.19, -7.1, 270], [10.81, -9.0, 90], [7.19, -10.5, 270], [10.81, -12.15, 90], [10.81, -14.2, 90], [10.81, -17.75, 90], [10.81, -19.4, 90]].forEach(([x, z, ry], n) => put('birthday', x, z, ry, { id: 'ga_pip_' + (n + 1), y: 1.75, n }));
+    put('pipnine', 9, -19.78, 180, { id: 'ga_nine', y: 0.5 });
     put('cobweb', 10.15, -19.15, 90, { y: 3.4, w: 1.4, d: 1.4, h: 1.1 });
   },
   ballroom({ put, N, S, W, E }) {
     for (const [x, z] of [[12.3, -18.9], [12.0, -1.0], [28.3, -13.1]]) put('_candelabra', x, z);
-    put('fallenlight', 24.0, -10, 0, { id: 'ba_fallen', col: [[0, 0, 3.1, 2.0], [0, 0, 2.0, 3.1]] }); put('bandstand', 27.5, -15.3, 90, { id: 'ba_band', w: 3.8, d: 2.6 });
+    put('fallenlight', 24.0, -10, 0, { id: 'ba_fallen', col: [[0, 0, 4.4, 2.8], [0, 0, 2.8, 4.4]] }); put('bandstand', 27.5, -15.3, 90, { id: 'ba_band', w: 3.8, d: 2.6 });
     // the coat check by the north windows: four hands that hold shadows (puz.coat.hooks) and one that holds the guest list
     [22.2, 23.2, 24.6, 25.6].forEach((x, i) => put('coathand', x, -19.02, 180, { id: 'ba_hand_' + (i + 1), hook: i })); put('coathand', 23.9, -19.08, 180, { id: 'ba_hand_list', list: 1 });
     S('caketable', 24.4, { id: 'ba_cake' }); E('coatcheck', -1.1, { id: 'ba_hide' }); put('stand', 20, -18.3, 180, { id: 'ba_tray' }); N('lastdoor', 20, { id: 'ba_door' });
-    for (const [x, guest] of [[15.1, 0], [16.6, 1], [19.75, 2], [20.5, 3]]) S('ballchair', x, { guest }); for (const x of [15.4, 16.2]) N('ballchair', x); for (const z of [-7.6, -8.5, -12.4, -13.3]) W('ballchair', z); put('ballchair', 22.7, -7.2, 160, { guest: 4 });
+    for (const [x, guest] of [[15.1, 0], [16.6, 1], [19.75, 2], [20.5, 3]]) S('ballchair', x, { guest }); for (const x of [15.4, 16.2]) N('ballchair', x); for (const z of [-7.6, -8.5, -12.4, -13.3]) W('ballchair', z); put('ballchair', 21.9, -6.3, 160, { guest: 4 });
+    // when the light came down every chair went over but hers
+    for (const [x, z, ry, how] of [[23.0, -5.4, 70, 'side'], [19.2, -4.6, 15, 'back'], [26.9, -6.1, 120, 'side'], [21.0, -14.6, 40, 'face']]) put('toppledchair', x, z, ry, { how, contact: 0 });
+    for (const [id, x, z, ry] of [['ba_chalk', 17.0, -9.6, 270], ['ba_trail', 22, -8, 0], ['ba_shoe', 15.4, -7.3, 118]]) put('loose', x, z, ry, { id });
     S('gildedbench', 18.0); W('coatrail', -1.9, { w: 1.4 }); E('coatrail', -4.2, { w: 1.8 }); put('balloons', 22, -3.5, 0, { y: 2.4 }); put('balloons', 13.5, -7, 0, { y: 3.0 }); put('balloons', 18.2, -15.8, 0, { y: 2.1 });
     put('partyfloor', 17, -6, 0, { id: 'ba_confetti' }); put('loose', 18.6, -9.6, 0, { id: 'ba_steps' }); put('partyfloor', 22.5, -14.5, 40, { id: 'ba_confetti_2' }); S('garland', 24.4, { y: 3.0, d: 0.5 }); put('cobweb', 28.0, -19.0, 90, { y: 6.6, w: 2, d: 2, h: 1.6 }); put('cobweb', 12.0, -19.0, 180, { y: 6.6, w: 2, d: 2, h: 1.6 });
   },
