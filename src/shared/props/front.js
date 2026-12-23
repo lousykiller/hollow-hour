@@ -11,7 +11,7 @@ export default {
     for (const [x, z] of [[-10.5, 24], [11, 27], [-12, 33], [12.5, 39], [-9, 42]]) put('_post', x, z, 0, { w: 0.6, d: 0.6, h: 5 });
     put('log', 0, 31, 0, { id: 'yd_tree', w: 7.2 }); put('fountain', -8.6, 28, 270); put('mailbox', 7.6, 38, 90); put('sledge', -5.6, 21.6, 30); put('statue', 8.4, 23, 60);
     for (const s of [-1, 1]) { put('topiary', s * 6.2, 21, 0, { kind: 'spiral' }); put('topiary', s * 6.2, 25, s * 38, { kind: 'hound', toy: s > 0 }); }
-    put('loose', 0, 30, 0, { id: 'yd_prints' }); put('loose', -2.6, 27, 20, { id: 'k_welly' }); put('loose', 2.6, 40.2, 0, { id: 'yd_flyer' }); put('loose', 4.2, 17, 0, { id: 'yd_watcher' }); put('loose', -2.3, 43, 0, { id: 'yd_donna' });
+    put('loose', 0, 30, 0, { id: 'yd_prints' }); put('loose', -6.2, 37, 0, { id: 'yd_note' }); put('loose', 4.2, 17, 0, { id: 'yd_watcher' }); put('loose', -2.3, 43, 0, { id: 'yd_donna' });
   },
   foyer({ put, N, S, W, E }) {
     // the stairs themselves are solid in shared/world.js

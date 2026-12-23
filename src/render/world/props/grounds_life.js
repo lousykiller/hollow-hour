@@ -18,19 +18,11 @@ export default {
     P.update(S => { live.S = S; });
   },
 
-  /** One red welly, standing where it came off. */
-  k_welly(P) {
-    P.part('boot', [0, 0, 0], b => { const red = p => { const k = 0.75 + 0.5 * lump(p[0] * 9, p[1] * 7, p[2] * 9); return [0.78 * k, 0.07 * k, 0.07 * k]; };
-      b.at({ y: 0.02, rz: 10, rx: -4, s: 1.35 }, () => { b.lathe('lacquer', 0, 0.03, 0.03, [[0.055, 0], [0.056, 0.1], [0.066, 0.2], [0.075, 0.27], [0.08, 0.275]], 12, { color: red }); b.lathe('soot', 0, 0.03, 0.03, [[0.076, 0.272], [0.05, 0.12], [0, 0.1]], 12, { color: [0.3, 0.12, 0.12] }); b.pillow('lacquer', 0, 0.055, -0.05, 0.11, 0.1, 0.22, { e: 0.75, color: red }); b.bevel('soot', -0.056, 0, -0.165, 0.056, 0.024, 0.09, 0.01, { color: [0.5, 0.45, 0.45] }); b.lathe('lacquer', 0, 0.245, 0.03, [[0.0775, 0], [0.079, 0.02]], 12, { color: [1, 0.85, 0.7] }); b.pillow('snow', 0, 0.3, 0.03, 0.12, 0.05, 0.12, { e: 0.9, nu: 8, nv: 4 }); }); });
-    drift(P.B, 0.05, -0.02, 0.08, 0.5, 0.4, 0.07); P.when(S => !!S.items.k_welly, v => { P.parts.boot.visible = v; });
-  },
-
-  /** Pizza flyer stuck under the van's door handle, and the note that Donna renews. */
-  yd_flyer(P) {
-    const r = P.paint('gr_flyer', 104, 136, (g, X, Y) => { g.fillStyle = '#f1e6c8'; g.fillRect(0, 0, X, Y); g.fillStyle = '#b3261e'; g.fillRect(0, 0, X, 44); write(g, W.flyer[0], X / 2, 20, 13, { color: '#fff3d8', align: 'center', width: 2 }); write(g, W.flyer[1], X / 2, 38, 13, { color: '#fff3d8', align: 'center', width: 2.4 }); g.fillStyle = '#e8b04a'; g.beginPath(); g.moveTo(30, 56); g.lineTo(76, 56); g.lineTo(52, 98); g.fill(); g.fillStyle = '#c23a26'; for (const [x, y] of [[43, 64], [60, 66], [52, 80]]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); } write(g, W.flyer[2], X / 2, 120, 17, { color: '#1f1a18', align: 'center', width: 2.6 }); write(g, W.flyer_small, X / 2, 131, 5, { color: '#1f1a18', align: 'center', width: 0.8 }); });
+  /** The note that Donna renews on the gate post. And the van's engine, still ticking. */
+  yd_note(P) {
     const n = P.paint('gr_gate_note', 112, 96, (g, X, Y) => { g.fillStyle = '#e9e2cf'; g.fillRect(4, 6, X - 8, Y - 12); g.fillStyle = 'rgba(190,170,110,.75)'; g.fillRect(0, 0, 30, 14); g.fillRect(X - 30, 0, 30, 14); g.fillStyle = 'rgba(214,205,170,.8)'; g.fillRect(8, 4, 26, 11); g.fillRect(X - 34, 5, 26, 11); write(g, W.gate_note, X / 2, 36, 13, { color: '#22386e', align: 'center', width: 2 }); });
-    let puff = 0; P.update(S => { if (S.flags.morning || (puff -= S.dt) > 0) return; puff = 0.35; S.emit(1.7 + 0.2 * Math.sin(S.t * 3), 1.42, 41.5 + 0.4 * Math.sin(S.t * 5), { vy: 0.5, vx: 0.15, life: 2.2, size: 0.12, grow: 0.3, alpha: 0.16 }); }); // the engine is still ticking
-    inWorld(P, B => { B.at({ x: 2.6, y: 1.1, z: 40.638, rz: 5 }, () => B.card('paint', r, 0, 0, -0.012, 0.26, 0.34, { curl: 0.018 })); B.at({ x: -6.2, y: 1.45, z: 36.52, rz: -3 }, () => { B.card('paint', n, 0, 0, 0.004, 0.34, 0.29, { flip: true }); for (let i = 1; i < 4; i++) B.card('paint', n, i * 0.02 - 0.03, -0.012 * i, 0.004 - i * 0.001, 0.36, 0.3, { flip: true, color: [0.5, 0.42, 0.3] }); }); });
+    inWorld(P, B => B.at({ x: -6.2, y: 1.45, z: 36.52, rz: -3 }, () => { B.card('paint', n, 0, 0, 0.004, 0.34, 0.29, { flip: true }); for (let i = 1; i < 4; i++) B.card('paint', n, i * 0.02 - 0.03, -0.012 * i, 0.004 - i * 0.001, 0.36, 0.3, { flip: true, color: [0.5, 0.42, 0.3] }); }));
+    let puff = 0; P.update(S => { if (S.flags.morning || (puff -= S.dt) > 0) return; puff = 0.35; S.emit(1.7 + 0.2 * Math.sin(S.t * 3), 1.42, 41.5 + 0.4 * Math.sin(S.t * 5), { vy: 0.5, vx: 0.15, life: 2.2, size: 0.12, grow: 0.3, alpha: 0.16 }); });
   },
 
   /** Upstairs: somebody holds the curtain back to watch you come. Look straight at them and it drops. And the light in the attic. */

@@ -216,7 +216,7 @@ const list = [
   {id:'gh_glass_1',room:'glasshouse',x:-21.5,y:0,z:-23,ry:270,type:'puzzle'},
   {id:'gh_glass_2',room:'glasshouse',x:-11,y:0,z:-26.5,ry:90,type:'puzzle'},
   {id:'gh_glass_3',room:'glasshouse',x:-21.5,y:0,z:-31,ry:270,type:'puzzle'},
-  {id:'gh_flower',room:'glasshouse',x:-16.2,y:0,z:-27,ry:0,type:'mark'},
+  {id:'gh_flower',room:'glasshouse',x:-16.2,y:0,z:-27,ry:0,type:'mark',h:1.4},
   {id:'gh_notes',room:'glasshouse',x:-11.6,y:0,z:-33.4,ry:180,type:'clue',h:0.95},
   {id:'gh_can',room:'glasshouse',x:-20,y:0,z:-26,ry:0,type:'pickup'},
   {id:'gh_hide',room:'glasshouse',x:-22.4,y:0,z:-33,ry:270,type:'hide'},
@@ -231,7 +231,7 @@ const list = [
   ...[['mz_in', 6, 12, 'zone'], ['mz_lamp_1', 2, 9, 'hold'], ['mz_lamp_2', 10, 10, 'hold'], ['mz_lamp_3', 2, 2, 'hold'], ['mz_lamp_4', 10, 2, 'hold'],
     ['mz_thorne', 6, 2, 'foe'], ['mz_beast_1', 1, 6, 'foe'], ['mz_beast_2', 11, 6, 'foe'], ['mz_hide_1', 4, 11, 'hide'], ['mz_hide_2', 8, 1, 'hide'], ['mz_hide_3', 0, 4, 'hide'], ['mz_keep', 12, 12, 'pickup']]
     .map(([id, i, j, type]) => ({ id, room: 'maze', ...MAZE.cell(i, j), y: 0, ry: 0, type })),
-  { id: 'mz_sundial', room: 'maze', x: MAZE.centre.x, y: 0, z: MAZE.centre.z, ry: 0, type: 'use' },
+  { id: 'mz_sundial', room: 'maze', x: MAZE.centre.x, y: 0, z: MAZE.centre.z, ry: 0, type: 'use', h: 1.05 },
   { id: 'mz_grave_pip', room: 'maze', x: MAZE.centre.x - 2.6, y: 0, z: MAZE.centre.z - 3, ry: 180, type: 'clue' },
   { id: 'mz_grave_biscuit', room: 'maze', x: MAZE.centre.x - 1, y: 0, z: MAZE.centre.z - 3, ry: 180, type: 'clue' },
 ];
