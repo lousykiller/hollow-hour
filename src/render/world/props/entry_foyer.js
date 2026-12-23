@@ -78,7 +78,7 @@ function phonotable(P) {
 }
 
 /** Hooks by the door, at a child's height. One yellow raincoat and one red welly: Wren got this far. Each time the house shifts the room, one more small coat hangs there, in the colours of whoever is playing. */
-const KID = { milo: [[0.62, 0.34, 0.03], [0.75, 0.7, 0.62]], sage: [[0.06, 0.2, 0.1], [0.2, 0.07, 0.04]], dex: [[0.42, 0.03, 0.035], [0.8, 0.75, 0.65]], ivy: [[0.17, 0.07, 0.42], [0.04, 0.035, 0.05]] };
+export const KID = { milo: [[0.62, 0.34, 0.03], [0.75, 0.7, 0.62]], sage: [[0.06, 0.2, 0.1], [0.2, 0.07, 0.04]], dex: [[0.42, 0.03, 0.035], [0.8, 0.75, 0.65]], ivy: [[0.17, 0.07, 0.42], [0.04, 0.035, 0.05]] };
 function coathooks(P) {
   const { B, w } = P, Y = 1.02, D = 0.05, X = i => -w / 2 + 0.2 + i * (w - 0.4) / 5, shoe = (b, x, c, z = -0.12) => { b.pillow('leather', x, 0.035, z - 0.03, 0.062, 0.07, 0.165, { color: c, nu: 7, nv: 4 }); b.lathe('leather', x, 0.05, z + 0.03, [[0.034, 0], [0.03, 0.05]], 7, { color: mul(c, 0.7) }); };
   B.cut('wood', [[-w / 2, Y - 0.02], [w / 2, Y - 0.05], [w / 2 + 0.03, Y + 0.13], [w * 0.2, Y + 0.15], [0, Y + 0.24], [-w * 0.2, Y + 0.16], [-w / 2 - 0.02, Y + 0.12]], D - 0.03, D, { color: p => mul(MAHOG, 0.7 + 0.5 * Math.abs(Math.sin(p[0] * 9))) });
