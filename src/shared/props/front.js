@@ -12,7 +12,7 @@ export default {
     put('log', 0, 31, 0, { id: 'yd_tree', w: 7.2 }); put('fountain', -8.6, 28, 270); put('mailbox', 7.6, 38, 90); put('sledge', -5.6, 21.6, 30); put('statue', 8.4, 23, 60);
     for (const s of [-1, 1]) { put('topiary', s * 6.2, 21, 0, { kind: 'spiral' }); put('topiary', s * 6.2, 25, s * 38, { kind: 'hound', toy: s > 0 }); }
     put('loose', 0, 30, 0, { id: 'yd_prints' }); put('loose', 0, 36, 0, { id: 'yd_gate' }); put('_block', 0, 36, 0, { id: 'yd_gate_shut', w: 11.4, h: 3.4, d: 0.16, see: true, on: 'gate_shut' }); put('loose', 4.2, 17, 0, { id: 'yd_watcher' }); put('loose', -2.3, 43, 0, { id: 'yd_donna' });
-    put('loose', -6, 28, 0, { id: 'yd_singers' }); put('loose', 1.55, 16.4, 0, { id: 'yd_milk' }); put('loose', 1.7, 30, 0, { id: 'yd_tracks' }); put('loose', 0, 17, 0, { id: 'yd_bays' }); put('loose', -1.8, 28, 0, { id: 'yd_again' });
+    put('loose', -6, 28, 0, { id: 'yd_singers' }); put('loose', 1.55, 16.4, 0, { id: 'yd_milk' }); put('loose', 1.7, 30, 0, { id: 'yd_tracks' }); put('loose', 0, 17, 0, { id: 'yd_bays' }); put('loose', 0, 16.6, 0, { id: 'yd_doorway' }); put('loose', -1.8, 28, 0, { id: 'yd_again' });
   },
   foyer({ put, N, S, W, E }) {
     // the stairs themselves are solid in shared/world.js
