@@ -1,5 +1,6 @@
 // Turntable viewer lit like the game: dark, one warm key, cool rim, a flashlight.
 //   show(kind, anim, t, angle, opts)   sheet(kinds, anims, opts)   counts(kinds)
+import { createEyes } from '../characters/eyes.js';
 import * as THREE from 'three';
 import { createCharacter, countTris } from '../characters/index.js';
 import { loadKid } from '../characters/kids/real.js';
@@ -69,6 +70,18 @@ window.grid = (cells, cols) => {
     const c = actor(kind, anim, t, opts); live.push(c);
     renderCell(c, angle, (i % cols) * w, Math.floor(i / cols) * h, w - 2, h - 2, opts);
     const l = document.createElement('div'); l.textContent = opts.label ?? `${kind} ${anim}`; l.style.cssText = `position:absolute;left:${(i % cols) * w + 4}px;top:${Math.floor(i / cols) * h + 3}px`; labels.appendChild(l);
+  });
+  return cells.length;
+};
+/** through their own eyes: cells of [kind, stance, opts]; stances are the names in eyes.js */
+window.own = (cells, cols = 4) => {
+  clear(); const w = Math.floor(innerWidth / cols), h = Math.floor(innerHeight / Math.ceil(cells.length / cols)), eyes = createEyes(); renderer.setScissorTest(false); renderer.setClearColor(0x000000); renderer.clear();
+  cells.forEach(([kind, anim, opts = {}], i) => {
+    const c = actor(kind, 'idle', 0.3, opts); live.push(c); const { scene, torch } = makeScene(opts.bright); scene.add(c.root); torch.intensity = opts.lamp ?? 1.2; eyes.reset(); scene.add(eyes.collar);
+    cam.fov = 75 / Math.max(1, w / h / 1.6); cam.aspect = w / h; cam.position.set(0, 1.5, 0); cam.rotation.set(opts.pitch || 0, 0, 0, 'YXZ'); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); torch.position.set(0.2, 1.5, -0.2); torch.target.position.set(0, 1.2, -4);
+    for (let k = 0; k < 50; k++) { c.update(1 / 30, { x: 0, y: 0, z: 0, yaw: 0, anim: opts.anim || 'idle', mode: opts.anim || 'idle', speed: 0, lit: opts.lit ?? 0.5, torch: !!opts.torch, look: null }); eyes.pose(c, cam, 1 / 30, { anim, torch: !!opts.torch, fear: opts.fear || 0, speed: opts.speed || 0, by: anim.startsWith('taken_') ? anim.slice(6) : undefined, t: k / 15 }); }
+    renderer.setViewport((i % cols) * w, innerHeight - (Math.floor(i / cols) + 1) * h, w - 2, h - 2); renderer.setScissor((i % cols) * w, innerHeight - (Math.floor(i / cols) + 1) * h, w - 2, h - 2); renderer.setScissorTest(true); renderer.render(scene, cam); scene.remove(eyes.collar);
+    const l = document.createElement('div'); l.textContent = `${kind} ${anim}`; l.style.cssText = `position:absolute;left:${(i % cols) * w + 4}px;top:${Math.floor(i / cols) * h + 3}px`; labels.appendChild(l);
   });
   return cells.length;
 };
