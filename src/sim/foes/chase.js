@@ -87,7 +87,7 @@ export default {
     if (c.paused > 0) { c.paused -= dt; if (f) setMode(f, C.foe === 'suet' ? 'stunned' : 'still'); if (C.foe !== 'arms') return; }
     // Never more than a room behind, whoever you are: out of sight it covers ground faster than you can; at your heels it is only as fast as `pace` says.
     // While somebody has a shoulder to a door it comes on slowly, looking at them. That is the worst part, and it is what gives them the time.
-    const near1 = CHASE.close * slow, work = run.some(p => p.hold) || C.atEnd && s.flags[C.atEnd];
+    const near1 = CHASE.close * slow * lerpT(by(s, CHASE.away), 1, c.t / CHASE.awayT), work = run.some(p => p.hold) || C.atEnd && s.flags[C.atEnd];
     const pace = (near1 + (CHASE.far - near1) * Math.pow(clamp((c.gap - CHASE.closeGap) / (CHASE.farGap - CHASE.closeGap), 0, 1), CHASE.bend) + clamp((c.gap - CHASE.farGap) * 0.25, 0, CHASE.rush)) * (work && c.gap < CHASE.farGap ? CHASE.savour : 1);
     if (C.foe === 'arms') return front(api, c, C, L, run, pace, dt);
     if (seek(api, f, c, L, run, hid, pace, dt)) return;
@@ -109,6 +109,7 @@ export default {
   event(api, ev) { if (ev.t !== 'wipe') return; const s = api.state, id = CHASES[s.chase?.id] ? s.chase.id : s.arm?.id; if (id) { const t = s.chase ? s.chase.tries + 1 : s.arm.tries; stop(api); arm(api, id, t); } },
 };
 
+const lerpT = (a, b, t) => a + (b - a) * clamp(t, 0, 1); // four of you do not get through a door as fast as one: it is slower off the mark, and at full pace after `awayT`
 function carry(api, c, C, L, dt) {
   const s = api.state, w = s.npcs.wren; if (!C.carry || !w) return;
   if (w.on) { const p = s.players[w.on]; if (!p || p.st !== 'ok' || p.carry !== 'wren') { if (p?.carry === 'wren') p.carry = null; w.on = null; w.mode = 'sit'; } else { w.x = p.x; w.y = p.y; w.z = p.z; w.yaw = p.yaw; w.mode = 'carried'; } }

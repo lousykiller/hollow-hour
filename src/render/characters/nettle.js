@@ -409,7 +409,7 @@ export function createNettle({ quality = 2 } = {}) {
     const kk = snap ? 1 : 1 - Math.exp(-h * turn); hY += (h0.y - hY) * kk; hP += (h0.p - hP) * (snap ? 1 : Math.max(kk, 0.6)); hR += (h0.r - hR) * (snap ? 1 : 0.85);
     P.rot('neck', 0, hY * 0.2, -hR * 0.08); P.rot('nk2', 0, hY * 0.2, 0);
     // the face: k is how far the two halves stand apart
-    crk = s.crack !== undefined ? clamp(s.crack, 0, 1) : crk; const o = shut ? 0 : scare || fc === 'scare' ? Math.max(0.9, crk) : crk; openK = first || still ? o : lerp(openK, o, ease(scare ? 0.8 : 0.6, h)); if (openK < 0.004) openK = 0;
+    crk = s.crack !== undefined ? clamp(s.crack, 0, 1) : crk; const o = shut ? 0 : scare || fc === 'scare' ? Math.max(0.9, crk) : crk; openK = first || still ? o : lerp(openK, o, ease(scare ? 0.8 : 0.6, h)); if (openK < 0.004) openK = 0; fm.emissiveIntensity = 0.3 + 0.5 * openK; // white china in a dark nursery: the wider it stands open, the more of it you see
     const j = scare ? (rnd - 0.5) * 0.08 : 0, od = 1.08 * Math.pow(openK, 1.15); P.rot('hdL', 0.03 * openK, od + j, -0.10 * openK); P.rot('hdR', -0.02 * openK, -od * 0.86 + j, 0.05 * openK); P.mov('hdL', -0.012 * openK, 0, 0); P.mov('hdR', 0.010 * openK, -0.006 * openK, 0);
     ex = clamp(ty - hY, -0.42, 0.42); ep = clamp(tp - hP * 0.5, -0.3, 0.3); if (shut) ex = ep = 0; P.rot('eyL', ep, ex - od * 0.8, 0); P.rot('eyR', ep, ex + od * 0.7, 0);
     lid = snap ? (shut ? 0 : 1) : lerp(lid, shut ? 0 : 1, ease(shut ? 0.22 : 0.9, h)); P.rot('ldL', lerp(-0.74, 0.78, lid), 0, 0); P.rot('ldR', lerp(-0.74, 0.74, lid), 0, 0); const pins = shut ? 0.001 : 1; P.scale('pnL', pins); P.scale('pnR', pins);

@@ -278,7 +278,8 @@ export function createActors(scene, opts = {}) {
   function stand(e, r, d) { if (PLAIN.has(e.kind)) return; const want = r.ghost ? 0 : smooth(9, 4, e.d) * (1 - clamp(e.lit, 0, 1)) * (e.kind === 'hush' ? 0.45 : 1); e.stand = (e.stand || 0) + (want - (e.stand || 0)) * Math.min(1, d * 4); for (const m of e.c.materials) { const u = m.userData.u; if (u?.uStand) u.uStand.value = e.stand; } }
   // ABOUT TO STRIKE. The house is dark and the hands are low, so the warning is in the head: the fire behind the cook's grate, the lamps on the coat
   // stand, the clock in the Keeper's face, the gardener's lantern. It swells while he winds up and is brightest just before. When it goes out, move.
-  const TELL = { suet: [0xff6a1c, 1.5, (r) => r.tell || 0], latch: [0xffb45a, 1.25, (r, s) => r.mode === 'bow' && s.boss?.id === 'latch' && !(s.boss.shy > 0) ? (r.modeT || 0) / LATCH.tell : 0],
+  const TELL = { nettle: [0xc9dcff, 0.85, r => r.mode === 'inspect' ? 0 : (r.crack || 0) * 1.1, 0.5], // hers is not a strike coming: it is how far her face has come open, and there is something pale behind it
+    suet: [0xff6a1c, 1.5, (r) => r.tell || 0], latch: [0xffb45a, 1.25, (r, s) => r.mode === 'bow' && s.boss?.id === 'latch' && !(s.boss.shy > 0) ? (r.modeT || 0) / LATCH.tell : 0],
     keeper: [0xffd27a, 3.4, (r, s) => s.boss?.id === 'keeper' && s.boss.slam && s.boss.slam.t > 0 ? s.boss.slam.t / s.boss.slam.dur : 0, 0.5], thorne: [0xffdf9a, 1.5, r => r.mode === 'lunge' ? (r.modeT || 0) / (s.chase ? THORNE.reachT : THORNE.mazeT) : 0] }, flares = {}, hv = new THREE.Vector3();
   function stepTells(s, dt, camera) {
     for (const k in flares) flares[k].on = 0;
