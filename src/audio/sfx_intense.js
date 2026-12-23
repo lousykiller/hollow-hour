@@ -15,8 +15,6 @@ function scare(body) {
 const scream = (h, to, t, dur, f0, f1, g, o = {}) => h.voice(t, dur, { f0, f1, breath: 0.9, g, a: 0.006, rel: 0.25, vib: f0 * 0.05, vibHz: 11, to, formants: [[950, 4], [1700, 5], [3200, 6]], formants2: [[750, 4], [1350, 5], [2900, 6]], ...o });
 
 export const INTENSE = {
-  // She hums the same five notes the whole house is built on, through a brass horn. Loops.
-  hush_hum: S(9.5, 0.3, h => { const horn = h.filter('bandpass', 620, 1.1); let t = 0.15; [[64, 1.3], [67, 1.1], [69, 1.7], [67, 1.1], [62, 2.6]].forEach(([m, d]) => { const f = 440 * 2 ** ((m - 69) / 12); h.voice(t, d * 0.94, { f0: f * 0.985, f1: f, breath: 0.45, g: 0.9, a: 0.22, rel: 0.4, vib: 5, vibHz: 4.6, formants: [[330, 5], [820, 7], [2300, 9]], to: horn }); h.voice(t + 0.02, d * 0.94, { f0: f * 0.5, breath: 0.2, g: 0.25, a: 0.3, rel: 0.4, formants: [[300, 5], [700, 7]] }); t += d; }); h.noise(t, { f: 900, f2: 380, q: 2, g: 0.35, a: 0.7, d: 0.8, to: horn }); }, { p: 7, w: 0.5, j: 0 }),
   scare_hush: scare((h, to) => { // an enormous inward shriek
     scream(h, to, 0.004, 1.3, 620, 1480, 0.55, { breath: 3 }); scream(h, to, 0.02, 1.25, 655, 1570, 0.45, { breath: 1.5 }); scream(h, to, 0.004, 1.0, 311, 740, 0.4);
     h.noise(0.004, { f: 500, f2: 5200, q: 3, g: 0.8, a: 0.02, hold: 0.9, d: 0.5, to }); }),

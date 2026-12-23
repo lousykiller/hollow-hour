@@ -2,7 +2,7 @@
 // muffled through walls, floors and shut doors, so the house itself tells you which way not to go.
 //   voice: a loop that rides on the foe.  step: [sound, metres between steps, volume].  still: quiet when it stands (Nanny never moves while watched).
 const WHO = {
-  hush: { voice: 'hush_hum', vol: 0.85, step: ['hush_step', 1.15, 0.7], quiet: { idle: 1, listen: 0.35, grab: 0 } },
+  hush: { step: ['hush_step', 1.15, 0.7] }, // her humming lives with the score
   suet: { voice: 'suet_breath', vol: 0.7, step: ['suet_step', 1.1, 1] },
   nettle: { step: ['nettle_step', 0.7, 0.8] },
   thorne: { voice: 'thorne_breath', vol: 0.7, step: ['thorne_step', 1.3, 1] },
@@ -10,8 +10,10 @@ const WHO = {
 };
 // The empty house, settling. Rare, far off, from a real room you are not in, and different on every phone: ask your friends if they heard it.
 const FAR = ['far_door', 'far_steps', 'far_scratch', 'far_ball', 'far_piano', 'far_drag', 'far_glass', 'far_knock', 'far_breath', 'far_rock'];
+// and closer, for one phone only: something right behind you that is not there when you turn round
+const NEAR = ['steps_after', 'dress_near', 'toy_steps', 'nails', 'knuckle'];
 export function createPresence(audio, { muffled }) {
-  let wait = 25, bag = [];
+  let wait = 25, n = 0, bag = [];
   const live = new Map();
   return {
     update(V, pid, dt) {
@@ -29,6 +31,7 @@ export function createPresence(audio, { muffled }) {
     /** Call while walking about. calm: nothing is hunting, talking or playing. at: where you stand. */
     house(dt, at, calm) {
       if (!calm) { wait = Math.max(wait, 9); return; } if ((wait -= dt) > 0) return; wait = 22 + Math.random() * 38;
+      if (++n % 4 === 0) { const back = at.yaw + (Math.random() - 0.5) * 1.2; audio.cue?.(NEAR[Math.floor(Math.random() * NEAR.length)], { x: at.x + Math.sin(back) * 2.2, y: at.y + 0.8, z: at.z + Math.cos(back) * 2.2 }); return; }
       if (!bag.length) bag = [...FAR].sort(() => Math.random() - 0.5); const k = bag.pop(), a = Math.random() * Math.PI * 2, d = 7 + Math.random() * 5, up = k === 'far_steps' ? 4 : 0;
       audio.sfx(k, { x: at.x + Math.cos(a) * d, y: at.y + up, z: at.z + Math.sin(a) * d, occluded: true, vol: 1.6 });
     },

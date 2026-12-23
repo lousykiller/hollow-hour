@@ -266,3 +266,4 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07080c;overscroll-beh
 .hh,.hh-black{overflow:hidden;overflow:clip}
 .hh-round.back{right:calc(var(--m-r) + var(--jump) + 20px);bottom:calc(var(--m-b) + var(--low) + var(--mini) + 12px);display:none}.hh-round.back.on{display:grid}.lefty .hh-round.back{left:calc(var(--m-l) + var(--jump) + 20px)}
 .hh:not(.tall) .hh-topr .view{position:absolute;top:54px;right:56px}.lefty:not(.tall) .hh-topr .view{position:fixed;right:auto;left:var(--m-l);top:calc(var(--m-t) + 54px)}
+.hh:not(.tall) .sets>.set:last-child{grid-column:1/-1;grid-template-columns:minmax(0,.5fr) minmax(0,1fr)}
