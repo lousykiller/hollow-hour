@@ -33,7 +33,7 @@ export function yearsAt(p, dur = 26, calm = false) {
   const a = (days - Math.floor(days)) * TAU, up = Math.sin(a), tilt = calm ? mix(mix(0.29, 0.4, sm(0, 0.3, p)), REST_TILT, sm(0.6, 0.94, p)) : mix(mix(0.29, 0.38, sm(0, 0.16, p)) + 0.09 * Math.sin(p * 40) * sm(0.42, 0.55, p), REST_TILT, settle);
   const gold = calm ? sm(0.7, 0.95, p) : settle, one = sm(-0.14, 0.4, up), day = mix(mix(one, 0.56, flat), 1, gold), sunUp = sm(-0.02, 0.16, up);
   // while the days run together the shadows keep moving, slowly: one long soft sweep instead of a hundred
-  const run = blur > 0.8 || p > RUN && p < 0.83, ls = calm ? up : Math.sin((low - Math.floor(low)) * TAU), la = run ? mix(0.3, REST * TAU, sm(RUN - 0.1, 0.83, p)) : calm ? a : (low - Math.floor(low)) * TAU;
+  const run = blur > 0.8 || p > RUN, ls = calm ? up : Math.sin((low - Math.floor(low)) * TAU), la = run ? mix(0.3, REST * TAU, sm(RUN - 0.1, 0.83, p)) : calm ? a : (low - Math.floor(low)) * TAU;
   const year = calm ? 1.1 * p : p < 0.55 ? p / 0.55 * 3.6 : 3.6 + sm(0.55, 0.88, p) * 13.6, tint = mix3(pick(SEASON, year), [1.06, 1, 0.92], gold);
   const wave = calm ? sm(0.15, 0.6, p) : p < 0.61 ? sm(0.1, 0.42, p) : sm(0.63, 0.8, p), drop = calm ? 0 : p < 0.61 ? sm(0.5, 0.6, p) * 1 : sm(0.85, 0.95, p) * 0.72;
   const warm = mix(mix(1 - sm(0.12, 0.5, up * tilt), 0.55, flat), 1, gold), sunCol = mix3([1.0, 0.95, 0.86], [1.0, 0.6, 0.27], warm);
