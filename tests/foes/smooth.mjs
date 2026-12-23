@@ -15,9 +15,9 @@ const LIST = [['hush', 'patrol', 1.8], ['hush', 'chase', 4.3], ['hush', 'listen'
   ['thorne', 'walk', 1.8], ['thorne', 'chase', 3.6], ['keeper', 'idle', 0], ['keeper', 'slam', 0], ['arm', 'rise', 0], ['willow', 'walk', 1], ['roadie', 'run', 3], ['willow', 'sniff', 0.6], ['roadie', 'sniff', 0.6], ['benny', 'walk', 1.2], ['benny', 'trot', 3], ['benny', 'sniff', 0.6], ['coat', 'waltz', 0.8], ['coat', 'ask', 3.3], ['coat', 'notice', 0], ['longarm', 'rise', 0], ['longarm', 'feel', 0], ['longarm', 'knock', 0], ['longarm', 'retract', 0]];
 // The grown-ups and children share puppet.js: ask for them by name.
 const PEOPLE = [['pip', 'walk', 1.5], ['wren', 'walk', 1.5], ['odette', 'walk', 1.2], ['gerald', 'walk', 1.4], ['donna', 'walk', 1.4], ['alistair', 'walk', 1.2], ['milo', 'run', 4.2], ['sage', 'walk', 2.2]];
-let bad = 0; // The Keeper gets more room: he is nine metres tall and his fist comes down in a fifth of a second.
+let bad = 0; // A hand that has gone back under the floor may lie still. The Keeper gets more room: he is nine metres tall and his fist comes down in a fifth of a second.
  const only = process.argv[2]?.split(',');
 for (const [k, m, v] of only ? [...LIST, ...PEOPLE].filter(q => only.includes(q[0])) : LIST) { const r = []; for (const f of [60, 30]) r.push(await p.evaluate(a => window.follow(...a), [k, m, f, v]).catch(e => ({ err: e.message.split('\n')[0] })));
-  if (r[0].err) { console.log(k.padEnd(9), m.padEnd(8), r[0].err); bad++; continue; } const big = k === 'keeper' ? 30 : k === 'arm' ? 4 : 1, ok = r[0].held < 0.02 && r[0].jump < 0.14 * big && r[1].jump < 0.28 * big; if (!ok) bad++;
+  if (r[0].err) { console.log(k.padEnd(9), m.padEnd(8), r[0].err); bad++; continue; } const big = k === 'keeper' ? 30 : k === 'arm' ? 4 : 1, ok = r[0].held < (m === 'retract' ? 0.1 : 0.02) && r[0].jump < 0.14 * big && r[1].jump < 0.28 * big; if (!ok) bad++;
   console.log((ok ? 'ok  ' : 'BAD ') + k.padEnd(9), m.padEnd(8), r.map(q => `held ${(q.held * 100).toFixed(0).padStart(3)}%  jump ${q.jump.toFixed(3)} (${q.who})  usual ${q.mid.toFixed(3)}  ${q.ms.toFixed(2)} ms`).join('   |   ')); }
 await b.close(); console.log(bad ? bad + ' still move in steps' : 'smooth ok'); process.exit(bad ? 1 : 0);
