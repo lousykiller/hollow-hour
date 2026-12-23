@@ -2,7 +2,7 @@
 
 Approved (23 December 2026). Build everything to this page.
 
-The house is a stop-motion stage. Everyone in it is a hand-made puppet, lit like a real set and drawn like an old engraving. Creepy, handmade, a little funny, never cute and never clean plastic. Controls are Roblox-like. The look is not.
+The house is a puppet stage. Everyone in it is a hand-made puppet, lit like a real set and drawn like an old engraving. Creepy, handmade, a little funny, never cute and never clean plastic. Controls are Roblox-like. The look is not.
 
 | | Do | Do not |
 |---|---|---|
@@ -16,7 +16,7 @@ The house is a stop-motion stage. Everyone in it is a hand-made puppet, lit like
 | **Colour** | Ink blue, bone, moss, ox-blood. One strong accent per room. One strong colour per kid, so friends are easy to find | Rainbow rooms |
 | **Light** | Moon blue against one or two small warm lights | Even light |
 | **Old gold** | Only for time and memories: the clocks, 1926, the replays, dawn | Gold as plain decoration in new work |
-| **Movement** | Poses step 12 times a second for people, 8 for monsters. The body still travels smoothly, so controls stay sharp | Floaty tweening |
+| **Movement** | Smooth, at the full frame rate, for everything that travels: players, monsters, the cast of a scene, cameras. The puppet shows in how things are made (joints, seams, strings, paint), in poses that are held, and in small ticks on a figure standing still | Stepped or dropped frames on anything that moves from place to place |
 | **Where time is wrong** | The ink lines crawl | |
 
 ## Light tells the story
@@ -36,6 +36,13 @@ The house is a stop-motion stage. Everyone in it is a hand-made puppet, lit like
 - **Scratchboard.** Where it is solid ink, post.js draws the pen line pale instead of black, so frames, stairs and figures can just be made out. The low quality tier has no pen line, so its moonlight reaches further.
 - `view.dark` (0 to 1) sets how much of this applies. Cutscenes default to 0.4, the menu to 0, dawn rooms to 0. Puzzles you lean in to are always readable. Gentle and Settings > Brightness raise it all.
 - New shaders in the house: spread `DARK` into the uniforms and use `hhGloom` from dark/glsl.js, or the thing will glow while the lights around it are dead. `node tests/world/dark.mjs` checks the flash rule.
+
+### The house points the way (doorlight.js, storm.js)
+
+- **Light under the doors.** A door you can open spills cool moonlight on the floor and through its keyhole. A locked door is dark. The door on the way forward is warm, brighter, and throws a long fan of light you can see from across the room. `view.way` or `state.guide.door` names it, one id or a list.
+- **Feet.** Whoever stands behind a lit door blocks its light. It may be a friend. In a restless room (`state.shift` 2 or more) there are sometimes feet with nobody above them.
+- The Hush takes this light like any other, so doors stop guiding you exactly when she is near.
+- **The storm stops at the porch.** Snow falls hard everywhere outdoors, drawn as pen strokes along the way it moves. Inside 7.5 m of the front step it has stopped: large paper snowflakes hang in the air until dawn. Falling and stopped must never look alike.
 
 ## Through your own eyes
 
