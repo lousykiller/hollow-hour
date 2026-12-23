@@ -66,8 +66,11 @@ export const SCRIPT = {
   host_hum: { who: 'voice', text: 'Do you hear humming? That is when you hide. In a cupboard, under a table, anywhere.' },
   host_try: { who: 'voice', text: 'Go on. Try that one. I shall count.' },
   host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // the cat bursts out of the hiding place
-  host_found: { who: 'voice', text: 'Very good. She went by right overhead.' }, // ONLY when the humming really has passed overhead
+  host_found: { who: 'voice', text: 'Very good. She went right by.' }, // ONLY when the humming really has passed
   host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // the goal says to play it. He hates the song
+  host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // stuck lines: once each, instead of the first written hint
+  host_stuck_valve: { who: 'voice', text: 'Steam first, then the lever. I do like things done in order.' },
+  host_stuck_bells: { who: 'voice', text: 'He runs at whatever rings, poor man. So ring something.' },
   host_fade_1: { who: 'voice', text: 'Forgive me. I am not quite myself this evening.' }, // after Suet is released
   host_fade_2: { who: 'voice', text: 'You hardly need me now, do you?' }, // after Nettle is released
   a1_voice_wren: { who: 'voice', text: 'Your friend is quite safe. She is upstairs, with the children.' },
