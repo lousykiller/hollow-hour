@@ -42,7 +42,7 @@ export default {
     if (!f._lit) { const p = ps.find(q => lit(api, q, f, HUSH.lightCone, HUSH.lightR, 1.8)); if (p) { f.tgt = p.pid; f.aware = 1; f._see = { x: p.x, y: p.y, z: p.z }; f._seenT = 0; setMode(f, 'flinch'); api.sfx('hush_flinch', f.x, f.y + 2, f.z); return; } }
     // senses
     let best = null, bv = 0; for (const p of ps) { if (!canCatch(api, p)) continue; const d = dist(f, p), r = p.torch ? HUSH.sightTorch : HUSH.sight * (p.sneak ? 0.7 : 1); if (d > r || Math.abs(p.y - f.y) > 2.2) continue; if (d > 1.8 && Math.abs(wrap(yawTo(f, p) - f.yaw)) > HUSH.cone / 2 + (mode === 'chase' ? 1 : 0)) continue; if (!clear(api, f, p, 2, 1.2)) continue; const v = 1.4 - d / r; if (v > bv) { bv = v; best = p; } }
-    const heard = hear(api, f, 1), out = p => inLamp(p) || barred(api, roomOf(api, p));
+    const heard = hear(api, f, 1), out = p => inLamp(s, p) || barred(api, roomOf(api, p));
     if (mode === 'chase' || mode === 'reach') return this.hunt(api, f, ps, best, dt, out);
     if (best) { f.tgt = best.pid; f.aware = Math.min(1, f.aware + dt * (0.5 + bv * 1.3)); f._see = { x: best.x, y: best.y, z: best.z }; turn(f, face(f, best), 3, dt);
       if (f.aware >= 1) { setMode(f, "chase"); this.start(s, f); f._pre = HUSH.spotT; api.emit({ t: 'scare', k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: best.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); api.stat?.(best.pid, 'spotted', 1); }
@@ -61,8 +61,8 @@ export default {
   start(s, f) { if (!s.chase) { s.hunts = (s.hunts || 0) + 1; s.chase = { id: 'h' + s.hunts, leg: 0, gap: 9, heat: 0.7, t: 0 }; f._t = 0; } f._seenT = 0; },
   catch(api, f, p) { over(api.state); return caught(api, f, p, 'hush'); }, // an ordinary hunt: friends get their 20 s to wake you
   walk(api, f, to, speed, dt) { // halts at night-lights and thresholds she will not cross
-    const x = f.x, y = f.y, z = f.z, r = go(api, f, to, speed, dt), L = inLamp(f), now = roomOf(api, f);
-    if ((L && !inLamp({ x, y, z })) || (barred(api, now) && !barred(api, roomOf(api, { x, y, z })))) { f.x = x; f.y = y; f.z = z; f._path = null; return 'halt'; } return r;
+    const x = f.x, y = f.y, z = f.z, r = go(api, f, to, speed, dt), L = inLamp(s, f), now = roomOf(api, f);
+    if ((L && !inLamp(s, { x, y, z })) || (barred(api, now) && !barred(api, roomOf(api, { x, y, z })))) { f.x = x; f.y = y; f.z = z; f._path = null; return 'halt'; } return r;
   },
   hunt(api, f, ps, best, dt, out) {
     const s = api.state, c = s.chase; f._t += dt; if (c) { const q = s.players[f.tgt]; c.t += dt; c.gap = q ? dist(q, f) : 20; c.heat = clamp(1.05 - c.gap / 16, 0.4, 1); } if (f._pre > 0) { f._pre -= dt; const p = s.players[f.tgt]; if (p) turn(f, face(f, p), 8, dt); return; }

@@ -1,18 +1,28 @@
-// node tests/foes/chases.mjs [seeds] : average players run every authored chase. Prints catch, wipe and time figures.
+// node tests/foes/chases.mjs [seeds] [c1|c2|c3|c4] : average players run every authored chase, one process per chase and party
+// size. Prints how often someone is caught on the first try, how often everyone is, and how long it takes.
+import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { rig, runner, STEP, ANCHORS } from './bots.js'; import { CHASES } from '../../src/shared/foes.js';
-const SEEDS = +process.argv[2] || 24, only = process.argv[3]; let bad = 0; const verbose = process.argv.includes('-v');
-for (const [id, C] of Object.entries(CHASES)) { if (only && only !== '-v' && only !== id) continue; for (const n of [1, 2, 4]) {
-  let caught = 0, wiped = 0, fail = 0, t1 = [], runs = [], gaps = [];
-  for (let k = 1; k <= SEEDS; k++) {
-    const g = rig(n, k), s = g.s; s.cp = { c1: 'n_foyer', c2: 'n_kitchen', c3: 'n_west', c4: 'n_workshop' }[id]; s.step = C.step; for (const d of ['d_pardin', 'd_parlor', 'd_dining', 'd_nurpip', 'd_nursery', 'd_piproom', 'd_westhall', 'd_clock']) s.doors[d].open = 1; if (id === 'c1') s.doors.d_kitchen.locked = 'kitchen_key';
-    g.put(ANCHORS[C.start]); let key = 0, t0 = null, first = true, t = 0; const run = runner(g, C.route, { atEnd(b, p) { if (id === 'c1') key += STEP; if (id === 'c4' && !p.hold) g.intent(b, { t: 'hold', id: 'chase:gate', on: true }); } });
-    const brain = (b, p) => { if (!s.chase) { if (id === 'c3' && n > 1) { const w = s.npcs.wren; if (w && !w.on) { if (g.dist(w, p) < 1.6) { if (!p.hold) g.intent(b, { t: 'hold', id: 'chase:carry', on: true }); return {}; } return g.walk(b, w); } } return g.walk(b, ANCHORS[C.start], { stop: 1 }); }
-      const w = s.npcs.wren; if (id === 'c3' && n > 1 && s.chase.ph === 'run' && w && !w.on && g.dist(w, p) < 5) { if (g.dist(w, p) < 1.7) { if (!p.hold) g.intent(b, { t: 'hold', id: 'chase:carry', on: true }); return {}; } return g.walk(b, w, { sprint: true }); }
-      return run(b, p); };
-    for (; t < 300 && !s.flags[C.done]; t += STEP) { g.step(brain); if (s.chase?.ph === 'run' && t0 === null) t0 = s.t; if (key > 4) s.flags.kitchen_open = 1; if (s.chase?.ph === 'run' && s.chase.gap < 90) gaps.push(s.chase.gap); if (verbose && k === 1 && n === 1 && Math.round(t * 20) % 40 === 0) console.log(t.toFixed(1), s.chase?.ph, 'leg', s.chase?.leg, 'gap', s.chase?.gap?.toFixed(1), 'h', s.chase?.h?.toFixed(1), Object.values(s.foes).filter(f => f.vis).map(f => `${f.kind}/${f.mode} ${f.x.toFixed(1)},${f.y.toFixed(1)},${f.z.toFixed(1)}`).join(' '), '| me', Object.values(s.players).map(p => `${p.st} ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`).join(' ')); }
-    if (s.catches.length) caught++; if (s.wipes) wiped++; if (!s.flags[C.done]) { fail++; } else { runs.push(t); if (!s.wipes) t1.push(s.t - t0); }
-  }
-  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, pc = v => (100 * v / SEEDS).toFixed(0).padStart(3) + '%'; gaps.sort((a, b) => a - b);
-  console.log(`${id} ${n}p  caught ${pc(caught)}  wiped ${pc(wiped)}  clean run ${avg(t1).toFixed(0)} s  with retries ${avg(runs).toFixed(0)} s (max ${Math.max(0, ...runs).toFixed(0)})  gap median ${(gaps[gaps.length >> 1] || 0).toFixed(1)} m  unfinished ${fail}`); if (fail) bad++;
-} }
-process.exit(bad ? 1 : 0);
+const args = process.argv.slice(2), verbose = args.includes('-v'), SEEDS = +args[0] || 12, only = args.find(a => /^c\d$/.test(a)), LIMIT = 240;
+const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, med = a => a.sort((x, y) => x - y)[a.length >> 1] || 0;
+
+function trial(id, n, k, log) {
+  const C = CHASES[id], g = rig(n, k), s = g.s; s.cp = { c1: 'n_foyer', c2: 'n_kitchen', c3: 'n_west', c4: 'n_workshop' }[id]; s.step = C.step;
+  for (const d of ['d_pardin', 'd_parlor', 'd_dining', 'd_nurpip', 'd_nursery', 'd_piproom', 'd_westhall', 'd_clock']) s.doors[d].open = 1; if (id === 'c1') s.doors.d_kitchen.locked = 'kitchen_key';
+  g.put(ANCHORS[C.start]); const out = { first: 0, wiped: 0, tries: 1, run: 0, total: 0, at: [], gaps: [], done: 0 }; let nc = 0, lc = null, key = 0, on = false, t = 0, t0 = null;
+  const pts = C.route.map(a => ANCHORS[a]); if (id === 'c1') pts[pts.length - 1] = { ...pts[pts.length - 1], z: -6.9 }; // the key hold is worked from in front of the door
+  const run = runner(g, pts, { atEnd(b, p) { on = true; if (id === 'c4' && !p.hold) g.intent(b, { t: 'hold', id: 'chase:gate', on: true }); } });
+  const brain = (b, p) => { const w = s.npcs.wren, c = s.chase;
+    if (id === 'c3' && n > 1 && w && !w.on && (!c || c.ph === 'run' && Object.values(s.players).every(o => o === p || o.st !== 'ok' || g.dist(o, w) >= g.dist(p, w)))) { if (g.dist(w, p) < 1.6) { if (!p.hold) g.intent(b, { t: 'hold', id: 'chase:carry', on: true }); return {}; } return g.walk(b, w, { sprint: !!c }); }
+    return c ? run(b, p) : g.walk(b, ANCHORS[C.start], { stop: 1 }); };
+  for (; t < LIMIT && !s.flags[C.done]; t += STEP) { on = false; g.step(brain); const c = s.chase; if (c?.ph === 'run') { out.total += STEP; if (t0 === null) t0 = s.t; if (c.gap < 90) out.gaps.push(c.gap); } if (!on || !c) key = c ? key : 0; else if ((key += STEP) >= 4) s.flags.kitchen_open = 1;
+    if (s.catches.length && s.wipes <= 1) out.first = 1; if (s.catches.length > nc) { nc = s.catches.length; if (lc) out.at.push(lc); } lc = c?.ph === 'run' ? c.leg : lc; if (log && Math.round(t * 20) % 20 === 0) console.log(t.toFixed(0), c?.ph || '-', 'leg', c?.leg, 'gap', c?.gap?.toFixed(1), Object.values(s.foes).filter(f => f.vis).map(f => `${f.kind}/${f.mode} ${f.x.toFixed(1)},${f.y.toFixed(1)},${f.z.toFixed(1)}`).join(' '), '|', Object.values(s.players).map(p => `${p.st} ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`).join(' ')); }
+  out.wiped = s.wipes ? 1 : 0; out.tries = 1 + s.wipes; out.done = s.flags[C.done] ? 1 : 0; out.run = out.wiped ? null : s.t - t0; out.gap = med(out.gaps); delete out.gaps; return out;
+}
+if (process.send) { const [id, n] = args.slice(-2); const r = []; for (let k = 1; k <= SEEDS; k++) r.push(trial(id, +n, k)); process.send(r); }
+else if (verbose) trial(only, +args.at(-1) || 1, SEEDS, true);
+else {
+  const jobs = Object.keys(CHASES).filter(id => !only || id === only).flatMap(id => [1, 2, 4].map(n => new Promise(ok => fork(fileURLToPath(import.meta.url), [String(SEEDS), id, String(n)]).on('message', r => ok([id, n, r]))))); let bad = 0;
+  for (const j of jobs) { const [id, n, r] = await j, pc = v => (100 * avg(v)).toFixed(0).padStart(3) + '%', runs = r.filter(q => q.run).map(q => q.run); if (r.some(q => !q.done)) bad++;
+    console.log(`${id} ${n}p  caught ${pc(r.map(q => q.first))}  wiped ${pc(r.map(q => q.wiped))}  3+ tries ${pc(r.map(q => q.tries >= 3 ? 1 : 0))}  clean run ${avg(runs).toFixed(0)} s  running in all ${avg(r.map(q => q.total)).toFixed(0)} s  gap ${avg(r.map(q => q.gap)).toFixed(1)} m  unfinished ${r.filter(q => !q.done).length}  legs ${Object.entries(r.flatMap(q => q.at).reduce((a, l) => (a[l] = (a[l] || 0) + 1, a), {})).map(([l, c]) => l + ':' + c).join(' ')}`); }
+  process.exit(bad ? 1 : 0);
+}

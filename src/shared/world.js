@@ -25,7 +25,9 @@ export function buildWorld(map = MAP, COLLIDERS = []) {
         .map(d => ({ d, c: axis === 'x' ? d.x : d.z })).sort((p, q) => p.c - q.c);
       const put = (s, e, y0, y1) => { if (e - s > 0.01 && y1 - y0 > 0.01) axis === 'x' ? box(s, y0, at - WALL, e, y1, at + WALL, { wall: id }) : box(at - WALL, y0, s, at + WALL, y1, e, { wall: id }); };
       let cur = a - WALL;
-      for (const { d, c } of ds) { put(cur, c - d.w / 2, lo, hi); put(c - d.w / 2, c + d.w / 2, d.y + d.h, hi); put(c - d.w / 2, c + d.w / 2, lo, d.y); cur = c + d.w / 2; }
+      for (let i = 0; i < ds.length;) { // doors stacked above each other (a tall room with a door on each floor) share one column of wall
+        const c = ds[i].c, col = []; while (i < ds.length && Math.abs(ds[i].c - c) < 0.01) col.push(ds[i++].d); col.sort((p, q) => p.y - q.y); const h = Math.max(...col.map(d => d.w)) / 2; put(cur, c - h, lo, hi); let y = lo;
+        for (const d of col) { put(c - h, c + h, y, d.y); y = d.y + d.h; } put(c - h, c + h, y, hi); cur = c + h; }
       put(cur, b + WALL, lo, hi);
     }
     if (!r.outdoor) sight.push({ x0, z0, x1, z1, y0: r.y + r.h, y1: r.y + r.h + 0.2 });

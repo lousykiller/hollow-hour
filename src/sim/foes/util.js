@@ -29,7 +29,9 @@ export function setMode(f, mode) { if (f.mode !== mode) { f.mode = mode; f.modeT
 export function spawn(s, id, kind, at, mode = 'idle', extra) { return s.foes[id] = { kind, x: at.x, y: at.y, z: at.z, yaw: (at.ry || 0) * Math.PI / 180, mode, modeT: 0, tgt: null, vis: 1, ...extra }; }
 export const drop = (s, ...idsToDrop) => { for (const id of idsToDrop) delete s.foes[id]; };
 export const dropAll = (s, prefix) => { for (const id of Object.keys(s.foes)) if (id.startsWith(prefix)) delete s.foes[id]; };
-export const inLamp = (o, pad = 0) => NIGHTLIGHTS.find(n => near(o, n, n.r + pad));
+// Night-lights are safe ground once they are lit, and they are lit in order as checkpoints are reached.
+export const lampOn = (s, n) => NIGHTLIGHTS.indexOf(n) <= NIGHTLIGHTS.findIndex(q => q.id === s.cp);
+export const inLamp = (s, o, pad = 0) => NIGHTLIGHTS.find(n => lampOn(s, n) && near(o, n, n.r + pad));
 
 export function lit(api, p, o, half, range, h = 1.4) { // is player p aiming a lit torch at o
   if (p.st !== 'ok' || !p.torch) return false; const d = dist(p, o); if (d > range || Math.abs(o.y - p.y) > 3) return false;
