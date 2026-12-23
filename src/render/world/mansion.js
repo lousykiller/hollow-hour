@@ -13,6 +13,7 @@ import { stairVault, brokenCeiling, galleryArches, cellarStep } from './halls.js
 import { buildGlasshouse } from './glasshouse.js';
 import { buildMaze } from './maze.js';
 import { buildDen } from './den.js';
+import { OVERHEAD } from './overhead.js';
 import { buildProps } from './props/index.js';
 import { createParts } from './parts.js';
 import { runItems } from './props/items_run.js';
@@ -348,7 +349,7 @@ function dress(C, id, r, st, shell) {
   const S = side => shells[side].F;
   const at = (side, world) => side === 'N' || side === 'S' ? sOf(S(side), world, S(side).o[2]) : sOf(S(side), S(side).o[0], world);
   const sc = (side, w, y = 2.15, o) => sconce(C, S(side), at(side, w), y, o);
-  if (id === 'westhall') brokenCeiling(C, r, [0.75, 0.72, 0.68]); else if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : id === 'piproom' ? { color: [0.35, 0.4, 0.62] } : id === 'nursery' ? { color: [0.7, 0.64, 0.58] } : {});
+  if (id === 'westhall') brokenCeiling(C, r, [0.75, 0.72, 0.68]); else if (OVERHEAD[id]) OVERHEAD[id](C, r, top); else if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : {});
   switch (id) {
     case 'foyer': {
       grandStairs(C); balcony(C); grandClock(C, S('N'));
@@ -411,7 +412,6 @@ function dress(C, id, r, st, shell) {
       break;
     }
     case 'nursery': case 'piproom': {
-      beams(C, r, 2, 0, 0.14, 0.14, [1.6, 1.5, 1.4]); rose(C, cx, top, cz, 0.7);
       chandelier(C, cx, r.y + 3.3, cz, top, 0.55, 5, 0.9);
       let s = id === 'nursery' ? 7 : 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
       if (id === 'nursery') nurseryPaper(C, st, shells); // Pip's ceiling stars spell the lullaby on the bed side (prop pr_song); these are the leftovers
@@ -459,8 +459,7 @@ function dress(C, id, r, st, shell) {
       break;
     }
     case 'ballroom': {
-      beams(C, r, 3, 4, 0.34, 0.22, [1.9, 1.75, 1.5]);
-      for (const x of [15.5, 24.5]) for (const z of [-10]) { rose(C, x, top, z, 1.4); if (x < 20) chandelier(C, x, 6.0, z, top, 1.25, 10, 1.5); } // the other one is on the floor: prop ba_fallen
+      rose(C, 15.5, top, -10, 1.4); chandelier(C, 15.5, 6.0, -10, top, 1.25, 10, 1.5); // the other one is on the floor: prop ba_fallen
       rose(C, 20, top, -10, 0.7); chandelier(C, 20, 6.7, -10, top, 0.7, 6, 0.6);
       const pil = (side, w) => { const F = S(side), s = at(side, w), gold = [1.15, 1, 0.75]; if (s < 0.2 || s > F.L - 0.2) return;
         F.box(B, 'stone', s - 0.32, s + 0.32, 0, 1.3, 0, 0.2, { color: [1.2, 1.15, 1.05] }); F.box(B, 'linen', s - 0.23, s + 0.23, 1.3, 6.9, 0, 0.13, { color: [1.1, 1.05, 0.95] });
