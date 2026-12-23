@@ -2,6 +2,7 @@
 import { h, setText, setCls, setVar } from '../dom.js';
 import { icon } from '../icons.js';
 import { portrait } from '../portraits.js';
+import { badgeShelf } from './badges.js';
 import { nameOf, colourOf } from '../hud.js';
 import { SCRIPT } from '../../shared/script.js';
 import { CASES, ITEMS, KEEPSAKES, LINES } from '../../shared/text/puzzles.js';
@@ -33,7 +34,7 @@ function places(ctx, d) {
   const p = { title: 'Set the table', at: 'di_table', reach: 6.5, el, side, sig: s => [s.puz.places, s.satchel, s.found.length],
     draw(s) {
       const z = s.puz.places.seats; if (d.seat && !z[d.seat] && c.sel) d.seat = null; c.draw(s, k => h('button.hp-chip', icon('card'), WHO[k]));
-      for (const k in slots) { const v = z[k], b = slots[k]; b._full = !!v; b.replaceChildren(...(v ? [icon(PLACES[k] === v ? 'candle' : 'card'), h('span', WHO[v])] : [h('span', { n: 'Head of the table', s: 'Foot of the table', w: 'Wall side', e: 'Foyer side' }[k])])); setCls(b, 'full', !!v); setCls(b, 'lit', PLACES[k] === v); setCls(b, 'want', !v && !!c.sel); }
+      for (const k in slots) { const v = z[k], b = slots[k]; b._full = !!v; b.replaceChildren(...(v ? [icon(s.puz.places.lit ? 'candle' : 'card'), h('span', WHO[v])] : [h('span', { n: 'Head of the table', s: 'Foot of the table', w: 'Wall side', e: 'Foyer side' }[k])])); setCls(b, 'full', !!v); setCls(b, 'lit', !!s.puz.places.lit); setCls(b, 'want', !v && !!c.sel); }
       side.replaceChildren(h('h3', 'Place cards'), c.tray, h('p.hp-tip', 'Tap a card, then a seat.'), clue(s, 'note_portrait') ?? h('p.hp-tip', 'Somebody in this house painted a family supper once.')); if (s.flags.places_done) ctx.closeSoon();
     } }; c.redraw = () => p.draw(ctx.state()); return p;
 }
@@ -122,10 +123,10 @@ function phone(ctx) {
 
 // ---- what does this person need?
 function choice(ctx, d) {
-  const id = d.case, T = CASES[id], btns = {}, z0 = ctx.state().puz.case[id];
-  for (const k of z0.order) btns[k] = h('button.hh-btn', { onclick: () => { ctx.sfx('ui_tap'); ctx.send({ pick: k }, 'cases'); } }, T.picks[k]);
-  const note = h('div'), p = { title: T.ask, cls: 'hp-choice', at: null, el: h('div.hp-picks', note, ...z0.order.map(k => btns[k])), w: '560px', sig: s => [s.puz.case[id]],
-    draw(s) { note.replaceChildren(...[clue(s, 'note_case_' + id)].filter(Boolean)); if (s.puz.case[id].done) ctx.closeSoon(); },
+  const id = d.case, T = CASES[id], btns = {}, who = {}, tip = h('p.hp-tip'), z0 = ctx.state().puz.case[id];
+  for (const k of z0.order) btns[k] = h('button.hh-btn', { onclick: () => { ctx.sfx('ui_tap'); ctx.send({ pick: k }, 'cases'); } }, h('span', T.picks[k]), who[k] = h('i.hp-votes'));
+  const note = h('div'), p = { title: T.ask, cls: 'hp-choice', at: null, el: h('div.hp-picks', note, ...z0.order.map(k => btns[k]), tip), w: '560px', sig: s => [s.puz.case[id]],
+    draw(s) { note.replaceChildren(...[clue(s, 'note_case_' + id)].filter(Boolean)); const z = s.puz.case[id], v = z.votes ?? {}, n = Object.keys(v).length; for (const k in who) { const ps = Object.keys(v).filter(p => v[p] === k); who[k].replaceChildren(...ps.map(p => portrait(s.players[p]?.char))); setCls(btns[k], 'mine', v[ctx.me()] === k); } const many = Object.values(s.players).filter(p => p.st !== 'away').length > 1; tip.hidden = !many; setText(tip, z.tie ? 'It is a tie. Somebody change their mind.' : v[ctx.me()] ? 'Waiting for the others.' : n ? 'Your friends have chosen. What do you think?' : 'Everyone here gets a say.'); if (z.done || z.ready) ctx.closeSoon(); },
     event(e) { if (e.t === 'puzzle' && e.k === 'case' && !e.open) { for (const k in btns) { btns[k].disabled = true; setCls(btns[k], k === e.pick ? 'picked' : 'gone', true); } ctx.closeSoon(800); } } }; return p;
 }
 
@@ -142,13 +143,14 @@ function guestbook(ctx) {
 function note(ctx, d) { return { title: titleOf(d.id), at: null, el: h('p.hp-note', words(d.id)), w: '560px', sig: () => 0, draw() {} }; }
 function casebook(ctx, d) {
   let tab = d.tab ?? 'notes'; const list = h('div.hp-list', { 'data-scroll': true }), tabs = h('div.hp-tabs', { role: 'tablist' });
-  const T = { notes: 'Notes', guests: 'Guest book', keeps: 'Found things', hints: 'Hints' };
-  const p = { title: 'Casebook', at: null, el: h('div', { style: 'display:grid;gap:8px;width:100%' }, tabs, list), w: '700px', sig: s => [s.found, s.puz.hint, s.puz.case, s.puz.ducks.got.length, tab],
+  const T = { notes: 'Notes', guests: 'Guests', keeps: 'Finds', hints: 'Hints', badges: 'Badges' };
+  const p = { title: 'Casebook', at: null, el: h('div', { style: 'display:grid;gap:8px;width:100%' }, tabs, list), w: '700px', sig: s => [s.found, s.puz.hint, s.puz.case, s.puz.ducks.got.length, s.puz.wear, tab],
     draw(s) {
       tabs.replaceChildren(...Object.keys(T).map(k => h(`button${k === tab ? '.on' : ''}`, { role: 'tab', onclick: () => { tab = k; ctx.sfx('ui_tap'); p.draw(ctx.state()); list.scrollTop = 0; } }, T[k])));
       if (tab === 'notes') { const n = s.found.filter(i => !i.startsWith('k_')).reverse(); list.replaceChildren(...(n.length ? n.map((i, j) => { const e = h('details', h('summary', icon('sheet'), titleOf(i)), h('p', words(i))); if (j < 2) e.open = true; return e; }) : [h('p.hp-tip', 'Nothing yet. Anything you read in the house is kept here for everybody.')])); }
       if (tab === 'guests') list.replaceChildren(...guestPages(s));
-      if (tab === 'keeps') list.replaceChildren(h('div.hp-keeps', ...Object.keys(KEEPSAKES).map(k => (s.found.includes(k) ? h('div', h('b', KEEPSAKES[k].name), KEEPSAKES[k].text) : h('div.no', h('b', 'Not found'), 'Somebody lost something.')))), h('p.hp-tip', `Ducks: ${s.puz.ducks.got.length} of 8.`));
+      if (tab === 'keeps') list.replaceChildren(h('div.hp-keeps', ...Object.keys(KEEPSAKES).map(k => (s.found.includes(k) ? h('div', h('b', KEEPSAKES[k].name), KEEPSAKES[k].text) : h('div.no', h('b', 'Not found'), 'Somebody lost something.')))), h('p.hp-tip', `Ducks: ${s.puz.ducks.got.length} of 8.`), ...(s.players[ctx.me()]?.wear ? [h('button.hp-chip', { onclick: () => ctx.send({ off: 1 }, 'wear') }, icon('hat'), 'Take off the ' + s.players[ctx.me()].wear)] : []));
+      if (tab === 'badges') list.replaceChildren(badgeShelf());
       if (tab === 'hints') list.replaceChildren(...(s.puz.hint.shown.length ? s.puz.hint.shown.map(t => h('p.hp-clue', t)) : [h('p.hp-tip', 'Ask Biscuit. The longer you are stuck, the more he will tell you.')]), h('button.hp-chip', { onclick: () => ctx.hint() }, icon('paw'), 'Ask Biscuit'));
     } }; return p;
 }

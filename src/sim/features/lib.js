@@ -15,7 +15,7 @@ export const act = api => api.state.act;
 // Push a prompt when the player is close enough. Ids are "feature:key".
 export function P(api, pid, out, fid, key, a, label, o = {}) {
   const q = pos(api, a), p = api.state.players[pid]; if (!q || !p || Math.hypot(p.x - q.x, p.z - q.z) > 4) return false; // the core does the exact range check
-  out.push({ id: fid + ':' + key, x: q.x, y: q.y + (o.h ?? q.h ?? 1.1), z: q.z, r: o.r ?? 2.2, label, hold: o.hold ?? 0, icon: o.icon ?? 'hand', pri: o.pri ?? 0 }); return true;
+  out.push({ id: fid + ':' + key, x: q.x, y: q.y + (o.h ?? q.h ?? 1.1), z: q.z, r: o.r ?? 2.2, label, hold: o.hold ?? 0, icon: o.icon ?? 'hand', pri: o.pri ?? 0, ...(o.p !== undefined ? { p: o.p } : {}) }); return true; // p: shared progress 0 to 1, for a hold that never ends by itself
 }
 export const key = (fid, id) => (id.startsWith(fid + ':') ? id.slice(fid.length + 1) : null);
 export const panel = (api, pid, k) => api.emit({ t: 'puzzle', k, open: 1, to: pid });
@@ -48,3 +48,7 @@ export function walkTo(api, n, to, speed, dt) {
   const g = api.world.groundAt(n.x, n.y + 0.4, n.z); if (g > -Infinity) n.y = g; if (!n._p.length) n._p = null; return false;
 }
 export const nearest = (api, a, test = () => true) => { let best = null, bd = 1e9; for (const [pid, p] of Object.entries(api.state.players)) if (p.st === 'ok' && test(p, pid)) { const d = dist(p, a); if (d < bd) { bd = d; best = pid; } } return [best, bd]; };
+// How close the nearest awake hunter is, up to r.
+const HUNT = ['hush', 'suet', 'nettle', 'thorne', 'latch', 'keeper'];
+export const calm = f => ['wait', 'sleep', 'rest', 'sit', 'unmasked', 'still'].includes(f.mode);
+export const danger = (api, a, r) => { let d = r; for (const k of HUNT) { const f = api.state.foes[k]; if (f && f.vis !== 0 && !calm(f)) d = Math.min(d, dist(f, a)); } return d; };

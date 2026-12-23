@@ -250,7 +250,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       setVar(ctxB, '--p', ctx.kind === 'brace' ? clamp(1 - strain, 0, 1).toFixed(2) : (want.p ?? 1)); setCls(ctxB, 'shake', ctx.on || ctx.mash); setCls(ctxB, 'calm', ctx.kind === 'breath');
       if (ctxOff > 0 && !ctx.held) { ctxOff -= dt; if (ctxOff <= 0) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } }
     }
-    setCls(ctxB, 'on', !!ctx); setCls(jumpB, 'vault', !!vault);
+    setCls(ctxB, 'on', !!ctx); setCls(jumpB, 'vault', !!vault); setCls(jumpB, 'nudge', !!view.stuck && !vault);
     if (vaultId !== (vault?.id ?? null)) { vaultId = vault?.id ?? null; setText(jumpB.querySelector('b'), vault ? 'VAULT' : 'JUMP'); }
 
     // top line

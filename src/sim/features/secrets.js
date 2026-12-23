@@ -1,5 +1,5 @@
 // The telephone, hidden ducks, things to wear, and giving keepsakes back.
-import { P, key, panel, nearP, flag, act, find, found, foeNear, cool, gag, is, shuffle, pos } from './lib.js';
+import { P, key, panel, nearP, flag, act, find, found, foeNear, cool, gag, is, shuffle, pos, sayLater } from './lib.js';
 import { KEEPSAKES } from '../../shared/text/puzzles.js';
 
 export const NUMBERS = ['843', '1926', '1931', '8', '307', '3825', '911', '411'];
@@ -11,7 +11,7 @@ export const phone = {
   puz(api, pid, a) { // {n:'843'}
     const z = api.state.puz.phone, n = String(a?.n ?? '').replace(/\D/g, '').slice(0, 7), q = api.anchors.fo_phone; if (!n || !nearP(api, pid, q, 4) || api.t - z.busy < 2) return; z.busy = api.t; api.stat(pid, 'calls', 1);
     if (!NUMBERS.includes(n)) { api.say('ph_none'); return; }
-    const again = z.calls[n]; z.calls[n] = (again || 0) + 1; if (n === '843') { flag(api, 'pizza'); api.say(again ? 'ph_843b' : 'ph_843'); } else api.say('ph_' + n);
+    const again = z.calls[n]; z.calls[n] = (again || 0) + 1; if (n === '843') { flag(api, 'pizza'); if (again) api.stat(pid, 'pizzas', 1); api.say(again ? 'ph_843b' : 'ph_843'); } else api.say('ph_' + n);
     if (n === '3825') { api.sfx('squeak', q.x, q.y + 1, q.z); } if (n === '307') { api.sfx('phone_ring', -9, 6, 4); api.noise(-9, 5, 4, 18, null); }   // a ring upstairs is also a decoy
     if (n === '411') for (const f of ['hint']) api.broadcast({ t: f, pid }); if (Object.keys(z.calls).length >= 4) api.badge('wrong_number', pid);
   },
@@ -32,14 +32,14 @@ const REACT = [['lampshade', 'hush', 'g_shade_hush', 5], ['colander', 'suet', 'g
 export const wear = {
   id: 'wear',
   init(api) { api.state.puz.wear = Object.fromEntries(Object.keys(HATS).map(h => [h, null])); },
-  prompts(api, pid, out) { const z = api.state.puz.wear; for (const h in HATS) if (!z[h]) P(api, pid, out, 'wear', h, HATS[h], 'Wear the ' + h, { icon: 'hat' }); },
+  prompts(api, pid, out) { const z = api.state.puz.wear; for (const h in HATS) if (!z[h] && (h !== 'lampshade' || api.state.flags.hunt1_done)) P(api, pid, out, 'wear', h, HATS[h], 'Wear the ' + h, { icon: 'hat' }); },
   use(api, pid, pr) { const h = key('wear', pr), z = api.state.puz.wear; if (!(h in HATS) || z[h]) return; wear.off(api, pid); z[h] = pid; api.state.players[pid].wear = h; api.stat(pid, 'hats', 1); const p = api.state.players[pid]; api.sfx(h === 'stockpot' || h === 'colander' ? 'clang' : 'cloth', p.x, p.y + 1.6, p.z); },
   off(api, pid) { const z = api.state.puz.wear; for (const h in z) if (z[h] === pid) z[h] = null; if (api.state.players[pid]) api.state.players[pid].wear = null; },
   puz(api, pid, a) { if (a?.off) wear.off(api, pid); },
   step(api, dt) {
     const z = api.state.puz.wear, S = api.state;
     for (const h in z) { const p = z[h] && S.players[z[h]]; if (!z[h]) continue; if (!p) { z[h] = null; continue; } S.players[z[h]].stats.hatsec = (S.players[z[h]].stats.hatsec || 0) + dt; }
-    for (const [h, f, line, r] of REACT) { const p = z[h] && S.players[z[h]]; if (p && p.st === 'ok' && !S.scene && foeNear(api, f, p, r) && api.world.sees({ x: p.x, y: p.y, z: p.z }, S.foes[f], id => !api.world.doorBlocks(S, id)) && cool(api, 'hat_' + h, 75)) { api.say(line); gag(api, h, z[h]); } }
+    for (const [h, f, line, r] of REACT) { const p = z[h] && S.players[z[h]]; if (p && p.st === 'ok' && !S.scene && foeNear(api, f, p, r) && api.world.sees({ x: p.x, y: p.y, z: p.z }, S.foes[f], id => !api.world.doorBlocks(S, id)) && cool(api, 'hat_' + h, 75)) { api.say(line); gag(api, h, z[h]); if (h === 'lampshade') sayLater(api, [7, 'g_shade_voice']); } }
   },
 };
 

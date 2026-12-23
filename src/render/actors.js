@@ -1,11 +1,12 @@
 // Uses the characters thread's createActors when it is there; until then, a plain stand-in that draws whoever is in the state.
 import * as CH from './characters/index.js';
-export function createActors(render) {
-  if (CH.createActors) return CH.createActors(render.scene, { quality: render.quality, render });
+export function createActors(render, { onSfx } = {}) {
+  if (CH.createActors) return CH.createActors(render.scene, { quality: render.quality, render, onSfx });
   const live = new Map(), KIND = { waltzer: 'waltzer' };
   return {
     ready: Promise.resolve(), hazards: () => [], event() {}, playScare() {}, clear() { for (const c of live.values()) { render.scene.remove(c.root); c.dispose?.(); } live.clear(); },
     update(view, dt, camera, visible) {
+      if (view.cine) { for (const c of live.values()) c.root.visible = false; return; } // a cutscene has its own cast
       const seen = new Set();
       for (const [g, set] of [['p', view.state.players], ['f', view.state.foes], ['n', view.state.npcs]]) for (const [id, e] of Object.entries(set || {})) {
         if (e.x === undefined || e.vis === 0 || e.st === 'away' || e.st === 'hidden') continue; const kind = g === 'p' ? e.char : KIND[e.kind] || e.kind || id, key = g + id + kind; seen.add(key);
