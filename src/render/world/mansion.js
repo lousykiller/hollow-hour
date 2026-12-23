@@ -28,6 +28,8 @@ export const STYLE = {
   dining: { paper: 'damaskOx', wains: 1.45, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.11, 0.09] },
   kitchen: { paper: 'plaster', wains: 2.0, wmat: 'tile', floor: 'tile', ceil: 'plaster', paperTint: [0.9, 0.86, 0.74], curtain: [0.3, 0.22, 0.1] },
   service: { paper: 'plaster', wains: 1.1, floor: 'flag', ceil: 'plaster', paperTint: [0.62, 0.58, 0.5] },
+  servstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.6, 0.55, 0.46] }, // the panelling climbs with the steps instead: props/below_flight.js
+  cellarstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.5, 0.48, 0.44] },
   cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.8, 0.8, 0.84] },
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
   nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.35, 1.1, 0.95], ceil: 'plaster', paperTint: [0.5, 0.37, 0.4], trim: [1.54, 1.43, 1.22], wainsMat: 'linen', curtain: [0.3, 0.1, 0.11] },
@@ -37,7 +39,7 @@ export const STYLE = {
   library: { paper: 'panel', wains: 0, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.1, 0.07] },
   gallery: { paper: 'damaskGreen', wains: 0.95, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.62, 0.95], trim: [0.62, 0.58, 0.62], curtain: [0.22, 0.02, 0.05] },
   ballroom: { paper: 'damaskBlue', wains: 1.2, floor: 'oakGloss', ceil: 'plaster', paperTint: [2.1, 2.0, 1.7], trim: [1.50, 1.39, 1.16], wainsMat: 'linen', curtain: [0.05, 0.05, 0.26] },
-  workshop: { paper: 'brick', wains: 0, floor: 'oak', ceil: 'plaster', paperTint: [0.9, 0.82, 0.78] },
+  workshop: { paper: 'brick', wains: 0, floor: 'oak', ceil: 'plaster', paperTint: [0.72, 0.68, 0.68], paperTile: 0.95 },
 };
 
 // windows: side -> list of [centre world coordinate along the wall, width, y0, y1, arch]
@@ -174,7 +176,8 @@ export function shellRoom(C, id, r, st, doors) {
     const split = st.wains, pc = st.paperTint;
     // wallpaper with grime near the floor and a darker top
     const tint = p => { const h = p[1] - walls.y, g = 0.74 + 0.26 * Math.min(1, Math.max(0, (h - split) / 0.9)) - (h > walls.H - 0.8 ? (h - walls.H + 0.8) * 0.18 : 0); const c = pc || [1, 1, 1]; return [c[0] * g, c[1] * g * 0.99, c[2] * g * 0.97]; };
-    sh.band(st.paper, split, walls.H, 0, { color: tint });
+    const tile = C.B.uvScale[st.paper]; if (st.paperTile) C.B.uvScale[st.paper] = st.paperTile; // metres one repeat covers, for a room that wants its bricks brick-sized
+    sh.band(st.paper, split, walls.H, 0, { color: tint }); C.B.uvScale[st.paper] = tile;
     if (split) sh.band('panel', 0, split, -0.001, { color: [0.4, 0.35, 0.3], cell: 1.5 });
     wainscot(C, sh, F, st);
     if (id !== 'cellar') { baseboard(sh, st.wainsMat || 'panel', 0, st.trim); cornice(sh, walls.H, [0.85, 0.8, 0.72], r.h > 6 ? 1.5 : 1); }
