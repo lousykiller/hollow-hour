@@ -128,17 +128,17 @@ function frame(t) {
       }
     }
   }
+  if (render && (canvas.clientWidth !== wide || canvas.clientHeight !== tall)) { wide = canvas.clientWidth; tall = canvas.clientHeight; render.resize(); } // asked every frame: iPhones do not always say when they have been turned
   if (render && ready && !view) { view = ui.front.view(dt); if (view?.flash) render.flash(); menu = !!view; } else if (menu) { menu = false; actors.clear?.(); }
   if (render && ready && view) { const v = view.menu ? view : cinema.update(view, dt); actors.update(v, dt, render.camera, render.visibleRooms); v.fade = Math.max(v.fade || 0, actors.blackout || 0); render.update(v, dt); const b = !!actors.busy; if (b !== caught) ui.caught(caught = b); } // a cutscene swaps in its own cast and camera
   ui.update(view && !view.menu ? view : {}, dt); report.frame((t - lastPic) / 1000, performance.now() - began); lastPic = t;
 }
 // Nothing about speed is ever drawn over the game. The numbers wait in Settings, behind "Copy phone report".
 const report = createReport(() => ready ? render : null, boot); let lastPic = 0; ui.setReport(report.text);
-let wasSt = 'ok', menu = false;
+let wasSt = 'ok', menu = false, wide = 0, tall = 0;
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && mode === 'play') { audio.unlock?.(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
 // snagged by a hedge: any tap tears at it
 document.addEventListener('pointerdown', () => { if (mode === 'play' && game?.state?.players[game.session.pid]?.snag > 0) { const p = game.prompts.find(r => /tear/i.test(r.label)); if (p) game.press(p.id); } }, true);
-addEventListener('resize', () => render?.resize());
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, x => x.preventDefault());
 
 const invited = normalizeRoomCode(location.hash.slice(1));
