@@ -1,6 +1,7 @@
 // Light inside the clock tower. One moving light (sun or moon) shines through the four glass faces and throws the pattern of the dials, the hands, the bells,
 // the lenses and the people across every surface. Worked out per pixel from simple shapes, so it costs no shadow maps and can wheel round the sky in The Years.
 import * as THREE from 'three';
+import { MAT_ID } from './matnames.js';
 
 const V3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), BLK = 16;
 export const GEO = { x: 10.85, zN: -29.85, zS: -8.15, cz: -19, y: 20, N: { R: 6, cy: 7 }, S: { R: 5.2, cy: 7.3 } }; // S: the size of the other three faces
@@ -35,24 +36,25 @@ vec3 hhSun(vec3 p, vec3 n){
 }`;
 const cache = new WeakMap();
 /** A house material that also takes the tower's moving light, its height haze, dust and tarnish. Same look otherwise. grow: leaves and snow that come and go (see growPatch). */
-export function towerMat(base, { brass = false, grow = null } = {}) {
+export function towerMat(base, { grow = null } = {}) {
   if (!base.userData.hh) return base; const k = base; if (!grow && cache.has(k)) return cache.get(k);
-  const m = base.clone(); m.userData = { hh: base.userData.hh, tower: true };
+  const ud = base.userData, house = !!ud.hh.uMatA; base.userData = {}; const m = base.clone(); base.userData = ud; m.userData = { hh: ud.hh, tower: true };
   m.onBeforeCompile = sh => {
     base.onBeforeCompile(sh); Object.assign(sh.uniforms, TU, grow || {});
-    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + HEAD);
-    f = f.replace('irradiance += vBaked * PI;', 'irradiance += (vBaked + hhSun(vHW, inverseTransformDirection(normal, viewMatrix))) * PI;');
+    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + (house ? 'flat varying float hhBrass;\n' : '#define hhBrass 0.0\n') + HEAD);
+    f = f.replace('irradiance += hhB * PI;', 'irradiance += (hhB + hhSun(vHW, inverseTransformDirection(normal, viewMatrix))) * PI;');
     if (!grow) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { float wy = inverseTransformDirection(normal, viewMatrix).y, n = sin(vHW.x * 3.1 + sin(vHW.y * 2.3) * 2.0) * sin(vHW.y * 2.7 + vHW.z * 1.9) * 0.5 + 0.5, g = dot(diffuseColor.rgb, vec3(0.3, 0.55, 0.15));
-        ${brass ? 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16, 0.44, 0.36) * (0.35 + 1.3 * g), clamp(uAge * (0.25 + 0.9 * n) * (0.75 + 0.35 * wy), 0.0, 0.8));' : 'diffuseColor.rgb = mix(diffuseColor.rgb, vec3(g) * vec3(1.2, 1.12, 1.0), uAge * 0.35);'}
+        diffuseColor.rgb = mix(diffuseColor.rgb, mix(vec3(g) * vec3(1.2, 1.12, 1.0), vec3(0.16, 0.44, 0.36) * (0.35 + 1.3 * g), hhBrass), uAge * mix(0.35, clamp((0.25 + 0.9 * n) * (0.75 + 0.35 * wy), 0.0, 0.8), hhBrass)); // brass goes green, the rest goes grey
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.42, 0.38, 0.32), uDust * 0.32 * smoothstep(0.4, 0.95, wy) * (0.5 + 0.5 * n)); }`);
     f = f.replace('#include <opaque_fragment>', `outgoingLight = mix(outgoingLight, uHaze, 0.86 * smoothstep(30.5, 44.0, vHW.y));\n#include <opaque_fragment>`);
     sh.fragmentShader = f;
-    if (grow) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec2 aG; uniform float uGrow, uDrop, uTime; uniform vec3 uLeaf;').replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb *= mix(vec3(1.0), uLeaf, step(aG.y, 1.5));').replace('#include <begin_vertex>', `#include <begin_vertex>
+    if (house) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nflat varying float hhBrass;').replace('vTint = HH_COLOR;', `hhBrass = ${[MAT_ID.brass, MAT_ID.copper].map(i => `abs(aMat.x - ${i}.0) < 0.5`).join(' || ')} ? 1.0 : 0.0; vTint = HH_COLOR;`);
+    if (grow) sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 aC; attribute vec2 aG; uniform float uGrow, uDrop, uTime; uniform vec3 uLeaf;').replace('vTint = HH_COLOR;', 'vTint = HH_COLOR * mix(vec3(1.0), uLeaf, step(aG.y, 1.5));').replace('#include <begin_vertex>', `#include <begin_vertex>
       { float k = smoothstep(aG.x, aG.x + 0.09, uGrow * 1.09), fly = step(aG.y, 1.5) * max(0.0, uDrop - aG.y * 0.45) * 1.8, y0 = aC.y - fly * fly * 7.0, down = smoothstep(20.3, 20.05, y0); vec3 o = (transformed - aC) * k; float s = sin(fly * 7.0 + aG.y * 40.0) * step(0.001, fly);
         o = vec3(o.x * cos(s) + o.y * sin(s), o.y * cos(s) - o.x * sin(s), o.z) * (1.0 - down); transformed = vec3(aC.x + s * 0.3 * (1.0 - down), max(20.04, y0), aC.z + fly * 0.3 * sin(aG.y * 90.0)) + o; }`);
   };
-  m.customProgramCacheKey = () => base.customProgramCacheKey() + 'tower' + +brass + +!!grow; if (!grow) cache.set(k, m); return m;
+  m.customProgramCacheKey = () => base.customProgramCacheKey() + 'tower' + +!!grow; if (!grow) cache.set(k, m); return m;
 }
 /** The glass of the four faces: opal behind the numbers, clear in the middle, frost at the rim, and a blizzard behind it at three depths. */
 export function glassMat(shared) {

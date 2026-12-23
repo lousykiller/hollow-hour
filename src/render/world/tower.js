@@ -20,9 +20,9 @@ function numeral(txt, h, line) {
   for (const c of txt) { const m = u + w(c) / 2, k = h * 0.18; if (c === 'I') line(m, -v, m, v); else if (c === 'V') { line(m - k, v, m, -v); line(m + k, v, m, -v); } else { line(m - k, v, m + k, -v); line(m + k, v, m - k, -v); } u += w(c); }
 }
 /** A mesh of its own made with the Builder, one per material. */
-function mesh(C, draw, mat = (n, m) => towerMat(m, { brass: n === 'brass' })) {
-  const g = new Builder(2), o = new THREE.Group(); g.uvScale = C.matlib.tileSizes(); g.setRoom('tower', 0); draw(g);
-  for (const q of g.geometries()) { const m = new THREE.Mesh(q.geometry, mat(q.mat, C.matlib.get(q.mat, true))); m.castShadow = false; o.add(m); } return o;
+function mesh(C, draw, mat = m => towerMat(m)) {
+  const g = new Builder(2), o = new THREE.Group(); g.uvScale = C.matlib.tileSizes(); g.setRoom('tower', C.index.tower); draw(g);
+  for (const q of g.geometries()) { const m = new THREE.Mesh(q.geometry, mat(C.matlib.get(q.mat, true))); m.castShadow = false; o.add(m); } return o;
 }
 
 /** Wall with a round opening, stone ring, brass tracery and iron numerals, seen from behind (so III is on the left). */
@@ -61,8 +61,8 @@ function floor(C, r, y) {
 
 /** Leaves on stems that climb both sides of a face. Each leaf knows its own centre and when it wakes and lets go. */
 function ivyGeo(C) {
-  const pos = [], nrm = [], uv = [], col = [], aC = [], aG = [], idx = []; let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  const put = (p, n, c, ctr, g, r) => { pos.push(...p); nrm.push(...n); uv.push(p[0] * 0.7 + p[2] * 0.7, p[1] * 0.7); col.push(...c); aC.push(...ctr); aG.push(g, r); return pos.length / 3 - 1; };
+  const B = new Builder(2), bk = B.setRoom('tower', C.index.tower).bucket('leaf'), aC = [], aG = [], idx = bk.idx; let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const put = (p, n, c, ctr, g, r) => { aC.push(...ctr); aG.push(g, r); return B.vert(bk, p, n, p[0] * 0.7 + p[2] * 0.7, p[1] * 0.7, c); };
   for (const [F, R0, cy, m] of W.faces) for (const sg of [-1, 1]) {
     const mid = F.L / 2, N = Math.round(m * 50), a1 = sg > 0 ? 2.5 : 1.9, pts = Array.from({ length: N + 1 }, (_, i) => { const t = i / N, a = -Math.PI / 2 + sg * (0.55 + a1 * t), r = R0 + 0.26 + 0.2 * Math.sin(i * 0.9); return t < 0.12 ? F.p(mid + sg * (Math.sin(0.55) * (R0 + 0.3) + (0.12 - t) * 6), (cy - Math.cos(0.55) * (R0 + 0.26)) * t / 0.12, 0.2) : F.p(mid + Math.cos(a) * r, cy + Math.sin(a) * r, 0.38 + 0.06 * Math.sin(i * 1.7)); });
     pts.forEach((p, i) => { const g = i / N * 0.95; if (i < N) { const q = pts[i + 1], st = [0, 1, 2].map(k => put([p[0], p[1] + 0, p[2]].map((v, j) => v + (j === 1 ? (k === 0 ? 0.03 : -0.015) : F.N[j === 0 ? 0 : 2] * (k === 2 ? 0.03 : 0))), F.N, [1.5, 1.0, 0.7], p, g, 2)), en = [0, 1, 2].map(k => put(q.map((v, j) => v + (j === 1 ? (k === 0 ? 0.03 : -0.015) : F.N[j === 0 ? 0 : 2] * (k === 2 ? 0.03 : 0))), F.N, [1.5, 1.0, 0.7], q, g + 0.02, 2)); for (let k = 0; k < 3; k++) { const l = (k + 1) % 3; idx.push(st[k], st[l], en[l], st[k], en[l], en[k], st[k], en[l], st[l], st[k], en[k], en[l]); } }
@@ -70,11 +70,11 @@ function ivyGeo(C) {
         const P = (x, y, z) => { const X = x * Math.cos(a) - y * Math.sin(a), Y = x * Math.sin(a) + y * Math.cos(a); return [c[0] + (F.T[0] * X + F.N[0] * z) * sz, c[1] + Y * sz, c[2] + (F.T[2] * X + F.N[2] * z) * sz]; }, n = [F.N[0] * 0.8 + F.T[0] * (R() - 0.5), 0.35, F.N[2] * 0.8 + F.T[2] * (R() - 0.5)];
         const v = [[0, -0.7, 0], [0.75, -0.35, 0.18], [0.35, 0.1, 0.1], [0, 0.95, 0.12], [-0.35, 0.1, 0.1], [-0.75, -0.35, 0.18]].map(q => put(P(...q), n, co, c, Math.min(0.97, g + R() * 0.05), rr * 0.95)); for (let i2 = 1; i2 < 5; i2++) idx.push(v[0], v[i2], v[i2 + 1], v[0], v[i2 + 1], v[i2]); } }); // leaves face into the room; both sides drawn
   }
-  const g = new THREE.BufferGeometry(); for (const [k, a, n] of [['position', pos, 3], ['normal', nrm, 3], ['uv', uv, 2], ['color', col, 3], ['aC', aC, 3], ['aG', aG, 2]]) g.setAttribute(k, new THREE.Float32BufferAttribute(a, n)); g.setIndex(idx); return g;
+  const g = B.geometries()[0].geometry; g.setAttribute('aC', new THREE.Float32BufferAttribute(aC, 3)); g.setAttribute('aG', new THREE.Float32BufferAttribute(aG, 2)); return g;
 }
 /** Snow that has blown in and lies along the walls and sills. Shrinks into the floor as it melts. */
 function driftGeo(C) {
-  const b = new Builder(2), aC = [], aG = []; b.uvScale = C.matlib.tileSizes(); b.setRoom('tower', 0); let s = 9; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const b = new Builder(2), aC = [], aG = []; b.uvScale = C.matlib.tileSizes(); b.setRoom('tower', C.index.tower); let s = 9; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const lump = (x, y, z, w, h, d) => { const n = b.bucket('snow').ri.length; b.pillow('snow', x, y, z, w, h * 2, d, { e: 0.9, nu: 10, nv: 5, f: p => { p[1] = Math.max(y - 0.02, p[1] + 0.05 * Math.sin(p[0] * 4 + p[2] * 3) * (p[1] - y)); return p; } }); const m = b.bucket('snow').ri.length - n, g = R() * 0.85; for (let i = 0; i < m; i++) { aC.push(x, y, z); aG.push(g, 2); } };
   for (const [F, R0, cy] of W.faces) { const mid = F.L / 2; for (let i = 0; i < 7; i++) { const [x, y, z] = F.p(mid + (i - 3) * 1.25 + R() * 0.5, 0, 0.35 + R() * 0.3); lump(x, y, z, 1.6 + R() * 0.8, 0.22 + R() * 0.3, 1.0 + R() * 0.7); } for (let i = 0; i < 9; i++) { const a = -Math.PI / 2 + (i - 4) * 0.15, [x, y, z] = F.p(mid + Math.cos(a) * (R0 - 0.1), cy + Math.sin(a) * (R0 - 0.1), -0.08); lump(x, y, z, 1.1, 0.16 + R() * 0.1, 0.55); } for (let i = 0; i < 4; i++) { const [x, y, z] = F.p(mid + (i - 1.5) * 1.05, cy - R0 - 0.4, 0.2); lump(x, y, z, 1.3, 0.16 + R() * 0.08, 0.42); } }
   const g = b.geometries()[0].geometry; g.setAttribute('aC', new THREE.Float32BufferAttribute(aC, 3)); g.setAttribute('aG', new THREE.Float32BufferAttribute(aG, 2)); return g;
@@ -131,7 +131,7 @@ export const castShadow = (x, z, r, top) => { if (!props.some(p => p[0] === x &&
 /** Every frame while the tower is in view. S is the prop frame context (docs/PROPS.md). Reads: scene years, flags let_go dawn morning, lights, players. */
 export function towerFrame(S) {
   if (!W) return; const st = S.state, race = yearsOf(st), Y = race && yearsAt(race.p, race.dur, S.reduceFlash), dt = Math.min(0.1, S.dt), snap = S.snap || W.first;
-  if (W.first) { W.first = false; for (const o of W.glass && W.ivy.parent.children) if (o.isMesh && o.userData.mat) o.material = towerMat(o.material, { brass: o.userData.mat === 'brass' }); }
+  if (W.first) { W.first = false; for (const o of W.glass && W.ivy.parent.children) if (o.isMesh && o.userData.mat) o.material = towerMat(o.material); }
   const wv = shared.uRoomW.value[W.i], tv = shared.uRoomT.value[W.i], U = TU, G = W.glass.uniforms;
   // 3:08: every flake that hung still falls at once
   const freed = !!(st.flags?.let_go || Y); W.fallT = !freed ? -1 : snap ? (race && race.p < 1 ? race.p * race.dur + (st.flags?.let_go ? 3 : 0) : 99) : W.fallT < 0 ? 0 : W.fallT + dt;

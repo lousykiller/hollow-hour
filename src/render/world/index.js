@@ -6,6 +6,7 @@ import { createPaint } from './paint.js';
 import { makeLit, shared } from './materials.js';
 import { buildMansion } from './mansion.js';
 import { bake } from './bake.js';
+import { createPast } from './past.js';
 import { createRoomLights, createDynamicLights, buildSprites } from './lights.js';
 import { createFx } from './fx.js';
 import { createSky } from './sky.js';
@@ -28,7 +29,9 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
   }
   for (const a of mansion.animated) mansion.rooms[a.room].add(a.obj);
   const sprites = buildSprites(mansion); group.add(sprites.mesh);
-  const fx = createFx(group, mansion), roomLights = createRoomLights(mansion.ids), dyn = createDynamicLights(group, { shadowSize: quality >= 2 ? 1024 : 512 }), sky = createSky(); group.add(sky.mesh);
+  const fx = createFx(group, mansion), roomLights = createRoomLights(mansion.ids, ROOMS), dyn = createDynamicLights(group, { shadowSize: quality >= 2 ? 1024 : 512 }), sky = createSky(); group.add(sky.mesh);
+
+  const past = mansion.past && createPast(mansion.past.group, mansion.past.plane);
 
   // boxes the camera must stay out of: walls and fittings from the shell, plus furniture taller than a person's chest
   const solids = {}; for (const id of mansion.ids) solids[id] = [...(mansion.solids[id] || []), ...(mansion.furniture[id] || []).filter(b => b[4] - (ROOMS[id].low ?? ROOMS[id].y) > 1.35 && Math.min(b[3] - b[0], b[5] - b[2]) > 0.2)];
@@ -40,42 +43,59 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     return best;
   }
   const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), box = new THREE.Box3();
-  /** Which rooms can be seen: flood through open doors that are in view. */
+  const corner = new THREE.Vector4();
+  /** Screen rectangle of a doorway [x0, y0, x1, y1] in -1..1, or null when part of it is behind the eye. */
+  function screenRect(b) {
+    const r = [9, 9, -9, -9];
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z, 1).applyMatrix4(pm);
+      if (corner.w < 0.05) return null;
+      const x = corner.x / corner.w, y = corner.y / corner.w; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y);
+    }
+    return r;
+  }
+  /** Which rooms can be seen: flood through open doors, each door only as wide as the doors before it let you see. */
   function cull(camera, start) {
     camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const seen = new Set(start), queue = [...start].map(r => [r, 0]);
-    while (queue.length) {
-      const [id, depth] = queue.shift(); if (depth >= 3) continue;
+    const FULL = [-1, -1, 1, 1], seen = new Map([...start].map(r => [r, FULL])), queue = [...start].map(r => [r, 0, FULL]);
+    for (let guard = 0; queue.length && guard < 80; guard++) {
+      const [id, depth, view] = queue.shift(); if (depth >= 5) continue;
       for (const d of DOORS) {
         if (d.a !== id && d.b !== id) continue;
-        const other = d.a === id ? d.b : d.a; if (seen.has(other)) continue;
+        const other = d.a === id ? d.b : d.a; if (start.has(other)) continue;
         if (d.kind !== 'arch' && mansion.doors[d.id].open < 0.02) continue;
         const hw = d.w / 2;
         box.min.set(d.axis === 'x' ? d.x - hw : d.x - 0.2, d.y, d.axis === 'x' ? d.z - 0.2 : d.z - hw);
         box.max.set(d.axis === 'x' ? d.x + hw : d.x + 0.2, d.y + d.h, d.axis === 'x' ? d.z + 0.2 : d.z + hw);
-        const dist = box.distanceToPoint(camera.position);
-        if (dist > 32 || (dist > 1.2 && !frustum.intersectsBox(box))) continue;
-        seen.add(other); queue.push([other, depth + 1]);
+        const dist = box.distanceToPoint(camera.position); let r = view;
+        if (dist > 1.2) {
+          if (dist > 32 || !frustum.intersectsBox(box)) continue;
+          const q = screenRect(box);
+          if (q) { r = [Math.max(q[0], view[0]), Math.max(q[1], view[1]), Math.min(q[2], view[2]), Math.min(q[3], view[3])]; if (r[2] - r[0] < 0.004 || r[3] - r[1] < 0.004) continue; }
+        }
+        const had = seen.get(other);
+        if (had) { if (r[0] >= had[0] - 0.01 && r[1] >= had[1] - 0.01 && r[2] <= had[2] + 0.01 && r[3] <= had[3] + 0.01) continue; r = [Math.min(r[0], had[0]), Math.min(r[1], had[1]), Math.max(r[2], had[2]), Math.max(r[3], had[3])]; }
+        seen.set(other, r); queue.push([other, depth + 1, r]);
       }
     }
-    return seen;
+    return new Set(seen.keys());
   }
 
   /** Before the camera moves: doors follow the state. */
   function tick(view, dt) {
     const snap = first || !!view.snap; time += dt;
-    for (const [id, d] of Object.entries(mansion.doors)) if (d.group) { d.set(view.state?.doors?.[id]?.open ? 1 : 0, snap); d.update(dt); }
+    for (const [id, d] of Object.entries(mansion.doors)) if (d.leaf) { d.set(view.state?.doors?.[id]?.open ? 1 : 0, snap); d.update(dt); }
   }
 
   /** After the camera is placed. o: { cam:{yaw,pitch}, me, firstPerson, free(x,y,z), during(ctx) } */
   function update(view, dt, camera, o) {
     const state = view.state || {}, players = state.players || {}, { me, cam } = o, snap = first || !!view.snap;
     const here = roomAt(camera.position.x, camera.position.y, camera.position.z) || me.room || 'foyer';
-    roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, snap });
+    const mem = state.scene?.k?.startsWith('replay_') ? state.scene : null, memSpot = mem && (mem.x !== undefined ? mem : mem.d || mem.data);
+    roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, snap, from: [me.x, me.z, me.y], memory: memSpot && roomAt(memSpot.x, memSpot.y + 0.5, memSpot.z) });
     const start = new Set([here]), mine = roomAt(me.x, me.y + 0.5, me.z); if (mine) start.add(mine);
     visible = cull(camera, start);
     for (const id of mansion.ids) mansion.rooms[id].visible = visible.has(id);
-    for (const d of Object.values(mansion.doors)) if (d.group) d.group.visible = visible.has(d.def.a) || visible.has(d.def.b);
 
     const open = visible.has('yard') || visible.has('tower') || visible.has('maze') || visible.has('glasshouse');
     sky.mesh.visible = open; sky.mesh.position.copy(camera.position); sky.set(visible.has('tower') ? TOWER_MOON : YARD_MOON, shared.uRoomW.value[mansion.index[visible.has('tower') ? 'tower' : here === 'maze' || here === 'glasshouse' ? here : 'yard']].z);
@@ -114,16 +134,19 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
 
     const ctx = { dt, lightState: id => roomLights.state(id), glow: (x, y, z, s, r, g, b) => sprites.add(x, y, z, s, r, g, b), pointHint: (x, y, z, c, i, r) => dyn.hint(x, y, z, c, i, r), fx };
     for (const a of mansion.animated) if (visible.has(a.room)) a.fn(time, ctx);
+    // gold motes rise around a memory
+    if (memSpot) { dyn.hint(memSpot.x, memSpot.y + 1.6, memSpot.z, 0xffc267, 6, 7); if (Math.random() < dt * 14) fx.emit(memSpot.x + (Math.random() - 0.5) * 4, memSpot.y + Math.random() * 1.2, memSpot.z + (Math.random() - 0.5) * 4, { vy: 0.35, life: 2.6, size: 0.05, grow: -0.005, alpha: 0.8, color: [1.6, 1.1, 0.4] }); }
     // props
     const S = { state, puz: state.puz || {}, flags: state.flags || {}, items: state.puz?.items || {}, t: time, dt, snap, players, me, here, reduceFlash: !!view.reduceFlash, light: ctx.lightState, glow: ctx.glow, hint: ctx.pointHint, emit: fx.emit, shared };
     for (const u of mansion.updaters) if (visible.has(u.room)) { S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }
     mansion.parts.update(visible, sprites);
+    past?.update(dt, camera, me, here, snap);
     o.during?.({ time, visible, camera, here, ...ctx });
     sprites.end();
     dyn.flush(camera.position);
     fx.sparkle(view.interact || view.prompts);
     const size = renderer.getDrawingBufferSize(_v2);
-    fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewHeight: size.y, fov: camera.fov, quality });
+    fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewHeight: size.y, fov: camera.fov, quality, ground: me.y });
     first = false;
     return { here };
   }
@@ -139,7 +162,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
   })();
 
   return {
-    group, ready, matlib, mansion, fx, makeLit, solids, doors: mansion.doors, tick, update, roomAt,
+    group, ready, matlib, mansion, fx, past, makeLit, solids, doors: mansion.doors, tick, update, roomAt,
     onProgress(fn) { progress.push(fn); },
     get visible() { return visible; },
     /** One piece of furniture: { id, type, room, x, y, z, ry, parts:{name: node}, sockets:{name:[x,y,z]} } */
@@ -149,7 +172,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     lightning() { roomLights.bolt(); },
     dawn: id => shared.uRoomW.value[mansion.index[id] ?? 0].z,
     stats() {
-      let tex = paint.texture.image.width ** 2 * 4 * 1.33; for (const s of Object.values(textures.sets)) tex += s.n * s.n * 4 * 1.33 * 2 + (s.n / 2) ** 2 * 4 * 1.33;
+      const tex = paint.texture.image.width ** 2 * 4 * 1.33 + textures.bytes();
       let geo = 0; group.traverse(q => { const g = q.geometry; if (!g) return; for (const a of Object.values(g.attributes)) geo += a.array.byteLength; geo += g.index?.array.byteLength || 0; });
       return { textureMB: +(tex / 1048576).toFixed(1), geometryMB: +(geo / 1048576).toFixed(1), ...mansion.parts.count(), missing: mansion.missing.length };
     },

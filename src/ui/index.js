@@ -132,3 +132,7 @@ export function createUI(host, { audio = null } = {}) {
    use {id}   hold {id,on}   slam {id}   brace {id,on}   mash {id}   breath {on}
    emote {k}  say {k}  hint {}  menu {open,sheet}  awake {}  settings {...all}  invite {url,code}
    create {}  join {code}  solo {}  continue {}  pick {char,name}  start {}  leave {}  title {}  retry {}  again {}            */
+/* What the HUD reads, beyond TECH.md:
+   prompt.icon 'brace' or 'slam' becomes the big red thumb button, 'vault' turns JUMP into VAULT, 'wake' glows. prompt.p (0..1) is shared progress; for a brace it is strain, and past 0.55 the button says MASH.
+   chase.gap in metres drives the red edge. me.stam, me.batt 0..1. me.noise in metres. me.breath 0..1 while hidden. stT is state.t when the status began (time spent also works).
+   project() returns CSS px and behind:true for points behind the camera. Subtitles call audio.babble themselves; main plays every other story sound, including the gasp on 'wake'. */
