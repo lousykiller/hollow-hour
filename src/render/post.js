@@ -36,7 +36,7 @@ export function createPost(renderer) {
         float pen = uLine * far * smoothstep(0.012, 0.05, bend); c *= 1.0 - pen * 0.88;
         // scratchboard: in solid dark the same line is scratched out pale, so a door frame, a banister or somebody standing there can just be made out
         float gone = 1.0 - smoothstep(0.004, 0.05, dot(c, vec3(0.3, 0.6, 0.1))), edge = smoothstep(0.02, 0.055, bend), hand = 0.8 + 0.2 * sin(uv.x * 43.0 + sin(uv.y * 29.0) * 3.0);
-        c += vec3(0.060, 0.098, 0.170) * uScratch.x * uLine * far * edge * gone * hand * smoothstep(1.0 / uScratch.y, 2.6 / uScratch.y, m); }
+        c += vec3(0.034, 0.056, 0.098) * uScratch.x * uLine * far * edge * gone * hand * smoothstep(1.0 / uScratch.y, 2.6 / uScratch.y, m); }
       c += texture2D(bloom, uv).rgb * uBloom;
       c = aces(c * uExposure);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
