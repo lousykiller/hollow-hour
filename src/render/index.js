@@ -25,7 +25,7 @@ export function createRender(canvas, opts = {}) {
   const rig = createRig(mapdata, { solids: world.solids, doors: world.doors });
 
   const extras = [], hooks = [];
-  const powers = createPowers({ scene, rig, fx }); hooks.push((view, dt, ctx) => powers.update(view, dt, ctx));
+  const powers = createPowers({ scene, rig, fx, renderer }); hooks.push((view, dt, ctx) => powers.update(view, dt, ctx));
   let frameAvg = 16, goodT = 0, badT = 0, scale = 1, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
 
   function resize() {

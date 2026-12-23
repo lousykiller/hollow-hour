@@ -556,7 +556,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const B = new Builder(0.55); B.uvScale = matlib.tileSizes();
   const ids = Object.keys(ROOMS), index = Object.fromEntries(ids.map((k, i) => [k, i]));
   const out = { ids, index, lamps: [], flames: [], halos: [], embers: [], cold: new Set(), solids: {}, fixtures: [], dials: [], animated: [], doors: {}, rooms: {}, extraLamps: [], meshes: [], furniture: {}, propBase: FURNITURE.map(f => f.y) };
-  { const at = Object.fromEntries(FURNITURE.map((f, i) => [f.id, i])); for (const c of COLLIDERS) if (!c.flag) (out.furniture[c.room] ||= []).push([...c.b, 0, at[c.id], FURNITURE[at[c.id]]?.type === '_block' && c.b[3] - c.b[0] > 6]); } // [8]: an invisible barrier along a wall, no shadow
+  { const at = Object.fromEntries(FURNITURE.map((f, i) => [f.id, i])); for (const c of COLLIDERS) if (!c.flag && !c.on) (out.furniture[c.room] ||= []).push([...c.b, 0, at[c.id], FURNITURE[at[c.id]]?.type === '_block' && c.b[3] - c.b[0] > 6]); } // [8]: an invisible barrier along a wall, no shadow
   const C = {
     B, id: null, ramps: RAMPS,
     // Before the power is back the house is moon blue and ink black. Fires, candles and gas wake with the power (channel 1); a hearth keeps a red

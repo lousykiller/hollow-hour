@@ -3,7 +3,7 @@
 //   Sage: things worth reading or taking glint from across the room, on her phone only.
 //   Dex:  the heavy things: where they stand, in his arms, in the air, and in pieces.
 import * as THREE from 'three';
-import { HEAVY, POWER, heavyOf, flight, lead } from '../shared/powers.js';
+import { HEAVY, POWER, heavyOf, flight, lead, mouthOf } from '../shared/powers.js';
 import { ANCHORS } from '../shared/anchors.js';
 import { RAMPS } from '../shared/mapdata.js';
 import { NOTE_AT } from '../sim/features/items.js';
@@ -32,6 +32,7 @@ const MAKE = {
   },
 };
 const geo = kind => cached('heavy:' + kind, () => { const b = new Builder([['heavy', null, 0, 0, 0]]); MAKE[kind](b); return b.build(); });
+const HIGH = { pa_portrait: 2.75 }; // where the thing itself hangs, when its button is lower
 const BIT = { bust: 0xd9d2c2, urn: 0x8f938e, pot: 0x3b3d44, weight: 0xb98a3c };
 
 const N = 40, STRIDE = 0.44, HOLD = 4.2, GONE = 1.6;
@@ -49,7 +50,7 @@ function printMesh() {
   m.count = 0; m.frustumCulled = false; m.renderOrder = 3; m.name = 'powers:prints'; return m;
 }
 
-export function createPowers({ scene, rig, fx }) {
+export function createPowers({ scene, rig, fx, renderer }) {
   const mat = bodyMaterial({ side: THREE.DoubleSide }), things = {}, dummy = new THREE.Object3D(), F = new THREE.Vector3(), U = new THREE.Vector3(), R = new THREE.Vector3(), prints = printMesh(); scene.add(prints);
   for (const h of Object.values(HEAVY)) { const m = new THREE.Mesh(geo(h.kind), mat); m.castShadow = true; m.visible = false; m.name = 'powers:' + h.id; m.rotation.order = 'YXZ'; scene.add(m); things[h.id] = { m, h, was: null, t: 0, turn: (h.x * 7.3 + h.z * 3.1) % TAU }; }
   const bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.055), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 28), B = Array.from({ length: 28 }, () => ({ life: 0 })); bits.count = 0; bits.frustumCulled = false; bits.castShadow = false; bits.name = 'powers:bits'; scene.add(bits); let nb = 0; const tint = new THREE.Color();
@@ -76,7 +77,7 @@ export function createPowers({ scene, rig, fx }) {
     if (walk) {
       let left = walk.speed * dt; if (walk.gone < 1.1) left = 1.2; if (!goal) walk = null;
       while (walk && left > 0) {
-        const q = walk.pts[walk.i + 1]; if (!q || walk.gone > 7.5 || Math.hypot(walk.x - me.x, walk.z - me.z) > 8.5) { rest = walk.speed > 4 ? 0.25 : 1.6; walk = null; break; }
+        const q = walk.pts[walk.i + 1]; if (!q || walk.gone > 10 || Math.hypot(walk.x - me.x, walk.z - me.z) > 10.5) { rest = walk.speed > 4 ? 0.25 : 1.6; walk = null; break; }
         const dx = q.x - walk.x, dz = q.z - walk.z, d = Math.hypot(dx, dz); if (d < 0.02) { walk.i++; continue; } const m = Math.min(left, d, 0.1); walk.x += dx / d * m; walk.z += dz / d * m; walk.gone += m; left -= m;
         if (walk.gone >= walk.next) { walk.next += walk.paw ? 0.3 : STRIDE; side = -side; const yaw = Math.atan2(-dx, -dz), off = walk.paw ? 0.08 : 0.085, x = walk.x + Math.cos(yaw) * off * side, z = walk.z - Math.sin(yaw) * off * side, y = nav.groundAt(x, (q.y ?? me.y) + 0.5, z); if (Number.isFinite(y)) { if (steps.length >= N) steps.shift(); steps.push({ x, z, y: y + (RAMPS.some(r => x >= r.b[0] && x <= r.b[2] && z >= r.b[1] && z <= r.b[3] && y > r.y0 + 0.1 && y < r.y1 - 0.1) ? 0.09 : 0.012), yaw: yaw + side * -0.09, side, paw: walk.paw, t: 0, a: 0 }); } }
       }
@@ -84,19 +85,28 @@ export function createPowers({ scene, rig, fx }) {
     if (!steps.length && !prints.count) return; F.set(0, 0, -1).applyQuaternion(camera.quaternion); const attr = prints.geometry.attributes.aP; let n = 0;
     for (let i = steps.length - 1; i >= 0; i--) { const s = steps[i]; s.t += dt; if (s.t > HOLD + GONE) steps.splice(i, 1); }
     for (const s of steps) {
-      R.set(s.x - camera.position.x, s.y - camera.position.y, s.z - camera.position.z); const d = R.length(), c = R.dot(F) / (d || 1), lit = on ? smooth(0.8, 0.93, c) * (1 - smooth(7.5, 10, d)) : 0; s.a += (lit - s.a) * Math.min(1, dt * 7);
+      R.set(s.x - camera.position.x, s.y - camera.position.y, s.z - camera.position.z); const d = R.length(), c = R.dot(F) / (d || 1), lit = on ? smooth(0.8, 0.93, c) * (1 - smooth(9.5, 12, d)) : 0; s.a += (lit - s.a) * Math.min(1, dt * 7);
       const k = s.a * smooth(0, 0.18, s.t) * (1 - smooth(HOLD, HOLD + GONE, s.t)); if (k < 0.01) continue;
       dummy.position.set(s.x, s.y, s.z); dummy.rotation.set(0, s.yaw, 0); dummy.scale.set((s.paw ? 0.13 : 0.15) * s.side, 1, s.paw ? 0.14 : 0.25); dummy.updateMatrix(); prints.setMatrixAt(n, dummy.matrix); attr.setXY(n++, k * (s.paw ? 0.8 : 0.72), s.paw ? 1 : 0);
     }
     prints.count = n; if (n) { prints.instanceMatrix.needsUpdate = true; attr.needsUpdate = true; }
   }
   // ---- Sage
-  const glints = []; let gt = 0;
-  function glint(view, state, me, dt, nav) {
-    if (me.char !== 'sage' || me.st !== 'ok' || state.scene || view.shot) { view.glints = null; return; }
-    if ((gt -= dt) <= 0) { gt = 0.35; glints.length = 0; const seen = (id, key) => { const a = ANCHORS[id]; if (!a || a.room !== me.room) return; const d = Math.hypot(a.x - me.x, a.z - me.z); if (d < POWER.glint && d > 1.2 && Math.abs(a.y - me.y) < 3 && (!nav || nav.sees({ x: me.x, y: me.y, z: me.z }, { x: a.x, y: a.y, z: a.z }, state))) glints.push({ x: a.x, y: a.y + (a.h ?? 1.1), z: a.z, key }); };
-      for (const id in NOTE_AT) if (!state.found?.includes(id)) seen(NOTE_AT[id], id); for (const [id, at] of Object.entries(state.puz?.items || {})) if (!id.startsWith('joke_') && (id !== 'cyl_blank' || state.flags.film_done)) seen(at, id); }
-    view.glints = glints;
+  const G = 8, glints = [], gPos = new THREE.BufferAttribute(new Float32Array(G * 3), 3).setUsage(THREE.DynamicDrawUsage), gA = new THREE.BufferAttribute(new Float32Array(G * 2), 2).setUsage(THREE.DynamicDrawUsage), gGeo = new THREE.BufferGeometry(), gU = { uTime: { value: 0 }, uH: { value: 400 } }; let gt = 0;
+  gGeo.setAttribute('position', gPos); gGeo.setAttribute('aG', gA);
+  // A slow cold star, like light catching a lens: one flash every two seconds, each in its own time.
+  const stars = new THREE.Points(gGeo, new THREE.ShaderMaterial({ uniforms: gU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    vertexShader: 'attribute vec2 aG; uniform float uTime; uniform float uH; varying float vA; void main(){ float t = fract(uTime * 0.5 + aG.y); vA = aG.x * smoothstep(0.0, 0.08, t) * (1.0 - smoothstep(0.1, 0.6, t)); vec4 v = modelViewMatrix * vec4(position, 1.0); v.xyz *= 1.0 - 0.35 / max(1.0, -v.z); gl_PointSize = uH * (0.07 + 0.42 / max(2.0, -v.z)) * (0.55 + 0.45 * vA); gl_Position = projectionMatrix * v; }',
+    fragmentShader: 'varying float vA; void main(){ vec2 p = abs(gl_PointCoord - 0.5) * 2.0; float a = max(0.0, 1.0 - (p.x * 11.0 + p.y * 1.05)) + max(0.0, 1.0 - (p.y * 11.0 + p.x * 1.05)) + 0.55 * pow(max(0.0, 1.0 - length(p) * 1.6), 3.0); gl_FragColor = vec4(vec3(1.7, 2.2, 2.7) * a * vA, 1.0); }' }));
+  stars.frustumCulled = false; stars.renderOrder = 13; stars.visible = false; stars.name = 'powers:glints'; scene.add(stars);
+  function glint(view, state, me, dt, nav, time) {
+    if (me.char !== 'sage' || me.st !== 'ok' || state.scene || view.shot) { glints.length = 0; gt = 0; stars.visible = false; return; }
+    if ((gt -= dt) <= 0) {
+      gt = 0.35; const old = new Map(glints.map(g => [g.key, g])); glints.length = 0;
+      const seen = (id, key) => { const a = ANCHORS[id]; if (!a || a.room !== me.room || glints.length >= G) return; const d = Math.hypot(a.x - me.x, a.z - me.z), eye = { x: me.x, y: me.y, z: me.z }; if (d < POWER.glint && d > 1.4 && Math.abs(a.y - me.y) < 3 && (!nav || nav.sees(eye, mouthOf(a, 0.3), state) || nav.sees(eye, mouthOf(a, 0.9), state))) glints.push({ x: a.x, y: a.y + (HIGH[id] ?? a.h ?? 1.1), z: a.z, key, a: old.get(key)?.a ?? 0 }); };
+      for (const id in NOTE_AT) if (!state.found?.includes(id)) seen(NOTE_AT[id], id); for (const [id, at] of Object.entries(state.puz?.items || {})) if (!id.startsWith('joke_') && (id !== 'cyl_blank' || state.flags.film_done)) seen(at, id);
+    }
+    gU.uTime.value = time; gU.uH.value = renderer?.domElement.height || 400; glints.forEach((g, i) => { g.a = Math.min(1, g.a + dt * 1.5); gPos.setXYZ(i, g.x, g.y, g.z); let h = 0; for (const c of g.key) h = (h * 31 + c.charCodeAt(0)) % 997; gA.setXY(i, g.a, h / 997); }); gGeo.setDrawRange(0, glints.length); gPos.needsUpdate = gA.needsUpdate = true; stars.visible = glints.length > 0;
   }
   // ---- Dex
   function smash(kind, p) { for (let i = 0; i < 14; i++) { const b = B[nb++ % B.length], a = i * 2.4, v = 1.2 + (i % 5) * 0.5; Object.assign(b, { life: 9, x: p[0], y: p[1], z: p[2], vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 1.5 + (i % 4) * 0.7, r: a, s: 0.5 + (i % 4) * 0.35, c: BIT[kind], floor: null }); } for (let i = 0; i < 6; i++) fx?.emit?.(p[0], p[1] + 0.1, p[2], { vx: Math.sin(i * 1.1) * 0.7, vy: 0.4, vz: Math.cos(i * 1.1) * 0.7, life: 1.1, size: 0.16, grow: 0.5, alpha: 0.24 }); }
@@ -115,7 +125,7 @@ export function createPowers({ scene, rig, fx }) {
     bits.count = n; if (n) { bits.instanceMatrix.needsUpdate = true; bits.instanceColor.needsUpdate = true; }
   }
   return {
-    update(view, dt, ctx) { const state = view.state || {}, me = state.players?.[view.me], nav = view.nav; if (!me) { prints.count = 0; bits.count = 0; for (const id in things) things[id].m.visible = false; return; } heavy(view, state, me, dt, ctx.visible, ctx.camera, nav); trail(view, state, me, dt, ctx.time, ctx.camera, nav); glint(view, state, me, dt, nav); },
-    get steps() { return steps; },
+    update(view, dt, ctx) { const state = view.state || {}, me = state.players?.[view.me], nav = view.nav; if (!me) { prints.count = 0; bits.count = 0; for (const id in things) things[id].m.visible = false; return; } heavy(view, state, me, dt, ctx.visible, ctx.camera, nav); trail(view, state, me, dt, ctx.time, ctx.camera, nav); glint(view, state, me, dt, nav, ctx.time); },
+    get steps() { return steps; }, get glints() { return glints; },
   };
 }

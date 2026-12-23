@@ -1,7 +1,7 @@
 // What only one of the four can do. The rules and numbers are in shared/powers.js, the picture is in render/powers.js.
 // state.puz.powers = { heavy: { id: { s: 'held', by } | { s: 'air', a, v, T, t, by } | { s: 'gone', t } }, said: { line: 1 }, gap: 1 once Ivy has used one }
 // A heavy thing that is not in the list stands where it belongs. Nothing in the story ever waits for any of this.
-import { POWER, HEAVY, GAPS, authored, heavyOf, inGap, inParty, mouthOf, through, flight, lead } from '../../shared/powers.js';
+import { POWER, HEAVY, SHOVE, GAPS, authored, heavyOf, inGap, inParty, mouthOf, through, flight, lead } from '../../shared/powers.js';
 import { P, key, cool, danger, dist, okP, sayLater } from './lib.js';
 
 const Z = s => (s.puz.powers ??= { heavy: {}, said: {}, gap: 0 });
@@ -46,6 +46,7 @@ export const powers = {
       const on = through(s, a), hunted = !!s.chase || !!s.boss || danger(api, p, 14) < 14; if (on || hunted) P(api, pid, out, 'powers', 'in:' + a.id, a, 'Crawl in', { icon: 'crawl', r: POWER.gapR, h: 0.6, pri: s.chase ? 1 : 0.4 });
     }
     if (p.char === 'dex') {
+      if (!p.carry && !authored(s)) for (const id in SHOVE) if (!s.flags[id]) P(api, pid, out, 'powers', 'shove:' + id, SHOVE[id], 'Shove', { icon: 'heave', r: 1.9, h: 0.6, hold: POWER.shove, pri: 0.3 });
       if (heavyOf(p)) out.push({ id: 'powers:throw', x: p.x, y: p.y + 1.2, z: p.z, label: 'Throw', icon: 'throw', hold: 0, pri: 0.6, always: 1 });
       else if (!p.carry && !authored(s) || !p.carry && s.chase?.ph === 'run') for (const id in HEAVY) if (spot(HEAVY[id], z)) P(api, pid, out, 'powers', 'lift:' + id, HEAVY[id], 'Lift', { icon: 'heave', r: 1.6, h: 0.7, hold: POWER.lift, pri: 0.3 });
     }
@@ -56,6 +57,7 @@ export const powers = {
     const s = api.state, p = s.players[pid], z = Z(s), [k, id] = (key('powers', pr) ?? '').split(':');
     if (k === 'in' || k === 'on') { const from = k === 'on' ? api.anchors[p.hide] : null, a = from ? through(s, from) : api.anchors[id]; if (!a?.small) return; const m = mouthOf(a); p.back = [m.x, m.y, m.z]; if (!from) api.setSt(pid, 'hidden', { hide: a.id }); else p.hide = a.id; api.tp(pid, a.x, a.y, a.z, a.ry * Math.PI / 180); api.sfx('cloth', a.x, a.y + 0.5, a.z, { vol: 0.6 }); z.gap = 1; if (from) api.stat(pid, 'crawls', 1); return; }
     if (k === 'lift' && HEAVY[id] && spot(HEAVY[id], z) && !p.carry) { p.carry = 'heavy:' + id; z.heavy[id] = { s: 'held', by: pid }; api.sfx('pot_stomp', p.x, p.y + 0.5, p.z, { vol: 0.4 }); api.stat(pid, 'lifts', 1); }
+    if (k === 'shove' && SHOVE[id] && !s.flags[id]) { const q = SHOVE[id]; s.flags[id] = 1; api.sfx('scrape', q.x, q.y + 0.4, q.z, { vol: 0.9 }); api.sfx('pot_stomp', q.x, q.y + 0.4, q.z, { vol: 0.5 }); api.stat(pid, 'lifts', 1); api.emit({ t: 'shove', pid, id }); }
     if (k === 'throw') toss(api, pid);
   },
   step(api, dt) {

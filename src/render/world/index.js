@@ -174,7 +174,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     o.during?.({ time, visible, camera, here, ...ctx });
     sprites.end();
     dyn.flush(camera.position);
-    fx.sparkle(view.glints?.length ? [...(view.interact || view.prompts || []), ...view.glints] : view.interact || view.prompts); // glints: what Sage sees from across the room
+    fx.sparkle(view.interact || view.prompts);
     const size = renderer.getDrawingBufferSize(_v2); inkScale(size.y);
     herald.update(dt, { foes: state.foes, me, room: ROOMS[here], here, snap, viewHeight: size.y, fov: camera.fov, quality });
     doorLight.update(dt, { state, me, way: view.way ?? state.guide?.door ?? guide.next, snap, visible, dawn: id => state.lights?.[id] === 'dawn' }); // the light under each door

@@ -11,7 +11,7 @@ import { CHASES } from './foes.js';
 export const POWER = {
   gapR: 1.7, mouth: 0.9,                                        // how close Ivy must be to crawl in, and how far in front of the gap she comes out
   peer: 3.5, count: 7, stand: 0.7,                              // the Hush at a gap: she looks in, she counts, and how far out she kneels
-  lift: 0.7, throw: 8.5, up: 3.2, g: 14, loud: 20, stagger: 1.3, stop: 2, stopR: 4, back: 75, // Dex: seconds to lift, metres a second, how far the crash carries, how long it stops a hunter in a chase, when the house has put it back
+  lift: 0.7, shove: 1.4, throw: 8.5, up: 3.2, g: 14, loud: 20, stagger: 1.3, stop: 2, stopR: 4, back: 75, // Dex: seconds to lift, metres a second, how far the crash carries, how long it stops a hunter in a chase, when the house has put it back
   wake: 1.2, wakeAll: 3, brace: 2, solo: 8, shoulder: 1.7,      // Dex wakes a friend, holds a door like two, holds it longer alone, and shoulders a jammed one open this much faster
   glint: 9,                                                     // Sage: metres
 };
@@ -28,7 +28,7 @@ export const mouthOf = (a, d = POWER.mouth) => { const r = a.ry * Math.PI / 180;
 /** The other end of a gap, or null. It opens once somebody has set foot in both rooms, so a gap never skips a lock, and never while a set chase is on, because that has its own way out. */
 export function through(s, a) {
   const b = a?.to && ANCHORS[a.to], been = s.puz.plan?.rooms ?? {}; if (!b || authored(s) || !been[a.room] || !been[b.room]) return null;
-  if (a.after && !s.flags[a.after] || Object.values(s.players).some(p => p.hide === b.id)) return null; return b;
+  if ((a.id === 'gap_kitchen' || a.id === 'gap_cellar') && !s.flags.cook_done || Object.values(s.players).some(p => p.hide === b.id)) return null; return b;
 }
 
 // ---- Dex. y comes from the room. Each is about 40 cm across and stands where nothing else needs the floor.
@@ -41,6 +41,9 @@ export const HEAVY = Object.fromEntries([
 export const heavyOf = p => typeof p?.carry === 'string' && p.carry.startsWith('heavy:') ? p.carry.slice(6) : null;
 /** Where a thrown thing is, t seconds in. f = { a: [x, y, z], v: [x, y, z], T } */
 export const flight = (f, t) => { const k = Math.max(0, Math.min(f.T, t)); return [f.a[0] + f.v[0] * k, f.a[1] + f.v[1] * k - POWER.g * k * k / 2, f.a[2] + f.v[2] * k]; };
+
+/** Things too heavy to carry that Dex can shove out of the way for good, for everybody. id is also the flag. A shortcut or a hiding place, never the only way on. */
+export const SHOVE = { pw_block_1: { room: 'odette', x: 12.5, y: ROOMS.odette.y, z: 12.45 } };
 
 // ---- Milo
 /** Rooms with no footprints. She is not allowed in the garden, and in the tower she is beside him. */
