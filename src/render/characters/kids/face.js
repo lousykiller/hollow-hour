@@ -8,40 +8,40 @@ const TAU = Math.PI * 2;
 // brow [inner, outer, height]; lid 0 open .. 1 shut, below 0 = wider than wide; low = lower lid; iris = size
 const BASE = {
   neutral: { m: { w: 0.03, l: 0, r: 0, t: -0.006, b: -0.006 }, brow: [0, 0, 0], lid: -0.34, low: 0, iris: 1 },
-  smile: { m: { w: 0.04, l: 0.01, r: 0.01, t: -0.012, b: -0.012 }, brow: [0.02, 0.02, 0.004], lid: -0.12, low: 0.35, iris: 1.05 },
+  smile: { m: { w: 0.04, l: 0.01, r: 0.01, t: -0.012, b: -0.012 }, brow: [0.02, 0.02, 0.004], lid: -0.34, low: 0.35, iris: 1.05 },
   scared: { m: { w: 0.02, l: 0, r: 0, t: 0.02, b: -0.03 }, brow: [0.35, -0.1, 0.014], lid: -0.62, low: -0.25, iris: 0.62 },
   scream: { m: { w: 0.03, l: 0, r: 0, t: 0.03, b: -0.05, jaw: 1 }, brow: [0.42, -0.1, 0.018], lid: -0.66, low: -0.1, iris: 0.5 },
   talk: { m: { w: 0.03, l: 0, r: 0, t: -0.004, b: -0.012 }, brow: [0.05, 0, 0.004], lid: -0.32, low: 0, iris: 1 },
   asleep: { m: { w: 0.012, l: 0, r: 0, t: 0.007, b: -0.01 }, brow: [0.02, 0.04, -0.004], lid: 1, low: 0, iris: 1 },
-  grit: { m: { w: 0.038, l: 0.002, r: 0.002, t: 0.014, b: -0.016, k: 'both' }, brow: [-0.42, 0.1, -0.008], lid: 0.08, low: 0.45, iris: 0.85 },
-  sad: { m: { w: 0.028, l: -0.009, r: -0.009, t: 0.006, b: 0.006 }, brow: [0.4, 0.05, 0.004], lid: 0.0, low: 0.1, iris: 1.08 },
-  tired: { m: { w: 0.024, l: -0.004, r: -0.004, t: 0.002, b: 0.002 }, brow: [0.1, 0.12, -0.004], lid: 0.3, low: 0.1, iris: 1 },
+  grit: { m: { w: 0.038, l: 0.002, r: 0.002, t: 0.014, b: -0.016, k: 'both' }, brow: [-0.42, 0.1, -0.008], lid: -0.14, low: 0.45, iris: 0.85 },
+  sad: { m: { w: 0.028, l: -0.009, r: -0.009, t: 0.006, b: 0.006 }, brow: [0.4, 0.05, 0.004], lid: -0.3, low: 0.1, iris: 1.08 },
+  tired: { m: { w: 0.024, l: -0.004, r: -0.004, t: 0.002, b: 0.002 }, brow: [0.1, 0.12, -0.004], lid: 0.12, low: 0.1, iris: 1 },
   sing: { m: { w: 0.015, l: 0, r: 0, t: 0.014, b: -0.022 }, brow: [0.25, 0, 0.01], lid: 0.8, low: 0, iris: 1 },
-  smug: { m: { w: 0.036, l: -0.002, r: 0.013, t: -0.008, b: -0.008 }, brow: [-0.1, 0.1, 0.002], lid: 0.02, low: 0.15, iris: 1, cock: 0.012 },
+  smug: { m: { w: 0.036, l: -0.002, r: 0.013, t: -0.008, b: -0.008 }, brow: [-0.1, 0.1, 0.002], lid: -0.16, low: 0.15, iris: 1, cock: 0.012 },
 };
 const own = (over) => { const o = {}; for (const k in BASE) o[k] = { ...BASE[k], ...over[k], m: { ...BASE[k].m, ...over[k]?.m } }; return o; };
 export const EXPR = {
   milo: own({
     neutral: { m: { w: 0.037, l: -0.001, r: 0.012, t: -0.009, b: -0.009, dim: 1 }, brow: [0.12, 0, 0.004], cock: 0.008 },
-    smile: { m: { w: 0.05, l: 0.016, r: 0.02, t: -0.012, b: -0.05, k: 'top', gap: 1 }, brow: [0.15, 0.05, 0.01], lid: -0.2 },
+    smile: { m: { w: 0.05, l: 0.016, r: 0.02, t: -0.012, b: -0.05, k: 'top', gap: 1 }, brow: [0.15, 0.05, 0.01], lid: -0.36 },
     scared: { m: { w: 0.056, l: 0.013, r: 0.016, t: -0.003, b: -0.038, k: 'both', gap: 1 }, brow: [0.6, -0.12, 0.018], lid: -0.7, low: -0.3, iris: 0.52 }, // the grin does not go away. It sets
     scream: { m: { w: 0.034, l: 0.004, r: 0.004, t: 0.034, b: -0.06, k: 'top', gap: 1, jaw: 1 } }, talk: { m: { w: 0.036, l: 0.004, r: 0.01, k: 'top', gap: 1 } },
   }),
   sage: own({
     neutral: { m: { w: 0.026, l: 0.002, r: -0.003, t: 0.001, b: 0.001, lips: 1.35 }, brow: [-0.06, 0.02, 0], cock: 0.006 },
-    smile: { m: { w: 0.034, l: 0.009, r: 0.007, t: -0.01, b: -0.01, lips: 1.35, dim: 1 }, lid: -0.2 },
+    smile: { m: { w: 0.034, l: 0.009, r: 0.007, t: -0.01, b: -0.01, lips: 1.35, dim: 1 }, lid: -0.36 },
     scared: { m: { w: 0.03, l: -0.007, r: -0.007, t: 0.011, b: -0.004, k: 'bite', lips: 1.35 }, brow: [0.5, -0.05, 0.012], lid: -0.75, low: -0.2, iris: 0.66 },
     scream: { m: { w: 0.027, l: 0, r: 0, t: 0.028, b: -0.046, k: 'top', lips: 1.35, jaw: 0.8 } }, talk: { m: { w: 0.028, lips: 1.35, k: 'top' } }, sad: { m: { lips: 1.35 } }, tired: { m: { lips: 1.35 } }, asleep: { m: { lips: 1.35 } }, sing: { m: { lips: 1.35 } },
   }),
   dex: own({
     neutral: { m: { w: 0.04, l: 0.001, r: 0.013, t: -0.006, b: -0.006, dim: 1 }, brow: [-0.2, 0.05, -0.002], lid: -0.3, cock: 0.011 },
-    smile: { m: { w: 0.05, l: 0.008, r: 0.018, t: -0.008, b: -0.036, k: 'top' }, brow: [-0.05, 0, 0.004], lid: -0.1 },
+    smile: { m: { w: 0.05, l: 0.008, r: 0.018, t: -0.008, b: -0.036, k: 'top' }, brow: [-0.05, 0, 0.004], lid: -0.4 },
     scared: { m: { w: 0.05, l: -0.013, r: -0.011, t: 0.016, b: -0.018, k: 'both' }, brow: [0.62, -0.2, 0.016], lid: -0.8, low: -0.35, iris: 0.6 },
     scream: { m: { w: 0.04, l: -0.004, r: -0.004, t: 0.03, b: -0.056, k: 'top', jaw: 1 }, lid: -0.75 }, talk: { m: { w: 0.04, k: 'top' } }, sad: { m: { w: 0.036 } },
   }),
   ivy: own({
     neutral: { m: { w: 0.0155, l: 0, r: 0, t: -0.002, b: -0.002, lips: 1.25 }, brow: [0.06, 0.05, 0.002], lid: -0.24 },
-    smile: { m: { w: 0.025, l: 0.007, r: 0.007, t: -0.011, b: -0.011, lips: 1.2 }, lid: -0.05, low: 0.2 },
+    smile: { m: { w: 0.025, l: 0.007, r: 0.007, t: -0.011, b: -0.011, lips: 1.2 }, lid: -0.2, low: 0.2 },
     scared: { m: { w: 0.0095, l: 0, r: 0, t: 0.012, b: -0.014, lips: 1 }, brow: [0.45, 0, 0.02], lid: -0.6, low: -0.22, iris: 1.28 }, // her eyes go black instead
     scream: { m: { w: 0.026, l: 0.002, r: 0.002, t: 0.034, b: -0.064, k: 'top', jaw: 1.15 }, iris: 1.3 }, talk: { m: { w: 0.018, lips: 1.2 } }, sad: { m: { w: 0.018 } }, grit: { m: { w: 0.026 } }, smug: { m: { w: 0.02, r: 0.009 } },
   }),
@@ -63,7 +63,7 @@ export class KidFace {
     if ((this.wander -= dt) < 0) { const still = this.K.kind === 'ivy' ? 0.35 : 1; this.wander = (fear ? 0.25 : 0.8) + this.chance() * (fear ? 0.5 : 2.2) / still; this.wx = (this.chance() - 0.5) * (fear ? 1.5 : 0.8) * still; this.wy = (this.chance() - 0.5) * 0.4 * still; }
     const k = Math.min(1, dt * 18); this.lx += (clamp(lx || this.wx, -1, 1) - this.lx) * k; this.ly += (clamp(ly || this.wy, -1, 1) - this.ly) * k;
     this.ph += dt * 15; const open = e === 'scream' ? 0.86 + 0.14 * Math.sin(this.ph * 1.9) : talk > 0.02 ? talk * (0.3 + 0.7 * Math.abs(Math.sin(this.ph) * Math.sin(this.ph * 0.37 + 1))) : e === 'talk' ? 0.5 * Math.abs(Math.sin(this.ph)) : 0;
-    this.open = Math.round(open * 6) / 6; this.jaw = e === 'scream' ? (E.m.jaw || 1) * open : this.open * 0.5 + (e === 'sing' ? 0.25 : 0);
+    this.open = Math.round(open * 6) / 6; this.jaw = e === 'scream' ? (E.m.jaw || 1) * open : open * 0.5 + (e === 'sing' ? 0.25 : 0);
     const key = e + this.open; if (key !== this.key) { this.key = key; this.draw(E.m, e === 'scream' ? 0 : this.open); this.tex.needsUpdate = true; } return E;
   }
   draw(m, open) {

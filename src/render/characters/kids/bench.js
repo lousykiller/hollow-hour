@@ -81,11 +81,11 @@ function carveHead(b, K, S, q, { extraPaint = null, ears = true } = {}) {
   // glass eyes, with an iris that can shrink to a pinprick, and leather lids
   for (const [s, k] of [['L', -1], ['R', 1]]) {
     const ex = k * H.ex, ey = C + H.ey, ez = S.eyeZ, r = H.er, E = { rough: 0.08 };
-    b.add(blob(r, r, r, { w: 14, h: 10 }), { ...E, bone: 'eye' + s, color: '#ece5d2', tile: 'glaze', emit: 0.05, p: [ex, ey, ez], paint: (x, y, z, c) => { const d = Math.hypot(x - ex, y - ey); if (d > r * 0.72) c.lerp(red, smooth(r * 0.72, r, d) * 0.5); } });
+    b.add(blob(r, r, r, { w: 14, h: 10 }), { ...E, bone: 'eye' + s, color: '#d9d0bb', tile: 'glaze', emit: 0.03, p: [ex, ey, ez], paint: (x, y, z, c) => { const d = Math.hypot(x - ex, y - ey); if (d > r * 0.72) c.lerp(red, smooth(r * 0.72, r, d) * 0.5); c.multiplyScalar(1 - 0.42 * smooth(r * 0.05, r * 0.75, y - ey)); } }); // the lid's own shadow, so bright light does not bleach them
     const ir = r * (H.iris ?? 0.55), I = { ...E, bone: 'iris' + s };
-    b.add(blob(ir, ir, 0.0085, { w: 18, h: 4 }), { ...I, color: K.eye, p: [ex, ey, ez - r * 0.865], paint: (x, y, z, c) => { const d = Math.hypot(x - ex, y - ey) / ir; c.multiplyScalar(d > 0.8 ? 0.3 : 0.85 + 0.6 * smooth(0.02, -0.02, y - ey)); } });
-    b.add(blob(ir * 0.53, ir * 0.57, 0.0065, { w: 12, h: 4 }), { ...I, color: '#050407', p: [ex, ey, ez - r * 0.94] });
-    b.add(blob(ir * 0.2, ir * 0.23, 0.003, { w: 6, h: 3 }), { ...I, color: '#ffffff', emit: 1, p: [ex - ir * 0.35, ey + ir * 0.35, ez - r * 0.99] });
+    b.add(blob(ir, ir, 0.0085, { w: 8, h: 14 }), { ...I, color: K.eye, p: [ex, ey, ez - r * 0.865], paint: (x, y, z, c) => { const d = Math.hypot(x - ex, y - ey) / ir; c.multiplyScalar(d > 0.76 ? 0.16 : 0.62 + 0.55 * smooth(ir * 0.7, -ir * 0.7, y - ey)); } });
+    b.add(blob(ir * 0.53, ir * 0.57, 0.0065, { w: 6, h: 12 }), { ...I, color: '#050407', p: [ex, ey, ez - r * 0.94] });
+    b.add(blob(ir * 0.2, ir * 0.23, 0.003, { w: 5, h: 6 }), { ...I, color: '#ffffff', emit: 1, p: [ex - ir * 0.35, ey + ir * 0.35, ez - r * 0.99] });
     for (const [bone, a0, a1] of [['lid' + s, 0.02, 1.62], ['low' + s, -1.45, -0.62]]) b.add(surface(12, 4, (u, v) => { const az = (u - 0.5) * PI * 0.92, el = lerp(a0, a1, v), R = r * 1.12; return [ex + R * Math.cos(el) * Math.sin(az), ey + R * Math.sin(el), ez - R * Math.cos(el) * Math.cos(az)]; }, { closed: false, flip: true }),
       { ...skin, bone, paint: (x, y, z, c) => { c.copy(col).multiplyScalar(0.76); if (bone[1] === 'i' && y < ey + r * 0.13) c.set(K.line).multiplyScalar(0.8); } });
     // the brow is a strip of felt, moved by hand between pictures

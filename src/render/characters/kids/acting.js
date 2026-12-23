@@ -8,7 +8,8 @@ export function leg(P, S, th, kn, ft = 0, out = 0) { const k = S === 'L' ? -1 : 
 const shrug = (P, y) => { P.mov('shL', 0, y, 0); P.mov('shR', 0, y, 0); };
 /** close a hand: c = knuckles, d = middle joints, t = thumb */
 export function fist(P, S, c, d = c, t = c * 0.5) { const k = S === 'L' ? -1 : 1; P.rot('fi' + S, 0, 0, -k * c); P.rot('fj' + S, 0, 0, -k * d); P.rot('tm' + S, t * 0.35, 0, -k * t); }
-const gait = (P, ph, A, K, o = {}) => { const s = sin(ph), c = cos(ph); for (const [S, d] of [['L', 1], ['R', -1]]) { const w = s * d, up = max(0, c * d), th = w * A + (o.th || 0), kn = -up * K - (o.kn ?? 0.08); leg(P, S, th, kn, -(th + kn) * (o.ft ?? 0.55), o.out || 0); } return [s, c]; };
+// up = how far the foot is off the floor, rounded at the bottom so that a knee never snaps
+const gait = (P, ph, A, K, o = {}) => { const s = sin(ph), c = cos(ph); for (const [S, d] of [['L', 1], ['R', -1]]) { const w = s * d, up = (c * d + Math.sqrt(c * c + 0.07)) / 2, th = w * A + (o.th || 0), kn = -up * K - (o.kn ?? 0.08); leg(P, S, th, kn, -(th + kn) * (o.ft ?? 0.55), o.out || 0); } return [s, c]; };
 const pulse = (t, every, from, to, edge = 0.35) => { const q = t % every; return smooth(from, from + edge, q) * smooth(to, to - edge, q); };
 
 // ------------------------------------------------------------------------------------------------ one actor each
@@ -42,7 +43,7 @@ const SAGE = {
   },
   walk(P, ph) { const [s, c] = gait(P, ph, 0.56, 0.85, { kn: 0.04 }); P.mov('hips', 0, abs(c) * 0.02 - 0.014, 0); P.rot('hips', 0, s * 0.1, 0); P.rot('chest', 0, -s * 0.1, 0); arm(P, 'L', 0.2, 0.55, 0.02, 1.05); fist(P, 'L', 1.1); arm(P, 'R', s * 0.42, 0, 0.04, 0.22 + max(0, s) * 0.2); fist(P, 'R', 0.3); P.rot('coat', -0.05 - abs(s) * 0.1); }, // one hand on the strap
   run(P, ph) { const [s, c] = gait(P, ph, 1.05, 2.0, { th: 0.34 }); P.mov('hips', 0, abs(c) * 0.075 - 0.03, 0); P.rot('hips', 0, s * 0.12, 0); P.rot('spine', -0.2); P.rot('chest', 0, -s * 0.2, 0); P.rot('head', 0.12); for (const [S, d] of [['L', 1], ['R', -1]]) { arm(P, S, -s * d * 1.15, 0, 0.04, 1.62); fist(P, S, 0.05, 0.05, 0.1); } P.rot('coat', -0.5 - abs(c) * 0.12); P.rot('specs', 0.12 * abs(c), 0, 0.1 * s); }, // knees up, hands like blades: she looked up how
-  wary(P, ph, t) { const n = Math.floor(t * 1.4) % 4; P.rot('head', 0.04, [-0.55, 0, 0.55, 0][n], 0); P.rot('chest', 0, [-0.12, 0, 0.12, 0][n], 0); P.rot('spine', 0.05); arm(P, 'R', 0.6 - 0.4 * abs(sin(ph)), 0.2, 0.08, 0.95); fist(P, 'R', n * 0.2, 1.0); shrug(P, 0.018); }, // left, ahead, right, ahead. Counting doors
+  wary(P, ph, t) { const f = t * 1.4, n = Math.floor(f) % 4, m = (n + 3) % 4, e = smooth(0, 0.4, f % 1), y = lerp([-1, 0, 1, 0][m], [-1, 0, 1, 0][n], e); P.rot('head', 0.04, 0.55 * y, 0); P.rot('chest', 0, 0.12 * y, 0); P.rot('spine', 0.05); arm(P, 'R', 0.6 - 0.4 * abs(sin(ph)), 0.2, 0.08, 0.95); fist(P, 'R', lerp(m, n, e) * 0.2, 1.0); shrug(P, 0.018); }, // left, ahead, right, ahead. Counting doors
   flinch(P, k) { P.rot('spine', 0.12 * k); P.rot('head', 0.12 * k, 0.25 * k, 0); shrug(P, 0.035 * k); P.mov('hips', 0, 0.012 * k, 0.05 * k); P.rot('specs', 0.3 * k, 0, 0.12 * k); arm(P, 'L', 0.3 * k, 0, 0.4 * k, -0.2 * k); }, // stiff as a ruler; only the glasses jump
   scared(P, t) { // flat against a wall that is not there; glasses crooked, a fist at her throat, one hand out to stop everybody
     const j = sin(t * 38) * 0.012; arm(P, 'R', 0.07 + j, 1.07, 0.03, 2.31, 0.39, -0.7); fist(P, 'R', 1.1, 1.1, 0.4); arm(P, 'L', 0.75 - j, -0.2, 0.42, 0.55, 0.9); fist(P, 'L', -0.1, 0.05, -0.2);

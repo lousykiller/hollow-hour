@@ -37,7 +37,7 @@ export function createEyes() {
   const restDir = (rig, x, y) => V().copy(rig.rest[y]).sub(rig.rest[x]).normalize();
   /** after c.update: o = { anim, torch, fear 0..1, speed, busy } */
   function pose(c, camera, dt, o) {
-    const B = c.rig?.by; if (!B?.shL || !B.head) return; t += dt; const k = Math.min(1, dt * 11), tick = Math.floor(t * 12) / 12, fear = clamp(o.fear, 0, 1);
+    const B = c.rig?.by; if (!B?.shL || !B.head) return; t += dt; const k = Math.min(1, dt * 11), fear = clamp(o.fear, 0, 1);
     collar.visible = true; B.head.parent.updateWorldMatrix(true, false); collar.position.copy(B.head.position); collar.position.y -= 0.055; collar.position.z += 0.05; B.head.parent.localToWorld(collar.position); B.head.parent.getWorldQuaternion(collar.quaternion); B.head.scale.setScalar(0.0001); if (B.phonesEars) B.phonesEars.scale.setScalar(0.0001);
     camera.updateMatrixWorld(); q.setFromRotationMatrix(camera.matrixWorld); F.set(0, 0, -1).applyQuaternion(q); U.set(0, 1, 0).applyQuaternion(q); R.set(1, 0, 0).applyQuaternion(q);
     // stand a step behind your own eyes, or you look down into your collar
@@ -48,7 +48,7 @@ export function createEyes() {
     for (const [S, d] of [['L', -1], ['R', 1]]) {
       const lit = S === 'R' && o.torch, scared = !lit && fear > 0.45 && base === HANDS.low, G = lit ? HANDS.torch.R : scared ? HANDS.fear[S] : base[S], h = at[S] ||= [...HANDS.low[S]];
       for (let i = 0; i < 5; i++) h[i] += (G[i] - h[i]) * k;
-      const run = o.anim === 'run' ? 1 : 0, ph = beat + (d > 0 ? Math.PI : 0), sh1 = fear * 0.011 + (o.anim === 'wakeGasp' ? 0.006 : 0), jx = Math.sin(tick * 71 + d) * sh1, jy = Math.sin(tick * 83 + d * 2) * sh1; // held poses, so the shaking is a rattle and not a wobble
+      const run = o.anim === 'run' ? 1 : 0, ph = beat + (d > 0 ? Math.PI : 0), sh1 = fear * 0.011 + (o.anim === 'wakeGasp' ? 0.006 : 0), jx = (Math.sin(t * 47 + d) + 0.5 * Math.sin(t * 71 + d * 3)) * sh1 * 0.7, jy = (Math.sin(t * 53 + d * 2) + 0.5 * Math.sin(t * 83)) * sh1 * 0.7; // a fine tremble
       const px = h[0] + jx + run * 0.02 * Math.sin(ph), py = h[1] + jy + (run ? 0.06 * Math.sin(ph) * (lit ? 0.5 : 1) : 0.006 * Math.sin(beat)) + (o.speed > 0.4 && !run ? 0.012 * Math.abs(Math.sin(beat)) : 0), pf = h[2] + (run ? 0.09 * Math.cos(ph) * (lit ? 0.4 : 1) : 0);
       w.copy(camera.position).addScaledVector(R0, px).addScaledVector(U0, py).addScaledVector(F0, pf);
       // two bones; the shoulder may slide, because nobody can see it from in here
@@ -63,7 +63,7 @@ export function createEyes() {
         dir.copy(T).multiplyScalar(Math.sin(TA)).addScaledVector(N, -Math.cos(TA)); up.copy(T).multiplyScalar(Math.cos(TA)).addScaledVector(N, Math.sin(TA));
       } else if (lit) dir.addScaledVector(R0, -0.12 + jx * 6).addScaledVector(U0, 0.05 + jy * 6).normalize();
       aim(h1, null, dir, up);
-      if (B['fi' + S]) { const g = GRIP[lit ? 'torch' : scared ? 'fear' : STANCE[o.anim] || 'low'], fid = g[3] * Math.sin(tick * (scared ? 31 : 4) + d); B['fi' + S].rotation.set(0, 0, -d * (g[0] + fid)); B['fj' + S].rotation.set(0, 0, -d * (g[1] - fid * 0.5)); B['tm' + S].rotation.set(lit ? 0 : g[2] * 0.35, lit ? 0.8 * d : 0, -d * g[2]); }
+      if (B['fi' + S]) { const g = GRIP[lit ? 'torch' : scared ? 'fear' : STANCE[o.anim] || 'low'], fid = g[3] * Math.sin(t * (scared ? 31 : 4) + d); B['fi' + S].rotation.set(0, 0, -d * (g[0] + fid)); B['fj' + S].rotation.set(0, 0, -d * (g[1] - fid * 0.5)); B['tm' + S].rotation.set(lit ? 0 : g[2] * 0.35, lit ? 0.8 * d : 0, -d * g[2]); }
     }
     if (B.torch && B.fiR) B.torch.scale.setScalar(o.torch ? 1 : 0.0001); else if (B.torch) { if (o.torch) { B.torch.position.y -= 0.055; B.torch.scale.setScalar(1.12); } else B.torch.scale.setScalar(0.0001); } // pushed out of the fist, so that you see what you hold
   }
