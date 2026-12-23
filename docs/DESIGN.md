@@ -86,3 +86,15 @@ Settings: Scares Full or Gentle (no loud stings, no face pops), reduce flashing,
 
 ## Replay
 12 keepsakes with a short memory each; 14 badges; Nightmare mode after finishing; a different spawn for place cards, fuses, dolls and book order each run (seeded).
+
+## Owner additions (Rama, required)
+### Chases: long, loud, and you can die
+At least four authored chases of 40 to 90 seconds with a hunter visibly gaining, plus unscripted Hush chases (15 to 30 s) any time she spots you. Heartbeat, music layers, red edge, doors you can slam behind you (hold to brace it with friends while it buckles), furniture to vault with JUMP, a stumble if you look back too long, one wrong turn that costs time. The hunter is slightly faster than a jog and slightly slower than a sprint, and stamina is finite, so every chase is close.
+1. Act 1 end, THE FIRST HUNT: the lights die room by room towards you, then she comes. Dining, parlor, foyer, to the kitchen door.
+2. Act 2, THE COOK UPSTAIRS: power comes back, he is standing right there. Cellar, up the stone stair, kitchen, into the boss fight.
+3. Act 3, CARRY WREN: her ankle is hurt, one player carries her (slower), the others brace doors and distract. Pip's Room, west hall, servant stair.
+4. Act 5, THE HOUSE FOLDS: the Keeper's brass arms punch through walls and floor behind you, workshop to the lift.
+### Dying
+Caught in normal play: you go down, a friend has 20 s to wake you. Not woken, caught in a chase alone, or everybody down: black, a held breath, and you WAKE at the last checkpoint, in bed sheets, gasping, back in the same situation (as in Hello Neighbor). The world keeps solved puzzles. Checkpoints are few: the six night-lights, about one an act. The house notices: small changes after each death (a chair moved, a tally on the wall, a new line).
+### Laugh out loud
+Horror and comedy alternate; a laugh resets the nerves for the next scare. Needed: at least 12 real jokes, most of them physical and player-caused. Seeds: Suet's kitchen has a terrible inspection certificate and he is hurt by it; a haunted toilet that flushes at tense moments; you can wear the stockpot, a lampshade, a colander, a wig, and foes comment; Biscuit steals the key and wants to be chased; a suit of armour that is just as scared of you; the speaking tube politely puts you on hold with hold music mid-chase; a rubber duck that squeaks when stepped on during a stealth section; a portrait that heckles your puzzle guesses; ragdoll tumbles down stairs with bowling-pin sounds; fart cushion on the dining chairs, set by Pip a century ago, that Mr. Latch sits on; dance emote makes the waltzing ghosts copy you, and if all players dance the boss is briefly too embarrassed to attack; awards at the end that roast everyone.

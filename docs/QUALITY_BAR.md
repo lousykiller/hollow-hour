@@ -28,3 +28,7 @@ Ship only when every HARD GATE passes and an independent reviewer who did not bu
 
 ## What only a person can confirm
 Real frame rate and heat on real phones, joining over mobile data, whether it scares an actual teenager. Listed as open until tested on real devices.
+
+## Added by the owner
+11. Chases (8+): at least four authored chases plus unscripted ones, each close enough to scream at, with a real cost for being caught and a checkpoint wake-up. Simulated average player is caught at least once in 25 to 60% of chases, and nobody repeats more than 90 s.
+12. Comedy (8+): at least 12 jokes that work in play, most of them caused by the players.
