@@ -1,1 +1,1 @@
-export const PROPS = [];
+export const PROPS = [], COLLIDERS = [];

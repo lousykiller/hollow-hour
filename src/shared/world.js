@@ -6,9 +6,13 @@ export const BODY = { r: 0.35, h: 1.7, step: 0.3 };
 const WALL = 0.15, CELL = 2, NAV = 0.4, EPS = 1e-4;
 const openNone = () => false;
 /** doorsOpen may be a function, an {id:true} map, or the state itself. */
-export const doorTest = d => !d ? openNone : typeof d === 'function' ? d : d.doors ? id => !!d.doors[id]?.open : id => !!d[id];
+export function doorTest(d) {
+  if (!d) return openNone; if (typeof d === 'function') return d; if (!d.doors) return id => !!d[id];
+  const f = id => !!d.doors[id]?.open; f.flags = d.flags; return f;
+}
+const gone = (s, isOpen) => (s.door && isOpen(s.door)) || (s.flag && !!isOpen.flags?.[s.flag]);
 
-export function buildWorld(map = MAP, PROPS = []) {
+export function buildWorld(map = MAP, COLLIDERS = []) {
   const { ROOMS, DOORS, RAMPS, PLATFORMS, RAILS, MAZE } = map;
   const solids = [], sight = [], doorById = Object.fromEntries(DOORS.map(d => [d.id, d]));
   const box = (x0, y0, z0, x1, y1, z1, extra) => { const s = { x0: Math.min(x0, x1), y0, z0: Math.min(z0, z1), x1: Math.max(x0, x1), y1, z1: Math.max(z0, z1), ...extra }; solids.push(s); return s; };
@@ -35,10 +39,8 @@ export function buildWorld(map = MAP, PROPS = []) {
     const r = RAMPS.find(q => q.id === k.ramp); for (let z = z0; z < z1; z += 0.5) box(x0 - 0.06, rampH(r, z) - 0.6, z, x1 + 0.06, rampH(r, z + 0.5) + 3, z + 0.5, { rail: 1 });
   }
   for (const [x0, z0, x1, z1] of MAZE?.hedges || []) box(x0 - 0.35, 0, z0 - 0.35, x1 + 0.35, 2.7, z1 + 0.35, { hedge: 1 });
-  for (const p of PROPS) if (p.col) { // turned colliders become the box that contains them, so keep big props at right angles
-    const [w, h, d] = p.col, s = p.s || 1, a = (p.ry || 0) * Math.PI / 180, c = Math.abs(Math.cos(a)), q = Math.abs(Math.sin(a)), hw = (w * c + d * q) / 2 * s, hd = (w * q + d * c) / 2 * s;
-    box(p.x - hw, p.y, p.z - hd, p.x + hw, p.y + h * s, p.z + hd, { prop: p.id || p.type, low: h * s < 1.3 });
-  }
+  // Furniture: src/shared/props.js COLLIDERS. low = can be stood on or vaulted, see = does not block sight, flag = gone once state.flags[flag] is set.
+  for (const c of COLLIDERS) box(c.b[0], c.b[1], c.b[2], c.b[3], c.b[4], c.b[5], { prop: c.id || c.type, low: !!c.low, see: !!c.see, ...(c.flag ? { flag: c.flag } : {}) });
   for (const p of PLATFORMS) if (p.t >= 0.3) sight.push({ x0: p.b[0], z0: p.b[1], x1: p.b[2], z1: p.b[3], y0: p.y - p.t, y1: p.y });
 
   // Uniform grid over XZ.
@@ -77,7 +79,7 @@ export function buildWorld(map = MAP, PROPS = []) {
     for (let pass = 0; pass < 3; pass++) {
       let moved = false;
       for (const s of at(b.x, b.z)) {
-        if (s.door && isOpen(s.door)) continue;
+        if (gone(s, isOpen)) continue;
         if (b.y + BODY.step >= s.y1 || b.y + h <= s.y0) continue;
         const cx = Math.max(s.x0, Math.min(b.x, s.x1)), cz = Math.max(s.z0, Math.min(b.z, s.z1)); let dx = b.x - cx, dz = b.z - cz; const d2 = dx * dx + dz * dz;
         if (d2 >= r * r - EPS) continue;
@@ -120,7 +122,7 @@ export function buildWorld(map = MAP, PROPS = []) {
     for (let i = 0; i <= n; i++) {
       const t = i / n; if (t > best + 1 / n) break;
       const k = gk(gi(x0 + dx * t), gi(z0 + dz * t)); if (seen.has(k)) continue; seen.add(k);
-      for (const s of grid.get(k) || NONE) { if (s.rail || (s.door && isOpen(s.door)) || (!low && s.low)) continue; const h = slab(s, x0, y0, z0, dx, dy, dz); if (h < best) best = h; }
+      for (const s of grid.get(k) || NONE) { if (s.rail || gone(s, isOpen) || (!low && (s.low || s.see))) continue; const h = slab(s, x0, y0, z0, dx, dy, dz); if (h < best) best = h; }
     }
     for (const s of sight) { const h = slab(s, x0, y0, z0, dx, dy, dz); if (h < best) best = h; }
     return best;
@@ -138,13 +140,13 @@ export function buildWorld(map = MAP, PROPS = []) {
         const k = ck(i, j); if (done.has(k)) continue; done.add(k);
         const x = i * NAV, z = j * NAV;
         for (const y of heights(x, z)) {
-          if (underStair(x, y, z)) continue; let door = null, ok = true, tight = 0;
+          if (underStair(x, y, z)) continue; let door = null, flag = null, ok = true, tight = 0;
           for (const s of at(x, z)) {
             if (y + BODY.step >= s.y1 || y + BODY.h <= s.y0) continue;
             const cx = Math.max(s.x0, Math.min(x, s.x1)), cz = Math.max(s.z0, Math.min(z, s.z1)), d = Math.hypot(x - cx, z - cz);
-            if (d < 0.33) { if (s.door) door = s.door; else { ok = false; break; } } else if (d < 0.6 && !s.door) tight = 1;
+            if (d < 0.33) { if (s.door) door = s.door; else if (s.flag) flag = s.flag; else { ok = false; break; } } else if (d < 0.6 && !s.door) tight = 1;
           }
-          if (!ok) continue; const n = { i, j, x, y, z, door, tight, id: nodes.length }; nodes.push(n); let c = cols.get(k); if (!c) cols.set(k, c = []); c.push(n);
+          if (!ok) continue; const n = { i, j, x, y, z, door, flag, tight, id: nodes.length }; nodes.push(n); let c = cols.get(k); if (!c) cols.set(k, c = []); c.push(n);
         }
       }
     }
@@ -160,7 +162,7 @@ export function buildWorld(map = MAP, PROPS = []) {
    */
   function path(a, b, doorsOpen, { avoid = NONE, through = null, max = 60000 } = {}) {
     const N = getNav(), isOpen = doorTest(doorsOpen), S = N.nearest(a), G = N.nearest(b); if (!S || !G) return null; if (S === G) return [{ x: b.x, y: b.y, z: b.z }];
-    const pass = n => (!n.door || isOpen(n.door) || (through && through(n.door))) && !avoid.some(c => Math.abs(c.y - n.y) < 2 && Math.hypot(c.x - n.x, c.z - n.z) < c.r);
+    const pass = n => (!n.flag || !!isOpen.flags?.[n.flag]) && (!n.door || isOpen(n.door) || (through && through(n.door))) && !avoid.some(c => Math.abs(c.y - n.y) < 2 && Math.hypot(c.x - n.x, c.z - n.z) < c.r);
     const g = new Float32Array(N.nodes.length).fill(Infinity), from = new Int32Array(N.nodes.length).fill(-1), shut = new Uint8Array(N.nodes.length);
     const H = n => Math.hypot(n.x - G.x, n.z - G.z) + Math.abs(n.y - G.y), heap = [], f = [];
     const push = (id, v) => { let i = heap.length; heap.push(id); f.push(v); while (i) { const p = (i - 1) >> 1; if (f[p] <= v) break; heap[i] = heap[p]; f[i] = f[p]; i = p; } heap[i] = id; f[i] = v; };

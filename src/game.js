@@ -36,6 +36,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
       case 'shake': render.shake(e.a); break;
       case 'scare': { const wait = audio.sfx(e.sfx || 'scare_' + e.k, { x: e.x, y: e.y, z: e.z }) || 0; setTimeout(() => { if (closed) return; actors.playScare?.(e.k, e); render.playScare(e.k, { gentle: ui.settings?.gentle }); navigator.vibrate?.(ui.settings?.gentle ? 40 : [80, 40, 200]); }, wait * 1000); break; }
       case 'stumble': mover.stumble = 0.6; audio.sfx('stumble'); break;
+      case 'knock': mover.knock(e); break;
       case 'flash': render.flash(); break;
       case 'toast': { const l = line(e.id, e); ui.toast({ ...e, text: l.text }); break; }
       case 'got': audio.sfx('pickup'); break;
