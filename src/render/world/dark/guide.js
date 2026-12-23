@@ -51,7 +51,7 @@ export function signpost(state, me) {
   const here = goal.rooms ? goal.rooms.includes(me.room) : goal.room === me.room; if (here && o.vague) return null;
   const d = here ? at : nextDoor(me, goal, state.doors);
   if (d) { const along = d.axis === 'z' ? [Math.sign(me.x - d.x) || 1, 0] : [0, Math.sign(me.z - d.z) || 1], h = Math.min(d.h, 2.9) + 0.35; return { x: d.x + along[0] * 0.4, y: d.y + h, z: d.z + along[1] * 0.4, door: d, foot: { x: d.x, y: d.y, z: d.z } }; }
-  if (!here) return null; if (o.type === 'puzzle') return { x: goal.x, y: goal.y + 2.1, z: goal.z };
+  if (!here) return null; if (o.type === 'puzzle') return { x: goal.x, y: goal.y + 2.1, z: goal.z, low: 0.75 }; // low: its light falls on the table, not on the ceiling
   return { x: goal.x, y: goal.y + (goal.y - Math.floor(goal.y / 5) * 5 > 0.4 ? 0.7 : 1.75), z: goal.z };
 }
 
@@ -78,7 +78,7 @@ export function createGuide() {
       if (snap && at && ready) lit = 1;
       if (at && lit > 0.02) {
         const d = Math.hypot(at.x - eye.x, at.y - eye.y, at.z - eye.z), k = lit * POWER[level] * Math.min(1, Math.max(0, (d - 0.9) / 1.2)) * (0.15 + 0.85 * gloom(at.x, at.y, at.z)), y = at.y + (at.lamp ? 0 : Math.sin(t * 1.3) * 0.04);
-        if (k > 0.02) { const s = 1 + Math.min(1.6, d * 0.07); if (!at.lamp) sprites.flame(at.x, y, at.z, 0.13 * Math.sqrt(k) * s); sprites.add(at.x, y, at.z, 1.1 * s, 0.75 * k, 0.4 * k, 0.12 * k); dyn.hint(at.x, y - 0.1, at.z, 0xffa648, 7 * k, 6.5); }
+        if (k > 0.02) { const s = 1 + Math.min(1.6, d * 0.07); if (!at.lamp) sprites.flame(at.x, y, at.z, 0.13 * Math.sqrt(k) * s); sprites.add(at.x, y, at.z, 1.1 * s, 0.75 * k, 0.4 * k, 0.12 * k); dyn.hint(at.x, y - (at.low || 0.1), at.z, 0xffa648, (at.low ? 4.5 : 7) * k, at.low ? 4 : 6.5); }
       }
       // a scene that needs one room cold and its hiding places warm
       const M = moodOf(state); if (M) mood = M; let any = 0;
