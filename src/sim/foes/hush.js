@@ -19,7 +19,7 @@ const unseen = (api, q) => awake(api.state).every(o => Math.abs(o.y - q.y) > 2 |
 // Her way there, round the night-lights, or null if it leads through a room she will not cross. A stop she cannot reach is one she would stand and stare toward.
 function way(api, f, q) { const s = api.state, w = api.world.path(f, q, s, { through: passable(s), avoid: lamps(s, f) }); if (!w?.length) return null; const h = roomOf(api, f); return w.every(o => { const r = roomOf(api, o); return !r || r === h || !barred(api, r); }) ? w : null; }
 // One of them is at the dollhouse, telling the others where she is. She is out more than usual then, in the rooms they must walk to, and never at the watcher's door.
-const watched = s => s.step === 'a3_dolls' && !!s.puz.dollhouse?.win, WATCH = { dining: 1, piproom: 1, westhall: 1, foyer: 1 };
+const watched = s => s.step === 'a3_dolls' && !!s.puz.dollhouse?.win, WATCH = { dining: 1, parlor: 1, piproom: 1, westhall: 1 };
 const shut = (api, room) => !!room && barred(api, room); // a doorway or the space under the stairs is in no room at all. She used to stop dead at those, for minutes
 function stops(api) { // patrol points in rooms she may use right now, reached by unlocked doors
   const s = api.state, out = []; for (const r of PATROL) if (!barred(api, r.room) && !(r.room === 'nursery' && watched(s))) for (const a of r.at) out.push({ room: r.room, ...pt(a) }); return out;

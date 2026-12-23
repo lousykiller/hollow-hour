@@ -51,3 +51,9 @@ export const CHASES = {
 };
 /** Where this player should run right now, in words, or null. */
 export const signOf = (chase, pid) => { const S = CHASES[chase?.id]?.signs, n = chase?.nx?.[pid] ?? 1; return S ? S.filter(q => q[0] <= n).pop()?.[1] || null : null; };
+
+// THE GUESTS: coats nobody came back for. Dance music plays, they get up and waltz in pairs, and one of them has nobody. Stand still until it stops.
+export const GUESTS = { wind: 3.2, rise: 2.2, dance: [20, 24, 26, 26], fall: 7, couples: 3, spin: 1.9, orbit: 0.42, wander: 1.15, ask: 3.3, askTurn: 2.6, still: 0.35, warm: [0.75, 0.6, 0.55, 0.5], cool: 0.9, look: 2.4, reach: 0.85, after: 95, first: 55, max: 1,
+  rooms: { foyer: { b: [-5.6, 1.6, 5.6, 11.4], y: 0 }, library: { b: [8.6, 1.6, 19.4, 14], y: 0 }, parlor: { b: [-17.6, 5.4, -8.4, 14.6], y: 0 } } };
+// THE LONG HAND: somebody stayed in one hiding place long after she had gone. Fingers drum under the floor, a white glove comes up. Get out.
+export const LONGHAND = { wait: [26, 24, 22, 22], drum: 4.2, near: 2.2, feel: 5.5, knock: 1.6, cd: 80, clear: 15 };
