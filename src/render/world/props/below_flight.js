@@ -164,6 +164,11 @@ function slate(P) {
 }
 
 /** Painted sign, or chalk that corrects it. */
+/** A gilt service board over a door: the room's name, and a ladle for the kitchen. */
+function roomboard(P) {
+  const { B, w, h } = P, t = F.boards[P.o.text], r = P.paint("board" + P.o.text, 224, 48, (g, W, H) => { g.fillStyle = '#1d1512'; g.fillRect(0, 0, W, H); g.strokeStyle = '#a8803a'; g.lineWidth = 2; g.strokeRect(4, 4, W - 8, H - 8); const ladle = P.o.text === 'kitchen'; write(g, t, W * (ladle ? 0.44 : 0.5), H * (t.length > 9 ? 0.65 : 0.68), Math.min(24, 214 / t.length), { align: 'center', width: 3.2, color: '#f2cd7c', wobble: 0.2 }); if (!ladle) return; g.lineWidth = 3; g.strokeStyle = '#f2cd7c'; g.lineCap = 'round'; g.beginPath(); g.moveTo(W * 0.85, H * 0.2); g.lineTo(W * 0.88, H * 0.6); g.stroke(); g.fillStyle = '#f2cd7c'; g.beginPath(); g.ellipse(W * 0.865, H * 0.68, 10, 7, -0.1, 0, 7); g.fill(); });
+  B.bevel('wood', -w / 2, 0, -0.02, w / 2, h, 0.02, 0.012, { color: [0.6, 0.42, 0.34] }); B.card('glowPaint', r, 0, h / 2, -0.023, w - 0.05, h - 0.04, { color: [0.62, 0.55, 0.45] });
+}
 function stepsign(P) {
   const { B, w, h, d } = P, K = d / 2; if (P.o.chalk) { B.card('decal', chalk(P, 'st_' + P.o.text, 128, 72, (g, W, H) => { write(g, F[P.o.text], W / 2, 42, 30, { align: 'center', style: 'chalk', color: '#8f8a78' }); g.strokeStyle = '#8f8a78'; g.lineWidth = 3; g.beginPath(); g.moveTo(24, 58); g.lineTo(106, 54); g.stroke(); }), 0, 0, K - 0.02, w, h); return; }
   B.at({ rz: -3 }, () => plaque(B, label(P, 'st_' + P.o.text, F[P.o.text], 144, 56, { bg: '#8d7d56', size: 17, width: 2.6 }), 0, 0, K - 0.02, w, h, { mat: 'wood', color: DARK }));
@@ -188,4 +193,4 @@ function stain(P) {
 /** Supper for one very small person, laid on the landing where it can stand level, with the chair pushed to the wall. */
 function landingtable(P) { tinyTable(P, P.B, { turn: 12, dim: 1 }); P.B.card('paint', label(P, 'st_sit', F.sit, 96, 40, { bg: '#94845c', size: 13, width: 2.1 }), 0.02, 0.86, P.d / 2 - 0.02, 0.34, 0.14); }
 
-export default { flightwall, stairtie, coatrow, heightchart, lowportrait, stairjars, bellwire, bibrow, ratnook, lowmarks, dampcook, stepsign, slate, coldspill, stain, landingtable };
+export default { flightwall, stairtie, coatrow, heightchart, lowportrait, stairjars, bellwire, bibrow, ratnook, lowmarks, dampcook, stepsign, roomboard, slate, coldspill, stain, landingtable };
