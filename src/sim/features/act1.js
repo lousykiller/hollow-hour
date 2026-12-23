@@ -64,6 +64,7 @@ export const piano = {
     if (api.state.puz.dog?.key) return [{ go: 'fo_biscuit', emote: 'sit', who: 'all' }];
     for (const s of ['sheet_a', 'sheet_b']) if (it[s]) out.push({ go: it[s], use: 'items:' + s });
     if (out.length) return out;
+    if (!z.tuned && !api.has('tuning_key')) return [{ go: 'pa_piano', wait: 1 }];   // the family is still sitting down; the dog has not robbed anybody yet
     if (!z.tuned) return [{ go: 'pa_piano', hold: 'piano:play', secs: 1.5 }];
     return [{ go: 'pa_piano', puz: 'piano', a: { k: nextNote(z) } }];
   },

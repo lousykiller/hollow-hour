@@ -5,13 +5,14 @@ import { PANELS, spotOf, titleOf } from './screens.js';
 import { KEEPSAKES } from '../../shared/text/puzzles.js';
 import { CSS } from './css.js';
 import { earn, finished } from './badges.js';
+import { createDread } from './dread.js';
 // Semitones from the first note of the song (the audio engine's note 0), one per picture.
 const SEMI = { sun: -4, door: -2, moon: 0, ship: 1, star: 3, bird: 5, crown: 7 };
 
 export function createPanels(root, { send, audio, ui } = {}) {
   if (!document.getElementById('hp-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'hp-css', textContent: CSS }));
   let view = null, cur = null, k = null, sig = '', openT = 0, soon = 0, seen = null;
-  const layer = h('div.hp', { hidden: true }), fade = h('div.hp-fade'), book = h('button.hh-small.hp-book', { 'aria-label': 'Casebook', 'data-solid': true, onpointerdown: e => e.stopPropagation(), onclick: () => { audio?.sfx?.('ui_open'); open('casebook'); } }, icon('book'));
+  const dread = createDread(audio), layer = h('div.hp', { hidden: true }), fade = h('div.hp-fade'), book = h('button.hh-small.hp-book', { 'aria-label': 'Casebook', 'data-solid': true, onpointerdown: e => e.stopPropagation(), onclick: () => { audio?.sfx?.('ui_open'); open('casebook'); } }, icon('book'));
   (root.querySelector('.hh-hud') ?? root).append(book); root.append(fade, layer);
   const state = () => view?.state, note = (n, inst, at) => audio?.note?.(0, inst, { cents: SEMI[n] * 100, ...at });
   const ctx = { state, me: () => view?.me, sfx: s => audio?.sfx?.(s), note, send: (a, id = k) => send?.({ t: 'puz', id, a }), hint: () => send?.({ t: 'hint' }), closeSoon: (ms = 650) => { if (!soon) { const c = cur; soon = setTimeout(() => { if (cur === c) close(); }, ms); } } };
@@ -19,13 +20,15 @@ export function createPanels(root, { send, audio, ui } = {}) {
   function open(id, data = {}) {
     if (!PANELS[id] || !view || view.state.players[view.me]?.st !== 'ok' || view.state.scene) return false;
     if (cur) drop(); k = id; clearTimeout(soon); soon = 0; cur = PANELS[id](ctx, { ...data }); openT = performance.now(); sig = '';
-    layer.replaceChildren(h(`section.hh-paper.hp-card${cur.cls ? '.' + cur.cls : ''}`, { role: 'dialog', 'aria-label': cur.title, style: cur.w ? '--w:' + cur.w : '' }, h('header', h('h2', cur.title), h('button.hh-back.hp-x', { 'aria-label': 'Close', onclick: () => { audio?.sfx?.('ui_back'); close(); } }, icon('close'))), h('div.hp-body', h('div.hp-main', cur.el), cur.side)));
+    // A hero is a close-up of the thing itself with the dark room behind it. The rest are papers you hold.
+    const shut = h('button.hh-back.hp-x', { 'aria-label': 'Close', onclick: () => { audio?.sfx?.('ui_back'); close(); } }, icon('close')), kind = cur.hero ? 'section.hp-hero' : 'section.hh-paper.hp-card'; setCls(layer, 'dark', !!cur.hero); dread.open();
+    layer.replaceChildren(dread.behind, h(kind + (cur.cls ? '.' + cur.cls : ''), { role: 'dialog', 'aria-label': cur.title, style: cur.w && !cur.hero ? '--w:' + cur.w : '' }, cur.hero ? shut : h('header', h('h2', cur.title), shut), h('div.hp-body', h('div.hp-main', cur.el), cur.side)), dread.edge);
     layer.hidden = false; ui?.block?.(true); draw(); return true;
   }
   function drop() { cur?.off?.(); cur = null; clearTimeout(soon); soon = 0; }
   function close() { if (!cur) return; drop(); layer.hidden = true; layer.replaceChildren(); ui?.block?.(false); }
   function draw() { if (!cur) return; const s = JSON.stringify(cur.sig(view.state)); if (s !== sig) { sig = s; cur.draw(view.state); } }
-  layer.addEventListener('click', e => { if (e.target === layer && performance.now() - openT > 350) close(); });
+  layer.addEventListener('click', e => { if ((e.target === layer || e.target.matches('.hp-hero,.hp-hero .hp-body')) && performance.now() - openT > 350) close(); });
   addEventListener('keydown', e => { if (!cur || e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyE' && !['piano', 'musicbox'].includes(k)) { e.stopPropagation(); close(); } else if (/^Digit\d$/.test(e.code)) cur.num?.(+e.code[5] - 1 < 0 ? 9 : +e.code[5] - 1); }, true);
 
   return {
@@ -34,7 +37,7 @@ export function createPanels(root, { send, audio, ui } = {}) {
       view = v; const s = v.state, p = s.players[v.me], n = s.found.length; if (!p) return; if (seen === null || cur && k === 'casebook') seen = n; setCls(book, 'new', n > seen);
       if (!cur) return; const a = cur.at && spotOf(cur.at);
       // Never trap somebody in a menu: being caught, a scene, the start of a run, or being carried off all close it.
-      if (p.st !== 'ok' || s.scene || s.chase?.ph === 'run' || a && Math.hypot(p.x - a.x, p.z - a.z) > (cur.reach ?? 4.5)) { close(); return; } draw();
+      if (p.st !== 'ok' || s.scene || s.chase?.ph === 'run' || a && Math.hypot(p.x - a.x, p.z - a.z) > (cur.reach ?? 4.5)) { close(); return; } draw(); cur.live?.(s); dread.update(s, v.me, !!cur.hero);
     },
     event(e) {
       cur?.event?.(e);

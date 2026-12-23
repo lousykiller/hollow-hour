@@ -32,7 +32,7 @@ export const STEPS = [
     exit(api) { P(api).forEach((p, i) => { if (p.st !== 'away' && p.room !== 'foyer') { const s = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(Object.keys(api.state.players)[i], s.x, s.y, s.z, 0); } }); api.lock('d_front', 'story'); api.sfx('door_slam', 0, 1.5, 16); api.shake(0.6); api.checkpoint('n_foyer'); api.scene('title', 6); } },
 
   { id: 'a1_cards', enter(api) { const n = api.present().length || P(api).length; sayLater(api, [7, 'a1_voice_hello_1'], [10, 'a1_voice_count_' + Math.min(4, Math.max(1, n))], [16, 'a1_voice_wren'], [21, 'a1_sage_children'], [32, 'a1_voice_table']); },
-    done: api => F(api).places_done, solve: places.solve, exit: api => { sayLater(api, [2, 'a1_voice_table_done']); biscuit.steal(api); } },
+    done: api => F(api).places_done, solve: places.solve, exit: api => { sayLater(api, [2, 'a1_voice_table_done']); } },
   { id: 'a1_piano', enter(api) { const it = api.state.puz.items; if (it.k_welly === 'k_welly') { it.k_welly = 'k_welly_in'; sayLater(api, [40, 'dog_boot']); } }, lines: [[14, 'a1_wren_kid']], done: api => F(api).piano_done, solve: piano.solve },
   { id: 'a1_door', done: api => F(api).key_jam, solve: kdoor.solve },
   { id: 'a1_hunt', done: api => F(api).kitchen_open && (F(api).hunt1_done || !api.state.chase), solve: kdoor.solve, exit(api) { api.checkpoint('n_kitchen'); if (!P(api).some(p => p.stats.naps)) api.badge('stayed_in_the_light'); sayLater(api, [3, 'c1_safe']); } },
