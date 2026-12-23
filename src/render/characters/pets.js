@@ -1,4 +1,5 @@
 // Pip's pets: Willow, a ghost Siamese, and Roadie, a ghost Chihuahua who is certain he is enormous.
+import { createBenny } from './benny.js';
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, surface, blob, tube, torus, sphere, Rig, Builder, Poser, skinned, cached,
   bodyMaterial, halo } from './core.js';
@@ -590,3 +591,4 @@ export function createRoadie() {
   });
 }
 export const PETS = { willow: createWillow, roadie: createRoadie };
+PETS.benny = createBenny;
