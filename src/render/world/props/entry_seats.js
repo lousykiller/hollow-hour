@@ -20,13 +20,13 @@ function diningchair(P) {
     for (const [y, z] of kid ? [[0.14, -d / 2 + 0.045], [0.26, -d / 2 + 0.045], [0.2, d / 2 - 0.035]] : [[0.17, d / 2 - 0.03]]) B.tube('wood', [[-w / 2 + 0.04, y, z, 0.012], [0, y - (kid ? 0.012 : 0), z, 0.011], [w / 2 - 0.04, y, z, 0.012]], 5, { color: scuff });
     for (const x of [-w / 2 + 0.035, w / 2 - 0.035]) B.tube('wood', [[x, 0.13, -d / 2 + 0.05, 0.011], [x, 0.13, d / 2 - 0.03, 0.011]], 5, { color: scuff });
     B.bevel('wood', -w / 2 + 0.01, sy - 0.06, -d / 2 + 0.015, w / 2 - 0.01, sy, d / 2 - 0.03, 0.012, { color: c });
-    B.pillow('velvet', 0, sy + 0.015, -0.015, w - 0.05, 0.085, d - 0.09, { e: 0.32, nu: 12, nv: 5, color: p => mul(vel, 0.75 + (p[1] - sy) * 7) });
+    B.pillow('linen', 0, sy + 0.015, -0.015, w - 0.05, 0.085, d - 0.09, { e: 0.32, nu: 12, nv: 5, color: p => mul(vel, 0.75 + (p[1] - sy) * 7) });
     const by = sy + 0.12, zb = d / 2 - 0.055; crest(B, 'wood', w - 0.05, h - 0.2, h - 0.07, zb, 0.026, hi, { moon: 0.036, my: h - 0.105 });
     B.cut('wood', [[-0.05, by - 0.02], [0.05, by - 0.02], [0.035, by + 0.05], [0.085, h - 0.36], [0.05, h - 0.19], [-0.05, h - 0.19], [-0.085, h - 0.36], [-0.035, by + 0.05]], zb + 0.004, zb + 0.02, { color: c, holes: [[[0, by + 0.09], [0.018, h - 0.4], [0, h - 0.3], [-0.018, h - 0.4]]] });
     for (const s of [-1, 1]) B.tube('wood', [[s * (w / 2 - 0.13), by - 0.02, zb + 0.012, 0.008], [s * (w / 2 - 0.1), (by + h) / 2 - 0.1, zb + 0.012, 0.008], [s * (w / 2 - 0.13), h - 0.19, zb + 0.012, 0.008]], 4, { color: c });
     B.box('wood', -w / 2 + 0.05, by - 0.045, zb + 0.004, w / 2 - 0.05, by - 0.015, zb + 0.024, { color: hi });
     if (P.o.arms) for (const s of [-1, 1]) { const x = s * (w / 2 - 0.025); B.tube('wood', [[x, sy + 0.24, zb + 0.01, 0.018], [x + s * 0.015, sy + 0.25, 0, 0.02], [x + s * 0.02, sy + 0.23, -d / 2 + 0.09, 0.026], [x + s * 0.01, sy + 0.19, -d / 2 + 0.06, 0.018]], 6, { color: hi }); B.tube('wood', [[x, sy - 0.02, -d / 2 + 0.13, 0.016], [x + s * 0.02, sy + 0.23, -d / 2 + 0.1, 0.014]], 5, { color: c }); }
-    if (kid) { book(B, 0.01, sy + 0.05, -0.02, 0.3, 0.05, 0.24, [0.1, 0.2, 0.3], 8); book(B, -0.01, sy + 0.1, -0.015, 0.26, 0.045, 0.21, [0.42, 0.1, 0.08], -6); B.pillow('velvet', 0, sy + 0.17, -0.015, 0.3, 0.07, 0.27, { e: 0.45, nu: 10, nv: 5, color: [0.8, 0.5, 0.1] }); }
+    if (kid) { book(B, 0.01, sy + 0.05, -0.02, 0.3, 0.05, 0.24, [0.1, 0.2, 0.3], 8); book(B, -0.01, sy + 0.1, -0.015, 0.26, 0.045, 0.21, [0.42, 0.1, 0.08], -6); B.pillow('linen', 0, sy + 0.17, -0.015, 0.3, 0.07, 0.27, { e: 0.45, nu: 10, nv: 5, color: [0.8, 0.5, 0.1] }); }
   });
 }
 
@@ -36,23 +36,23 @@ function wingchair(P) {
   const bare = [0.62, 0.5, 0.36], wear = (p, k) => worn ? mix(base, bare, clamp(k)) : mul(base, 1.15);
   const vel = p => wear(p, 0.35 * Math.sin(p[0] * 13 + p[1] * 7) * Math.sin(p[1] * 11 - p[2] * 9) + 0.08), arm = p => wear(p, (p[1] - 0.52) * 7 + 0.2 * Math.sin(p[2] * 25));
   for (const s of [-1, 1]) { B.tube('wood', [[s * (w / 2 - 0.09), 0.2, -d / 2 + 0.09, 0.034], [s * (w / 2 - 0.055), 0.12, -d / 2 + 0.055, 0.03], [s * (w / 2 - 0.075), 0.04, -d / 2 + 0.07, 0.016], [s * (w / 2 - 0.06), 0, -d / 2 + 0.04, 0.028]], 6, { color: wood }); B.tube('wood', [[s * (w / 2 - 0.12), 0.2, d / 2 - 0.12, 0.026], [s * (w / 2 - 0.1), 0, d / 2 - 0.05, 0.018]], 5, { color: wood }); }
-  B.bevel('velvet', -w / 2 + 0.05, 0.17, -d / 2 + 0.06, w / 2 - 0.05, 0.37, d / 2 - 0.08, 0.03, { color: vel });
+  B.bevel('linen', -w / 2 + 0.05, 0.17, -d / 2 + 0.06, w / 2 - 0.05, 0.37, d / 2 - 0.08, 0.03, { color: vel });
   // back, leaning, buttoned
   B.at({ y: 0.3, z: d / 2 - 0.15, rx: -9 }, () => {
-    B.pillow('velvet', 0, 0.44, 0, w - 0.19, 0.92, 0.17, { e: 0.34, nu: 16, nv: 9, color: p => wear(p, worn ? 0.9 - Math.hypot(p[0] * 3.2, (p[1] - 0.62) * 3.4) : 0), f: p => { const t = clamp((p[1] - 0.5) / 0.4); return [p[0] * (1 - 0.1 * t), p[1] + 0.045 * Math.cos(p[0] * 5) * t, p[2] + 0.05 * p[0] * p[0] * 4 * -1]; } });
-    for (const [x, y] of [[-0.16, 0.78], [0.16, 0.78], [0, 0.66], [-0.16, 0.54], [0.16, 0.54], [0, 0.42]]) if (!(worn && P.rnd() < 0.35)) B.pillow('velvet', x, y, -0.082 + 0.16 * x * x * -1, 0.034, 0.034, 0.02, { e: 1, nu: 6, nv: 4, color: mul(base, 0.6) });
+    B.pillow('linen', 0, 0.44, 0, w - 0.19, 0.92, 0.17, { e: 0.34, nu: 16, nv: 9, color: p => wear(p, worn ? 0.9 - Math.hypot(p[0] * 3.2, (p[1] - 0.62) * 3.4) : 0), f: p => { const t = clamp((p[1] - 0.5) / 0.4); return [p[0] * (1 - 0.1 * t), p[1] + 0.045 * Math.cos(p[0] * 5) * t, p[2] + 0.05 * p[0] * p[0] * 4 * -1]; } });
+    for (const [x, y] of [[-0.16, 0.78], [0.16, 0.78], [0, 0.66], [-0.16, 0.54], [0.16, 0.54], [0, 0.42]]) if (!(worn && P.rnd() < 0.35)) B.pillow('linen', x, y, -0.082 + 0.16 * x * x * -1, 0.034, 0.034, 0.02, { e: 1, nu: 6, nv: 4, color: mul(base, 0.6) });
     if (!worn) { const lace = P.paint('anti', 72, 72, (g, W) => { g.fillStyle = '#e8dfc8'; g.beginPath(); g.moveTo(3, 0); g.lineTo(W - 3, 0); for (let i = 0; i <= 8; i++) g.quadraticCurveTo(W - 3 - (i - 0.5) * (W - 6) / 8, W * (0.95 - 0.12 * Math.abs(i - 4.5) / 4), W - 3 - i * (W - 6) / 8, W * (0.82 - 0.12 * Math.abs(i - 4) / 4)); g.fill(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 7; i++) for (let j = 0; j < 5; j++) { g.beginPath(); g.arc(10 + i * 8.6 + (j & 1) * 4, 14 + j * 10, 2.3, 0, 7); g.fill(); } }); B.at({ z: -0.094, y: 0.79, rx: -3 }, () => B.card('decal', lace, 0, 0, 0, 0.36, 0.3)); }
   });
   for (const s of [-1, 1]) {
     B.at({ x: s * (w / 2 - 0.075), ry: 90 }, () => { // wing: drawn in the side plane (x here = forward is -Z)
       const o = [[-0.27, 0.4], [-0.31, 0.64], [-0.36, 1.0], [-0.33, 1.14], [-0.22, 1.18], [-0.09, 1.12], [-0.05, 0.98], [-0.09, 0.82], [0.02, 0.7], [0.05, 0.6], [0.0, 0.42]].map(([x, y]) => [x, y]);
-      B.cut('velvet', o, -0.035, 0.035, { color: vel, round: true });
+      B.cut('linen', o, -0.035, 0.035, { color: vel, round: true });
     });
-    B.pillow('velvet', s * (w / 2 - 0.075), 0.6, -0.09, 0.15, 0.14, d - 0.24, { e: 0.6, nu: 12, nv: 6, color: arm });
-    B.bevel('velvet', s * (w / 2 - 0.075) - 0.045, 0.3, -d / 2 + 0.07, s * (w / 2 - 0.075) + 0.045, 0.6, d / 2 - 0.15, 0.02, { color: vel });
+    B.pillow('linen', s * (w / 2 - 0.075), 0.6, -0.09, 0.15, 0.14, d - 0.24, { e: 0.6, nu: 12, nv: 6, color: arm });
+    B.bevel('linen', s * (w / 2 - 0.075) - 0.045, 0.3, -d / 2 + 0.07, s * (w / 2 - 0.075) + 0.045, 0.6, d / 2 - 0.15, 0.02, { color: vel });
     nails(B, arc(6, t => [s * (w / 2 - 0.075) - 0.03 + 0.06 * (t > 0.5), 0.32 + 0.4 * Math.abs(t - 0.5), -d / 2 + 0.066]), 0.007);
   }
-  const sit = b => { b.pillow('velvet', 0, 0, 0, w - 0.25, 0.17, d - 0.22, { e: 0.34, nu: 16, nv: 8, color: p => wear(p, worn ? 1.05 - Math.hypot(p[0] * 3.4, p[2] * 3.2) : 0), f: p => worn && p[1] > 0 ? [p[0], p[1] - 0.075 * Math.exp(-(p[0] * p[0] + (p[2] - 0.05) ** 2) * 22), p[2]] : p }); };
+  const sit = b => { b.pillow('linen', 0, 0, 0, w - 0.25, 0.17, d - 0.22, { e: 0.34, nu: 16, nv: 8, color: p => wear(p, worn ? 1.05 - Math.hypot(p[0] * 3.4, p[2] * 3.2) : 0), f: p => worn && p[1] > 0 ? [p[0], p[1] - 0.075 * Math.exp(-(p[0] * p[0] + (p[2] - 0.05) ** 2) * 22), p[2]] : p }); };
   if (worn) {
     const cush = P.part('cush', [0, 0.44, -0.03], sit);
     // a spring through the front rail and the stuffing it lets out
@@ -67,17 +67,17 @@ function sofa(P) {
   const { B, w, h, d } = P, c = P.o.tint || OX, vel = p => mul(c, 0.8 + 0.35 * clamp((p[1] - 0.25) * 1.6) + 0.07 * Math.sin(p[0] * 9) * Math.sin(p[2] * 13));
   for (const x of [-w / 2 + 0.12, 0, w / 2 - 0.12]) for (const z of [-d / 2 + 0.12, d / 2 - 0.12]) B.lathe('wood', x, 0, z, [[0.025, 0], [0.045, 0.04], [0.02, 0.075], [0.045, 0.13]], 7, { color: WALNUT });
   B.bevel('wood', -w / 2 + 0.06, 0.12, -d / 2 + 0.06, w / 2 - 0.06, 0.18, d / 2 - 0.05, 0.015, { color: WALNUT });
-  B.bevel('velvet', -w / 2 + 0.07, 0.17, -d / 2 + 0.07, w / 2 - 0.07, 0.35, d / 2 - 0.06, 0.03, { color: vel });
-  const cw = (w - 0.42) / 3; for (let i = 0; i < 3; i++) B.pillow('velvet', -w / 2 + 0.21 + cw * (i + 0.5), 0.41, -0.07, cw + 0.01, 0.16, d - 0.28, { e: 0.3, nu: 12, nv: 6, color: p => mul(vel(p), 1.08), f: p => p[1] > 0.4 && i === 2 ? [p[0], p[1] - 0.05 * Math.exp(-((p[0] - (w / 2 - 0.21 - cw / 2)) ** 2 + p[2] ** 2) * 40), p[2]] : p });
+  B.bevel('linen', -w / 2 + 0.07, 0.17, -d / 2 + 0.07, w / 2 - 0.07, 0.35, d / 2 - 0.06, 0.03, { color: vel });
+  const cw = (w - 0.42) / 3; for (let i = 0; i < 3; i++) B.pillow('linen', -w / 2 + 0.21 + cw * (i + 0.5), 0.41, -0.07, cw + 0.01, 0.16, d - 0.28, { e: 0.3, nu: 12, nv: 6, color: p => mul(vel(p), 1.08), f: p => p[1] > 0.4 && i === 2 ? [p[0], p[1] - 0.05 * Math.exp(-((p[0] - (w / 2 - 0.21 - cw / 2)) ** 2 + p[2] ** 2) * 40), p[2]] : p });
   const top = x => h - 0.1 + 0.09 * Math.cos(clamp(x / (w / 2), -1, 1) * Math.PI) * 0.8;
   B.surf('velvet', (u, v) => { // buttoned back, front skin over the top and down behind
     const x = -(u - 0.5) * (w - 0.16), y1 = top(x), a = v * 3; let y, z; if (a < 1) { y = 0.4 + (y1 - 0.47) * a; z = d / 2 - 0.27 + 0.07 * a; } else if (a < 2) { const q = (a - 1) * Math.PI; y = y1 - 0.07 + Math.sin(q) * 0.07; z = d / 2 - 0.12 - Math.cos(q) * 0.08; } else { y = y1 - 0.07 - (y1 - 0.25) * (a - 2); z = d / 2 - 0.04; }
     const tuft = a < 1 ? 0.022 * Math.cos(x * 13) * Math.cos(y * 17) : 0; return [x, y, z - tuft]; }, 30, 12, { color: vel });
   for (const s of [-1, 1]) { const x = s * (w / 2 - 0.1); // rolled arms with rosettes
     B.surf('velvet', (u, v) => { const a = u * TAU, r = 0.1 + (Math.sin(a) * -s < -0.2 ? 0.01 : 0); return [x + Math.sin(a) * r, 0.58 + Math.cos(a) * -r, -d / 2 + 0.06 + (d - 0.16) * v]; }, 12, 3, { color: vel });
-    B.bevel('velvet', x - 0.075, 0.2, -d / 2 + 0.075, x + 0.075, 0.56, d / 2 - 0.1, 0.02, { color: vel });
+    B.bevel('linen', x - 0.075, 0.2, -d / 2 + 0.075, x + 0.075, 0.56, d / 2 - 0.1, 0.02, { color: vel });
     B.at({ x, y: 0.58, z: -d / 2 + 0.06, rx: -90 }, () => B.lathe('wood', 0, 0, 0, [[0.1, -0.005], [0.102, 0.012], [0.07, 0.02], [0.05, 0.012], [0.026, 0.026], [0, 0.03]], 14, { color: mul(WALNUT, 1.25) })); }
-  B.at({ x: w / 2 - 0.42, y: 0.63, z: 0.08, rx: -22, rz: 12, ry: -14 }, () => { B.pillow('velvet', 0, 0, 0, 0.4, 0.38, 0.16, { e: 0.55, nu: 12, nv: 7, color: OCHRE }); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) B.lathe('linen', x * 0.17, y * 0.16 - 0.03, 0, [[0.018, 0], [0.008, 0.03], [0.012, 0.05]], 5, { color: GOLD }); });
+  B.at({ x: w / 2 - 0.42, y: 0.63, z: 0.08, rx: -22, rz: 12, ry: -14 }, () => { B.pillow('linen', 0, 0, 0, 0.4, 0.38, 0.16, { e: 0.55, nu: 12, nv: 7, color: OCHRE }); for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) B.lathe('linen', x * 0.17, y * 0.16 - 0.03, 0, [[0.018, 0], [0.008, 0.03], [0.012, 0.05]], 5, { color: GOLD }); });
   // crocheted throw over one arm: striped, holes and all
   const S = [[0.75, 0.66, 0.5], [0.5, 0.12, 0.1], [0.75, 0.66, 0.5], [0.12, 0.3, 0.28]]; for (let i = 0; i < 8; i++) B.surf('velvet', (u, v) => { const z = -0.24 + (i + v) * 0.05 + Math.sin(u * 5 + i) * 0.006, a = u * 3.6 - 0.55; if (a < 0) return [-w / 2 + 0.1 + 0.115 + 0.13 * -a, 0.58 - 0.02 + a * 0.1, z]; if (a < 1) { const q = a * Math.PI; return [-w / 2 + 0.1 + Math.cos(q) * 0.114, 0.58 + Math.sin(q) * 0.114, z]; } return [-w / 2 - 0.014, 0.58 - (a - 1) * (0.13 + 0.02 * (i & 1)), z]; }, 9, 1, { color: S[i & 3] });
 }
@@ -103,7 +103,7 @@ function bench(P) {
   for (let i = 0; i < n; i++) B.box('wood', -w / 2 + 0.055 + i * (w - 0.14) / (n - 1), 0.09, -d / 2 + 0.05, -w / 2 + 0.085 + i * (w - 0.14) / (n - 1), 0.12, d / 2 - 0.05, { color: c });
   B.at({ y: 0.105, rz: 90 }, () => twist(B, 'wood', 0, -w / 2 + 0.08, w / 2 - 0.08, 0, 0.02, 6, { color: c, nu: 7, nv: 24 }));
   B.bevel('wood', -w / 2, h - 0.15, -d / 2, w / 2, h - 0.07, d / 2, 0.016, { color: mul(c, 1.35) });
-  B.pillow('velvet', 0, h - 0.04, 0, w - 0.04, 0.1, d - 0.04, { e: 0.22, nu: 20, nv: 6, color: p => mix(mul(v, 0.8 + (p[1] - h + 0.09) * 5), [0.5, 0.4, 0.3], clamp(0.7 - Math.hypot(p[0] - sx, p[2]) * 4)), f: p => p[1] > h - 0.03 ? [p[0], p[1] - 0.03 * Math.exp(-((p[0] - sx) ** 2 + p[2] ** 2) * 26), p[2]] : p });
+  B.pillow('linen', 0, h - 0.04, 0, w - 0.04, 0.1, d - 0.04, { e: 0.22, nu: 20, nv: 6, color: p => mix(mul(v, 0.8 + (p[1] - h + 0.09) * 5), [0.5, 0.4, 0.3], clamp(0.7 - Math.hypot(p[0] - sx, p[2]) * 4)), f: p => p[1] > h - 0.03 ? [p[0], p[1] - 0.03 * Math.exp(-((p[0] - sx) ** 2 + p[2] ** 2) * 26), p[2]] : p });
   nails(B, arc(Math.round(w * 9), t => [-w / 2 + 0.03 + t * (w - 0.06), h - 0.082, -d / 2 - 0.001]), 0.008);
 }
 
@@ -112,7 +112,7 @@ function stool(P) {
   const { B, w, h } = P, r = w / 2, c = P.pick([WALNUT, MAHOG, [1, 0.78, 0.6]]), v = P.o.tint || P.pick([OX, MOSS, OCHRE, INK]);
   for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5, X = Math.sin(a), Z = Math.cos(a); B.tube('wood', [[X * r * 0.98, 0, Z * r * 0.98, 0.026], [X * r * 0.86, 0.05, Z * r * 0.86, 0.018], [X * r * 0.55, h * 0.4, Z * r * 0.55, 0.024], [X * r * 0.24, h * 0.52, Z * r * 0.24, 0.022]], 6, { color: c }); }
   B.lathe('wood', 0, h * 0.3, 0, [[0, 0], [0.03, 0.015], [0.055, h * 0.16], [0.05, h * 0.3], [0.03, h * 0.34]], 10, { color: mul(c, 1.2) }); twist(B, 'iron', 0, h * 0.6, h - 0.1, 0, 0.018, 3, { color: [1.3, 1.3, 1.3], nu: 6, nv: 14 });
-  const seat = b => { b.lathe('wood', 0, 0, 0, [[0.04, 0], [r * 0.9, 0.012], [r, 0.03], [r * 0.97, 0.05]], 16, { color: mul(c, 1.3) }); b.lathe('velvet', 0, 0.048, 0, [[r * 0.96, 0], [r * 0.98, 0.02], [r * 0.8, 0.045], [r * 0.3, 0.05], [0, 0.043]], 16, { color: v }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; nails(b, [[Math.sin(a) * r * 0.99, 0.052, Math.cos(a) * r * 0.99]], 0.007); } b.pillow('velvet', 0, 0.093, 0, 0.04, 0.014, 0.04, { e: 1, nu: 6, nv: 3, color: mul(v, 0.6) }); };
+  const seat = b => { b.lathe('wood', 0, 0, 0, [[0.04, 0], [r * 0.9, 0.012], [r, 0.03], [r * 0.97, 0.05]], 16, { color: mul(c, 1.3) }); b.lathe('linen', 0, 0.048, 0, [[r * 0.96, 0], [r * 0.98, 0.02], [r * 0.8, 0.045], [r * 0.3, 0.05], [0, 0.043]], 16, { color: v }); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; nails(b, [[Math.sin(a) * r * 0.99, 0.052, Math.cos(a) * r * 0.99]], 0.007); } b.pillow('linen', 0, 0.093, 0, 0.04, 0.014, 0.04, { e: 1, nu: 6, nv: 3, color: mul(v, 0.6) }); };
   if (!P.o.spin) { B.at({ y: h - 0.1 }, () => seat(B)); return; }
   const top = P.part('top', [0, h - 0.1, 0], seat); let sp = 0.7; P.update(S => { sp += ((S.near(3.2) ? 0 : 0.7) - sp) * Math.min(1, S.dt * 1.5); top.rotation.y += sp * S.dt; });
 }

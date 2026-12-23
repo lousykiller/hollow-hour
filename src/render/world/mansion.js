@@ -2,14 +2,13 @@
 import * as THREE from 'three';
 import { Builder, Wall } from './geo.js';
 import { UNLIT } from './matlib.js';
-import { WARM, ELEC, MOON, chandelier, sconce, hearth, curtain, windowUnit, baluster, newel } from './fixtures.js';
+import { WARM, ELEC, MOON, chandelier, sconce, hearth, curtain, windowUnit, newel } from './fixtures.js';
 import { buildYard, buildTower } from './exterior.js';
 import { buildDoor } from './doors.js';
 import { buildGlasshouse } from './glasshouse.js';
 import { buildMaze } from './maze.js';
 import { buildDen } from './den.js';
 import { buildProps } from './props/index.js';
-import { DIAL_Y, DIAL_R } from './props/entry_clock.js';
 import { createParts } from './parts.js';
 import { PAST_ROOM } from './past.js';
 import { FURNITURE, COLLIDERS } from '../../shared/props.js';
@@ -219,6 +218,9 @@ export function architrave(C, F, sh, op, st, id) {
 }
 
 // ------------------------------------------------------------------------------------------------
+/** Banister post, whittled by hand: four sides, no two alike. */
+const spindle = (B, x, y, z, h, i) => { const j = Math.sin(i * 7.3) * 0.024, k = Math.cos(i * 4.1) * 0.024; B.tube('panel', [[x, y, z, 0.05], [x + j, y + h * 0.3, z + k, 0.062], [x - j * 0.6, y + h * 0.62, z + k, 0.022], [x + j * 0.4, y + h, z, 0.042]], 4); };
+
 function grandStairs(C) {
   const B = C.B, N = 25, z0 = 4, z1 = 13, run = (z1 - z0) / N, rise = 5 / N;
   for (const side of [-1, 1]) {
@@ -227,11 +229,11 @@ function grandStairs(C) {
     for (let i = 0; i <= N; i++) {
       const z = z0 + i * run - run * 0.5, zz = Math.max(z0, z), ny = i === N ? 5 : (i + 0.5) * rise, ze = Math.min(z1, z0 + (i + 0.5) * run);
       B.quad('oak', [b, y, zz], [a - b, 0, 0], [0, ny - y, 0], { color: [0.55, 0.5, 0.45], cell: 0.9 });
-      B.quad('runner', [mid + 0.72, y, zz - 0.012], [-1.44, 0, 0], [0, ny - y, 0], { uvRect: [0, v / 2.4, 1, (v + ny - y) / 2.4] }); v += ny - y;
+      B.quad('runner', [mid + 0.72, y, zz - 0.012], [-1.44, 0, 0], [0, ny - y, 0], { cell: 0.75, uvRect: [0, v / 2.4, 1, (v + ny - y) / 2.4] }); v += ny - y;
       if (i < N) {
         B.quad('oak', [a, ny, ze], [b - a, 0, 0], [0, 0, zz - ze], { cell: 0.9 });
         B.box('panel', a, ny - 0.045, zz - 0.04, b, ny, zz, { skip: 'Zyxx', color: [1.2, 1.1, 1] });
-        B.quad('runner', [mid - 0.72, ny + 0.012, ze], [1.44, 0, 0], [0, 0, zz - ze], { uvRect: [0, v / 2.4, 1, (v + ze - zz) / 2.4] }); v += ze - zz;
+        B.quad('runner', [mid - 0.72, ny + 0.012, ze], [1.44, 0, 0], [0, 0, zz - ze], { cell: 0.75, uvRect: [0, v / 2.4, 1, (v + ze - zz) / 2.4] }); v += ze - zz;
         B.tube('brass', [[mid - 0.8, ny + 0.02, ze - 0.015, 0.012], [mid + 0.8, ny + 0.02, ze - 0.015, 0.012]], 4);
       }
       y = ny;
@@ -250,7 +252,7 @@ function grandStairs(C) {
       sconce(C, F, sz(8.3), 1.75, { i: 0.8, r: 4.5 }); sconce(C, F, sz(11.2), 2.6, { i: 0.8, r: 4.5 });
     }
     B.tube('panel', [[xi, 0.2, z0, 0.07], [xi, 5.18, z1, 0.07]], 6, { color: [1.3, 1.15, 1] });
-    for (let i = 1; i < N; i += 1) { const z = z0 + i * run; baluster(B, xi, yr(z), z, 0.86); }
+    for (let i = 1; i < N; i += 1) { const z = z0 + i * run; spindle(B, xi, yr(z), z, 0.86, i); }
     B.tube('panel', [[xi, 1.05, z0, 0.065], [xi, 3.55, (z0 + z1) / 2, 0.065], [xi, 6.05, z1, 0.065]], 8, { color: [1.5, 1.2, 1] });
     newel(C, xi, 0, z0 - 0.05, 1.25); newel(C, xi, 5, z1 + 0.02, 1.2, false);
     // wall-side dado rising with the stair
@@ -268,7 +270,7 @@ function balcony(C) {
   B.quad('panel', [x1, 4.6, z0], [x0 - x1, 0, 0], [0, 0.4, 0]);
   for (const [y, p, h] of [[4.55, 0.1, 0.11], [4.94, 0.09, 0.09]]) B.box('panel', x0, y, z0 - p, x1, y + h, z0, { skip: 'Z', color: [1.35, 1.15, 1] });
   for (let x = -6.3; x < 6.4; x += 0.7) B.box('brass', x - 0.06, 4.71, z0 - 0.03, x + 0.06, 4.83, z0, { skip: 'Z' });
-  for (let x = -4.2; x <= 4.21; x += 0.3) baluster(B, x, 5.03, z0 + 0.06, 0.92);
+  for (let i = 0; i < 29; i++) spindle(B, -4.2 + i * 0.3, 5.03, z0 + 0.06, 0.92, i + 40);
   B.box('panel', -4.5, 5.93, z0 - 0.03, 4.5, 6.05, z0 + 0.15, { color: [1.5, 1.2, 1] });
   for (const x of [-4.5, 4.5]) { // columns
     B.box('stone', x - 0.24, 0, 13.0, x + 0.24, 0.45, 13.48, { color: [0.7, 0.66, 0.62] });
@@ -284,9 +286,9 @@ function rampSolids(C, rm) {
   for (let i = 0; i < n; i++) { const a = z0 + (z1 - z0) * i / n, b = a + (z1 - z0) / n, y = rm.y0 + (rm.y1 - rm.y0) * (rm.y1 > rm.y0 ? i : i + 1) / n, base = Math.min(rm.y0, rm.y1); if (y - base > 0.15) C.solid(x0, base, a, x1, y - 0.12, b); }
 }
 
-/** The Grand Clock's dial and camera boxes. Everything carved is the prop fo_clock, props/entry_clock.js. */
+/** The Grand Clock's camera boxes. Everything you see is the prop fo_clock, props/entry_clock.js. */
 function grandClock(C, F) {
-  const c = sOf(F, 0, 0); C.dial(...F.p(c, DIAL_Y, 0.415), DIAL_R, [0, 0, 1]);
+  const c = sOf(F, 0, 0);
   C.solidWall(F, c - 1.85, c - 1.02, 0, 9, 0, 0.62); C.solidWall(F, c + 1.02, c + 1.85, 0, 9, 0, 0.62); C.solidWall(F, c - 1.02, c + 1.02, 3.02, 9, 0, 0.6);
 }
 export const CLOCK_SOCKETS = [1.05, 1.5, 1.95].map(y => ({ x: 1.39, y, z: T + 0.5 }));
