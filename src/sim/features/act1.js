@@ -1,0 +1,88 @@
+// Goodnight: the place cards, the piano, the kitchen door.
+import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater } from './lib.js';
+
+export const SEATS = { n: 'di_seat_1', s: 'di_seat_2', w: 'di_seat_3', e: 'di_seat_4' };
+export const PLACES = { n: 'alistair', s: 'odette', w: 'nettle', e: 'pip' };
+export const places = {
+  id: 'places',
+  init(api) { api.state.puz.places = { seats: { n: null, s: null, w: null, e: null } }; },
+  prompts(api, pid, out) {
+    if (api.state.flags.places_done) return; const s = api.state.puz.places.seats, any = api.state.satchel.some(i => i.startsWith('card_'));
+    for (const k in SEATS) if (s[k] || any) P(api, pid, out, 'places', k, SEATS[k], s[k] ? 'Change this card' : 'Set a place card', { icon: 'card', pri: 3 });
+  },
+  use(api, pid, pr) { const k = key('places', pr); if (k in SEATS) api.emit({ t: 'puzzle', k: 'places', open: 1, seat: k, to: pid }); },
+  puz(api, pid, a) { // {seat, card|null}
+    const z = api.state.puz.places; if (api.state.flags.places_done || !(a?.seat in SEATS) || !nearP(api, pid, 'di_table', 6)) return;
+    const old = z.seats[a.seat], q = api.anchors[SEATS[a.seat]];
+    if (a.card !== null && !(Object.values(PLACES).includes(a.card) && api.has('card_' + a.card))) return;
+    if (old) { api.give('card_' + old); z.seats[a.seat] = null; }
+    if (a.card) { api.take('card_' + a.card); z.seats[a.seat] = a.card; const right = PLACES[a.seat] === a.card; api.sfx(right ? 'candle' : 'card', q.x, q.y + 1, q.z); if (!right) api.stat(pid, 'wrong', 1); }
+    if (Object.keys(PLACES).every(k => z.seats[k] === PLACES[k])) { flag(api, 'places_done'); api.say('cards_done'); api.sfx('chime', q.x, q.y + 1, q.z); api.stat(pid, 'solves', 1); }
+  },
+  solve(api) {
+    const it = api.state.puz.items, z = api.state.puz.places.seats, out = [];
+    for (const k in PLACES) { const c = 'card_' + PLACES[k]; if (it[c]) out.push({ go: it[c], use: 'items:' + c }); else if (api.has(c)) out.push({ go: SEATS[k], puz: 'places', a: { seat: k, card: PLACES[k] } }); }
+    for (const k in z) if (z[k] && z[k] !== PLACES[k]) out.push({ go: SEATS[k], puz: 'places', a: { seat: k, card: null } });
+    return out;
+  },
+};
+
+// Seven keys, one octave. Each has a picture.
+export const KEYS = ['sun', 'door', 'moon', 'ship', 'star', 'bird', 'crown']; // C D E F G A B
+export function playSong(z, k) { // rolling match, so a slip never needs a reset button
+  z.played.push(k); if (z.played.length > 5) z.played.shift();
+  return z.played.length === 5 && SONG.every((s, i) => z.played[i] === s);
+}
+export const songProgress = z => { for (let n = Math.min(5, z.played.length); n > 0; n--) if (SONG.slice(0, n).every((s, i) => z.played[z.played.length - n + i] === s)) return n; return 0; };
+export const nextNote = z => SONG[songProgress(z) % 5];
+
+export const piano = {
+  id: 'piano',
+  init(api) { api.state.puz.piano = { tuned: 0, played: [], slips: 0 }; },
+  prompts(api, pid, out) { P(api, pid, out, 'piano', 'play', 'pa_piano', api.state.puz.piano.tuned || !api.has('tuning_key') ? 'Play' : 'Tune the piano', { icon: 'note', hold: !api.state.puz.piano.tuned && api.has('tuning_key') ? 1.5 : 0, pri: 1 }); },
+  use(api, pid, pr) {
+    if (pr !== 'piano:play') return; const z = api.state.puz.piano, q = api.anchors.pa_piano;
+    if (!z.tuned) { if (!api.has('tuning_key')) { api.sfx('thunk', q.x, q.y + 1, q.z); api.say('need_tuning', { to: pid }); return; } api.take('tuning_key'); z.tuned = 1; api.sfx('tune', q.x, q.y + 1, q.z); }
+    panel(api, pid, 'piano');
+  },
+  puz(api, pid, a) { // {k}
+    const z = api.state.puz.piano, q = api.anchors.pa_piano; if (!z.tuned || !KEYS.includes(a?.k) || !nearP(api, pid, q, 4)) return;
+    api.emit({ t: 'note_on', i: 'piano', k: a.k, pid, x: q.x, y: q.y + 1, z: q.z }); api.noise(q.x, q.y, q.z, 9, pid);
+    const hush = api.state.foes.hush; if (hush) api.state.flags.hush_listens = api.t; // she stops for her own song
+    const before = songProgress(z), right = playSong(z, a.k); if (api.state.flags.piano_done) return;
+    if (!right && songProgress(z) <= before && before > 0) { z.slips++; api.stat(pid, 'wrong', 1); if (z.slips % 6 === 0) api.say('piano_wrong'); }
+    if (right) {
+      if (!(api.has('sheet_a') && api.has('sheet_b'))) { api.say('need_sheets', { to: pid }); z.played.length = 0; return; }
+      if (!z.slips) api.badge('perfect_pitch'); z.played.length = 0; flag(api, 'piano_done'); flag(api, 'verses', 1); api.give('kitchen_key'); api.toast('kitchen_key'); api.stat(pid, 'solves', 1); sayLater(api, [0.5, 'a1_piano_done'], [7, 'a1_voice_song']);
+    }
+  },
+  step(api) { if (!api.state.flags.sheet_whole && api.has('sheet_a') && api.has('sheet_b')) { flag(api, 'sheet_whole'); find(api, null, 'note_sheet'); api.emit({ t: 'note', id: 'note_sheet' }); } },
+  solve(api) {
+    const it = api.state.puz.items, z = api.state.puz.piano, out = [];
+    if (api.state.puz.dog?.key) return [{ go: 'fo_biscuit', emote: 'sit', who: 'all' }];
+    for (const s of ['sheet_a', 'sheet_b']) if (it[s]) out.push({ go: it[s], use: 'items:' + s });
+    if (out.length) return out;
+    if (!z.tuned) return [{ go: 'pa_piano', hold: 'piano:play', secs: 1.5 }];
+    return [{ go: 'pa_piano', puz: 'piano', a: { k: nextNote(z) } }];
+  },
+};
+
+// First try jams and starts the hunt. After the run, force it while she closes in.
+export const kdoor = {
+  id: 'kdoor',
+  prompts(api, pid, out) {
+    const l = api.state.doors.d_kitchen; if (!l?.locked) return; const p = { ...doorPos('d_kitchen'), h: 1.2 };
+    if (is(api, 'a1_hunt')) { if (kdoor.ready(api)) P(api, pid, out, 'kdoor', 'force', p, 'FORCE THE KEY', { hold: 4, icon: 'key', pri: 9 }); return; }
+    P(api, pid, out, 'kdoor', 'try', p, api.has('kitchen_key') ? 'Unlock' : 'Locked', { icon: api.has('kitchen_key') ? 'key' : 'lock', pri: 3 });
+  },
+  ready: api => !!api.state.flags.c1_door || (!api.state.chase && stepT(api) > 4),
+  use(api, pid, pr) {
+    const k = key('kdoor', pr), d = doorPos('d_kitchen');
+    if (k === 'try') { api.sfx('rattle', d.x, 1, d.z); if (api.has('kitchen_key') && is(api, 'a1_door')) { flag(api, 'key_jam'); api.say('door_jam'); } }
+    if (k === 'force' && is(api, 'a1_hunt') && kdoor.ready(api)) { flag(api, 'kitchen_open'); api.unlock('d_kitchen'); api.openDoor('d_kitchen'); api.sfx('unlock', d.x, 1, d.z); api.stat(pid, 'solves', 1); }
+  },
+  solve(api) {
+    if (is(api, 'a1_door')) return [{ go: doorPos('d_kitchen'), use: 'kdoor:try' }];
+    return kdoor.ready(api) && !api.state.flags.kitchen_open ? [{ go: doorPos('d_kitchen'), hold: 'kdoor:force', secs: 4 }] : [{ go: 'c1_end', wait: 1 }];
+  },
+};

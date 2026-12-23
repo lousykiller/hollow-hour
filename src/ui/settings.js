@@ -1,0 +1,10 @@
+const KEY = 'hh-settings';
+export const DEFAULTS = { master: 0.9, music: 0.7, scares: 'full', reduceFlash: false, reduceMotion: false, sensitivity: 1, lefty: false, quality: 'auto', subs: 'm' };
+const OK = { scares: ['full', 'gentle'], quality: ['auto', 'low', 'medium', 'high'], subs: ['s', 'm', 'l'] };
+export function loadSettings() {
+  const s = { ...DEFAULTS };
+  try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) s.reduceMotion = true; } catch { /* old browser */ }
+  try { const o = JSON.parse(localStorage.getItem(KEY)) || {}; for (const k in DEFAULTS) if (typeof o[k] === typeof DEFAULTS[k] && (!OK[k] || OK[k].includes(o[k]))) s[k] = o[k]; } catch { /* first run or blocked */ }
+  return s;
+}
+export function saveSettings(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } }

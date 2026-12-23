@@ -1,0 +1,5 @@
+// serveDist() -> {url, close}: a tiny static server for dist/, used by tests.
+import { createServer } from 'node:http'; import { readFile } from 'node:fs/promises'; import { join, normalize, extname } from 'node:path';
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.woff2': 'font/woff2', '.m4a': 'audio/mp4', '.json': 'application/json' };
+export function serveDist(dir = 'dist') { return new Promise(r => { const s = createServer(async (q, a) => { const f = normalize(decodeURIComponent(new URL(q.url, 'http://x').pathname)).replace(/^(\.\.[/\\])+/, ''); try { const b = await readFile(join(dir, f === '/' ? 'index.html' : f)); a.writeHead(200, { 'content-type': T[extname(f)] || (f === '/' ? 'text/html' : 'application/octet-stream') }); a.end(b); } catch { a.writeHead(404); a.end(); } }).listen(0, '127.0.0.1', () => r({ url: `http://127.0.0.1:${s.address().port}/`, close: () => s.close() })); }); }
+if (process.argv[1]?.endsWith('serve.mjs')) serveDist().then(s => console.log(s.url));

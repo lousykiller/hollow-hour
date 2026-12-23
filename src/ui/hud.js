@@ -1,0 +1,296 @@
+// Everything on screen while you play. Reads view, writes DOM only on change.
+import { h, clamp, setText, setCls, setVar, setPos } from './dom.js';
+import { icon, dial, ring, iconFor } from './icons.js';
+import { portrait } from './portraits.js';
+import { place } from './place.js';
+import { CHARS, PHRASE, EMOTES, itemName } from './text.js';
+
+const SLEEP = 20, MAX_PROMPTS = 3, HEAD = 2.05;
+export const SLOT_COLOURS = ['#f0b148', '#7fc6a6', '#ee8d74', '#bfa3ea'];
+const CTX = ['brace', 'slam'];            // prompt icons that live on the big thumb button, not in the world
+const EMOTE_NAMES = Object.fromEntries(EMOTES);
+const short = (s, n = 18) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '.' : s; };
+export const nameOf = p => short(p?.name || CHARS[p?.char]?.name || 'Friend');
+const charOf = p => CHARS[p?.char] ? p.char : 'milo';
+export const colourOf = p => SLOT_COLOURS[p?.slot] || SLOT_COLOURS[0];
+
+/** Seconds left before a sleeper is lost. stT may be the start time or the time spent, both work. */
+export function sleepLeft(p, t) {
+  if (typeof p.left === 'number') return clamp(p.left, 0, SLEEP);
+  const st = p.stT ?? 0, since = t - st;
+  return clamp(SLEEP - (since >= 0 && since <= SLEEP + 5 ? since : st <= SLEEP ? st : 0), 0, SLEEP);
+}
+function proj(view, x, y, z) {
+  const r = view.project?.(x, y, z); if (!r) return null;
+  const px = r.x ?? r[0], py = r.y ?? r[1];
+  if (!Number.isFinite(px) || !Number.isFinite(py)) return null;
+  return { x: px, y: py, behind: !!(r.behind || r.on === false || r.visible === false || r.z > 1) };
+}
+
+export function createHud({ root, settings, emit, inp, audio, act }) {
+  const S = settings, el = h('div.hh-hud');
+  const solid = (sel, p, ...k) => h(sel, { 'data-solid': true, ...p }, ...k);
+  const snd = (k, o) => audio?.sfx?.(k, o);
+
+  // ---- effects under everything
+  const fx = h('div.hh-fx', h('i.fear'), h('i.dread'), h('i.pullglow')), [fear, dread, pullglow] = fx.children;
+  // ---- stick
+  const stickEl = h('div.hh-stick', dial(), h('i.sneakring'), h('i.knob')), knob = stickEl.lastChild;
+  const stickHome = h('div.hh-stickhome', { 'data-solid': true, 'data-ghost': true });
+  // ---- round buttons
+  const round = (cls, name, ico, label, key, r, hands) => solid(`button.hh-round.${cls}`, { 'aria-label': name }, dial({ hands }), r && ring(), icon(ico), h('b', label), h('kbd', key));
+  const jumpB = round('jump', 'Jump', 'up', 'JUMP', 'Space'), sprintB = round('sprint', 'Sprint', 'sprint', 'SPRINT', 'Shift', true), torchB = round('torch', 'Flashlight', 'torch', 'LIGHT', 'F', true), ctxB = round('ctx', 'Brace', 'brace', 'BRACE', 'E', true);
+  const pad = h('div.hh-cluster', jumpB, sprintB, torchB, ctxB);
+  // ---- top
+  const small = (cls, name, ico, fn) => solid(`button.hh-small.${cls}`, { 'aria-label': name, onpointerdown: e => e.stopPropagation(), onclick: fn }, icon(ico));
+  const menuB = small('menu', 'Menu', 'menu', () => act('pause')), hintB = small('hint', 'Hint', 'paw', () => { snd('hint'); emit('hint'); hintB.classList.remove('nudge'); }), chatB = small('chat', 'Quick chat and emotes', 'chat', () => act('wheel'));
+  const clock = solid('div.hh-clock', { 'aria-label': 'Phone clock' }, h('i.cam'), h('span', h('b', '3'), h('b.colon', ':'), h('b', '07')), h('small', 'AM')), clockT = clock.children[1];
+  const topL = h('div.hh-topl', menuB, clock), topR = h('div.hh-topr', hintB, chatB);
+  const objText = h('span'), chaseBar = h('div.chasebar', h('i.line'), h('i.hand', icon('hand')), h('i.you', icon('sprint')), h('em')), objective = solid('div.hh-objective', { role: 'status' }, objText, chaseBar);
+  const strip = solid('div.hh-strip');
+  // ---- bottom
+  const ear = h('div.hh-ear', { 'aria-hidden': true }, icon('ear'), h('i'), h('i'), h('i')), slots = h('div.slots');
+  const bag = h('button.hh-bag', { 'aria-label': 'Satchel', onclick: () => act('satchel') }, slots), bar = solid('div.hh-bar', ear, bag);
+  const world = h('div.hh-world'), bubblesEl = h('div.hh-bubbles');
+  // ---- asleep
+  const zRing = ring(), zNum = h('b'), zWho = h('p'), zBtn = solid('button.hh-btn.primary', { onclick: () => emit('say', { k: 'help' }) }, icon('chat'), 'Shout for help');
+  const asleepEl = h('div.hh-asleep', h('i.lid.top'), h('i.lid.bot'), h('div.box', solid('div.count', zRing, zNum), solid('div.words', h('h2', 'You fell asleep'), zWho), zBtn));
+  const safe = h('i.hh-safe'); el.append(safe, fx, stickHome, stickEl, bubblesEl, world, strip, topL, topR, objective, bar, pad, asleepEl);
+
+  // ---- buttons
+  let ctx = null, ctxOff = 0, vaultId = null, breathOn = false;
+  inp.button(jumpB, { steer: true, press() { inp.jump(); } });
+  inp.button(sprintB, { steer: true, press() { inp.sprint.press(); }, release(c, ms) { inp.sprint.release(c, ms); } });
+  inp.button(torchB, { press() { inp.toggleTorch(); } });
+  const ctxDown = () => {
+    if (!ctx) return; const c = ctx;
+    if (c.kind === 'breath') { breathOn = true; emit('breath', { on: true }); return; }
+    if (c.kind === 'slam') { emit('slam', { id: c.id }); return; }
+    if (c.mash) { emit('mash', { id: c.id }); ctxB.classList.remove('hit'); void ctxB.offsetWidth; ctxB.classList.add('hit'); }
+    if (!c.on) { c.on = true; emit('brace', { id: c.id, on: true }); } ctxOff = 0; c.held = true;
+  };
+  const ctxUp = () => { if (breathOn) { breathOn = false; emit('breath', { on: false }); } if (ctx?.on) { ctx.held = false; ctxOff = ctx.mash ? 0.45 : 0.001; } };
+  const ctxDrop = () => { if (ctx?.on) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } if (breathOn) { breathOn = false; emit('breath', { on: false }); } ctx = null; ctxOff = 0; };
+  inp.button(ctxB, { press: ctxDown, release: ctxUp });
+
+  // ---- prompts
+  const pills = new Map();
+  let primary = null;
+  function pill(p) {
+    let q = pills.get(p.id); if (q) return q;
+    const r = ring(), label = h('span'), key = h('kbd', 'E'), b = h('button.hh-prompt', { 'data-solid': true }, h('i.disc', r, h('i.pic')), label, key), pin = h('i.hh-pin');
+    q = { id: p.id, el: b, ring: r, label, pic: b.querySelector('.pic'), pin, held: false, t: 0, x: null, y: 0, w: 0, hold: 0 };
+    inp.button(b, { press: () => press(q), release: () => letGo(q) });
+    world.append(pin, b); pills.set(p.id, q); return q;
+  }
+  function press(q) {
+    if (q.held) return;
+    if (!q.hold) { emit('use', { id: q.id }); snd('ui_tap'); q.el.classList.remove('hit'); void q.el.offsetWidth; q.el.classList.add('hit'); return; }
+    q.held = true; q.t = 0; emit('hold', { id: q.id, on: true });
+  }
+  function letGo(q) { if (!q.held) return; q.held = false; q.t = 0; emit('hold', { id: q.id, on: false }); }
+  function drawPrompts(list, view, me, area, solids, dt) {
+    const seen = new Set(); let n = 0;
+    for (const p of list) {
+      if (n >= MAX_PROMPTS) break; n++;
+      const q = pill(p); seen.add(p.id); q.hold = +p.hold || 0;
+      const lab = short(p.label, 26); if (q.lab !== lab) { q.lab = lab; setText(q.label, lab); q.el.setAttribute('aria-label', lab); q.w = 0; }
+      if (q.ico !== p.icon) { q.ico = p.icon; q.pic.replaceChildren(icon(p.icon || (q.hold ? 'hold' : 'use'))); }
+      setCls(q.el, 'hold', q.hold); setCls(q.el, 'urgent', p.icon === 'wake'); setCls(q.el, 'first', n === 1);
+      if (!q.w) { setCls(q.el, 'mini', false); q.w = q.el.offsetWidth; q.h = q.el.offsetHeight; }
+      if (q.held) q.t += dt;
+      const srv = me?.hold?.id === p.id ? +me.hold.t || 0 : 0;
+      const f = typeof p.p === 'number' ? clamp(p.p, 0, 1) : q.hold ? clamp(Math.max(q.held ? q.t : 0, srv) / q.hold, 0, 1) : 0;
+      setVar(q.ring, '--p', f.toFixed(3)); setCls(q.el, 'held', q.held);
+      let a = proj(view, p.x, p.y, p.z), off = false;
+      if (!a || a.behind) { const b = bearing(view, me, p); a = { x: b < 0 ? area.x : area.x + area.w, y: area.y + area.h * 0.55 }; off = true; }
+      let w = q.w, at = place(a.x - w / 2, a.y - q.h / 2, w, q.h, area, solids);
+      if (!at) at = place(a.x - 26, a.y - q.h / 2, w = q.h, q.h, area, solids); // crowded: shrink to its picture
+      setCls(q.el, 'mini', at && w !== q.w);
+      if (!at) { q.el.style.visibility = 'hidden'; continue; }
+      q.el.style.visibility = '';
+      const k = q.x === null || view.reduceMotion ? 1 : 1 - Math.exp(-dt * 26); q.x = q.x === null ? at.x : q.x + (at.x - q.x) * k; q.y = k === 1 ? at.y : q.y + (at.y - q.y) * k;
+      if (Math.abs(q.x - at.x) + Math.abs(q.y - at.y) < 0.6) { q.x = at.x; q.y = at.y; }
+      setPos(q.el, q.x, q.y);
+      const far = !off && Math.hypot(at.x + w / 2 - a.x, at.y + q.h / 2 - a.y) > 34 && a.x > area.x && a.x < area.x + area.w && a.y > area.y && a.y < area.y + area.h;
+      setCls(q.pin, 'on', far); if (far) setPos(q.pin, a.x, a.y);
+      solids.push({ x: at.x, y: at.y, w, h: q.h });
+    }
+    primary = list.length ? pills.get(list[0].id) : null;
+    for (const [id, q] of pills) if (!seen.has(id)) { letGo(q); q.el.remove(); q.pin.remove(); pills.delete(id); }
+  }
+
+  // ---- friends
+  const rows = new Map(), arrows = new Map(), bubbles = [];
+  const bearing = (view, me, p) => { const yaw = view.input?.yaw ?? inp.input.yaw, dx = p.x - (me?.x ?? 0), dz = p.z - (me?.z ?? 0); return Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw)); };
+  function face(q, p) { const c = charOf(p), z = p.st === 'asleep', k = c + z; if (q.k !== k) { q.k = k; q.face.replaceChildren(portrait(c, { asleep: z })); } setVar(q.el, '--c', colourOf(p)); }
+  function drawStrip(state, meId) {
+    const others = Object.entries(state.players || {}).filter(([id]) => id !== meId).sort((a, b) => (a[1].slot ?? 9) - (b[1].slot ?? 9)).slice(0, 3);
+    const seen = new Set();
+    for (const [id, p] of others) {
+      seen.add(id); let q = rows.get(id);
+      if (!q) { const f = h('i.face'), r = ring(), nm = h('b'), st = h('small'), e = h('div.row', h('i.cameo', f, r), h('span', nm, st)); q = { el: e, face: f, ring: r, name: nm, stat: st, says: 0 }; rows.set(id, q); strip.append(e); }
+      face(q, p); setText(q.name, nameOf(p));
+      const z = p.st === 'asleep', left = z ? sleepLeft(p, state.t || 0) : 0;
+      setText(q.stat, q.says > 0 ? q.line : z ? `Asleep ${Math.ceil(left)} s` : p.st === 'hidden' ? 'Hidden' : p.st === 'away' ? 'Away' : p.st === 'held' ? 'Grabbed!' : '');
+      setCls(q.el, 'asleep', z); setCls(q.el, 'hidden', p.st === 'hidden'); setCls(q.el, 'away', p.st === 'away'); setCls(q.el, 'says', q.says > 0); setCls(q.el, 'held', p.st === 'held');
+      setVar(q.ring, '--p', z ? (left / SLEEP).toFixed(2) : 0);
+    }
+    for (const [id, q] of rows) if (!seen.has(id)) { q.el.remove(); rows.delete(id); dirty = 0; }
+    if (strip._n !== others.length) { strip._n = others.length; setCls(strip, 'none', !others.length); dirty = 0; }
+    return others;
+  }
+  function drawArrows(others, view, me, area, solids, wakePrompt) {
+    const seen = new Set(), t = view.state.t || 0; let pull = false;
+    for (const [id, p] of others) {
+      if (p.st === 'away' || !me || me.st === 'asleep') continue;
+      const down = p.st === 'asleep', dist = Math.hypot(p.x - me.x, p.z - me.z), a = proj(view, p.x, p.y + (down ? 0.9 : 1.4), p.z);
+      const m = 10, on = a && !a.behind && a.x > area.x + m && a.x < area.x + area.w - m && a.y > area.y + m && a.y < area.y + area.h - m;
+      if (down ? wakePrompt : on || dist < 5) continue;
+      seen.add(id); let q = arrows.get(id);
+      if (!q || q.down !== down) {
+        q?.el.remove(); const f = h('i.face'), pt = h('i.pt'), tx = h('b'), sec = h('em');
+        q = { el: h(down ? 'div.hh-pull' : 'div.hh-arrow', { 'data-solid': true }, pt, h('i.cameo', f), down && h('span', tx, sec)), face: f, pt, tx, sec, down, w: 0 }; arrows.set(id, q); world.append(q.el);
+      }
+      face(q, p);
+      if (down) { pull = true; const s = `WAKE ${nameOf(p).split(' ').pop().toUpperCase()}`; if (q.tx._t !== s) q.w = 0; setText(q.tx, s); setText(q.sec, `${Math.ceil(sleepLeft(p, t))} s`); }
+      if (!q.w) { q.w = q.el.offsetWidth; q.h = q.el.offsetHeight; }
+      const ang = bearing(view, me, p), cx = area.x + area.w / 2, cy = area.y + area.h / 2; let x, y;
+      if (on) { x = a.x; y = a.y - q.h; } else { const sx = Math.sin(ang), sy = -Math.cos(ang), k = Math.min(area.w / 2 / Math.max(1e-3, Math.abs(sx)), area.h / 2 / Math.max(1e-3, Math.abs(sy))); x = cx + sx * k; y = cy + sy * k; }
+      const at = place(x - q.w / 2, y - q.h / 2, q.w, q.h, area, solids); q.el.style.visibility = at ? '' : 'hidden'; if (!at) continue;
+      setPos(q.el, at.x, at.y);
+      const aim = on ? Math.PI : ang, ax = Math.sin(aim), ay = -Math.cos(aim), rr = down ? Math.min(q.w / 2 / Math.max(1e-3, Math.abs(ax)), q.h / 2 / Math.max(1e-3, Math.abs(ay))) : 20;
+      setVar(q.pt, 'transform', `translate(${(ax * rr).toFixed(0)}px,${(ay * rr).toFixed(0)}px) rotate(${aim.toFixed(2)}rad)`); solids.push({ x: at.x, y: at.y, w: q.w, h: q.h });
+      if (down && !on) setVar(pullglow, '--gx', Math.sin(ang) >= 0 ? '100%' : '0%');
+    }
+    for (const [id, q] of arrows) if (!seen.has(id)) { q.el.remove(); arrows.delete(id); }
+    setCls(pullglow, 'on', pull);
+  }
+
+  // ---- speech bubbles: only phrases and emotes we ship, never raw text from a peer
+  function bubble(pid, { say, emote } = {}) {
+    const text = say && PHRASE[say], em = emote && EMOTE_NAMES[emote]; if (!text && !em) return;
+    for (const b of bubbles) if (b.pid === pid) b.t = 99;
+    const e = h('div.hh-bubble', em && icon(emote), h('span', text || em)); if (say === 'run' || say === 'behind' || say === 'help' || emote === 'scream') e.classList.add('loud');
+    bubblesEl.append(e); bubbles.push({ pid, el: e, t: 0, w: 0 });
+    const r = rows.get(pid); if (r) { r.says = 3; r.line = text || em; }
+  }
+  const lastEmote = new Map();
+  function drawBubbles(state, view, area, solids, dt) {
+    for (const [id, p] of Object.entries(state.players || {})) { const k = p.emote && (p.emote.k || p.emote); if (k !== lastEmote.get(id)) { lastEmote.set(id, k); if (k) bubble(id, { emote: String(k) }); } }
+    for (const r of rows.values()) if (r.says > 0) r.says -= dt;
+    for (let i = bubbles.length - 1; i >= 0; i--) {
+      const b = bubbles[i], p = state.players?.[b.pid]; b.t += dt;
+      if (b.t > 3.2 || !p) { b.el.remove(); bubbles.splice(i, 1); continue; }
+      const a = proj(view, p.x, p.y + HEAD, p.z); if (!b.w) { b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; }
+      const on = a && !a.behind && a.x > area.x - 20 && a.x < area.x + area.w + 20 && a.y > area.y - 20 && a.y < area.y + area.h + 40;
+      const at = on && place(a.x - b.w / 2, a.y - b.h - 8, b.w, b.h, area, solids, 3);
+      b.el.style.visibility = at ? '' : 'hidden'; if (!at) continue;
+      setPos(b.el, at.x, at.y); setCls(b.el, 'bye', b.t > 2.9); solids.push({ x: at.x, y: at.y, w: b.w, h: b.h });
+    }
+  }
+
+  // ---- objective: announce big, then settle into the top line
+  let objId = null, announce = 0;
+  function drawObjective(o, chase, dt) {
+    const id = o ? (o.id ?? o.text) + '|' + o.text : null;
+    if (id !== objId) { objId = id; setText(objText, o?.text || ''); announce = o ? 3 : 0; dirty = 0; if (o) { objective.classList.remove('announce'); void objective.offsetWidth; } }
+    if (announce > 0) { announce -= dt; if (announce <= 0) dirty = 0; }
+    setCls(objective, 'none', !o && !chase); setCls(objective, 'announce', announce > 0 && !chase); setCls(objective, 'chase', chase);
+    if (chase) { const gap = Math.max(0, +chase.gap || 0); setVar(chaseBar, '--g', clamp(1 - gap / 18, 0.03, 0.97).toFixed(3)); setText(chaseBar.lastChild, gap < 1.5 ? 'RIGHT BEHIND YOU' : `${Math.round(gap)} m behind you`); }
+  }
+
+  // ---- satchel
+  let bagKey = null, groups = [];
+  function drawBag(items) {
+    const key = items.join(); if (key === bagKey) return; const grew = items.length > (bagKey ? bagKey.split(',').length : 0); bagKey = key; dirty = 0;
+    const m = new Map(); for (const id of items) { const n = itemName(id); m.has(n) ? m.get(n).n++ : m.set(n, { name: n, id, n: 1 }); }
+    groups = [...m.values()]; const show = groups.length > 5 ? groups.slice(-4) : groups;
+    slots.replaceChildren(...show.map(g => h('i.slot', { title: g.name }, icon(iconFor(g.id)), g.n > 1 && h('em', String(g.n)))), ...(groups.length > 5 ? [h('i.slot.more', '+' + (groups.length - 4))] : []));
+    setCls(bag, 'empty', !items.length); if (grew) { bag.classList.remove('hit'); void bag.offsetWidth; bag.classList.add('hit'); }
+  }
+
+  // ---- geometry cache
+  let dirty = 0, rects = [], area = { x: 0, y: 0, w: 1, h: 1 };
+  function measure() {
+    const b = root.getBoundingClientRect(), cs = getComputedStyle(safe), n = k => parseFloat(cs[k]) || 0;
+    area = { x: n('paddingLeft'), y: n('paddingTop') }; area.w = b.width - area.x - n('paddingRight'); area.h = b.height - area.y - n('paddingBottom');
+    rects = [];
+    for (const e of root.querySelectorAll('[data-solid]')) {
+      if (world.contains(e)) continue;
+      const cs2 = getComputedStyle(e); if (cs2.visibility === 'hidden' || cs2.display === 'none') continue;
+      const r = e.getBoundingClientRect(); if (r.width && r.height) rects.push({ x: r.left - b.left, y: r.top - b.top, w: r.width, h: r.height });
+    }
+    dirty = 0.35;
+  }
+
+  let clockKey = '', beat = 0, stamShow = 0, wasSolo = null;
+  function update(view, dt) {
+    const state = view.state || {}, meId = typeof view.me === 'string' ? view.me : view.me?.pid ?? view.me?.id, me = (typeof view.me === 'object' ? view.me : state.players?.[meId]) || null;
+    const st = me?.st || 'ok', chase = view.chase ?? state.chase ?? null, asleep = st === 'asleep', scene = st === 'scene' || st === 'held';
+    setCls(root, 'st-asleep', asleep); setCls(root, 'st-scene', scene); setCls(root, 'st-hidden', st === 'hidden'); setCls(root, 'chasing', !!chase && !asleep);
+    if (el._st !== st) { el._st = st; dirty = 0; }
+
+    // controls
+    const i = inp.input, s = inp.stick, r = root.clientHeight < 360 ? 50 : 54;
+    setCls(stickEl, 'on', s.on);
+    if (s.on) { setPos(stickEl, s.x, s.y); const l = Math.hypot(s.dx, s.dy), k = l > r ? r / l : 1; setPos(knob, s.dx * k, s.dy * k); } else { stickEl._p = null; stickEl.style.transform = ''; setPos(knob, 0, 0); }
+    setCls(stickEl, 'sneak', i.sneak); setCls(torchB, 'lit', i.torch); setCls(sprintB, 'lit', i.sprint || inp.latched);
+    const stam = clamp(me?.stam ?? 1, 0, 1), batt = clamp(me?.batt ?? 1, 0, 1);
+    stamShow = stam < 0.985 || i.sprint ? 1.2 : Math.max(0, stamShow - dt);
+    setCls(sprintB, 'using', stamShow > 0); setCls(sprintB, 'low', stam < 0.25); setVar(sprintB, '--p', stam.toFixed(2)); setVar(torchB, '--p', batt.toFixed(2)); setCls(torchB, 'low', batt < 0.2);
+
+    // the big thumb button
+    const all = (!asleep && !scene && view.prompts) || [], cp = all.find(p => CTX.includes(p.icon)), vault = all.find(p => p.icon === 'vault');
+    let want = cp ? { kind: cp.icon, id: cp.id, p: cp.p, label: cp.label } : st === 'hidden' ? { kind: 'breath', id: 'breath', p: me?.breath } : null;
+    if (want?.id !== ctx?.id || want?.kind !== ctx?.kind) { const was = ctx; ctxDrop(); if (want) { ctx = { ...want, on: false, held: false }; ctxB.querySelector('.ico').replaceWith(icon(want.kind)); } if (!was !== !want) dirty = 0; }
+    if (ctx) {
+      const strain = want.p ?? 0; ctx.mash = ctx.kind === 'brace' && (strain > 0.55 || !!cp?.mash);
+      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? 'HOLD BREATH' : ctx.kind === 'slam' ? 'SLAM' : ctx.mash ? 'MASH!' : ctx.on ? 'HOLD IT!' : 'BRACE');
+      setVar(ctxB, '--p', ctx.kind === 'brace' ? clamp(1 - strain, 0, 1).toFixed(2) : (want.p ?? 1)); setCls(ctxB, 'shake', ctx.on || ctx.mash); setCls(ctxB, 'calm', ctx.kind === 'breath');
+      if (ctxOff > 0 && !ctx.held) { ctxOff -= dt; if (ctxOff <= 0) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } }
+    }
+    setCls(ctxB, 'on', !!ctx); setCls(jumpB, 'vault', !!vault);
+    if (vaultId !== (vault?.id ?? null)) { vaultId = vault?.id ?? null; setText(jumpB.querySelector('b'), vault ? 'VAULT' : 'JUMP'); }
+
+    // top line
+    const ck = String(view.clock || (state.act >= 7 || state.flags?.dawn ? '3:08' : '3:07')).slice(0, 5);
+    if (ck !== clockKey) { const first = !clockKey; clockKey = ck; const [hh, mm] = ck.split(':'); setText(clockT.children[0], hh); setText(clockT.children[2], mm || ''); if (!first) { clock.classList.remove('tick'); void clock.offsetWidth; clock.classList.add('tick'); } }
+    drawObjective(state.objective, asleep ? null : chase, dt);
+    const others = drawStrip(state, meId); drawBag(state.satchel || []);
+    const noise = scene || asleep ? 0 : +me?.noise || 0, lvl = noise <= 0.2 ? 0 : noise < 4 ? 1 : noise < 9 ? 2 : 3;
+    if (ear._l !== lvl) { ear._l = lvl; ear.dataset.l = lvl; }
+
+    // dread
+    let d = 0; if (chase && !asleep) d = clamp(1 - ((+chase.gap || 0) - 1) / 15, 0.28, 1);
+    const flat = view.reduceFlash || view.reduceMotion || S().reduceFlash || S().reduceMotion;
+    beat += dt * (1.4 + d * 2.4); const pulse = flat ? 0.75 : 0.62 + 0.38 * Math.max(0, Math.sin(beat * Math.PI * 2)) ** 2;
+    setVar(dread, 'opacity', (d * pulse).toFixed(2)); setVar(fear, 'opacity', clamp((view.fear || 0) * 0.9 + (st === 'hidden' ? 0.6 : 0), 0, 1).toFixed(2));
+
+    // asleep
+    if (asleep) {
+      const left = sleepLeft(me, state.t || 0), up = others.filter(([, p]) => p.st === 'ok' || p.st === 'hidden');
+      setText(zNum, String(Math.ceil(left))); setVar(zRing, '--p', (left / SLEEP).toFixed(3));
+      let line = 'Hold on. Biscuit is on his way.';
+      if (others.length) { const near = up.map(([, p]) => [Math.hypot(p.x - me.x, p.z - me.z), p]).sort((a, b) => a[0] - b[0])[0]; line = near ? `${nameOf(near[1])} is ${Math.max(1, Math.round(near[0]))} m away and can wake you.` : 'Everyone is asleep. That is not ideal.'; }
+      setText(zWho, line); const solo = !others.length; if (solo !== wasSolo) { wasSolo = solo; zBtn.hidden = solo; }
+    }
+
+    // floating things
+    dirty -= dt; if (dirty <= 0) measure();
+    const solids = rects.slice(); if (s.on) solids.push({ x: s.x - r - 8, y: s.y - r - 8, w: r * 2 + 16, h: r * 2 + 16 });
+    const list = all.filter(p => p !== vault && !CTX.includes(p.icon));
+    drawPrompts(list, view, me, area, solids, dt);
+    drawArrows(others, view, me, area, solids, list.some(p => p.icon === 'wake'));
+    drawBubbles(state, view, area, solids, dt);
+  }
+  return {
+    el, update, bubble, objective, get items() { return groups; }, get ctx() { return ctx; },
+    relayout() { dirty = 0; for (const q of pills.values()) q.w = 0; for (const q of arrows.values()) q.w = 0; for (const b of bubbles) b.w = 0; },
+    keyUse(on) {
+      if (!on) { ctxUp(); for (const q of pills.values()) letGo(q); } else if (ctx && ctx.kind !== 'breath') ctxDown(); else if (primary) press(primary); else ctxDown();
+    },
+    release() { ctxDrop(); for (const q of pills.values()) letGo(q); },
+    nudgeHint(on = true) { hintB.classList.toggle('nudge', !!on); },
+  };
+}

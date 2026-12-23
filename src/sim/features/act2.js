@@ -1,0 +1,71 @@
+// Supper: fuses, steam, bells, soup.
+import { P, key, panel, nearP, flag, holding, fling } from './lib.js';
+
+export const FUSES = { K: 'copper', G: 'glass', U: 'iron' };
+export const LATCH = 14; // seconds of steam left after a lone player lets go
+export const fuses = {
+  id: 'fuses',
+  init(api) { api.state.puz.fuses = { K: null, G: null, U: null, steam: 0, pops: 0 }; },
+  prompts(api, pid, out) {
+    if (api.state.flags.power_on) return; const z = api.state.puz.fuses;
+    P(api, pid, out, 'fuses', 'box', 'ce_fusebox', 'Open the fuse box', { icon: 'fuse', pri: 2 });
+    P(api, pid, out, 'fuses', 'valve', 'ce_valve', 'Hold the valve', { hold: 99, icon: 'wheel' });
+    if (z.K && z.G && z.U) P(api, pid, out, 'fuses', 'lever', 'ce_fusebox', 'Throw the lever', { hold: 0.6, icon: 'bolt', pri: 5, h: 1.6 });
+  },
+  use(api, pid, pr) {
+    const k = key('fuses', pr), z = api.state.puz.fuses, q = api.anchors.ce_fusebox; if (!k || api.state.flags.power_on) return;
+    if (k === 'box') panel(api, pid, 'fuses');
+    if (k === 'lever' && z.K && z.G && z.U) {
+      if (z.steam <= 0) { api.say('need_steam', { to: pid }); api.sfx('clunk', q.x, q.y + 1, q.z); return; }
+      if (Object.keys(FUSES).every(s => z[s] === FUSES[s])) { flag(api, 'power_on'); api.lightsAll('on'); api.say('power_on'); api.sfx('power', q.x, q.y + 1, q.z); api.stat(pid, 'solves', 1); return; }
+      for (const s in FUSES) { api.give('fuse_' + z[s]); z[s] = null; } z.pops++; api.say('fuse_wrong'); api.sfx('bang', q.x, q.y + 1, q.z); api.shake(0.5); api.noise(q.x, q.y, q.z, 25, pid); api.stat(pid, 'wrong', 1); fling(api, pid, 0, 4, -5, 1.2, 'blast');
+    }
+  },
+  puz(api, pid, a) { // {slot, fuse|null}
+    const z = api.state.puz.fuses; if (api.state.flags.power_on || !(a?.slot in FUSES) || !nearP(api, pid, 'ce_fusebox', 4)) return;
+    if (a.fuse !== null && !(Object.values(FUSES).includes(a.fuse) && api.has('fuse_' + a.fuse))) return;
+    if (z[a.slot]) { api.give('fuse_' + z[a.slot]); z[a.slot] = null; }
+    if (a.fuse) { api.take('fuse_' + a.fuse); z[a.slot] = a.fuse; const q = api.anchors.ce_fusebox; api.sfx('click', q.x, q.y + 1, q.z); }
+  },
+  step(api, dt) {
+    if (api.state.flags.power_on) return; const z = api.state.puz.fuses;
+    if (holding(api, 'fuses:valve').length) { const v = api.anchors.ce_valve; if (z.steam <= 0) api.sfx('steam', v.x, v.y + 1, v.z); z.steam = LATCH; }
+    else if (z.steam > 0) z.steam = Math.max(0, z.steam - dt * (api.present().length > 1 ? 3 : 1)); // with friends about it drops fast, so stay on it
+  },
+  solve(api) {
+    const it = api.state.puz.items, z = api.state.puz.fuses, out = [];
+    for (const s in FUSES) { const f = 'fuse_' + FUSES[s]; if (it[f]) out.push({ go: it[f], use: 'items:' + f }); else if (api.has(f)) out.push({ go: 'ce_fusebox', puz: 'fuses', a: { slot: s, fuse: FUSES[s] } }); }
+    for (const s in FUSES) if (z[s] && z[s] !== FUSES[s]) out.push({ go: 'ce_fusebox', puz: 'fuses', a: { slot: s, fuse: null } });
+    if (out.length) return out;
+    if (api.present().length > 1) return [{ go: 'ce_valve', hold: 'fuses:valve', secs: 99 }, ...(z.steam > 0 ? [{ go: 'ce_fusebox', hold: 'fuses:lever', secs: 0.6 }] : [])];
+return z.steam > 2 ? [{ go: 'ce_fusebox', hold: 'fuses:lever', secs: 0.6 }] : [{ go: 'ce_valve', hold: 'fuses:valve', secs: 1 }];
+  },
+};
+
+export const BELLS = { stove: 'ki_bell_1', dresser: 'ki_bell_2', cold: 'ki_bell_3' };
+export const BELL_ORDER = ['stove', 'dresser', 'cold'];
+export const bells = {
+  id: 'bells',
+  init(api) { api.state.puz.bells = { last: null, n: 0, t: 0 }; },
+  prompts(api, pid, out) { for (const k in BELLS) P(api, pid, out, 'bells', k, BELLS[k], 'Ring: ' + { stove: 'STOVE', dresser: 'DRESSER', cold: 'COLD ROOM' }[k], { icon: 'bell', h: 1.5 }); },
+  use(api, pid, pr) {
+    const k = key('bells', pr); if (!BELLS[k]) return; const z = api.state.puz.bells, q = api.anchors[BELLS[k]]; if (api.t - z.t < 0.5) return;
+    z.last = k; z.n++; z.t = api.t; z.by = pid; api.sfx('bell', q.x, q.y + 2, q.z); api.noise(q.x, q.y, q.z, 22, pid);
+  },
+  solve(api) {
+    const k = api.state.boss?.need ?? 'stove';
+    return api.t - api.state.puz.bells.t > 5 ? [{ go: BELLS[k], use: 'bells:' + k }] : [{ go: 'ki_soup', wait: 1 }];
+  },
+};
+
+export const soup = {
+  id: 'soup',
+  prompts(api, pid, out) { if (api.state.flags.suet_calm && !api.state.flags.soup_eaten) P(api, pid, out, 'soup', 'eat', 'ki_soup', 'Sit down and eat', { hold: 4, icon: 'soup', pri: 5 }); },
+  use(api, pid, pr) {
+    if (pr !== 'soup:eat' || !api.state.flags.suet_calm || api.state.flags.soup_eaten) return;
+    flag(api, 'soup_eaten'); flag(api, 'verses', 2); api.give('cyl_1'); api.give('nursery_key'); api.toast('cyl_1'); api.toast('nursery_key'); api.badge('clean_plate'); api.stat(pid, 'solves', 1);
+  },
+  solve: api => (api.state.flags.soup_eaten ? [{ go: 'ki_soup', wait: 1 }] : [{ go: 'ki_soup', hold: 'soup:eat', secs: 4 }]),
+};
+// The bell marked PIP rings once, alone, as the party leaves.
+export const pipbell = { id: 'pipbell', step(api) { if (api.state.flags.suet_rest && !api.state.flags.pip_rang && Object.values(api.state.players).some(p => p.room === 'servstair')) { flag(api, 'pip_rang'); api.sfx('bell_small', -15.6, 2.2, -8.4); api.say('bell_pip'); } } };

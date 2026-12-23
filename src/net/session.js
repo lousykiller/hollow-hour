@@ -31,7 +31,7 @@ export function createSession({ transport = null, me, create = false, createHost
   let auth = { term: 0, slot: 99, id: null }; // whose word we follow
   let hostHeard = now(), hostLeft = false, lastTick = now(), doubtUntil = 0, born = now();
   let acc = 0, lastFast = 0, lastSlow = 0, lastFull = 0, lastHello = -1e9, lastPose = 0, lastRoster = 0;
-  let pose = null, intents = [], sentKeys = new Map(), fastT = -1;
+  let pose = null, intents = [], sentKeys = new Map(), goneKeys = [], fastT = -1;
 
   const isHost = () => !!sim;
   const mine = () => list.find(e => e.id === myId);
@@ -109,9 +109,13 @@ export function createSession({ transport = null, me, create = false, createHost
       const s = JSON.stringify(v);
       if (full || sentKeys.get(k) !== s) { d[k] = v; sentKeys.set(k, s); }
     }
+    const gone = [...sentKeys.keys()].filter(k => !(k in state)); // deleted keys must vanish on every phone too
+    for (const k of gone) sentKeys.delete(k);
+    if (gone.length) goneKeys.push(...gone);
     lastSlow = t;
     if (full) lastFull = t;
-    if (Object.keys(d).length) post(null, { m: 'slow', term: auth.term, slot: auth.slot, d });
+    const x = goneKeys.filter(k => !(k in state)); if (!full && !gone.length) x.length = 0; if (full) goneKeys = x;
+    if (Object.keys(d).length || x.length) post(null, { m: 'slow', term: auth.term, slot: auth.slot, d, ...(x.length ? { x } : {}) });
   }
 
   function hostTick(t, dt) {
@@ -163,7 +167,7 @@ export function createSession({ transport = null, me, create = false, createHost
     },
     slow(m) {
       if (m.full && m.d.players) { state = m.d; fastT = m.d.t; }
-      else if (state) Object.assign(state, m.d);
+      else if (state) { Object.assign(state, m.d); for (const k of m.x || []) delete state[k]; }
       else return;
       onState?.(state);
     },

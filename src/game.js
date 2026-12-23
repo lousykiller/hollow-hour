@@ -20,42 +20,44 @@ export function line(id, ev = {}) {
 }
 
 export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, transport: given, onStatus, onRoster }) {
-  const world = getWorld(), mover = createMover(me.char), interp = createInterp();
+  let mover = createMover(me.char); const world = getWorld(), interp = createInterp();
   let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, lastSt = null, charNow = me.char, hitT = {}, musicNow = null, others = {};
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
   const session = createSession({ transport, me, create: create || solo,
-    createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: solo ? {} : { lobby: 1 } }); game.sim = sim; return sim; },
+    createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: { lobby: 1 } }); game.sim = sim; return sim; },
     onState: s => { state = s; if (s.t !== lastHeard) { lastHeard = s.t; interp.pushState(s, performance.now()); } }, onEvent: e => onEvent(e), onRoster, onStatus });
   const mine = () => state?.players[session.pid];
+  const gentle = () => ui.settings?.scares === 'gentle';
   const send = i => session.sendIntent(i);
 
   function onEvent(e) {
     switch (e.t) {
-      case 'say': { const l = line(e.id, e); ui.say(l); audio.babble(l.who, l.text); break; }
+      case 'say': { const l = line(e.id, e); ui.say(l); break; }
       case 'sfx': audio.sfx(e.k, { x: e.x, y: e.y, z: e.z, vol: e.vol, rate: e.rate }); break;
       case 'shake': render.shake(e.a); break;
-      case 'scare': { const wait = audio.sfx(e.sfx || 'scare_' + e.k, { x: e.x, y: e.y, z: e.z }) || 0; setTimeout(() => { if (closed) return; actors.playScare?.(e.k, e); render.playScare(e.k, { gentle: ui.settings?.gentle }); navigator.vibrate?.(ui.settings?.gentle ? 40 : [80, 40, 200]); }, wait * 1000); break; }
+      case 'scare': { const wait = audio.sfx(e.sfx || 'scare_' + e.k, { x: e.x, y: e.y, z: e.z }) || 0; setTimeout(() => { if (closed) return; actors.playScare?.(e.k, e); render.playScare(e.k, { gentle: gentle() }); navigator.vibrate?.(gentle() ? 40 : [80, 40, 200]); }, wait * 1000); break; }
       case 'stumble': mover.stumble = 0.6; audio.sfx('stumble'); break;
       case 'knock': mover.knock(e); break;
       case 'flash': render.flash(); break;
-      case 'toast': { const l = line(e.id, e); ui.toast({ ...e, text: l.text }); break; }
+      case 'toast': { const l = line(e.id, e); ui.toast({ text: l.text, icon: e.icon }); break; }
       case 'got': audio.sfx('pickup'); break;
       case 'checkpoint': audio.sfx('hint'); break;
-      case 'badge': audio.sfx('badge'); break;
+      case 'badge': { const l = line('badge_' + e.k); audio.sfx('badge'); ui.event({ ...e, text: l.missing ? undefined : l.text }); break; }
       case 'locked': break;
       default:
     }
-    ui.event?.(e, state); panels?.event?.(e, state); actors.event?.(e, state);
+    if (e.t === 'chat' || e.t === 'emote') ui.event?.(e, state); panels?.event?.(e, state); actors.event?.(e, state);
   }
 
   // Lines of sight for sound: a shut door between you and a noise muffles it.
   function update(dt) {
     if (closed || !state) return null;
     const p = mine(); if (!p) return null; const now = performance.now(), inp = ui.input;
-    if (p.char !== charNow) { charNow = p.char; Object.assign(mover, createMover(p.char), { x: mover.x, y: mover.y, z: mover.z, n: mover.n }); }
+    if (p.char !== charNow) { charNow = p.char; const m = createMover(p.char); m.teleport(mover); mover = m; }
     if (p.tpN !== tpN) { tpN = p.tpN; mover.teleport({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, n: p.tpN }); inp.yaw = p.yaw; inp.pitch = 0; render.snap?.(); }
     const frozen = p.st !== 'ok' || !!state.scene || !!state.lobby || !!panels?.isOpen?.();
-    const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { mover.update(inp, dt / n, world, state, { frozen, carrying: !!p.carry, arena: !!state.boss, slow: state.flags.slow?.[session.pid] ?? 1 }); if (mover.jumped) audio.sfx('jump'); if (mover.landed > 3) audio.sfx('land', { vol: Math.min(1, mover.landed / 8) }); inp.jump = false; }
+    if (p.snag > 0) inp.jump = false;
+    const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { mover.update({ mx: inp.mx, mz: -inp.mz, yaw: inp.yaw, pitch: inp.pitch, jump: inp.jump, sprint: inp.sprint, sneak: inp.sneak, torch: inp.torch }, dt / n, world, state, { frozen, carrying: !!p.carry, arena: !!state.boss, slow: p.snag > 0 ? 0 : state.flags.slow?.[session.pid] ?? 1 }); if (mover.jumped) audio.sfx('jump'); if (mover.landed > 3) audio.sfx('land', { vol: Math.min(1, mover.landed / 8) }); inp.jump = false; }
     if (!state.lobby) session.sendPose(mover.pose());
     // things only this phone can judge fairly (sweeping hands, steam): foes expose them as pure functions of synced time
     for (const h of actors.hazards?.(state, mover) || []) if (!(hitT[h.k] > now)) { hitT[h.k] = now + 1200; send({ t: 'hit', k: h.k }); }
@@ -71,7 +73,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     if (session.isHost && (saveT += dt) > 5 && !state.lobby) { saveT = 0; try { localStorage.setItem(SAVE, JSON.stringify({ at: Date.now(), room, solo, char: me.char, pid: session.pid, state })); } catch { /* full or private */ } }
     if (p.st !== lastSt) { if (p.st === 'waking') audio.sfx('blanket'); lastSt = p.st; }
     return { state: V, me: session.pid, prompts, held: heldId, hostT: state.t, input: inp, fear, isHost: session.isHost, roster: session.roster, status: session.status, room,
-      sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, gentle: ui.settings?.gentle };
+      sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, gentle: gentle() };
   }
 
   const foot = (room, y) => room === 'yard' || room === 'maze' ? 'step_snow' : ['kitchen', 'cellar', 'cellarstair', 'tower', 'glasshouse'].includes(room) ? 'step_stone' : ['westhall', 'easthall', 'nursery', 'piproom', 'odette', 'parlor'].includes(room) ? 'step_carpet' : 'step_wood';
@@ -89,7 +91,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
   }
 
   const game = {
-    session, world, mover, send, line, sim: null, get state() { return state; }, get prompts() { return prompts; }, update,
+    session, world, get mover() { return mover; }, send, line, sim: null, get state() { return state; }, get prompts() { return prompts; }, update,
     press(id) { const q = prompts.find(r => r.id === id); if (!q) return; if (q.panel && panels) panels.open(q.panel); if (q.hold > 0) { heldId = id; send({ t: 'hold', id, on: true }); } else send({ t: 'use', id }); },
     release() { if (heldId) { send({ t: 'hold', id: heldId, on: false }); heldId = null; } },
     leave() { closed = true; session.leave(); audio.music(null); audio.heartbeat(0); },

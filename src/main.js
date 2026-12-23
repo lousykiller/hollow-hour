@@ -1,3 +1,111 @@
-// Placeholder boot so builds pass; the real one lands with the UI.
-import { createGame } from './game.js';
-window.__createGame = createGame;
+// Boot: title, lobby, loading, one game at a time, credits. Everything heavy starts only when it is needed.
+import { Vector3 } from 'three';
+import { createUI } from './ui/index.js';
+import { createAudio } from './audio/index.js';
+import { createRender } from './render/index.js';
+import { createActors } from './render/actors.js';
+import { createPanels } from './ui/panels/index.js';
+import { createGame, loadSave, clearSave } from './game.js';
+import { genRoomCode, normalizeRoomCode } from './net/code.js';
+import { OnlineTransport } from './net/transport.js';
+
+const q = new URLSearchParams(location.search), canvas = document.getElementById('view');
+const audio = createAudio(), ui = createUI(document.getElementById('ui'), { audio });
+const testBrokers = location.hostname === '127.0.0.1' && q.get('brokers')?.split(','); // tests only
+const QUALITY = { auto: 'auto', low: 0, medium: 1, high: 2 };
+let render = null, actors = null, panels = null, game = null, ready = false, mode = 'title', last = 0, room = null, solo = false, scene = null, lastAct = null, me = loadMe(), started = false, credits = null, wasChase = 0, lock = null;
+
+function loadMe() { try { const m = JSON.parse(localStorage.getItem('hh.me')); if (m?.char) return m; } catch { /* first visit */ } return { char: ['milo', 'sage', 'dex', 'ivy'][Math.floor(Math.random() * 4)], name: '' }; }
+function saveMe() { try { localStorage.setItem('hh.me', JSON.stringify(me)); } catch { /* private mode */ } }
+
+// ---- the 3D world is built once, behind the title or the loading clock
+let building = null, progress = 0;
+function build() {
+  return building ||= (async () => {
+    await new Promise(r => setTimeout(r, 30)); // let the screen paint first
+    const { getWorld } = await import('./sim/index.js');
+    render = createRender(canvas, { quality: q.has('q') ? +q.get('q') : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
+    render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
+    await render.ready; actors = createActors(render); await actors.ready; ready = true; progress = 1;
+  })().catch(e => { console.error(e); building = null; ui.show('closed', { title: 'The house would not open', text: 'This phone could not draw the 3D world. Close other tabs, then try again.' }); throw e; });
+}
+
+function leave() { game?.leave(); game = null; panels?.close(); actors?.clear?.(); mode = 'title'; room = null; started = false; scene = null; lastAct = null; credits = null; ui.block(false); lock?.release?.().catch(() => {}); lock = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
+function title() { leave(); const s = loadSave(); audio.music('title'); ui.show('title', { canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
+const lobbyData = () => ({ code: room, solo, status: game?.session.status, isHost: !!game?.session.isHost, roster: (game?.session.roster || []).map(e => { const p = game.state?.players[e.pid]; return { ...e, char: p?.char || e.char, name: p?.name || e.name, me: e.pid === game.session.pid, host: e.pid === game.state?.host || e.host }; }), char: me.char });
+const url = () => location.origin + location.pathname + '#' + room;
+
+function start({ create = false, code = null, isSolo = false, resume = null }) {
+  leave(); solo = isSolo; room = isSolo ? null : code || genRoomCode(); mode = 'lobby'; if (resume?.char) me.char = resume.char;
+  if (!isSolo) history.replaceState(null, '', location.pathname + location.search + '#' + room);
+  build().catch(() => {});
+  const R = { update() {}, shake: a => render?.shake(a), flash: () => render?.flash(), playScare: (k, o) => render?.playScare(k, o), snap: () => { snap = true; } };
+  const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => actors?.event?.(e, s), hazards: (s, m) => actors?.hazards?.(s, m) };
+  const P = { open: id => panels?.open(id), isOpen: () => panels?.isOpen?.(), event: (e, s) => panels?.event?.(e, s) };
+  const g = game = createGame({ render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
+  if (isSolo) ui.show('lobby', lobbyData()); else if (create) ui.show('create', { code: room, url: url() }); else ui.show('connecting', { code: room });
+}
+
+let was = null, snap = false;
+const v3 = new Vector3();
+function project(x, y, z) { const c = render.camera; v3.set(x, y, z).applyMatrix4(c.matrixWorldInverse); const behind = v3.z > -0.05; v3.applyMatrix4(c.projectionMatrix); return { x: (v3.x + 1) / 2 * canvas.clientWidth, y: (1 - v3.y) / 2 * canvas.clientHeight, behind }; }
+function status(s) {
+  if (s === 'noroom') { ui.show('noroom', { code: room }); game?.leave(); game = null; mode = 'title'; }
+  else if (s === 'full') { ui.show('full', { code: room }); game = null; mode = 'title'; }
+  else if (s === 'migrating') { if (mode === 'play') ui.show('reconnecting'); }
+  else if (s === 'client' || s === 'host') {
+    if (was === 'migrating' && mode === 'play') { const h = game?.session.roster.find(e => e.host || e.id === game.state?.hostId); ui.show('hostchanged', h && h.pid !== game.session.pid ? { name: h.name } : {}); }
+    if (mode === 'lobby' && s === 'client') ui.show('lobby', lobbyData());
+  }
+  was = s;
+}
+
+ui.on('create', () => start({ create: true }));
+ui.on('join', ({ code }) => start({ code: normalizeRoomCode(code) }));
+ui.on('solo', () => start({ isSolo: true }));
+ui.on('continue', () => { const s = loadSave(); if (s) start({ create: true, isSolo: !!s.solo, code: s.room, resume: s }); });
+ui.on('pick', ({ char, name }) => { me = { char, name }; saveMe(); game?.send({ t: 'char', k: char, name }); setTimeout(() => { if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData()); }, 120); });
+ui.on('start', () => { if (solo) clearSave(); game?.send({ t: 'ready', on: true }); game?.send({ t: 'start' }); });
+ui.on('leave', title); ui.on('title', title); ui.on('again', () => { clearSave(); title(); }); ui.on('retry', () => { const c = room || normalizeRoomCode(location.hash.slice(1)); c ? start({ code: c }) : title(); });
+ui.on('use', ({ id }) => game?.press(id)); ui.on('hold', ({ id, on }) => on ? game?.press(id) : game?.release(id));
+ui.on('slam', ({ id }) => game?.press(id)); ui.on('brace', ({ id, on }) => on ? game?.press(id) : game?.release(id)); ui.on('mash', ({ id }) => game?.send({ t: 'mash', id }));
+ui.on('breath', ({ on }) => game?.send({ t: 'breath', on })); ui.on('emote', ({ k }) => game?.send({ t: 'emote', k })); ui.on('say', ({ k }) => game?.send({ t: 'say', k })); ui.on('hint', () => game?.send({ t: 'hint' }));
+ui.on('settings', s => { if (render && QUALITY[s.quality] !== undefined && s.quality !== 'auto') render.setQuality(QUALITY[s.quality]); });
+
+async function enter() { // the host opened the door
+  mode = 'loading'; ui.show('loading', { progress }); try { await build(); } catch { return; }
+  if (mode !== 'loading') return; panels ||= createPanels(document.querySelector('.hh') || document.body, { send: i => game?.send(i), audio, ui }); ui.show('hud'); mode = 'play'; started = true;
+  try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not allowed */ }
+}
+
+function frame(t) {
+  requestAnimationFrame(frame); const dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t;
+  let view = null;
+  if (game) {
+    if (mode === 'lobby' && game.state && !game.state.lobby) enter();
+    if (mode === 'play') {
+      view = game.update(dt);
+      if (view) {
+        const s = view.state, p = s.players[view.me];
+        view.project = (x, y, z) => project(x, y, z); view.snap = snap; snap = false; view.chase = s.chase?.ph === 'run' ? s.chase : null;
+        ui.block(!!panels.isOpen()); panels.update(view);
+        if (s.act !== lastAct) { if (lastAct !== null || s.act === 0) ui.show('card', { act: s.act }); lastAct = s.act; }
+        if (p.st !== wasSt) { if (p.st === 'waking') ui.show('wake', { deaths: p.deaths }); wasSt = p.st; }
+        if ((s.scene?.k === 'credits' || s.step === 'credits') && !credits) { credits = true; clearSave(); ui.show('credits', { minutes: s.t / 60, deaths: Object.values(s.players).reduce((n, q) => n + (q.deaths || 0), 0), keepsakes: s.flags.keepsakes?.length || 0, awards: s.flags.awards || [] }); }
+      }
+    }
+  }
+  if (render && ready && view) { actors.update(view, dt, render.camera, render.visibleRooms); render.update(view, dt); }
+  ui.update(view || {}, dt);
+}
+let wasSt = 'ok';
+document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && mode === 'play') { audio.unlock?.(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
+// snagged by a hedge: any tap tears at it
+document.addEventListener('pointerdown', () => { if (mode === 'play' && game?.state?.players[game.session.pid]?.snag > 0) { const p = game.prompts.find(r => /tear/i.test(r.label)); if (p) game.press(p.id); } }, true);
+addEventListener('resize', () => render?.resize());
+for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, x => x.preventDefault());
+
+const invited = normalizeRoomCode(location.hash.slice(1));
+if (invited) start({ code: invited }); else title();
+requestAnimationFrame(frame);
+window.__hh = { get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, ui, audio, start };
