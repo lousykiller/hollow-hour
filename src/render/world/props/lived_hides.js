@@ -4,10 +4,10 @@ import { T, TAU, BONE, MOSS, DARK, MID, BLACK, mul, arc, tag } from './lived_kit
 import { MAHOG, OLD } from './entry_kit.js';
 const AMBER = [2.0, 1.1, 0.42], EMBER = p => mul([1.25, 0.6, 0.2], 0.35 + 0.65 * Math.exp(-(((p[1] - 1.25) / 0.38) ** 2))), quad = (B, mat, a, b, d, color, n = 1) => B.surf(mat, (u, v) => a.map((q, i) => q + (b[i] - q) * u + (d[i] - q) * v), n, n, { color });
 
-/** The parts that glow. fn draws them; halos go in there too. */
-export function lit(P, fn) {
-  const n = P.part('lit', [0, 0, 0], fn, { hidden: true });
-  P.update(S => { n.visible = !!S.flags.hides_lit && !(S.me?.st === 'hidden' && S.me.hide === P.id); }); return n;
+/** The parts that glow. fn draws them; halos go in there too. warm = [x, y, z] of the faint warmth in the gap that is always there: warm means safe. */
+export function lit(P, warm, fn) {
+  const n = P.part('lit', [0, 0, 0], fn, { hidden: true }), low = P.part('warm', [0, 0, 0], () => P.halo(...warm, 0.8, 'base', 0.32));
+  P.update(S => { const out = !(S.me?.st === 'hidden' && S.me.hide === P.id), on = !!S.flags.hides_lit; n.visible = out && on; low.visible = out && !on; });
 }
 /** Inner walls, seen only from inside: a box x0..x1, 0..y1, z0..z1 whose front (z0) has a hole [hx0, hy0, hx1, hy1]. */
 export function inside(P, x0, x1, y1, z0, z1, [a, b, c, d], color = mul(MAHOG, 0.3)) {
@@ -34,7 +34,7 @@ function lv_curtain(P) {
   const L = [X + 0.02, 1.62, Z - 0.12]; B.tube('iron', [[L[0], 1.95, Z + 0.1, 0.012], [L[0], 1.98, L[2], 0.01], [L[0], 1.87, L[2], 0.008]], 5, { color: BLACK }); B.lathe('iron', L[0], L[1] + 0.17, L[2], [[0.085, 0], [0.03, 0.07], [0, 0.09]], 6, { color: BLACK }); B.lathe('iron', L[0], L[1] - 0.05, L[2], [[0, 0], [0.075, 0], [0.075, 0.03], [0, 0.03]], 6, { color: BLACK });
   for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + 0.78; B.tube('iron', [[L[0] + Math.cos(a) * 0.068, L[1] - 0.03, L[2] + Math.sin(a) * 0.068, 0.007], [L[0] + Math.cos(a) * 0.072, L[1] + 0.18, L[2] + Math.sin(a) * 0.072, 0.007]], 3, { color: BLACK }); }
   B.lathe('porcelain', L[0], L[1] - 0.02, L[2], [[0.022, 0], [0.018, 0.09], [0, 0.09]], 6, { color: BONE });
-  lit(P, b => { b.lathe('glowA', L[0], L[1] - 0.015, L[2], [[0.045, 0], [0.056, 0.09], [0.046, 0.18]], 6, { color: AMBER }); P.halo(L[0], L[1] + 0.1, L[2] - 0.06, 1.5, 'base', 1.1); P.halo(0.1, 1.45, Z - 0.1, 1.2, 'base', 0.8); });
+  lit(P, [0.1, 1.4, Z - 0.05], b => { b.lathe('glowA', L[0], L[1] - 0.015, L[2], [[0.045, 0], [0.056, 0.09], [0.046, 0.18]], 6, { color: AMBER }); P.halo(L[0], L[1] + 0.1, L[2] - 0.06, 1.5, 'base', 1.1); P.halo(0.1, 1.45, Z - 0.1, 1.2, 'base', 0.8); });
 }
 
 /** The cupboard under the other stairs: two slatted doors, one slat long gone, brooms and nobody. */
@@ -49,7 +49,7 @@ function lv_slats(P) {
   inside(P, -1.15, 1.15, 2.6, D + 0.02, 1.35, [-X + 0.03, 0, X - 0.03, h - 0.06], mul(MAHOG, 0.34));
   // boarded off under the stairs: what you see from the coat closet end
   B.surf('panel', (u, v) => [-1.15 - 0.02, 4.55 * v, 0.03 + (1 - u) * 2.38], 5, 4, { color: mul(MAHOG, 0.4) });
-  lit(P, b => { quad(b, 'glowA', [X - 0.03, y0, D - 0.012], [-X + 0.03, y0, D - 0.012], [X - 0.03, y1 + 0.07, D - 0.012], EMBER, 5); P.halo(-0.34, 1.4, -D - 0.1, 1.2, 'base', 0.7); P.halo(0.34, 1.4, -D - 0.1, 1.2, 'base', 0.7); });
+  lit(P, [0.1, 1.35, -D - 0.06], b => { quad(b, 'glowA', [X - 0.03, y0, D - 0.012], [-X + 0.03, y0, D - 0.012], [X - 0.03, y1 + 0.07, D - 0.012], EMBER, 5); P.halo(-0.34, 1.4, -D - 0.1, 1.2, 'base', 0.7); P.halo(0.34, 1.4, -D - 0.1, 1.2, 'base', 0.7); });
 }
 
 /** Every glove ever left behind at a party, one of each. Something inside is still holding the door. */
@@ -66,7 +66,7 @@ function lv_gloves(P) {
   for (let i = 0; i < 4; i++) B.tube('leather', [[xm - 0.07 + 0.008 * (i % 2), 1.36 - i * 0.03, -D - 0.013, 0.012], [xm - 0.01, 1.365 - i * 0.03, -D - 0.018, 0.0145], [xm + 0.012, 1.365 - i * 0.03, -D + 0.02, 0.0145], [xm - 0.01, 1.36 - i * 0.03, -D + 0.05, 0.012]], 5, { color: [0.8, 0.75, 0.66] });
   // an oil lamp on top
   const ly = top + 0.02, lx = -0.2; B.lathe('brass', lx, ly, 0.02, [[0.08, 0], [0.03, 0.03], [0.075, 0.09], [0.03, 0.14], [0, 0.14]], 8, { color: OLD }); B.lathe('glass', lx, ly + 0.14, 0.02, [[0.03, 0], [0.058, 0.07], [0.028, 0.22]], 8, {});
-  lit(P, b => { b.lathe('glowA', lx, ly + 0.15, 0.02, [[0.012, 0], [0.034, 0.05], [0, 0.14]], 6, { color: AMBER }); quad(b, 'glowA', [xm - 0.04, y0, D - 0.03], [-X + 0.07, y0, D - 0.03], [xm - 0.04, y1, D - 0.03], EMBER, 5); P.halo(lx, ly + 0.2, -0.05, 1.5, 'base', 1.1); P.halo(-0.2, 1.5, -D - 0.1, 1.1, 'base', 0.6); });
+  lit(P, [0.16, 1.4, -D], b => { b.lathe('glowA', lx, ly + 0.15, 0.02, [[0.012, 0], [0.034, 0.05], [0, 0.14]], 6, { color: AMBER }); quad(b, 'glowA', [xm - 0.04, y0, D - 0.03], [-X + 0.07, y0, D - 0.03], [xm - 0.04, y1, D - 0.03], EMBER, 5); P.halo(lx, ly + 0.2, -0.05, 1.5, 'base', 1.1); P.halo(-0.2, 1.5, -D - 0.1, 1.1, 'base', 0.6); });
 }
 function glove(P, x, y, z, rz, c, child) { const { B } = P, k = child ? 0.7 : 1; B.at({ x, y, z, rz, s: k }, () => { B.pillow('leather', 0, -0.09, 0, 0.08, 0.12, 0.03, { color: c, nu: 6, nv: 3 }); for (let i = 0; i < 4; i++) B.tube('leather', [[-0.03 + i * 0.02, -0.14, 0, 0.011], [-0.036 + i * 0.024, -0.2 - (i === 1 || i === 2 ? 0.02 : 0), 0.008, 0.008]], 4, { color: c }); B.tube('leather', [[0.036, -0.08, 0, 0.012], [0.066, -0.14, 0.008, 0.009]], 4, { color: c }); B.box('leather', -0.042, -0.035, -0.012, 0.042, 0.01, 0.012, { color: mul(c, 0.6) }); }); }
 
