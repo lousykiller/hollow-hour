@@ -377,11 +377,11 @@ function dress(C, id, r, st, shell) {
       break;
     }
     case 'dining': {
-      hearth(C, S('N'), at('N', -11.55), H, { paper: st.paper });
+      hearth(C, S('N'), at('N', -11.55), H, { paper: st.paper, bare: true });
       beams(C, r, 0, 4, 0.24, 0.22);
       for (const z of [-4.4, 0.6]) { rose(C, cx, top, z, 0.55); chandelier(C, cx, 3.35, z, top, 0.62, 6, 0.65); }
       rug(C, -15.6, -6, -10.4, 2.4, 0);
-      sc('N', -17.3); sc('W', -2); sc('E', -5); sc('E', -1.5); sc('S', -16.6); sc('S', -9.6);
+      sc('N', -17.3); sc('W', -1.2); sc('E', -5); sc('E', -1.5); sc('S', -16.6); sc('S', -9.6);
       break;
     }
     case 'kitchen': {

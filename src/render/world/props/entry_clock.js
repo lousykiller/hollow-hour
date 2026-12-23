@@ -16,8 +16,8 @@ const hand = (b, L, w, z, c) => { b.cut('iron', [[-w * 0.4, -L * 0.2], [-w, -L *
 const discZ = (B, mat, x, y, z, prof, seg, o) => B.at({ x, y, z, rx: -90 }, () => B.lathe(mat, 0, 0, 0, prof, seg, o)); // lathe turned to face -Z
 
 function owl(B, x, y, z, c, s = 1) { // a small carved owl that has been told to look away
-  B.at({ x, y, z, s }, () => { B.pillow('panel', 0, 0.2, 0, 0.3, 0.42, 0.24, { e: 0.8, nu: 12, nv: 7, color: c }); B.pillow('panel', 0, 0.44, -0.01, 0.27, 0.23, 0.22, { e: 0.75, nu: 12, nv: 6, color: c });
-    for (const q of [-1, 1]) { B.lathe('panel', q * 0.09, 0.52, 0, [[0.045, 0], [0, 0.1]], 5, { color: c }); discZ(B, 'brass', q * 0.062, 0.455, -0.1, [[0.055, 0], [0.05, 0.016], [0.02, 0.012], [0, 0.02]], 9, { color: G2 }); B.pillow('panel', q * 0.13, 0.2, -0.02, 0.09, 0.34, 0.2, { e: 0.9, nu: 7, nv: 5, color: mul(c, 0.7) }); } B.lathe('brass', 0, 0.37, -0.12, [[0, 0], [0.022, 0.05], [0, 0.06]], 5, { color: G2 }); B.bevel('panel', -0.17, -0.06, -0.14, 0.17, 0.02, 0.14, 0.02, { color: mul(c, 0.8) }); });
+  B.at({ x, y, z, s }, () => { B.pillow('panel', 0, 0.2, 0, 0.3, 0.42, 0.24, { e: 0.8, nu: 8, nv: 5, color: c }); B.pillow('panel', 0, 0.44, -0.01, 0.27, 0.23, 0.22, { e: 0.75, nu: 8, nv: 4, color: c });
+    for (const q of [-1, 1]) { B.lathe('panel', q * 0.09, 0.52, 0, [[0.045, 0], [0, 0.1]], 5, { color: c }); discZ(B, 'brass', q * 0.062, 0.455, -0.1, [[0.055, 0], [0.05, 0.016], [0.02, 0.012], [0, 0.02]], 9, { color: G2 }); B.pillow('panel', q * 0.13, 0.2, -0.02, 0.09, 0.34, 0.2, { e: 0.9, nu: 5, nv: 3, color: mul(c, 0.7) }); } B.lathe('brass', 0, 0.37, -0.12, [[0, 0], [0.022, 0.05], [0, 0.06]], 5, { color: G2 }); B.bevel('panel', -0.17, -0.06, -0.14, 0.17, 0.02, 0.14, 0.02, { color: mul(c, 0.8) }); });
 }
 
 /** The face, painted by a tired hand: numerals that shuffle, a crack that starts at the three. */

@@ -75,8 +75,8 @@ export function hearth(C, F, s, H, o = {}) {
   if (o.range) { // copper hood; the iron range and the pans under it are the prop ki_stove
     B.surf('copper', (u, v) => F.p(a + 0.1 + (b - a - 0.2) * u + (u - 0.5) * -0.7 * v, 2.2 + v * 0.9, d + 0.45 - 0.4 * v), 6, 3, { color: [0.6, 0.68, 0.7] });
   } else { // mantel clock and candlesticks
-    const [x, y, z] = F.p(s, oh + 0.45, d * 0.8); B.lathe('brass', x, y, z, [[0.14, 0], [0.11, 0.05], [0.13, 0.2], [0.08, 0.3], [0, 0.33]], 8);
-    for (const e of [-0.8, 0.8]) { const [px, py, pz] = F.p(s + e, oh + 0.45, d * 0.8); B.lathe('brass', px, py, pz, [[0.07, 0], [0.02, 0.05], [0.018, 0.2], [0.04, 0.23]], 6); B.lathe('porcelain', px, py, pz, [[0.022, 0.23], [0.022, 0.38], [0, 0.38]], 5); C.flame(px, py + 0.44, pz, 0.1, 'base'); }
+    const [x, y, z] = F.p(s, oh + 0.45, d * 0.8); if (!o.bare) B.lathe('brass', x, y, z, [[0.14, 0], [0.11, 0.05], [0.13, 0.2], [0.08, 0.3], [0, 0.33]], 8);
+    for (const e of [-1.04, 1.04]) { const [px, py, pz] = F.p(s + e, oh + 0.45, d + 0.06); B.lathe('brass', px, py, pz, [[0.07, 0], [0.02, 0.05], [0.018, 0.2], [0.04, 0.23]], 6); B.lathe('porcelain', px, py, pz, [[0.022, 0.23], [0.022, 0.38], [0, 0.38]], 5); C.flame(px, py + 0.44, pz, 0.1, 'base'); }
   }
 }
 
@@ -87,7 +87,7 @@ export function curtain(C, F, sEdge, side, width, y0, y1, color) {
     const tie = Math.exp(-((t - 0.62) ** 2) * 28), w = width * (1 - 0.55 * tie - 0.15 * t);
     const uu = side < 0 ? u : 1 - u, edge = side < 0 ? sEdge + uu * w : sEdge - uu * w;
     return F.p(edge, y0 + (y1 - y0) * v, 0.14 + Math.sin(uu * Math.PI * 7) * 0.055 * (1 - 0.6 * tie));
-  }, 14, 9, { color, uv: (u, v) => [u * 3, v * (y1 - y0) / 0.6] });
+  }, 12, 6, { color, uv: (u, v) => [u * 3, v * (y1 - y0) / 0.6] });
 }
 
 /** Window trim, glazing, mullions, curtains, moon shaft and moonlight lamp. The wall opening is cut by the shell. */
