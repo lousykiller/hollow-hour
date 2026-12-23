@@ -68,7 +68,7 @@ async function touch() {
   const send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...pts].map(([id, [x, y]]) => ({ x, y, id })) });
   const down = async (id, x, y) => { pts.set(id, [x, y]); await send('touchStart'); }, move = async (id, x, y) => { pts.set(id, [x, y]); await send('touchMove'); }, up = async id => { const [x, y] = pts.get(id); pts.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, x, y }] }); }, cancel = async () => { pts.clear(); await send('touchCancel'); };
   const slide = async (id, x, y, k = 6) => { const [a, b] = pts.get(id); for (let i = 1; i <= k; i++) await move(id, a + (x - a) * i / k, b + (y - b) * i / k); };
-  const get = async (s = 0.05) => p.evaluate(t => { if (t) step(t); const { ...i } = ui.input; return i; }, s), ev = k => p.evaluate(x => EVENTS.filter(e => e[0] === x).map(e => e[1]), k), fresh = async (d = 'hud') => { pts.clear(); await p.evaluate(x => { demo(x); EVENTS.length = 0; }, d); };
+  const get = async (s = 0.05) => p.evaluate(t => { if (t) step(t); const { ...i } = ui.input; return i; }, s), ev = k => p.evaluate(x => EVENTS.filter(e => e[0] === x).map(e => e[1]), k), fresh = async (d = 'hud') => { pts.clear(); await p.evaluate(x => { demo(x); ui.setSetting('view', 'third'); EVENTS.length = 0; }, d); };
   const at = sel => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel), near = (a, b, e = 0.02) => Math.abs(a - b) < e;
   let i, a, b;
   // stick
