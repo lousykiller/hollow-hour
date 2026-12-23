@@ -39,10 +39,10 @@ function roomData(mansion, mapdata) {
   return out;
 }
 
-const res = new Float32Array(9);
+const res = new Float32Array(12); // base, electric and dawn light, then the direction most of it comes from
 /** light arriving at p with normal n (n may be null for probes); writes [base, electric, dawn] into res */
 function shade(R, px, py, pz, nx, ny, nz, probe) {
-  let br = 0, bg = 0, bb = 0, er = 0, eg = 0, eb = 0, dr = 0, dg = 0, db = 0;
+  let br = 0, bg = 0, bb = 0, er = 0, eg = 0, eb = 0, dr = 0, dg = 0, db = 0, lx = 0, ly = 0, lz = 0, ls = 0;
   const o = [px + nx * 0.06, py + ny * 0.06, pz + nz * 0.06];
   // ambient occlusion: darken toward creases with other room planes and near solids
   let ao = 1;
@@ -74,7 +74,7 @@ function shade(R, px, py, pz, nx, ny, nz, probe) {
       if (k < 0.004) continue;
       if (hit(o, dx, dy, dz, dist - 0.05, s)) k *= 0.14;
     }
-    const c = l.c;
+    const c = l.c, lum = (c[0] + c[1] + c[2]) * k; lx += dx * lum; ly += dy * lum; lz += dz * lum; ls += lum;
     if (l.ch) { er += c[0] * k; eg += c[1] * k; eb += c[2] * k; } else { br += c[0] * k; bg += c[1] * k; bb += c[2] * k; }
     // dawn: light pours through every window, warm
     if (l.window || l.sun) { const w = k * (l.sun ? 2.6 : 2.4); dr += w * 1.0; dg += w * 0.68; db += w * 0.42; }
@@ -83,6 +83,7 @@ function shade(R, px, py, pz, nx, ny, nz, probe) {
   res[0] = br * (0.55 + 0.45 * ao) + A[0][0] * m; res[1] = bg * (0.55 + 0.45 * ao) + A[0][1] * m; res[2] = bb * (0.55 + 0.45 * ao) + A[0][2] * m;
   res[3] = er * (0.6 + 0.4 * ao) + A[1][0] * m; res[4] = eg * (0.6 + 0.4 * ao) + A[1][1] * m; res[5] = eb * (0.6 + 0.4 * ao) + A[1][2] * m;
   res[6] = dr * ao + A[2][0] * m; res[7] = dg * ao + A[2][1] * m; res[8] = db * ao + A[2][2] * m;
+  const amb = ls + 0.35; res[9] = lx / amb; res[10] = (ly + 0.1) / amb; res[11] = lz / amb;
   return res;
 }
 const enc = v => { const t = Math.sqrt(v * 0.25); return t >= 1 ? 255 : (t * 255 + 0.5) | 0; };
@@ -94,20 +95,19 @@ export async function bake(mansion, mapdata, onProgress, { slice = 14, sync = fa
   const yieldNow = async () => { if (!sync && performance.now() - last > slice) { onProgress?.(done); await new Promise(r => setTimeout(r, 0)); last = performance.now(); } };
   const meshes = mansion.meshes.filter(m => m.material.isMeshStandardMaterial || m.material.isMeshLambertMaterial);
   let total = meshes.reduce((a, m) => a + m.geometry.attributes.position.count, 0), count = 0;
-  const cache = new Map(); // identical vertices (box corners, seams) are common
   for (const mesh of meshes) {
     const g = mesh.geometry, n = g.attributes.position.count;
     const src = mesh.userData.bakeFrom; // reflections reuse the light of what they mirror
     if (src?.attributes.aL0) { for (const k of ['aL0', 'aL1', 'aL2']) g.setAttribute(k, src.attributes[k]); count += n; continue; }
     const R = rooms[mesh.userData.room], own = g.userData.own, tops = mansion.propBase, p = g.attributes.position.array, nr = g.attributes.normal.array;
-    const L = [new Uint8Array(n * 3), new Uint8Array(n * 3), new Uint8Array(n * 3)];
+    const L = [0, 1, 2].map(() => new Uint8Array(n * 4));
     for (let i = 0; i < n; i++) {
-      const o = i * 3; skip = own ? own[i] : -1; const v = shade(R, p[o], p[o + 1], p[o + 2], nr[o], nr[o + 1], nr[o + 2], false);
-      if (skip >= 0) { const k = (0.6 + 0.4 * Math.min(1, Math.max(0, p[o + 1] - tops[skip]) / 0.7)) * (nr[o + 1] < -0.4 ? 0.5 : 1); if (k < 1) for (let q = 0; q < 9; q++) v[q] *= k; }
-      for (let c = 0; c < 3; c++) { L[c][o] = enc(v[c * 3]); L[c][o + 1] = enc(v[c * 3 + 1]); L[c][o + 2] = enc(v[c * 3 + 2]); }
+      const o = i * 3, w = i * 4; skip = own ? own[i] : -1; const v = shade(R, p[o], p[o + 1], p[o + 2], nr[w] / 127, nr[w + 1] / 127, nr[w + 2] / 127, false);
+      if (skip >= 0) { const k = (0.6 + 0.4 * Math.min(1, Math.max(0, p[o + 1] - tops[skip]) / 0.7)) * (nr[w + 1] < -50 ? 0.5 : 1); if (k < 1) for (let q = 0; q < 9; q++) v[q] *= k; }
+      for (let c = 0; c < 3; c++) { L[c][w] = enc(v[c * 3]); L[c][w + 1] = enc(v[c * 3 + 1]); L[c][w + 2] = enc(v[c * 3 + 2]); L[c][w + 3] = 127.5 + 127 * v[9 + c]; }
       if ((i & 255) === 255) { done = (count + i) / total * 0.85; await yieldNow(); }
     }
-    for (let c = 0; c < 3; c++) g.setAttribute('aL' + c, new THREE.BufferAttribute(L[c], 3, true));
+    for (let c = 0; c < 3; c++) g.setAttribute('aL' + c, new THREE.BufferAttribute(L[c], 4, true));
     count += n;
   }
   skip = -1; await bakeProbes(rooms, mapdata, async f => { done = 0.85 + f * 0.15; await yieldNow(); });

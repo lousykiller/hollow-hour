@@ -33,7 +33,9 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
     else if (what === 'hide') { const a = ANCHORS[arg]; p.back = [p.x, p.y, p.z]; api.setSt(pid, 'hidden', { hide: arg }); api.tp(pid, a.x, a.y, a.z, a.ry * Math.PI / 180 + Math.PI); api.sfx('door_creak', a.x, a.y + 1, a.z, { vol: 0.4 }); api.broadcast({ t: 'hide', pid, at: arg }); }
     else if (what === 'unhide') { api.setSt(pid, 'ok'); if (p.back) api.tp(pid, ...p.back, p.yaw); }
   }
-  const start = () => { delete state.lobby; for (const p of Object.values(state.players)) api.tp(Object.keys(state.players).find(k => state.players[k] === p), ...['x', 'y', 'z', 'yaw'].map(k => api.cpSpot(p.slot)[k])); api.emit({ t: 'started' }); api.broadcast({ t: 'start' }); };
+  const start = () => { delete state.lobby;
+    if (state.settings.explore) { state.step = 'none'; state.objective = null; for (const id in state.doors) state.doors[id].locked = 0; }
+    for (const p of Object.values(state.players)) api.tp(Object.keys(state.players).find(k => state.players[k] === p), ...['x', 'y', 'z', 'yaw'].map(k => api.cpSpot(p.slot)[k])); api.emit({ t: 'started' }); if (!state.settings.explore) api.broadcast({ t: 'start' }); };
   const sim = {
     state, api, world, errors: [], strict: false,
     addPlayer: (pid, info) => api.addPlayer(pid, info), removePlayer: pid => api.removePlayer(pid),

@@ -13,20 +13,21 @@ export function createTalk({ root, audio, emit, settings, hud }) {
     l.text = String(l.text).slice(0, 260); l.who = String(l.who || 'house');
     if (l.now) { q = []; cur = null; }
     q.push(l); if (q.length > 4) q.splice(0, q.length - 4);
-    if (!cur) next(); return cur?.dur ?? 0;
+    if (!cur && cardT <= 0.6) next(); return cur?.dur ?? 0;
   }
   function next() {
     cur = q.shift() || null; setCls(line, 'on', !!cur); hud.relayout(); if (!cur) return;
     const sp = SPEAKERS[cur.who] || [cur.name || 'Someone', '#e9d9b0'];
     setText(who, String(cur.name || sp[0]).slice(0, 24)); who.hidden = !who.textContent; line.style.setProperty('--c', sp[1]);
-    const spoken = cur.quiet ? 0 : audio?.babble?.(VOICE_OF[cur.who] || cur.who, cur.text) || 0, n = cur.text.length;
+    const silent = cur.quiet || ['card', 'chalk', 'note'].includes(cur.tag), rec = silent ? 0 : audio?.speak?.(cur) || 0, spoken = silent ? 0 : rec || audio?.babble?.(VOICE_OF[cur.who] || cur.who, cur.text) || 0, n = cur.text.length;
     cur.type = clamp(spoken ? spoken - 0.35 : n * 0.035, 0.25, 7.5); cur.dur = Math.max(cur.dur || 0, cur.type + 1 + n * 0.018, 1.8); cur.t = 0; cur.shown = -1;
     // words stay whole and in place while letters ink in
     cur.spans = []; body.replaceChildren(); for (const w of cur.text.split(/(\s+)/)) { if (!w.trim()) { body.append(' '); continue; } const s = h('span'); for (const c of w) { const i = h('i', c); cur.spans.push(i); s.append(i); } body.append(s); }
     live.textContent = (who.textContent ? who.textContent + ': ' : '') + cur.text; line.classList.toggle('shout', /^[^a-z]{4,}$/.test(cur.text) || /[A-Z]{4,}!/.test(cur.text));
   }
   function updateSubs(dt) {
-    if (!cur) return; cur.t += dt;
+    setCls(line, 'wait', cardT > 0.6); if (cardT > 0.6) return; // a title card has the stage
+    if (!cur) { if (q.length) next(); return; } cur.t += dt;
     const n = settings().reduceMotion ? cur.spans.length : Math.floor(cur.t / cur.type * cur.spans.length);
     for (let i = Math.max(0, cur.shown); i < n && i < cur.spans.length; i++) cur.spans[i].className = 'on';
     cur.shown = n; if (cur.t >= cur.dur) next();
