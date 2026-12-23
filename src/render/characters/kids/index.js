@@ -1,0 +1,73 @@
+// Milo, Sage, Dex and Ivy: the four you can be. Same update() and anchors as every other person in the house, so catches, replays, cutscenes and
+// the menu need to know nothing about how they are made. Moved in stop motion, twelve poses a second; the body still travels smoothly.
+import * as THREE from 'three';
+import { clamp, smooth, Rig, Builder, Poser, skinned, cached, bodyMaterial } from '../core.js';
+import { Character } from '../base.js';
+import { attachHats } from '../hats.js';
+import { KIDS, KID_KINDS } from './look.js';
+import { AX, TA, defs, sculpt, mouthPatch } from './bench.js';
+import { KidFace } from './face.js';
+import { ACTORS, UPRIGHT, arm, fist } from './acting.js';
+import milo from './milo.js';
+import sage from './sage.js';
+import dex from './dex.js';
+import ivy from './ivy.js';
+
+export { KIDS, KID_KINDS };
+const BUILD = { milo, sage, dex, ivy }, STEP = 1 / 12, PI = Math.PI, TAU = PI * 2;
+const SHAPES = {}, shapeOf = kind => (SHAPES[kind] ||= (() => { const K = { kind, ...KIDS[kind] }, S = sculpt(K), D = defs(K, S); if (kind === 'milo') D.push(['phonesNeck', 'chest', 0, K.M.neck, 0], ['phonesEars', 'head', 0, K.M.hc, 0]); return { K, S, D }; })());
+const SCREAM = new Set(['scream', 'dragged', 'thrown', 'fall']), NOLOOK = new Set(['asleep', 'ragdoll', 'dragged', 'wakeGasp', 'brace']), TORCH = new Set(['idle', 'walk', 'run', 'sneak', 'jump', 'fall', 'land']), CLAW = new Set(['scream', 'dragged', 'thrown', 'fall', 'ragdoll', 'stumble', 'held']);
+
+/** kit = { pose, autoFace, clearArm, sleepers } from humans.js: every shared animation still works here */
+export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt = 'neck' } = {}, { pose, autoFace, clearArm, sleepers }) {
+  const { K: K0, S, D } = shapeOf(kind), q = [0.62, 0.8, 1][quality] ?? 1, K = variant ? { ...K0, top: '#' + new THREE.Color(K0.top).offsetHSL([0, 0.52, 0.3, 0.74][variant % 4], 0, 0).getHexString() } : K0, { M, H } = K, A = ACTORS[kind];
+  const rig = new Rig(D), c = new Character(M.height); c.kind = kind; c.variant = variant; c.phase = 0; c.age = 0;
+  const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, rim: K.rim, rimAmt: 0.75, softSkin: 1, suck: true, lined: true }));
+  c.body.add(skinned(cached(`k:${kind}:${variant}:${quality}`, () => { const b = new Builder(D); BUILD[kind](b, K, S, q); return b.build(); }), rig, mat));
+  const B = rig.by, dy = M.hc - M.head, face = new KidFace(K, cached('kface' + kind, () => mouthPatch(K, S))); face.mesh.position.set(0, dy, 0); B.head.add(face.mesh); c.faces.push(face); c.use(face.material);
+  c.anchor('head', B.head, 0, dy, 0); c.anchor('face', B.head, 0, dy, -H.rz); c.anchor('neck', B.neck, 0, 0.02, 0); c.anchor('chest', B.chest); c.anchor('ankle', B.ftR, 0, 0.02, 0); c.anchor('ankleL', B.ftL, 0, 0.02, 0);
+  c.anchor('hand', B.haR, 0, -0.06 * M.hand, -0.01); c.anchor('torch', B.torch, AX[0] * 0.14, AX[1] * 0.14, AX[2] * 0.14); for (const s of ['L', 'R']) { c.anchor('wrist' + s, B['ha' + s]); c.anchor('elbow' + s, B['el' + s]); }
+  const P = new Poser(rig, 16); c.poser = P; c.rig = rig; attachHats(c, B.head, dy + K.hatY, K.hat, 1.14);
+  const suck = [mat.userData.u.uSuck, face.material.userData.u.uSuck], reach = M.hip / 0.617; // the shared poses were made on shorter legs
+  let acc = 1, was = '', fearT = 9, afraid = false, lid = 0.1, low = 0, iris = 1, sway = 0, sv = 0, bob = 0, bv = 0, lastYaw = 0, lastSp = 0, zz = null; const brow = [0, 0, 0];
+
+  c.update = (dt, s = {}) => {
+    dt = Math.min(dt, 0.1); c.age += dt; c.place(dt, s); let anim = s.emote || s.anim || 'idle'; if (s.mode === 'asleep') anim = 'asleep'; c.tick(anim, dt);
+    const sp = s.speed ?? (anim === 'run' ? 4.2 : anim === 'walk' ? 2.2 : anim === 'sneak' ? 1 : 0), stride = (anim === 'run' ? 2.45 : anim === 'sneak' ? 1.05 : 1.5) * M.hip / 0.74, going = anim === 'walk' || anim === 'run' || anim === 'sneak';
+    if (going || anim === 'carry' || anim === 'carried') c.phase += dt * clamp(sp, 0.6, 6) / stride * TAU;
+    c.danceVariant = s.dance ?? (variant + Math.floor(c.animT / 7)) % 4; c.light(s, dt); zz = sleepers(c, anim === 'asleep', zz, M.height / 1.66);
+    acc += dt; if (acc < STEP && anim === was && dt > 0) return; const d = Math.min(0.1, acc); acc = 0; was = anim; // hold every pose for a twelfth of a second
+
+    // ---- the body
+    P.begin(); const t = c.time, frightened = anim === 'scared' || (s.scared && anim === 'idle'), torch = s.torch && TORCH.has(anim); let mood = 0; const hips = P.i('hips');
+    if (frightened) A.scared(P, t, s); else if (anim === 'idle') mood = A.idle(P, t, c.animT, s); else if (anim === 'walk' || anim === 'run') A[anim](P, c.phase, t, s);
+    else { pose(c, P, anim, t, c.animT, s); P.t[hips + 3] *= reach * 0.97; P.t[hips + 4] *= reach; P.t[hips + 5] *= reach * 0.97; for (const S_ of ['L', 'R']) CLAW.has(anim) ? fist(P, S_, 0.12 + 0.12 * Math.sin(t * 9 + (S_ === 'L' ? 1 : 0)), 0.75, -0.1) : fist(P, S_, anim === 'brace' || anim === 'dance' ? 0.9 : 0.35); }
+    if (UPRIGHT.has(anim) && !frightened) A.posture(P); if (s.scared && (anim === 'walk' || anim === 'sneak')) { for (const S_ of ['L', 'R']) clearArm(P, S_); A.wary(P, c.phase, t); }
+    const fear = frightened || !!s.scared; if (fear && !afraid && c.age > 0.3) fearT = 0; afraid = fear; fearT += d; if (fearT < 0.7) A.flinch(P, smooth(0, 0.1, fearT) * smooth(0.7, 0.2, fearT)); // the jump before the fear
+    if (torch) { clearArm(P, 'R'); clearHand(P, 'R'); const p = s.pitch || 0, run = anim === 'run' ? Math.sin(c.phase) * 0.2 : 0, jit = frightened || s.scared ? Math.sin(t * 43) * 0.035 : 0, a = 0.34 + p * 0.7 + (anim === 'sneak' ? 0.35 : 0) + run, e = 1.12; arm(P, 'R', a + jit, 0.06, 0.1, e, PI / 2 - (PI / 2 - TA) + p - a - e + run * 0.5, jit); fist(P, 'R', 1.12, 1.2, 0.75); }
+    P.scale('torch', s.torch && anim !== 'asleep' ? 1 : 0.001); if (B.phonesNeck) { const ears = (s.headphones ?? phonesAt) === 'ears'; P.scale('phonesEars', ears ? 1 : 0.001); P.scale('phonesNeck', ears ? 0.001 : 1); }
+    if (c.hat) P.scale('hairA', 0.45); // squashed under it
+
+    // ---- where they look
+    let ex = 0, ey = 0; if (!NOLOOK.has(anim)) { const la = c.lookAngles(s, M.hc); if (la) { const y = clamp(la[0], -1.2, 1.2), p = clamp(la[1], -0.6, 0.6); P.rot('neck', p * 0.3, y * 0.3, 0); P.rot('head', p * 0.5, y * 0.5, 0); ex = clamp(-la[0] * 0.8, -1, 1); ey = clamp(la[1] * 1.6, -1, 1); } else if (s.pitch) { P.rot('neck', clamp(s.pitch, -0.8, 0.8) * 0.25); P.rot('head', clamp(s.pitch, -0.8, 0.8) * 0.4); } }
+    if (s.emoteHead) P.rot('head', ...s.emoteHead);
+
+    // ---- the face
+    const auto = SCREAM.has(anim) ? 'scream' : frightened ? 'scared' : autoFace[anim] || (s.scared ? 'scared' : mood || 'neutral'), talk = anim === 'wakeGasp' && c.animT > 0.3 && c.animT < 2.2 ? 0.9 : s.talk || 0;
+    const E = face.update(d, auto, talk, ex, ey), e = face.expr, wide = e === 'scared' || e === 'scream', shut = face.blink > 0.05 ? 1 : E.lid + (e === 'asleep' || wide ? 0 : H.lid || 0), snap = face.blink > 0 || shut < lid ? 1 : 0.6;
+    lid += (Math.min(1, shut) - lid) * snap; low += ((E.low || 0) - low) * 0.7; iris += (E.iris - iris) * (wide ? 0.8 : 0.35); for (let i = 0; i < 3; i++) brow[i] += (E.brow[i] - brow[i]) * 0.75;
+    const jit = wide ? 0.05 * Math.sin(t * 47) : 0; for (const [s_, k] of [['L', -1], ['R', 1]]) {
+      P.rot('eye' + s_, face.ly * 0.42 + jit, -face.lx * 0.5 + k * 0.03, 0); P.scale('iris' + s_, iris); P.rot('lid' + s_, -Math.min(1, lid + (k > 0 ? H.lidUneven || 0 : 0) * (lid < 0.7 ? 1 : 0)) * 1.05, 0, e === 'sad' || wide ? k * -0.12 : e === 'grit' ? k * 0.2 : 0); P.rot('low' + s_, low * 0.42, 0, 0);
+      const cock = k < 0 ? E.cock || 0 : 0, inner = brow[0] * 0.75, z = -k * inner + k * brow[1] * 0.5; P.rot('brow' + s_, 0, 0, z + (cock ? 0.1 : 0)); P.mov('brow' + s_, 0, brow[2] + cock + (talk > 0.1 ? 0.004 * face.open : 0), -Math.max(0, brow[2]) * 0.25);
+    }
+    suck[0].value = suck[1].value = face.jaw;
+
+    // ---- hair, hood and hems arrive a moment later
+    const turn = Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)); lastYaw = c.yaw; sv += (-sway * 60 - sv * 7) * d + turn * 2; sway = clamp(sway + sv * d, -0.4, 0.4);
+    const kick = sp - lastSp; lastSp = sp; bv += (-bob * 70 - bv * 6) * d + kick * 0.35 + (going ? Math.cos(c.phase * 2) * sp * 0.05 : 0); bob = clamp(bob + bv * d, -0.35, 0.35); const drag = Math.min(1, sp / 4.2);
+    P.rot('hairA', 0.1 * drag + bob * 0.7, 0, sway * 0.55); P.rot('hairB', 0.55 * drag + bob, 0, sway * 0.9); P.rot('cloth', -0.1 * drag + bob * 0.5, 0, sway * 0.6); if (going) P.rot('coat', bob * 0.5, 0, sway * 0.4);
+    P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim) + (torch ? '+t' : '') + (frightened ? '!' : ''));
+  };
+  c.update(0, {}); return c;
+}
+const clearHand = (P, S) => { for (const n of ['fi', 'fj', 'tm']) { const i = P.i(n + S); P.t[i] = P.t[i + 1] = P.t[i + 2] = 0; } };
