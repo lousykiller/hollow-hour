@@ -21,6 +21,9 @@ Everyone in the house is stuck keeping the last promise they made. Nobody is a m
 ## What really happened
 In 1926 Pip Vane, eight, was dying of a sleeping sickness. Alistair, a clockmaker, built a clock that stops the night, so the morning that would take her could never come. Odette's lullaby would have let Pip go to sleep for good, so he took her voice and used it to seal the clock. It has been 3:07 ever since.
 
+## Decided with the owner
+All of this is approved: the brass hand, Gerald, Pip's death as a release, the wrong choice, time racing forward at the end, Willow and Roadie, and the haunted hedges.
+
 ## Rules of the house (the building must never break these)
 1. The clock runs on the heartbeats of children who are AWAKE at 3:07. The Voice wants visitors awake and inside. That is why he asks "are you quite awake?"
 2. The Hush hunts awake children to put them to sleep and carry them to the front door. Asleep, they are no use to the clock. That is why you wake tucked in, shoes side by side, bed facing the door.
@@ -40,7 +43,8 @@ Warm, funny, and always right about puzzles. Players should like him. He never l
 - **Sage Okafor, 16.** Notices the logic is off before anyone else. Had a speech ready and did not give it.
 - **Ivy Chen, 15.** Notices people. First to see that the Hush's hands are gentle.
 - **Pip Vane, 8.** Speaks in chalk, then aloud from act 3. Not bait and not creepy. She is tired, she is curious, and she wants it to be morning.
-- **Biscuit.** Ghost corgi, 1926 model. Hints, comfort, crimes.
+- **Biscuit, Willow and Roadie.** Pip's animals. See below.
+- **Gerald, 14, and Donna, his little sister, now 50.** See below.
 
 ## The lullaby
 Hush now, moon, you've had your say. / Hush now, star, be on your way. / Little bird, tuck in your head. / One more star, then off to bed. / Close the door and let me go. Morning's coming. I love you so.
@@ -56,19 +60,64 @@ Notes: moon, star, bird, star, door. Lines are earned one at a time: piano, Suet
 | 4 Fresh Air | Glasshouse, Hedge Maze | They try to just leave. Pip shows them her own unfinished gravestone. The garden gate leads back into the house. Chase c5 |
 | 5 The Last Dance | Library, Gallery, Odette's Room, Ballroom | The Hush's room says GO HOME. Doubt about the Voice. Latch opens the door |
 | 6 The Truth | Clock, Workshop | The film. The twist. Wren is taken saving a player. Odette gets her voice back. Chase c4 |
-| 7 3:08 | Clock Tower | Everyone lets go. Pip sleeps. Morning |
+| 7 3:08 | Clock Tower | Everyone lets go. A hundred years catch up at once. Pip is released. Morning |
 | Epilogue | The same rooms, in daylight | Walk out through the front door. Awards |
 
 Act 4's job is to break the plan of simply leaving, and to tell players before the twist what morning means for Pip.
 
 ## Clues to the twist, in order
-Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Biscuit. The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. The four clue barks play once each, in order, before act 6.
+Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Biscuit. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. The four clue barks play once each, in order, before act 6.
+
+## The catch, and whose hand it is
+Every Hush catch has two parts. Her veil fills the screen from the front. Something unseen drags you backwards by the ankle. Then her hands, a hum, black, and you wake tucked in. The dragging hand is the Keeper's, brass, up through the floor. She is tearing you free. The clue is fair: she was in front of you (`clue_ankle`, once, after the second catch). In act 6, after the film, up to three of the party's own catches replay from outside with the hand in plain sight. If nobody was ever caught, use `a6_replay_none`. Boss catches are the bosses' own and do not replay.
+
+## Haunted hedges (act 4)
+The hedges are part of Thorne's promise gone wrong: briars that keep people on the path by holding on to them. They whisper. They turn toward you. In places, hands of briar come through, snag an ankle or a sleeve, and hold you while Thorne gets closer. Tell first: snow slides off that stretch about a second before. A snag never kills by itself. Lit lanterns calm the hedge near them. Now and then a hedge calls ONE player in Wren's voice while Wren is standing beside them. Creepy, never bleak: the gravestone is the one quiet, sad beat, and it stays quiet.
+
+## Pip's animals
+All three are ghosts, all three were Pip's in 1926, and none of them can be hurt. Never show one hurt.
+- **Biscuit**, corgi. The guide and hint system. The only one with a gravestone. He slipped out through the gate and waited outside it until 1931.
+- **Willow**, Siamese cat. Aloof, opinionated, always sitting exactly where you need to look. She pushes things off shelves at the worst moment. She stares at blank walls, and that is how you find Gerald. She is not scared of the Hush, which is a clue. She is scared of spoons.
+- **Roadie**, Chihuahua. Believes he is a wolf. Can be picked up; he shivers harder the closer danger is. Put down in a boss fight, he charges, and the boss backs away for 3 s, once a fight. He bites the Keeper's brass finger in the tower.
+At dawn all three go with Pip, so she does not go alone. In the epilogue a living Siamese and a living Chihuahua are sitting on the van, and they have decided whose they are now.
+
+## Gerald (optional, found by curious parties)
+Gerald, 14, went in on a dare in 1986. His sister Donna, ten, bet him he would not last five minutes. The Voice told him the tall lady takes children, so he has hidden from her inside the walls ever since, where she cannot reach. He thinks it has been about five hours. His heartbeat has kept the clock running for forty years. Suet has fed him: that is the extra plate, the rubber duck, and "Gerald?"
+- **The trail.** Willow stares at a wall in the kitchen (act 2), the nursery (act 3) and the library (act 5). Knock "shave and a haircut". Two knocks come back. A note comes through the crack. After the third, the kitchen dumbwaiter runs up to the Den. The trail closes when act 6 begins.
+- **The Den.** Funny first: comics, cassettes, Christmas lights, 1986 questions. Then Wren asks him what year it is. Let the silence run. Then he counts the soup bowls.
+- **After.** He comes along. In act 6 he sees the film and learns he hid from the one person trying to save him. In the tower he holds on with everyone else.
+- **Found:** Donna, 50, is at the gate with a thermos, as she is every year. **Not found:** during The Years somebody is heard knocking in the walls, five knocks, and nobody answers. In the drive, the attic light goes out. Never explain it.
 
 ## The ending
-All awake players hold the minute hand. The Keeper holds the other side. The prompt changes to LET GO. The hand moves when every thumb lifts, and his opens with theirs. Pip takes it. He asks if it was a long night. 3:08.
+1. **Hold.** All awake players hold the minute hand. The Keeper holds the other side and offers them the deal: stay, never grow up, never say goodbye.
+2. **LET GO.** The prompt changes. Pip says she is tired of tonight. The hand moves when every thumb lifts, and his opens with theirs. An idle phone counts as letting go.
+3. **3:08.** One tick. All the frozen snow falls at once.
+4. **The Years** (about 25 s). Time comes back for what it is owed. The sun rises and falls over the tower, one day at a time, then faster and faster, a hundred years of days and nights. Everyone HOLDS ON to each other, because the years only take what they are owed. Through the glass and down the stairs the house catches up: Suet hangs up his apron, Nettle closes her eyes, Thorne's lantern goes out at the end of a clear path, Latch opens the front door. Pip gets to be nine, for a moment. Safety rule: no strobing, at most 3 brightness swings a second, one slow sweep with reduced flashing on.
+5. **Morning.** The rush stops dead on one still, gold, ordinary sunrise. Quiet. Pip dies here, and it is a release. She is not taken and she is not afraid. She has been trapped in one night for a hundred years and she asks for it to be over. Her father puts it down. She calls her animals, tells Wren that it is just morning, and walks into the light with her family. Never soften this into a cure, and never make it cruel.
 
-## Open with the owner. NOT approved, do not build
-1. The hand that drags you is the Keeper's, not the Hush's, and the party's own catches replay after the film.
-2. Gerald, a boy lost since 1986: optional trail, attic den, best ending.
-3. Whether Pip goes at the end (as written above) or wakes up well.
-4. A "One More Minute" ending if someone will not let go.
+### Three endings
+| Ending | When | What happens |
+|---|---|---|
+| One More Minute | A thumb is still on the button 20 s after LET GO | The Keeper thanks you. Everyone is seated at the long table. TIME PLAYED: ONE MINUTE. TIME PASSED: FORTY YEARS. A new kid's voice on the walkie. Then Odette brings you back to try again. Skippable the second time |
+| Morning | Gerald not found | Pip is free. The attic light goes out |
+| Everybody Home | Gerald found | Pip is free, and Donna gets her brother back |
+
+## Voice directions
+Lines tagged card, chalk or note are silent. Everything else can be spoken.
+| Who | Direction |
+|---|---|
+| The Voice | Older man, warm, close to the microphone, amused, a host at the best party in town. Never sinister, even when he should be |
+| The Keeper | The same man with the warmth cracked. Huge, then very small |
+| Wren | 13, quick and dry. Jokes come faster the more scared she is |
+| Milo | 15, talks to fill silence |
+| Sage | 16, precise, even while panicking |
+| Dex | 16, too loud. Goes quiet when it matters |
+| Ivy | 15, soft, says the true thing without weight |
+| Pip | 8, plain and matter-of-fact. Never spooky, never cute |
+| Suet | Enormous, hurt, echoing inside a pot. A tired, gentle voice once it is off |
+| Nettle | Thin, clipped, porcelain. Never breathes in |
+| Thorne | Slow, dry, rustling. A kind man who has been outside too long |
+| Latch | Immaculate, clipped, faintly offended |
+| Odette | Low and tired, very gentle. A voice being used for the first time in a hundred years. Sings unaccompanied |
+| Gerald | 14, fast, friendly, 1986 in every vowel. Slows right down for the bowls |
+| Donna | 50, steady until she is not |
