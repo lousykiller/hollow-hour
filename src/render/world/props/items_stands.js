@@ -18,6 +18,12 @@ export default {
       P.part('arm', [0, 0.034, -0.066], b => { rod(b, 'brass', [[0, 0, 0], [0, 0.2, 0.026]], 0.0026, { seg: 4, color: GOLD }); b.bevel('brass', -0.013, 0.12, 0.005, 0.013, 0.147, 0.017, 0.003, { color: GOLD }); }); });
     const arm = P.parts.arm; let k = 1; P.update(S => { const q = S.near(1.9); k += ((q ? 0 : 1) - k) * Math.min(1, S.dt * 6); arm.rotation.z = Math.sin(S.t * 3.3) * 0.5 * k; });
   },
+  /** Folding stand outside the cold room, where Cook leaves the supper Pip never ate. Crossed legs, webbing, one leg mended with a spoon. */
+  traystand(P) {
+    const { B, w, h, d } = P, c = [0.62, 0.42, 0.34], x = w / 2 - 0.04, z = d / 2 - 0.02; for (const s of [-1, 1]) { for (const k of [-1, 1]) rod(B, 'wood', [[s * x + 0.01 * k, 0.01, -k * z * 1.25], [s * x, h * 0.52, 0.006 * k], [s * x - 0.008 * k, h - 0.02, k * z]], 0.013, { seg: 6, color: c }); ball(B, 'iron', s * (x + 0.014), h * 0.52, 0, 0.011, DULL, { nu: 6, nv: 4 }); }
+    for (const k of [-1, 1]) { rod(B, 'wood', [[-x - 0.03, h - 0.018, k * z], [x + 0.03, h - 0.022, k * z]], 0.013, { seg: 6, color: c }); rod(B, 'wood', [[-x, 0.12, k * z * 1.05], [x, 0.13, k * z * 1.05]], 0.009, { seg: 5, color: c }); } for (const q of [-0.13, 0, 0.13]) B.surf('linen', (u, v) => [q + (v - 0.5) * 0.045, h - 0.012 - 0.045 * Math.sin(u * Math.PI), (0.5 - u) * 2 * z], 6, 1, { color: [0.7, 0.2, 0.18] });
+    B.at({ x: x + 0.018, y: 0.27, z: -0.1, rx: 26 }, () => { rod(B, 'iron', [[0, -0.09, 0], [0, 0.07, 0]], 0.005, { seg: 4, color: [1.8, 1.8, 1.9] }); B.pillow('iron', 0, 0.1, 0, 0.012, 0.07, 0.042, { nu: 8, nv: 5, color: [1.8, 1.8, 1.9] }); for (const y of [-0.05, 0.03]) ring(B, 'linen', -0.012, y, 0, 0.019, 0.004, { plane: 'xz', n: 8, seg: 3, color: [1.1, 1, 0.8] }); });
+  },
   /** Fireside footstool with a needlework cat, half finished. */
   footstool(P) {
     const { B, w, h, d } = P, F = P.paint('needle', 96, 72, (g, W, H) => { g.fillStyle = '#7a2f34'; g.fillRect(-3, -3, W + 6, H + 6); for (let y = 0; y < H; y += 4) for (let x = 0; x < W; x += 4) { const u = (x - W * 0.42) / 20, v = (y - H * 0.6) / 17, cat = u * u + v * v < 1 || Math.hypot((x - W * 0.68) / 11, (y - H * 0.36) / 10) < 1 || (y > H * 0.12 && y < H * 0.3 && (Math.abs(x - W * 0.62) < 3 || Math.abs(x - W * 0.76) < 3)) || (x < W * 0.24 && x > W * 0.13 && Math.abs(y - H * (0.3 + 0.3 * Math.sin(x / 6))) < 5); if (x > W * 0.86 && y > H * 0.45) continue; g.fillStyle = cat ? (x + y) % 8 ? '#e2cda4' : '#cdb285' : (x * 3 + y * 5) % 16 ? '#8c3a3e' : '#5e7a5a'; g.fillRect(x, y, 3.2, 3.2); } });

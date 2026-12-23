@@ -604,7 +604,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   // furniture: standing pieces merge per room, moving pieces and door leaves go into shared batches
   const PB = new Builder(1.2), parts = createParts(matlib); PB.uvScale = B.uvScale; C.B = PB;
   const built = buildProps(C, FURNITURE, { parts, paint, only }), loose = buildProps(C, ITEMS_PLACED, { parts, paint, only }); C.B = B;
-  Object.assign(built.props, loose.props); built.missing.push(...loose.missing); built.updaters.push(...loose.updaters, ...runItems(loose.props, ids)); out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
+  Object.assign(built.props, loose.props); built.missing.push(...loose.missing); built.updaters.push(...loose.updaters, ...runItems(loose.props, ids, Object.fromEntries(ids.map((id, i) => [id, i])))); out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
   for (const g of PB.geometries()) addMesh(g.room, g.mat, g.geometry, true);
   // fake reflections: mirrored copies of the bright things below polished floors and behind the ballroom mirrors
   const reflect = (room, mats, axis, plane, slot) => {

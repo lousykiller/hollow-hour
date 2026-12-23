@@ -1,6 +1,8 @@
 // Puts every loose thing where the state says it is, each frame, and keeps it inviting: a rare soft glint, and it leans up when you come near.
 import * as THREE from 'three';
 import { ANCHORS } from '../../../shared/anchors.js';
+import { shared } from '../materials.js';
+import { bend } from '../../style.js';
 import { HIDES } from '../../../shared/props/items.js';
 
 /** Models put fn(S, rec) here under their prop id; it runs each frame the thing can be seen. rec has room, x, y, z. */
@@ -9,14 +11,14 @@ const D = Math.PI / 180, FLAT = new THREE.Quaternion().setFromEuler(new THREE.Eu
 // how a thing sits at a spot: y above the anchor's h, fwd out from the wall, side along it, yaw, tip; flat = books lie on their back; hero = floats, turning, with a warm light
 const SPOT = { li_book_1: { y: 0.12, yaw: 32 }, li_book_2: { y: 0.12, yaw: 24 }, li_book_3: { y: 0.12, fwd: 0.2, yaw: 32 }, li_book_4: { y: 0.12, fwd: -0.05, yaw: 24 }, li_book_5: { y: 0.12, fwd: 0.12, yaw: 30 }, li_book_6: { flat: 1, yaw: 14, side: -0.08 }, od_songbook: { flat: 1, yaw: -12 },
   gh_flower: { y: 1.16, hero: 1 }, mz_sundial: { y: 1.1, hero: 1 }, ce_fuse_1: { yaw: 30 }, ce_fuse_2: { yaw: -40 }, ce_fuse_3: { yaw: 60 }, ce_fuse_5: { yaw: 200 }, pc_2: { yaw: 10 }, pc_6: { yaw: -12 }, k_welly: { y: -0.2, tip: -14 }, k_welly_in: { y: -0.2 }, gh_can: { yaw: 40 }, k_tag: { y: -0.06, yaw: 100 }, k_chalk: { y: -0.045 }, w_bucket: { y: -0.2 }, ki_duck: { y: -0.05 }, fo_giant_duck: { y: -1.2 },
-  ba_list: { fwd: 0 }, nu_rocker: { y: -0.1 },
+  ki_bones: { yaw: 180 }, w_wig: { y: -0.14 }, ba_list: { yaw: 180, fwd: 0.25 }, ki_tray: { yaw: 180 }, nu_rocker: { y: -0.1 },
   ar_2: { y: -1.2 }, ar_3: { y: -1.2 }, ar_4: { y: -1.2 }, ar_5: { y: -1.2 }, di_seat_3: { y: 0.49 }, ba_chair: { y: -0.08 }, od_honey: { side: 0.1 }, wh_doll_6: { yaw: 12 }, nu_doll_1: { yaw: -40 }, dk_3: { yaw: -45 }, dk_6: { yaw: -90 }, dk_7: { yaw: -90 }, dk_8: { yaw: 150 }, dk_9: { yaw: -60 }, dk_10: { yaw: 180 }, dk_11: { yaw: 90 }, dk_12: { yaw: 180 }, dk_13: { yaw: 90 }, dk_2: { yaw: 10 } };
 const hash = s => { let h = 7; for (const c of s) h = (h * 31 + c.charCodeAt(0)) % 9973; return h / 9973; };
 // found ducks wait in a row on the upstairs bench, best view in the house
 const BENCH = Array.from({ length: 8 }, (_, n) => ({ id: 'bench' + n, room: 'foyer', x: -0.78 + n * 0.223, y: 5.5, z: 15.52, ry: 0 }));
 
 /** props = what buildProps made of ITEMS_PLACED. Returns updaters: one per room, but the work is done once a frame. */
-export function runItems(props, rooms) {
+export function runItems(props, rooms, index = {}) {
   const list = Object.values(props).map(p => ({ ...p, all: p.parts.all, holder: p.parts.all.parent, key: undefined, ph: hash(p.id), lift: 0 }));
   const _q = new THREE.Quaternion(), _p = new THREE.Vector3(), _s = new THREE.Vector3(1, 1, 1), _e = new THREE.Euler(0, 0, 0, 'YXZ');
   /** Anchor id where the thing is now, or null for nowhere. */
@@ -43,7 +45,7 @@ export function runItems(props, rooms) {
     for (const r of list) {
       const w = where(r, S), here = w && r.at.includes(w), key = here ? w === 'bench' ? w + r.seat : w : null;
       if (key !== r.key) {
-        if (r.key && !w && !S.snap && r.all.shown && !r.o.armour) for (let i = 0; i < 7; i++) S.emit(r.x, r.y + 0.1, r.z, { vx: Math.sin(i * 0.9) * 0.35, vz: Math.cos(i * 0.9) * 0.35, vy: 0.5, life: 0.7, size: 0.06, grow: 0.02, alpha: 0.5, color: [1, 0.8, 0.45] }); // taken: a puff of gold dust
+        if (r.key && !w && !S.snap && r.all.shown && !r.o.armour) for (let i = 0; i < 7; i++) S.emit(r.x, r.y + 0.1, r.z, { vx: Math.sin(i * 0.9) * 0.35, vz: Math.cos(i * 0.9) * 0.35, vy: 0.5, life: 0.7, size: 0.06, grow: 0.02, alpha: 0.5, color: [0.95, 0.9, 0.76] }); // taken: a puff of old dust
         r.key = key; r.all.visible = !!here; if (here) place(r, w === 'bench' ? BENCH[r.seat] : ANCHORS[w]);
       }
       if (!here || !(r.all.shown || S.snap || r.o.armour)) continue;
@@ -58,10 +60,10 @@ export function runItems(props, rooms) {
         continue; }
       if (!r.o.item && !r.o.truth) continue;
       const want = !r.hero && d < 1.9 ? 1 : 0; r.lift += (want - r.lift) * Math.min(1, S.dt * 5);
-      if (r.hero) { n.position.y = 0.02 * Math.sin(S.t * 1.2); n.rotation.y = S.t * 0.7; S.hint(r.x, r.y + 0.2, r.z - 0.2, 0xffc070, 0.9, 2.2); }
+      if (r.hero) { n.position.y = 0.02 * Math.sin(S.t * 1.2); n.rotation.y = S.t * 0.7; S.hint(r.x, r.y + 0.55, r.z - 0.45, 0xffc890, 0.14, 2.4); }
       else if (r.flat) n.position.y = r.base + r.lift * 0.015;
       else { n.position.y = r.lift * (0.018 + 0.006 * Math.sin(S.t * 2.2)); n.rotation.x = r.type === 'it_card' ? 0 : -0.1 * r.lift; if (r.type === 'it_book') { n.rotation.x = 0.1 + 0.08 * r.lift; if (r.o.item.startsWith('joke_')) n.rotation.z = Math.sin(S.t * 38) * 0.012 * Math.max(0, Math.sin(S.t * 1.7 + r.ph * 9)); } } // joke books hum: a faint buzz against the shelf
-      if (d < 11) { const g = Math.max(0, Math.sin(S.t * 1.05 + r.ph * 30)) ** 22, k = r.hero ? 0.35 : 0; S.glow(r.x + Math.sin(r.ph * 50) * 0.05, r.y + 0.13 + r.lift * 0.02, r.z, 0.2 + g * 0.24, 0.05 + g * 0.75 + k, 0.04 + g * 0.62 + k * 0.7, 0.022 + g * 0.36 + k * 0.3); }
+      if (d < 11) { const g = Math.max(0, Math.sin(S.t * 1.05 + r.ph * 30)) ** 22, k = r.hero ? 0.35 : 0, b = shared.uRoomB.value[index[r.room]], p = [r.x + Math.sin(r.ph * 50) * 0.05, r.y + 0.13 + r.lift * 0.02, r.z], q = b ? bend(p, [b.x, b.y]) : [0, 0, 0]; S.glow(p[0] + q[0], p[1] + q[1], p[2] + q[2], 0.2 + g * 0.24, 0.05 + g * 0.75 + k, 0.04 + g * 0.62 + k * 0.7, 0.022 + g * 0.36 + k * 0.3); }
     }
   };
   return rooms.map(room => ({ room, x: 0, y: 0, z: 0, fn: run }));
