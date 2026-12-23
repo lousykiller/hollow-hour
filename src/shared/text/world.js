@@ -22,7 +22,23 @@ export const WORLD_TEXT = {
     pip8: 'Pip, 8', crate: ['THIS WAY UP', 'VANE & CO. CLOCKS'], vintage: ['1926', '1926', '1926', 'STILL 1926'], valve: 'HOLD ON', nothere: 'NOT THIS WAY EITHER',
     butler: 'I did not see this.', kids: ['Tom', 'Bea', 'Wilf', 'Ada', 'Pip'], mouse: 'M. OUSE', tube: 'SPEAK UP',
   },
-  childhood: {},
+  childhood: {
+    // backs of the hall portraits: every one is a visitor. The boy from 1986 was never caught, so his frame is empty.
+    kids: ['1931', '1947', '1958', '1969', '1977', '1994', '1986'],
+    wc: 'ENGAGED', // the toilet door. It is not.
+    bowlDog: 'BISCUIT',
+    beds: { spare: 'NEW', none: '' }, // name cards on the little beds; the spare one is always made up
+    chart: ['HANDS', 'TEETH', 'SHOES', 'EYES SHUT'], // inspection. The last column has never had a star
+    ledger: 'COUNT THEM\nONE\nTWO\nTHREE\nFOUR\nONE MORE', slip: 'TRAY FOR\nTHE MISTRESS\nHER OWN ROOM\nHONEY FOR\nTHE THROAT', diary: 'SEVEN PAST.\nPIP IS IN HER\nOWN BED AT\nLAST. I WILL\nNOT BLINK.', night: 'ELEVEN. ASLEEP\nTWELVE. ASLEEP\nONE. ASLEEP\nTWO. ASLEEP\nSIX PAST THREE',
+    blocksFirst: 'ABC', blocksAfter: 'I SEE YOU',
+    // Pip's chalk wall. Four chalks: blue, red, green, white. No yellow.
+    chalk: { title: 'MY HOUSE. BY PIP', papa: 'PAPA', mama: 'MAMA', nanny: 'NANNY', me: 'ME', sunBlue: 'SUN (BLUE ONE)', sunRed: 'SUN (TOO HOT)', sunGreen: 'SUN. SORRY', sunWhite: 'SUN (COLD)', wren: 'WREN. COAT IS YELLOW. PRETEND', shut: 'SHE CAN BLINK NOW', stone: 'MY STONE. NOT DONE', dance: 'EVERYBODY BUT ME', sing: 'SHE GOT IT BACK', thanks: 'YELLOW!' },
+    fort: 'NO GROWN UPS', toybox: 'PIP', calendar: 'DECEMBER', medicine: ['SLEEP', 'WAKE', 'MORE'], photo: 'A.V.',
+    den: { rules: 'CLUBHOUSE RULES\n1. NO TALL LADIES\n2. KNOCK RIGHT\n3. BRING SNACKS\n4. NO CRYING\n   (ONLY AT NIGHT)', tally: 'TIMES I CHECKED MY WATCH', tallySmall: 'IT IS PROBABLY JUST BROKEN',
+      map: { title: 'THE HOUSE. BY GERALD. TOP SECRET', soup: 'SOUP', cook: 'POT HEAD GUY. NICE?', lady: 'TALL LADY WALKS HERE. DO NOT', doll: 'DOLL LADY. SO MANY EYES', me: 'ME', ball: 'GHOST DISCO', tick: 'TICKING. WEIRD', cold: 'COLD', out: 'DOOR (STUCK)', maze: 'HA HA NO' },
+      posters: [['THE WALL', 'KNOCKERS', 'LIVE. IN HERE. TONIGHT'], ['KARATE', 'LIBRARIAN 3', 'THIS TIME ITS OVERDUE'], ['GHOST', 'DEFENSE LEAGUE', 'MEMBERS: ME']],
+      comics: ['CAPTAIN GRAVY', 'ROBOT DAD', 'SLIME COP'], bowls: 'SOUP. DAY 1', bowlsAsk: 'WHO WASHES THESE', pack: 'GERALD', watch: '3:07' },
+  },
   grand: {},
   works: {},
   grounds: {

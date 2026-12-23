@@ -1,20 +1,26 @@
 // West Hall, Nursery, Pip's Room, East Hall, Odette's Room (all at y 5), and the Den above the nursery (y 10)
 export default {
   westhall({ put, N, S, W, E }) {
-    W('wardrobe', 15.1, { id: 'wh_hide', w: 1.2 }); E('closet', -1.5, { id: 'wh_toilet' }); put('nightlight', -7.5, 11.5, 90, { id: 'n_west' });
-    E('console', 6.6, { w: 1.0, d: 0.36 }); W('bench', 3, { w: 1.3, d: 0.42 }); E('sidetable', -4, { id: 'wh_table' }); W('pram', -7.6);
-    for (const z of [12.4, 6.4, 5.2, 1.2, -0.2, -1.6]) put('kidportrait', -10.8, z, 270, { y: 6.3 }); for (const z of [9.2, 4.0, 2.6, 1.2, -5.4, -6.8]) put('kidportrait', -7.2, z, 90, { y: 6.3 });
+    W('wardrobe', 15.1, { id: 'wh_hide', w: 1.2 }); E('closet', -1.5, { id: 'wh_toilet' }); put('nightlight', -7.5, 11.5, 90, { id: 'n_west' }); put('palm', -7.42, 15.6, 0, { w: 0.44, d: 0.44, h: 1.9 });
+    E('console', 6.35, { w: 1.0, d: 0.36 }); E('wigform', 7.4, { id: 'wh_wig' }); put('tubes', -10.75, 6, 270, { id: 'wh_tubes', y: 5.62 }); W('bench', 3, { w: 1.3, d: 0.42 }); E('sidetable', -4, { id: 'wh_table' }); W('pram', -7.4, { id: 'wh_pram' });
+    E('bracket', -7.8, { id: 'wh_bracket', y: 6.0 });
+    for (const [z, kid] of [[12.9, 0], [11.9, 3], [5.0, 1], [4.1, 4], [1.2, 2], [0.2, 5], [-0.8, 0]]) put('kidportrait', -10.8, z, 270, { y: 6.3, kid }); for (const z of [3.05, 2.15, -1.8]) put('paleframe', -10.84, z, 270, { y: 6.3 });
+    put('kidportrait', -7.2, 4, 90, { id: 'wh_portrait', y: 6.3, kid: 6 }); for (const [z, kid] of [[10.4, 4], [8.9, 1], [3, 5], [0.6, 2], [-5.2, 3], [-6.3, 0]]) put('kidportrait', -7.2, z, 90, { y: 6.3, kid }); for (const z of [9.65, -0.3]) put('paleframe', -7.16, z, 90, { y: 6.3 });
   },
   nursery({ put, N, S, W, E }) {
     put('dollhouse', -17, 9, 0, { id: 'nu_dollhouse' }); put('chest', -16, 6, 0, { id: 'va_chest' }); W('wardrobe', 6, { id: 'nu_hide' }); W('crib', 12.2, { id: 'nu_crib' });
     W('sidetable', 10.85, { id: 'nu_night' }); W('toyshelf', 4.0, { w: 1.1, h: 0.9 }); W('windtoy', 13.85, { id: 'nu_key_2' }); E('windtoy', 12.5, { id: 'nu_key_1' }); N('windtoy', -14.5, { id: 'nu_key_3' });
-    S('console', -17.2, { id: 'nu_musicbox', w: 1.0, d: 0.5 }); put('rocker', -19.2, 3.9, 200, { id: 'nu_rocker' }); put('rockinghorse', -19.6, 13.2, 30, { id: 'nu_horse' });
-    N('desk', -12.7, { id: 'nu_desk', w: 1.1, d: 0.5 }); N('toyshelf', -20.9); S('toyshelf', -12.3, { w: 1.1, h: 1.0 }); put('_candelabra', -22.5, 2.6);
+    S('musicbox', -17.2, { id: 'nu_musicbox' }); put('rocker', -19.2, 3.9, 311, { id: 'nu_rocker' }); put('rockinghorse', -14.7, 14.1, 28, { id: 'nu_horse' });
+    N('desk', -12.7, { id: 'nu_desk', w: 1.1, d: 0.5 }); N('toyshelf', -20.9); S('toyshelf', -12.3, { w: 1.1, h: 1.0 }); put('_candelabra', -11.5, 14.2);
+    N('eyejar', -15.55, { id: 'nu_eyes' }); put('groove', -18.05, 2.95, 311, { id: 'nu_groove', d: 2.3 }); put('teaparty', -22.05, 15.0, 0, { id: 'nu_tea' }); put('crack', -22.84, 2.7, 270, { id: 'nu_crack', y: 6.13 }); put('floorblocks', -14.2, 7.3, 0, { id: 'nu_blocks' });
+    [-19.4, -17.6, -15.8, -14, -12.4].forEach((x, i) => put('littlebed', x, 11.7, 0, { id: 'nu_bed_' + (i + 1), i })); // the inspection row: she walks along z 10.45, keep z 9.8 to 11 clear
+    put('chart', -11.17, 5.6, 90, { id: 'nu_chart', y: 6.35 });
   },
   piproom({ put, N, S, W, E }) {
     put('fort', -21.25, -6.4, 270, { id: 'pr_fort', col: [[0, 1.1, 2.4, 0.15], [-1.2, 0, 0.15, 2.2], [1.2, 0, 0.15, 2.2]] }); W('wardrobe', -3.4, { id: 'pr_wardrobe' });
-    put('bed', -12.25, -0.35, 90, { id: 'pr_hide' }); E('sidetable', 0.75, { id: 'pr_bedside' }); S('desk', -20.2, { id: 'pr_desk' });
-    put('chalkwall', -13.4, -8.8, 180, { id: 'pr_chalk' }); N('toyshelf', -19.2, { w: 0.9, h: 0.8, id: 'pr_shelf' }); S('chest', -13.6, { w: 1.0 }); put('_candelabra', -21.8, 1.5); N('sidetable', -11.6, { id: 'pr_corner' });
+    put('bed', -21.75, -0.95, 270, { id: 'pr_hide' }); W('sidetable', 0.05, { id: 'pr_bedside' }); S('desk', -20.2, { id: 'pr_desk' }); put('calendar', -20.2, 1.82, 0, { id: 'pr_calendar', y: 6.15 });
+    put('chalkwall', -13.4, -8.8, 180, { id: 'pr_chalk' }); N('toyshelf', -19.2, { w: 0.9, h: 0.8, id: 'pr_shelf' }); S('chest', -13.6, { w: 1.0, id: 'pr_toybox' }); put('_candelabra', -11.5, 1.45); N('sidetable', -11.6, { id: 'pr_corner' });
+    put('starsong', -19.6, -2.9, 270, { id: 'pr_song', y: 9.37 }); put('boats', -16.6, -7.6, 0, { id: 'pr_boats' }); put('chalkbox', -17.4, -6.8, 0, { id: 'pr_chalks' }); put('petbeds', -11.65, -0.6, 90, { id: 'pr_pets' });
   },
   easthall({ put, N, S, W, E }) {
     W('sheeted', 2.6); W('sheeted', 5.4, { h: 1.3 }); W('sheeted', 8.6); W('sheeted', 11.2, { h: 1.9 }); E('sheeted', 2.2, { h: 1.5 }); E('console', 5.2, { d: 0.36 });
@@ -27,9 +33,9 @@ export default {
     W('desk', 3.6, { id: 'od_desk' }); W('trunk', 12.2); put('birdcage', 21.9, 11.2, 0, { y: 7.4 });
   },
   den({ put, N, S, W, E }) {
-    put('dumbwaiter', -13.32, 5, 90, { id: 'de_dumb', y: 10.35 }); put('nest', -19.35, 6.6, 270, { id: 'de_bed' }); put('tallywall', -16.5, 4.18, 180, { id: 'de_wall', y: 10.5 });
+    put('dumbwaiter', -13.32, 5, 90, { id: 'de_dumb', y: 10.35 }); put('nest', -19.35, 6.6, 270, { id: 'de_bed' }); put('tallywall', -16.5, 4.18, 180, { id: 'de_wall', y: 10.4 });
     put('milkcrate', -15, 13.45, 0, { id: 'de_radio' }); put('milkcrate', -14.4, 13.4, 20); put('milkcrate', -19.6, 8.3, 10, { id: 'de_crate' }); W('bowlstack', 11.3, { id: 'de_bowls' });
     put('bike', -13.7, 8.6, 90, { id: 'de_bike' }); put('comics', -17.4, 8.4, 25, { id: 'de_comics' }); put('drawnmap', -17.9, 13.8, 0, { id: 'de_map', y: 10.7 }); put('backpack', -18.7, 5.0, 200, { id: 'de_pack' }); put('stringlights', -17, 9, 0, { id: 'de_lights', y: 12.3 });
-    E('trunk', 11.6, { id: 'de_trunk', w: 1.0 });
+    E('trunk', 11.6, { id: 'de_trunk', w: 1.0 }); put('poster', -20.83, 9.5, 270, { id: 'de_poster_1', y: 10.45, n: 0 }); put('poster', -19.55, 13.83, 0, { id: 'de_poster_2', y: 10.6, n: 1 }); put('poster', -13.17, 10.3, 90, { id: 'de_poster_3', y: 10.45, n: 2 }); put('keepout', -18.75, 4.18, 180, { id: 'de_rules', y: 10.85 });
   },
 };
