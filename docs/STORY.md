@@ -34,6 +34,7 @@ All of this is approved: the brass hand, Gerald, Pip's death as a release, the w
 5. She hums. She has no mouth and cannot explain.
 6. The speaking tubes end at the glasshouse. Outside, nobody is guiding you, and the quiet should feel wrong.
 7. Time runs at the same speed inside and out, but in the house nobody ages and nobody feels it go. Every clock and phone says 3:07. That is why Gerald's forty years felt like five hours, and why the players walk out on the same morning they went in.
+8. The Hush can pass through a wall only where there used to be a door. Alistair bricked some up to keep her from Pip, and she still walks the house as it was in 1926. It never worked. Each place shows as a paler door shape in the wallpaper, so it can be spotted. She never does it during a chase, where doors must hold, and the front door was never bricked up, so rule 3 stands.
 
 ## The Voice: fair play
 Warm, funny, and always right about puzzles. The one time he steers you away from something, the piano, it is because the song hurts him. Players should like him. He never lies outright. His tells: he never says "morning", never mentions an exit, counts the players, and always sends them further in. The script test enforces the first two. Odette's name never shows before act 6.
@@ -49,9 +50,8 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 |---|---|---|
 | The door has shut, he lights up beside the plan | `a1_voice_hello_1`, `a1_voice_count_*`, `host_name`, `host_plan` | The action button and the map |
 | The plan is taken, or 30 s have passed | `host_pip_1`, `host_pip_2`, `a1_voice_wren`, `a1_sage_children`, `a1_voice_table` | The story, then the first puzzle |
-| The table is set and somebody is back in the foyer. Humming starts, unseen | `a1_voice_table_done`, `host_hum`, `host_try` | Hiding, before anything hunts you |
-| First hand on the cupboard: Willow bursts out, yowling | `host_cat` | The small early scare. You are allowed to laugh |
-| Somebody hides, and the humming really does pass by | `host_found` | It worked |
+| Early, first hand on a cupboard: Willow bursts out, yowling | `host_cat` | The small early scare. You are allowed to laugh |
+| The table is set and somebody is back in the foyer: **her first visit**, below | `a1_voice_table_done`, then the lines below | Hiding, before anything hunts you |
 | Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
 | Act 2 | `a2_voice_cook` only | One hint |
 | Suet is released. He gutters, and for one frame there is brass | `a2_voice_after`, `host_fade_1` | Freeing people costs him |
@@ -63,7 +63,14 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 
 **If the party is stuck** in acts 1 and 2 he speaks once, in place of the first written hint: `host_stuck_cards`, `host_stuck_valve`, `host_stuck_bells`. At the piano he stays quiet, and Biscuit and the goal line lead instead. After act 2, stuck players get help from the goal line, Biscuit and Pip, not from him.
 
-The lesson can happen in the foyer or the parlor, wherever the monsters thread finds it plays best. It never blocks anyone. If nobody hides within 45 s, the humming passes anyway, `host_found` is skipped, and the game moves on. The order for the Hush is hear her, then see her on the balcony (`a1_voice_balcony_1`), then be hunted by her.
+### Her first visit
+The owner's scene. The host warns you, you hide, and she comes through the hall. Nobody can be caught in it.
+1. Humming, far off. The host drops his manners: `host_coming`. Anybody still in the open after 6 s gets `host_hurry`. As she comes in, `host_still`, and his light goes out. From here he is silent.
+2. She walks to the middle of the hall and stops. The humming stops with her. She looks round slowly, at every hiding place in turn. Then she bends and turns up the night-light, very gently. Nobody mentions it. After the twist it is a mother on her rounds, checking who is still up.
+3. She rises, and flies out through a wall, where the paper is paler in the shape of a door.
+4. Two seconds of nothing. The host's lamp comes back: `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. For anyone in the open, she looks straight at them and lets them be. Then `host_wall`, one of the two.
+
+Seen again later, this is him hiding the players from the one person trying to get them out. The balcony, before the first hunt, is now the second time they see her, and only `a1_voice_balcony_2` plays there.
 
 **Fair play.** Every word is true. Hiding from her really works. He wants you to hide because children she puts to sleep are no use to his clock.
 

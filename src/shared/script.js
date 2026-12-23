@@ -63,10 +63,14 @@ export const SCRIPT = {
   host_plan: { who: 'voice', text: 'Do take the plan. The house is larger than it looks.' },
   host_pip_1: { who: 'voice', text: 'A hundred years ago, a little girl in this house fell very ill.' },
   host_pip_2: { who: 'voice', text: 'Everyone who loved her made her a promise. We are keeping them still.' },
-  host_hum: { who: 'voice', text: 'Do you hear humming? That is when you hide. In a cupboard, under a table, anywhere.' },
-  host_try: { who: 'voice', text: 'Go on. Try that one. I shall count.' },
+  // The first sight of the Hush, in the foyer. She cannot catch anyone here.
+  host_coming: { who: 'voice', text: 'She is coming. Hide! In the cupboard, under a table, anywhere. Quickly!' }, // about 5 s before she comes in
+  host_hurry: { who: 'voice', text: 'Out of sight, please. Now.' }, // somebody is still standing in the open
+  host_still: { who: 'voice', text: 'Not a sound.' }, // as she comes in. Then he is silent until she has gone
+  host_missed: { who: 'voice', text: 'She saw you, and she let you be. She will not do that twice.' }, // after, if anybody was left in the open
+  host_wall: { who: 'voice', text: ['There used to be a door there. Nobody has told her.', 'I do wish she would use the stairs.'] }, // after she goes through the wall
   host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // the cat bursts out of the hiding place
-  host_found: { who: 'voice', text: 'Very good. She went right by.' }, // ONLY when the humming really has passed
+  host_found: { who: 'voice', text: 'Very good. Whenever you hear humming, hide, and do not make a sound.' }, // after, if everybody hid
   host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
   host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // stuck lines: once each, instead of the first written hint
   host_stuck_valve: { who: 'voice', text: 'Steam first, then the lever. I do like things done in order.' },
@@ -77,7 +81,7 @@ export const SCRIPT = {
   a1_sage_children: { who: 'sage', text: 'Did he say children? Plural?' },
   a1_voice_table: { who: 'voice', text: 'The table is laid all wrong. I cannot bear it. Would you?' },
   a1_voice_table_done: { who: 'voice', text: 'There. Everyone in their place. That is all I have ever wanted.' },
-  a1_voice_balcony_1: { who: 'voice', text: "Ah. You saw her. She takes children, I'm afraid." },
+  a1_voice_balcony_1: { who: 'voice', text: "Ah. You saw her. She takes children, I'm afraid." }, // now after her first pass through the foyer. The balcony keeps only _2
   a1_voice_balcony_2: { who: 'voice', text: 'Are you all quite awake?' },
   a1_wren_kid: { who: 'wren', text: "There's a kid up here. She doesn't talk, she draws. She drew all of you. Creepy and correct." },
   a1_piano_done: { who: 'song', text: "Hush now, moon, you've had your say.", dur: 6 },
