@@ -41,9 +41,10 @@ export function createCineUI(root, { onSkip } = {}) {
   const snow = document.createElement('canvas'); snow.width = 96; snow.height = 44; const tear = h('div.tear', snow);
   const ttl = h('div.ttl', { role: 'status' }, h('b')), goal = h('div.goal', { role: 'status' });
   let mine = false; const skip = h('button.skip', { 'aria-label': 'Hold to skip this scene' }, h('i'), h('span')), word = skip.lastChild;
-  let press = 0; const vote = on => { mine = on; onSkip?.(on); paint(); }, up = () => { clearTimeout(press); press = 0; setCls(skip, 'down', false); };
-  skip.addEventListener('pointerdown', () => { if (mine) return vote(false); up(); setCls(skip, 'down', true); press = setTimeout(() => { up(); vote(true); }, HOLD * 1000); });
-  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) skip.addEventListener(e, up); skip.addEventListener('contextmenu', e => e.preventDefault());
+  let press = 0, held = 0; const vote = on => { mine = on; onSkip?.(on); paint(); }, up = () => { clearTimeout(press); press = 0; setCls(skip, 'down', false); };
+  skip.addEventListener('pointerdown', e => { if (mine) return vote(false); up(); held = e.timeStamp; setCls(skip, 'down', true); const id = press = setTimeout(() => setTimeout(() => { if (press !== id) return; up(); vote(true); }, 30), HOLD * 1000); });
+  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) skip.addEventListener(e, ev => { const long = press && ev.type === 'pointerup' && ev.timeStamp - held >= HOLD * 1000; up(); if (long) vote(true); }); // a slow phone may hear the timer late: the finger's own clock decides
+  skip.addEventListener('contextmenu', e => e.preventDefault());
   skip.addEventListener('click', e => { if (!e.detail) vote(!mine); }); // keyboard and screen readers: one press
   const el = h('div.hh-cine', rec, tear, cap, ttl, blk, wait, goal, skip); root.insertBefore(el, root.querySelector('.hh-sub'));
   let capKey = '', titleKey = '', goalT = 0, goalMax = 0, votes = 0, voters = 1, waitT = 0, snowT = 0;

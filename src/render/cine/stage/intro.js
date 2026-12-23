@@ -78,7 +78,7 @@ export default function intro(c) {
     { t: at('sting_soft') - 0.2, pos: [[3.4, 4.6, 34.5], [3.8, 5.6, 32.5]], look: [[4.2, 7.3, 16], [4.2, 7.45, 16]], fov: [17, 11.5], hand: 0.8, ease: 'line' }, // that is not Wren
     { t: at('in_dex_sister') - 0.1, pos: () => { const h = H('dex'), k = smooth(at('in_dex_sister'), at('a0_dex_going'), c.T); return [h[0] + 0.1, h[1] - 0.03, h[2] - mix(1.5, 1.0, k)]; }, look: near('dex', [0.06, -0.05, 0]), fov: 32, hand: 1, key: () => [[-1.6, 2.0, 35.4], H('dex')] },
     { t: at('a0_dex_going') - 0.05, pos: [[1.9, 0.6, 35.0], [1.6, 0.7, 35.0]], look: [[-0.1, 1.15, 38.3], [0, 1.1, 37.8]], fov: [50, 53], hand: 2 }, // lights on, go
-    { t: GO + 0.35, pos: [[2.9, 0.7, 30.8], [2.6, 1.25, 32.0]], look: [[0, 1.2, 37], [0.3, 1.25, 36.6]], fov: [54, 40], hand: 2.4, key: () => [[0.9, 2.4, 29.5], [0, 1.1, 36.5]] }, // from inside: they pass, the gate shuts
+    { t: GO + 0.35, pos: [[2.7, 1.35, 31.6], [2.5, 1.4, 32.2]], look: [[0, 1.2, 37], [0.3, 1.25, 36.6]], fov: [54, 40], hand: 2.4, key: () => [[0.9, 2.4, 29.5], [0, 1.1, 36.5]] }, // from inside: they pass, the gate shuts
     { t: TITLE - 0.2, pos: (u, T) => { const k = smooth(TITLE + 1.9, END, T); return [mix(0, 0.3, k), mix(8.6 + (T - TITLE) * 0.25, 2.3, k), mix(31.5, 35.8, k)]; }, look: (u, T) => [0, mix(5.6, 2.0, smooth(TITLE + 1.9, END, T)), 16], fov: (u, T) => mix(50, 60, smooth(TITLE + 2, END, T)), hand: 0.4 }, // the title, then down behind them and into the player's own view
   ];
   const cap = (id, t, d, sideOf) => { const p = NAMES.includes(id) ? c.playedBy(id) : null; return { id, t, d, side: sideOf, text: c.text('in_cap_' + id), you: !!p?.me, by: p && !p.me && p.name ? p.name : '' }; };
