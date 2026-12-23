@@ -50,7 +50,7 @@ const keyGeo = () => once('tk:key', () => build(put => { const o = { color: '#d8
 /** Leaves (and roots) that ride the character's own skeleton. Placed on its surface, leaving the face clear. */
 function leafGeo(src, key, HY) {
   return once('tk:leaf:' + key, () => {
-    const P = src.attributes.position, N = src.attributes.normal, SI = src.attributes.skinIndex, SW = src.attributes.skinWeight, I = src.index.array, R = seeded(41), pos = [], nor = [], col = [], sf = [], si = [], sw = [], uv = [], idx = [];
+    const P = src.attributes.position, N = src.attributes.normal, SI = src.attributes.skinIndex, SW = src.attributes.skinWeight, I = src.index.array.subarray(0, Math.min(src.index.count, src.drawRange.count)), R = seeded(41), pos = [], nor = [], col = [], sf = [], si = [], sw = [], uv = [], idx = [];
     const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), t = new THREE.Vector3(), w = new THREE.Vector3(), cc = new THREE.Color(); const cum = []; let A = 0;
     for (let i = 0; i < I.length; i += 3) { a.fromBufferAttribute(P, I[i]); b.fromBufferAttribute(P, I[i + 1]); c.fromBufferAttribute(P, I[i + 2]); A += b.sub(a).cross(c.sub(a)).length(); cum.push(A); }
     const leaf = (p, n, s, i0, c0) => { t.set(R() - 0.5, R() * 0.9 - 0.15, R() - 0.5).addScaledVector(n, 0.25).normalize(); w.copy(t).cross(n).normalize(); const v0 = pos.length / 3, L = s * (0.75 + R() * 0.6), tip = p.clone().addScaledVector(t, L).addScaledVector(n, L * 0.45), mid = p.clone().addScaledVector(t, L * 0.45).addScaledVector(n, L * 0.42);
