@@ -76,7 +76,9 @@ export const SCRIPT = {
   host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once
   host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
   host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // only if the party is stuck at the table, once
-  host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // act 2, just inside the kitchen: two eyes open between two china cats
+  host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // act 4, passing the kitchen shelf on the way to the glasshouse: the middle one of three china cats opens its eyes
+  host_cat_2: { who: 'voice', text: 'Nobody has ever found her when she did not wish it.' }, // straight after: she knows where to hide
+  new_benny: { who: 'voice', text: 'Count the loaves again. One of them is Benny. He only whines about things that matter.' }, // act 2, just inside the kitchen, right after the first hunt: a loaf on the bread shelf has ears
   host_fade_1: { who: 'voice', text: 'Forgive me. I am not quite myself this evening.' }, // after Suet is released
   host_fade_2: { who: 'voice', text: 'You hardly need me now, do you?' }, // after Nettle is released
   a1_voice_wren: { who: 'voice', text: 'Your friend is quite safe. She is upstairs, with the children.' },
@@ -204,7 +206,9 @@ export const SCRIPT = {
   a7_keeper_sight: { who: 'keeper', text: ['I see every second of you.', 'Look at me when I am speaking.'] },
   a7_keeper_light: { who: 'keeper', text: ['Put out that light!', 'No sun. Not here. Not ever.'] },
   a7_keeper_bitten: { who: 'keeper', text: ['OW! Is that a DOG?', 'Unhand me! Unmouth me!'] },
-  a7_roadie: { who: 'wren', text: 'Did Roadie just BITE a CLOCK?' },
+  a7_roadie: { who: 'wren', text: 'Did Roadie just BITE a CLOCK?' }, // these three: only the animal that is out, once, in the tower
+  a7_willow: { who: 'wren', text: 'Is Willow having a STARING CONTEST with a CLOCK?' },
+  a7_benny: { who: 'wren', text: 'Did Benny just HERD somebody? Good BOY!' },
   a7_keeper_break: { who: 'keeper', text: 'I promised her.', dur: 5 },
   a7_odette_sing_1: { who: 'odette', text: 'Close the door and let me go.', dur: 6 },
   a7_odette_sing_2: { who: 'odette', text: "Morning's coming. I love you so.", dur: 7 },
@@ -389,11 +393,12 @@ export const SCRIPT = {
   first_keepsake: { who: 'house', tag: 'card', text: 'Somebody left this behind. They might want it back.' },
   first_breath: { who: 'house', tag: 'card', text: 'Hold your breath while she listens.' },
   first_case: { who: 'house', tag: 'card', text: 'Everyone in this house is stuck keeping a promise. Find the promise.' },
+  first_pets: { who: 'house', tag: 'card', text: 'One at a time, or they fight over you. Choose in the casebook.' }, // when Roadie joins, the second of the three
   // New ideas, spoken once, the first time they matter. After the host fades, Wren and Pip teach (docs/STORY.md, Teaching)
   new_case: { who: 'wren', text: "He's not mean. I think he's stuck. Like, a hundred years stuck." }, // Suet has stopped charging: the first case
   new_roadie: { who: 'wren', text: "Oh, THAT'S the monster? Hi, Roadie. He's been guarding our door all night." }, // act 3, once the huge shadow turns out to be a chihuahua
+  new_roadie_2: { who: 'wren', text: "He barks when something's coming. He's never wrong. He's just rude about it." },
   new_blink: { who: 'wren', text: "Don't take your eyes off her. She only moves when you look away." }, // Nettle, through the wardrobe door
-  new_benny: { who: 'pip', text: "That's Benny. He counts us. He doesn't like it when one is missing." }, // act 4, once the thing tunnelling through the snow turns out to be a corgi
   new_tracks: { who: 'pip', text: "He isn't following you. He's following where you've been." }, // maze, before Thorne is close
   new_mirror: { who: 'pip', text: "I don't like the mirrors in there. Somebody is always missing." },
   new_goodnight: { who: 'pip', text: "Mr. Latch says goodnight to everyone. Nobody ever says it back." },
