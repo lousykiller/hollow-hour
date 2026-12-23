@@ -1,5 +1,6 @@
 // Everything that is not a catch. CAM: what happens to your own eyes. WORLD: what stands in the room for a moment.
 // A scare may have both. CAM frames are pure functions of t; WORLD moments are stepped.
+import { longGlove } from './latch_hero.js';
 import { THREE, clamp, lerp, smooth, PI, TAU, K, V, hand, rig, ownRig, heroMesh, surface, blob, torus, tube, once, makeCanvas, seeded, paintMap, soft } from './kit.js';
 import { key, pulse, U } from './stage.js';
 import { ROOMS, DOORS } from '../../shared/mapdata.js';
@@ -144,6 +145,16 @@ export const CAM = {
     s.prop(h, { x: lerp(lerp(1.5, p ? 0.62 : 0.8, a), 0.06, b) + 0.05 * f * (1 - b), y: lerp(lerp(0.5, 0.3, a), -0.02, b) + 0.02 * f, z: lerp(0.85, 0.4, b), roll: lerp(1.35, 0.42, b) + 0.05 * f, pitch: lerp(0.1, 1.12, b) + 0.03 * Math.sin(t * 3.1), yaw: lerp(0.4, 0, b), curl: clamp(lerp(0.5, 0.1, b) + 0.1 * f * feel, 0, 1), s: p ? 0.8 : 1 });
     s.light({ p0: [0.25, 0.45, -0.15], c0: [1.5, 1.7, 2.5], p1: [-0.4, -0.2, -0.05], c1: [0.35, 0.3, 0.3], amb: [0.05, 0.06, 0.1], rim: [0.5, 0.65, 1.2], gain: 1, far: 0.7 });
     s.view.z = 0.05 * b * (1 - out); s.view.fov = key(t, [0, 0], [2, -7], [2.75, -7], [3.4, 0]); s.view.pitch = 0.03 * b * (1 - out); s.room(key(t, [0, 1], [0.8, 0.55], [2.8, 0.5], [3.6, 1])); s.edge(key(t, [0, 0], [1.8, 0.75], [2.8, 0.7], [3.6, 0]), [0, 0, 0.01]); s.shake([[1.9, 0.22, 0.9, 0.15, 0.4]]);
+  } },
+  // The Long Hand. It has felt its way round the door. By the collar, down, and backwards over the boards toward the hole; and then somebody else's fingers come down over the glove, and it lets go.
+  catch_longhand: { dur: 2.6, pri: 5, sfx: [[0, 'scare_hand_grip'], [0.14, 'scare_fall'], [0.42, 'scare_drag_boards'], [1.5, 'scare_hush_spot'], [1.86, 'scare_hands_close']], frame(t, s) {
+    s.lens(s.camera); const p = s.aspect < 1, g = s.gentle, q = s.extra('longglove', longGlove), j = Math.sin(t * 61) * 0.01, dn = smooth(0.1, 0.3, t), free = smooth(1.86, 2.0, t);
+    s.view.y = key(t, [0.08, 0], [0.26, -1.15, 'i'], [2.6, -1.2]); s.view.z = key(t, [0, 0], [0.12, -0.1], [0.42, -0.35], [1.5, -1.5, 's'], [1.86, -1.6]); s.view.pitch = key(t, [0, 0], [0.1, -0.35, 'o'], [0.3, 0.12], [1.4, 0.05], [1.75, 0.5, 's'], [2.6, 0.62]); s.view.roll = key(t, [0.05, 0], [0.2, 0.42, 'o'], [0.5, 0.2], [1.5, -0.12], [2.6, 0]) + 0.03 * Math.sin(t * 27) * smooth(0.4, 0.5, t) * smooth(1.6, 1.4, t); s.view.fov = key(t, [0, 0], [0.09, 18, 'o'], [0.4, 8], [1.5, 20], [2.6, 0]);
+    if (t < 2.16) s.prop(q, { x: key(t, [0, 0.7], [0.075, 0.03, 'o'], [0.3, 0.08], [1.8, 0.06]) + j, y: key(t, [0, -1.5], [0.07, -0.2, 'o'], [0.3, -0.52], [1.8, -0.5]) + 0.5 * free, z: key(t, [0, 0.9], [0.08, 0.27, 'o'], [0.3, 0.4]) + 4 * smooth(1.92, 2.16, t), roll: key(t, [0, 0.7], [0.08, 0.06, 'o'], [0.4, -0.12], [1.8, 0.02]) + j, pitch: key(t, [0, 0.9], [0.08, 0.05, 'o'], [0.34, 2, 's']), curl: key(t, [0.04, 0], [0.13, 0.5, 'b'], [0.3, 0.72], [1.84, 0.74], [1.95, 0.05, 'o']), s: p ? 1.05 : 1.35 });
+    if (t > 1.42) { const h = s.hero('heroHush'), a = smooth(1.42, 1.86, t); for (const [m, d] of [[h.hl, -1], [h.hr, 1]]) s.prop(m, { x: d * lerp(1.1, p ? 0.34 : 0.42, a) * (1 - 0.35 * smooth(2.0, 2.45, t)), y: lerp(1.7, 0.42, a) - 0.3 * smooth(2.0, 2.5, t), z: lerp(0.7, 0.42, a), roll: PI - d * lerp(0.7, 0.32, a), pitch: 0.12, curl: lerp(0.05, 0.42, smooth(1.7, 2.3, t)), s: p ? 0.72 : 0.9 }); }
+    s.light({ p0: [0.1, 0.3, -0.15], c0: [1.6, 1.65, 1.9], p1: [-0.4, 0.4, -0.05], c1: [0.6, 0.8, 1.5], rim: [0.5, 0.65, 1.2], far: 1.1, gain: key(t, [0, 2.4], [0.14, 1.2], [1.4, 0.8], [1.9, 1.1], [2.5, 0.5]) }); s.room(key(t, [0, 0.7], [0.4, 0.35], [1.5, 0.12], [2.5, 0.03]));
+    s.edge(key(t, [0.1, 0], [0.3, 0.55, 'o'], [2.5, 1]), [0.01, 0.01, 0.02]); s.white(pulse(t, 0, 0.02) * (g ? 0.2 : 0.7)); s.iris(t > 1.95 ? key(t, [1.95, 2.4], [2.5, 0.03, 'i']) : 9); s.black(key(t, [2.44, 0], [2.52, 1]));
+    s.shake([[0, 1.9, 0.4, 1, 0.05], [0.14, 1.7, 0.2, 1], [0.42, 0.7, 1, 0.3, 0.9]]);
   } },
   mirror_late: { dur: 5.5, keep: true, pri: 0, soft: true, frame(t, s) { s.view.fov = key(t, [0, 0], [3, -5], [5, -5], [5.5, 0]); } },
   portrait_shut: { dur: 3, keep: true, pri: 0, soft: true, frame(t, s) { s.view.fov = key(t, [0, 0], [1.2, -5], [3, 0]); } },

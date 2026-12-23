@@ -19,7 +19,7 @@ const unseen = (api, q) => awake(api.state).every(o => Math.abs(o.y - q.y) > 2 |
 // Her way there, round the night-lights, or null if it leads through a room she will not cross. A stop she cannot reach is one she would stand and stare toward.
 function way(api, f, q) { const s = api.state, w = api.world.path(f, q, s, { through: passable(s), avoid: lamps(s, f) }); if (!w?.length) return null; const h = roomOf(api, f); return w.every(o => { const r = roomOf(api, o); return !r || r === h || !barred(api, r); }) ? w : null; }
 // One of them is at the dollhouse, telling the others where she is. She is out more than usual then, in the rooms they must walk to, and never at the watcher's door.
-const watched = s => s.step === 'a3_dolls' && !!s.puz.dollhouse?.win, WATCH = { dining: 1, piproom: 1, westhall: 1, foyer: 1 };
+const watched = s => s.step === 'a3_dolls' && !!s.puz.dollhouse?.win, WATCH = { dining: 1, parlor: 1, piproom: 1, westhall: 1 };
 const shut = (api, room) => !!room && barred(api, room); // a doorway or the space under the stairs is in no room at all. She used to stop dead at those, for minutes
 function stops(api) { // patrol points in rooms she may use right now, reached by unlocked doors
   const s = api.state, out = []; for (const r of PATROL) if (!barred(api, r.room) && !(r.room === 'nursery' && watched(s))) for (const a of r.at) out.push({ room: r.room, ...pt(a) }); return out;
@@ -78,12 +78,12 @@ export default {
     // her visit runs out, whatever she is doing: walking, listening or stopped in a doorway
     f._srch = Math.max(0, (f._srch || 0) - dt); f._stay = (f._stay ?? 45) - dt; const by1 = awake(s).some(p => near(p, f, 10)); f._near = by1 ? (f._near || 0) + dt : Math.max(0, (f._near || 0) - dt * 0.5);
     if (!f._spot || dist(f._spot, f) > 1.2) f._spot = { x: f.x, z: f.z, t: 0 }; else f._spot.t += dt;
-    if (!(f._srch > 0) && (f._stay <= 0 || f._near > HUSH.loiter) || f._spot.t > HUSH.idle) return bye(api, f, by(s, HUSH.rest) * 0.6);
+    if (!(f._srch > 0) && (f._stay <= 0 || f._near > HUSH.loiter) || f._spot.t > HUSH.idle) return bye(api, f, by(s, HUSH.rest) * 0.9);
     if (f._ear > 0) { f._ear -= dt; if (f._go) turn(f, face(f, f._go), 3, dt); return; }
     if (f._pause > 0) { f._pause -= dt; setMode(f, 'listen'); f.yaw = wrap(f.yaw + Math.sin(api.t * 0.9) * dt * 0.8); return; }
     // walk the rounds: a few rooms, never the same one twice, then away
     if (!f._go) { const hot = f._srch > 0 && f._see, B = f._been ||= {}, all = awake(s), want = q => (hot ? dist(q, hot) + Math.abs(q.y - hot.y) * 3 : Math.abs(Math.min(...all.map(p => dist(p, q) + Math.abs(p.y - q.y) * 2.5)) - 9) + dist(q, f) * 0.3 + (B[q.room] ? 14 : 0) - (watched(s) && WATCH[q.room] ? 12 : 0)) + api.rng() * 6;
-      const c = stops(api).filter(q => dist(q, f) > 1.5 || Math.abs(q.y - f.y) > 2).map(q => [want(q), q]).sort((a, b) => a[0] - b[0]); let q = null; for (const e of c.slice(0, 5)) if (way(api, f, e[1])) { q = e[1]; break; } if (!q) return bye(api, f, by(s, HUSH.rest) * 0.6); B[q.room] = 1; f._go = { x: q.x, y: q.y, z: q.z, why: 'round' }; }
+      const c = stops(api).filter(q => dist(q, f) > 1.5 || Math.abs(q.y - f.y) > 2).map(q => [want(q), q]).sort((a, b) => a[0] - b[0]); let q = null; for (const e of c.slice(0, 5)) if (way(api, f, e[1])) { q = e[1]; break; } if (!q) return bye(api, f, by(s, HUSH.rest) * 0.9); B[q.room] = 1; f._go = { x: q.x, y: q.y, z: q.z, why: 'round' }; }
     const r = this.walk(api, f, f._go, f._srch > 0 ? HUSH.search : HUSH.patrol, dt, f._go.why === 'round'); setMode(f, r === 'door' ? 'reach' : 'glide');
     if (r === 'there' || r === 'stuck' || r === 'halt') { f._go = null; f._pause = 1.5 + api.rng() * 2.5; }
   },

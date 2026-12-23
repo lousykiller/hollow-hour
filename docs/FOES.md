@@ -62,6 +62,21 @@ Ids: c1 to c4 (set pieces), c5 (Thorne's last run; for one or two players Wren k
 - **Soft blows**: `blow(..., soft)`: 1 hurts but never finishes anybody, 2 only throws.
 - A chase beat may carry `lights: 'off'`; the room lights come back when the chase stops.
 
+## The Hush between set pieces (hush.js)
+She never camps. She visits: about 40 to 60 s in the house, a few rooms, then gone for one and a half to two minutes. She leaves early if she has been near one player 15 s with nothing seen or heard. `_bye` is the walk away; `_rest` counts down to the next visit. Things players do bring her back sooner through `cue(api, at)`: any noise of 12 m or more, a step solved, the end of a dance that went wrong. `state.foes_near = {in, x, y, z}` is there for the last six seconds before she appears, for the pets and the dollhouse. While somebody watches the dollhouse she is out more. New modes `peer` and `count` belong to Ivy's gaps. A doorway or the space under the stairs is in no room at all: never treat "no room" as forbidden. `tests/foes/roaming.mjs` fails if she stays within 6 m of somebody hidden.
+
+## Her first visit (visit.js)
+Runs in step `a1_hide`. The warning line is sent with `now: 1`, so it goes to the front of the speech queue, and she stays behind the door until it has been said (6 s). Any line that warns of something should do the same.
+
+## The Guests (guests.js)
+Acts 2 to 5, in the foyer, library and parlor, until Latch is released. Dance music starts by itself, or somebody plays the parlor piano; three couples of coats get up and waltz, and one coat has no partner. Whoever moves gets asked. Stand still and nothing happens. Being asked throws you, twice at most, and the noise brings the Hush. The first time is harmless (`flags.lesson_guests`). `state.guests = {ph: wind|rise|dance|fall, t, room, m: {pid: warmth}}`. Foes `guest_*`, kind `coat`, `variant` 0 to 4, `lone`. Numbers: `GUESTS` in shared/foes.js.
+
+## The Long Hand (longhand.js)
+Acts 3 to 5, only where the Hush roams, never in a gap. Somebody has been in one hiding place for 22 to 26 s with no hunter within 15 m: fingers drum under the floor for 4 s, a white glove comes up through the boards, and it feels about for the door for 5.5 s. Gone by then: it knocks three times (Gerald's knock is two) and leaves. Still inside: it takes you, and the Hush takes you off it. Running within 2.2 m of it gets you thrown; creeping is safe; a loud friend a few metres off buys time. The first time it only throws (`flags.lesson_longhand`). `state.hand = {ph: drum|up, t, hide, pid, at}`. Foe `longhand`, kind `longarm`, `reach`, `variant` is how worn the glove is; at 2 one fingertip is through. Catches are logged as `by: 'longhand'`.
+
+## First lessons
+Everything that can take you plays one safe beat first and sets `flags.lesson_<id>`. Until then `caught()` only throws. Everybody moves on every frame (`tests/foes/smooth.mjs`); nothing holds a pose.
+
 ## The false friend (understudy.js)
 `state.foes.understudy {kind, who, only:[pids], mode: stand|walk|beckon|hoist}`: a copy of a player who wandered off. Only the pids in `only` may be shown it, or hear it: its `say`, `chat` and line events carry `to`, `us: 1` and a position. Act 3 on, two players or more, three a night at most. Touched, stared at with a light, or when the real one returns, it is yanked up by its strings: scare `understudy_up`, sfx `strings_up`.
 

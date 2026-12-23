@@ -9,7 +9,7 @@
 //   gone: two seconds of nothing, then the host dares to speak
 import { list, upright, awake, dist, near, clamp, spawn, drop, setMode, turn, yawTo, knock } from './util.js';
 export const VISIT = { step: 'a1_hide', room: 'foyer', mid: { x: 0, y: 0, z: 8 }, door: 'd_dining', from: { x: -8.2, y: 0, z: 2 }, way: [[-5.8, 2.2], [-2.2, 4.6], [0, 8]],
-  hurry: 6, soonest: 5.5, latest: 13, hold: 1.3, walk: 1.55, look: 1.35, stare: 2.4, near: 1.7, listen: 0.95, fly: 0.85, brick: { x: 7, y: 5, z: 7.9 } };
+  hurry: 8.2, soonest: 6.6, latest: 15, hold: 1.3, walk: 1.55, look: 1.35, stare: 2.4, near: 1.7, listen: 0.95, fly: 0.85, brick: { x: 7, y: 5, z: 7.9 } };
 const hall = (s, p) => p.room === VISIT.room && p.y < 2.5;
 const hides = api => Object.values(api.anchors).filter(a => a.type === 'hide' && !a.small && a.room === VISIT.room);
 
@@ -19,6 +19,7 @@ function places(api) { // everybody gets the nearest place that is still free, a
   return at;
 }
 function clean(api) { const s = api.state; if (s.lesson?.id === 'hide') s.lesson = null; s.mood = null; s.flags.hides_lit = 0; }
+// A warning is no use late. These go to the front: whatever the host was in the middle of, he drops it. She waits behind the door until he has finished (6 s).
 function next(V, ph) { V.ph = ph; V.t = 0; }
 
 export default {
@@ -32,8 +33,8 @@ export default {
     if (V.ph !== 'gone') s.lesson = { id: 'hide', at: places(api) };
     if (f?._visit && V.ph !== 'fly') for (const p of open) if (near(p, f, 1.1) && !(V.push > s.t)) { V.push = s.t + 1.5; knock(api, p, f, 5, 2, 0.3); } // she is not for touching
     if (V.ph === 'warn') {
-      const V0 = VISIT.from; for (const [at, k, x] of [[1.6, 'hush_step', -13], [2.5, 'hush_step', -11.5], [3.4, 'hush_step', -10], [4.3, 'hush_step', -8.6]]) if (V.t >= at && V.t - dt < at) api.sfx(k, x, 0, V0.z);
-      if (V.t >= 4.3 && !f) f = spawn(s, 'hush', 'hush', { ...V0, ry: 270 }, 'still', { _visit: 1 });
+      const V0 = VISIT.from; for (const [at, k, x] of [[1.6, 'hush_step', -13], [2.5, 'hush_step', -11.5], [3.4, 'hush_step', -10], [4.6, 'hush_step', -9.2], [5.8, 'hush_step', -8.4]]) if (V.t >= at && V.t - dt < at) api.sfx(k, x, 0, V0.z);
+      if (V.t >= 5.8 && !f) f = spawn(s, 'hush', 'hush', { ...V0, ry: 270 }, 'still', { _visit: 1 });
       if (V.t >= VISIT.hurry && !V.hurried && open.length && api.quiet()) { V.hurried = 1; api.say('host_hurry', { who: 'voice' }); }
       if (f && (V.t >= VISIT.latest || V.t >= VISIT.soonest && !open.length && api.quiet())) { next(V, 'come'); V.leg = 0; f.yaw = -Math.PI / 2; api.say('host_still', { who: 'voice', now: 1 }); }
       return;
@@ -69,8 +70,8 @@ export default {
   },
   brick: api => api.anchors.fo_brick || VISIT.brick,
   gone(api, V) {
-    const s = api.state, was = V.n || 0, missed = Object.keys(V.saw || {}).length > 0, say = [[2, 'a1_voice_balcony_1'], [6, missed ? 'host_missed' : 'host_found'], [11, 'host_wall']];
+    const s = api.state, was = V.n || 0, missed = Object.keys(V.saw || {}).length > 0, say = [[1.8, 'host_wall'], [6.8, 'a1_voice_balcony_1'], [13.4, missed ? 'host_missed' : 'host_found']]; // spaced by how long he takes to say them
     while ((V.n || 0) < say.length && V.t >= say[V.n || 0][0]) { api.say(say[V.n || 0][1], { who: 'voice' }); V.n = (V.n || 0) + 1; } if (!was && V.n) api.music('calm');
-    if (V.t >= 14) s.flags.lesson_hide = 1;
+    if (V.t >= 20.5) s.flags.lesson_hide = 1;
   },
 };

@@ -1,7 +1,7 @@
 // Tuning for everything that hunts. Pure data. Metres, seconds, radians. Arrays are by party size: [1, 2, 3, 4 players].
 export const HUSH = {
   patrol: 1.8, search: 3.0, chase: 3.75, hurry: 4.4, sight: 12, sightTorch: 16, cone: 1.22, spotT: 1.1, reachT: 0.5, reach: 1.0,
-  lose: 6, chaseMax: 21, rest: [100, 85, 75, 65], stall: 2, stallCd: 10, hurryT: 4, searchT: 10, hideLeave: 8, lightCone: 0.26, lightR: 9,
+  lose: 6, chaseMax: 21, rest: [130, 115, 105, 95], stall: 2, stallCd: 10, hurryT: 4, searchT: 10, hideLeave: 8, lightCone: 0.26, lightR: 9,
   stay: [38, 24], loiter: 15, idle: 9, leave: 2.6, gone: 11, leaveMax: 16, cueAfter: 28, cueIn: 7, loud: 12, // she never camps: how long a visit lasts [least, plus up to], how long near one player with nothing seen or heard, and what brings her back early
 };
 export const SUET = { walk: 1.6, hear: 1, tell: 1.2, charge: 7.0, lane: 0.6, reach: 1.25, stun: 4, listen: [8, 7, 6, 6], listenT: 2, bellLag: [2.5, 1.2, 1.2, 1.2], throwCd: 9, throwT: 1.1, cleaver: 11, need: ['stove', 'dresser', 'cold'], seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
@@ -51,3 +51,9 @@ export const CHASES = {
 };
 /** Where this player should run right now, in words, or null. */
 export const signOf = (chase, pid) => { const S = CHASES[chase?.id]?.signs, n = chase?.nx?.[pid] ?? 1; return S ? S.filter(q => q[0] <= n).pop()?.[1] || null : null; };
+
+// THE GUESTS: coats nobody came back for. Dance music plays, they get up and waltz in pairs, and one of them has nobody. Stand still until it stops.
+export const GUESTS = { wind: 3.2, rise: 2.2, dance: [20, 24, 26, 26], fall: 7, couples: 3, spin: 1.9, orbit: 0.42, wander: 1.15, ask: 3.3, askTurn: 2.6, still: 0.35, warm: [0.75, 0.6, 0.55, 0.5], cool: 0.9, look: 2.4, reach: 0.85, after: 95, first: 55, max: 1,
+  rooms: { foyer: { b: [-5.6, 1.6, 5.6, 11.4], y: 0 }, library: { b: [8.6, 1.6, 19.4, 14], y: 0 }, parlor: { b: [-17.6, 5.4, -8.4, 14.6], y: 0 } } };
+// THE LONG HAND: somebody stayed in one hiding place long after she had gone. Fingers drum under the floor, a white glove comes up. Get out.
+export const LONGHAND = { wait: [26, 24, 22, 22], drum: 4.2, near: 2.2, feel: 5.5, knock: 1.6, cd: 80, clear: 15 };
