@@ -20,7 +20,7 @@ export function line(id, ev = {}) {
 }
 
 export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, transport: given, onStatus, onRoster }) {
-  const world = getWorld(), mover = createMover(me.char), interp = createInterp();
+  let mover = createMover(me.char); const world = getWorld(), interp = createInterp();
   let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, lastSt = null, charNow = me.char, hitT = {}, musicNow = null, others = {};
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
   const session = createSession({ transport, me, create: create || solo,
@@ -53,7 +53,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
   function update(dt) {
     if (closed || !state) return null;
     const p = mine(); if (!p) return null; const now = performance.now(), inp = ui.input;
-    if (p.char !== charNow) { charNow = p.char; Object.assign(mover, createMover(p.char), { x: mover.x, y: mover.y, z: mover.z, n: mover.n }); }
+    if (p.char !== charNow) { charNow = p.char; const m = createMover(p.char); m.teleport(mover); mover = m; }
     if (p.tpN !== tpN) { tpN = p.tpN; mover.teleport({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, n: p.tpN }); inp.yaw = p.yaw; inp.pitch = 0; render.snap?.(); }
     const frozen = p.st !== 'ok' || !!state.scene || !!state.lobby || !!panels?.isOpen?.();
     if (p.snag > 0) inp.jump = false;
@@ -91,7 +91,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
   }
 
   const game = {
-    session, world, mover, send, line, sim: null, get state() { return state; }, get prompts() { return prompts; }, update,
+    session, world, get mover() { return mover; }, send, line, sim: null, get state() { return state; }, get prompts() { return prompts; }, update,
     press(id) { const q = prompts.find(r => r.id === id); if (!q) return; if (q.panel && panels) panels.open(q.panel); if (q.hold > 0) { heldId = id; send({ t: 'hold', id, on: true }); } else send({ t: 'use', id }); },
     release() { if (heldId) { send({ t: 'hold', id: heldId, on: false }); heldId = null; } },
     leave() { closed = true; session.leave(); audio.music(null); audio.heartbeat(0); },

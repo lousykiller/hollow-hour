@@ -12,7 +12,7 @@ export { h, icon, iconFor }; export { portrait } from './portraits.js'; export {
 function grain() {
   try {
     const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'), d = g.createImageData(96, 96); let s = 9;
-    for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = s % 255; d.data[i] = 70; d.data[i + 1] = 45; d.data[i + 2] = 20; d.data[i + 3] = v > 215 ? 34 : v > 120 ? 14 : 0; }
+    for (let i = 0; i < d.data.length; i += 4) { s = (s * 16807) % 2147483647; const v = s % 255; d.data[i] = 70; d.data[i + 1] = 45; d.data[i + 2] = 20; d.data[i + 3] = v > 215 ? 15 : v > 120 ? 6 : 0; }
     g.putImageData(d, 0, 0); return `url(${c.toDataURL()})`;
   } catch { return 'none'; }
 }

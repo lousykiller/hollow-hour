@@ -105,6 +105,12 @@ export async function runUnit() {
     return `seated with state in ${ms} ms`;
   });
 
+  await test('a key the host deletes disappears everywhere', async () => {
+    const g = await party(2, { latency: 20, jitter: 5, loss: 0 }), host = hosts(g.all)[0], other = g.all.find(c => c !== host);
+    host.s.state.lobby = 1; await until(() => other.s.state.lobby === 1, 3000, 'lobby arrives');
+    delete host.s.state.lobby; await until(() => !('lobby' in other.s.state), 3000, 'lobby goes away'); g.done();
+  });
+
   await test('host vanishes (no goodbye)', async () => {
     const { all, done } = await party(4);
     await carry(all, 'key');

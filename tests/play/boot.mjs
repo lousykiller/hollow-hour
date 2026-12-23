@@ -7,8 +7,8 @@ p.on('pageerror', e => errs.push(e.stack?.slice(0, 500))); p.on('console', m => 
 const shot = n => p.screenshot({ path: `.shots/boot-${n}.png` }), t0 = Date.now(), at = () => ((Date.now() - t0) / 1000).toFixed(1) + ' s';
 let fail = null; try {
   await p.goto(s.url + '?q=0'); await p.waitForFunction('window.__hh', null, { timeout: 10000 }); await p.waitForTimeout(600); await shot('title');
-  await p.getByText('Play solo').dispatchEvent('click'); await p.waitForTimeout(500); await shot('lobby'); console.log('lobby', at());
-  await p.getByText('Go inside').dispatchEvent('click'); await p.waitForFunction('__hh.mode==="play"', null, { timeout: 70000 }); console.log('playing', at()); await p.waitForTimeout(2500); await shot('play');
+  await p.getByText('Play solo').tap({ timeout: 9000 }); await p.waitForTimeout(500); await shot('lobby'); console.log('lobby', at());
+  await p.getByText('Go inside').tap({ timeout: 9000 }); await p.waitForFunction('__hh.mode==="play"', null, { timeout: 70000 }); console.log('playing', at()); await p.waitForTimeout(2500); await shot('play');
   const z0 = await p.evaluate('__hh.game.mover.z'); await p.keyboard.down('KeyW'); await p.waitForTimeout(2500); await p.keyboard.up('KeyW'); const z1 = await p.evaluate('__hh.game.mover.z'); if (!(z0 - z1 > 0.5)) throw new Error(`did not walk: ${z0} to ${z1}`); console.log('walked', (z0 - z1).toFixed(1), 'm'); await shot('walk');
   for (const e of await p.evaluate('__hh.game.sim.errors')) errs.push('sim: ' + e);
 } catch (e) { fail = e.message.slice(0, 400); await shot('fail').catch(() => {}); }

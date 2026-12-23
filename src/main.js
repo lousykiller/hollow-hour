@@ -7,9 +7,11 @@ import { createActors } from './render/actors.js';
 import { createPanels } from './ui/panels/index.js';
 import { createGame, loadSave, clearSave } from './game.js';
 import { genRoomCode, normalizeRoomCode } from './net/code.js';
+import { OnlineTransport } from './net/transport.js';
 
 const q = new URLSearchParams(location.search), canvas = document.getElementById('view');
 const audio = createAudio(), ui = createUI(document.getElementById('ui'), { audio });
+const testBrokers = location.hostname === '127.0.0.1' && q.get('brokers')?.split(','); // tests only
 const QUALITY = { auto: 'auto', low: 0, medium: 1, high: 2 };
 let render = null, actors = null, panels = null, game = null, ready = false, mode = 'title', last = 0, room = null, solo = false, scene = null, lastAct = null, me = loadMe(), started = false, credits = null, wasChase = 0, lock = null;
 
@@ -40,7 +42,7 @@ function start({ create = false, code = null, isSolo = false, resume = null }) {
   const R = { update() {}, shake: a => render?.shake(a), flash: () => render?.flash(), playScare: (k, o) => render?.playScare(k, o), snap: () => { snap = true; } };
   const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => actors?.event?.(e, s), hazards: (s, m) => actors?.hazards?.(s, m) };
   const P = { open: id => panels?.open(id), isOpen: () => panels?.isOpen?.(), event: (e, s) => panels?.event?.(e, s) };
-  const g = game = createGame({ render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, room, create: create || isSolo, solo: isSolo, resume: resume?.state, onStatus: s => { if (game === g) status(s); }, onRoster: () => { if (game === g && mode === 'lobby' && ui.screen !== 'join') ui.show('lobby', lobbyData()); } });
+  const g = game = createGame({ render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
   if (isSolo) ui.show('lobby', lobbyData()); else if (create) ui.show('create', { code: room, url: url() }); else ui.show('connecting', { code: room });
 }
 

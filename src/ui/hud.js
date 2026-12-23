@@ -97,22 +97,24 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       const lab = short(p.label, 26); if (q.lab !== lab) { q.lab = lab; setText(q.label, lab); q.el.setAttribute('aria-label', lab); q.w = 0; }
       if (q.ico !== p.icon) { q.ico = p.icon; q.pic.replaceChildren(icon(p.icon || (q.hold ? 'hold' : 'use'))); }
       setCls(q.el, 'hold', q.hold); setCls(q.el, 'urgent', p.icon === 'wake'); setCls(q.el, 'first', n === 1);
-      if (!q.w) { q.w = q.el.offsetWidth; q.h = q.el.offsetHeight; }
+      if (!q.w) { setCls(q.el, 'mini', false); q.w = q.el.offsetWidth; q.h = q.el.offsetHeight; }
       if (q.held) q.t += dt;
       const srv = me?.hold?.id === p.id ? +me.hold.t || 0 : 0;
       const f = typeof p.p === 'number' ? clamp(p.p, 0, 1) : q.hold ? clamp(Math.max(q.held ? q.t : 0, srv) / q.hold, 0, 1) : 0;
       setVar(q.ring, '--p', f.toFixed(3)); setCls(q.el, 'held', q.held);
       let a = proj(view, p.x, p.y, p.z), off = false;
       if (!a || a.behind) { const b = bearing(view, me, p); a = { x: b < 0 ? area.x : area.x + area.w, y: area.y + area.h * 0.55 }; off = true; }
-      const at = place(a.x - q.w / 2, a.y - q.h / 2, q.w, q.h, area, solids);
+      let w = q.w, at = place(a.x - w / 2, a.y - q.h / 2, w, q.h, area, solids);
+      if (!at) at = place(a.x - 26, a.y - q.h / 2, w = q.h, q.h, area, solids); // crowded: shrink to its picture
+      setCls(q.el, 'mini', at && w !== q.w);
       if (!at) { q.el.style.visibility = 'hidden'; continue; }
       q.el.style.visibility = '';
       const k = q.x === null || view.reduceMotion ? 1 : 1 - Math.exp(-dt * 26); q.x = q.x === null ? at.x : q.x + (at.x - q.x) * k; q.y = k === 1 ? at.y : q.y + (at.y - q.y) * k;
       if (Math.abs(q.x - at.x) + Math.abs(q.y - at.y) < 0.6) { q.x = at.x; q.y = at.y; }
       setPos(q.el, q.x, q.y);
-      const far = !off && Math.hypot(at.x + q.w / 2 - a.x, at.y + q.h / 2 - a.y) > 34 && a.x > area.x && a.x < area.x + area.w && a.y > area.y && a.y < area.y + area.h;
+      const far = !off && Math.hypot(at.x + w / 2 - a.x, at.y + q.h / 2 - a.y) > 34 && a.x > area.x && a.x < area.x + area.w && a.y > area.y && a.y < area.y + area.h;
       setCls(q.pin, 'on', far); if (far) setPos(q.pin, a.x, a.y);
-      solids.push({ x: at.x, y: at.y, w: q.w, h: q.h });
+      solids.push({ x: at.x, y: at.y, w, h: q.h });
     }
     primary = list.length ? pills.get(list[0].id) : null;
     for (const [id, q] of pills) if (!seen.has(id)) { letGo(q); q.el.remove(); q.pin.remove(); pills.delete(id); }
@@ -156,7 +158,9 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       const ang = bearing(view, me, p), cx = area.x + area.w / 2, cy = area.y + area.h / 2; let x, y;
       if (on) { x = a.x; y = a.y - q.h; } else { const sx = Math.sin(ang), sy = -Math.cos(ang), k = Math.min(area.w / 2 / Math.max(1e-3, Math.abs(sx)), area.h / 2 / Math.max(1e-3, Math.abs(sy))); x = cx + sx * k; y = cy + sy * k; }
       const at = place(x - q.w / 2, y - q.h / 2, q.w, q.h, area, solids); q.el.style.visibility = at ? '' : 'hidden'; if (!at) continue;
-      setPos(q.el, at.x, at.y); setVar(q.el, '--a', (on ? Math.PI : ang).toFixed(2) + 'rad'); solids.push({ x: at.x, y: at.y, w: q.w, h: q.h });
+      setPos(q.el, at.x, at.y);
+      const aim = on ? Math.PI : ang, ax = Math.sin(aim), ay = -Math.cos(aim), rr = down ? Math.min(q.w / 2 / Math.max(1e-3, Math.abs(ax)), q.h / 2 / Math.max(1e-3, Math.abs(ay))) : 20;
+      setVar(q.pt, 'transform', `translate(${(ax * rr).toFixed(0)}px,${(ay * rr).toFixed(0)}px) rotate(${aim.toFixed(2)}rad)`); solids.push({ x: at.x, y: at.y, w: q.w, h: q.h });
       if (down && !on) setVar(pullglow, '--gx', Math.sin(ang) >= 0 ? '100%' : '0%');
     }
     for (const [id, q] of arrows) if (!seen.has(id)) { q.el.remove(); arrows.delete(id); }
@@ -197,7 +201,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   }
 
   // ---- satchel
-  let bagKey = '', groups = [];
+  let bagKey = null, groups = [];
   function drawBag(items) {
     const key = items.join(); if (key === bagKey) return; const grew = items.length > (bagKey ? bagKey.split(',').length : 0); bagKey = key; dirty = 0;
     const m = new Map(); for (const id of items) { const n = itemName(id); m.has(n) ? m.get(n).n++ : m.set(n, { name: n, id, n: 1 }); }

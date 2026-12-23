@@ -35,7 +35,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
     title(d) {
       const o = d.canContinue ? btn('Continue', () => emit('continue'), { ico: 'candle', sub: d.continueText }) : null;
       const el = h('div.hh-title', mansion(), h('i.vig'), logo(), h('p.tag', 'It has been 3:07 AM for a hundred years.'),
-        paper('.rsvp', burn(), h('h2', 'R.S.V.P.'), btn('Play with friends', () => emit('create'), { cls: 'primary', ico: 'users' }), h('div.two', btn('Join code', () => go('join', {}), { ico: 'door' }), btn('Play solo', () => emit('solo'), { ico: 'torch' })), o, h('p.turn', icon('rotate'), 'Turn your phone sideways for a bigger view')),
+        paper('.rsvp.burnt', burn(), h('h2', 'R.S.V.P.'), btn('Play with friends', () => emit('create'), { cls: 'primary', ico: 'users' }), h('div.two', btn('Join code', () => go('join', {}), { ico: 'door' }), btn('Play solo', () => emit('solo'), { ico: 'torch' })), o, h('p.turn', icon('rotate'), 'Turn your phone sideways for a bigger view')),
         h('button.hh-small.gear', { 'aria-label': 'Settings', onclick: tapped(() => openOver('settings', {})) }, icon('gear')));
       setCls(el, 'cont', !!o); return el;
     },
@@ -55,7 +55,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
     },
     create(d) {
       const st = h('p.net'), tiles = h('div'), share1 = shareB(d), next = btn('Pick your character', () => go('lobby', data), { ico: 'users' });
-      const el = h('div.hh-page.create', backB(() => emit('leave')), paper('.slip.wide', burn(), h('h2', 'You are the host'), h('p', 'Up to three friends can join you. Send the link, or read them the code.'), tiles, st, h('div.two', share1, next)));
+      const el = h('div.hh-page.create', backB(() => emit('leave')), paper('.slip.wide.burnt', burn(), h('h2', 'You are the host'), h('p', 'Up to three friends can join you. Send the link, or read them the code.'), tiles, st, h('div.two', share1, next)));
       let shown = null;
       el._set = x => { if (shown !== x.code) { shown = x.code; tiles.replaceChildren(x.code ? codeTiles(x.code) : spin()); } share1.disabled = next.disabled = !x.code; st.replaceChildren(h('i.lamp', { 'data-s': x.code ? 'on' : 'wait' }), x.statusText || (x.code ? NET.host : NET.opening)); };
       el._set(d); return el;
@@ -63,7 +63,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
     lobby(d) {
       const cards = h('div.cards'), seats = h('div.seats'), st = h('p.net'), start = h('button.hh-btn.primary.start', { onclick: tapped(() => emit('start')) }, wax(), h('span'));
       const code = h('button.codechip', { onclick: tapped(() => share(data)), 'aria-label': 'Send the link' }, icon('share'), h('span', h('small', 'Send code'), h('b')));
-      let nick = 0; const nickB = h('button.nick', { onclick: tapped(() => { nick = (nick + 1) % NICKS.length; send(); }) }, icon('card'), h('span', h('small', 'Your name, tap to change'), h('b')));
+      let nick = 0; const nickB = h('button.nick', { onclick: tapped(() => { nick = (nick + 1) % NICKS.length; send(); }) }, icon('card'), h('span', h('small', 'Tap for a nickname'), h('b')));
       let mine = d.char || null; const nm = () => (NICKS[nick] ? NICKS[nick] + ' ' : '') + CHARS[mine || 'milo'].name;
       const send = () => { data.char = mine; emit('pick', { char: mine || 'milo', name: nm() }); el._set(data); };
       const C = {}; for (const id of CHAR_IDS) { const c = CHARS[id], tags = h('div.tags'); C[id] = { tags, el: h('button.char', { style: `--c:${c.colour}`, 'aria-label': `${c.name}. ${c.perk}. ${c.bio}`, onclick: tapped(() => { mine = id; send(); }) }, h('i.pic', portrait(id)), tags, h('span.txt', h('b', c.name), h('em', icon(c.icon), c.perk), h('small', c.bio))) }; cards.append(C[id].el); }
