@@ -88,7 +88,7 @@ export function glove(B, c = [0.5, 0.32, 0.2]) {
 /** A person clipped out of yew, about 2 m tall, looking along -Z, one arm out toward `point` degrees.
  *  detail 0 = two bumps and a stalk ... 4 = eyes, collar, fingers. o: {hat, holds:'lantern'|'glove'|'shears'|null, point, detail, h} */
 export function bushPerson(P, o = {}) {
-  const B = P.B, D = o.detail ?? 4, k = (o.h || 1.95) / 1.95, R = P.rnd, col = o.color || [0.4, 0.6, 0.48], S = Math.floor(R(1, 9e5)), b = (x, y, z, w, h, d, q = {}) => bush(P, x, y, z, w, h, d, { color: col, seed: S + Math.floor(y * 97 + x * 31), both: false, ...q });
+  const B = P.B, D = o.detail ?? 4, k = (o.h || 1.95) / 1.95, R = P.rnd, col = o.color || [1.0, 1.4, 1.15], S = Math.floor(R(1, 9e5)), b = (x, y, z, w, h, d, q = {}) => bush(P, x, y, z, w, h, d, { color: col, seed: S + Math.floor(y * 97 + x * 31), both: false, ...q });
   B.at({ s: k }, () => {
     b(0, 0.42, 0, 0.62, 0.95, 0.56, { e: 0.55, n: 12, size: 0.34, snow: 0 }); // hem
     if (D < 1) { b(0, 1.05, 0, 0.5, 1.0, 0.46, { n: 14, size: 0.36 }); return; }
