@@ -6,8 +6,22 @@
 //   music  a recorded piece (audio/score.js), until the scene ends (then the game's own music comes back). '' is silence. options {fade: seconds, g: volume}.
 //          The build pieces climb and stop dead: leave a second or two of nothing after them, before the hit
 //   cue    a one-off from public/music (audio.cue). options like sfx
+//   loop   a sound that goes on until the scene ends or the next loop cue. '' stops it
 //   shake  camera shake, key is the strength
 //   if     options.if: 'shut' only when a friend nobody plays was left outside the gate
+const TW = [0, 2, -5]; // the middle of the workshop
+/** From the bare sheet on: her shadow, her, his voice, his hand, and Wren. */
+const after = t => [
+  [t + 1.7, 'sfx', 'sting_soft'], [t + 3.2, 'loop', ''], [t + 3.3, 'music', 'build-3', { fade: 0.1, g: 0.9 }], // his voice comes in under the climb, which is over at t + 13.1
+  [t + 5.6, 'say', 'a6_voice_ask_1'], [t + 9.0, 'say', 'a6_voice_ask_2'], [t + 14.0, 'say', 'a6_wren_move'], [t + 14.45, 'sfx', 'brass_punch', { at: TW }], [t + 14.45, 'shake', 1], [t + 14.5, 'sfx', 'sting_big'],
+  [t + 15.7, 'say', 'a6_wren_shotgun'], [t + 21.4, 'sfx', 'floor_flip', { at: TW, vol: 1.6 }], [t + 21.4, 'shake', 0.8],
+];
+/** Her voice, back after a century. g: seconds made for Gerald, when he is there to hear it. */
+const her = g => [
+  [0, 'music', '', { fade: 0.4 }], [0.5, 'cue', 'silk'], [1.7, 'cue', 'needle'], [2.7, 'cue', 'string_taut'], [3.55, 'cue', 'string_fall'], [3.95, 'cue', 'inhale'], [5.0, 'say', 'a6_hush_pip', { who: 'odette' }],
+  [6.3, 'music', 'odette', { g: 0.5, fade: 1.5 }], [6.7, 'say', 'a6_hush_sorry_1'], [9.5, 'say', 'a6_hush_sorry_2'], ...(g ? [[12.1, 'say', 'ge_odette']] : []),
+  [12.1 + g, 'say', 'a6_hush_door'], [14.6 + g, 'music', '', { fade: 1 }], [15.9 + g, 'sfx', 'house_groan'], [16.1 + g, 'shake', 0.35],
+];
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
@@ -46,6 +60,19 @@ export const SCENES = {
       [8.2, 'sfx', 'lights_pop', { at: [-14, -2, 6], vol: 0.3 }], [8.8, 'sfx', 'lights_pop', { at: [-17, -2, 6], vol: 0.3 }], [9.8, 'cue', 'stomach', { at: [-20.4, -3.4, 6.2] }], // and then nothing at all
     ],
   },
+  // The film runs on into tonight. The first is for a party the Hush has caught, the second for one she never touched.
+  odette: { dur: 17, skip: true, cues: her(0) },
+  odette_ger: { dur: 23, skip: true, cues: her(6) },
+  lift: { dur: 16.8, skip: true, cues: [
+    [0, 'music', '', { fade: 0.5 }], [0.1, 'sfx', 'crank'], [0.7, 'sfx', 'gear_grind', { vol: 0.5 }], [2.2, 'sfx', 'gear_grind', { vol: 0.45, rate: 0.9 }], [3.5, 'sfx', 'clock_unlock'], [3.9, 'sfx', 'servant_bell'], [4.4, 'sfx', 'gate_creak', { vol: 0.6 }],
+    [5.2, 'cue', 'pendulum'], [6.6, 'sfx', 'clock_strike', { vol: 0.8 }], [6.7, 'cue', 'strings_all'], [6.7, 'shake', 0.25], [7.7, 'say', 'a7_keeper_start_1'],
+  ] },
+  truth: { dur: 41.2, skip: true, cues: [
+    [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [0.7, 'sfx', 'drag'], [1.1, 'say', 'a6_replay_1'], [5.1, 'sfx', 'drag'], [5.4, 'say', 'a6_replay_2'], [10.6, 'sfx', 'drag'], [11.0, 'say', 'a6_replay_3'], ...after(16.2),
+  ] },
+  truth_free: { dur: 31.5, skip: true, cues: [
+    [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [1.3, 'say', 'a6_replay_none'], [2.5, 'sfx', 'brass_punch', { vol: 0.5 }], ...after(6.5),
+  ] },
 };
 /** Where the intro leaves each player: far enough in that the camera behind them is inside the gate too. */
 export const START = { x: slot => (slot % 4) * 1.1 - 1.65, z: 32.7 };

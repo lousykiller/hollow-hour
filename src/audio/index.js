@@ -314,10 +314,19 @@ export function createAudio(opts = {}) {
     const pr = voBuf(file).then(buf => {
       pend.delete(pr); if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
       const prev = vo.now.get(who + ':v'); if (prev) prev.kill(ac.currentTime);
-      const v = playBuf(buf, { ...o, prio: 9, bus: l.radio ? radio() : G.voice, wet: l.radio ? 0 : 0.08 }); if (v) { vo.now.set(who + ':v', v); duck(0.4, secs); }
+      const v = playBuf(buf, { ...o, prio: 9, bus: l.radio ? radio() : G.voice, wet: l.radio ? 0 : 0.08 }); if (v) { vo.now.set(who + ':v', v); vo.now.set(who + ':m', { env: envelope(buf), t0: ac.currentTime }); duck(0.4, secs); }
     });
     pend.add(pr); return secs;
   }
+  // how loud a recording is, fifty times a second, so mouths can follow the words and close in the pauses
+  const envs = new WeakMap();
+  function envelope(buf) {
+    let e = envs.get(buf); if (e) return e; const d = buf.getChannelData(0), n = Math.floor(buf.sampleRate / 50), N = Math.ceil(d.length / n); e = new Float32Array(N); let top = 0.02;
+    for (let i = 0; i < N; i++) { let s = 0, k = 0; for (let j = i * n; j < Math.min(d.length, (i + 1) * n); j += 4) { s += d[j] * d[j]; k++; } e[i] = Math.sqrt(s / (k || 1)); if (e[i] > top) top = e[i]; }
+    for (let i = 0; i < N; i++) e[i] = Math.min(1, Math.max(0, e[i] / top - 0.06) * 1.7); envs.set(buf, e); return e;
+  }
+  /** 0..1, how open a speaker's mouth is right now; null when no recording of theirs has started. */
+  function mouth(who) { const m = vo.now.get(who + ':m'); if (!m || !ac) return null; const i = (ac.currentTime - m.t0 - (ac.outputLatency || ac.baseLatency || 0)) * 50, a = Math.floor(i); return i < 0 ? 0 : i >= m.env.length ? 0 : m.env[a] + ((m.env[a + 1] ?? 0) - m.env[a]) * (i - a); }
   // the walkie-talkie: recordings are clean, so the same voice can be on the radio now and beside you later
   function radio() {
     if (G.radio) return G.radio; const hp = ac.createBiquadFilter(), sh = ac.createWaveShaper(), lp = ac.createBiquadFilter(), g = ac.createGain(), c = new Float32Array(1024);
@@ -375,7 +384,7 @@ export function createAudio(opts = {}) {
   return {
     /** How loud the game itself is right now, in dB. */
     level() { const m = G?.meter; if (!m) return -100; const b = lvBuf ||= new Float32Array(1024); m.getFloatTimeDomainData(b); let q = 0; for (const x of b) q += x * x; return 10 * Math.log10(q / 1024 + 1e-10); },
-    unlock, silence, hushVoices() { for (const [k, v] of vo.now) if (k.endsWith(':v')) v.kill?.(ac.currentTime); vo.now.clear(); }, sfx, loop, stopLoop, music: offline && !opts.musicBase ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
+    unlock, silence, mouth, hushVoices() { for (const [k, v] of vo.now) if (k.endsWith(':v')) v.kill?.(ac.currentTime); vo.now.clear(); }, sfx, loop, stopLoop, music: offline && !opts.musicBase ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },
     setVolume(master, mus) {
