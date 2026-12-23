@@ -69,16 +69,14 @@ export const SCRIPT = {
   host_still: { who: 'voice', text: 'Not a sound.' }, // as she comes in. Then he is silent until she has gone
   host_missed: { who: 'voice', text: 'She saw you, and she let you be. She will not do that twice.' }, // after, if anybody was left in the open
   host_wall: { who: 'voice', text: ['There used to be a door there. Nobody has told her.', 'I do wish she would use the stairs.'] }, // after she goes through the wall
-  host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // the cat bursts out of the hiding place
   host_found: { who: 'voice', text: 'Very good. Whenever you hear humming, hide, and do not make a sound.' }, // after, if everybody hid
   // The table puzzle, straight after a1_voice_table
   host_cards: { who: 'voice', text: 'They each had their own chair. The place cards have wandered off. Do find them.' },
   host_cards_mother: { who: 'voice', text: 'Pip knew never to sit in her mother\'s. Her mother was very particular about her space.' }, // when the first card is picked up
   host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once
   host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
-  host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // stuck lines: once each, instead of the first written hint
-  host_stuck_valve: { who: 'voice', text: "I do like things done in the right order. So does that old machine." },
-  host_stuck_bells: { who: 'voice', text: "Poor man. He cannot see a thing. But his hearing is marvelous." },
+  host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // only if the party is stuck at the table, once
+  host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // act 2, the first night-light in the kitchen: two eyes open in the dark
   host_fade_1: { who: 'voice', text: 'Forgive me. I am not quite myself this evening.' }, // after Suet is released
   host_fade_2: { who: 'voice', text: 'You hardly need me now, do you?' }, // after Nettle is released
   a1_voice_wren: { who: 'voice', text: 'Your friend is quite safe. She is upstairs, with the children.' },
@@ -153,8 +151,6 @@ export const SCRIPT = {
   a4_snag: { who: 'party', tag: 'bark', text: ['It has my foot! The BUSH has my FOOT!', 'Get it off, get it off, get it OFF!', "I'm being mugged by a hedge!"] },
   a4_snag_free: { who: 'party', tag: 'bark', text: ['Never speak of this.', 'Okay. We walk in the middle now.', "I felt fingers. Leaves don't have fingers."] },
   a4_wren_hedge: { who: 'wren', text: "Stay by the lit lanterns. They don't like it when we can see them." },
-  a4_grave_dog: { who: 'house', tag: 'card', text: 'BISCUIT. 1931. GOOD BOY.' },
-  a4_grave_dog_bark: { who: 'milo', text: 'Biscuit? Buddy? Did you know about this?' },
   a4_grave_pip: { who: 'house', tag: 'card', text: 'PHILIPPA VANE. 1918 to', dur: 5 },
   a4_pip_mine_1: { who: 'pip', text: "That one's mine.", dur: 3 },
   a4_pip_mine_2: { who: 'pip', text: "Papa wouldn't let them finish it.", dur: 5 },
@@ -232,7 +228,7 @@ export const SCRIPT = {
   a7_pip_long: { who: 'pip', text: "The longest. I'd like it to be over now.", dur: 6 },
   a7_keeper_sorry: { who: 'keeper', text: 'I only wanted one more minute.', dur: 5 },
   a7_pip_minute: { who: 'pip', text: 'I know, Papa. You can put it down.', dur: 6 },
-  a7_pip_pets: { who: 'pip', text: 'Biscuit. Willow. Come on. Roadie, that means you.', dur: 5 },
+  a7_pip_pets: { who: 'pip', text: "Willow. Roadie. You don't have to look after me any more. Go and pick somebody.", dur: 7 },
   a7_pip_wren: { who: 'pip', text: "It's so bright, Wren. You were right. It's just morning.", dur: 6 },
   a7_keeper_goodnight: { who: 'keeper', text: 'Goodnight, Pip.', dur: 6 },
   a7_odette_morning: { who: 'odette', text: 'Good morning, Pip.', dur: 7 },
@@ -385,6 +381,7 @@ export const SCRIPT = {
   won_voice: { who: 'house', tag: 'card', text: 'Her first word in a hundred years was a name.' }, // the Hush speaks
   won_gerald: { who: 'house', tag: 'card', text: 'Forty years in the walls, and he still thinks he can win the bet.' },
   // first_: the first time a small thing turns up, once a night
+  first_coats: { who: 'house', tag: 'card', text: 'Coats. All of them small. Nobody ever came back for one.' }, // the early small scare: they fall out of the cupboard
   first_nightlight: { who: 'house', tag: 'card', text: 'A night-light. If you are caught, you wake up here.' },
   first_song: { who: 'house', tag: 'card', text: "A line of a song. It feels like there should be more." },
   first_cylinder: { who: 'house', tag: 'card', text: 'A wax cylinder. Somebody has cut a voice into it.' },
@@ -394,6 +391,7 @@ export const SCRIPT = {
   first_case: { who: 'house', tag: 'card', text: 'Everyone in this house is stuck keeping a promise. Find the promise.' },
   // New ideas, spoken once, the first time they matter. After the host fades, Wren and Pip teach (docs/STORY.md, Teaching)
   new_case: { who: 'wren', text: "He's not mean. I think he's stuck. Like, a hundred years stuck." }, // Suet has stopped charging: the first case
+  new_roadie: { who: 'wren', text: "Oh, THAT'S the monster? Hi, Roadie. He's been guarding our door all night." }, // act 3, once the huge shadow turns out to be a chihuahua
   new_blink: { who: 'wren', text: "Don't take your eyes off her. She only moves when you look away." }, // Nettle, through the wardrobe door
   new_tracks: { who: 'pip', text: "He isn't following you. He's following where you've been." }, // maze, before Thorne is close
   new_mirror: { who: 'pip', text: "I don't like the mirrors in there. Somebody is always missing." },
@@ -477,7 +475,7 @@ export const SCRIPT = {
   bark_dark_milo: { who: 'milo', tag: 'bark', text: ['Dex, you first. You have the bravest jacket.', "I can see nothing, and I'd like to see less."] },
   bark_dark_sage: { who: 'sage', tag: 'bark', text: ['Statistically, one of us is standing next to something.', 'Lights. Lights, please. Lights now.'] },
   bark_dark_dex: { who: 'dex', tag: 'bark', text: ["Whoever is holding my sleeve, that's fine. Is somebody holding my sleeve?", 'For the record, that scream was the house.'] },
-  bark_dark_ivy: { who: 'ivy', tag: 'bark', text: ["I'm fine. I'm just going to hold the dog for a second.", 'Listen. The dark stopped breathing.'] },
+  bark_dark_ivy: { who: 'ivy', tag: 'bark', text: ["I'm fine. I'm just going to hold somebody's sleeve for a second.", 'Listen. The dark stopped breathing.'] },
   bark_chase_milo: { who: 'milo', tag: 'bark', text: ['LEGS! USE THE LEGS!', 'I take back every joke!'] },
   bark_chase_sage: { who: 'sage', tag: 'bark', text: ['DOOR! Shut the DOOR!', "Don't look back! I looked back!"] },
   bark_chase_dex: { who: 'dex', tag: 'bark', text: ["Go, go, go! I'm right behind you!", 'This is why we do CARDIO!'] },
