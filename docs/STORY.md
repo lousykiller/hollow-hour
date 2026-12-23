@@ -86,18 +86,25 @@ On a second night the parents swap ends, so the chair is always wherever Mother'
 
 ## Teaching: who explains what
 The owner's rule: a new idea is introduced by a voice, smaller things by words on the screen, and every solved puzzle ends by saying what it meant and what you gained.
+
+**Never give away the answer.** Also the owner's rule, and it wins over the rest of this section. No line, card or goal says what to do with a thing. It says what somebody noticed, and players make the jump.
+- **Say what you have, not what it is for.** "You have a tuning key." Not "A piano needs one."
+- **A teacher shares an observation, not an instruction.** "He's following where you've been." Not "Walk in a circle."
+- **Danger is the exception.** How not to be caught is never the puzzle, so hiding and not looking away are said plainly.
+- **Being stuck earns a nudge.** Still a nudge. The plain answer is only for players who ask for it.
+
 1. **Spoken, once, the first time it matters.** The teacher changes as the story does. If a teacher is not there, the goal line carries it alone.
 
 | Act | Teacher | Ideas |
 |---|---|---|
 | 1 | The host | The map, hiding, the table, staying in the light |
-| 2 | The host, less, and Wren on the walkie | Being quiet. `new_case`: he is stuck, find out what he needs |
+| 2 | The host, less, and Wren on the walkie | Being quiet. `new_case`: he is stuck, not mean |
 | 3 | Wren, through the wardrobe door | `new_blink`: do not look away |
-| 4 | Pip, and Wren | `new_tracks`: walk in a circle. Lanterns and hedges (`c5_wren_lamp`, `a4_wren_hedge`) |
+| 4 | Pip, and Wren | `new_tracks`: he follows where you have been. Lanterns and hedges (`c5_wren_lamp`, `a4_wren_hedge`) |
 | 5 | Pip | `new_mirror`, `new_goodnight` |
 | 7 | Wren, shouting | `new_bell`, `new_faces`, `new_glass`: the tower's three rules |
 
-The host teaches rules that suit him. Wren and Pip teach rules that set people free. Players should feel that change without being told.
+The host teaches rules that suit him. Wren and Pip notice things that set people free. Players should feel that change without being told.
 2. **On screen only** (`first_`): night-lights, song lines, cylinders, the casebook, keepsakes, holding your breath, and what a case is.
 3. **After a puzzle** (`won_`): one card, two lines. The story line is in script.js and the plain gain is in text/puzzles.js. Never in a chase, a boss fight or a scene, and never after LET GO, where nothing should explain itself.
 
