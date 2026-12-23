@@ -58,7 +58,7 @@ export default {
   },
   cellar({ put, N, S, W, E }) {
     N('lv_gap', -9.6, { id: 'gap_cellar' }); W('lv_gap', -5.0, { id: 'gap_pipe', pipe: true });
-    S('lv_lost', -12.0, { id: 'lv_lost' }); put('lv_tom', -11.4, 6.55, 12, { id: 'lv_tom' }); N('lv_mangle', -16.0, { id: 'lv_mangle' }); put('lv_drip', -11.2, 2.0, 0, { c: 3.2 });
+    S('lv_lost', -12.0, { id: 'lv_lost' }); put('lv_tom', -11.4, 6.55, 12, { id: 'lv_tom' }); S('lv_mangle', -15.55, { id: 'lv_mangle' }); put('lv_drip', -11.2, 2.0, 0, { c: 3.2 });
   },
   library({ put }) { put('lv_gap', 18.0, 0.57, 180, { id: 'gap_library' }); put('lv_alan', 14.6, 12.3, 0, { id: 'lv_alan' }); put('lv_drip', 16.4, 5.4, 0, { c: 4.4 }); put('lv_plaster', 16.2, 5.2, 0, { id: 'lv_li_plaster', c: 4.4 }); },
   gallery({ put, N, S, W, E }) { put('lv_easel', 7.75, -17.9, 215, { id: 'lv_easel' }); E('lv_scraped', -18.6, { id: 'lv_scraped' }); W('lv_honeymoon', -0.75, { id: 'lv_honeymoon' }); W('lv_peel', -16.6, { y: 1.3, w: 0.9, h: 1.8 }); put('lv_plaster', 9.6, -11.6, 40, { id: 'lv_ga_plaster', w: 1.1, d: 0.9 }); },

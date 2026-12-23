@@ -13,7 +13,7 @@ export const SIZES = {
   wardrobe: [1.3, 2.2, 0.72, 'hide'], cupboard: [1.4, 2.1, 0.7, 'hide'], dresser: [2.0, 2.2, 0.55], sideboard: [2.0, 1.0, 0.55, 'see'], chinacab: [1.3, 2.1, 0.45], cabinet: [1.1, 1.25, 0.45, 'see'],
   toyshelf: [1.6, 1.4, 0.4, 'see'], chest: [1.2, 0.6, 0.65, 'low see'], trunk: [1.1, 0.65, 0.6, 'low see'], stack: [3.0, 2.4, 0.62], catalogue: [1.2, 1.25, 0.45, 'see'], jars: [1.8, 2.1, 0.4], preserves: [1.6, 1.9, 0.4], cylrack: [1.3, 1.6, 0.4],
   pantry: [1.4, 2.1, 0.7, 'hide'], sink: [1.6, 1.0, 0.7, 'hide see'], butcher: [1.4, 0.92, 0.55, 'low see'], buckets: [0.6, 0.35, 0.4, 'low see'],
-  winerack: [11.5, 2.1, 0.6], crate: [1.2, 0.8, 1.0, 'low see'], barrel: [0.75, 1.0, 0.75, 'see'], hidebarrel: [1.1, 1.5, 1.1, 'hide'], sacks: [0.9, 0.7, 0.8, 'low see'], luggage: [1.2, 0.75, 0.6, 'low see'],
+  winerack: [11.5, 2.1, 0.6], tun: [2.6, 2.75, 1.5], brickarch: [1.7, 2.35, 0.16, 'ghost'], toprack: [11.5, 1.2, 0.6, 'ghost'], smashed: [2.4, 0.02, 1.6, 'ghost'], crate: [1.2, 0.8, 1.0, 'low see'], barrel: [0.75, 1.0, 0.75, 'see'], hidebarrel: [1.1, 1.5, 1.1, 'hide'], sacks: [0.9, 0.7, 0.8, 'low see'], luggage: [1.2, 0.75, 0.6, 'low see'],
   // beds and nursery
   bed: [1.3, 1.1, 2.1, 'hide see'], canopybed: [2.0, 2.6, 2.3, 'see'], crib: [1.4, 1.9, 0.8, 'see'], dollhouse: [1.8, 2.0, 1.1], rockinghorse: [0.5, 1.0, 1.1, 'see'], littlebed: [0.8, 0.28, 1.4, 'low see'], musicbox: [1.0, 1.0, 0.5, 'see'], eyejar: [0.46, 0.7, 0.42, 'see'], fort: [2.6, 1.9, 2.4, 'see'], pram: [0.65, 1.0, 1.0, 'see'], windtoy: [0.55, 1.1, 0.55, 'see'], wigform: [0.5, 1.5, 0.45, 'see'],
   // set pieces

@@ -33,7 +33,7 @@ export const STYLE = {
   service: { paper: 'plaster', wains: 1.1, floor: 'flag', ceil: 'plaster', paperTint: [0.62, 0.58, 0.5] },
   servstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.4, 0.36, 0.34] }, // the panelling climbs with the steps instead: props/below_flight.js
   cellarstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.5, 0.48, 0.44] },
-  cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.8, 0.8, 0.84] },
+  cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.5, 0.5, 0.58], paperTile: 0.95 },
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
   nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.05, 0.92, 0.86], ceil: 'plaster', paperTint: [0.2, 0.4, 0.95], trim: [1.6, 1.52, 1.38], wainsMat: 'linen', curtain: [0.95, 0.5, 0.09] },
   piproom: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.95, 1.0], trim: [1.68, 1.47, 1.40], wainsMat: 'linen', curtain: [0.45, 0.12, 0.16] },
@@ -578,7 +578,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
     if (id === 'yard') { buildYard(C, r, mapdata); continue; }
     if (id === 'tower') { buildTower(C, r); continue; }
     const st = STYLE[id] || STYLE[r.style] || STYLE.hall, shell = shellRoom(C, id, r, st, DOORS);
-    dress(C, id, r, st, shell);
+    const tile = B.uvScale[st.ceil]; if (id === 'cellar') B.uvScale[st.ceil] = st.paperTile; dress(C, id, r, st, shell); B.uvScale[st.ceil] = tile; // the vault is built of the same bricks as the walls
     for (const rm of RAMPS) if (rm.room === id && rm.kind === 'grand') rampSolids(C, rm);
   }
   // meshes
