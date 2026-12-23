@@ -18,11 +18,25 @@ export default {
     P.update(S => { live.S = S; });
   },
 
-  /** The note that Donna renews on the gate post. And the van's engine, still ticking. */
-  yd_note(P) {
+  /** The front gates: two too-tall leaves that burst open long ago. flags.gate_shut slams them. Donna's note hangs on the bars. */
+  yd_gate(P) {
     const n = P.paint('gr_gate_note', 112, 96, (g, X, Y) => { g.fillStyle = '#e9e2cf'; g.fillRect(4, 6, X - 8, Y - 12); g.fillStyle = 'rgba(190,170,110,.75)'; g.fillRect(0, 0, 30, 14); g.fillRect(X - 30, 0, 30, 14); g.fillStyle = 'rgba(214,205,170,.8)'; g.fillRect(8, 4, 26, 11); g.fillRect(X - 34, 5, 26, 11); write(g, W.gate_note, X / 2, 36, 13, { color: '#22386e', align: 'center', width: 2 }); });
-    inWorld(P, B => B.at({ x: -6.2, y: 1.45, z: 36.52, rz: -3 }, () => { B.card('paint', n, 0, 0, 0.004, 0.34, 0.29, { flip: true }); for (let i = 1; i < 4; i++) B.card('paint', n, i * 0.02 - 0.03, -0.012 * i, 0.004 - i * 0.001, 0.36, 0.3, { flip: true, color: [0.5, 0.42, 0.3] }); }));
-    let puff = 0; P.update(S => { if (S.flags.morning || (puff -= S.dt) > 0) return; puff = 0.35; S.emit(1.7 + 0.2 * Math.sin(S.t * 3), 1.42, 41.5 + 0.4 * Math.sin(S.t * 5), { vy: 0.5, vx: 0.15, life: 2.2, size: 0.12, grow: 0.3, alpha: 0.16 }); });
+    const iron = { color: [0.75, 0.78, 0.98] }, L = 5.62, A = 1.4, at = ANCHORS.ge_gate_note || { x: -1.4, y: 0, z: 36, h: 1.45 }, leaves = [];
+    inWorld(P, () => { for (const sg of [-1, 1]) {
+      const bow = (q, y) => (sg > 0 ? 0.8 : 0.4) * Math.exp(-((q - 3.7) ** 2) * 0.5 - (y - 1.5) ** 2 * 0.7), gp = (q, y) => [-sg * (q + 0.05 * Math.sin(y * 2.1 + q * 3)), y - (sg > 0 ? 0.02 : 0.008) * q, bow(q, y)], top = q => 2.7 + 1.5 * (q / L) ** 1.6;
+      leaves.push([sg, P.part('leaf' + sg, [sg * 5.7, 0, 36], b => {
+        for (let q = 0.08, i = 0; q <= L; q += 0.277, i++) { const h = top(q) + 0.14 * Math.sin(i * 2.4 + sg), snap = sg > 0 && (i === 12 || i === 13), end = snap ? 1.05 + (i - 12) * 0.12 : h; b.tube('iron', [0.12, 0.8, 1.5, 2.2, 2.9, h].filter((y, k, l) => y < end - 0.1 || y === end || (k === l.length - 1 && !snap)).concat(snap ? [end] : []).map(y => [...gp(q, y), 0.025]), 4, iron); if (!snap) { const [x, y, z] = gp(q, h), l = i % 3 === 1 ? 0.55 : 0.3; b.tube('iron', [[x, y, z, 0.024], [x, y + 0.07, z, 0.055], [x + 0.03 * Math.sin(i * 3), y + l, z, 0.001]], 4, iron); } }
+        for (const f of [() => 0.3, () => 1.25, q => top(q) - 0.45]) b.tube('iron', Array.from({ length: 12 }, (_, i) => { const q = i * L / 11; return [...gp(q, f(q)), 0.036]; }), 5, iron); for (const q of [0.03, L - 0.03]) b.tube('iron', [0.05, 1.2, 2.3, top(q) + 0.1].map(y => [...gp(q, y), 0.05]), 6, iron);
+        for (const [q0, y0, r0] of [[1.3, 0.78, 0.36], [2.9, 0.78, 0.36], [4.5, 0.78, 0.36], [1.5, 1.95, 0.45], [4.3, 2.5, 0.6]]) for (const m of [-1, 1]) b.tube('iron', Array.from({ length: 12 }, (_, i) => { const t = i * 0.6, r = r0 * (1 - i * 0.075); return [...gp(q0 + m * (r0 * 0.95 - Math.cos(t) * r), y0 + Math.sin(t) * r), 0.016]; }), 4, iron);
+        if (sg < 0) { const q = at.x + 5.7, y = at.y + (at.h || 1.45); b.at({ x: q, y, z: 0.05, rz: -5 }, () => { for (const f of [true, false]) b.card('paint', n, 0, 0, f ? 0.004 : -0.006, 0.34, 0.29, { flip: f }); for (let i = 1; i < 4; i++) b.card('paint', n, i * 0.02 - 0.03, -0.012 * i, 0.004 - i * 0.001, 0.36, 0.3, { flip: true, color: [0.5, 0.42, 0.3] }); }); }
+      })]); } });
+    let k = null, v = 0, hit = 9; // k: 0 open, 1 shut
+    P.update(S => {
+      const to = S.flags.gate_shut ? 1 : 0; if (k === null || S.snap) { k = to; v = 0; hit = 9; } hit += S.dt;
+      if (k !== to) { v += S.dt * (to ? 9 : 1.6); k += (to ? v : -v) * S.dt; if (to ? k >= 1 : k <= 0) { if (to) { hit = 0; for (let i = 0; i < 26; i++) S.emit(-5.5 + i * 0.44, 0.4 + 2.6 * Math.random(), 36, { vy: -0.5, vx: Math.random() - 0.5, vz: 0.6 * (Math.random() - 0.5), life: 1.6, size: 0.1, grow: 0.1, alpha: 0.4 }); } k = to; v = 0; } }
+      const shake = hit < 0.9 ? 0.03 * Math.sin(hit * 46) * (1 - hit / 0.9) ** 2 : 0, wind = 0.012 * Math.sin(S.t * 0.8) * (0.4 + (S.shared?.uGust?.value || 0)) * (1 - k); for (const [sg, m] of leaves) m.rotation.y = -sg * (A * (1 - k) + wind * (sg > 0 ? 1 : 0.6)) + shake * sg;
+    });
+    let puff = 0; P.update(S => { if (S.flags.morning || (puff -= S.dt) > 0) return; puff = 0.35; S.emit(1.7 + 0.2 * Math.sin(S.t * 3), 1.42, 41.5 + 0.4 * Math.sin(S.t * 5), { vy: 0.5, vx: 0.15, life: 2.2, size: 0.12, grow: 0.3, alpha: 0.16 }); }); // the van's engine still ticks
   },
 
   /** Upstairs: somebody holds the curtain back to watch you come. Look straight at them and it drops. And the light in the attic. */

@@ -1,4 +1,5 @@
 // The Drive (mansion facade, porch, gates, van, dead trees, snow) and the Clock Tower interior.
+import { crookPine } from './props/grounds_kit.js';
 import * as THREE from 'three';
 import { Wall, Builder } from './geo.js';
 import { gear, disc, T } from './mansion.js';
@@ -212,26 +213,22 @@ export function buildYard(C, r, mapdata) {
   const iron = [0.5, 0.52, 0.65];
   for (const sg of [-1, 1]) {
     const gx = sg * 6.2, gz = 36;
-    box(C, 'brick', gx - 0.5, 0, gz - 0.5, gx + 0.5, 3.1, gz + 0.5, [0.55, 0.5, 0.58], 0.6); box(C, 'stone', gx - 0.65, 3.1, gz - 0.65, gx + 0.65, 3.35, gz + 0.65, [0.8, 0.8, 0.9]); box(C, 'snow', gx - 0.6, 3.35, gz - 0.6, gx + 0.6, 3.45, gz + 0.6);
-    B.lathe('brass', gx, 3.45, gz, [[0.2, 0], [0.1, 0.12], [0.1, 0.2]], 6); B.lathe('glowA', gx, 3.65, gz, [[0.13, 0], [0.19, 0.42]], 6, { color: [2.4, 1.4, 0.55] }); B.lathe('brass', gx, 4.07, gz, [[0.24, 0], [0, 0.26]], 6);
-    C.halo(gx, 3.86, gz, 2, 'base', 0.5); C.lamp(gx - sg * 0.3, 3.9, gz + 0.3, WARM, 1.7, 8, 0, { flick: true });
-    for (let x = 6.9; x < 14; x += 0.28) { B.tube('soot', [[sg * x, 0, gz, 0.028], [sg * x, 2.25, gz, 0.028]], 3, { color: iron }); B.lathe('soot', sg * x, 2.25, gz, [[0.028, 0], [0.065, 0.08], [0, 0.22]], 4, { color: iron }); }
-    for (const y of [0.35, 1.95]) box(C, 'soot', Math.min(sg * 6.7, sg * 14), y, gz - 0.035, Math.max(sg * 6.7, sg * 14), y + 0.07, gz + 0.035, iron, 3);
-    // gate leaf, burst open from the inside: the bars bow toward the road where something tall went through
-    const a = 1.22, bow = (q, y) => 0.85 * Math.exp(-((q - 2.5) ** 2) * 0.55 - (y - 1.35) ** 2 * 1.1), gp = (q, y) => { const b = bow(q, y) * (sg > 0 ? 1 : 0.55); return [sg * (5.7 - Math.cos(a) * q - Math.sin(a) * b * 0.35), y, gz - Math.sin(a) * q + b]; }, sag = q => (sg > 0 ? -0.05 : -0.015) * q;
-    for (let q = 0.1, i = 0; q <= 3.9; q += 0.27, i++) { const h = 2.0 + Math.sin(q / 4 * Math.PI) * 0.8, snap = sg > 0 && (i === 8 || i === 9), top = snap ? 1.05 + i * 0.02 : h; B.tube('iron', [0.15, 0.7, 1.2, 1.7, h].filter(y => y <= top).concat(snap ? [top] : []).map(y => [...gp(q, y).map((v, k) => k === 1 ? v + sag(q) : v), 0.028]), 4, { color: iron.map(c => c * 1.5) }); if (!snap) { const [x, y, z] = gp(q, h); B.lathe('brass', x, y + sag(q), z, [[0.03, 0], [0.055, 0.07], [0, 0.18]], 5); } }
-    for (const y of [0.35, 1.2, 1.95]) B.tube('iron', Array.from({ length: 9 }, (_, i) => { const p = gp(i * 0.5, y); return [p[0], p[1] + sag(i * 0.5), p[2], 0.04]; }), 5, { color: iron.map(c => c * 1.4) });
-    for (const q of [1.1, 2.9]) B.tube('iron', Array.from({ length: 11 }, (_, i) => { const t = i * 0.55, r = 0.3 - i * 0.022, p = gp(q + Math.sin(t) * r, 0.78 + Math.cos(t) * r); return [p[0], p[1] + sag(q), p[2], 0.016]; }), 4, { color: iron.map(c => c * 1.5) });
+    pier(C, gx, gz, sg); B.lathe('brass', gx + sg * 0.12, 4.62, gz, [[0.16, 0], [0.05, 0.1], [0.1, 0.22]], 6); B.lathe('glowA', gx + sg * 0.12, 4.84, gz, [[0.09, 0], [0.19, 0.5]], 6, { color: [2.4, 1.4, 0.55] }); B.lathe('brass', gx + sg * 0.12, 5.34, gz, [[0.26, 0], [0.09, 0.14], [0.03, 0.42], [0, 0.6]], 6); for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.78; B.tube('iron', [[gx + sg * 0.12 + Math.sin(a) * 0.12, 4.82, gz + Math.cos(a) * 0.12, 0.014], [gx + sg * 0.12 + Math.sin(a) * 0.23, 5.38, gz + Math.cos(a) * 0.23, 0.014]], 4); }
+    C.halo(gx + sg * 0.12, 5.08, gz, 2, 'base', 0.5); C.lamp(gx - sg * 0.3, 4.9, gz + 0.3, WARM, 2.0, 9, 0, { flick: true });
+    for (let x = 6.9, i = 0; x < 14; x += 0.3, i++) { const h = 2.3 + 0.55 * Math.sin(i * 1.9 + sg) * Math.sin(i * 0.7), l = 0.07 * Math.sin(i * 2.7 + sg), b = 0.06 * Math.sin(i * 3.9); B.tube('iron', [[sg * x, 0, gz, 0.026], [sg * x + b, h * 0.55, gz, 0.022], [sg * x + l, h, gz, 0.026]], 4, { color: iron }); B.lathe('iron', sg * x + l, h, gz, [[0.026, 0], [0.06, 0.08], [0, 0.34]], 4, { color: iron }); }
+    for (const y of [0.35, 1.95]) B.tube('iron', Array.from({ length: 6 }, (_, i) => [sg * (6.7 + i * 1.46), y + 0.05 * Math.sin(i * 2 + y), gz, 0.034]), 5, { color: iron });
     // boundary wall
     for (let z = 19; z < 44; z += 5) { const x = sg * 14.4; box(C, 'snowstone', x - 0.3, 0, z, x + 0.3, 1.5, z + 5, [0.5, 0.48, 0.55], 1.2); box(C, 'snow', x - 0.38, 1.5, z, x + 0.38, 1.66, z + 5, null, 1.4); box(C, 'snowstone', x - 0.42, 0, z - 0.3, x + 0.42, 2.0, z + 0.3, [0.6, 0.58, 0.65]); }
   }
   [[-10.5, 24, 7, 11], [11, 27, 8, 23], [-12, 33, 6, 37], [12.5, 39, 7.5, 41], [-17, 21, 10, 53], [17.5, 20, 9, 67], [-9, 42, 5.5, 71], [-20, 42, 11, 83], [21, 33, 10, 97]].forEach(t => tree(C, ...t));
   // distant pines
-  for (let i = 0; i < 46; i++) { const a = i * 2.399, x = Math.sin(a) * (27 + (i % 5) * 1.6), z = 36 + Math.cos(a) * (21 + (i % 7)); if (z < 18 || (Math.abs(x) < 6 && z < 50)) continue; const h = 5 + (i % 4) * 1.4; for (let k = 0; k < 4; k++) { const y0 = h * (0.1 + k * 0.2), rr = h * (0.27 - k * 0.052); B.surf('snowleaf', (u, v) => { const a = u * TAU + k, j = 1 + 0.16 * Math.sin(a * 5 + i) * (1 - v), r = rr * (1 - v) ** 0.85 * j; return [x + Math.sin(a) * r, y0 + h * 0.34 * v - (1 - v) * 0.22 * rr * (1 + Math.sin(a * 5 + i)) , z + Math.cos(a) * r]; }, 11, 2, { color: p => { const q = 0.35 + 0.35 * (p[1] - y0) / h * 3; return [0.5 * q, 0.75 * q, 0.75 * q]; } }); } }
+  for (let i = 0; i < 46; i++) { const a = i * 2.399, x = Math.sin(a) * (27 + (i % 5) * 1.6), z = 36 + Math.cos(a) * (21 + (i % 7)); if (z < 18 || (Math.abs(x) < 6 && z < 50)) continue; crookPine(B, x, -0.1, z, 6 + (i % 5) * 1.7, i + 40, 0.9, 1); }
   van(C, 3.6, 41.6);
   // drifts against the house and lamp posts along the drive
   for (const [x, z, rx] of [[-7, 17, 2.4], [7.5, 17.2, 2.8], [-14, 17, 3], [15, 17.3, 3.4], [-5.4, 36.8, 1.4], [6.8, 36.6, 1.6]]) B.surf('snow', (u, v) => { const a = u * TAU, k = 1 - v; return [x + Math.cos(a) * rx * k, -0.05 + Math.sin(v * Math.PI / 2) * 0.55, z - Math.sin(a) * rx * 0.42 * k]; }, 16, 4);
-  for (const [x, z] of [[-3.8, 27], [3.8, 31]]) { B.tube('soot', [[x, 0, z, 0.075], [x, 2.7, z, 0.045]], 6, { color: iron }); B.lathe('glowA', x, 2.75, z, [[0.1, 0], [0.17, 0.34]], 6, { color: [2.2, 1.3, 0.5] }); B.lathe('brass', x, 3.09, z, [[0.24, 0], [0, 0.24]], 6); B.lathe('soot', x, 2.68, z, [[0.06, 0], [0.12, 0.08]], 6); C.halo(x, 2.92, z, 2, 'base', 0.45); C.lamp(x, 2.9, z, WARM, 2.0, 9, 0, { flick: true }); }
+  for (const [x, z, e] of [[-3.8, 27, 1], [3.8, 31, -1]]) { // lamp posts: too thin, bent over the drive like someone listening
+    const pt = t => [x + e * (0.16 * Math.sin(t * 5) - 0.1 * t + 0.75 * Math.max(0, t - 0.72) ** 1.5 * 6), 3.9 * t - 1.9 * Math.max(0, t - 0.86), z + 0.07 * Math.sin(t * 7)]; B.tube('iron', Array.from({ length: 15 }, (_, i) => [...pt(i / 14), 0.055 - 0.03 * i / 14]), 6, { color: iron }); for (let k = 0; k < 3; k++) { const a = k * 2.1; B.tube('iron', [[x, 0.42, z, 0.03], [x + Math.sin(a) * 0.17, 0.16, z + Math.cos(a) * 0.17, 0.024], [x + Math.sin(a) * 0.32, 0, z + Math.cos(a) * 0.32, 0.01]], 4, { color: iron }); }
+    const [lx, ly, lz] = pt(1), y = ly - 0.62; B.tube('iron', [[lx, ly, lz, 0.012], [lx, y + 0.52, lz, 0.012]], 4); B.lathe('glowA', lx, y, lz, [[0.07, 0], [0.17, 0.36]], 6, { color: [2.2, 1.3, 0.5] }); B.lathe('brass', lx, y + 0.35, lz, [[0.23, 0], [0.07, 0.1], [0, 0.26]], 6); B.lathe('iron', lx, y - 0.1, lz, [[0, 0], [0.05, 0.05], [0.1, 0.11]], 6); C.halo(lx, y + 0.2, lz, 2, 'base', 0.45); C.lamp(lx, y + 0.1, lz, WARM, 2.1, 9, 0, { flick: true }); }
   stillSnow(C);
   // moonlight, sky ambient
   C.lamp(0, 0, 0, MOON, 0.55, 0, 0, { sun: [0.42, 0.62, 0.66] });
@@ -239,6 +236,12 @@ export function buildYard(C, r, mapdata) {
 }
 
 // ------------------------------------------------------------------------------------------------
+/** Gate pier: pinched, leaning out, top-heavy, a tooth of stone on every corner. */
+function pier(C, x, z, sg) {
+  const B = C.B, prof = [[0.62, 0], [0.55, 0.25], [0.42, 0.7], [0.38, 2.6], [0.44, 3.5], [0.66, 3.85], [0.7, 4.1], [0.5, 4.3], [0.2, 4.62]], sx = y => x + sg * 0.03 * y + 0.05 * Math.sin(y * 1.7 + sg);
+  for (let i = 0; i < prof.length - 1; i++) for (let k = 0; k < 4; k++) { const [r0, y0] = prof[i], [r1, y1] = prof[i + 1], a = k * Math.PI / 2 + Math.PI / 4, b = a + Math.PI / 2, q = Math.SQRT2; B.surf(i < 4 && i > 1 ? 'brick' : 'snowstone', (u, v) => { const y = y0 + (y1 - y0) * v, r = (r0 + (r1 - r0) * v) * q; return [sx(y) + (Math.sin(a) + (Math.sin(b) - Math.sin(a)) * u) * r, y, z + (Math.cos(a) + (Math.cos(b) - Math.cos(a)) * u) * r]; }, 2, i === 2 ? 5 : 1, { color: [0.55, 0.52, 0.62] }); }
+  for (const [a, b] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) B.tube('stone', [[sx(4) + a * 0.6, 4.0, z + b * 0.6, 0.09], [sx(4) + a * 0.72, 4.35, z + b * 0.72, 0.06], [sx(4) + a * 0.66, 4.72, z + b * 0.66, 0.004]], 5, { color: [0.6, 0.62, 0.75] });
+}
 export function buildTower(C, r) {
   const B = C.B, [x0, z0, x1, z1] = r.b, y = r.y, H = r.h, top = y + H;
   const xa = x0 + T, xb = x1 - T, za = z0 + T, zb = z1 - T, brick = [0.6, 0.52, 0.55];
