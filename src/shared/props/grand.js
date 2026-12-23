@@ -28,7 +28,7 @@ export default {
     [22.2, 23.2, 24.6, 25.6].forEach((x, i) => put('coathand', x, -19.02, 180, { id: 'ba_hand_' + (i + 1), hook: i })); put('coathand', 23.9, -19.08, 180, { id: 'ba_hand_list', list: 1 });
     S('caketable', 24.4, { id: 'ba_cake' }); E('coatcheck', -1.1, { id: 'ba_hide' }); put('stand', 20, -18.3, 180, { id: 'ba_tray' }); N('lastdoor', 20, { id: 'ba_door' });
     for (const [x, guest] of [[15.45, 0], [16.2, 1], [19.75, 2], [20.5, 3]]) S('ballchair', x, { guest }); for (const x of [15.4, 16.2]) N('ballchair', x); for (const z of [-7.6, -8.5, -12.4, -13.3]) W('ballchair', z); put('ballchair', 22.7, -7.2, 160, { guest: 4 });
-    S('gildedbench', 18.0); W('coatrail', -1.9, { w: 1.4 }); E('coatrail', -4.2, { w: 1.8 }); E('coatrail', -6.6, { w: 1.6 }); put('balloons', 22, -3.5, 0, { y: 2.4 }); put('balloons', 13.5, -7, 0, { y: 3.0 }); put('balloons', 18.2, -15.8, 0, { y: 2.1 });
+    S('gildedbench', 18.0); W('coatrail', -1.9, { w: 1.4 }); E('coatrail', -4.2, { w: 1.8 }); put('balloons', 22, -3.5, 0, { y: 2.4 }); put('balloons', 13.5, -7, 0, { y: 3.0 }); put('balloons', 18.2, -15.8, 0, { y: 2.1 });
     put('partyfloor', 17, -6, 0, { id: 'ba_confetti' }); put('partyfloor', 22.5, -14.5, 40, { id: 'ba_confetti_2' }); S('garland', 24.4, { y: 3.0, d: 0.5 }); put('cobweb', 28.0, -19.0, 90, { y: 6.6, w: 2, d: 2, h: 1.6 }); put('cobweb', 12.0, -19.0, 180, { y: 6.6, w: 2, d: 2, h: 1.6 });
   },
   workshop({ put, N, S, W, E }) {
