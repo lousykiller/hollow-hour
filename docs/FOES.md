@@ -95,3 +95,7 @@ Everybody bound by a promise hangs from threads seen only in torchlight; the tab
 - `tests/foes/brains.js`: how an average player fights each boss, `FIGHTS[step](g)` returns `(b, p) => input`.
 
 What to aim for: a chase catches somebody in roughly half of all runs; hardly anybody needs more than three tries; every fight is won by average players in 1 to 4 minutes.
+
+## The Understudy, and the end of the last chase
+- `sim/foes/understudy.js`. With friends: a copy of whoever wandered off (`who` = their pid, `only` = who sees it). Playing alone: a friend you left outside the gate (`who` = `char` = 'milo' | 'sage' | 'dex' | 'ivy'), at most twice a night, act 3 on. It says `in_gate` and nothing else. Touch it, or keep your light on it, and it is drawn up into the dark.
+- Chase c4: once everybody is at the lift gate, `foes.bar_hush` (mode `bar`) stands on the stairs with her back to `bar_arm0..2` and a hand on each wall, and says `c4_odette_go`. Nobody can be caught after that. They go away with the step.
