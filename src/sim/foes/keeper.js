@@ -1,6 +1,6 @@
 // THE KEEPER, wearing the clock tower. Four phases that recall every boss: SOUND, SIGHT, LIGHT, then her song in the dark.
 import { KEEPER as K } from '../../shared/foes.js';
-import { list, upright, near, dist, clamp, spawn, drop, dropAll, setMode, go, caught, canCatch, blow, knock, by, sees, lit, yawTo, turn, size, gagged, wrap, later, released } from './util.js';
+import { list, upright, near, dist, clamp, spawn, drop, dropAll, setMode, go, caught, canCatch, blow, knock, by, sees, lit, yawTo, turn, size, gagged, wrap, later, released, petWatch, petFree } from './util.js';
 const PH = { a7_p1: 1, a7_p2: 2, a7_p3: 3, a7_p4: 4, a7_letgo: 5, end_minute: 5 }, BELL = { moon: 'to_bell_moon', star: 'to_bell_star', bird: 'to_bell_bird', door: 'to_bell_door' }, LENS = ['to_lens_1', 'to_lens_2', 'to_lens_3', 'to_lens_4'];
 const LINE = { 1: 'a7_keeper_sound', 2: 'a7_keeper_sight', 3: 'a7_keeper_light' };
 export default {
@@ -39,14 +39,14 @@ export default {
   sight(api, f, B, ps, dt) {
     const s = api.state, N = by(s, K.faces); setMode(f, 'search'); if (ps.length) turn(f, yawTo(f, api.anchors.to_regulator), 0.6, dt);
     if (!B.made) { B.made = 1; for (let i = 0; i < N; i++) { const a = api.anchors['to_face_' + (i % 4 + 1)], k = i > 3 ? 2.4 : 0; spawn(s, 'face_' + i, 'face', { x: a.x - Math.sign(a.x) * k * 0.4, y: a.y, z: a.z + (a.z < -19 ? k : -k) }, 'still', { pose: i % 5 }); } }
-    let stare = false; if (size(s) === 1) { const T = 10, on = B.t % T < 6; const d = (s.npcs.willow ??= { kind: 'willow', yaw: 0 }); d.x = 2.5; d.y = K.y; d.z = -16; d.quiet = 1; d.mode = on ? 'stare' : 'groom'; stare = on; if (on !== !!B.dog) { B.dog = +on; api.sfx(on ? 'cat_hiss' : 'purr', 2.5, K.y, -16); } }
+    let stare = false; if (size(s) === 1) { const q = Object.values(s.foes).filter(q => q.kind === 'face').reduce((a, q) => !a || q.mode === 'creep' && a.mode !== 'creep' ? q : a, null); stare = petWatch(api, 'willow', [2.5, K.y, -16], q || f, B.t % 10 < 6, B); } // alone: Willow stares them all down, until she has to wash
     if (B.t > 9 && Object.values(s.foes).some(q => q.kind === 'face' && q.mode === 'creep' && ps.some(p => dist(p, q) < 3)) && this.aid(api, 'nettle', { x: 3, z: -11.5 }, 'watched')) B.held = 6; if (B.held > 0) { B.held -= dt; stare = true; }
     // the lamp gutters. For one breath nobody can see, and they all come at once
     B.dcd = (B.dcd ?? by(s, K.dark)) - dt; const gut = B.dcd < 0; if (gut && !B.gut) { B.gut = 1; api.light('tower', 'flicker'); api.sfx('lamp_gutter', 0, K.y + 3, K.cz); api.emit({ t: 'scare', k: 'faces_dark', x: K.cx, y: K.y, z: K.cz }); } if (B.dcd < -K.darkT) { B.gut = 0; B.dcd = by(s, K.dark) * (1 - B.reg * 0.35) * (0.85 + api.rng() * 0.3); api.light('tower', 'dim'); } if (gut && !(B.held > 0)) stare = false;
     for (const [id, q] of Object.entries(s.foes)) if (q.kind === 'face') { if (q.mode === 'grab') { if (q.modeT > 1.6) { setMode(q, 'still'); q._cd = 4; } continue; } q._cd = Math.max(0, (q._cd || 0) - dt);
       if (stare || q._cd || !gut && ps.some(p => sees(api, p, q, 0.55, 20))) { if (q.mode !== 'still') { setMode(q, 'still'); q.pose = (q.pose + 1) % 5; api.sfx('ratchet_stop', q.x, q.y + 1, q.z); } q._c = 0; if (!stare && !q._cd && (q._w = (q._w || 0) + dt) > 1) { q._w = 0; q._cd = by(s, K.windDown); api.sfx('winddown', q.x, q.y + 1, q.z); } continue; } // stare one down for a second and its spring runs out for a while
       const p = ps.reduce((a, o) => !a || dist(o, q) < dist(a, q) ? o : a, null); if (!p) continue; if (dist(p, q) < 1.05) { q._c = (q._c || 0) + dt; if (q._c > 0.4) { q._c = 0; caught(api, q, p, 'face'); if (s.boss !== B) return; } continue; } go(api, q, p, K.face * (1 + B.reg * 0.4) * (gut ? 2.4 : 1), dt); setMode(q, 'creep'); }
-    const n = Object.values(s.players).filter(p => p.st === 'ok' && p.hold?.id === 'keeper:reg').length; if (n) B.reg = clamp(B.reg + dt / K.reg * (n > 1 ? 1.35 : 1), 0, 1); B.prog = B.reg; if (B.reg >= 1) { s.flags.keeper_p2 = 1; delete s.npcs.willow; for (const q of Object.values(s.foes)) if (q.kind === 'face') setMode(q, 'still'); }
+    const n = Object.values(s.players).filter(p => p.st === 'ok' && p.hold?.id === 'keeper:reg').length; if (n) B.reg = clamp(B.reg + dt / K.reg * (n > 1 ? 1.35 : 1), 0, 1); B.prog = B.reg; if (B.reg >= 1) { s.flags.keeper_p2 = 1; petFree(s); for (const q of Object.values(s.foes)) if (q.kind === 'face') setMode(q, 'still'); }
   },
   glass(api, f, B, ps, dt) {
     const s = api.state; if (B.t > 12 && ps.length && this.aid(api, 'thorne', { x: -5, z: -13 }, 'listen')) B.bound = 6; f.bound = B.bound > 0 ? 1 : 0; if (B.bound > 0) B.bound -= dt; else if (!this.sweep(api, B, ps, dt, -0.8)) return; const c = B.t % (K.shutEvery + K.shutT); const shut = c > K.shutEvery ? 1 : 0; if (shut !== B.shut) { B.shut = shut; B.open = null; if (shut && B.t > 14) { const i = B.lens.findIndex(v => v < 1), a = api.anchors[LENS[i]]; if (i >= 0 && this.aid(api, 'latch', { x: a.x * 0.8, z: K.cz + (a.z - K.cz) * 0.8 }, 'bow')) B.open = i; } api.sfx(shut ? 'shutters_close' : 'shutters_open', 0, K.y + 3, -19); } setMode(f, B.jets.length ? 'reach' : 'search');
@@ -58,5 +58,5 @@ export default {
     for (const j of B.jets) { j.t += dt; if (j.t > K.jetTell && j.t < K.jetTell + 0.9) for (const p of ps) if (Math.hypot(p.x - j.x, p.z - j.z) < K.jetR) { blow(api, p, j, 'keeper', 5); if (s.boss !== B) return; } } B.jets = B.jets.filter(j => j.t < K.jetTell + 1.2);
   },
   prompts(api, pid, out) { const s = api.state, a = api.anchors.to_regulator; if (s.boss?.id === 'keeper' && s.boss.ph === 2 && s.boss.reg < 1) out.push({ id: 'keeper:reg', x: a.x, y: a.y + 1.2, z: a.z, label: 'Crank the regulator', icon: 'hold', hold: 99, pri: 2 }); },
-  event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.boss?.id === 'keeper') { dropAll(s, 'face_'); s.boss = null; delete s.npcs.willow; } },
+  event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.boss?.id === 'keeper') { dropAll(s, 'face_'); s.boss = null; petFree(s); } },
 };

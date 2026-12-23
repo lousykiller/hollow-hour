@@ -266,6 +266,9 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 /* a message from Wren's lost phone: the one clean, modern thing in the game */
 .hh-text{position:absolute;left:50%;top:calc(var(--m-t) + 4px);width:min(340px,calc(100% - var(--m-l) - var(--m-r) - 16px));transform:translate(-50%,-160%);display:flex;gap:11px;align-items:center;padding:10px 14px 11px 11px;background:rgba(236,238,244,.96);color:#14161c;border-radius:20px;box-shadow:0 8px 30px rgba(0,0,0,.55);font:500 16px/1.25 -apple-system,system-ui,sans-serif;pointer-events:none;visibility:hidden;transition:transform .32s cubic-bezier(.2,1.1,.4,1),visibility 0s .32s;z-index:4}
 .hh-text.on{transform:translate(-50%,0);visibility:visible;transition:transform .42s cubic-bezier(.2,1.25,.4,1)}.hh-text .pic{width:38px;height:38px;flex:none;border-radius:10px;background:#f0c419;display:grid;place-items:center;color:#14161c}.hh-text .pic svg{width:24px;height:24px}.hh-text>span{display:block;flex:1;min-width:0}.hh-text b{font-weight:700;font-size:15px}.hh-text small{float:right;opacity:.55;font-size:13px}.hh-text p{margin:1px 0 0}
+
+/* hidden: you can look, hold your breath and come out. Nothing else is on the glass */
+.st-hidden .hh-round.jump,.st-hidden .hh-round.sprint,.st-hidden .hh-round.torch,.st-hidden .hh-round.back,.st-hidden .hh-stick,.st-hidden .hh-stickhome{visibility:hidden!important}
 /* the chapter list, for testing */
 .hh-sheet .chapters{width:min(620px,100%);grid-template-rows:auto auto auto minmax(0,1fr);padding-bottom:16px}.chapters .warn{display:flex;align-items:center;gap:8px;font-weight:800;font-size:16px;color:#7d1016}.chapters .warn svg{width:22px;height:22px;flex:none}
 .chapters .list{overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:0 18px;min-height:0}
