@@ -34,6 +34,7 @@ export function createMatLib(textures, { lambert = false, paint = null } = {}) {
     /** name: a builder's material or a draw group. dynamic: for things that move (lit by the probe grid). */
     get(name, dynamic = false) { const g = groupOf(name), k = g + (dynamic ? '~' : ''); let m = cache.get(k); if (!m) cache.set(k, m = make(g, dynamic)); return m; },
     tileSizes() { const o = {}; for (const [n, d] of Object.entries(DEF)) o[n] = textures.sets[d[0]].tile; return o; },
+    get list() { return [...cache.keys()]; },
     dispose() { cache.forEach(m => m.dispose()); },
   };
 }

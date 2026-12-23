@@ -50,11 +50,11 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const strip = solid('div.hh-strip');
   // ---- bottom
   const ear = h('div.hh-ear', { 'aria-hidden': true }, icon('ear'), h('i'), h('i'), h('i')), slots = h('div.slots');
-  const bag = h('button.hh-bag', { 'aria-label': 'Satchel', onclick: () => act('satchel') }, slots), bar = solid('div.hh-bar', ear, bag);
+  const bag = h('button.hh-bag', { 'aria-label': 'Satchel', onclick: () => act('satchel') }, slots), bar = solid('div.hh-bar', {}, ear, bag);
   const world = h('div.hh-world'), bubblesEl = h('div.hh-bubbles');
   // ---- asleep
   const zRing = ring(), zNum = h('b'), zWho = h('p'), zBtn = solid('button.hh-btn.primary', { onclick: () => emit('say', { k: 'help' }) }, icon('chat'), 'Shout for help');
-  const asleepEl = h('div.hh-asleep', h('i.lid.top'), h('i.lid.bot'), h('div.box', solid('div.count', zRing, zNum), solid('div.words', h('h2', 'You fell asleep'), zWho), zBtn));
+  const asleepEl = h('div.hh-asleep', h('i.lid.top'), h('i.lid.bot'), h('div.box', solid('div.count', {}, zRing, zNum), solid('div.words', {}, h('h2', 'You fell asleep'), zWho), zBtn));
   const safe = h('i.hh-safe'); el.append(safe, fx, stickHome, stickEl, bubblesEl, world, strip, topL, topR, objective, bar, pad, asleepEl);
 
   // ---- buttons
