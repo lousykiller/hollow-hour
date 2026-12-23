@@ -38,14 +38,14 @@ export default function intro(c) {
     else path.push([go, lane, 37.4], [go + 0.95, lane, 34.2], [SHUT + 0.15, lane, 34.2, 0], [SHUT + 0.6, lane, 34.2, 180], [TITLE - 0.6, lane, 34.2, 180], [TITLE, lane, 34.2, 0], [TITLE + 1.1, lane, START.z, 0], [END, lane, START.z, 0]);
     const acts = [], look = (t, v, o = {}) => acts.push([t, { look: v, beam: 0, ...o }]), F = (face, anim) => ({ face, anim });
     const say = { ivy: at('in_ivy_window'), sis: at('in_dex_sister'), go: at('a0_dex_going'), bit: at('in_dex_laugh') };
-    look(0, 'lens', F(k === 'dex' ? 'neutral' : 'talk', k === 'dex' ? 'point' : undefined));
-    if (k === 'dex') look(W.self, 'lens', F('neutral'));
-    if (k === 'milo') { look(1.6, 'dex', F('talk')); look(4, 'lens', F('talk')); look(W.back, 'lens', F('talk', 'scream')); look(W.door, 'lens', F('talk')); }
-    if (k === 'ivy') { look(W.back, 'lens', F('talk', 'wave')); look(W.door, 'lens', F('talk')); }
+    look(0, 'lens', F('smile', k === 'dex' ? 'point' : undefined));
+    if (k === 'dex') look(W.self, 'lens', F('smile'));
+    if (k === 'milo') { look(1.6, 'dex', F('smile')); look(4, 'lens', F('smile')); look(W.back, 'lens', F('smile', 'scream')); look(W.door, 'lens', F('smile')); }
+    if (k === 'ivy') { look(W.back, 'lens', F('smile', 'wave')); look(W.door, 'lens', F('smile')); }
     look(W.van - 0.1, k === 'sage' ? 'phone' : [0, 7, 16], F('neutral', { sage: 'phone', ivy: 'cold' }[k])); if (k === 'sage') look(W.van + 2.4, 'milo', F('neutral'));
-    look(W.walkie, k === 'dex' ? 'walkie' : 'dex', F(k === 'sage' ? 'neutral' : 'talk', { dex: 'radio', ivy: 'cold' }[k]));
-    if (k === 'dex') { look(say.bit - 0.2, [0.6, 1.5, 36.2], F('neutral', 'radio')); look(SLAM + 0.1, 'door', F('talk', 'radio')); look(SLAM + 2, 'walkie', F('neutral', 'radio')); look(say.ivy + 0.8, 'window', F('scared')); look(say.sis - 0.2, [0, 4, 16], F('scared')); look(say.sis + 1.25, [0, 3, 16], F('scared')); look(say.go - 0.1, 'door', F('talk', 'radio')); }
-    if (k === 'milo') { look(SLAM + 0.1, 'door', F('talk')); look(SLAM + 2.6, 'door', F('scared')); look(say.ivy + 1, 'window', F('scared')); look(say.sis, 'dex', F('scared')); }
+    look(W.walkie, k === 'dex' ? 'walkie' : 'dex', F(k === 'sage' ? 'neutral' : 'smile', { dex: 'radio', ivy: 'cold' }[k]));
+    if (k === 'dex') { look(say.bit - 0.2, [0.6, 1.5, 36.2], F('smile', 'radio')); look(SLAM + 0.1, 'door', F('smile', 'radio')); look(SLAM + 2, 'walkie', F('neutral', 'radio')); look(say.ivy + 0.8, 'window', F('scared')); look(say.sis - 0.2, [0, 4, 16], F('scared')); look(say.sis + 1.25, [0, 3, 16], F('scared')); look(say.go - 0.1, 'door', F('smile', 'radio')); }
+    if (k === 'milo') { look(SLAM + 0.1, 'door', F('smile')); look(SLAM + 2.6, 'door', F('scared')); look(say.ivy + 1, 'window', F('scared')); look(say.sis, 'dex', F('scared')); }
     if (k === 'sage') { look(SLAM + 0.1, 'door', F('scared')); look(say.ivy + 0.9, 'window', F('scared')); look(say.sis, 'dex', F('neutral')); }
     if (k === 'ivy') { look(SLAM + 0.1, 'door', F('scared')); look(say.ivy - 0.6, 'window', F('scared')); look(say.ivy + 0.5, 'window', F('scared', 'point')); look(DARK, 'window', F('scared')); }
     if (out) { look(GO - 0.4, 'door', F('scared')); look(SHUT + 0.3, 'dex_run', F('scared')); look(SHUT + 0.7, 'dex_run', F('scared', 'scream')); look(SHUT + 2, 'dex_run', F('scared', 'wave')); }
