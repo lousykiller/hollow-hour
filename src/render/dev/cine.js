@@ -8,7 +8,6 @@ import { createUI } from '../../ui/index.js';
 import { createAudio } from '../../audio/index.js';
 import { line } from '../../game.js';
 import { SCENES } from '../../shared/scenes.js';
-import { VOICE_OF } from '../../ui/text.js';
 
 const canvas = document.createElement('canvas'), root = document.createElement('div'); canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh'; document.body.append(canvas, root);
 const audio = createAudio({ voBase: 'http://vo.local/' }), ui = createUI(root, { audio }), sim = createSim({ settings: {} }); ui.show('hud');
@@ -24,7 +23,7 @@ window.at = (k, T, o = {}) => {
 /** The whole scene's sound as a wav, base64: the same cues, heard from the same camera. Call window.at(k, 0, o) first. */
 window.sound = async (k, o) => {
   const SR = 44100, S = SCENES[k], c = new OfflineAudioContext(2, Math.ceil(S.dur * SR), SR), a = createAudio({ context: c, voBase: 'http://vo.local/', musicBase: 'http://vo.local/music/' }); await Promise.all([a.loadVoices(), a.score.load()]); a.unlock();
-  const say = l => a.speak(l) || a.babble(VOICE_OF[l.who] || l.who, l.text, { radio: l.radio }), cues = S.cues.map(q => { window.at(k, Math.max(0.01, q[0]), { ...o, steps: 0 }); const p = render.camera.position, f = render.camera.getWorldDirection(p.clone()); return { q, ear: [p.x, p.y, p.z, Math.atan2(-f.x, -f.z)], l: q[1] === 'say' ? cinema.line(k, q[0] + 0.01) : null }; });
+  const say = l => a.speak(l), cues = S.cues.map(q => { window.at(k, Math.max(0.01, q[0]), { ...o, steps: 0 }); const p = render.camera.position, f = render.camera.getWorldDirection(p.clone()); return { q, ear: [p.x, p.y, p.z, Math.atan2(-f.x, -f.z)], l: q[1] === 'say' ? cinema.line(k, q[0] + 0.01) : null }; });
   await a.pump(1); const times = [...new Set(cues.map(e => Math.max(0.02, e.q[0])))];
   times.forEach((t, i) => c.suspend(t).then(async () => {
     for (const { q: [at, kind, key, p = {}], ear, l } of cues) if (Math.max(0.02, at) === t) { a.listener(...ear); if (kind === 'music') a.music(key, { fade: p.fade, g: p.g }); else if (kind === 'sfx') a.sfx(key, { ...(p.at ? { x: p.at[0], y: p.at[1], z: p.at[2] } : {}), vol: p.vol, rate: p.rate }); else if (kind === 'cue') a.cue(key, { ...(p.at ? { x: p.at[0], y: p.at[1], z: p.at[2] } : {}), vol: p.vol, rate: p.rate }); else if (l) say({ ...l, radio: p.radio }); }

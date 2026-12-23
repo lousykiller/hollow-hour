@@ -27,7 +27,7 @@ function room() {
   for (const s of [-1, 1]) for (const k of [0.3, 0.75]) { const [x, y] = P(s, -0.35, k), r = g.createRadialGradient(x, y, 1, x, y, 150 * k); r.addColorStop(0, 'rgba(255,200,110,.85)'); r.addColorStop(1, 'rgba(255,150,60,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); }
 }
 
-const audio = { log: [], babble: (w, t) => { audio.log.push([w, t]); return Math.min(7.5, t.length * 0.045 + 0.3); }, sfx: k => audio.log.push(k), unlock() { audio.unlocked = true; }, setVolume() {}, setGentle() {} };
+const audio = { log: [], speak: l => { audio.log.push([l.who, l.text]); return Math.min(7.5, l.text.length * 0.045 + 0.3); }, sfx: k => audio.log.push(k), unlock() { audio.unlocked = true; }, setVolume() {}, setGentle() {} };
 let ui, view, last = performance.now(), frozen = false;
 const events = window.EVENTS = [];
 const P = (slot, char, name, x, z, o = {}) => ({ slot, char, name, x, y: 0, z, yaw: 0, pitch: 0, st: 'ok', stT: 0, stam: 1, batt: 0.8, noise: 0, torch: 0, hold: null, emote: null, ...o });

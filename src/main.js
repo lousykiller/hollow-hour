@@ -7,7 +7,7 @@ import { createActors } from './render/actors.js';
 import { createMenuScene } from './front/scene.js';
 import { createCinema } from './render/cine/index.js';
 import { createMic } from './audio/mic.js';
-import { createFps } from './ui/fps.js';
+import { createReport } from './ui/report.js';
 import { createPanels } from './ui/panels/index.js';
 import { memory } from './ui/panels/badges.js';
 import { createGame, line, loadSave, clearSave } from './game.js';
@@ -25,7 +25,7 @@ function loadMe() { try { const m = JSON.parse(localStorage.getItem('hh.me')); i
 function saveMe() { try { localStorage.setItem('hh.me', JSON.stringify(me)); } catch { /* private mode */ } }
 
 // ---- the 3D world is built once, behind the title or the loading clock
-let building = null, progress = 0; const boot = {}, breath = () => new Promise(r => setTimeout(r, 0)); // boot: when each part was done, for ?fps
+let building = null, progress = 0; const boot = {}, breath = () => new Promise(r => setTimeout(r, 0)); // boot: when each part was done, for the phone report
 // pictures of the puppets for the posters, taken by tools/photos.mjs and shipped with the game: taking them on the phone froze it for seconds
 const photos = fetch('photos.json').then(r => r.ok ? r.json() : null).catch(() => null);
 function build() {
@@ -92,7 +92,8 @@ ui.on('settings', s => { if (render && QUALITY[s.quality] !== undefined && s.qua
 
 async function enter() { // the host opened the door
   mode = 'loading'; ui.show('loading', { progress }); try { await build(); } catch { return; }
-  if (mode !== 'loading') return; panels ||= createPanels(document.querySelector('.hh') || document.body, { send: i => game?.send(i), audio, ui }); ui.show('hud'); ui.input.torch = true; mode = 'play'; started = true; // the house is dark: the flashlight starts on if (ui.settings.realVoice) mic.start();
+  if (mode !== 'loading') return; panels ||= createPanels(document.querySelector('.hh') || document.body, { send: i => game?.send(i), audio, ui }); ui.show('hud'); ui.input.torch = true; mode = 'play'; started = true; // the house is dark: the flashlight starts on
+  if (ui.settings.realVoice) mic.start();
   try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not allowed */ }
 }
 
@@ -115,9 +116,10 @@ function frame(t) {
   }
   if (render && ready && !view) { view = ui.front.view(dt); if (view?.flash) render.flash(); menu = !!view; } else if (menu) { menu = false; actors.clear?.(); }
   if (render && ready && view) { const v = view.menu ? view : cinema.update(view, dt); actors.update(v, dt, render.camera, render.visibleRooms); v.fade = Math.max(v.fade || 0, actors.blackout || 0); render.update(v, dt); const b = !!actors.busy; if (b !== caught) ui.caught(caught = b); } // a cutscene swaps in its own cast and camera
-  ui.update(view && !view.menu ? view : {}, dt); fps?.((t - fpsLast) / 1000, performance.now() - began); fpsLast = t;
+  ui.update(view && !view.menu ? view : {}, dt); report.frame((t - lastPic) / 1000, performance.now() - began); lastPic = t;
 }
-const fps = q.has('fps') ? createFps(() => ready ? render : null, boot) : null; let fpsLast = 0;
+// Nothing about speed is ever drawn over the game. The numbers wait in Settings, behind "Copy phone report".
+const report = createReport(() => ready ? render : null, boot); let lastPic = 0; ui.setReport(report.text);
 let wasSt = 'ok', menu = false;
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && mode === 'play') { audio.unlock?.(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
 // snagged by a hedge: any tap tears at it

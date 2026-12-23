@@ -16,7 +16,6 @@ export const SPEAKERS = {
   nettle: ['Nanny Nettle', '#d9e3ea'], suet: ['Cook Suet', '#e59a63'], latch: ['Mr. Latch', '#a9b9d6'], odette: ['Odette', '#bcd9e6'], hush: ['The Hush', '#bcd9e6'],
   thorne: ['Thorne', '#a7bd74'], biscuit: ['Biscuit', '#f2c48a'], portrait: ['A portrait', '#cdb98d'], house: ['', '#cdb98d'],
 };
-export const VOICE_OF = { voice: 'keeper', hush: 'odette', thorne: 'latch', portrait: 'latch' };
 
 export const PHRASES = [
   ['here', 'Come here!'], ['wait', 'Wait for me'], ['look', 'Look at this'], ['run', 'RUN!'],

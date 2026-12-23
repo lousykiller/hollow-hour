@@ -10,7 +10,7 @@ import { createFront } from '../front/index.js';
 export { CODE_LETTERS } from '../front/index.js';
 
 
-export function createScreens({ root, emit, act, audio, settings, setSetting, toast }) {
+export function createScreens({ root, emit, act, audio, settings, setSetting, toast, report = () => '' }) {
   const base = h('div.hh-screens'), over = h('div.hh-over', { hidden: true });
   const tapped = (fn, k = 'ui_tap') => e => { audio?.sfx?.(k); fn(e); };
   const btn = (label, fn, { cls = '', ico, sub } = {}) => h(`button.hh-btn${cls ? '.' + cls : ''}`, { onclick: tapped(fn) }, ico && icon(ico), h('span', label, sub && h('small', sub)));
@@ -63,7 +63,8 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
         sw('lefty', 'Left-handed', 'Swaps the stick and the buttons'),
         HAS.realVoice && sw('realVoice', 'Real voice', 'The phone listens for how loud you are, on your phone only. Nothing is recorded or sent.'),
         seg('subs', 'Subtitles', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]),
-        seg('quality', 'Picture', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']], 'Low is cooler and smoother')));
+        seg('quality', 'Picture', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']], 'Low is cooler and smoother'),
+        h('div.set', h('label', 'Phone report', h('small', 'How smoothly the game runs here, as text to paste to whoever is fixing it')), btn('Copy', async () => { const t = report(); try { await navigator.clipboard.writeText(t); toast('Phone report copied.', 'copy'); } catch { try { await navigator.share({ text: t }); } catch { /* they closed it */ } } }, { ico: 'copy' }))));
       s._back = () => d.from === 'pause' ? openOver('pause', d.d || {}) : closeOver(); return s;
     },
   };
