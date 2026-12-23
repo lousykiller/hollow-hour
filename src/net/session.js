@@ -6,7 +6,7 @@ export { MAX_PLAYERS };
 
 const STEP = 0.05, MAX_CATCHUP = 0.25;
 const SEND_MS = 1000 / 12, SLOW_MS = 200, FULL_MS = 2000;
-const HOST_SILENCE = 4000, STAGGER = 1000, STALL = 3000, DOUBT = 1500, NO_ROOM = 12000, QUIET = 3500, FULL_WAIT = 13000; // the last is longer than a ghost can live
+const HOST_SILENCE = 4000, STAGGER = 1000, STALL = 3000, DOUBT = 1500, NO_ROOM = 20000, NO_ANSWER = 45000, QUIET = 3500, FULL_WAIT = 13000; // the last is longer than a ghost can live
 const FAST = ['players', 'foes', 'npcs', 't'];
 
 function storedKey() {
@@ -175,7 +175,7 @@ export function createSession({ transport = null, me, create = false, createHost
       publishRoster();
     },
     slow(m) {
-      if (m.full && m.d.players) { state = m.d; fastT = m.d.t; }
+      if (m.full && m.d.players) { const old = state; state = m.d; if (old && m.d.t < fastT) for (const k of FAST) state[k] = old[k]; else fastT = m.d.t; } // a full copy can arrive after newer positions: keep those
       else if (state) { Object.assign(state, m.d); for (const k of m.x || []) delete state[k]; }
       else return;
       onState?.(state);
@@ -213,7 +213,7 @@ export function createSession({ transport = null, me, create = false, createHost
 
   function clientTick(t, gap) {
     if (auth.id === null) {
-      if ((waited += Math.min(gap, 250)) > NO_ROOM) { setStatus('noroom'); }
+      if ((waited += Math.min(gap, 250)) > (transport.peers.size ? NO_ANSWER : NO_ROOM)) setStatus('noroom'); // somebody is there but busy building the house: wait longer
     } else if (t - hostHeard > 1500 || hostLeft) {
       setStatus('migrating');
       if (takeoverDue(t)) return becomeHost(auth.term + 1);
