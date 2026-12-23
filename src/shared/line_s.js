@@ -464,7 +464,7 @@ export const LINE_S = {
   letgo_early: 3.4,
   letgo_late: 3.8,
   lift_works: 3.4,
-  lost_two: 4.1,
+  lost_two: 4.4,
   mem_latch: 4.2,
   mem_nettle: 7.1,
   mem_suet: 4.5,
