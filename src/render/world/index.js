@@ -11,6 +11,7 @@ import { createPast, PAST_ROOM } from './past.js';
 import { createRoomLights, createDynamicLights, buildSprites } from './lights.js';
 import { createSight } from './dark/sight.js';
 import { createHerald } from './dark/herald.js';
+import { createDoorLight } from './doorlight.js';
 import { createFx } from './fx.js';
 import { inkScale } from '../style.js';
 import { createSky } from './sky.js';
@@ -40,6 +41,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
 
   for (const [id, r] of Object.entries(ROOMS)) shared.uRoomB.value[mansion.index[id]]?.set(r.low ?? r.y, BENDS[id] ?? 0.17);
   shared.uRoomB.value[PAST_ROOM].copy(shared.uRoomB.value[mansion.index.ballroom]);
+  const doorLight = createDoorLight(group, mansion.doors, mansion.index, ROOMS);
   const past = mansion.past && createPast(mansion.past.group, mansion.past.plane);
 
   // boxes the camera must stay out of: walls and fittings from the shell, plus furniture taller than a person's chest
@@ -173,7 +175,8 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     fx.sparkle(view.interact || view.prompts);
     const size = renderer.getDrawingBufferSize(_v2); inkScale(size.y);
     herald.update(dt, { foes: state.foes, me, room: ROOMS[here], here, snap, viewHeight: size.y, fov: camera.fov, quality });
-    fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewHeight: size.y, fov: camera.fov, quality, ground: me.y });
+    doorLight.update(dt, { state, me, way: view.way ?? state.guide?.door, snap, visible, dawn: id => state.lights?.[id] === 'dawn' }); // the light under each door
+    fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewWidth: size.x, viewHeight: size.y, fov: camera.fov, quality, ground: me.y, dawn: state.lights?.yard === 'dawn' });
     first = false;
     return { here };
   }

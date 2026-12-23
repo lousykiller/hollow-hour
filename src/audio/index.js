@@ -7,12 +7,11 @@ import { CINE } from './sfx_cine.js';
 import { INST, instBuffer } from './inst.js';
 import { TRACKS } from './music.js';
 import { ROOM_AMB, AMB_SFX } from './ambience.js';
-import { VOICES, plan, build } from './babble.js';
 import { createScore } from './score.js';
 
 export const SFX = { ...COMEDY, ...CINE, ...BASE, ...INTENSE };
 SFX.sting_big = { ...SFX.sting_big, scare: true };
-export const SFX_KEYS = Object.keys(SFX), MUSIC_KEYS = Object.keys(TRACKS), VOICE_KEYS = Object.keys(VOICES), ROOM_KEYS = Object.keys(ROOM_AMB);
+export const SFX_KEYS = Object.keys(SFX), MUSIC_KEYS = Object.keys(TRACKS), ROOM_KEYS = Object.keys(ROOM_AMB);
 const MAX_VOICES = 24;
 // recorded scare sounds that sneak up instead of hitting: they never silence the house
 const CREEP = new Set('nettle_lean china_creak china_tick coats gear_ticks hand_creep hand_gone hush_hold lamp_out pat pip_giggle shadow_go bib seat latch_sink brass_drag'.split(' ').map(k => 'scare_' + k));
@@ -22,7 +21,7 @@ const layerGain = (c, i) => clamp((c - LAYER_AT[i]) / 0.22, 0, 1);
 const NOTE_MIDI = [64, 67, 69, 67, 62];
 const NOTE_OCT = { piano: 0, musicbox: 12, bell: 12, bigbell: -12, voice: 0 };
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-let babbleId = 0;
+let lineId = 0;
 
 // opts.context lets tests drive an OfflineAudioContext.
 export function createAudio(opts = {}) {
@@ -30,7 +29,7 @@ export function createAudio(opts = {}) {
   const offline = !!opts.context;
   const L = { x: 0, y: 0, z: 0, yaw: 0 };
   const vol = { master: 0.9, music: 0.7 };
-  const voices = [], loops = new Map(), pend = new Set(), speaking = new Map(), rand = rng(1234);
+  const voices = [], loops = new Map(), pend = new Set(), rand = rng(1234);
   let music = null, wantMusic = null, amb = null, wantAmb = null, heart = 0, nextBeat = 0, tension = 0, close = 0, dropped = 0, plays = 0;
 
   function impulse(seconds) {
@@ -298,36 +297,20 @@ export function createAudio(opts = {}) {
       nextBeat += 60 / (52 + heart * 85);
     }
   }
-  function babble(who, text, o = {}) {
-    const p = plan(who, text);
-    if (!ac || !unlocked) return p.dur;
-    const name = VOICES[who] ? who : 'milo', id = ++babbleId; speaking.set(name, id);
-    const key = 'b:' + id;
-    const ready = render(key, p.dur, name === 'ivy' ? 0.26 : name === 'keeperDark' ? 0.5 : 0.36, h => build(h, p), { urgent: true });
-    const pr = ready.then(buf => {
-      pend.delete(pr); release(key);
-      if (!buf || speaking.get(name) !== id || disposed) return;
-      const prev = speaking.get(name + ':v'); if (prev && !offline) prev.kill(ac.currentTime);
-      const v = playBuf(buf, { ...o, prio: 8, bus: o.radio ? radio() : G.voice, wet: o.radio ? 0 : name === 'wren' ? 0.03 : name.startsWith('keeper') || name === 'odette' ? 0.6 : 0.2 });
-      if (v) speaking.set(name + ':v', v);
-    });
-    pend.add(pr);
-    return p.dur;
-  }
   // Recorded lines: public/vo/index.json is { v, lines: { '<id>.<variant>' or '<id>.<variant>.<char>': [file, seconds] }, fx: { key: [file, seconds, volume] } }.
   let lvBuf = null;
   const vo = { index: null, base: opts.voBase ?? 'vo/', bufs: new Map(), now: new Map() };
-  async function loadVoices(url = vo.base + 'index.json') { try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); if (vo.waiting && ac) preloadFx(); } catch { /* no recordings: babble */ } }
+  async function loadVoices(url = vo.base + 'index.json') { try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); if (vo.waiting && ac) preloadFx(); } catch { /* no recordings: captions only */ } }
   const voKey = l => { const t = vo.index?.lines; if (!t || !l?.id) return null; const k = `${l.id}.${l.v || 0}`; return t[`${k}.${l.char}`] ? `${k}.${l.char}` : t[k] ? k : null; };
   function voBuf(file) {
     let p = vo.bufs.get(file); if (p) { vo.bufs.delete(file); vo.bufs.set(file, p); return p; }
     p = fetch(vo.base + file + '?v=' + (vo.index.v || 0)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { vo.bufs.delete(file); return null; });
     vo.bufs.set(file, p); if (vo.bufs.size > 28) vo.bufs.delete(vo.bufs.keys().next().value); return p;
   }
-  /** Say a recorded line. Returns its length at once, or 0 when there is no recording (use babble). */
+  /** Say a recorded line. Returns its length at once, or 0 when there is no recording: then the caption stands alone, in silence. */
   function speak(l, o = {}) {
     const k = voKey(l); if (!k) return 0; const [file, secs] = vo.index.lines[k]; if (!ac || !unlocked) return secs;
-    const who = l.char || l.who, id = ++babbleId, asked = ac.currentTime; vo.now.set(who, id);
+    const who = l.char || l.who, id = ++lineId, asked = ac.currentTime; vo.now.set(who, id);
     const pr = voBuf(file).then(buf => {
       pend.delete(pr); if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
       const prev = vo.now.get(who + ':v'); if (prev) prev.kill(ac.currentTime);
@@ -401,7 +384,7 @@ export function createAudio(opts = {}) {
   return {
     /** How loud the game itself is right now, in dB. */
     level() { const m = G?.meter; if (!m) return -100; const b = lvBuf ||= new Float32Array(1024); m.getFloatTimeDomainData(b); let q = 0; for (const x of b) q += x * x; return 10 * Math.log10(q / 1024 + 1e-10); },
-    unlock, silence, mouth, hushVoices() { for (const m of [speaking, vo.now]) { for (const [k, v] of m) if (k.endsWith(':v')) v.kill?.(ac.currentTime); m.clear(); } }, sfx, loop, stopLoop, music: offline && !opts.musicBase ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
+    unlock, silence, mouth, hushVoices() { for (const [k, v] of vo.now) if (k.endsWith(':v')) v.kill?.(ac.currentTime); vo.now.clear(); }, sfx, loop, stopLoop, music: offline && !opts.musicBase ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },
     setVolume(master, mus) {

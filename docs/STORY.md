@@ -34,9 +34,79 @@ All of this is approved: the brass hand, Gerald, Pip's death as a release, the w
 5. She hums. She has no mouth and cannot explain.
 6. The speaking tubes end at the glasshouse. Outside, nobody is guiding you, and the quiet should feel wrong.
 7. Time runs at the same speed inside and out, but in the house nobody ages and nobody feels it go. Every clock and phone says 3:07. That is why Gerald's forty years felt like five hours, and why the players walk out on the same morning they went in.
+8. The Hush can pass through a wall only where there used to be a door. Alistair bricked some up to keep her from Pip, and she still walks the house as it was in 1926. It never worked. Each place shows as a paler door shape in the wallpaper, so it can be spotted. She never does it during a chase, where doors must hold, and the front door was never bricked up, so rule 3 stands.
 
 ## The Voice: fair play
-Warm, funny, and always right about puzzles. Players should like him. He never lies outright. His tells: he never says "morning", never mentions an exit, counts the players, and always sends them further in. The script test enforces the first two. Odette's name never shows before act 6.
+Warm, funny, and always right about puzzles. The one time he steers you away from something, the piano, it is because the song hurts him. Players should like him. He never lies outright. His tells: he never says "morning", never mentions an exit, counts the players, and always sends them further in. The script test enforces the first two. Odette's name never shows before act 6.
+
+## The host: the guide who fades
+The owner's idea after the first playtest: whoever talks to you at the start should be the guide, tell you enough of the story to care, and be needed less and less. So the Voice gets a body. He is the same man as the Keeper, which means the guide you trusted from the first minute is the twist.
+
+**What you see.** A kind old gentleman made of lamplight, gold and slightly see-through, fading out below the knee. He is always near a lamp and never follows. The glare hides his face, so nobody can quite describe him. An open pocket watch hangs in his left hand. **His right hand is always behind his back.** Nobody comments on it. It is the brass one.
+
+**What he does.** He says why and tells the story. The goal line says what and where. He never repeats the goal, and he gets one line per new thing. He speaks only in recorded lines, never in murmurs. Nobody has to stand still to listen.
+
+| When | He says | What it teaches |
+|---|---|---|
+| The door has shut, he lights up beside the plan, at the foot of the left stairs | `a1_voice_hello_1`, `a1_voice_count_*`, `host_name`, `host_plan` | The action button and the map |
+| The plan is taken, or 45 s have passed | `host_pip_1`, `host_pip_2` | The story |
+| Straight after: **her first visit**, below | The lines below | Hiding, before anything hunts you |
+| She has gone | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle, see Mother's chair, below. "She is upstairs, with the children" lands harder now |
+| Early, first hand on a cupboard, but never while she is coming: Willow bursts out, yowling | `host_cat` | The small early scare. You are allowed to laugh |
+| Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
+| Act 2 | `a2_voice_cook` only | One hint |
+| Suet is released. He gutters, and for one frame there is brass | `a2_voice_after`, `host_fade_1` | Freeing people costs him |
+| Act 3 | `a3_voice_up` only, and he is only a lamp and an outline | |
+| Nettle is released | `host_fade_2` | You can do this now |
+| The glasshouse | `a4_voice_last`, and his lamp goes out | The tubes end here. You are on your own |
+| Act 5 | The `a5_voice_*` lines, with no body | He sends you further in |
+| Act 6 | The gold goes out and his right hand comes round | |
+
+**If the party is stuck** in acts 1 and 2 he speaks once, in place of the first written hint: `host_stuck_cards`, `host_stuck_valve`, `host_stuck_bells`. At the piano he stays quiet, and Biscuit and the goal line lead instead. After act 2, stuck players get help from the goal line, Biscuit and Pip, not from him.
+
+### Her first visit
+The owner's scene. The host warns you, you hide, and she comes through the hall. Nobody can be caught in it.
+1. Humming, far off. The host drops his manners: `host_coming`. Anybody still in the open after 6 s gets `host_hurry`. As she comes in, `host_still`, and his light goes out. From here he is silent.
+2. She walks to the middle of the hall and stops. The humming stops with her. She looks round slowly, at every hiding place in turn. Then she bends and turns up the night-light, very gently. Nobody mentions it. After the twist it is a mother on her rounds, checking who is still up.
+3. She rises, and flies out through a wall, where the paper is paler in the shape of a door.
+4. Two seconds of nothing. The host's lamp comes back: `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. For anyone in the open, she looks straight at them and lets them be. Then `host_wall`, one of the two.
+
+Seen again later, this is him hiding the players from the one person trying to get them out. The balcony, before the first hunt, is now the second time they see her, and only `a1_voice_balcony_2` plays there.
+
+### Mother's chair
+The owner's detail. The family each had their own seat at supper, and Pip was never to sit in her mother's, because Odette was very particular about her space. It explains the first puzzle and pays off three times.
+1. **Act 1, the table.** As they reach the dining room: `a1_voice_table`, then `host_cards`. On the first card found: `host_cards_mother`, which is also a clue. If any other card is set at Mother's chair: `host_cards_wrong`, once.
+2. **When the candles light,** Mother's chair slides in by itself and squares up exactly to the table. From then on, if anybody knocks or sits in it, it is straight again when they look back. Nobody comments. She is in the house and she still minds.
+3. **Act 5,** outside Odette's Room: `a5_pip_chair`. She was never a terrible woman. She was somebody's mother.
+4. **Epilogue.** Pip's place card is at Mother's chair, with a cushion on the seat so that somebody small could reach the table. Chalk underneath: `ep_chair`. It mirrors the act 1 chalk under Nanny's chair, HA HA. P. 1926.
+
+On a second night the parents swap ends, so the chair is always wherever Mother's card belongs that night.
+
+**Fair play.** Every word is true. Hiding from her really works. He wants you to hide because children she puts to sleep are no use to his clock.
+
+## Teaching: who explains what
+The owner's rule: a new idea is introduced by a voice, smaller things by words on the screen, and every solved puzzle ends by saying what it meant and what you gained.
+
+**Never give away the answer.** Also the owner's rule, and it wins over the rest of this section. No line, card or goal says what to do with a thing. It says what somebody noticed, and players make the jump.
+- **Say what you have, not what it is for.** "You have a tuning key." Not "A piano needs one."
+- **A teacher shares an observation, not an instruction.** "He's following where you've been." Not "Walk in a circle."
+- **Danger is the exception.** How not to be caught is never the puzzle, so hiding and not looking away are said plainly.
+- **Being stuck earns a nudge.** Still a nudge. The plain answer is only for players who ask for it.
+
+1. **Spoken, once, the first time it matters.** The teacher changes as the story does. If a teacher is not there, the goal line carries it alone.
+
+| Act | Teacher | Ideas |
+|---|---|---|
+| 1 | The host | The map, hiding, the table, staying in the light |
+| 2 | The host, less, and Wren on the walkie | Being quiet. `new_case`: he is stuck, not mean |
+| 3 | Wren, through the wardrobe door | `new_blink`: do not look away |
+| 4 | Pip, and Wren | `new_tracks`: he follows where you have been. Lanterns and hedges (`c5_wren_lamp`, `a4_wren_hedge`) |
+| 5 | Pip | `new_mirror`, `new_goodnight` |
+| 7 | Wren, shouting | `new_bell`, `new_faces`, `new_glass`: the tower's three rules |
+
+The host teaches rules that suit him. Wren and Pip notice things that set people free. Players should feel that change without being told.
+2. **On screen only** (`first_`): night-lights, song lines, cylinders, the casebook, keepsakes, holding your breath, and what a case is.
+3. **After a puzzle** (`won_`): one card, two lines. The story line is in script.js and the plain gain is in text/puzzles.js. Never in a chase, a boss fight or a scene, and never after LET GO, where nothing should explain itself.
 
 ## Cast
 - **Wren Calloway, 13.** Yellow raincoat, one red welly. Funny when frightened. Dex's step-sister. Once found, she refuses to leave without Pip. She is never a prize: in act 6 she is taken because she shoves a player clear.

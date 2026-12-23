@@ -10,6 +10,7 @@ import { library, gallery, goodnight } from './features/act5.js';
 import { cylinders, film, gift, greatbells, letgo } from './features/act6.js';
 import { cases, phase, caseNow } from './features/cases.js';
 import { biscuit } from './features/pets.js';
+import { CHASES } from '../shared/foes.js';
 import { viaDoors, sayLater, cool, doorPos, flag, again } from './features/lib.js';
 
 const F = api => api.state.flags, P = api => Object.values(api.state.players);
@@ -83,20 +84,31 @@ export const STEPS = [
 const BY = Object.fromEntries(STEPS.map((s, i) => [s.id, { ...s, i }]));
 // Inside a resident's case the goal changes several times in one step, so hints and objectives follow the case.
 export function goal(api) { const id = caseNow(api), ph = id && phase(api, id); return id && !['fight', 'goodnight'].includes(ph) ? `case_${id}_${ph}` : api.state.step; }
+/** How much the house helps: 3 at first, 0 at the end. The goal line, the map mark, the guiding light and the guide's voice all read state.guide, so they fade together. */
+export const guideFor = act => act < 2 ? 3 : act < 4 ? 2 : act < 6 ? 1 : 0;
 export const HINT_AT = [35, 80, 130]; // seconds in a step before each hint may be asked for
 
+// Caught, and awake again at the night-light: nothing is hunting until they go back to where it began, so "RUN." would be a lie.
+// Returns the way back there, or null.
+export function wayBack(api) {
+  const S = api.state, C = CHASES[S.arm?.id];
+  if (C && C.step === S.step && S.arm.tries > 0 && !S.chase) return api.anchors[C.start];
+  if (S.step === 'a4_chase' && S.flags.c5_soft && !S.flags.thorne_calm && !P(api).some(p => p.st !== 'away' && p.room === 'maze')) return api.anchors.mz_in;   // the maze has no start line: it is on again as soon as one of them is inside
+  return null;
+}
 function setObjective(api) {
-  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = (!api.state.chase && OBJECTIVES[id + '_back']) || OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
+  const back = wayBack(api); if (back) { api.state.objective = { id: api.state.step + '_back', text: OBJECTIVES[api.state.step + '_back'], x: back.x, y: back.y, z: back.z, room: back.room ?? null }; return; }
+  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
 }
 export function goto(api, id) {
-  const s = BY[id]; if (!s) return; const S = api.state; S.step = id; S.stepT = 0; S.act = id === 'end' ? 8 : id === 'end_minute' ? 7 : +id[1]; S.puz.hint = { n: 0, shown: [], k: goal(api), t: 0 };
+  const s = BY[id]; if (!s) return; const S = api.state; S.step = id; S.stepT = 0; S.act = id === 'end' ? 8 : id === 'end_minute' ? 7 : +id[1]; S.guide = guideFor(S.act); S.puz.hint = { n: 0, shown: [], k: goal(api), t: 0 };
   if (s.lines) sayLater(api, ...s.lines.map(([d, k]) => [d, k, null, id])); s.enter?.(api); api.broadcast({ t: 'step', id }); setObjective(api);
 }
 export const solve = api => BY[api.state.step]?.solve(api) ?? [];
 
 export function init(api) {
   api.state.puz.hint = { n: 0, shown: [], k: 'a0_van', t: 0 }; api.state.puz.later = []; api.state.puz.cool ??= {};
-  api.state.act = 0; sayLater(api, ...STEPS[0].lines);
+  api.state.act = 0; api.state.guide = guideFor(0); sayLater(api, ...STEPS[0].lines);
 }
 // Someone who dropped out and came back must never be shut out of the place the party has moved on to.
 function strays(api) {
