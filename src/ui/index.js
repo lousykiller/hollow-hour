@@ -101,6 +101,7 @@ export function createUI(host, { audio = null } = {}) {
     const c = root.classList; c.toggle('tall', hh > w); c.toggle('short', hh <= 360 && w > hh); c.toggle('big', Math.min(w, hh) >= 600); c.toggle('narrow', w < 380);
     hud.relayout();
   }
+  root.addEventListener('scroll', () => { root.scrollLeft = root.scrollTop = 0; });
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(resize) : null; ro?.observe(root); addEventListener('orientationchange', resize);
   document.fonts?.ready?.then(() => hud.relayout());
   const wakeAudio = () => { audio?.unlock?.(); removeEventListener('pointerup', wakeAudio, true); removeEventListener('keydown', wakeAudio, true); };

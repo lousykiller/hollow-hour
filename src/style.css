@@ -263,3 +263,5 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07080c;overscroll-beh
 .jump.nudge{animation:beat .6s ease-in-out infinite alternate}
 .hh-fps{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99;padding:3px 10px 5px;background:#000c;color:#9f9;font:700 14px/1.3 monospace;white-space:pre;pointer-events:none;text-align:left}
 .hh-round.back{right:calc(var(--m-r) + var(--jump) + var(--mini) + 28px);bottom:calc(var(--m-b) + var(--low));display:none}.hh-round.back.on{display:grid}.lefty .hh-round.back{left:calc(var(--m-l) + var(--jump) + var(--mini) + 28px)}
+/* the eyelids are wider than the screen: nothing may ever scroll the interface sideways to reach them */
+.hh,.hh-black{overflow:hidden;overflow:clip}
