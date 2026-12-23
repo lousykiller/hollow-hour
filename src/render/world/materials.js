@@ -148,7 +148,10 @@ export function makeLit(material, opts = {}) {
         outgoingLight += vBaked * HH_SHEEN * fr * 0.4;
         #endif
         outgoingLight += uRimColor * HH_RIM * fr * (0.15 + vBaked);
-        outgoingLight = hhInk(outgoingLight, diffuseColor.rgb, vHW, inverseTransformDirection(HH_GEO, viewMatrix), saturate(dot(normal, normalize(vViewPosition))), 0.0);
+        vec3 hhDrawn = hhInk(outgoingLight, diffuseColor.rgb, vHW, inverseTransformDirection(HH_GEO, viewMatrix), saturate(dot(normal, normalize(vViewPosition))), 0.0);
+        // floors and snow near your feet keep fewer lines, so friends and small items stand out
+        float hhFloor = smoothstep(0.6, 0.9, inverseTransformDirection(HH_GEO, viewMatrix).y) * (1.0 - smoothstep(3.5, 9.0, length(vViewPosition)));
+        outgoingLight = mix(hhDrawn, outgoingLight, hhFloor * 0.7);
       }
       #include <opaque_fragment>`);
     sh.fragmentShader = f.replaceAll('HH_GEO', house ? 'hhGeo' : 'normal');
