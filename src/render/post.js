@@ -1,6 +1,7 @@
 // Final pass: filmic grade, vignette, grain, edge chroma, fear pulse, sleep blur, dawn warmth; bloom on top tier.
 import * as THREE from 'three';
 import { shared } from './world/materials.js';
+import { INK_UNIFORMS } from './style.js';
 
 const VS = `varying vec2 vU; void main(){ vU = position.xy * 0.5 + 0.5; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
 export function createPost(renderer) {
@@ -16,8 +17,10 @@ export function createPost(renderer) {
   const up = mk({ t: { value: null }, px: { value: new THREE.Vector2() } }, `uniform sampler2D t; uniform vec2 px; varying vec2 vU;
     void main(){ vec3 c = texture2D(t, vU).rgb * 4.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1.0 : 1.0, mod(float(i), 2.0) < 0.5 ? -1.0 : 1.0); c += texture2D(t, vU + o * px).rgb * 2.0; }
       gl_FragColor = vec4(c / 12.0, 1.0); }`, { blending: THREE.AdditiveBlending, transparent: true });
-  const fin = mk({ t: { value: null }, bloom: { value: null }, uBloom: { value: 0 }, uTime: shared.uTime, uFear: { value: 0 }, uSleep: { value: 0 }, uDawn: { value: 0 }, uFade: { value: 0 }, uExposure: { value: 1.35 }, uRes: { value: new THREE.Vector2() } },
-    `uniform sampler2D t; uniform sampler2D bloom; uniform float uBloom; uniform float uTime; uniform float uFear; uniform float uSleep; uniform float uDawn; uniform float uFade; uniform float uExposure; uniform vec2 uRes; varying vec2 vU;
+  const fin = mk({ t: { value: null }, bloom: { value: null }, uBloom: { value: 0 }, uTime: shared.uTime, uFear: { value: 0 }, uSleep: { value: 0 }, uDawn: { value: 0 }, uFade: { value: 0 }, uExposure: { value: 1.35 }, uRes: { value: new THREE.Vector2() }, tDepth: { value: null }, uLine: { value: 0 }, uNF: { value: new THREE.Vector2(0.05, 100) }, uInkPx: INK_UNIFORMS.uInkPx },
+    `uniform sampler2D t; uniform highp sampler2D tDepth; uniform float uLine; uniform vec2 uNF; uniform float uInkPx;
+    float iz(vec2 p){ float d = texture2D(tDepth, p).r; return (uNF.y - d * (uNF.y - uNF.x)) / (uNF.x * uNF.y); } // 1 / distance: flat surfaces are straight lines in it
+    uniform sampler2D bloom; uniform float uBloom; uniform float uTime; uniform float uFear; uniform float uSleep; uniform float uDawn; uniform float uFade; uniform float uExposure; uniform vec2 uRes; varying vec2 vU;
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
     void main(){
       vec2 q = vU - 0.5; float r2 = dot(q, q);
@@ -27,6 +30,10 @@ export function createPost(renderer) {
       vec3 c = vec3(texture2D(t, uv - ca).r, texture2D(t, uv).g, texture2D(t, uv + ca).b);
       if (uSleep > 0.01) { vec3 b = vec3(0.0); float rad = uSleep * (0.012 + 0.006 * sin(uTime * 1.6));
         for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += texture2D(t, uv + vec2(cos(a), sin(a) * uRes.x / uRes.y) * rad).rgb; } c = mix(c, b / 8.0, min(1.0, uSleep * 1.4)); }
+      if (uLine > 0.0) { // pen line round every shape: where 1 / distance bends or breaks
+        vec2 w = (0.55 + 0.35 * sin(uv.x * 61.0 + sin(uv.y * 47.0) * 2.0)) * uInkPx * 0.26 / uRes; float m = iz(uv), a = iz(uv + vec2(w.x, 0.0)), b = iz(uv - vec2(w.x, 0.0)), u = iz(uv + vec2(0.0, w.y)), v = iz(uv - vec2(0.0, w.y));
+        float bend = max(abs(a + b - 2.0 * m), abs(u + v - 2.0 * m)) / m, far = smoothstep(0.03, 0.09, m);
+        c *= 1.0 - uLine * far * 0.88 * smoothstep(0.012, 0.05, bend); }
       c += texture2D(bloom, uv).rgb * uBloom;
       c = aces(c * uExposure);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
@@ -49,13 +56,14 @@ export function createPost(renderer) {
     uniforms: fin.uniforms,
     setSize(w, h, tier) {
       W = w; H = h; useBloom = tier >= 2; const s = tier >= 2 ? 4 : tier >= 1 ? 2 : 0;
-      if (!main || s !== msaa) { main?.dispose(); msaa = s; main = rt(w, h, { depthBuffer: true, samples: s }); } else main.setSize(w, h);
+      if (!main || s !== msaa) { main?.dispose(); msaa = s; main = rt(w, h, { depthBuffer: true, samples: s, ...(tier >= 1 ? { depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) } : {}) }); } else main.setSize(w, h);
+      fin.uniforms.tDepth.value = main.depthTexture || null; fin.uniforms.uLine.value = main.depthTexture ? 1 : 0;
       levels.forEach(l => l.dispose()); levels = [];
       if (useBloom) for (let i = 1; i <= 4; i++) levels.push(rt(Math.max(2, w >> i), Math.max(2, h >> i)));
       fin.uniforms.uRes.value.set(w, h);
     },
     render(world, camera) {
-      renderer.setRenderTarget(main); renderer.render(world, camera);
+      fin.uniforms.uNF.value.set(camera.near, camera.far); renderer.setRenderTarget(main); renderer.render(world, camera);
       if (useBloom) {
         bright.uniforms.t.value = main.texture; bright.uniforms.px.value.set(1 / W, 1 / H); pass(bright, levels[0]);
         for (let i = 1; i < levels.length; i++) { down.uniforms.t.value = levels[i - 1].texture; down.uniforms.px.value.set(1 / levels[i - 1].width, 1 / levels[i - 1].height); pass(down, levels[i]); }

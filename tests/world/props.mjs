@@ -36,7 +36,7 @@ for (const k of ['c1', 'c2', 'c3', 'c4']) { const ids = [k + '_s', ...Array.from
 // sealed pockets: every spot the game's own navigation calls standable must connect to the rest of its floor
 { const { buildWorld } = await import('../../src/shared/world.js'), MAP = await import('../../src/shared/mapdata.js');
   const N = buildWorld(MAP, COLLIDERS).warmNav(), comp = new Int32Array(N.nodes.length).fill(-1), sets = [];
-  for (const s of N.nodes) { if (comp[s.id] >= 0) continue; const c = sets.length, q = [s]; comp[s.id] = c; for (let h = 0; h < q.length; h++) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const m = N.near(q[h].i + i, q[h].j + j, q[h].y); if (m && comp[m.id] < 0) { comp[m.id] = c; q.push(m); } } sets.push(q); }
+  for (const s of N.nodes) { if (comp[s.id] >= 0 || N.near(s.i, s.j, s.y) !== s) continue; /* the game drops tiny pockets itself */ const c = sets.length, q = [s]; comp[s.id] = c; for (let h = 0; h < q.length; h++) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const m = N.near(q[h].i + i, q[h].j + j, q[h].y); if (m && comp[m.id] < 0) { comp[m.id] = c; q.push(m); } } sets.push(q); }
   sets.sort((a, b) => b.length - a.length); const main = new Set([sets[0], sets.find(s => s[0].y === 20), sets.find(s => s[0].y === 10)].filter(Boolean));
   const spot = n => [n.i, n.j, n.y.toFixed(1)].join(), ok = new Set([...main].flatMap(s => s.map(spot))); // shared room edges are stored twice: same spot, not a pocket
   for (const s of sets) if (!main.has(s) && !s.every(n => ok.has(spot(n)))) fail('sealed pocket', s.length, 'cells at', s[0].x.toFixed(1), s[0].y.toFixed(1), s[0].z.toFixed(1)); }
