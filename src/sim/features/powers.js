@@ -57,7 +57,7 @@ export const powers = {
     const s = api.state, p = s.players[pid], z = Z(s), [k, id] = (key('powers', pr) ?? '').split(':');
     if (k === 'in' || k === 'on') { const from = k === 'on' ? api.anchors[p.hide] : null, a = from ? through(s, from) : api.anchors[id]; if (!a?.small) return; const m = mouthOf(a); p.back = [m.x, m.y, m.z]; if (!from) api.setSt(pid, 'hidden', { hide: a.id }); else p.hide = a.id; api.tp(pid, a.x, a.y, a.z, a.ry * Math.PI / 180); api.sfx('cloth', a.x, a.y + 0.5, a.z, { vol: 0.6 }); z.gap = 1; if (from) api.stat(pid, 'crawls', 1); return; }
     if (k === 'lift' && HEAVY[id] && spot(HEAVY[id], z) && !p.carry) { p.carry = 'heavy:' + id; z.heavy[id] = { s: 'held', by: pid }; api.sfx('pot_stomp', p.x, p.y + 0.5, p.z, { vol: 0.4 }); api.stat(pid, 'lifts', 1); }
-    if (k === 'shove' && SHOVE[id] && !s.flags[id]) { const q = SHOVE[id]; s.flags[id] = 1; api.sfx('scrape', q.x, q.y + 0.4, q.z, { vol: 0.9 }); api.sfx('pot_stomp', q.x, q.y + 0.4, q.z, { vol: 0.5 }); api.stat(pid, 'lifts', 1); api.emit({ t: 'shove', pid, id }); }
+    if (k === 'shove' && SHOVE[id] && !s.flags[id]) { const q = SHOVE[id]; s.flags[id] = 1; api.sfx('chair_scrape', q.x, q.y + 0.4, q.z, { vol: 0.9 }); api.sfx('pot_stomp', q.x, q.y + 0.4, q.z, { vol: 0.5 }); api.stat(pid, 'lifts', 1); api.emit({ t: 'shove', pid, id }); }
     if (k === 'throw') toss(api, pid);
   },
   step(api, dt) {

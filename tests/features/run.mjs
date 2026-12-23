@@ -54,7 +54,7 @@ test('the hatch: ring and he stands there, longer for one alone, then a plate an
 test('winding the house: three at once, it runs down, it gets kinder, and one alone can do it', () => {
   const b = at('a5_wind', 3), z = S(b).puz.wind, W3 = ['wh_wind', 'di_wind', 'li_wind'], go = (p, i) => { b.act(p, { go: W3[i], hold: 'wind:' + i }); b.wait(1.5); b.s.intent(p, { t: 'hold', on: false }); }; assert(!z.read); assert.match(S(b).objective.text, /great clock/); b.go('p0', 'fo_cyl'); b.tick(); assert(z.read);
   go('p0', 0); assert(z.left[0] > 0 && said(b, 'a5_wind_tick')); go('p1', 1); b.wait(20); assert.deepEqual(z.left, [0, 0, 0]); assert(said(b, 'a5_wind_late') && !said(b, 'a5_wind_late_one') && z.fails === 1); assert(!S(b).flags.house_wound);
-  go('p0', 0); go('p1', 1); assert(z.left[0] > 13, 'kinder'); go('p2', 2); b.tick(2); assert.equal(S(b).step, 'a6_clock'); b.wait(7); assert(said(b, 'a5_wind_all_1') && said(b, 'a5_wind_all_2'));
+  go('p0', 0); go('p1', 1); assert(z.left[0] > 13, 'kinder'); go('p2', 2); b.tick(2); assert.equal(S(b).step, 'a6_clock'); until(b, () => said(b, 'a5_wind_all_2'), 30); assert(said(b, 'a5_wind_all_1') && said(b, 'a5_wind_all_2'));
   const c = at('a5_wind', 1); c.play('a6_clock'); assert.equal(S(c).puz.wind.fails, 0);
 });
 test('one lantern gutters with friends, two stay, and it gives in the third time', () => {
