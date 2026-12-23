@@ -10,7 +10,7 @@ import { CHASES } from './foes.js';
 
 export const POWER = {
   gapR: 1.7, mouth: 0.9,                                        // how close Ivy must be to crawl in, and how far in front of the gap she comes out
-  peer: 3.5, count: 7, stand: 0.7,                              // the Hush at a gap: she looks in, she counts, and how far out she kneels
+  peer: 3.5, count: 7, stand: 1.5,                              // the Hush at a gap: she looks in, she counts, and how far out she kneels: any closer and she is inside the picture
   lift: 0.7, shove: 1.4, throw: 8.5, up: 3.2, g: 14, loud: 20, stagger: 1.3, stop: 2, stopR: 4, back: 75, // Dex: seconds to lift, metres a second, how far the crash carries, how long it stops a hunter in a chase, when the house has put it back
   wake: 1.2, wakeAll: 3, brace: 2, solo: 8, shoulder: 1.7,      // Dex wakes a friend, holds a door like two, holds it longer alone, and shoulders a jammed one open this much faster
   glint: 9,                                                     // Sage: metres
