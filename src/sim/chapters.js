@@ -17,5 +17,5 @@ function clean(state, k) {
   const s = JSON.parse(JSON.stringify(state)); s.players = {}; s.lobby = 1; s.settings = { ...s.settings, chapter: k }; delete s.settings.nofoes; s.gates = {}; s.catches = []; s.puz.later = []; s.deaths = s.wipes = 0;
   const forget = o => { for (const x in o) if (x === 'p0') delete o[x]; else if (o[x] === 'p0') o[x] = null; else if (o[x] && typeof o[x] === 'object') { if (Array.isArray(o[x])) o[x] = o[x].filter(v => v !== 'p0'); forget(o[x]); } };
   for (const [act, ids] of MET) if (s.act >= act) for (const id of ids) s.flags[id] = 1;
-  forget(s); delete s.flags.gag; return s;
+  forget(s); delete s.flags.gag; delete s.voice; delete s.npcs.host; return s;
 }
