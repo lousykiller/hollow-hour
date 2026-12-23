@@ -1,0 +1,60 @@
+// Turns the furniture list (shared/props.js) into models. How to write one: docs/PROPS.md.
+import * as THREE from 'three';
+import { Builder } from '../geo.js';
+import '../shapes.js';
+import { WARM, ELEC } from '../fixtures.js';
+import common from './common.js';
+import entry from './entry.js';          // foyer, parlor, dining
+import below from './below.js';          // kitchen, stairs, cellar
+import childhood from './childhood.js';  // west hall, nursery, Pip's room, the Den
+import grand from './grand.js';          // east hall, Odette, library, gallery, ballroom
+import works from './works.js';          // workshop, tower
+import grounds from './grounds.js';      // yard, glasshouse, maze
+
+export const MODELS = { ...common, ...entry, ...below, ...childhood, ...grand, ...works, ...grounds };
+const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 1) % 2147483646 + 1; };
+
+export function buildProps(C, list, { parts, paint, only }) {
+  const props = {}, updaters = [], missing = new Set(), tiles = C.B.uvScale;
+  list.forEach((f, own) => {
+    if (only && !only.includes(f.room)) return;
+    const model = MODELS[f.id] || MODELS[f.type]; if (model === null) return; // null = the shell already draws it
+    C.id = f.room; const main = C.B; main.setRoom(f.room, C.index[f.room]); main.own = own;
+    let seed = hash(f.id); const base = { x: f.x, y: f.y, z: f.z, ry: f.ry };
+    let node = null; // the part being drawn, if any
+    const wp = (x, y, z) => P.B.world(x, y, z);
+    const P = {
+      B: main, id: f.id, type: f.type, room: f.room, w: f.w, h: f.h, d: f.d, o: f.o, pos: [f.x, f.y, f.z], ry: f.ry, paint: paint.add, repaint: paint.redo, parts: {}, sockets: {},
+      rnd: (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; },
+      pick: a => a[Math.floor(P.rnd() * a.length) % a.length],
+      lamp(x, y, z, c, i, r, ch = 0, o = {}) { if (node) return; const [X, Y, Z] = wp(x, y, z); C.lamp(X, Y, Z, c, i, r, ch, o); },
+      flame(x, y, z, size = 0.11, channel = 'base') { if (node) { node.flames.push({ x, y, z, size }); return; } const [X, Y, Z] = wp(x, y, z); C.flame(X, Y, Z, size, channel); },
+      halo(x, y, z, size = 1, channel = 'base', k = 0.5) { if (node) { node.halos.push({ x, y, z, size, c: channel === 'electric' ? [k * 0.5, k * 0.33, k * 0.17] : [k * 0.52, k * 0.27, k * 0.09] }); return; } const [X, Y, Z] = wp(x, y, z); C.halo(X, Y, Z, size, channel, k); },
+      ember(p) { if (!node) C.ember(wp(...p)); }, solid() {}, solidWall() {}, cold() {},
+      /** A lit candle standing at (x,y,z): wax h tall, r thick. lamp = light strength, 0 for none. */
+      candle(x, y, z, { h = 0.16, r = 0.024, lamp = 0.5, reach = 4, halo = 0.7 } = {}) { P.B.lathe('porcelain', x, y, z, [[r * 1.5, 0], [r, r * 0.6], [r * 0.95, h], [0, h - r * 0.3]], 6, { color: [1, 0.93, 0.78] }); P.flame(x, y + h + 0.05, z, 0.1); if (halo) P.halo(x, y + h + 0.06, z, halo, 'base', 0.45); if (lamp) P.lamp(x, y + h + 0.25, z, WARM, lamp, reach, 0, { flick: true }); },
+      /** A piece that moves or comes and goes. pivot = where its own origin sits. Inside fn, P.B draws into the part. Returns the node. */
+      part(name, pivot, fn, o = {}) {
+        const outer = P.B, holder = outer.m, keep = node; let parent = keep;
+        if (!keep) { parent = parts.node(f.room); if (holder) { parent.matrixAutoUpdate = false; parent.matrix.copy(holder); parent.updateMatrix = () => {}; } }
+        const n = parts.node(f.room, parent); n.position.set(...pivot); if (o.rx || o.ry || o.rz) n.rotation.set((o.rx || 0) * Math.PI / 180, (o.ry || 0) * Math.PI / 180, (o.rz || 0) * Math.PI / 180); if (o.hidden) n.visible = false;
+        const b = new Builder(1.2); b.uvScale = tiles; b.setRoom(f.room, 0); node = n; P.B = b; try { fn(b, n); } finally { P.B = outer; node = keep; }
+        for (const g of b.geometries()) parts.geometry(n, g.mat, g.geometry); if (name) P.parts[name] = n; return n;
+      },
+      /** fn(S) runs each frame while the room is in view. S: {state, puz, flags, t, dt, players, me, reduceFlash, glow, hint, emit, near(m)}. */
+      update(fn) { updaters.push({ room: f.room, x: f.x, y: f.y, z: f.z, fn }); },
+      /** Runs fn(value, instant) when pick(S) gives a new value. Use for state changes instead of testing every frame. */
+      when(pick, fn) { let last, first = true; P.update(S => { const v = pick(S); if (first || v !== last) { fn(v, first || S.snap); last = v; first = false; } }); },
+      socket(name, x, y, z) { P.sockets[name] = wp(x, y, z); },
+    };
+    props[f.id] = { ...f, parts: P.parts, sockets: P.sockets, redraw: null };
+    const draw = () => { if (model) model(P); else { missing.add(f.type); P.B.bevel('linen', -f.w / 2, 0, -f.d / 2, f.w / 2, f.h, f.d / 2, 0.02, { color: [0.35, 0.3, 0.32] }); } };
+    main.at(base, () => {
+      if (f.flag) { const n = P.part('all', [0, 0, 0], draw); P.update(S => { n.visible = !S.flags[f.flag]; }); }
+      else { draw(); if (f.solid && f.o.contact !== 0 && !MODELS[f.type]?.noContact) { const m = 0.3, w = f.w / 2, d = f.d / 2; main.surf('contact', (u, v) => [(u - 0.5) * 2 * (w + m), 0.012, -(v - 0.5) * 2 * (d + m)], 1, 1, { color: [w, d, 0.28], uv: (u, v) => [(u - 0.5) * 2 * (w + m), (v - 0.5) * 2 * (d + m)] }); } }
+    });
+    main.own = -1;
+  });
+  return { props, updaters, missing: [...missing] };
+}
+export { WARM, ELEC };

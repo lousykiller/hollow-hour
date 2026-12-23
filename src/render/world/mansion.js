@@ -2,9 +2,15 @@
 import * as THREE from 'three';
 import { Builder, Wall } from './geo.js';
 import { UNLIT } from './matlib.js';
-import { WARM, ELEC, MOON, chandelier, sconce, candelabra, hearth, curtain, windowUnit, baluster, newel } from './fixtures.js';
+import { WARM, ELEC, MOON, chandelier, sconce, hearth, curtain, windowUnit, baluster, newel } from './fixtures.js';
 import { buildYard, buildTower } from './exterior.js';
 import { buildDoor } from './doors.js';
+import { buildGlasshouse } from './glasshouse.js';
+import { buildMaze } from './maze.js';
+import { buildDen } from './den.js';
+import { buildProps } from './props/index.js';
+import { createParts } from './parts.js';
+import { FURNITURE, COLLIDERS } from '../../shared/props.js';
 
 export const T = 0.15; // half wall thickness: every room face is inset by this
 const TAU = Math.PI * 2;
@@ -29,11 +35,11 @@ export const STYLE = {
 };
 
 // windows: side -> list of [centre world coordinate along the wall, width, y0, y1, arch]
-const WIN = {
+export const WIN = {
   foyer: { S: [[-4.2, 1.3, 0.9, 3.7, 1], [4.2, 1.3, 0.9, 3.7, 1], [-4.2, 1.5, 6.0, 8.7, 1], [0, 2.2, 6.0, 9.1, 1], [4.2, 1.5, 6.0, 8.7, 1]], N: [[-4.3, 1.5, 5.4, 8.8, 1], [4.3, 1.5, 5.4, 8.8, 1]] },
   parlor: { S: [[-15.8, 1.6, 0.8, 3.5], [-10.4, 1.6, 0.8, 3.5]], W: [[7, 1.4, 0.8, 3.5], [13, 1.4, 0.8, 3.5]] },
   dining: { W: [[-5.3, 1.5, 0.8, 3.5], [1.3, 1.5, 0.8, 3.5]] },
-  kitchen: { N: [[-16.6, 1.6, 1.6, 3.4], [-12.2, 1.6, 1.6, 3.4]] },
+  kitchen: { N: [[-12.2, 1.6, 1.6, 3.4]] },
   westhall: { S: [[-9, 1.8, 0.7, 3.5, 1]] },
   nursery: { S: [[-20, 1.6, 0.7, 3.4, 1], [-14.5, 1.6, 0.7, 3.4, 1]], W: [[9, 1.6, 0.8, 3.3]] },
   piproom: { W: [[-6, 1.4, 0.8, 3.3], [-1, 1.4, 0.8, 3.3]], N: [[-17, 2.2, 0.6, 3.6, 1]] },
@@ -49,10 +55,10 @@ export function roomWalls(r) {
   const [x0, z0, x1, z1] = r.b, y = r.low ?? r.y, H = r.y + r.h - y, w = x1 - x0 - 2 * T, d = z1 - z0 - 2 * T;
   return { H, y, N: new Wall([x0 + T, y, z0 + T], [1, 0, 0], w), E: new Wall([x1 - T, y, z0 + T], [0, 0, 1], d), S: new Wall([x1 - T, y, z1 - T], [-1, 0, 0], w), W: new Wall([x0 + T, y, z1 - T], [0, 0, -1], d) };
 }
-const sOf = (F, x, z) => (x - F.o[0]) * F.T[0] + (z - F.o[2]) * F.T[2];
+export const sOf = (F, x, z) => (x - F.o[0]) * F.T[0] + (z - F.o[2]) * F.T[2];
 
 /** Wall-face helper bound to openings: bands of wall that respect doors and windows. */
-function makeShell(C, F, ops) {
+export function makeShell(C, F, ops) {
   const B = C.B;
   const topOf = op => op.arch ? (s => { const r = (op.s1 - op.s0) / 2, c = op.s0 + r; return op.y1 - r + Math.sqrt(Math.max(0, r * r - (s - c) ** 2)); }) : () => op.y1;
   const cuts = () => [...new Set([0, F.L, ...ops.flatMap(o => [o.s0, o.s1])].filter(s => s >= 0 && s <= F.L).map(s => +s.toFixed(3)))].sort((a, b) => a - b);
@@ -88,9 +94,9 @@ function makeShell(C, F, ops) {
   };
 }
 
-function baseboard(sh, mat, y, color) { sh.mould(mat, y, [[0, 0], [0.05, 0.001], [0.05, 0.14], [0.025, 0.2], [0, 0.22]], { color }); }
-function cornice(sh, H, color, big = 1) { sh.mould('stone', H - 0.3 * big, [[0, 0], [0.04 * big, 0.04 * big], [0.05 * big, 0.11 * big], [0.17 * big, 0.21 * big], [0.21 * big, 0.3 * big]], { color }); }
-function wainscot(C, sh, F, st, y0 = 0) {
+export function baseboard(sh, mat, y, color) { sh.mould(mat, y, [[0, 0], [0.05, 0.001], [0.05, 0.14], [0.025, 0.2], [0, 0.22]], { color }); }
+export function cornice(sh, H, color, big = 1) { sh.mould('stone', H - 0.3 * big, [[0, 0], [0.04 * big, 0.04 * big], [0.05 * big, 0.11 * big], [0.17 * big, 0.21 * big], [0.21 * big, 0.3 * big]], { color }); }
+export function wainscot(C, sh, F, st, y0 = 0) {
   const B = C.B, h = st.wains, trim = st.trim || [1, 1, 1];
   if (!h) return;
   if (st.wmat === 'tile') { sh.band('tile', y0, y0 + h, 0.012); sh.mould('panel', y0 + h, [[0.012, 0], [0.055, 0.02], [0.055, 0.07], [0.012, 0.09]]); return; }
@@ -112,26 +118,26 @@ function wainscot(C, sh, F, st, y0 = 0) {
   sh.mould(mat, y0 + h, [[0.018, -0.02], [0.075, 0.02], [0.075, 0.05], [0.04, 0.08], [0, 0.095]], { color: trim });
 }
 
-function ceiling(C, r, mat, o = {}) {
+export function ceiling(C, r, mat, o = {}) {
   const B = C.B, [x0, z0, x1, z1] = r.b, y = r.y + r.h;
   B.quad(mat, [x0 + T, y, z0 + T], [x1 - x0 - 2 * T, 0, 0], [0, 0, z1 - z0 - 2 * T], { color: o.color || [0.75, 0.72, 0.68], cell: 0.7 });
 }
-function beams(C, r, nx, nz, depth = 0.22, wdt = 0.2, color) {
+export function beams(C, r, nx, nz, depth = 0.22, wdt = 0.2, color) {
   const B = C.B, [x0, z0, x1, z1] = r.b, y = r.y + r.h;
   for (let i = 1; i <= nx; i++) { const x = x0 + (x1 - x0) * i / (nx + 1); B.box('panel', x - wdt / 2, y - depth, z0 + T, x + wdt / 2, y, z1 - T, { skip: 'Yz', color }); }
   for (let i = 1; i <= nz; i++) { const z = z0 + (z1 - z0) * i / (nz + 1); B.box('panel', x0 + T, y - depth * 0.8, z - wdt / 2, x1 - T, y, z + wdt / 2, { skip: 'Yx', color }); }
 }
-function rose(C, x, y, z, R) {
+export function rose(C, x, y, z, R) {
   C.B.lathe('stone', x, y, z, [[0, -0.09], [R * 0.22, -0.1], [R * 0.3, -0.03], [R * 0.55, -0.025], [R * 0.62, -0.075], [R * 0.72, -0.025], [R * 0.92, -0.07], [R, -0.002]], 20, { color: [0.95, 0.9, 0.82] });
   for (let i = 0; i < 10; i++) { const a = i * TAU / 10; C.B.tube('stone', [[x + Math.sin(a) * R * 0.3, y - 0.035, z + Math.cos(a) * R * 0.3, 0.045], [x + Math.sin(a) * R * 0.58, y - 0.03, z + Math.cos(a) * R * 0.58, 0.01]], 4); }
 }
-function rug(C, x0, z0, x1, z1, y, mat = 'carpet', color) {
+export function rug(C, x0, z0, x1, z1, y, mat = 'carpet', color) {
   const along = z1 - z0 >= x1 - x0, L = along ? z1 - z0 : x1 - x0;
   const uv = mat === 'runner' ? (u, v) => along ? [u, v * L / 2.4] : [v, u * L / 2.4] : (u, v) => along ? [u, v] : [v, u];
   C.B.surf(mat, (u, v) => [x0 + (x1 - x0) * u, y + 0.012, z1 + (z0 - z1) * v], Math.ceil((x1 - x0) / 0.5), Math.ceil((z1 - z0) / 0.5), { uv, color });
 }
 
-function floor(C, r, st) {
+export function floor(C, r, st) {
   const B = C.B, [x0, z0, x1, z1] = r.b;
   let a = z0 + T, b = z1 - T;
   if (C.id === 'cellarstair') b = -17.5;
@@ -139,7 +145,7 @@ function floor(C, r, st) {
 }
 
 // ------------------------------------------------------------------------------------------------
-function shellRoom(C, id, r, st, doors) {
+export function shellRoom(C, id, r, st, doors) {
   const walls = roomWalls(r), shells = {};
   for (const side of 'NESW') {
     const F = walls[side], ops = [];
@@ -190,7 +196,7 @@ function mirrorFrame(C, F, op) {
   for (let i = 1; i < 3; i++) F.box(B, 'brass', op.s0 + i * 2 * r / 3 - 0.012, op.s0 + i * 2 * r / 3 + 0.012, op.y0, op.y1 - 0.45, -0.02, 0.005);
 }
 
-function architrave(C, F, sh, op, st, id) {
+export function architrave(C, F, sh, op, st, id) {
   const B = C.B, d = op.door; if (d.id === 'd_clock' && id === 'foyer') return;
   const col = st.trim || [1.05, 0.95, 0.9], { s0, s1, y0, y1 } = op, fw = 0.14;
   if (op.arch) {
@@ -385,11 +391,10 @@ function dress(C, id, r, st, shell) {
         const { sh } = shells[side]; sh.mould('panel', 4.6, [[0, -0.08], [0.06, -0.04], [0.04, 0.12], [0.11, 0.24], [0.11, 0.32], [0, 0.34]], { color: [1.2, 1.05, 0.95] });
         sh.mould('panel', 8.95 + 0.0, [[0, 0], [0.04, 0.03], [0, 0.07]], { color: [1.2, 1.05, 0.95] });
       }
-      candelabra(C, -2.55, 0, 1.0, 1.5, 1.35); candelabra(C, 2.55, 0, 1.0, 1.5, 1.35);
+     
       sc('W', 0.9); sc('W', 3.4); sc('E', 3.6); sc('E', 0.8);
       sc('W', 12.4, 1.9, { i: 0.8 }); sc('E', 12.4, 1.9, { i: 0.8 }); sc('S', -2.2, 2.2); sc('S', 2.2, 2.2);
       sc('W', 6.5, 6.6); sc('W', 10.5, 6.6); sc('E', 6.5, 6.6); sc('E', 10.5, 6.6); sc('S', -2.1, 6.9); sc('S', 2.1, 6.9);
-      for (const x of [-5.9, 5.9]) candelabra(C, x, 0, 1.0, 1.2, 0.7);
       rug(C, -1.5, 1.4, 1.5, 12.6, 0, 'runner');
       break;
     }
@@ -398,27 +403,22 @@ function dress(C, id, r, st, shell) {
       beams(C, r, 2, 2, 0.18, 0.16); rose(C, cx, top, cz, 0.8); chandelier(C, cx, 3.4, cz, top, 0.72, 7, 0.9);
       rug(C, -16.6, 6.8, -9.6, 13.4, 0);
       sc('N', -16.6); sc('N', -9.4); sc('S', -13); sc('E', 7); sc('E', 11);
-      candelabra(C, -18.1, 0, 15.1, 1.3, 0.7);
+     
       break;
     }
     case 'dining': {
-      hearth(C, S('W'), at('W', -2), H, { paper: st.paper });
+      hearth(C, S('N'), at('N', -11.55), H, { paper: st.paper });
       beams(C, r, 0, 4, 0.24, 0.22);
       for (const z of [-4.4, 0.6]) { rose(C, cx, top, z, 0.55); chandelier(C, cx, 3.35, z, top, 0.62, 6, 0.65); }
       rug(C, -15.6, -6, -10.4, 2.4, 0);
-      sc('N', -17.3); sc('N', -10.6); sc('E', -5); sc('E', -1.5); sc('S', -16.6); sc('S', -9.6);
+      sc('N', -17.3); sc('W', -2); sc('E', -5); sc('E', -1.5); sc('S', -16.6); sc('S', -9.6);
       break;
     }
     case 'kitchen': {
       hearth(C, S('W'), at('W', -13.6), H, { range: true });
       beams(C, r, 0, 4, 0.26, 0.24, [0.7, 0.6, 0.5]);
-      // hanging pan rack
-      const rx = cx + 0.4, rz = cz;
-      for (const dz of [-0.45, 0.45]) B.tube('brass', [[rx - 1.4, 3.3, rz + dz, 0.03], [rx + 1.4, 3.3, rz + dz, 0.03]], 5);
-      for (const dx of [-1.4, 1.4]) { B.tube('brass', [[rx + dx, 3.3, rz - 0.45, 0.03], [rx + dx, 3.3, rz + 0.45, 0.03]], 5); B.tube('brass', [[rx + dx, 3.3, rz, 0.012], [rx + dx, top, rz, 0.012]], 4); }
-      for (let i = 0; i < 9; i++) { const x = rx - 1.2 + i * 0.3, z = rz + (i & 1 ? 0.45 : -0.45), rr = 0.1 + (i % 3) * 0.03; B.tube('brass', [[x, 3.3, z, 0.008], [x, 3.02, z, 0.008]], 3); B.lathe('copper', x, 2.76, z, [[0, 0], [rr * 0.85, 0.01], [rr, 0.24], [rr * 1.08, 0.26]], 9); }
       for (const z of [-18, -10.5]) bareBulb(C, cx, 3.45, z, top, 1.3);
-      candelabra(C, -10.4, 0, -9.2, 1.1, 0.9); sc('E', -14, 2.4); sc('S', -17.4, 2.4); sc('N', -14.4, 2.4);
+      sc('E', -14, 2.4); sc('S', -17.4, 2.4); sc('N', -10.4, 2.4);
       break;
     }
     case 'cellar': {
@@ -430,7 +430,7 @@ function dress(C, id, r, st, shell) {
       for (const [z, y, rr] of [[-7.4, -1.6, 0.09], [-7.55, -2.0, 0.05], [7.5, -1.5, 0.12]]) B.tube('copper', [[x0 + 0.3, y, z, rr], [x1 - 0.3, y, z, rr]], 7);
       for (const x of [-17, -12]) { B.tube('copper', [[x, -1.6, -7.4, 0.07], [x, -5, -7.4, 0.07]], 7); ringTube(B, 'brass', S('N'), at('N', x), 5 - 1.7, 0.55, 0.22, 0.028, [1.1, 0.5, 0.3]); }
       for (const [x, z] of [[-19, -3], [-13, 2], [-10.5, -5]]) bareBulb(C, x, -1.8, z, top, 1.5);
-      candelabra(C, -21.2, -5, -7.0, 0.9, 1.1); candelabra(C, -9.0, -5, 6.8, 0.9, 0.9); sc('E', 0, 2.2); sc('W', 0, 2.2);
+      sc('E', 0, 2.2); sc('W', 0, 2.2);
       C.cold(id);
       break;
     }
@@ -452,16 +452,16 @@ function dress(C, id, r, st, shell) {
       // paper moon and star mobile
       const mx = cx + 2.4, mz = cz - 1.6; B.tube('brass', [[mx - 0.8, top - 0.5, mz, 0.008], [mx + 0.8, top - 0.5, mz, 0.008]], 3); B.tube('brass', [[mx, top - 0.5, mz, 0.006], [mx, top, mz, 0.006]], 3);
       for (let i = 0; i < 5; i++) { const x = mx - 0.8 + i * 0.4, y = top - 0.85 - (i % 2) * 0.3; B.tube('brass', [[x, top - 0.5, mz, 0.003], [x, y, mz, 0.003]], 3); B.lathe('glowB', x, y, mz, [[0, -0.09], [0.075 + (i === 2) * 0.04, 0], [0, 0.09]], 5, { color: [0.9, 0.65, 0.25] }); }
-      if (id === 'nursery') { rug(C, cx - 2.6, cz - 2.6, cx + 2.6, cz + 2.6, r.y, 'carpet', [0.9, 1.3, 1.9]); sc('N', -20); sc('N', -13.5); sc('E', 13); sc('E', 5); candelabra(C, -22, 5, 3.2, 1.0, 0.8); }
-      else { rug(C, cx - 2.2, cz - 2.2, cx + 2.2, cz + 2.2, r.y, 'carpet', [1.8, 1.4, 1.5]); sc('S', -21); sc('S', -13.5); sc('E', -7); sc('E', 0); candelabra(C, -22, 5, -8.2, 1.0, 1.0); }
+      if (id === 'nursery') { rug(C, cx - 2.6, cz - 2.6, cx + 2.6, cz + 2.6, r.y, 'carpet', [0.9, 1.3, 1.9]); sc('N', -20); sc('N', -13.5); sc('E', 13); sc('E', 5); }
+      else { rug(C, cx - 2.2, cz - 2.2, cx + 2.2, cz + 2.2, r.y, 'carpet', [1.8, 1.4, 1.5]); sc('S', -21); sc('S', -13.5); sc('E', -7); sc('E', 0); }
       break;
     }
     case 'odette': {
       hearth(C, S('E'), at('E', 8), H, { paper: st.paper });
       beams(C, r, 2, 3, 0.16, 0.14); rose(C, cx, top, cz, 0.9); chandelier(C, cx, r.y + 3.2, cz, top, 0.78, 8, 0.95);
       rug(C, 13.4, 3.4, 20.6, 12.6, r.y, 'carpet', [0.9, 0.9, 1.7]);
-      sc('W', 3.5); sc('W', 12.5); sc('N', 13.5); sc('N', 20.5); sc('S', 17);
-      candelabra(C, 22.1, 5, 1.2, 1.3, 0.8);
+      sc('W', 3.5); sc('W', 12.5); sc('N', 15.3); sc('N', 18.6); sc('S', 17);
+     
       break;
     }
     case 'library': {
@@ -476,7 +476,7 @@ function dress(C, id, r, st, shell) {
       hearth(C, S('E'), at('E', 8), H, { paper: 'panel' });
       beams(C, r, 3, 3, 0.2, 0.18); rose(C, cx, top, cz, 0.8); chandelier(C, cx, 3.3, cz, top, 0.75, 8, 1.0);
       rug(C, 10.4, 4.6, 17.6, 11.4, 0, 'carpet', [0.9, 1.2, 1.0]);
-      candelabra(C, 8.0, 0, 5.0, 1.35, 0.9); candelabra(C, 8.0, 0, 11, 1.35, 0.9); candelabra(C, 19.8, 0, 1.4, 1.35, 0.9); candelabra(C, 14, 0, 1.2, 1.35, 0.8);
+     
       break;
     }
     case 'gallery': {
@@ -490,18 +490,17 @@ function dress(C, id, r, st, shell) {
     }
     case 'ballroom': {
       beams(C, r, 3, 4, 0.34, 0.22, [1.9, 1.75, 1.5]);
-      for (const x of [15.5, 24.5]) for (const z of [-10]) { rose(C, x, top, z, 1.4); chandelier(C, x, 6.0, z, top, 1.25, 10, 1.5); }
+      for (const x of [15.5, 24.5]) for (const z of [-10]) { rose(C, x, top, z, 1.4); if (x < 20) chandelier(C, x, 6.0, z, top, 1.25, 10, 1.5); } // the other one is on the floor: prop ba_fallen
       rose(C, 20, top, -10, 0.7); chandelier(C, 20, 6.7, -10, top, 0.7, 6, 0.6);
       const pil = (side, w) => { const F = S(side), s = at(side, w), gold = [1.15, 1, 0.75]; if (s < 0.2 || s > F.L - 0.2) return;
         F.box(B, 'stone', s - 0.32, s + 0.32, 0, 1.3, 0, 0.2, { color: [1.2, 1.15, 1.05] }); F.box(B, 'linen', s - 0.23, s + 0.23, 1.3, 6.9, 0, 0.13, { color: [1.1, 1.05, 0.95] });
         for (const u of [-0.12, 0, 0.12]) F.box(B, 'brass', s + u - 0.012, s + u + 0.012, 1.6, 6.5, 0.13, 0.145);
         F.box(B, 'brass', s - 0.3, s + 0.3, 6.9, 7.1, 0, 0.21, { color: gold }); F.box(B, 'stone', s - 0.36, s + 0.36, 7.1, 7.3, 0, 0.27);
       };
-      for (const x of [11.55, 15.8, 20.2, 24.5, 28.45]) { pil('N', x); pil('S', x); }
+      for (const x of [11.55, 15.8, 20.2, 24.5, 28.45]) { if (x !== 20.2) pil('N', x); pil('S', x); }
       for (const z of [-19.4, -13.1, -6.9, -0.6]) pil('E', z);
-      for (const x of [15.8, 20.2, 24.5]) { sc('N', x, 2.6, { i: 1.0 }); sc('S', x, 2.6, { i: 1.0 }); }
+      for (const x of [15.8, 20.2, 24.5]) { if (x !== 20.2) sc('N', x, 2.6, { i: 1.0 }); sc('S', x, 2.6, { i: 1.0 }); }
       sc('E', -13.1, 2.6); sc('E', -6.9, 2.6); sc('W', -10.5, 2.6); sc('W', -2, 2.6); sc('W', -18.6, 2.6);
-      for (const x of [12.3, 27.8]) for (const z of [-18.8, -1.2]) candelabra(C, x, 0, z, 1.5, 0.9);
       break;
     }
     case 'workshop': {
@@ -510,13 +509,13 @@ function dress(C, id, r, st, shell) {
       gearAt('N', -3.6, 2.9, 1.15, 24, [0.8, 0.65, 0.45]); gearAt('N', -2.0, 1.95, 0.62, 14, [1, 0.6, 0.4]); gearAt('N', 3.9, 3.0, 0.85, 18, [0.7, 0.6, 0.45]); gearAt('W', -9, 3.0, 1.0, 20, [0.75, 0.55, 0.4]); gearAt('E', -5, 3.2, 0.75, 16, [0.8, 0.7, 0.5]);
       for (let i = 0; i < 9; i++) { const s = at('W', -12.6 + i * 0.95), F = S('W'); disc(B, 'porcelain', F, s, 1.9 + (i % 3) * 0.28, 0.08 + 0.002 * (i % 2), 0.2 + (i % 2) * 0.07, [0.8, 0.75, 0.6], 0.06, 12); hands(B, 'soot', ...F.p(s, 1.9 + (i % 3) * 0.28, 0.11), 0.19, 3, 7, [0.3, 0.3, 0.3]); }
       for (const [x, z] of [[-3, -6], [3, -9]]) bareBulb(C, x, 3.3, z, top, 1.5);
-      candelabra(C, -5.8, 0, -12.8, 1.1, 1.1); candelabra(C, 5.8, 0, -12.8, 1.1, 1.0); candelabra(C, -5.8, 0, -1.3, 1.1, 0.9); sc('E', -10); sc('W', -3);
+      sc('E', -10); sc('W', -3);
       break;
     }
   }
 }
 
-function bareBulb(C, x, y, z, ceil, i = 1.2, lantern = false) {
+export function bareBulb(C, x, y, z, ceil, i = 1.2, lantern = false) {
   const B = C.B;
   B.tube('brass', [[x, y + 0.14, z, 0.008], [x, ceil, z, 0.008]], 3);
   if (lantern) { B.lathe('brass', x, y, z, [[0.03, -0.19], [0.13, -0.15]], 6); B.lathe('brass', x, y, z, [[0.15, 0.15], [0.02, 0.27]], 6); for (let k = 0; k < 6; k++) { const a = k * TAU / 6; B.tube('brass', [[x + Math.sin(a) * 0.13, y - 0.15, z + Math.cos(a) * 0.13, 0.008], [x + Math.sin(a) * 0.15, y + 0.15, z + Math.cos(a) * 0.15, 0.008]], 3); } }
@@ -558,11 +557,13 @@ function stairwell(C, id, r, shell) {
 }
 
 // ------------------------------------------------------------------------------------------------
-export function buildMansion(mapdata, world, matlib) {
+/** only: build just these rooms (dev viewers). */
+export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const { ROOMS, DOORS, RAMPS } = mapdata;
   const B = new Builder(0.55); B.uvScale = matlib.tileSizes();
   const ids = Object.keys(ROOMS), index = Object.fromEntries(ids.map((k, i) => [k, i]));
-  const out = { ids, index, lamps: [], flames: [], halos: [], embers: [], cold: new Set(), solids: {}, fixtures: [], dials: [], animated: [], doors: {}, rooms: {}, extraLamps: [], meshes: [] };
+  const out = { ids, index, lamps: [], flames: [], halos: [], embers: [], cold: new Set(), solids: {}, fixtures: [], dials: [], animated: [], doors: {}, rooms: {}, extraLamps: [], meshes: [], furniture: {}, propBase: FURNITURE.map(f => f.y) };
+  { const at = Object.fromEntries(FURNITURE.map((f, i) => [f.id, i])); for (const c of COLLIDERS) if (!c.flag) (out.furniture[c.room] ||= []).push([...c.b, 0, at[c.id]]); }
   const C = {
     B, id: null, ramps: RAMPS,
     lamp(x, y, z, c, i, r, ch, o = {}) { out.lamps.push({ room: C.id, x, y, z, c, i, r, ch, ...o }); },
@@ -578,7 +579,9 @@ export function buildMansion(mapdata, world, matlib) {
     index, matlib,
   };
   for (const [id, r] of Object.entries(ROOMS)) {
+    if (only && !only.includes(id)) continue;
     C.id = id; B.setRoom(id, index[id]);
+    if (id === 'glasshouse') { buildGlasshouse(C, r, mapdata); continue; } if (id === 'maze') { buildMaze(C, r, mapdata); continue; } if (id === 'den') { buildDen(C, r, mapdata); continue; }
     if (id === 'yard') { buildYard(C, r, mapdata); continue; }
     if (id === 'tower') { buildTower(C, r); continue; }
     const st = STYLE[r.style] || STYLE.hall, shell = shellRoom(C, id, r, st, DOORS);
@@ -596,6 +599,10 @@ export function buildMansion(mapdata, world, matlib) {
   };
   const geos = B.geometries();
   for (const g of geos) addMesh(g.room, g.mat, g.geometry);
+  // furniture: standing pieces merge per room and material, moving pieces go into shared batches
+  const PB = new Builder(1.2), parts = createParts(matlib), shellB = C.B; PB.uvScale = B.uvScale; C.B = PB;
+  const built = buildProps(C, FURNITURE, { parts, paint, only }); C.B = shellB; out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
+  for (const g of PB.geometries()) { const m = addMesh(g.room, g.mat, g.geometry, { prop: true }); m.castShadow = !UNLIT.has(g.mat) && !['paint', 'decal', 'glass'].includes(g.mat); if (g.mat === 'contact' || g.mat === 'decal') m.renderOrder = 1; if (g.mat === 'glass') m.renderOrder = 4; }
   // fake reflections: mirrored copies of the bright things below polished floors and behind the ballroom mirrors
   const reflect = (room, mats, axis, plane) => {
     for (const g of geos) {
@@ -610,6 +617,7 @@ export function buildMansion(mapdata, world, matlib) {
   reflect('foyer', ['window', 'glowE', 'glowB'], 'y', 0);
   reflect('ballroom', ['window', 'glowE', 'glowB'], 'y', 0);
   reflect('ballroom', ['window', 'glowE', 'glowB', 'brass', 'linen'], 'z', -0.02 - T);
+  parts.finish(group);
   // doors
   for (const d of DOORS) {
     if (d.kind === 'arch') { out.doors[d.id] = { def: d, open: 1, group: null }; continue; }

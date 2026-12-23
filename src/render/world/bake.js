@@ -10,9 +10,10 @@ const AMB = { def: [[0.085, 0.105, 0.185], [0.05, 0.036, 0.024], [0.34, 0.25, 0.
 const AMBS = { yard: [[0.10, 0.15, 0.30], [0.02, 0.015, 0.01], [0.55, 0.42, 0.36]], tower: [[0.11, 0.135, 0.25], [0.04, 0.03, 0.02], [0.5, 0.33, 0.18]], cellar: [[0.085, 0.105, 0.175], [0.04, 0.03, 0.02], [0.22, 0.17, 0.12]], ballroom: [[0.06, 0.085, 0.17], [0.06, 0.045, 0.03], [0.4, 0.3, 0.2]] };
 const ALBEDO = 0.35;
 
+let skip = -1; // the prop being shaded does not shadow itself
 function hit(o, dx, dy, dz, maxT, boxes) {
   for (let i = 0; i < boxes.length; i++) {
-    const b = boxes[i]; let t0 = 0.02, t1 = maxT;
+    const b = boxes[i]; if (skip >= 0 && b[7] === skip) continue; let t0 = 0.02, t1 = maxT;
     if (dx !== 0) { let a = (b[0] - o[0]) / dx, c = (b[3] - o[0]) / dx; if (a > c) { const s = a; a = c; c = s; } if (a > t0) t0 = a; if (c < t1) t1 = c; } else if (o[0] < b[0] || o[0] > b[3]) continue;
     if (t0 > t1) continue;
     if (dy !== 0) { let a = (b[1] - o[1]) / dy, c = (b[4] - o[1]) / dy; if (a > c) { const s = a; a = c; c = s; } if (a > t0) t0 = a; if (c < t1) t1 = c; } else if (o[1] < b[1] || o[1] > b[4]) continue;
@@ -23,11 +24,10 @@ function hit(o, dx, dy, dz, maxT, boxes) {
   return false;
 }
 
-function roomData(mansion, mapdata, world) {
+function roomData(mansion, mapdata) {
   const out = {};
   for (const [id, r] of Object.entries(mapdata.ROOMS)) {
-    const lamps = LAMPS.filter(l => l.room === id), solids = (mansion.solids[id] || []).filter(b => !b[6]);
-    for (const p of world?.props || []) if (p.room === id && p.col) { const [w, h, d] = p.col, sw = Math.abs(Math.sin(p.ry || 0)) > 0.7; solids.push([p.x - (sw ? d : w) / 2, p.y || r.y, p.z - (sw ? w : d) / 2, p.x + (sw ? d : w) / 2, (p.y || r.y) + h, p.z + (sw ? w : d) / 2]); }
+    const lamps = LAMPS.filter(l => l.room === id), solids = [...(mansion.solids[id] || []).filter(b => !b[6]), ...(mansion.furniture[id] || [])]; // furniture boxes carry [7] = which prop
     const lo = r.low ?? r.y, [x0, z0, x1, z1] = r.b;
     const inner = [x0 + T, lo, z0 + T, x1 - T, r.y + r.h, z1 - T];
     // bounce: energy of this room's lamps spread over its surface
@@ -55,7 +55,7 @@ function shade(R, px, py, pz, nx, ny, nz, probe) {
   const s = R.solids;
   if (!probe) {
     const qx = px + nx * 0.3, qy = py + ny * 0.3, qz = pz + nz * 0.3; let near = 9;
-    for (let i = 0; i < s.length; i++) { const b = s[i], dx = Math.max(b[0] - qx, 0, qx - b[3]), dy = Math.max(b[1] - qy, 0, qy - b[4]), dz = Math.max(b[2] - qz, 0, qz - b[5]), d = dx * dx + dy * dy + dz * dz; if (d < near) near = d; }
+    for (let i = 0; i < s.length; i++) { const b = s[i]; if (skip >= 0 && b[7] === skip) continue; const dx = Math.max(b[0] - qx, 0, qx - b[3]), dy = Math.max(b[1] - qy, 0, qy - b[4]), dz = Math.max(b[2] - qz, 0, qz - b[5]), d = dx * dx + dy * dy + dz * dz; if (d < near) near = d; }
     if (near < 0.25) ao *= 0.62 + 0.76 * Math.sqrt(near);
   }
   let sky = 1;
@@ -87,9 +87,9 @@ function shade(R, px, py, pz, nx, ny, nz, probe) {
 }
 const enc = v => { const t = Math.sqrt(v * 0.25); return t >= 1 ? 255 : (t * 255 + 0.5) | 0; };
 
-export async function bake(mansion, mapdata, world, onProgress, { slice = 14, sync = false } = {}) {
+export async function bake(mansion, mapdata, onProgress, { slice = 14, sync = false } = {}) {
   LAMPS.length = 0; LAMPS.push(...mansion.lamps);
-  const rooms = roomData(mansion, mapdata, world), t0 = performance.now();
+  const rooms = roomData(mansion, mapdata), t0 = performance.now();
   let last = t0, done = 0;
   const yieldNow = async () => { if (!sync && performance.now() - last > slice) { onProgress?.(done); await new Promise(r => setTimeout(r, 0)); last = performance.now(); } };
   const meshes = mansion.meshes.filter(m => m.material.isMeshStandardMaterial || m.material.isMeshLambertMaterial);
@@ -99,23 +99,24 @@ export async function bake(mansion, mapdata, world, onProgress, { slice = 14, sy
     const g = mesh.geometry, n = g.attributes.position.count;
     const src = mesh.userData.bakeFrom; // reflections reuse the light of what they mirror
     if (src?.attributes.aL0) { for (const k of ['aL0', 'aL1', 'aL2']) g.setAttribute(k, src.attributes[k]); count += n; continue; }
-    const R = rooms[mesh.userData.room], p = g.attributes.position.array, nr = g.attributes.normal.array;
+    const R = rooms[mesh.userData.room], own = g.userData.own, tops = mansion.propBase, p = g.attributes.position.array, nr = g.attributes.normal.array;
     const L = [new Uint8Array(n * 3), new Uint8Array(n * 3), new Uint8Array(n * 3)];
     for (let i = 0; i < n; i++) {
-      const o = i * 3, v = shade(R, p[o], p[o + 1], p[o + 2], nr[o], nr[o + 1], nr[o + 2], false);
+      const o = i * 3; skip = own ? own[i] : -1; const v = shade(R, p[o], p[o + 1], p[o + 2], nr[o], nr[o + 1], nr[o + 2], false);
+      if (skip >= 0) { const k = (0.6 + 0.4 * Math.min(1, Math.max(0, p[o + 1] - tops[skip]) / 0.7)) * (nr[o + 1] < -0.4 ? 0.5 : 1); if (k < 1) for (let q = 0; q < 9; q++) v[q] *= k; }
       for (let c = 0; c < 3; c++) { L[c][o] = enc(v[c * 3]); L[c][o + 1] = enc(v[c * 3 + 1]); L[c][o + 2] = enc(v[c * 3 + 2]); }
       if ((i & 255) === 255) { done = (count + i) / total * 0.85; await yieldNow(); }
     }
     for (let c = 0; c < 3; c++) g.setAttribute('aL' + c, new THREE.BufferAttribute(L[c], 3, true));
     count += n;
   }
-  await bakeProbes(rooms, mapdata, async f => { done = 0.85 + f * 0.15; await yieldNow(); });
+  skip = -1; await bakeProbes(rooms, mapdata, async f => { done = 0.85 + f * 0.15; await yieldNow(); });
   onProgress?.(1);
   return { ms: performance.now() - t0, vertices: total };
 }
 
 async function bakeProbes(rooms, mapdata, tick) {
-  const min = [-23, -5, -30], max = [29, 34.5, 44], step = [1, 1.25, 1];
+  const min = [-34, -5, -74], max = [30, 34.5, 45], step = [1, 1.25, 1];
   const nx = Math.round((max[0] - min[0]) / step[0]) + 1, ny = Math.round((max[1] - min[1]) / step[1]) + 1, nz = Math.round((max[2] - min[2]) / step[2]) + 1;
   const d = [0, 1, 2].map(() => new Uint8Array(nx * ny * nz * 4)), filled = new Uint8Array(nx * ny * nz), ids = Object.keys(mapdata.ROOMS);
   const entries = Object.entries(mapdata.ROOMS);

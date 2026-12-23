@@ -1,10 +1,11 @@
-// Room viewer. window.setView(roomId, yaw, pitch, {lights, torch, x, y, z, zoom, open, quality}), window.stats()
+// Room viewer, driven by tools/look.mjs or tools/page.mjs. window.near(propId, {dist, side, up, ...}) looks at one piece.
+// window.setView(roomId, yaw, pitch, {lights, torch, x, y, z, zoom, open, quality}), window.stats()
 import { createRender } from '../index.js';
 import { ROOMS, DOORS } from '../../shared/mapdata.js';
 
 const canvas = document.createElement('canvas'); canvas.style.cssText = 'width:100vw;height:100vh'; document.body.appendChild(canvas);
 const q = new URLSearchParams(location.search).get('q');
-const render = createRender(canvas, { quality: q === null ? (window.QUALITY ?? 2) : +q });
+const render = createRender(canvas, { quality: q === null ? (window.QUALITY ?? 2) : +q, only: window.ONLY });
 let view = null;
 
 window.setView = (room = 'foyer', yaw = 0, pitch = 0, o = {}) => {
@@ -15,10 +16,17 @@ window.setView = (room = 'foyer', yaw = 0, pitch = 0, o = {}) => {
   const y = o.y ?? r.y;
   const doors = {}; for (const d of DOORS) doors[d.id] = { open: o.open === true || (Array.isArray(o.open) && o.open.includes(d.id)) ? 1 : 0 };
   const lights = {}; for (const k in ROOMS) lights[k] = o.lights || 'on';
-  view = { me: 'p1', snap: true, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, players: { p1: { x, y, z, yaw, pitch, room, st: 'ok', torch: !!o.torch } } }, interact: o.interact, fear: o.fear, sleep: o.sleep };
-  for (let i = 0; i < 3; i++) render.update(view, i ? 0.4 : 0.016);
+  view = { me: 'p1', snap: true, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, puz: o.puz || {}, flags: o.flags || {}, foes: o.foes, npcs: o.npcs, players: { p1: { x, y, z, yaw, pitch, room, st: 'ok', torch: !!o.torch } } }, interact: o.interact, fear: o.fear, sleep: o.sleep };
+  for (let i = 0; i < (o.steps ?? 3); i++) { render.update(view, i ? (o.step ?? 0.4) : 0.016); view.snap = i < 1; }
   return window.stats();
 };
+window.near = (id, o = {}) => {
+  const p = render.world.prop(id); if (!p) throw new Error('no prop ' + id);
+  const a = (p.ry + 180 + (o.side ?? 20)) * Math.PI / 180, big = Math.max(p.w, p.h, p.d), dist = o.dist ?? big * 1.1 + 0.9, x = p.x + Math.sin(a) * dist, z = p.z + Math.cos(a) * dist, ty = p.y + (o.at ?? p.h * 0.5);
+  const base = ROOMS[p.room].low ?? ROOMS[p.room].y, ey = base + (o.up ?? 1.52), yaw = Math.atan2(x - p.x, z - p.z), pitch = Math.atan2(ty - ey, dist);
+  return window.setView(p.room, yaw, pitch, { torch: false, ...o, x, y: ey - 1.52, z, zoom: 0 });
+};
+window.render = render;
 window.stats = () => render.stats();
 render.ready.then(info => { window.INFO = info; console.log('ready', JSON.stringify(info)); window.READY = true;
   if (!navigator.webdriver) { let last = performance.now(); window.setView('foyer', 0, 0.1, { zoom: 3 }); const loop = t => { view.snap = false; render.update(view, Math.min(0.05, (t - last) / 1000)); last = t; requestAnimationFrame(loop); }; requestAnimationFrame(loop); } });

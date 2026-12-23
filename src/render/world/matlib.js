@@ -1,6 +1,6 @@
 // Named materials shared by the architecture. get(name) = baked variant; get(name, true) = probe-lit (moving things).
 import * as THREE from 'three';
-import { makeLit, glowMaterial, windowMaterial, shaftMaterial } from './materials.js';
+import { makeLit, glowMaterial, windowMaterial, shaftMaterial, partGlowMaterial, contactMaterial } from './materials.js';
 
 //          texture,     roughness, metalness, sheen, extra
 const DEF = {
@@ -11,6 +11,9 @@ const DEF = {
   brass: ['brass', 1, 0.55, 0.6], copper: ['copper', 1, 0.55, 0.5], velvet: ['velvet', 1, 0, 0.0, { rim: 0.12, side: THREE.DoubleSide }], linen: ['linen', 1, 0, 0.05],
   parchment: ['parchment', 1, 0, 0.05], porcelain: ['porcelain', 0.7, 0, 0.5], snow: ['snow', 1, 0, 0.3, { vary: false }], soot: ['soot', 1, 0, 0.02],
   roof: ['flag', 1, 0, 0.1, { snow: 0.85 }], bark: ['panel', 1, 0, 0.05, { snow: 0.9, rim: 0.12 }], snowstone: ['brick', 1, 0, 0.05, { snow: 0.9 }],
+  // furniture and props. Tint them with vertex colours; the lacquer, leather and paper textures are pale, so the colour you give is the colour you get.
+  wood: ['timber', 0.75, 0, 0.4], lacquer: ['porcelain', 1, 0, 0.6], leather: ['leather', 0.8, 0, 0.4], iron: ['iron', 0.9, 0.35, 0.35], leaf: ['leaf', 1, 0, 0.08, { rim: 0.08 }], snowleaf: ['leaf', 1, 0, 0.1, { snow: 0.8, rim: 0.12 }],
+  wicker: ['wicker', 1, 0, 0.1], bone: ['porcelain', 1, 0, 0.2],
 };
 
 function mirrorMaterial() {
@@ -23,9 +26,18 @@ function mirrorMaterial() {
   });
 }
 
-export function createMatLib(textures, { lambert = false } = {}) {
+export function createMatLib(textures, { lambert = false, paint = null } = {}) {
   const cache = new Map();
   function make(name, dynamic) {
+    if (name === 'glowPaint') return new THREE.MeshBasicMaterial({ map: paint.texture, vertexColors: true, alphaTest: 0.5 }); // a painted picture lit from inside: lampshades, screens, dials
+    if (dynamic && /^glow/.test(name)) return partGlowMaterial();
+    if (name === 'contact') return contactMaterial();
+    if (name === 'paint' || name === 'decal') { // the shared picture sheet: paint = solid cards, decal = marks with see-through edges laid on another surface
+      const p = { map: paint.texture, vertexColors: true, side: THREE.FrontSide }, d = name === 'decal'; if (!lambert) Object.assign(p, { roughness: 0.75, metalness: 0 });
+      if (d) Object.assign(p, { transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }); else p.alphaTest = 0.5;
+      return makeLit(lambert ? new THREE.MeshLambertMaterial(p) : new THREE.MeshStandardMaterial(p), { baked: !dynamic, sheen: d ? 0 : 0.15, vary: false });
+    }
+    if (name === 'glass') { const p = { color: 0xffffff, vertexColors: true, transparent: true, opacity: 0.26, depthWrite: false }; if (!lambert) Object.assign(p, { roughness: 0.08, metalness: 0 }); return makeLit(lambert ? new THREE.MeshLambertMaterial(p) : new THREE.MeshStandardMaterial(p), { baked: !dynamic, sheen: 2.2, rim: 0.5, vary: false }); }
     if (name === 'glowE') return glowMaterial('electric');
     if (name === 'glowB') return glowMaterial('base');
     if (name === 'glowA') return glowMaterial('always');
@@ -43,7 +55,8 @@ export function createMatLib(textures, { lambert = false } = {}) {
   return {
     get(name, dynamic = false) { const k = name + (dynamic ? '~' : ''); let m = cache.get(k); if (!m) cache.set(k, m = make(name, dynamic)); return m; },
     tileSizes() { const o = {}; for (const [n, d] of Object.entries(DEF)) o[n] = textures.sets[d[0]].tile; return o; },
+    get list() { return [...cache.keys()]; },
     dispose() { cache.forEach(m => m.dispose()); },
   };
 }
-export const UNLIT = new Set(['glowE', 'glowB', 'glowA', 'window', 'shaft', 'mirror']);
+export const UNLIT = new Set(['glowE', 'glowB', 'glowA', 'window', 'shaft', 'mirror', 'contact', 'glowPaint']);

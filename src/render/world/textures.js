@@ -175,6 +175,29 @@ const GEN = {
     const n = fbm(u, v, 5, 131), f = fbm(u, v, 64, 133), rip = vn(u + n * 0.3, v, 3, 14, 135);
     set(o, [206, 218, 240], 0.9 + n * 0.14 + (f > 0.68 ? 0.12 : 0), n * 0.6 + rip * 0.3 + f * 0.12, f > 0.7 ? 0.25 : 0.75);
   },
+  timber: () => (u, v, o) => { // furniture wood: long grain, a few knots, waxed. Pale enough to tint.
+    const k = vn(u, v, 3, 2, 161), warp = v + (k - 0.5) * 0.16, g = vn(warp, u, 40, 3, 163), g2 = vn(warp, u, 130, 5, 165), ring = Math.abs(Math.sin((warp * 9 + k * 1.6) * 6.2832));
+    set(o, [150, 96, 60], 0.66 + g * 0.3 + (g2 - 0.5) * 0.2 + ring * 0.16, 0.5 + (g2 - 0.5) * 0.25, 0.36 + (1 - g) * 0.16);
+    const wear = step(0.62, 0.88, fbm(u, v, 5, 167)); blend(o, [176, 140, 104], wear * 0.22); o[4] += wear * 0.25;
+  },
+  leather: () => (u, v, o) => {
+    const w = u + (fbm(u, v, 12, 171) - 0.5) * 0.08, a = Math.abs(vn(w, v, 34, 34, 173) - 0.5), b = Math.abs(vn(v, w, 46, 46, 175) - 0.5), cr = 1 - step(0.0, 0.09, Math.min(a, b)), n = fbm(u, v, 4, 177);
+    set(o, [206, 204, 200], (0.8 + n * 0.26) * (1 - cr * 0.28), 0.6 - cr * 0.4, 0.42 + cr * 0.3 + n * 0.1); const rub = step(0.64, 0.85, fbm(u, v, 6, 179)); blend(o, [226, 214, 196], rub * 0.3);
+  },
+  iron: () => (u, v, o) => {
+    const n = fbm(u, v, 14, 181), f = fbm(u, v, 70, 183), rust = step(0.56, 0.8, fbm(u, v, 5, 185)) * step(0.35, 0.7, f);
+    set(o, [92, 94, 102], 0.66 + n * 0.5, 0.5 + f * 0.3, 0.5 + f * 0.15); blend(o, [104, 54, 32], rust * 0.7); o[4] += rust * 0.35;
+  },
+  leaf: () => (u, v, o) => { // a mass of small dark leaves, seen as hedge or ivy
+    let best = 9, bi = 0, bx = 0, by = 0; const N = 13, x = u * N, y = v * N, ix = Math.floor(x), iy = Math.floor(y);
+    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = ((ix + i) % N + N) % N, cy = ((iy + j) % N + N) % N, px = ix + i + 0.2 + rnd(cx, cy + 40) * 0.6, py = iy + j + 0.2 + rnd(cx + 90, cy) * 0.6, a = rnd(cx + 7, cy + 11) * 6.28, dx = x - px, dy = y - py, lx = dx * Math.cos(a) + dy * Math.sin(a), ly = -dx * Math.sin(a) + dy * Math.cos(a), d = Math.hypot(lx, ly * 2.1) + rnd(cx, cy) * 0.35; if (d < best) { best = d; bi = rnd(cx + 3, cy + 5); bx = lx; by = ly; } }
+    const e = clamp(1.05 - best), rib = 1 - step(0, 0.05, Math.abs(by)); set(o, bi > 0.82 ? [74, 78, 44] : [44, 74, 48], (0.35 + bi * 0.6) * (0.35 + e * 0.85) + rib * 0.1 * e, e * 0.9 + (1 - Math.abs(by) * 3) * 0.08, 0.62 + (1 - e) * 0.3);
+    if (best > 0.92) blend(o, [10, 14, 12], clamp((best - 0.92) * 5));
+  },
+  wicker: () => (u, v, o) => {
+    const N = 10, x = u * N, y = v * N * 2, ix = Math.floor(x), iy = Math.floor(y), over = (ix + iy) & 1, fx = x - ix, fy = y - iy, h = over ? Math.sin(fx * 3.1416) * (0.4 + 0.6 * Math.sin(fy * 3.1416)) : Math.sin(fy * 3.1416) * 0.55;
+    set(o, [170, 132, 84], 0.45 + h * 0.62 + rnd(ix, iy) * 0.12, h, 0.7);
+  },
   soot: () => (u, v, o) => { const n = fbm(u, v, 8, 141), f = fbm(u, v, 40, 143); set(o, [40, 34, 32], 0.5 + n * 0.9, n * 0.6 + f * 0.4, 0.96); },
 };
 function damask(mm, a, b, gold) {
@@ -204,6 +227,7 @@ export const SETS = {
   tile: [512, 1.8, 2.4, '#848a7e'], flag: [512, 2.6, 4.0, '#54504e'], brick: [512, 1.8, 3.5, '#6e4236'], carpet: [512, 1, 1.0, '#6a1a22'],
   runner: [512, 2.4, 1.0, '#6a1a22'], brass: [256, 0.8, 0.7, '#b48a44'], copper: [256, 0.8, 2.0, '#a45c3c'], velvet: [256, 0.6, 0.8, '#c8c8c8'],
   linen: [256, 0.5, 1.6, '#bcb29c'], parchment: [256, 1, 1.0, '#c4aa7a'], porcelain: [256, 1, 0.8, '#e4e0d8'], snow: [512, 4, 2.6, '#c8d4ee'], soot: [256, 1.2, 3, '#242020'],
+  timber: [512, 1.1, 1.2, '#7a4e30'], leather: [256, 0.5, 1.6, '#c4c0ba'], iron: [256, 0.9, 1.6, '#54565e'], leaf: [512, 1.5, 3.4, '#26402a'], wicker: [128, 0.35, 2.4, '#9a7448'],
 };
 
 export function createTextures({ scale = 1, anisotropy = 4 } = {}) {
