@@ -1,30 +1,32 @@
 // Pictures of a cutscene without playing it.
 // node tools/cine.mjs intro .shots/intro.png --every 3        a contact sheet, one picture every 3 seconds
 // node tools/cine.mjs intro .shots/a.png --at 5.4,20,54       just those moments, full size (a-5.4.png ...)
-// node tools/cine.mjs intro /path/intro.mp4 --fps 15             the whole scene as a video with its sound (needs ffmpeg)
+// node tools/cine.mjs intro /path/intro.mp4 --fps 15             the whole scene as a video with its sound (needs ffmpeg); a name ending in .wav gives only the sound
 //   --size 844x390  --q 1  --party dex:Rama,milo  --me 0  --cols 4  --from 0 --to 75  --calm 1  --rooms yard,foyer  (builds only those rooms: fast)
-import { build } from 'esbuild'; import { mkdirSync, readFileSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { dirname } from 'node:path'; import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { SCENES } from '../src/shared/scenes.js';
+import { build } from 'esbuild'; import { mkdirSync, readFileSync, existsSync, mkdtempSync, writeFileSync, rmSync, copyFileSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { dirname } from 'node:path'; import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { SCENES } from '../src/shared/scenes.js';
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const [scene, out, ...rest] = process.argv.slice(2), opt = { size: '844x390', q: '1', party: 'dex:,milo:', me: '0', cols: '4', every: '3', from: '0', rooms: 'yard,foyer' }; for (let i = 0; i < rest.length; i += 2) opt[rest[i].slice(2)] = rest[i + 1];
 const r = await build({ entryPoints: ['src/render/dev/cine.js'], bundle: true, format: 'iife', write: false, outdir: 'x', define: { __BUILD__: '"dev"' }, external: ['fonts/*'], logLevel: 'error' }), js = r.outputFiles.find(f => f.path.endsWith('.js')).text; let css = r.outputFiles.find(f => f.path.endsWith('.css'))?.text || '';
 css = css.replace(/url\("?(fonts\/[^")]+)"?\)/g, (m, f) => { for (const d of ['public/', 'src/', 'dist/']) if (existsSync(d + f)) return `url(data:font/woff2;base64,${readFileSync(d + f).toString('base64')})`; return m; });
 const [w, h] = opt.size.split('x').map(Number); mkdirSync(dirname(out), { recursive: true });
-const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: w, height: h } }); let errs = 0;
+const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +(opt.dpr || 1) }); let errs = 0;
 await ready(p);
 const party = opt.party.split(',').map(x => x.split(':').concat('').slice(0, 2)), end = +(opt.to ?? SCENES[scene].dur), times = opt.at ? opt.at.split(',').map(Number) : Array.from({ length: Math.ceil((end - opt.from) / opt.every) }, (_, i) => +(+opt.from + (i + 0.5) * opt.every).toFixed(2));
-if (out.endsWith('.mp4')) await film();
+if (/\.(mp4|wav)$/.test(out)) { if (out.endsWith('.wav')) { opt.sound = 1; opt.workers = 1; } await film(); }
 const cells = []; let worst = 0, tris = 0;
 for (const T of times) { const v = await p.evaluate(([k, t, o]) => window.at(k, t, o), [scene, T, { party, me: +opt.me, calm: !!opt.calm }]).catch(e => { errs++; console.log(T, String(e).slice(0, 400)); return null; }); if (v) { worst = Math.max(worst, v.draws); tris = Math.max(tris, v.triangles); if (!v.free) console.log(T, 'camera inside something or outside every room'); } const f = opt.at ? out.replace(/\.png$/, `-${T}.png`) : undefined, buf = await p.screenshot({ path: f, timeout: 60000 }); if (!opt.at) cells.push([T, buf.toString('base64')]); }
 if (cells.length) { const cw = w > h ? 422 : 195, ch = Math.round(cw * h / w), cols = +opt.cols, rows = Math.ceil(cells.length / cols), s = await b.newPage({ viewport: { width: cw * cols, height: ch * rows } }); await s.setContent(`<style>body{margin:0;background:#000;display:grid;grid-template-columns:repeat(${cols},${cw}px)}div{position:relative;height:${ch}px}img{width:100%;height:100%}b{position:absolute;left:4px;top:2px;font:700 13px sans-serif;color:#6f6;text-shadow:0 0 3px #000}</style>` + cells.map(([t, d]) => `<div><img src="data:image/png;base64,${d}"><b>${t}</b></div>`).join('')); await s.screenshot({ path: out }); }
 await b.close(); console.log(`${times.length} pictures, most draws ${worst}, most triangles ${tris}, ${errs} errors`); process.exit(errs ? 1 : 0);
 
 async function film() { // several pages draw a stretch each; the sound is rendered on its own and joined on
-  const fps = +(opt.fps || 15), n = Math.floor((end - opt.from) * fps), tmp = mkdtempSync(tmpdir() + '/cine-'), o = { party, me: +opt.me }, W = +(opt.workers || 3);
+  const fps = +(opt.fps || 15), n = opt.sound ? 0 : Math.floor((end - opt.from) * fps), tmp = mkdtempSync(tmpdir() + '/cine-'), o = { party, me: +opt.me }, W = +(opt.workers || 3);
   await Promise.all([...Array(W).keys()].map(async i => {
-    const q = i ? await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +(opt.dpr || 1) }) : p; if (i) await ready(q);
-    const a = Math.floor(n * i / W), z = Math.floor(n * (i + 1) / W); for (let f = a; f < z; f++) { await q.evaluate(([k, t, x]) => window.at(k, t, x), [scene, +opt.from + f / fps, { ...o, steps: f === a ? 12 : 2 }]); await q.screenshot({ path: `${tmp}/${String(f).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93 }); }
+    const bb = i ? await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) : b, q = i ? await bb.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +(opt.dpr || 1) }) : p; if (i) await ready(q);
+    const a = Math.floor(n * i / W), z = Math.floor(n * (i + 1) / W); for (let f = a; f < z; f++) { await q.evaluate(([k, t, x]) => window.at(k, t, x), [scene, +opt.from + f / fps, { ...o, steps: f === a ? 12 : 1, once: f > a }]); await q.screenshot({ path: `${tmp}/${String(f).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93 }); }
+    if (i) await bb.close();
   }));
     writeFileSync(tmp + '/a.wav', Buffer.from(await p.evaluate(([k, x]) => window.sound(k, x), [scene, o]), 'base64'));
+  if (opt.sound) { copyFileSync(tmp + '/a.wav', out); rmSync(tmp, { recursive: true }); console.log(out); process.exit(0); }
   execSync(`ffmpeg -y -loglevel error -framerate ${fps} -i ${tmp}/%05d.jpg -ss ${opt.from} -i ${tmp}/a.wav -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium -c:a aac -b:a 160k -shortest -movflags +faststart ${JSON.stringify(out)}`); rmSync(tmp, { recursive: true });
   await b.close(); console.log(`${out}: ${n} pictures, ${errs} errors`); process.exit(errs ? 1 : 0);
 }

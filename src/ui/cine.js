@@ -71,7 +71,7 @@ export function createCineUI(root, { onSkip } = {}) {
       setCls(tear, 'on', !!o.static); if (o.static) fuzz(dt);
       const t = o.title; setCls(ttl, 'on', !!t); if (t) setCls(ttl, 'slam', !!t.slam);
       if (t) {
-        opacity(ttl.firstChild, 1 - clamp((t.out ?? -1) / 0.6, 0, 1));
+        ttl.firstChild.style.opacity = 1 - clamp((t.out ?? -1) / 0.6, 0, 1);
         const b = ttl.firstChild; if (titleKey !== t.text) { titleKey = t.text; b.replaceChildren(...t.text.split(/(\s)/).map(w => w === '\n' ? h('br') : w === ' ' ? ' ' : h('i.w', ...[...w].map(x => h('span', x))))); b._l = [...b.querySelectorAll('span')]; }
         b._l.forEach((e, i) => { const k = t.slam ? clamp(t.t / 0.09, 0, 1) : clamp((t.t - 0.1 - seed(i + 3) * 1.1) / 0.5, 0, 1); e.style.opacity = k.toFixed(2); e.style.transform = t.slam ? `scale(${(1 + (1 - clamp(t.t / 0.16, 0, 1)) * 0.7).toFixed(2)})` : `translateY(${((1 - k) * 12).toFixed(1)}px)`; });
       }

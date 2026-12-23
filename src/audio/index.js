@@ -141,7 +141,7 @@ export function createAudio(opts = {}) {
     const jolt = s.scare && !gentle, lead = jolt ? o.lead ?? LEAD : 0, wait = (o.delay || 0) + lead, asked = ac.currentTime, soft = soften(k, s, o) || {};
     if (jolt) silenceUntil(asked + wait);
     const near = jolt ? { bus: G.scare, x: undefined, z: undefined, occluded: false } : null;
-    fxBuf(file).then(buf => { if (!buf || disposed || ac.currentTime - asked > 0.6 + lead) return; playBuf(buf, { ...o, t: Math.max(ac.currentTime, asked + wait), rate: (o.rate || 1) * (1 + (rand() * 2 - 1) * s.j), prio: s.p, wet: s.w, ...near, ...soft, vol: (soft.vol ?? o.vol ?? 1) * level * 1.1 }); });
+    const pr = fxBuf(file).then(buf => { pend.delete(pr); if (!buf || disposed || ac.currentTime - asked > 0.6 + lead) return; playBuf(buf, { ...o, t: Math.max(ac.currentTime, asked + wait), rate: (o.rate || 1) * (1 + (rand() * 2 - 1) * s.j), prio: s.p, wet: s.w, ...near, ...soft, vol: (soft.vol ?? o.vol ?? 1) * level * 1.1 }); }); pend.add(pr);
     return lead;
   }
   const fxBufs = new Map();
@@ -332,7 +332,7 @@ export function createAudio(opts = {}) {
   function radio() {
     if (G.radio) return G.radio; const hp = ac.createBiquadFilter(), sh = ac.createWaveShaper(), lp = ac.createBiquadFilter(), g = ac.createGain(), c = new Float32Array(1024);
     hp.type = 'highpass'; hp.frequency.value = 480; lp.type = 'lowpass'; lp.frequency.value = 3100; for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(3.2 * x) * 0.7; } sh.curve = c;
-    hp.connect(sh); sh.connect(lp); lp.connect(g); g.connect(G.voice); return (G.radio = hp);
+    hp.connect(sh); sh.connect(lp); g.gain.value = 0.62; lp.connect(g); g.connect(G.voice); return (G.radio = hp);
   }
   /** Fetch the lines we will need soon, quietly, a few at a time. prefix 'a2_' loads act 2. */
   function preloadVoices(prefix, max = 14) { if (!ac || !vo.index) return; const f = Object.entries(vo.index.lines).filter(([k]) => k.startsWith(prefix)).slice(0, max).map(e => e[1][0]); (async () => { for (const x of f) await voBuf(x); })(); }

@@ -1,6 +1,6 @@
 // Cutscenes: start them together, let the party vote to skip, and put everyone where the picture leaves them.
 // Pure sim: with nobody drawing anything, a scene is just a clock that runs out.
-import { SCENES } from '../../shared/scenes.js';
+import { SCENES, START } from '../../shared/scenes.js';
 import { PRESENT_S } from '../api.js';
 import { flag } from './lib.js';
 
@@ -13,7 +13,7 @@ export const scenes = {
     if (ev.t === 'start') api.scene('intro');
     if (ev.t === 'sceneEnd' && ev.k === 'intro') {
       flag(api, 'gate_shut');
-      for (const [id, p] of Object.entries(api.state.players)) if (p.st !== 'away') api.tp(id, (p.slot % 4) * 1.1 - 1.65, 0, 34.2, 0);
+      for (const [id, p] of Object.entries(api.state.players)) if (p.st !== 'away') api.tp(id, START.x(p.slot), 0, START.z, 0);
       if (api.state.step === 'a0_van') api.goto('a0_van'); // the objective and the hints start counting now
     }
   },
