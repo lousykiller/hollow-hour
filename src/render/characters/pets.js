@@ -1,8 +1,8 @@
 // Pip's pets: Willow, a ghost Siamese, and Roadie, a ghost Chihuahua who is certain he is enormous.
 import * as THREE from 'three';
-import { V, clamp, lerp, smooth, surface, blob, tube, torus, sphere, Rig, Builder, Poser, skinned, skinnedShare, cached,
-  bodyMaterial, depthOnlyMaterial, halo } from './core.js';
-import { Character } from './base.js';
+import { V, clamp, lerp, smooth, surface, blob, tube, torus, sphere, Rig, Builder, Poser, skinned, cached,
+  bodyMaterial, halo } from './core.js';
+import { Character, stepper } from './base.js';
 import { attachHats } from './hats.js';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -47,6 +47,23 @@ function headSurf(pt, at, nu, nv) { // vertices packed toward the face
     return [p[0] + at[0], p[1] + at[1], p[2] + at[2]];
   }, { uvScale: [3, 2] });
 }
+// Everything here was sewn by hand. A seam: a dark line with uneven stitches across it. pts: [x, y, z, nx, ny, nz]
+export function sew(b, pts, n, w, o = {}) {
+  const at = f => { const x = f * (pts.length - 1), i = Math.min(pts.length - 2, Math.floor(x)), k = x - i; return pts[i].map((v, j) => lerp(v, pts[i + 1][j], k)); };
+  b.add(tube(pts.map(p => p.slice(0, 3)), w * 0.16, { seg: pts.length * 2, sides: 4 }), { rough: 0.95, ...o, color: '#1a100c' });
+  for (let i = 0; i < n; i++) {
+    const f = (i + 0.5) / n, p = at(f), q = at(Math.min(1, f + 0.02)), r = at(Math.max(0, f - 0.02)), N = V(p[3], p[4], p[5]).normalize(), T = V(q[0] - r[0], q[1] - r[1], q[2] - r[2]).cross(N).normalize(), l = w * (0.8 + 0.4 * Math.abs(Math.sin(i * 2.3))), d = w * 0.35 * Math.sin(i * 1.7);
+    const D = V(q[0] - r[0], q[1] - r[1], q[2] - r[2]).normalize().multiplyScalar(d), e = k => [p[0] + T.x * l * k + D.x * k, p[1] + T.y * l * k + D.y * k, p[2] + T.z * l * k + D.z * k];
+    b.add(tube([e(-1), [p[0] + N.x * w * 0.3, p[1] + N.y * w * 0.3, p[2] + N.z * w * 0.3], e(1)], w * 0.2, { seg: 2, sides: 4 }), { rough: 0.9, color: '#e6d9bd', ...o });
+  }
+}
+// a point on a lofted body: a = 0 along the spine, growing down the side
+const onBody = (rows, z, a, lift = 0) => { let i = 0; while (i < rows.length - 2 && rows[i + 1][0] < z) i++; const A = rows[i], B = rows[i + 1], k = clamp((z - A[0]) / (B[0] - A[0]), 0, 1), y = lerp(A[1], B[1], k), w = lerp(A[2], B[2], k), h = lerp(A[3], B[3], k); return [Math.sin(a) * (w + lift), y + Math.cos(a) * (h + lift), z, Math.sin(a), Math.cos(a), 0]; };
+const span = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1)));
+function patch(b, rows, z0, z1, a0, a1, w, o) { // a square of somebody's old coat
+  b.add(surface(6, 6, (u, v) => onBody(rows, lerp(z0, z1, u) + 0.004 * Math.sin(v * 5), lerp(a0, a1, v) + 0.05 * Math.sin(u * 4), w * 0.45).slice(0, 3), { closed: false, flip: true, uvScale: [2, 2] }), { tile: 'knit', rough: 0.95, ...o });
+  const E = [[z0, a0], [z1, a0], [z1, a1], [z0, a1], [z0, a0]]; for (let i = 0; i < 4; i++) sew(b, span(4, f => onBody(rows, lerp(E[i][0], E[i + 1][0], f), lerp(E[i][1], E[i + 1][1], f), w * 0.5)), 3, w * 0.8, { skin: o.skin });
+}
 const add3 = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
 
 // legs: shoulder -> joint -> paw, blended at the joint
@@ -61,7 +78,7 @@ function legGeo(b, rig, name, radii, o, sides, segs) {
 }
 
 // ---------------------------------------------------------------- Willow
-const CREAM = '#eaddc2', SADDLE = '#c4a98a', POINT = '#33201a', BLUE = '#2f8cff';
+const CREAM = '#cbb897', SADDLE = '#93765a', POINT = '#2a1a15', BLUE = '#2a7fe0';
 const CAT_RIG = (() => {
   const d = [['root', null, 0, 0, 0], ['body', 'root', 0, 0.235, 0], ['chest', 'body', 0, 0.24, -0.075], ['hips', 'body', 0, 0.235, 0.085],
     ['neck', 'chest', 0, 0.265, -0.135, 'YXZ'], ['head', 'neck', 0, 0.36, -0.19, 'YXZ'], ['jaw', 'head', 0, 0.33, -0.215]];
@@ -87,8 +104,11 @@ function catGeo() {
   const b = new Builder(CAT_RIG), cream = C(CREAM), point = C(POINT), saddle = C(SADDLE), soft = C('#7a5a45');
   const fur = (o) => ({ color: CREAM, tile: 'fur', rough: 0.92, ...o });
   // long slim body: deep chest, tucked waist, rounded haunch
-  b.add(zloft([[-0.158, 0.242, 0.03, 0.042], [-0.128, 0.232, 0.056, 0.07], [-0.07, 0.229, 0.062, 0.074], [0.0, 0.24, 0.054, 0.058], [0.075, 0.24, 0.062, 0.063], [0.135, 0.237, 0.058, 0.062], [0.172, 0.248, 0.028, 0.032]], 14),
-    fur({ skin: (x, y, z) => z < 0 ? ['body', 'chest', smooth(0.01, -0.075, z)] : ['body', 'hips', smooth(0.01, 0.09, z)], paint: (x, y, z, c) => { c.lerp(saddle, smooth(0.245, 0.31, y) * 0.9 * smooth(-0.14, -0.02, z)); c.lerp(cream, smooth(0.21, 0.17, y)); } }));
+  const rows = [[-0.158, 0.242, 0.026, 0.042], [-0.128, 0.232, 0.05, 0.074], [-0.07, 0.229, 0.055, 0.076], [0.0, 0.243, 0.043, 0.051], [0.075, 0.24, 0.052, 0.061], [0.135, 0.237, 0.053, 0.062], [0.172, 0.248, 0.026, 0.032]], along = (x, y, z) => z < 0 ? ['body', 'chest', smooth(0.01, -0.075, z)] : ['body', 'hips', smooth(0.01, 0.09, z)];
+  sew(b, span(12, f => onBody(rows, lerp(-0.12, 0.155, f), 0, 0.001)), 11, 0.0075, { skin: along }); sew(b, span(10, f => onBody(rows, lerp(-0.13, 0.02, f), PI, 0.001)), 6, 0.0075, { skin: along });
+  patch(b, rows, -0.09, -0.035, 0.55, 1.35, 0.007, { color: '#5b6b86', skin: along });
+  b.add(zloft(rows, 14),
+    fur({ skin: along, paint: (x, y, z, c) => { c.lerp(saddle, smooth(0.245, 0.31, y) * 0.9 * smooth(-0.14, -0.02, z)); c.lerp(cream, smooth(0.21, 0.17, y)); } }));
   for (const k of [-1, 1]) b.add(blob(0.033, 0.064, 0.056, { w: 10, h: 6 }), fur({ bone: 'hips', p: [k * 0.044, 0.208, 0.11], r: [0.35, 0, 0], paint: (x, y, z, c) => c.lerp(saddle, smooth(0.23, 0.28, y) * 0.7) }));
   // neck
   b.add(tube([[0, 0.248, -0.115], [0, 0.298, -0.165], [0, 0.348, -0.192]], [0.05, 0.036, 0.032], { seg: 4, sides: 10 }),
@@ -106,6 +126,7 @@ function catGeo() {
     c.lerp(point, clamp(Math.max(muzzle, patch * 0.96, bridge), 0, 1));
   };
   b.add(headSurf(catHead, CAT_HEAD, 26, 18), fur({ bone: 'head', paint: mask }));
+  sew(b, span(7, f => { const p = catHead(0, lerp(2.3, 0.42, f), 0.012); return [...add3(p, CAT_HEAD), ...p]; }), 6, 0.0065, { bone: 'head' });
   // fine nose, whisker pads, chin: all sat on the skull
   const on = (az, el, lift = 0) => add3(catHead(az, el, lift), CAT_HEAD);
   const tip = on(0, -0.4);
@@ -140,6 +161,7 @@ function catGeo() {
     const front = n[0] === 'f', stock = (x, y, z, c) => c.lerp(point, smooth(front ? 0.17 : 0.16, front ? 0.085 : 0.078, y));
     legGeo(b, CAT_RIG, n, front ? [0.022, 0.021, 0.0165, 0.0135, 0.0125] : [0.024, 0.025, 0.017, 0.0135, 0.013], fur({ paint: stock }), 7, 7);
     const p = CAT_RIG.find(r => r[0] === n + 'p');
+    { const j = CAT_RIG.find(r => r[0] === n + 'k'); b.add(blob(0.0205, 0.0165, 0.0205, { w: 9, h: 7 }), { bone: n + 'k', color: '#7d5a3c', tile: 'brushed', p: [j[2], j[3], j[4]] }); }
     b.add(blob(0.019, 0.0165, 0.027, { w: 8, h: 5 }), { bone: n + 'p', color: POINT, tile: 'fur', p: [p[2], 0.0165, p[4] - 0.01] });
   }
   // long whip tail with the kink at the tip
@@ -153,7 +175,7 @@ function catGeo() {
 }
 
 // ---------------------------------------------------------------- Roadie
-const TAN = '#c9853f', PALE = '#f7e4c4', DARK_TAN = '#96592a';
+const TAN = '#a8672f', PALE = '#d9c39c', DARK_TAN = '#6b3c1c';
 const DOG_RIG = (() => {
   const d = [['root', null, 0, 0, 0], ['body', 'root', 0, 0.118, 0], ['chest', 'body', 0, 0.122, -0.038], ['hips', 'body', 0, 0.12, 0.042],
     ['neck', 'chest', 0, 0.138, -0.058, 'YXZ'], ['head', 'neck', 0, 0.19, -0.082, 'YXZ'], ['jaw', 'head', 0, 0.173, -0.112], ['tongue', 'jaw', 0, 0.17, -0.125], ['teeth', 'head', 0, 0.1745, -0.163]];
@@ -175,13 +197,15 @@ const DOG_HEAD = [0, 0.198, -0.086];
 function dogGeo() {
   const b = new Builder(DOG_RIG), pale = C(PALE), dk = C(DARK_TAN);
   const fur = (o) => ({ color: TAN, tile: 'fur', rough: 0.9, ...o });
-  b.add(zloft([[-0.082, 0.124, 0.018, 0.024], [-0.062, 0.117, 0.04, 0.046], [-0.025, 0.116, 0.041, 0.044], [0.018, 0.124, 0.032, 0.033], [0.055, 0.122, 0.038, 0.038], [0.092, 0.128, 0.018, 0.022]], 13),
-    fur({ skin: (x, y, z) => z < 0 ? ['body', 'chest', smooth(0.01, -0.04, z)] : ['body', 'hips', smooth(0.0, 0.045, z)], paint: (x, y, z, c) => { c.lerp(dk, smooth(0.135, 0.165, y) * 0.55); c.lerp(pale, clamp(smooth(0.11, 0.08, y) + smooth(-0.045, -0.075, z) * smooth(0.15, 0.12, y), 0, 1)); } }));
+  const rows = [[-0.082, 0.124, 0.018, 0.024], [-0.062, 0.117, 0.037, 0.046], [-0.025, 0.116, 0.038, 0.044], [0.018, 0.125, 0.027, 0.03], [0.055, 0.122, 0.034, 0.036], [0.092, 0.128, 0.017, 0.022]], along = (x, y, z) => z < 0 ? ['body', 'chest', smooth(0.01, -0.04, z)] : ['body', 'hips', smooth(0.0, 0.045, z)];
+  sew(b, span(9, f => onBody(rows, lerp(-0.05, 0.084, f), 0, 0.001)), 8, 0.0055, { skin: along }); patch(b, rows, -0.05, -0.012, -1.45, -0.6, 0.005, { color: '#5e2322', skin: along });
+  b.add(zloft(rows, 13),
+    fur({ skin: along, paint: (x, y, z, c) => { c.lerp(dk, smooth(0.135, 0.165, y) * 0.55); c.lerp(pale, clamp(smooth(0.11, 0.08, y) + smooth(-0.045, -0.075, z) * smooth(0.15, 0.12, y), 0, 1)); } }));
   for (const k of [-1, 1]) b.add(blob(0.022, 0.035, 0.032, { w: 9, h: 6 }), fur({ bone: 'hips', p: [k * 0.028, 0.104, 0.054], r: [0.3, 0, 0] }));
   b.add(tube([[0, 0.128, -0.052], [0, 0.156, -0.068], [0, 0.186, -0.084]], [0.031, 0.022, 0.024], { seg: 3, sides: 10 }),
     fur({ skin: (x, y) => y < 0.15 ? ['chest', 'neck', smooth(0.13, 0.15, y)] : ['neck', 'head', smooth(0.162, 0.185, y)], paint: (x, y, z, c) => c.lerp(pale, smooth(-0.07, -0.09, z)) }));
   // collar with a gold tag
-  b.add(torus(0.0262, 0.0048, 14, 5), { bone: 'neck', color: '#d02f3a', tile: 'leather', p: [0, 0.153, -0.066], r: [PI / 2 - 0.5, 0, 0] });
+  b.add(torus(0.0262, 0.0048, 14, 5), { bone: 'neck', color: '#8c1f26', tile: 'leather', p: [0, 0.153, -0.066], r: [PI / 2 - 0.5, 0, 0] });
   b.add(blob(0.0095, 0.0095, 0.0032, { w: 8, h: 6 }), { bone: 'neck', color: '#ffd257', metal: 0.8, rough: 0.2, emit: 0.3, p: [0, 0.128, -0.0875] });
   const eyeAt = (k) => add3(dogHead(k * 0.56, 0.02, 0.0), DOG_HEAD);
   const E = [eyeAt(-1), eyeAt(1)];
@@ -195,6 +219,7 @@ function dogGeo() {
       c.lerp(dk, smooth(0.232, 0.25, y) * 0.5);
     },
   }));
+  sew(b, span(7, f => { const a = lerp(0.35, 1.25, f), p = dogHead(-0.95 - f * 0.5, a, 0.01); return [...add3(p, DOG_HEAD), ...p]; }), 4, 0.0055, { bone: 'head' }); // an old war wound, he says
   // short little snout
   b.add(blob(0.022, 0.0175, 0.029, { w: 10, h: 7, deform: (p) => [p[0] * (1 + p[2] * 9), p[1] * (1 + p[2] * 7), p[2]] }), { bone: 'head', color: PALE, tile: 'fur', p: [0, 0.18, -0.138], paint: (x, y, z, c) => c.lerp(C(TAN), smooth(0.186, 0.198, y) * 0.6) });
   b.add(blob(0.0105, 0.0085, 0.0075, { w: 10, h: 8 }), { bone: 'head', color: '#150c0c', rough: 0.08, p: [0, 0.188, -0.167] });
@@ -214,9 +239,10 @@ function dogGeo() {
     // huge wet eyes
     b.add(blob(0.0198, 0.0204, 0.006, { w: 10, h: 5 }), { bone: 'eye' + S, color: '#3a1c10', p: f(-0.001), r: [0, ry, 0] });
     b.add(tube([f(0.004).map((v, i) => v + [-0.016, 0, 0.004][i]), f(0.0085).map((v, i) => v + [0, -0.005, 0][i]), f(0.004).map((v, i) => v + [0.016, 0, 0.004][i])], [0.0008, 0.002, 0.0008], { seg: 4, sides: 3 }), { bone: 'head', color: '#3a1c10' });
-    b.add(blob(0.0182, 0.0192, 0.0115, { w: 12, h: 9 }), { bone: 'eye' + S, color: '#1a0b06', rough: 0.04, p: f(0.0), r: [0, ry, 0] });
-    b.add(sphere(0.0047, 6, 4), { bone: 'eye' + S, color: '#ffffff', emit: 1, p: [f(0.0115)[0] - 0.0055, e[1] + 0.0066, f(0.0105)[2]] });
-    b.add(sphere(0.0026, 6, 4), { bone: 'eye' + S, color: '#cfe4ff', emit: 0.9, p: [f(0.0115)[0] + 0.0058, e[1] - 0.0062, f(0.0108)[2]] });
+    b.add(blob(0.0182, 0.0192, 0.0115, { w: 12, h: 9 }), { bone: 'eye' + S, color: '#e2d6ba', rough: 0.04, p: f(0.0), r: [0, ry, 0] });
+    b.add(blob(0.0146, 0.0152, 0.004, { w: 12, h: 5 }), { bone: 'eye' + S, color: '#7a4312', rough: 0.05, p: [f(0.0093)[0] + k * 0.0016, e[1] - 0.0004, f(0.0093)[2]], r: [0, ry, 0], paint: (x, y, z, c) => c.multiplyScalar(0.75 + smooth(e[1] + 0.006, e[1] - 0.014, y)) }); // glass from two different bears
+    b.add(blob(k < 0 ? 0.0083 : 0.0066, k < 0 ? 0.0088 : 0.007, 0.0035, { w: 10, h: 5 }), { bone: 'eye' + S, color: '#0b0504', rough: 0.05, p: [f(0.0118)[0] + k * 0.0022, e[1], f(0.0118)[2]], r: [0, ry, 0] });
+    b.add(sphere(0.0031, 6, 4), { bone: 'eye' + S, color: '#ffffff', emit: 1, p: [f(0.0145)[0] - 0.0042, e[1] + 0.0052, f(0.0135)[2]] });
     // enormous ears
     const root = [k * 0.033, 0.224, -0.078], rot = new THREE.Euler(-0.08, -k * 0.6, -k * 0.66, 'YXZ');
     const earPart = (g, o, dz) => { g.translate(0, -0.01, dz); g.applyQuaternion(new THREE.Quaternion().setFromEuler(rot)); g.translate(...root); b.add(g, { bone: 'ear' + S, ...o }); };
@@ -227,6 +253,7 @@ function dogGeo() {
     const front = n[0] === 'f';
     legGeo(b, DOG_RIG, n, front ? [0.012, 0.011, 0.0085, 0.0072, 0.0072] : [0.019, 0.0135, 0.0088, 0.0072, 0.0072], fur({ paint: (x, y, z, c) => c.lerp(pale, smooth(0.06, 0.03, y)) }), 6, 6);
     const p = DOG_RIG.find(r => r[0] === n + 'p');
+    { const j = DOG_RIG.find(r => r[0] === n + 'k'); b.add(blob(0.0118, 0.0105, 0.0118, { w: 8, h: 6 }), { bone: n + 'k', color: '#7d5a3c', tile: 'brushed', p: [j[2], j[3], j[4]] }); }
     b.add(blob(0.0108, 0.0092, 0.0155, { w: 8, h: 5 }), { bone: n + 'p', color: PALE, tile: 'fur', p: [p[2], 0.0095, p[4] - 0.006] });
   }
   b.add(tube([[0, 0.138, 0.074], [0, 0.14, 0.11], [0, 0.14, 0.135], [0, 0.14, 0.162]], [0.012, 0.008, 0.006, 0.002], { seg: 8, sides: 6 }),
@@ -259,7 +286,7 @@ function legSolver(rig, P) {
 
 // ---------------------------------------------------------------- instance plumbing
 function petMaterial(c, o) {
-  const m = c.use(bodyMaterial({ ghost: true, ...o })), eye = { value: 1 }, prev = m.onBeforeCompile;
+  const m = c.use(bodyMaterial({ softSkin: 0.55, softAll: 1, ...o })), eye = { value: 1 }, prev = m.onBeforeCompile;
   m.onBeforeCompile = (sh, r) => {
     prev(sh, r); sh.uniforms.uEye = eye;
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uEye;').replace('totalEmissiveRadiance += diffuseColor.rgb * vSurf.x;', 'totalEmissiveRadiance += diffuseColor.rgb * vSurf.x * uEye;');
@@ -271,16 +298,14 @@ function petMaterial(c, o) {
 function makePet(kind, spec) {
   const c = new Character(spec.height); c.kind = kind;
   const rig = new Rig(spec.rig), g = cached(kind, spec.geo);
-  const [mat, eye] = petMaterial(c, spec.mat); mat.userData.u.uFade.value = 0.97;
-  const mesh = skinned(g, rig, mat); mesh.renderOrder = 2; mesh.castShadow = false;
-  const depth = skinnedShare(g, mesh, c.use(depthOnlyMaterial())); depth.renderOrder = 1;
-  c.body.add(mesh, depth);
+  const [mat, eye] = petMaterial(c, spec.mat); 
+  c.body.add(skinned(g, rig, mat)); const step = stepper(12);
   const glow = halo(spec.halo, spec.haloSize, spec.haloAmt); glow.position.y = spec.height * 0.45; c.body.add(glow); c.own.push(glow.material);
   c.anchor('head', rig.by.head, 0, spec.headUp, -0.01); c.anchor('pet', rig.by.head, 0, spec.petUp, 0); c.anchor('mouth', rig.by.jaw, ...spec.mouth);
   attachHats(c, rig.by.head, spec.hatY, spec.hatScale);
   c.rig = rig;
   const P = new Poser(rig, 12), leg = legSolver(rig, P);
-  let px = null, pz = 0, speed = 0, blink = 1 + Math.random() * 3, closed = 0;
+  let first = true, px = null, pz = 0, speed = 0, blink = 1 + Math.random() * 3, closed = 0;
   const k = { c, rig, P, leg, mat, eye, glow, phase: 0 };
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); c.place(dt, s);
@@ -289,6 +314,7 @@ function makePet(kind, spec) {
     px = s.x || 0; pz = s.z || 0; speed = lerp(speed, Math.min(8, s.speed ?? moved), Math.min(1, dt * 6));
     if (mode === 'idle' && speed > 0.2) mode = speed > 1.6 ? 'run' : 'walk';
     c.tick(mode, dt);
+    dt = first ? 1e-4 : step(dt, mode); first = false; if (dt) {
     P.begin();
     // body pitch / offset; applied to bones, then the paws are solved against it
     const B = { p: 0, y: 0, z: 0, cp: 0, hp: 0 };
@@ -298,7 +324,7 @@ function makePet(kind, spec) {
     out.after?.();
     blink -= dt; if (blink < 0) { blink = 2 + Math.random() * 4; closed = out.slowBlink ? 0.45 : 0.13; } closed = Math.max(0, closed - dt);
     const e = closed > 0 && !out.noBlink ? 0.08 : out.eyes;
-    rig.by.eyeL.scale.set(1, e, 1); rig.by.eyeR.scale.set(1, e, 1);
+    rig.by.eyeL.scale.set(1, e, 1); rig.by.eyeR.scale.set(1, e, 1); }
     c.light(s, dt);
   };
   c.update(0, {});

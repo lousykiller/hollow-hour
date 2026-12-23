@@ -38,7 +38,7 @@ export const HATS = Object.keys(MAKE);
 
 export function hatGeometry(name) { return cached('hat:' + name, () => { const b = new Builder(BONE); MAKE[name](b); return b.build(); }); }
 
-export function attachHats(c, headBone, cy, scale = 1) {
+export function attachHats(c, headBone, cy, scale = 1, wig = 1) {
   let mesh = null, mat = null;
   c.hat = null;
   c.setHat = (name) => {
@@ -49,7 +49,7 @@ export function attachHats(c, headBone, cy, scale = 1) {
     if (!name) return;
     if (!mat) { mat = c.use(bodyMaterial({ side: THREE.DoubleSide })); }
     mesh = new THREE.Mesh(hatGeometry(name), mat); mesh.castShadow = true;
-    mesh.position.y = cy + (name === 'lampshade' ? 0.04 : name === 'wig' ? 0 : 0.035); mesh.scale.setScalar(scale);
+    mesh.position.y = cy + (name === 'lampshade' ? 0.04 : name === 'wig' ? 0 : 0.035); mesh.scale.setScalar(scale * (name === 'wig' ? wig : 1));
     mesh.rotation.set(0.1, 0, name === 'stockpot' ? 0.1 : -0.06);
     headBone.add(mesh);
   };
