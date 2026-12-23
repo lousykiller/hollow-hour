@@ -1,0 +1,68 @@
+// The PG-14 set: face-filling screams, the chase, and the gags. Same recipe shape as sfx.js.
+import { S, slam, latchClick, lullNotes, glassShards, POT, BELL, PLATE } from './sfx.js';
+
+const hz = m => 440 * 2 ** ((m - 69) / 12);
+// Full-mode scare: instant transient, a wall of saturated sound, then a ragged tail.
+function scare(body) {
+  return S(2.6, 0.98, h => {
+    const sh = h.shaper(6), lp = h.filter('lowpass', 9500, 0.7, sh);
+    h.noise(0.004, { type: 'highpass', f: 1200, g: 1, a: 0.001, hold: 0.08, d: 0.3, to: sh });
+    h.thud(0.004, 34, 1, 1.5, sh); h.thud(0.004, 80, 0.9, 0.4, sh);
+    h.noise(0.004, { f: 2400, f2: 900, q: 0.5, g: 0.6, a: 0.002, hold: 0.8, d: 0.6, to: sh });
+    body(h, lp);
+  }, { w: 0.4, p: 10, soft: true, scare: true, j: 0.015 });
+}
+const scream = (h, to, t, dur, f0, f1, g, o = {}) => h.voice(t, dur, { f0, f1, breath: 0.9, g, a: 0.006, rel: 0.25, vib: f0 * 0.05, vibHz: 11, to, formants: [[950, 4], [1700, 5], [3200, 6]], formants2: [[750, 4], [1350, 5], [2900, 6]], ...o });
+
+export const INTENSE = {
+  scare_hush: scare((h, to) => { // an enormous inward shriek
+    scream(h, to, 0.004, 1.3, 620, 1480, 0.55, { breath: 3 }); scream(h, to, 0.02, 1.25, 655, 1570, 0.45, { breath: 1.5 }); scream(h, to, 0.004, 1.0, 311, 740, 0.4);
+    h.noise(0.004, { f: 500, f2: 5200, q: 3, g: 0.8, a: 0.02, hold: 0.9, d: 0.5, to }); }),
+  scare_suet: scare((h, to) => { // a bellow inside a copper pot
+    scream(h, to, 0.004, 1.3, 98, 156, 0.8, { breath: 1.6, formants: [[420, 3], [850, 4], [1500, 5]], formants2: [[700, 3], [1150, 4], [2100, 5]] }); scream(h, to, 0.02, 1.2, 147, 233, 0.5);
+    h.modal(0.004, 232, POT, 0.8, to); h.modal(0.1, 251, POT, 0.5, to); }),
+  scare_nettle: scare((h, to) => { // porcelain screaming as it splits
+    scream(h, to, 0.004, 1.2, 1480, 2300, 0.5, { type: 'square', vibHz: 17, formants: [[1800, 6], [3100, 8], [4600, 9]], formants2: [[2200, 6], [3600, 8], [5200, 9]] }); scream(h, to, 0.03, 1.1, 1397, 1976, 0.4, { vibHz: 23 });
+    for (let i = 0; i < 40; i++) h.noise(0.004 + h.r() ** 1.5 * 1.1, { type: 'highpass', f: h.rand(2500, 8000), g: h.rand(0.3, 1), a: 0.001, d: 0.012, to });
+    glassShards(h, 0.004, 25, 0.6); }),
+  scare_latch: scare((h, to) => { // a whip crack, then something falling away under the floor
+    h.noise(0.004, { type: 'highpass', f: 3000, g: 1.3, a: 0.001, d: 0.06, to });
+    scream(h, to, 0.004, 1.5, 560, 74, 0.7, { breath: 1.4, vibHz: 29 }); scream(h, to, 0.004, 1.5, 593, 69, 0.55, { vibHz: 31 }); scream(h, to, 0.05, 1.2, 1120, 180, 0.3);
+    h.creak(0.02, 1.4, { rate: 140, res: [300, 900, 2600], g: 0.7, to }); }),
+  scare_keeper: scare((h, to) => { // the whole tower shouting
+    scream(h, to, 0.004, 1.6, 82, 65, 0.8, { breath: 1.8, formants: [[360, 3], [700, 4], [1250, 5]], formants2: [[560, 3], [950, 4], [1600, 5]] }); scream(h, to, 0.02, 1.4, 233, 208, 0.45); scream(h, to, 0.02, 1.4, 466, 494, 0.3);
+    [98, 104, 139, 147].forEach(f => h.modal(0.004, f, BELL, 0.3, to)); h.creak(0.004, 1.5, { rate: 52, res: [310, 870, 1950], g: 0.8, to }); }),
+  drag: S(3.2, 0.62, h => { h.thud(0.01, 70, 0.8, 0.2); h.noise(0.05, { type: 'lowpass', f: 750, f2: 420, g: 0.8, a: 0.12, hold: 2.3, d: 0.5 }); h.creak(0.1, 2.6, { rate: 58, res: [330, 820, 1900], g: 0.35, q: 9, jitter: 0.9 }); for (let t = 0.3; t < 2.8; t += h.rand(0.22, 0.4)) { h.thud(t, h.rand(70, 120), h.rand(0.3, 0.6), 0.09); h.noise(t + 0.05, { f: h.rand(2500, 4500), q: 2, g: 0.18, d: 0.09 }); } }, { w: 0.45, p: 8 }),
+  body_thud: S(1.1, 0.8, h => { h.thud(0.006, 44, 1, 0.35); h.thud(0.01, 105, 0.7, 0.12); h.noise(0.006, { type: 'lowpass', f: 1400, g: 0.9, d: 0.13 }); h.voice(0.03, 0.14, { f0: 160, f1: 95, breath: 1.4, g: 0.3, a: 0.01, formants: [[600, 5], [1100, 6], [2400, 8]] }); h.thud(0.24, 60, 0.35, 0.15); h.creak(0.05, 0.3, { rate: 48, g: 0.2 }); }, { v: 3, j: 0.06, p: 8, soft: true }),
+  door_pound: S(1.0, 0.82, h => { h.thud(0.006, 58, 1, 0.3); h.noise(0.006, { type: 'lowpass', f: 2200, f2: 300, g: 0.9, d: 0.14 }); h.modal(0.008, 124, [[1, 0.6, 0.35], [1.7, 0.4, 0.25], [2.9, 0.2, 0.15]]); for (let i = 0; i < 5; i++) h.click(0.03 + i * 0.025, h.rand(1400, 3500), 0.35 / (i + 1)); h.modal(0.03, 980, PLATE, 0.08); }, { v: 4, j: 0.07, w: 0.45, p: 8, soft: true }),
+  door_buckle: S(1.8, 0.72, h => { h.thud(0.008, 55, 1, 0.3); h.creak(0.03, 1.1, { rate: 72, res: [280, 760, 1650], g: 0.8, q: 17, jitter: 0.6 }); for (let i = 0; i < 7; i++) { const t = 0.05 + h.r() * 0.9; h.noise(t, { type: 'highpass', f: h.rand(1500, 3500), g: h.rand(0.3, 0.8), d: 0.02 }); h.modal(t, h.rand(200, 500), [[1, 0.3, 0.1], [2.4, 0.2, 0.06]]); } }, { v: 2, p: 8, soft: true }),
+  door_burst: S(2.4, 0.96, h => { slam(h, 0.006, 1.4); const sh = h.shaper(3); h.thud(0.006, 36, 1, 0.9, sh); h.noise(0.006, { type: 'highpass', f: 900, g: 0.8, d: 0.2, to: sh }); for (let i = 0; i < 22; i++) { const t = 0.02 + h.r() ** 2 * 0.9; h.noise(t, { f: h.rand(900, 3800), q: 3, g: h.rand(0.3, 0.9), d: 0.03 }); h.modal(t, h.rand(180, 700), [[1, 0.2, 0.12], [2.3, 0.1, 0.07]]); } h.thud(1.0, 90, 0.4, 0.12); h.thud(1.35, 120, 0.25, 0.1); }, { w: 0.55, p: 9, soft: true }),
+  cleaver_throw: S(0.8, 0.5, h => { for (let i = 0; i < 6; i++) h.noise(0.005 + i * 0.095, { f: 700 + i * 180, f2: 2400 + i * 150, q: 3, g: 0.3 + i * 0.12, a: 0.04, d: 0.05 }); h.tone(0.01, { f: 2900, f2: 3300, g: 0.04, a: 0.2, d: 0.4 }); }, { p: 7 }),
+  cleaver_stick: S(1.4, 0.82, h => { h.thud(0.005, 85, 1, 0.13); h.noise(0.005, { type: 'highpass', f: 2500, g: 0.9, d: 0.04 }); h.modal(0.006, 196, [[1, 0.6, 0.18], [2.4, 0.3, 0.1]]); h.tone(0.02, { f: 610, f2: 596, g: 0.3, d: 1.0, vib: 45, vibHz: 24 }); h.tone(0.02, { f: 2450, g: 0.08, d: 0.9, vib: 120, vibHz: 24 }); }, { w: 0.35, p: 8, soft: true }),
+  wood_splinter: S(1.0, 0.64, h => { for (let i = 0; i < 24; i++) { const t = 0.005 + h.r() ** 1.8 * 0.6; h.noise(t, { f: h.rand(1100, 5200), q: 2.5, g: h.rand(0.3, 1), a: 0.001, d: 0.018 }); } h.creak(0.01, 0.45, { rate: 130, res: [700, 1600, 3000], g: 0.4 }); h.thud(0.008, 100, 0.5, 0.1); }, { v: 3, j: 0.07, p: 6 }),
+  blanket: S(1.6, 0.24, h => { h.noise(0.01, { type: 'lowpass', f: 900, f2: 2400, g: 0.5, a: 0.5, d: 0.35 }); h.noise(0.6, { f: 1600, f2: 600, q: 0.7, g: 0.5, a: 0.15, d: 0.5 }); h.thud(1.15, 70, 0.25, 0.15); }, { w: 0.08, p: 7 }),
+  gasp: S(0.9, 0.48, h => { h.noise(0.005, { f: 900, f2: 2600, q: 2, g: 0.8, a: 0.22, d: 0.08 }); h.voice(0.02, 0.26, { f0: 240, f1: 430, breath: 2.5, g: 0.35, a: 0.16, rel: 0.05, formants: [[800, 4], [1500, 5], [2800, 7]] }); h.noise(0.45, { f: 1100, f2: 600, q: 1.5, g: 0.2, a: 0.05, d: 0.3 }); }, { v: 3, j: 0.07, w: 0.12, p: 7 }),
+  held_breath: S(3.0, 0.14, h => { h.noise(0.02, { f: 1200, f2: 1800, q: 2, g: 0.6, a: 0.3, d: 0.15 }); [0.9, 1.6, 2.15, 2.5].forEach((t, i) => h.voice(t, 0.07, { f0: 170 + i * 25, breath: 2, g: 0.1 + i * 0.05, a: 0.02, rel: 0.05, formants: [[350, 8], [900, 9], [2300, 9]] })); }, { w: 0.05, p: 7 }),
+  hum: S(6.5, 0.3, h => { const lp = h.filter('lowpass', 1500); [64, 67, 69, 67, 62].forEach((m, i) => h.voice(0.05 + i * 0.95, i === 4 ? 1.7 : 0.8, { f0: hz(m), breath: 0.25, g: 0.6, a: 0.2, rel: 0.3, vib: hz(m) * 0.014, vibHz: 5, formants: [[290, 4], [950, 8], [2300, 10]], to: lp })); }, { w: 0.8, p: 8, j: 0 }),
+  lights_pop: S(1.4, 0.74, h => { latchClick(h, 0.005, 1, 3400); h.noise(0.006, { type: 'highpass', f: 1800, g: 1, d: 0.05 }); h.thud(0.006, 120, 0.6, 0.07); glassShards(h, 0.02, 22, 0.6); h.noise(0.05, { f: 5000, q: 3, g: 0.2, d: 0.3 }); h.tone(0.01, { f: 120, type: 'sawtooth', g: 0.15, d: 0.2 }); }, { v: 3, j: 0.08, w: 0.45, p: 7, soft: true }),
+  floor_flip: S(1.2, 0.68, h => { h.noise(0.01, { f: 250, f2: 1100, q: 2, g: 0.5, a: 0.18, d: 0.08 }); h.thud(0.24, 66, 1, 0.22); h.modal(0.245, 160, [[1, 0.5, 0.25], [2.1, 0.3, 0.15]]); latchClick(h, 0.245, 0.9, 1200); h.modal(0.25, hz(h.r() * 12 + 40 | 0), [[1, 0.25, 0.7], [2.01, 0.15, 0.4]]); }, { v: 5, p: 7 }),
+  brass_punch: S(1.8, 0.92, h => { slam(h, 0.006, 0.9); const sh = h.shaper(3); [98, 104].forEach(f => h.tone(0.006, { f, f2: f * 0.9, type: 'sawtooth', g: 0.4, a: 0.01, d: 0.6, to: sh })); h.modal(0.008, 310, BELL, 0.45); glassShards(h, 0.03, 18, 0.5); }, { v: 2, w: 0.5, p: 9, soft: true }),
+  vault: S(0.9, 0.34, h => { h.noise(0.01, { f: 600, f2: 1600, q: 1.3, g: 0.45, a: 0.1, d: 0.12 }); h.thud(0.08, 100, 0.6, 0.09); h.creak(0.1, 0.2, { rate: 80, g: 0.15 }); h.thud(0.45, 62, 0.9, 0.15); h.voice(0.46, 0.1, { f0: 180, f1: 130, breath: 2, g: 0.15, a: 0.01, formants: [[550, 5], [1100, 6], [2400, 8]] }); }, { p: 5 }),
+  stumble: S(0.9, 0.38, h => { [0.01, 0.13, 0.22, 0.4].forEach((t, i) => { h.thud(t, 90 - i * 10, 0.5 + i * 0.15, 0.08); h.noise(t + 0.03, { f: 1100, q: 1, g: 0.25, d: 0.06 }); }); h.voice(0.12, 0.18, { f0: 260, f1: 190, breath: 1, g: 0.25, a: 0.02, formants: [[650, 5], [1100, 6], [2500, 8]] }); }, { v: 2, p: 5 }),
+  stamina_pant: S(2.4, 0.3, h => { for (let i = 0; i < 4; i++) { const t = 0.02 + i * 0.57; h.noise(t, { f: 1300, f2: 1800, q: 1.6, g: 0.55, a: 0.11, d: 0.1 }); h.noise(t + 0.27, { f: 900, f2: 550, q: 1.3, g: 0.75, a: 0.05, d: 0.2 }); h.voice(t + 0.28, 0.12, { f0: 190, f1: 150, breath: 3, g: 0.1, a: 0.03, formants: [[600, 5], [1200, 7], [2500, 8]] }); } }, { w: 0.05, p: 6 }),
+  // ---- gags -------------------------------------------------------------
+  duck_squeak: S(0.8, 0.5, h => { const bp = h.filter('bandpass', 2000, 1.2); h.tone(0.01, { f: 900, f2: 2100, glide: 0.11, type: 'square', g: 0.5, a: 0.01, hold: 0.08, d: 0.08, to: bp }); h.tone(0.31, { f: 1800, f2: 800, type: 'square', g: 0.3, a: 0.03, d: 0.2, to: bp }); h.noise(0.3, { f: 2500, q: 2, g: 0.15, a: 0.05, d: 0.15 }); }, { j: 0.05, p: 7 }),
+  toilet_flush: S(4.2, 0.55, h => { latchClick(h, 0.01, 0.8, 1300); h.noise(0.1, { type: 'lowpass', f: 2600, f2: 500, g: 0.8, a: 0.25, hold: 1.6, d: 0.6 }); h.noise(0.15, { f: 900, f2: 250, q: 5, g: 0.7, a: 0.4, hold: 1.3, d: 0.5 }); for (let i = 0; i < 30; i++) { const f = h.rand(150, 600); h.tone(1.5 + h.r() * 1.3, { f, f2: f * 2.2, g: h.rand(0.08, 0.25), d: 0.05 }); } h.noise(2.7, { type: 'highpass', f: 3000, g: 0.16, a: 0.3, hold: 0.5, d: 0.5 }); h.modal(3.6, 500, POT, 0.12); }, { w: 0.5, p: 7 }),
+  whoopee: S(1.8, 0.52, h => { const lp = h.filter('lowpass', 1400, 2, h.shaper(2)); h.creak(0.02, 1.2, { rate: 76, res: [190, 430, 880], g: 0.9, q: 4, jitter: 0.55, to: lp }); h.tone(0.02, { f: 112, f2: 68, type: 'sawtooth', g: 0.25, a: 0.02, hold: 0.8, d: 0.3, to: lp, vib: 14, vibHz: 19 }); h.tone(1.32, { f: 130, f2: 260, type: 'sawtooth', g: 0.3, a: 0.02, d: 0.16, to: lp }); }, { p: 7 }),
+  bowling_strike: S(2.6, 0.7, h => { h.noise(0.01, { type: 'lowpass', f: 280, g: 0.8, a: 0.5, d: 0.2 }); for (let i = 0; i < 26; i++) { const t = 0.55 + (i < 10 ? i * 0.012 : 0.1 + h.r() ** 1.5 * 1.2); const f = h.rand(480, 900); h.modal(t, f, [[1, 0.35, 0.16], [2.2, 0.2, 0.09], [3.6, 0.1, 0.05]], Math.max(0.3, 1.6 - t)); h.click(t, 2500, 0.4); } h.thud(0.55, 70, 1, 0.25); }, { w: 0.5, p: 7 }),
+  armour_shriek: S(1.6, 0.7, h => { scream(h, h.filter('lowpass', 6000), 0.02, 0.9, 640, 1250, 0.8, { vibHz: 14, breath: 0.4 }); for (let i = 0; i < 16; i++) h.modal(0.02 + h.r() * 1.0, h.rand(500, 1400), PLATE, 0.14); h.modal(0.02, 320, POT, 0.2); }, { w: 0.5, p: 8, soft: true }),
+  armour_clatter: S(2.6, 0.74, h => { let t = 0.01, g = 1; for (let i = 0; i < 14; i++) { h.modal(t, h.rand(180, 800), POT, 0.3 * g); h.click(t, 2200, 0.5 * g); h.thud(t, 100, 0.4 * g, 0.06); t += h.rand(0.03, 0.16); g *= 0.91; } for (let i = 0; i < 10; i++) { h.modal(t, 660, PLATE, 0.2 * (1 - i / 11)); t += 0.11 * 0.85 ** i; } }, { v: 2, w: 0.5, p: 7, soft: true }),
+  hold_music: S(8.25, 0.24, h => { // eight bars of the cheapest waltz ever pressed, down a speaking tube
+    const bp = h.filter('highpass', 650, 0.8, h.filter('lowpass', 2600, 1.5, h.shaper(2.5))), beat = 1 / 3;
+    const mel = [76, 79, 81, 79, 74, 76, 79, 83], bass = [52, 52, 57, 57, 59, 59, 52, 59];
+    mel.forEach((m, bar) => { const t = 0.005 + bar * 3 * beat; h.tone(t, { f: hz(bass[bar]), type: 'square', g: 0.3, d: 0.3, to: bp }); for (const b of [1, 2]) [bass[bar] + 15, bass[bar] + 19].forEach(n => h.tone(t + b * beat, { f: hz(n), type: 'square', g: 0.1, d: 0.15, to: bp })); h.tone(t, { f: hz(m), type: 'triangle', g: 0.6, a: 0.02, hold: 0.4, d: 0.2, vib: 9, vibHz: 6, to: bp }); h.tone(t + 2 * beat, { f: hz(m + (bar % 2 ? -2 : 2)), type: 'triangle', g: 0.45, d: 0.25, to: bp }); });
+    for (let i = 0; i < 60; i++) h.click(h.r() * 8, h.rand(1500, 4000), h.rand(0.02, 0.09), bp); }, { w: 0.15, p: 6, j: 0 }),
+  boing: S(1.3, 0.5, h => { h.tone(0.01, { f: 150, f2: 420, glide: 0.5, type: 'triangle', g: 0.6, d: 1.0, vib: 90, vibHz: 14 }); h.tone(0.01, { f: 300, f2: 840, glide: 0.5, g: 0.2, d: 0.7, vib: 160, vibHz: 14 }); latchClick(h, 0.008, 0.5, 1600); }, { j: 0.06, p: 7 }),
+  tada_bad: S(2.2, 0.5, h => { const lp = h.filter('lowpass', 2400); const horn = (t, m, d, bend) => [-18, 14].forEach((c, i) => h.tone(t, { f: hz(m + i * 0.3), f2: hz(m + i * 0.3 - bend), det: c, type: 'sawtooth', g: 0.25, a: 0.04, hold: d, d: 0.3, to: lp, vib: 5, vibHz: 6 })); horn(0.02, 62, 0.12, 0); horn(0.3, 68, 0.7, 2.5); h.thud(0.3, 90, 0.4, 0.15); h.modal(1.55, 1200, PLATE, 0.2); }, { p: 7, j: 0 }),
+  portrait_ahem: S(1.2, 0.46, h => { const old = { breath: 1.2, formants: [[520, 6], [1050, 7], [2400, 9]] }; h.noise(0.02, { f: 700, q: 2, g: 0.4, d: 0.07 }); h.voice(0.03, 0.1, { f0: 118, f1: 102, g: 0.6, a: 0.008, rel: 0.04, ...old }); h.voice(0.3, 0.42, { f0: 112, f1: 138, g: 0.7, a: 0.04, rel: 0.12, ...old, formants2: [[300, 6], [900, 7], [2300, 9]] }); }, { v: 2, w: 0.45, p: 7 }),
+};

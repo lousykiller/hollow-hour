@@ -1,0 +1,71 @@
+// Joining, leaving, going down, waking, hiding, checkpoints.
+import { ANCHORS } from '../shared/anchors.js';
+import { newPlayer } from './state.js';
+export const RULES = { sleep: 20, wakeHold: 3, soloWake: 8, black: 2.5, keepAway: 120, maxSpeed: 8 };
+const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide');
+
+export function playersApi(api) {
+  const { state, world } = api;
+  const others = pid => Object.entries(state.players).filter(([id, p]) => id !== pid && (p.st === 'ok' || p.st === 'hidden')).map(([id]) => id);
+  const self = {
+    addPlayer(pid, info = {}) {
+      const old = state.players[pid]; if (old) { if (old.st === 'away') { old.st = state.scene ? 'scene' : 'ok'; old.stT = 0; } if (info.char) old.char = info.char; if (info.name !== undefined) old.name = info.name; old.seen = state.t; return old; }
+      const used = new Set(Object.values(state.players).map(p => p.slot)); let slot = info.slot ?? 0; while (used.has(slot)) slot++;
+      const p = newPlayer(slot, info, api.cpSpot(slot)); p.variant = Object.values(state.players).filter(q => q.char === p.char).length; p.seen = state.t; if (state.scene) p.st = 'scene';
+      state.players[pid] = p; self.tp(pid, p.x, p.y, p.z, p.yaw); api.emit({ t: 'joined', pid }); return p;
+    },
+    removePlayer(pid) { const p = state.players[pid]; if (!p) return; p.st = 'away'; p.stT = RULES.keepAway; p.hold = null; p.hide = null; p.carry = null; api.emit({ t: 'left', pid }); },
+    tp(pid, x, y, z, yaw = 0) { const p = state.players[pid]; if (!p) return; p.tpN++; Object.assign(p, { x, y, z, yaw, face: yaw, room: world.roomAt(x, y + 0.2, z) }); api.emit({ t: 'tp', to: pid, x, y, z, yaw, n: p.tpN }); },
+    setSt(pid, st, data) { const p = state.players[pid]; if (!p) return; p.st = st; p.hold = null; if (st !== 'hidden') p.hide = null; Object.assign(p, data); },
+    /** Caught. In a chase, or with hard:true, you go straight back to the last night-light. */
+    down(pid, by = 'hush', { hard = false } = {}) {
+      const p = state.players[pid]; if (!p || (p.st !== 'ok' && p.st !== 'hidden')) return false;
+      state.catches.push({ pid, by, room: p.room, x: p.x, y: p.y, z: p.z, t: Math.round(state.t) }); if (state.catches.length > 60) state.catches.shift();
+      state.deaths++; api.stat(pid, 'naps'); self.setSt(pid, 'asleep', { stT: RULES.sleep, by, carry: null }); api.emit({ t: 'caught', pid, by });
+      if (!others(pid).length) { if (hard || state.chase || Object.keys(state.players).length > 1 || state.flags['solo_' + state.cp]) self.wipe(by); else p.stT = RULES.soloWake; }
+      else if (hard || state.chase) p.stT = Math.min(p.stT, state.chase ? 12 : 0.5);
+      return true;
+    },
+    wake(pid, byPid) { const p = state.players[pid]; if (!p || p.st !== 'asleep') return; self.setSt(pid, 'ok'); p.safe = state.t + 3; api.sfx('wake', p.x, p.y + 1, p.z); api.emit({ t: 'woke', pid, by: byPid || null }); if (byPid) api.stat(byPid, 'wakes'); },
+    /** Back to the last night-light, tucked in. */
+    toCheckpoint(pid) { const p = state.players[pid]; self.setSt(pid, 'waking', { stT: RULES.black }); p.torch = 0; const s = api.cpSpot(p.slot); self.tp(pid, s.x, s.y, s.z, s.yaw); api.emit({ t: 'blackout', to: pid, deaths: state.deaths, dur: RULES.black }); },
+    /** Everyone is down: rewind the current step, keep all progress. */
+    wipe(by) {
+      state.wipes++; for (const [pid, p] of Object.entries(state.players)) if (p.st !== 'away') self.toCheckpoint(pid);
+      for (const s of Object.values(state.doors)) { delete s.hp; delete s.slam; delete s.burst; }
+      state.gates = {}; api.broadcast({ t: 'wipe', by });
+    },
+  };
+  return self;
+}
+
+/** Host-side pose check. Drops stale and impossible poses. */
+export function applyPose(api, pid, q) {
+  const { state, world } = api, p = state.players[pid]; if (!p || !q || typeof q !== 'object') return; p.seen = state.t; if (Number.isFinite(q.rtt)) p.rtt = Math.max(0, Math.min(1000, q.rtt));
+  if (p.st !== 'ok' || (q.n | 0) < p.tpN) return;
+  for (const k of ['x', 'y', 'z', 'yaw', 'pitch']) if (!Number.isFinite(q[k])) return;
+  const gap = Math.max(0.05, state.t - (p.poseT ?? state.t - 1)), d = Math.hypot(q.x - p.x, q.z - p.z);
+  if (d > RULES.maxSpeed * gap + 2.5) { api.tp(pid, p.x, p.y, p.z, p.yaw); p.poseT = state.t; return; }
+  p.poseT = state.t; p.x = q.x; p.y = q.y; p.z = q.z; p.yaw = q.yaw; p.face = Number.isFinite(q.face) ? q.face : q.yaw; p.pitch = q.pitch; p.anim = String(q.anim || 'idle').slice(0, 12); p.torch = q.torch ? 1 : 0; p.sneak = q.sneak ? 1 : 0;
+  p.noise = Math.max(0, Math.min(14, +q.noise || 0)); p.stam = +q.stam || 0; p.batt = +q.batt || 0; const room = world.roomAt(p.x, p.y + 0.2, p.z); if (room) p.room = room;
+}
+
+export function stepPlayers(api, dt) {
+  const { state } = api;
+  for (const [pid, p] of Object.entries(state.players)) {
+    if (p.emote && state.t - p.emoteT > 4) p.emote = null;
+    if (p.st === 'ok' && p.noise > 0) { api.noise(p.x, p.y, p.z, p.noise, pid); if (p.noise >= 14) p.stats.loud += dt; }
+    if (p.st === 'waking') { p.stT -= dt; if (p.stT <= 0) { p.st = 'ok'; p.safe = state.t + 2; api.emit({ t: 'gasp', to: pid, deaths: state.deaths }); } }
+    else if (p.st === 'asleep') {
+      const helped = Object.values(state.players).some(q => q.hold?.id === 'core:wake:' + pid); if (!helped) p.stT -= dt;
+      if (p.stT <= 0) { const alone = !Object.entries(state.players).some(([id, q]) => id !== pid && q.st !== 'away'); if (alone && !state.chase) { state.flags['solo_' + state.cp] = 1; api.wake(pid, null); api.emit({ t: 'dogwake', to: pid }); api.sfx('bark', p.x, p.y, p.z); } else api.toCheckpoint(pid); }
+    } else if (p.st === 'away') { p.stT -= dt; if (p.stT <= 0) delete state.players[pid]; }
+  }
+  const live = Object.values(state.players).filter(p => p.st !== 'away'); if (live.length && live.every(p => p.st === 'asleep') && live.length > 1) api.wipe('all');
+}
+
+export function playerPrompts(state, world, pid, out) {
+  const p = state.players[pid];
+  for (const [id, q] of Object.entries(state.players)) if (id !== pid && q.st === 'asleep' && Math.hypot(q.x - p.x, q.z - p.z) < 2.4 && Math.abs(q.y - p.y) < 1.5) out.push({ id: 'core:wake:' + id, x: q.x, y: q.y + 0.7, z: q.z, r: 2.4, label: 'Wake', icon: 'wake', hold: RULES.wakeHold, pri: 3, pid: id });
+  for (const a of HIDES) if (Math.abs(a.y - p.y) < 1.5 && Math.hypot(a.x - p.x, a.z - p.z) < 2 && !Object.values(state.players).some(q => q.hide === a.id)) out.push({ id: 'core:hide:' + a.id, x: a.x, y: a.y + 1.1, z: a.z, r: 1.8, label: 'Hide', icon: 'hide', hold: 0, pri: state.chase ? 0 : -1 });
+}
