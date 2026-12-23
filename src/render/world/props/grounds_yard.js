@@ -1,0 +1,147 @@
+// The Drive: everything standing in the snow between the gate and the porch.
+import { TAU, clamp, mix, ease, rng, lump, inWorld, gaze, closest, turn, leafCard, frondRect, frond, bush, bushPerson, lantern, hat, drift, icicles, letterRect } from './grounds_kit.js';
+import { write, specks } from '../paint.js';
+import { WORLD_TEXT } from '../../../shared/text/world.js';
+const W = WORLD_TEXT.grounds, STONE = [1.05, 1.16, 1.34];
+const worn = (c, y1 = 1) => p => { const k = (0.62 + 0.38 * clamp(p[1] / y1)) * (0.82 + 0.36 * lump(p[0] * 3, p[1] * 3, p[2] * 3)); return c.map(v => v * k); };
+const carved = (key, text, size, w, h, o = {}) => (P => P.paint(key, w, h, (g, X, Y) => { g.clearRect(0, 0, X, Y); text.forEach((t, i) => { const y = Y * (o.y ?? 0.4) + i * size * 1.7; write(g, t, X / 2 + 1.5, y + 1.5, size, { color: 'rgba(220,228,245,.5)', align: 'center', wobble: 0.25, width: size * 0.13 }); write(g, t, X / 2, y, size, { color: 'rgba(14,16,24,.92)', align: 'center', wobble: 0.25, width: size * 0.15 }); }); }));
+
+/** The boy and his fish. His head turns to follow you, but only while you look somewhere else. */
+function child(P, y) {
+  const B = P.B, c = worn(STONE, 2.2), s = (x, yy, z, w, h, d, o = {}) => B.pillow('stone', x, yy, z, w, h, d, { e: 0.85, color: c, ...o });
+  B.lathe('stone', 0, y, 0, [[0.2, 0], [0.17, 0.05], [0.15, 0.3], [0.13, 0.46], [0.1, 0.56], [0.045, 0.6]], 12, { color: c }); // smock
+  for (const x of [-0.07, 0.07]) s(x, y - 0.02, -0.12, 0.1, 0.09, 0.2);
+  P.part('head', [0, y + 0.72, 0], b => {
+    b.pillow('stone', 0, 0, 0, 0.27, 0.29, 0.27, { e: 0.95, nu: 14, nv: 10, color: STONE }); b.pillow('stone', 0, 0.05, 0.02, 0.3, 0.25, 0.29, { e: 0.9, nu: 14, nv: 8, color: [0.72, 0.8, 0.95], f: p => p[2] < -0.02 && p[1] < 0.07 ? [p[0] * 0.8, 0.07, 0] : [p[0], p[1] + 0.012 * Math.sin(p[0] * 60) * Math.cos(p[2] * 50), p[2]] });
+    for (const x of [-0.056, 0.056]) { b.pillow('soot', x, 0.0, -0.118, 0.05, 0.042, 0.03, { e: 1, nu: 8, nv: 5, color: [0.2, 0.2, 0.28] }); b.pillow('stone', x, 0.034, -0.122, 0.066, 0.014, 0.03, { e: 0.9, nu: 6, nv: 4, color: STONE }); }
+    b.pillow('stone', 0, -0.03, -0.136, 0.035, 0.04, 0.035, { e: 1, nu: 6, nv: 4, color: STONE }); b.pillow('soot', 0, -0.082, -0.112, 0.034, 0.024, 0.03, { e: 1, nu: 7, nv: 4, color: [0.18, 0.18, 0.25] });
+    b.tube('porcelain', [[0.056, -0.016, -0.135, 0.01], [0.06, -0.06, -0.128, 0.011], [0.06, -0.15, -0.115, 0.001]], 5, { color: [0.7, 0.9, 1.2] }); b.pillow('snow', 0, 0.15, 0.02, 0.24, 0.07, 0.24, { e: 0.9, nu: 10, nv: 4 });
+  });
+  // the fish, as big as he is, not enjoying it
+  B.at({ x: 0, y: y + 0.42, z: -0.2, rz: -14, rx: 8 }, () => {
+    const spine = t => [0.05 * Math.sin(t * 5), -0.42 + t * 0.98, -0.02 - 0.1 * Math.sin(t * 2.6)], rad = t => 0.115 * Math.sin(Math.min(1, t * 1.15 + 0.06) * Math.PI * 0.86) + 0.018;
+    B.surf('stone', (u, v) => { const [x, yy, z] = spine(v), a = u * TAU, r = rad(v) * (1 + 0.05 * Math.sin(v * 60 + (Math.round(u * 14) & 1) * 3)); return [x + Math.sin(a) * r * 0.85, yy, z + Math.cos(a) * r * 1.15]; }, 14, 14, { color: p => worn([0.8, 1.05, 1.3], 2)(p) });
+    B.lathe('soot', spine(1)[0], 0.545, spine(1)[2], [[0.045, 0], [0.062, 0.03], [0.02, 0.0]], 10, { color: [0.35, 0.36, 0.45] }); for (const x of [-1, 1]) { B.pillow('stone', x * 0.075, 0.4, -0.1, 0.05, 0.075, 0.075, { e: 1, color: STONE }); B.pillow('soot', x * 0.095, 0.4, -0.115, 0.022, 0.034, 0.034, { e: 1, nu: 6, nv: 4, color: [0.15, 0.15, 0.2] }); }
+    for (const x of [-1, 1]) B.surf('stone', (u, v) => [x * (0.05 + v * 0.17), -0.4 - v * 0.13 + 0.05 * Math.sin(u * 9) * v, -0.02 + (u - 0.5) * 0.1 * (1 + v) * x], 5, 2, { color: STONE });
+  });
+  for (const x of [-1, 1]) B.tube('stone', [[x * 0.13, y + 0.5, 0.0, 0.052], [x * 0.2, y + 0.4, -0.12, 0.046], [x * 0.07, y + 0.42 + x * 0.06, -0.3, 0.038]], 7, { color: c });
+}
+
+// The models.
+export default {
+  /** Dead fountain: eight-sided basin of ice, a shell bowl, and the boy with the frozen fish. */
+  fountain(P) {
+    const { B } = P, c = worn(STONE), R0 = 1.56;
+    B.lathe('stone', 0, 0, 0, [[R0 + 0.02, 0], [R0 - 0.02, 0.1], [R0 - 0.1, 0.16], [R0 - 0.1, 0.42], [R0 + 0.03, 0.48], [R0 + 0.03, 0.58]], 8, { color: c }); B.lathe('stone', 0, 0, 0, [[R0 + 0.03, 0.58], [R0 - 0.26, 0.58], [R0 - 0.28, 0.4]], 8, { color: c });
+    B.lathe('porcelain', 0, 0, 0, [[R0 - 0.27, 0.42], [0.5, 0.45], [0, 0.46]], 20, { color: p => { const k = 0.35 + 0.5 * lump(p[0] * 4, 0, p[2] * 4); return [0.35 * k, 0.6 * k, 0.95 * k]; } });
+    for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8; if (i !== 5) drift(B, Math.sin(a) * (R0 - 0.13), 0.57, Math.cos(a) * (R0 - 0.13), 0.6, 0.5, P.rnd(0.06, 0.16), { nu: 10, nv: 3 }); }
+    drift(B, 0.6, 0.43, 0.5, 1.1, 0.8, 0.12);
+    B.lathe('stone', 0, 0.44, 0, [[0.36, 0], [0.3, 0.07], [0.15, 0.16], [0.13, 0.34], [0.22, 0.42]], 12, { color: c });
+    B.surf('stone', (u, v) => { const a = u * TAU, sh = 1 + 0.06 * Math.abs(Math.sin(a * 6)) * v, r = (0.2 + 0.55 * Math.sin(v * 1.5)) * sh; return [Math.sin(a) * r, 0.84 + v * v * 0.2, Math.cos(a) * r]; }, 36, 4, { color: c }); B.lathe('snow', 0, 0, 0, [[0.75, 1.03], [0.4, 1.08], [0, 1.1]], 18);
+    icicles(B, [0.72, 0.99, 0.1], [0.5, 0.99, -0.5], 5, 0.36, 5); icicles(B, [0.45, 0.99, -0.56], [-0.45, 0.99, -0.56], 8, 0.5, 9); icicles(B, [-0.5, 0.99, -0.5], [-0.72, 0.99, 0.1], 5, 0.4, 13);
+    child(P, 1.12);
+    // the last water, caught in the air
+    const arc = Array.from({ length: 9 }, (_, i) => { const t = i / 8; return [0.22 + t * 0.62 * 0.6, 2.06 + t * 0.55 - t * t * 2.1, -0.3 - t * 0.75, 0.03 + 0.014 * Math.sin(i * 2.4) + t * 0.02]; }); B.tube('porcelain', arc, 6, { color: [0.55, 0.78, 1.15] });
+    for (const i of [2, 3, 5, 6, 7]) B.tube('porcelain', [[arc[i][0], arc[i][1] - 0.2 - i * 0.02, arc[i][2], 0.001], [arc[i][0], arc[i][1], arc[i][2], 0.02]], 4, { color: [0.6, 0.82, 1.2] });
+    const head = P.parts.head; let want = 0; const [hx, , hz] = P.pos;
+    P.update(S => { if (gaze(S, hx, 1.8, hz) < 0.72) { const [p] = closest(S, hx, hz); if (p) want = clamp(turn(0, Math.atan2(-(p.x - hx), -(p.z - hz)) - P.ry * Math.PI / 180, 1.35), -1.35, 1.35); head.rotation.y = turn(head.rotation.y, want, S.dt * 0.5); } });
+  },
+
+  /** Fallen pine across the drive. Clear in the middle, so anybody can vault it. */
+  log(P) {
+    const { B, w } = P, x0 = -w / 2, x1 = w / 2, rad = x => mix(0.17, 0.33, (x - x0) / w), mid = x => 0.34 + 0.05 * Math.sin(x * 0.9), pine = frondRect(P, 'pine');
+    B.surf('bark', (u, v) => { const x = mix(x0 + 0.1, x1 - 0.12, u), a = -v * TAU, r = rad(x) * (1 + 0.1 * (lump(x * 2, Math.sin(a) * 2, Math.cos(a) * 2) - 0.5) * 2); return [x, mid(x) + Math.cos(a) * r, Math.sin(a) * r]; }, 22, 10, { color: p => { const k = 0.7 + 0.5 * lump(p[0] * 6, p[1] * 2, p[2] * 9); return [0.62 * k, 0.46 * k, 0.36 * k]; } });
+    B.surf('snow', (u, v) => { const x = mix(x0 + 0.5, x1 - 0.3, u), e = Math.sin(u * Math.PI) ** 0.3, gap = lump(x * 1.6, 1, 0) > 0.36 ? 1 : 0.25, a = (v - 0.5) * 1.9 * e; return [x, mid(x) + Math.cos(a) * (rad(x) + 0.015 + 0.07 * e * gap * (1 - (2 * v - 1) ** 2)), -Math.sin(a) * (rad(x) + 0.01)]; }, 26, 4);
+    B.at({ x: x1 - 0.12, y: mid(x1) }, () => { for (let i = 0; i < 15; i++) { const a = i * 2.4, r = 0.3 * Math.sqrt(i / 15), l = P.rnd(0.06, 0.32) * (1.2 - r * 2); B.tube('wood', [[-0.1, Math.cos(a) * r, Math.sin(a) * r, 0.05], [l, Math.cos(a) * r * 1.05, Math.sin(a) * r * 1.05, 0.004]], 4, { color: [1.7, 1.25, 0.8] }); } });
+    for (let i = 0; i < 26; i++) { const t = i / 26, x = x0 + 0.05 + t * t * 2.9 + P.rnd(0, 0.2), a = P.rnd(-1.5, 1.5) + (i & 1 ? Math.PI : 0), up = P.rnd(0.1, 0.55); frond(B, pine, [x, mid(x) + Math.cos(a) * 0.1 + 0.05, Math.sin(a) * 0.1], a + (i & 1 ? 0.6 : -0.6), P.rnd(0.55, 0.95), P.rnd(0.4, 0.6), 0.7, up, { nv: 3 }); }
+    for (const [x, a, l] of [[1.2, 0.5, 0.4], [2.3, 2.6, 0.34], [-0.2, 2.9, 0.42], [0.4, -0.3, 0.3]]) B.tube('bark', [[x, mid(x), 0, 0.07], [x + 0.12, mid(x) + Math.sin(a) * 0.1, Math.cos(a) * l, 0.04], [x + 0.2, mid(x) + 0.12, Math.cos(a) * (l + 0.1), 0.012]], 5, { color: [0.5, 0.4, 0.34] });
+    drift(B, 2.6, 0, -0.38, 1.5, 0.5, 0.16); drift(B, 0.4, 0, 0.4, 2.2, 0.55, 0.2); drift(B, -1.5, 0, -0.4, 1.8, 0.6, 0.14);
+    B.at({ x: 1.75, y: mid(1.75) + rad(1.75) * 0.72, z: -0.2, ry: 0, rx: 38 }, () => { const r = P.paint('gr_heart', 72, 56, (g, X, Y) => { write(g, W.tree, X / 2, 34, 15, { color: '#e6c79a', align: 'center', width: 3 }); }); B.card('decal', r, 0, 0, -0.06, 0.3, 0.23); });
+  },
+
+  /** A hundred years of post, and somebody still delivers. */
+  mailbox(P) {
+    const { B, h } = P, iron = [0.55, 0.16, 0.14];
+    B.at({ rz: 4, rx: -3 }, () => {
+      B.post('wood', 0, 0, h - 0.36, 0.02, 0.05, 'plain', { seg: 6, color: [0.6, 0.5, 0.45] }); B.bevel('wood', -0.03, h - 0.52, -0.1, 0.03, h - 0.38, 0.14, 0.01, { color: [0.6, 0.5, 0.45] });
+      const prof = Array.from({ length: 13 }, (_, i) => { const a = -0.35 + i / 12 * (Math.PI + 0.7); return [-Math.cos(a) * 0.15, h - 0.2 + Math.sin(a) * 0.15]; }); prof[0][1] = prof[12][1] = h - 0.36; prof[0][0] = -0.15; prof[12][0] = 0.15;
+      B.cut('lacquer', prof, -0.17, 0.2, { round: true, color: p => { const k = 0.7 + 0.5 * lump(p[0] * 9, p[1] * 9, p[2] * 9); return iron.map(v => v * k); } }); B.cut('soot', prof.map(([x, y]) => [x * 0.86, (y - h + 0.24) * 0.86 + h - 0.24]), -0.176, -0.168, { color: [0.2, 0.18, 0.2] });
+      B.at({ y: h - 0.36, z: -0.17, rx: -112 }, () => B.cut('lacquer', prof.map(([x, y]) => [x, y - h + 0.36]), -0.012, 0, { round: true, color: iron }));
+      for (let i = 0; i < 17; i++) B.at({ x: P.rnd(-0.06, 0.06), y: h - 0.34 + i * 0.0145, z: -0.17 - P.rnd(0.02, 0.13), ry: P.rnd(-24, 24), rz: P.rnd(-9, 9), rx: P.rnd(-10, 12) }, () => { B.flatCard('paint', letterRect(P, i), 0, 0.004, 0, 0.2, 0.14); B.box('parchment', -0.1, -0.004, -0.07, 0.1, 0.0035, 0.07, { color: [0.75, 0.68, 0.55], skip: 'Y' }); });
+      B.tube('iron', [[0.16, h - 0.28, 0.05, 0.008], [0.16, h - 0.04, 0.05, 0.008]], 4); B.box('lacquer', 0.153, h - 0.1, -0.02, 0.167, h - 0.03, 0.055, { color: [0.9, 0.5, 0.2] }); drift(B, 0, h - 0.055, 0.01, 0.24, 0.36, 0.08, { nu: 10, nv: 3 });
+      const nm = P.paint('gr_vane', 80, 28, (g, X, Y) => write(g, W.mailbox, X / 2, 22, 17, { color: '#efe3c4', align: 'center', wobble: 0.3, width: 2.6 })); for (const s of [0, 1]) B.at({ ry: s ? 90 : -90 }, () => B.card('decal', nm, 0, h - 0.24, -0.153, 0.24, 0.085));
+    });
+    for (let i = 0; i < 22; i++) { const a = P.rnd(-1.5, 1.5) + Math.PI, r = P.rnd(0.05, 0.42); B.at({ x: Math.sin(a) * r, y: 0.02 + (0.44 - r) * 0.28 * P.rnd(0.5, 1), z: Math.cos(a) * r - 0.05, ry: P.rnd(0, 360), rx: P.rnd(-22, 22), rz: P.rnd(-22, 22) }, () => B.flatCard('paint', letterRect(P, i), 0, 0, 0, 0.2, 0.135)); }
+    const mine = P.paint('gr_letter_you', 96, 64, (g, X, Y) => { g.fillStyle = '#f0e4c6'; g.fillRect(0, 0, X, Y); g.fillStyle = '#7a1f24'; g.beginPath(); g.arc(X / 2, Y - 13, 7, 0, 7); g.fill(); write(g, W.invite, X / 2, 17, 9, { align: 'center', width: 1.3, lead: 1.5 }); }); P.B.at({ x: 0.04, y: 0.135, z: -0.24, ry: 168, rx: 12 }, () => P.B.flatCard('paint', mine, 0, 0, 0, 0.24, 0.16)); // the new one, on top
+    P.part('letter', [0, h - 0.08, -0.2], b => b.flatCard('paint', letterRect(P, 1), 0, 0, 0, 0.18, 0.12)); const L = P.parts.letter; // one more every so often
+    P.update(S => { const t = (S.t + P.pos[0]) % 23, k = clamp(t / 1.6); L.visible = t < 14; L.position.set(0.02 + 0.12 * Math.sin(k * 5), mix(h - 0.05, 0.15, k * k), -0.2 - k * 0.24); L.rotation.set(Math.sin(k * 7) * (1 - k), k * 3.4, 0); });
+  },
+
+  /** Pip's sledge, packed and ready since 1926. */
+  sledge(P) {
+    const { B, w, h, d } = P, red = [0.55, 0.13, 0.12];
+    for (const s of [-1, 1]) { const x = s * (w / 2 - 0.05); B.tube('iron', [[x, 0.012, d / 2 - 0.04, 0.012], [x, 0.012, -d / 2 + 0.24, 0.012], [x, 0.09, -d / 2 + 0.08, 0.012], [x, 0.22, -d / 2 + 0.05, 0.012], [x, 0.29, -d / 2 + 0.12, 0.012]], 5); for (const z of [-0.26, 0.1, 0.42]) B.bevel('wood', x - 0.02, 0.02, z - 0.025, x + 0.02, h - 0.12, z + 0.025, 0.006, { color: red.map(c => c * 1.4) }); }
+    for (let i = 0; i < 5; i++) { const x = -w / 2 + 0.06 + i * (w - 0.12) / 4; B.bevel('wood', x - 0.052, h - 0.12, -d / 2 + 0.2 + (i % 2) * 0.02, x + 0.052, h - 0.095, d / 2 - 0.02, 0.007, { color: [1.25, 0.95, 0.7].map(c => c * P.rnd(0.8, 1.1)) }); }
+    for (const z of [-0.3, 0.44]) B.bevel('wood', -w / 2, h - 0.15, z - 0.03, w / 2, h - 0.118, z + 0.03, 0.006, { color: red.map(c => c * 1.5) });
+    B.at({ x: 0, y: h - 0.094, z: 0.3 }, () => { B.pillow('linen', 0, 0.05, 0, 0.42, 0.11, 0.3, { e: 0.6, color: p => Math.sin(p[0] * 60) * Math.sin(p[2] * 60) > 0 ? [0.62, 0.2, 0.18] : [0.85, 0.8, 0.7] }); B.pillow('snow', 0.02, 0.105, 0.02, 0.36, 0.05, 0.25, { e: 0.8, nu: 10, nv: 4 }); });
+    const n = P.paint('gr_pip', 72, 40, (g, X, Y) => write(g, W.sledge, X / 2, 30, 24, { style: 'crayon', color: '#7c1f1a', align: 'center' })); B.flatCard('decal', n, 0, h - 0.0935, -0.12, 0.3, 0.17);
+    B.tube('linen', [[-0.2, h - 0.12, -0.42, 0.008], [-0.1, 0.03, -0.62, 0.008], [0.12, 0.02, -0.6, 0.008], [0.2, h - 0.12, -0.42, 0.008]], 4, { color: [0.7, 0.55, 0.35] }); // rope, dropped in a hurry
+  },
+
+  /** The founder in stone, checking a watch that is real brass and stopped at seven minutes past three. */
+  statue(P) {
+    const { B, w, h, d } = P, c = worn(STONE), q = (x, y, z, a, b, e, o = {}) => B.pillow('stone', x, y, z, a, b, e, { e: 0.8, color: c, ...o });
+    B.bevel('stone', -w / 2, 0, -d / 2, w / 2, 0.12, d / 2, 0.02, { color: c }); B.bevel('stone', -w / 2 + 0.07, 0.12, -d / 2 + 0.07, w / 2 - 0.07, 0.6, d / 2 - 0.07, 0.015, { color: c }); B.bevel('stone', -w / 2 + 0.02, 0.6, -d / 2 + 0.02, w / 2 - 0.02, 0.68, d / 2 - 0.02, 0.02, { color: c });
+    B.card('decal', carved('gr_founder', W.statue, 15, 128, 84)(P), 0, 0.37, -d / 2 + 0.068, 0.6, 0.4);
+    for (const s of [-1, 1]) { B.lathe('stone', s * 0.09, 0.68, 0.02, [[0.08, 0], [0.075, 0.3], [0.09, 0.55]], 8, { color: c }); q(s * 0.09, 0.71, -0.06, 0.12, 0.09, 0.26); }
+    B.surf('stone', (u, v) => { const a = (0.5 - u) * 5.4, r = mix(0.27, 0.17, v) + 0.025 * Math.sin(a * 5) * (1 - v); return [Math.sin(a + Math.PI) * r, 0.86 + v * 0.62, 0.03 + Math.cos(a + Math.PI) * -r * 0.8]; }, 22, 5, { color: c }); // frock coat
+    q(0, 1.42, 0.02, 0.44, 0.36, 0.28); q(0, 1.53, 0, 0.5, 0.14, 0.24); B.lathe('stone', 0, 1.56, 0.01, [[0.07, 0], [0.06, 0.08]], 8, { color: c }); q(0, 1.73, -0.01, 0.2, 0.25, 0.23, { e: 0.95, nu: 12, nv: 9 });
+    q(0, 1.67, -0.12, 0.12, 0.05, 0.05); q(0, 1.72, -0.13, 0.035, 0.055, 0.045); for (const s of [-1, 1]) { B.pillow('soot', s * 0.044, 1.755, -0.108, 0.036, 0.022, 0.02, { e: 1, nu: 6, nv: 4, color: [0.25, 0.25, 0.32] }); q(s * 0.1, 1.71, 0.0, 0.04, 0.12, 0.08); }
+    B.lathe('stone', 0, 1.83, 0, [[0.18, 0], [0.19, 0.02], [0.115, 0.025], [0.11, 0.24], [0.125, 0.3]], 14, { color: c }); B.lathe('soot', 0, 1.83, 0, [[0.115, 0.29], [0, 0.2]], 10, { color: [0.4, 0.38, 0.35] });
+    B.lathe('wicker', 0, 2.09, 0, [[0.06, 0], [0.12, 0.03], [0.13, 0.08], [0.09, 0.05], [0, 0.03]], 12, { color: [0.7, 0.55, 0.4] }); for (const [x, z] of [[-0.03, 0.02], [0.035, -0.01]]) B.pillow('porcelain', x, 2.155, z, 0.05, 0.06, 0.05, { e: 1, nu: 8, nv: 6, color: [0.6, 0.85, 0.95] }); // tenants in the hat
+    B.tube('stone', [[-0.24, 1.5, 0, 0.07], [-0.32, 1.24, -0.06, 0.058], [-0.12, 1.28, -0.27, 0.045]], 8, { color: c }); q(-0.09, 1.3, -0.3, 0.09, 0.05, 0.09); B.tube('stone', [[0.24, 1.5, 0, 0.07], [0.33, 1.24, 0.04, 0.058], [0.22, 1.08, 0.13, 0.045]], 8, { color: c });
+    B.at({ x: -0.07, y: 1.345, z: -0.31, rx: -42 }, () => { B.lathe('brass', 0, 0, 0, [[0, -0.014], [0.05, -0.008], [0.056, 0.004], [0.044, 0.012]], 14); const f = P.paint('gr_watch', 56, 56, (g, X) => { g.fillStyle = '#efe6d0'; g.beginPath(); g.arc(28, 28, 27, 0, 7); g.fill(); g.strokeStyle = '#221a18'; g.lineWidth = 2; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.beginPath(); g.moveTo(28 + Math.sin(a) * 20, 28 - Math.cos(a) * 20); g.lineTo(28 + Math.sin(a) * 24, 28 - Math.cos(a) * 24); g.stroke(); } g.lineWidth = 3; for (const [a, l] of [[(3 + 7 / 60) / 12 * TAU, 11], [7 / 60 * TAU, 18]]) { g.beginPath(); g.moveTo(28, 28); g.lineTo(28 + Math.sin(a) * l, 28 - Math.cos(a) * l); g.stroke(); } }); B.flatCard('paint', f, 0, 0.013, 0, 0.088, 0.088); });
+    B.tube('brass', [[-0.05, 1.33, -0.27, 0.004], [0.05, 1.22, -0.2, 0.004], [0.1, 1.3, -0.13, 0.004]], 3); drift(B, 0, 1.6, 0.06, 0.46, 0.2, 0.06, { nu: 10, nv: 3 }); drift(B, 0.05, 0.67, 0.08, 0.6, 0.5, 0.09); drift(B, 0, 2.105, 0.09, 0.14, 0.08, 0.05, { nu: 8, nv: 2 });
+  },
+
+  /** Clipped yew. o.kind: spiral | hound | peacock | person (then hat, holds, point, detail). */
+  topiary(P) {
+    const { B, h } = P, o = P.o, kind = o.kind || 'spiral';
+    if (kind === 'person') return bushPerson(P, { h, ...o });
+    if (kind !== 'hound') { B.lathe('stone', 0, 0, 0, [[0.3, 0], [0.32, 0.05], [0.22, 0.12], [0.2, 0.18], [0.38, 0.42], [0.42, 0.44], [0.42, 0.5], [0.34, 0.5], [0.3, 0.44]], 14, { color: worn(STONE, 0.4) }); B.lathe('snow', 0, 0, 0, [[0.35, 0.47], [0.2, 0.55], [0, 0.57]], 12); }
+    if (kind === 'spiral') {
+      B.tube('bark', [[0, 0.5, 0, 0.05], [0.02, h - 0.2, 0, 0.02]], 6, { color: [0.6, 0.5, 0.45] }); const n = 11; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = t * TAU * 2.3, r = mix(0.24, 0.02, t), s = mix(0.42, 0.18, t); bush(P, Math.sin(a) * r, mix(0.72, h - 0.12, t), Math.cos(a) * r, s, s * 0.72, s, { n: 9, size: s * 0.72, nu: 8, nv: 6, amp: 0.03 }); } }
+    if (kind === 'hound') { // sits by the drive like a good dog, until you walk past
+      bush(P, 0, 0.42, 0.16, 0.62, 0.8, 0.72, { n: 20, size: 0.32 }); bush(P, 0, 0.86, -0.04, 0.46, 0.8, 0.42, { n: 16, size: 0.28 }); for (const s of [-1, 1]) { bush(P, s * 0.15, 0.36, -0.24, 0.17, 0.74, 0.19, { n: 8, size: 0.2, nu: 8, snow: 0 }); bush(P, s * 0.15, 0.07, -0.34, 0.19, 0.14, 0.26, { n: 5, size: 0.16, nu: 8, nv: 5 }); } bush(P, 0.24, 0.2, 0.42, 0.5, 0.16, 0.16, { n: 7, size: 0.18, nu: 8 });
+      P.part('head', [0, 1.34, -0.1], () => { bush(P, 0, 0.08, 0, 0.36, 0.34, 0.36, { n: 11, size: 0.2, nu: 12, nv: 8 }); bush(P, 0, 0.0, -0.24, 0.2, 0.17, 0.3, { n: 6, size: 0.14, amp: 0.02, snow: 0.3 }); for (const s of [-1, 1]) { bush(P, s * 0.18, 0.06, 0.05, 0.1, 0.32, 0.18, { n: 6, size: 0.15, nu: 8 }); P.B.pillow('soot', s * 0.085, 0.14, -0.155, 0.055, 0.05, 0.05, { e: 1, nu: 7, nv: 5, color: [0.1, 0.09, 0.1] }); P.B.pillow('glowA', s * 0.085, 0.142, -0.178, 0.013, 0.013, 0.01, { e: 1, nu: 5, nv: 3, color: [0.5, 0.7, 1.1] }); } P.B.pillow('soot', 0, 0.045, -0.385, 0.07, 0.05, 0.04, { e: 0.9, nu: 7, nv: 5, color: [0.1, 0.1, 0.12] });
+        if (o.toy) { P.B.at({ x: 0, y: -0.07, z: -0.31, ry: 90, rz: 8 }, () => { P.B.pillow('velvet', 0, 0, 0, 0.12, 0.09, 0.3, { e: 0.8, color: [0.45, 0.12, 0.2] }); P.B.pillow('linen', 0, 0.03, 0.09, 0.1, 0.06, 0.1, { e: 0.9, color: [0.9, 0.8, 0.6] }); }); } });
+      const H = P.parts.head, [x, , z] = P.pos; P.update(S => { if (gaze(S, x, 1.3, z) > 0.8) return; const [p, m] = closest(S, x, z); if (!p || m > 14) return; const a = clamp(turn(0, Math.atan2(-(p.x - x), -(p.z - z)) - P.ry * Math.PI / 180, 3), -1.5, 1.5); H.rotation.y = turn(H.rotation.y, a, S.dt * 0.7); H.rotation.x = Math.max(-0.1, -0.2 + m * 0.02); });
+    }
+    if (kind === 'peacock') { bush(P, 0, 0.92, 0.05, 0.42, 0.44, 0.66, { n: 14, size: 0.24 }); bush(P, 0, 1.25, -0.2, 0.16, 0.5, 0.17, { n: 8, size: 0.16, nu: 8 }); bush(P, 0, 1.52, -0.26, 0.19, 0.18, 0.25, { n: 6, size: 0.13, nu: 8 }); B.tube('leaf', [[0, 1.51, -0.36, 0.03], [0, 1.49, -0.45, 0.004]], 5); for (const x of [-0.03, 0, 0.03]) B.tube('bark', [[0, 1.58, -0.24, 0.006], [x * 1.6, 1.74, -0.2, 0.004]], 3); for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.3; bush(P, Math.sin(a) * 0.36, 1.2 + Math.cos(a) * 0.42, 0.32, 0.2, 0.62, 0.12, { n: 6, size: 0.2, nu: 7, nv: 5, snow: 1 }); } }
+  },
+
+  /** Small headstone. Pip's says when she was born and then stops. */
+  grave(P) {
+    const { B, w, h, d } = P, pip = P.id !== 'mz_grave_biscuit', c = p => { const k = 0.55 + 0.45 * clamp(p[1] / 0.5) + 0.25 * (lump(p[0] * 5, p[1] * 5, 1) - 0.5); return [0.95 * k, 1.05 * k, 1.2 * k]; }, sh = h * 0.72;
+    B.at({ rx: pip ? 2 : -4, rz: pip ? -1.5 : 3 }, () => {
+      const top = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI; return [Math.cos(a) * w * 0.42, sh + Math.sin(a) * (h - sh - 0.03)]; }), out = [[-w * 0.42, 0], [w * 0.42, 0], ...top];
+      B.cut('stone', out, -d * 0.25, d * 0.25, { round: false, color: c }); B.cut('stone', out.map(([x, y]) => [x * 0.82, y * 0.9 + 0.05]), -d * 0.25 - 0.012, -d * 0.24, { color: p => c(p).map(v => v * 1.12), back: true });
+      const t = P.paint(pip ? 'gr_grave_pip' : 'gr_grave_dog', 160, pip ? 176 : 150, (g, X, Y) => { const big = pip ? 21 : 19, L = pip ? W.grave_pip : W.grave_dog; for (const [dx, col] of [[1.6, 'rgba(225,233,250,.55)'], [0, 'rgba(12,14,22,.95)']]) L.forEach((s, i) => write(g, s, X / 2 + dx, (pip ? 62 : 66) + i * big * 1.75 + dx, i === L.length - 1 && !pip ? big * 0.95 : big, { color: col, align: 'center', wobble: 0.2, width: 3 })); if (!pip) { g.fillStyle = 'rgba(12,14,22,.9)'; for (const [x, y, r] of [[80, 28, 9], [68, 17, 4.5], [76, 11, 4.5], [86, 11, 4.5], [93, 17, 4.5]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } } else { g.strokeStyle = 'rgba(12,14,22,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(80, 24, 13, -1.9, 1.9); g.arc(86, 24, 11, 1.7, -1.7, true); g.stroke(); } });
+      B.card('decal', t, 0, sh * 0.6 + 0.02, -d * 0.25 - 0.014, w * 0.68, w * 0.68 * (pip ? 1.1 : 0.94)); B.pillow('snow', 0, h - 0.04, 0, w * 0.6, 0.09, d * 0.6, { e: 0.9, nu: 12, nv: 5 });
+    });
+    B.bevel('stone', -w / 2, 0, -d / 2, w / 2, 0.09, d / 2, 0.02, { color: [0.6, 0.64, 0.72] }); drift(B, w * 0.22, 0.02, -d * 0.5, w * 0.8, 0.3, 0.12); drift(B, -w * 0.2, 0.0, d * 0.4, w, 0.35, 0.16);
+    if (pip) { for (let i = 0; i < 5; i++) { const x = -0.16 + i * 0.05; B.tube('leaf', [[x, 0.09, -0.17, 0.005], [x + 0.01, 0.22 + (i % 3) * 0.03, -0.19, 0.004]], 3, { color: [0.7, 1, 0.7] }); B.pillow('porcelain', x + 0.01, 0.24 + (i % 3) * 0.03, -0.2, 0.05, 0.06, 0.05, { e: 1, nu: 7, nv: 5, color: [1.1, 1.1, 1.2] }); } } // snowdrops, fresh
+    else { B.at({ x: 0.13, y: 0.1, z: -0.19, ry: 30 }, () => { for (const s of [-1, 1]) for (const z of [-1, 1]) B.pillow('bone', s * 0.055, 0.012, z * 0.015, 0.035, 0.03, 0.035, { e: 1, nu: 7, nv: 5, color: [1.05, 0.98, 0.85] }); B.tube('bone', [[-0.055, 0.012, 0, 0.011], [0.055, 0.012, 0, 0.011]], 6, { color: [1.05, 0.98, 0.85] }); }); B.at({ x: -0.15, y: 0.09, z: -0.2 }, () => B.pillow('leather', 0, 0.035, 0, 0.075, 0.075, 0.075, { e: 1, nu: 10, nv: 7, color: [0.75, 0.2, 0.16] })); }
+  },
+
+  /** Iron garden bench with a slatted seat. One end is kept clear of snow. */
+  gardenbench(P) {
+    const { B, w, h, d } = P, iron = [0.75, 0.85, 0.85], y = 0.44;
+    for (const s of [-1, 1]) { const x = s * (w / 2 - 0.05); B.tube('iron', [[x, 0, -d / 2 + 0.06, 0.022], [x, 0.2, -d / 2 + 0.12, 0.018], [x, y, -d / 2 + 0.05, 0.022], [x, y + 0.2, -d / 2 + 0.1, 0.018], [x, y + 0.24, 0.05, 0.02], [x, y + 0.18, d / 2 - 0.12, 0.018]], 6, { color: iron }); B.tube('iron', [[x, 0, d / 2 - 0.03, 0.022], [x, y, d / 2 - 0.14, 0.02], [x, h, d / 2 - 0.03, 0.02]], 6, { color: iron });
+      B.tube('iron', Array.from({ length: 12 }, (_, i) => { const a = i * 0.62, r = 0.1 - i * 0.007; return [x, 0.24 + Math.sin(a) * r, Math.cos(a) * r, 0.009]; }), 4, { color: iron }); }
+    for (let i = 0; i < 5; i++) B.bevel('wood', -w / 2 + 0.03, y - 0.015, -d / 2 + 0.05 + i * 0.085, w / 2 - 0.03, y + 0.015, -d / 2 + 0.115 + i * 0.085, 0.007, { color: [0.62, 0.66, 0.6].map(c => c * P.rnd(0.8, 1.15)) });
+    for (let i = 0; i < 3; i++) B.at({ y: 0.58 + i * 0.1, z: d / 2 - 0.12 + i * 0.03, rx: -14 }, () => B.bevel('wood', -w / 2 + 0.04, -0.035, -0.01, w / 2 - 0.04, 0.035, 0.012, 0.006, { color: [0.6, 0.64, 0.58] }));
+    B.surf('snow', (u, v) => { const x = mix(-w / 2 + 0.05, w * 0.12, u), e = Math.sin(v * Math.PI) ** 0.5 * Math.min(1, u * 8, (1 - u) * 5); return [x, y + 0.012 + 0.1 * e * (0.7 + 0.5 * lump(x * 4, 0, v * 3)), mix(d / 2 - 0.14, -d / 2 + 0.05, v)]; }, 12, 5); B.pillow('snow', 0, h, d / 2 - 0.03, w * 0.9, 0.06, 0.07, { e: 0.7, nu: 10, nv: 4 });
+    B.pillow('wicker', w * 0.3, y + 0.06, -0.02, 0.24, 0.1, 0.18, { e: 0.6, color: [0.9, 0.7, 0.5] }); B.at({ x: w * 0.3, y: y + 0.13, z: -0.02, ry: 20 }, () => { B.tube('iron', [[-0.02, 0, -0.1, 0.007], [0, 0.012, 0.04, 0.009], [-0.045, 0.01, 0.13, 0.008]], 4, { color: [1.3, 1.3, 1.3] }); B.tube('iron', [[0.02, 0, -0.1, 0.007], [0, 0.012, 0.04, 0.009], [0.045, 0.01, 0.13, 0.008]], 4, { color: [1.3, 1.3, 1.3] }); }); // secateurs in a trug
+  },
+};

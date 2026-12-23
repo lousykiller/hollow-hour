@@ -5,6 +5,7 @@
 //   low  true: a person can vault it with JUMP (tops out under 1.0 m)
 //   see  true: does not block line of sight or light much (tables, chairs, railings)
 //   flag set: the box only counts while state.flags[flag] is falsy (something that moves away or breaks)
+//   on set: the opposite, the box only counts while state.flags[on] is set (the front gate)
 import { ROOMS } from './mapdata.js';
 import { SIZES } from './props/sizes.js';
 import front from './props/front.js';        // yard, foyer, parlor, dining
@@ -22,7 +23,7 @@ function placer(room) {
     const S = SIZES[type]; if (!S) throw new Error('no size for prop ' + type);
     const [w, h, d, tags = ''] = S, p = { id: o.id || null, type, room, x, y: o.y ?? base, z, ry, w: o.w ?? w, h: o.h ?? h, d: o.d ?? d };
     p.solid = o.col ?? !tags.includes('ghost'); p.low = o.low ?? (tags.includes('low') && p.h < 1); p.see = o.see ?? tags.includes('see'); p.hide = tags.includes('hide');
-    if (o.flag) p.flag = o.flag;
+    if (o.flag) p.flag = o.flag; if (o.on) p.on = o.on;
     p.o = o; raw.push(p); return p;
   };
   const dep = (type, o) => (o?.d ?? SIZES[type][2]) / 2 + T + GAP;
@@ -51,5 +52,5 @@ function boxes(p) {
   return out;
 }
 const R3 = v => Math.round(v * 1000) / 1000;
-export const COLLIDERS = FURNITURE.filter(p => p.solid).flatMap(p => boxes(p).map(b => ({ b: b.map(R3), room: p.room, id: p.id, type: p.type, low: p.low, see: p.see, ...(p.flag ? { flag: p.flag } : {}) })));
+export const COLLIDERS = FURNITURE.filter(p => p.solid).flatMap(p => boxes(p).map(b => ({ b: b.map(R3), room: p.room, id: p.id, type: p.type, low: p.low, see: p.see, ...(p.flag ? { flag: p.flag } : {}), ...(p.on ? { on: p.on } : {}) })));
 export const PROP = Object.fromEntries(FURNITURE.map(p => [p.id, p]));
