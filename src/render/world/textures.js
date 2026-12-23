@@ -1,0 +1,253 @@
+// Procedural tileable texture sets (colour, normal from height, roughness). No asset files.
+import * as THREE from 'three';
+
+const TAB = new Float32Array(65536);
+{ let s = 1234567; for (let i = 0; i < 65536; i++) { s = (Math.imul(s, 1664525) + 1013904223) | 0; TAB[i] = (s >>> 8 & 0xffffff) / 16777216; } }
+const rnd = (x, y) => TAB[((x & 255) | ((y & 255) << 8))];
+const smooth = t => t * t * (3 - 2 * t);
+// tileable value noise: u,v in tile units, f = integer lattice frequency
+function vn(u, v, fx, fy, seed) {
+  const x = u * fx, y = v * fy, xi = Math.floor(x), yi = Math.floor(y), a = smooth(x - xi), b = smooth(y - yi);
+  const x0 = ((xi % fx) + fx) % fx, y0 = ((yi % fy) + fy) % fy, x1 = (x0 + 1) % fx, y1 = (y0 + 1) % fy;
+  const p = rnd(x0 + seed, y0 + seed * 7), q = rnd(x1 + seed, y0 + seed * 7), r = rnd(x0 + seed, y1 + seed * 7), s = rnd(x1 + seed, y1 + seed * 7);
+  return p + (q - p) * a + (r - p) * b + (p - q - r + s) * a * b;
+}
+const fbm = (u, v, f, s) => vn(u, v, f, f, s) * 0.55 + vn(u, v, f * 2, f * 2, s + 3) * 0.3 + vn(u, v, f * 4, f * 4, s + 9) * 0.15;
+const clamp = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const step = (a, b, x) => smooth(clamp((x - a) / (b - a)));
+const mix = (a, b, t) => a + (b - a) * t;
+function set(o, c, k, h, r) { o[0] = c[0] * k; o[1] = c[1] * k; o[2] = c[2] * k; o[3] = h; o[4] = r; }
+function blend(o, c, t) { o[0] += (c[0] - o[0]) * t; o[1] += (c[1] - o[1]) * t; o[2] += (c[2] - o[2]) * t; }
+
+// ---- canvas masks for ornament ----
+function mask(n, draw) {
+  const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d', { willReadFrequently: true });
+  g.fillStyle = '#000'; g.fillRect(0, 0, n, n); g.fillStyle = g.strokeStyle = '#fff'; g.lineCap = 'round'; draw(g, n);
+  const d = g.getImageData(0, 0, n, n).data, m = new Float32Array(n * n); for (let i = 0; i < n * n; i++) m[i] = d[i * 4] / 255;
+  return (u, v) => m[(Math.floor((v - Math.floor(v)) * n) * n) + Math.floor((u - Math.floor(u)) * n)];
+}
+function damaskMask() {
+  return mask(256, (g, n) => {
+    const motif = (cx, cy, s) => {
+      g.save(); g.translate(cx, cy); g.scale(s, s);
+      for (const m of [1, -1]) {
+        g.save(); g.scale(m, 1);
+        const leaf = (x, y, a, l, w) => { g.save(); g.translate(x, y); g.rotate(a); g.beginPath(); g.moveTo(0, 0); g.quadraticCurveTo(w, -l * 0.5, 0, -l); g.quadraticCurveTo(-w, -l * 0.5, 0, 0); g.fill(); g.restore(); };
+        leaf(0, -8, 0, 44, 16); leaf(3, -6, 0.75, 34, 12); leaf(4, 0, 1.45, 30, 9); leaf(3, 8, 2.3, 34, 12); leaf(0, 10, 3.14, 40, 13);
+        g.lineWidth = 4; g.beginPath(); g.moveTo(6, 14); g.bezierCurveTo(44, 22, 48, -26, 24, -30); g.bezierCurveTo(12, -32, 12, -16, 24, -18); g.stroke();
+        g.lineWidth = 3; g.beginPath(); g.moveTo(4, 36); g.bezierCurveTo(26, 56, 46, 42, 34, 32); g.stroke();
+        g.beginPath(); g.arc(20, -44, 4, 0, 7); g.arc(44, 6, 3.5, 0, 7); g.arc(16, 46, 3, 0, 7); g.fill();
+        g.restore();
+      }
+      g.fillStyle = '#000'; g.beginPath(); g.arc(0, 0, 7, 0, 7); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 4, 0, 7); g.fill();
+      g.restore();
+    };
+    motif(n / 2, n / 2, 1.05); for (const x of [0, n]) for (const y of [0, n]) motif(x, y, 1.05);
+    for (const [x, y] of [[n / 2, 0], [n / 2, n], [0, n / 2], [n, n / 2]]) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); for (let i = 0; i < 8; i++) { g.beginPath(); g.arc(x + Math.cos(i * 0.785) * 12, y + Math.sin(i * 0.785) * 12, 2.4, 0, 7); g.fill(); } }
+  });
+}
+function starMask() {
+  return mask(256, (g, n) => {
+    const star = (x, y, r, a) => { g.beginPath(); for (let i = 0; i < 10; i++) { const q = a + i * Math.PI / 5, rr = i & 1 ? r * 0.45 : r; g.lineTo(x + Math.sin(q) * rr, y - Math.cos(q) * rr); } g.fill(); };
+    const at = [[30, 40, 13], [118, 20, 7], [204, 62, 10], [70, 118, 8], [170, 150, 15], [34, 196, 9], [122, 222, 11], [230, 210, 7], [232, 128, 6]];
+    at.forEach(([x, y, r], i) => star(x, y, r, i * 0.4));
+    for (let i = 0; i < 60; i++) { g.beginPath(); g.arc(8 + rnd(i, 3) * 240, 8 + rnd(i, 9) * 240, 1 + rnd(i, 5) * 1.3, 0, 7); g.fill(); }
+    // crescent moon
+    g.beginPath(); g.arc(128, 92, 22, 0, 7); g.fill(); g.fillStyle = '#000'; g.beginPath(); g.arc(139, 85, 20, 0, 7); g.fill();
+  });
+}
+function rugMask(runner) {
+  return mask(512, (g, n) => {
+    const grey = v => { g.fillStyle = g.strokeStyle = `rgb(${v},${v},${v})`; };
+    const diamond = (x, y, rx, ry) => { g.beginPath(); g.moveTo(x, y - ry); g.lineTo(x + rx, y); g.lineTo(x, y + ry); g.lineTo(x - rx, y); g.closePath(); g.fill(); };
+    const flower = (x, y, r, a, b) => { grey(a); for (let i = 0; i < 8; i++) { g.beginPath(); g.ellipse(x + Math.cos(i * 0.785) * r * 0.6, y + Math.sin(i * 0.785) * r * 0.6, r * 0.42, r * 0.22, i * 0.785, 0, 7); g.fill(); } grey(b); g.beginPath(); g.arc(x, y, r * 0.3, 0, 7); g.fill(); };
+    grey(30); g.fillRect(0, 0, n, n);
+    if (runner) {
+      for (const [x, w, v] of [[0, 20, 200], [26, 8, 120], [40, 34, 70], [80, 8, 200]]) { grey(v); g.fillRect(x, 0, w, n); g.fillRect(n - x - w, 0, w, n); }
+      for (let y = 0; y <= n; y += 64) { flower(57, y + 32, 16, 200, 120); flower(n - 57, y + 32, 16, 200, 120); }
+      for (let y = 0; y <= n; y += 256) { grey(160); diamond(256, y, 120, 122); grey(70); diamond(256, y, 92, 94); grey(200); diamond(256, y, 56, 58); flower(256, y, 44, 30, 230); flower(120, y + 128, 34, 160, 220); flower(392, y + 128, 34, 160, 220); }
+    } else {
+      for (const [i, v] of [[0, 120], [10, 200], [15, 40], [58, 200], [63, 120], [70, 40]]) { grey(v); g.fillRect(i, i, n - 2 * i, n - 2 * i); }
+      for (let t = 36; t < n - 20; t += 29.3) { for (const [x, y] of [[t, 37], [t, n - 37], [37, t], [n - 37, t]]) { flower(x, y, 12, 160, 120); grey(120); diamond(x + (y === 37 || y === n - 37 ? 14.6 : 0), y + (x === 37 || x === n - 37 ? 14.6 : 0), 4, 4); } }
+      // lattice of small motifs across the field
+      for (let y = 88; y < n - 70; y += 26) for (let x = 88 + ((y / 26) & 1) * 13; x < n - 70; x += 26) { grey(120); diamond(x, y, 6, 6); grey(40); diamond(x, y, 2.5, 2.5); }
+      const lobed = (r, v, k) => { grey(v); g.beginPath(); for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, q = r * (1 + 0.09 * Math.cos(a * k)); g.lineTo(256 + Math.cos(a) * q * 0.82, 256 + Math.sin(a) * q); } g.fill(); };
+      lobed(138, 200, 16); lobed(128, 40, 16); lobed(104, 120, 8); lobed(96, 70, 8); lobed(66, 160, 12); lobed(56, 40, 12); flower(256, 256, 46, 160, 210); flower(256, 256, 20, 40, 160);
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; flower(256 + Math.cos(a) * 66, 256 + Math.sin(a) * 80, 13, 210, 40); }
+      for (const sy of [-1, 1]) { grey(200); diamond(256, 256 + sy * 165, 22, 30); flower(256, 256 + sy * 165, 14, 40, 160); }
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { for (const [r, v] of [[118, 200], [108, 40], [80, 120], [52, 40]]) { grey(v); g.beginPath(); g.moveTo(256 + sx * 184, 256 + sy * 184); for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI / 2, q = r * (1 + 0.08 * Math.cos(a * 16)); g.lineTo(256 + sx * (184 - Math.cos(a) * q), 256 + sy * (184 - Math.sin(a) * q)); } g.fill(); } flower(256 + sx * 162, 256 + sy * 162, 20, 160, 40); }
+    }
+  });
+}
+
+// ---- per-pixel generators: (u, v, out[r,g,b,height,rough]) ----
+function wood(o, u, v, base, seed, rough) {
+  const g = vn(u + vn(u, v, 6, 6, seed) * 0.05, v, 90, 3, seed), g2 = vn(u, v, 180, 9, seed + 2), k = 0.72 + g * 0.42 + (g2 - 0.5) * 0.22;
+  set(o, base, k, 0.5 + (g2 - 0.5) * 0.12, rough + (g - 0.5) * 0.15);
+}
+const GEN = {
+  oak: () => (u, v, o) => {
+    // herringbone: 2:1 planks on a diagonal weave
+    const N = 8; let x = u * N, y = v * N; const ix = Math.floor(x), iy = Math.floor(y), L = 4;
+    const k = (((ix - iy) % (2 * L)) + 2 * L) % (2 * L), horiz = k < L;
+    const along = horiz ? (k + (x - ix)) / L : ((2 * L - 1 - k) + (y - iy)) / L, across = horiz ? y - iy : x - ix;
+    const id = horiz ? rnd((ix - k + 64) % N, iy % N) : rnd(ix % N, (iy - (2 * L - 1 - k) + 64) % N + 31);
+    const gr = vn(along * 1.0 + id * 7, across + id * 3, 7, 30, 4), fine = vn(along + id, across, 3, 90, 8);
+    const edge = Math.min(across, 1 - across, along * L, (1 - along) * L), seam = step(0.0, 0.07, edge);
+    const tone = 0.72 + id * 0.45 + (gr - 0.5) * 0.45 + (fine - 0.5) * 0.18;
+    set(o, [116, 72, 40], tone * (0.45 + 0.55 * seam), seam * 0.7 + gr * 0.1, 0.34 + (1 - seam) * 0.5 + fbm(u, v, 5, 21) * 0.22);
+    const wear = step(0.55, 0.85, fbm(u, v, 3, 40)); blend(o, [140, 108, 76], wear * 0.25 * seam); o[4] += wear * 0.2;
+  },
+  panel: () => (u, v, o) => {
+    wood(o, u, v, [78, 44, 28], 5, 0.42);
+    const p = u * 4, f = p - Math.floor(p), seam = step(0, 0.025, Math.min(f, 1 - f)); const t = 0.85 + rnd(Math.floor(p), 3) * 0.3;
+    o[0] *= t * (0.5 + 0.5 * seam); o[1] *= t * (0.5 + 0.5 * seam); o[2] *= t * (0.5 + 0.5 * seam); o[3] *= seam;
+    const dust = step(0.6, 0.9, fbm(u, v, 4, 11)); blend(o, [110, 92, 74], dust * 0.2); o[4] += dust * 0.3;
+  },
+  damaskOx: m => damask(m, [96, 26, 32], [134, 48, 42], [176, 122, 70]),
+  damaskGreen: m => damask(m, [28, 66, 52], [48, 94, 68], [150, 138, 82]),
+  damaskBlue: m => damask(m, [44, 58, 104], [68, 88, 142], [156, 150, 160]),
+  stars: m => (u, v, o) => {
+    const s = m(u, v), stripe = Math.abs(((u * 8) % 1) - 0.5) < 0.22 ? 1.07 : 1;
+    set(o, [54, 74, 116], stripe * (0.92 + fbm(u, v, 6, 2) * 0.16), 0.4 + s * 0.15, 0.85); if (s > 0.02) blend(o, [232, 204, 130], s); o[4] -= s * 0.35; stain(o, u, v, 61);
+  },
+  plaster: () => (u, v, o) => {
+    const n = fbm(u, v, 8, 13), f = fbm(u, v, 48, 17);
+    set(o, [176, 164, 146], 0.88 + n * 0.22 + (f - 0.5) * 0.08, 0.5 + n * 0.2 + (f - 0.5) * 0.12, 0.9);
+    const w = u + (fbm(u, v, 9, 23) - 0.5) * 0.22, w2 = v + (fbm(u, v, 9, 29) - 0.5) * 0.22;
+    const cr = Math.abs(vn(w, w2, 4, 4, 31) - 0.5), gate = step(0.45, 0.62, fbm(u, v, 3, 37));
+    const c = (1 - step(0.003, 0.012, cr)) * gate * step(0.5, 0.75, fbm(u, v, 6, 39)); o[0] *= 1 - c * 0.55; o[1] *= 1 - c * 0.55; o[2] *= 1 - c * 0.55; o[3] -= c * 0.4; stain(o, u, v, 71);
+  },
+  marble: () => (u, v, o) => {
+    const x = u * 4, y = v * 4, ix = Math.floor(x), iy = Math.floor(y), black = (ix + iy) & 1;
+    const w = fbm(u, v, 4, 41), vein = Math.abs(Math.sin((u * 3 + v * 2) * 6.2832 + w * 14)), vv = 1 - step(0.0, 0.22, vein), v2 = 1 - step(0, 0.08, Math.abs(fbm(u, v, 12, 43) - 0.5));
+    const edge = Math.min(x - ix, 1 - x + ix, y - iy, 1 - y + iy), seam = step(0, 0.012, edge);
+    if (black) { set(o, [26, 28, 36], 0.9 + w * 0.35, 0.5, 0.16); blend(o, [120, 118, 126], vv * 0.4 + v2 * 0.15); }
+    else { set(o, [184, 176, 164], 0.88 + w * 0.2, 0.5, 0.2); blend(o, [104, 100, 104], vv * 0.45 + v2 * 0.2); }
+    o[0] *= 0.55 + 0.45 * seam; o[1] *= 0.55 + 0.45 * seam; o[2] *= 0.55 + 0.45 * seam; o[3] = seam * 0.5; o[4] += (1 - seam) * 0.5 + step(0.6, 0.85, fbm(u, v, 3, 47)) * 0.25;
+  },
+  tile: () => (u, v, o) => {
+    const x = u * 6, y = v * 6, ix = Math.floor(x), iy = Math.floor(y), id = rnd(ix, iy + 50), e = Math.min(x - ix, 1 - x + ix, y - iy, 1 - y + iy), s = step(0.02, 0.06, e);
+    const base = (ix + iy) & 1 ? [150, 146, 132] : [118, 130, 124];
+    set(o, base, (0.82 + id * 0.3) * (0.92 + fbm(u, v, 16, 51) * 0.16), s * 0.6, 0.25 + step(0.55, 0.8, fbm(u, v, 4, 53)) * 0.4);
+    if (s < 1) blend(o, [54, 46, 36], 1 - s); o[4] += (1 - s) * 0.6; const chip = step(0.74, 0.8, fbm(u, v, 14, 57)) * (1 - step(0.06, 0.2, e)); blend(o, [80, 66, 52], chip); stain(o, u, v, 81);
+  },
+  flag: () => (u, v, o) => {
+    const rows = 4, y = v * rows, iy = Math.floor(y), x = u * 3 + rnd(iy, 5) + (vn(u, v, 6, 6, 61) - 0.5) * 0.18, ix = Math.floor(x);
+    const yy = y + (vn(u, v, 7, 7, 63) - 0.5) * 0.16, fy = yy - Math.floor(yy), fx = x - ix, e = Math.min(fx * 1.33, (1 - fx) * 1.33, fy, 1 - fy), s = step(0.015, 0.09, e);
+    const id = rnd(((ix % 3) + 3) % 3, iy + 90), n = fbm(u, v, 12, 67);
+    set(o, [96, 92, 90], (0.7 + id * 0.45) * (0.75 + n * 0.5), s * 0.6 + n * 0.3, 0.72 - id * 0.15);
+    if (s < 1) { blend(o, [34, 30, 28], 1 - s); }
+    const moss = step(0.62, 0.82, fbm(u, v, 3, 69)) * (1 - step(0.05, 0.3, e)); blend(o, [44, 58, 36], moss * 0.8);
+  },
+  brick: () => (u, v, o) => {
+    const rows = 10, y = v * rows, iy = Math.floor(y), x = u * 4 + (iy & 1) * 0.5, ix = Math.floor(x), fx = x - ix, fy = y - iy;
+    const e = Math.min(fx * 2.4, (1 - fx) * 2.4, fy, 1 - fy) + (fbm(u, v, 24, 71) - 0.5) * 0.14, s = step(0.04, 0.12, e), id = rnd(((ix % 4) + 4) % 4, iy + 130), n = fbm(u, v, 20, 73);
+    set(o, id > 0.8 ? [86, 50, 46] : [132, 68, 50], (0.72 + id * 0.38) * (0.8 + n * 0.4), s * 0.7 + n * 0.25, 0.88);
+    if (s < 1) blend(o, [116, 106, 94], (1 - s) * 0.85);
+    const soot = step(0.5, 0.85, fbm(u, v, 3, 77)); blend(o, [34, 30, 30], soot * 0.45);
+  },
+  carpet: (m, mm) => rug(mm, [104, 24, 28], [24, 28, 52], [156, 118, 70]),
+  runner: (m, mm) => rug(mm, [118, 22, 30], [30, 26, 52], [196, 156, 90]),
+  brass: () => (u, v, o) => {
+    const br = vn(u, v, 4, 200, 83), n = fbm(u, v, 6, 85), tarn = step(0.5, 0.82, fbm(u, v, 5, 87));
+    set(o, [214, 164, 78], 0.85 + br * 0.2 + n * 0.1, 0.5 + br * 0.08, 0.26 + br * 0.1); blend(o, [88, 80, 48], tarn * 0.65); o[4] += tarn * 0.35;
+  },
+  copper: () => (u, v, o) => {
+    const n = fbm(u, v, 24, 91), ham = vn(u, v, 24, 24, 93), tarn = step(0.55, 0.85, fbm(u, v, 4, 95));
+    set(o, [196, 104, 66], 0.82 + ham * 0.3 + (n - 0.5) * 0.15, ham * 0.6, 0.3); blend(o, [70, 110, 92], tarn * 0.55); o[4] += tarn * 0.4;
+  },
+  velvet: () => (u, v, o) => {
+    const n = fbm(u, v, 64, 97), m = fbm(u, v, 5, 99); set(o, [206, 206, 206], 0.75 + n * 0.25 + m * 0.3, 0.5 + n * 0.2, 0.95);
+  },
+  linen: () => (u, v, o) => {
+    const wx = vn(u, v, 128, 4, 101), wy = vn(u, v, 4, 128, 103), n = fbm(u, v, 6, 105);
+    set(o, [206, 196, 176], 0.82 + wx * 0.16 + wy * 0.16 + n * 0.1, 0.3 + wx * 0.3 + wy * 0.3, 0.92); stain(o, u, v, 111);
+  },
+  parchment: () => (u, v, o) => {
+    const n = fbm(u, v, 6, 113), f = fbm(u, v, 80, 115); set(o, [214, 188, 136], 0.84 + n * 0.28 + (f - 0.5) * 0.14, 0.5 + f * 0.2, 0.88); stain(o, u, v, 117);
+  },
+  porcelain: () => (u, v, o) => {
+    const n = fbm(u, v, 4, 121), w = u + (fbm(u, v, 10, 123) - 0.5) * 0.2, cr = 1 - step(0.002, 0.012, Math.abs(vn(w, v, 6, 6, 125) - 0.5));
+    set(o, [232, 228, 220], 0.94 + n * 0.08, 0.5 - cr * 0.3, 0.14); blend(o, [120, 100, 84], cr * 0.5);
+  },
+  snow: () => (u, v, o) => {
+    const n = fbm(u, v, 5, 131), f = fbm(u, v, 64, 133), rip = vn(u + n * 0.3, v, 3, 14, 135);
+    set(o, [206, 218, 240], 0.9 + n * 0.14 + (f > 0.68 ? 0.12 : 0), n * 0.6 + rip * 0.3 + f * 0.12, f > 0.7 ? 0.25 : 0.75);
+  },
+  soot: () => (u, v, o) => { const n = fbm(u, v, 8, 141), f = fbm(u, v, 40, 143); set(o, [40, 34, 32], 0.5 + n * 0.9, n * 0.6 + f * 0.4, 0.96); },
+};
+function damask(mm, a, b, gold) {
+  return (u, v, o) => {
+    const s = mm(u, v), f = fbm(u, v, 64, 3), n = fbm(u, v, 4, 5), pin = Math.abs(((u * 4) % 1) - 0.5) < 0.012 ? 1 : 0;
+    set(o, a, 0.86 + f * 0.2 + n * 0.14, 0.4 + s * 0.35 + f * 0.06, 0.86);
+    if (s > 0.02) { blend(o, b, s); const g = step(0.5, 0.78, fbm(u, v, 24, 7)); blend(o, gold, s * g * 0.55); o[4] -= s * (0.32 + g * 0.2); }
+    if (pin) blend(o, gold, 0.25); stain(o, u, v, 19);
+  };
+}
+function stain(o, u, v, s) {
+  const n = fbm(u, v, 3, s), ring = 1 - step(0, 0.025, Math.abs(n - 0.68)), body = step(0.68, 0.74, n);
+  const k = 1 - body * 0.09 - ring * 0.035; o[0] *= k; o[1] *= k * 0.985; o[2] *= k * 0.95;
+}
+function rug(mm, field, dark, gold) {
+  return (u, v, o) => {
+    const t = mm(u, v), pile = vn(u, v, 128, 200, 151), wear = step(0.55, 0.85, fbm(u, v, 4, 153));
+    const c = t < 0.22 ? field : t < 0.42 ? dark : t < 0.66 ? field : t < 0.8 ? gold : [170, 148, 116];
+    set(o, t > 0.42 && t < 0.56 ? dark : c, 0.78 + pile * 0.44, 0.4 + pile * 0.4 + t * 0.15, 0.97); blend(o, [120, 100, 86], wear * 0.22);
+  };
+}
+
+// name -> [pixels, metres per tile, normal strength, base colour]
+export const SETS = {
+  oak: [1024, 2.6, 2.2, '#5a3a22'], panel: [512, 1.6, 2.0, '#3c2216'], damaskOx: [512, 1.2, 1.4, '#64202a'], damaskGreen: [512, 1.2, 1.4, '#224a38'],
+  damaskBlue: [512, 1.2, 1.4, '#222c52'], stars: [512, 1.6, 0.8, '#364a74'], plaster: [512, 3.0, 2.0, '#a89c8a'], marble: [1024, 3.2, 1.2, '#706a68'],
+  tile: [512, 1.8, 2.4, '#848a7e'], flag: [512, 2.6, 4.0, '#54504e'], brick: [512, 1.8, 3.5, '#6e4236'], carpet: [512, 1, 1.0, '#6a1a22'],
+  runner: [512, 2.4, 1.0, '#6a1a22'], brass: [256, 0.8, 0.7, '#b48a44'], copper: [256, 0.8, 2.0, '#a45c3c'], velvet: [256, 0.6, 0.8, '#c8c8c8'],
+  linen: [256, 0.5, 1.6, '#bcb29c'], parchment: [256, 1, 1.0, '#c4aa7a'], porcelain: [256, 1, 0.8, '#e4e0d8'], snow: [512, 4, 2.6, '#c8d4ee'], soot: [256, 1.2, 3, '#242020'],
+};
+
+export function createTextures({ scale = 1, anisotropy = 4 } = {}) {
+  const sets = {};
+  const tex = (n, fill, srgb) => {
+    const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = fill; g.fillRect(0, 0, n, n);
+    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = anisotropy; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
+  };
+  for (const [name, [px, tile, ns, base]] of Object.entries(SETS)) {
+    const n = Math.max(128, px * scale) | 0;
+    sets[name] = { map: tex(n, base, true), normalMap: tex(n, '#8080ff', false), roughnessMap: tex(n >> 1, '#d0d0d0', false), tile, ns, n };
+  }
+  function* gen(name) {
+    const s = sets[name], n = s.n;
+    const mm = name.startsWith('damask') ? damaskMask() : name === 'stars' ? starMask() : name === 'carpet' ? rugMask(false) : name === 'runner' ? rugMask(true) : null;
+    const f = GEN[name](mm, mm); yield;
+    const cg = s.map.image.getContext('2d'), img = cg.createImageData(n, n), d = img.data, H = new Float32Array(n * n), R = new Float32Array(n * n), o = [0, 0, 0, 0, 0];
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) { const i = y * n + x; f((x + 0.5) / n, (y + 0.5) / n, o); d[i * 4] = o[0]; d[i * 4 + 1] = o[1]; d[i * 4 + 2] = o[2]; d[i * 4 + 3] = 255; H[i] = o[3]; R[i] = o[4]; }
+      if ((y & 15) === 15) yield;
+    }
+    cg.putImageData(img, 0, 0); s.map.needsUpdate = true; yield;
+    const ng = s.normalMap.image.getContext('2d'), ni = ng.createImageData(n, n), nd = ni.data, k = s.ns * n / 512;
+    for (let y = 0; y < n; y++) {
+      const up = ((y - 1 + n) % n) * n, dn = ((y + 1) % n) * n, row = y * n;
+      for (let x = 0; x < n; x++) {
+        // canvas y runs down, texture v runs up (flipY), so +green = row above
+        const dx = (H[row + ((x + 1) % n)] - H[row + ((x - 1 + n) % n)]) * k, dy = (H[up + x] - H[dn + x]) * k, l = 127 / Math.sqrt(dx * dx + dy * dy + 1), i = (row + x) * 4;
+        nd[i] = 128 - dx * l; nd[i + 1] = 128 - dy * l; nd[i + 2] = 128 + l; nd[i + 3] = 255;
+      }
+      if ((y & 63) === 63) yield;
+    }
+    ng.putImageData(ni, 0, 0); s.normalMap.needsUpdate = true; yield;
+    const h = n >> 1, rg = s.roughnessMap.image.getContext('2d'), ri = rg.createImageData(h, h), rd = ri.data;
+    for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) { const i = (y * h + x) * 4, v = clamp(R[(y * 2) * n + x * 2]) * 255; rd[i] = rd[i + 1] = rd[i + 2] = v; rd[i + 3] = 255; }
+    rg.putImageData(ri, 0, 0); s.roughnessMap.needsUpdate = true;
+  }
+  async function generate(onProgress) {
+    const names = Object.keys(SETS); let t0 = performance.now(), worst = 0;
+    for (let i = 0; i < names.length; i++) {
+      for (const _ of gen(names[i])) { const dt = performance.now() - t0; if (dt > 14) { worst = Math.max(worst, dt); await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); } }
+      onProgress?.((i + 1) / names.length);
+    }
+    return { worstSlice: worst };
+  }
+  return { sets, generate, dispose() { for (const s of Object.values(sets)) { s.map.dispose(); s.normalMap.dispose(); s.roughnessMap.dispose(); } } };
+}

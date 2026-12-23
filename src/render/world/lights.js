@@ -1,0 +1,134 @@
+// Live light: per-room state (off/dim/on/flicker/red/dawn), flashlights with beams, two roaming point
+// lights, lightning, and instanced candle flames / glow halos.
+import * as THREE from 'three';
+import { shared, MAX_ROOMS } from './materials.js';
+
+//                 candle/moon, electric, dawn, tint
+const MODES = {
+  off: [0.55, 0, 0, 0.8, 0.86, 1.15], dim: [1, 0, 0, 1, 1, 1], on: [0.7, 1, 0, 1, 1, 1],
+  flicker: [0.95, 0.55, 0, 1, 0.96, 0.92], red: [0.9, 0.5, 0, 1.7, 0.22, 0.18], dawn: [0.15, 0.05, 1, 1, 1, 1],
+};
+
+export function createRoomLights(ids) {
+  const cur = ids.map(() => [...MODES.dim]); let flashT = 9, nextBolt = 14, mode = ids.map(() => 'dim');
+  return {
+    bolt() { flashT = 0; },
+    state(id) { return mode[ids.indexOf(id)]; },
+    update(lights, dt, t, { reduceFlash = false, snap = false } = {}) {
+      flashT += dt; nextBolt -= dt;
+      if (nextBolt <= 0) { flashT = 0; nextBolt = 18 + 25 * Math.abs(Math.sin(t * 13.7)); }
+      let flash = flashT < 0.09 ? 1 : flashT < 0.16 ? 0.15 : flashT < 0.26 ? 0.75 : Math.max(0, 0.5 - (flashT - 0.26));
+      if (reduceFlash) flash *= 0.15;
+      shared.uFlash.value = flash; shared.uTime.value = t;
+      for (let i = 0; i < ids.length && i < MAX_ROOMS; i++) {
+        const m = lights?.[ids[i]] || 'dim', target = MODES[m] || MODES.dim, c = cur[i]; mode[i] = m;
+        const k = snap ? 1 : Math.min(1, dt * 3); for (let j = 0; j < 6; j++) c[j] += (target[j] - c[j]) * k;
+        let n = 1;
+        if (m === 'flicker') { const a = Math.sin(t * 23 + i * 7) + Math.sin(t * 37.7 + i) + Math.sin(t * 11.3); n = reduceFlash ? 0.85 + 0.1 * Math.sin(t * 3) : a > 1.1 ? 0.12 : a < -1.6 ? 0.4 : 1; }
+        const pulse = m === 'red' ? 0.85 + 0.15 * Math.sin(t * 2.4) : 1;
+        shared.uRoomW.value[i].set(c[0] * n * pulse, c[1] * n * pulse, c[2], flash * (ids[i] === 'yard' || ids[i] === 'tower' ? 0.3 : 0.05));
+        shared.uRoomT.value[i].set(c[3], c[4], c[5]);
+      }
+    },
+  };
+}
+
+// --- flames and halos ----------------------------------------------------------------------------
+const spriteMat = () => new THREE.ShaderMaterial({
+  uniforms: { uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  vertexShader: `attribute vec3 iPos; attribute vec4 iA; attribute vec3 iC; uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}]; uniform float uTime;
+    varying vec2 vU; varying vec3 vC; varying float vT; varying float vS;
+    void main(){ // iA: size, type (0 flame 1 halo), channel (0 candle 1 electric 2 always), room
+      int r = int(iA.w + 0.5); vec4 w = uRoomW[r]; float on = iA.z < 0.5 ? min(1.15, w.x + w.y * 0.3) : iA.z < 1.5 ? w.y : 1.0;
+      on *= 1.0 - w.z * 0.8; vT = iA.y; vU = position.xy; vS = fract(sin(dot(iPos, vec3(12.99, 78.23, 37.72))) * 43758.5);
+      vC = iC * on * mix(vec3(1.0), uRoomT[r], 0.6);
+      vec4 mv = modelViewMatrix * vec4(iPos, 1.0);
+      vec2 q = position.xy * iA.x * step(0.01, on);
+      if (iA.y < 0.5) { q.x *= 0.62; q.x += sin(uTime * 9.0 + vS * 20.0 + position.y * 3.0) * 0.07 * iA.x * (position.y + 0.5); q.y *= 1.0 + 0.09 * sin(uTime * 13.0 + vS * 40.0); mv.z += 0.03; }
+      else { mv.z += min(0.35, iA.x * 0.2); }
+      mv.xy += q; gl_Position = projectionMatrix * mv; if (iA.y > 0.5) vC *= smoothstep(0.3, 1.6, -mv.z); }`,
+  fragmentShader: `uniform float uTime; varying vec2 vU; varying vec3 vC; varying float vT; varying float vS;
+    void main(){
+      if (vT < 0.5) { vec2 p = vU * 2.0; p.y += 0.25; float w = p.y < 0.0 ? 1.0 : max(0.0, 1.0 - p.y * 0.75); float d = length(vec2(p.x / max(0.05, w * 0.75), min(p.y, 0.0) * 1.5));
+        float body = smoothstep(1.0, 0.3, d) * smoothstep(1.3, 0.6, p.y); float core = smoothstep(0.55, 0.0, length(vec2(p.x * 2.2, (p.y + 0.15) * 1.3)));
+        gl_FragColor = vec4(vC * (vec3(1.5, 0.62, 0.14) * body + vec3(2.2, 1.9, 1.2) * core), 1.0); }
+      else { float d = length(vU * 2.0); float a = exp(-d * d * 4.0) - 0.018; float fl = 0.92 + 0.08 * sin(uTime * 7.0 + vS * 30.0);
+        gl_FragColor = vec4(vC * max(0.0, a) * fl, 1.0); } }`,
+});
+function quadGeo(n, dynamic) {
+  const g = new THREE.InstancedBufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, -0.5, 0, 0.5, -0.5, 0, 0.5, 0.5, 0, -0.5, 0.5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  for (const [name, size] of [['iPos', 3], ['iA', 4], ['iC', 3]]) { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * size), size); if (dynamic) a.setUsage(THREE.DynamicDrawUsage); g.setAttribute(name, a); }
+  g.instanceCount = n; return g;
+}
+const CH = { base: 0, electric: 1, always: 2 };
+export function buildSprites(mansion) {
+  const mat = spriteMat();
+  for (const id of mansion.ids) {
+    const list = [...mansion.flames.filter(f => f.room === id).map(f => ({ ...f, type: 0, c: [1, 1, 1] })),
+      ...mansion.halos.filter(f => f.room === id).map(f => ({ ...f, type: 1, c: f.channel === 'electric' ? [f.k * 0.5, f.k * 0.33, f.k * 0.17] : [f.k * 0.52, f.k * 0.27, f.k * 0.09] }))];
+    if (!list.length) continue;
+    const g = quadGeo(list.length);
+    list.forEach((f, i) => { g.attributes.iPos.setXYZ(i, f.x, f.y, f.z); g.attributes.iA.setXYZW(i, f.size * (f.type ? 1 : 1.5), f.type, CH[f.channel], mansion.index[id]); g.attributes.iC.setXYZ(i, ...f.c); });
+    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 7; m.userData.sprites = true; mansion.rooms[id].add(m);
+  }
+  // dynamic halos (hazard lights, friends' torches, ghosts)
+  const N = 32, g = quadGeo(N, true), mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 8; let n = 0;
+  return {
+    mesh,
+    begin() { n = 0; },
+    add(x, y, z, size, r, gr, b) { if (n >= N) return; g.attributes.iPos.setXYZ(n, x, y, z); g.attributes.iA.setXYZW(n, size, 1, 2, 0); g.attributes.iC.setXYZ(n, r, gr, b); n++; },
+    end() { g.instanceCount = n; mesh.visible = n > 0; for (const k of ['iPos', 'iA', 'iC']) g.attributes[k].needsUpdate = true; },
+  };
+}
+
+// --- flashlights and roaming lights --------------------------------------------------------------
+function cookie() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
+  const gr = g.createRadialGradient(128, 128, 4, 128, 128, 127); gr.addColorStop(0, '#fff'); gr.addColorStop(0.28, '#f4efe2'); gr.addColorStop(0.36, '#b8b2a4'); gr.addColorStop(0.55, '#d8d0bc'); gr.addColorStop(0.82, '#6a6458'); gr.addColorStop(1, '#000');
+  g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+  g.strokeStyle = 'rgba(0,0,0,0.10)'; g.lineWidth = 5; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(128 + Math.sin(i * 3) * 6, 128 + Math.cos(i * 5) * 6, 16 + i * 11, i, i + 3); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const beamMat = () => new THREE.ShaderMaterial({
+  uniforms: { uTime: shared.uTime, uI: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  vertexShader: `varying float vL; varying vec3 vN; varying vec3 vV; varying vec3 vP; void main(){ vL = -position.z; vec4 w = modelMatrix * vec4(position,1.0); vP = w.xyz; vec4 mv = viewMatrix * w; vV = -mv.xyz; vN = normalMatrix * normal; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform float uTime; uniform float uI; varying float vL; varying vec3 vN; varying vec3 vV; varying vec3 vP;
+    void main(){ float e = pow(abs(dot(normalize(vN), normalize(vV))), 2.2); float n = 0.75 + 0.25 * sin(vP.x * 4.1 + uTime * 0.5) * sin(vP.y * 3.3 - uTime * 0.3) * sin(vP.z * 3.7 + uTime * 0.4);
+      float a = e * pow(1.0 - vL, 1.7) * smoothstep(0.0, 0.12, vL) * smoothstep(0.2, 1.5, length(vV)) * n * uI;
+      gl_FragColor = vec4(vec3(0.95, 0.85, 0.62) * a * 0.075, 1.0); }`,
+});
+
+export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
+  const tex = cookie(), mat = beamMat();
+  const coneGeo = new THREE.ConeGeometry(Math.tan(0.34), 1, 24, 8, true); coneGeo.translate(0, -0.5, 0); coneGeo.rotateX(Math.PI / 2);
+  const spots = [0, 1, 2, 3].map(i => {
+    const s = new THREE.SpotLight(0xffe9c4, 0, 17, i ? 0.42 : 0.46, 0.55, 1.15); scene.add(s, s.target);
+    if (!i) { s.castShadow = true; s.shadow.mapSize.set(shadowSize, shadowSize); s.shadow.bias = -0.0008; s.shadow.normalBias = 0.03; s.shadow.camera.near = 0.15; s.shadow.camera.far = 18; s.map = tex; }
+    const cone = new THREE.Mesh(coneGeo, mat); cone.visible = false; cone.renderOrder = 9; cone.frustumCulled = false; scene.add(cone);
+    return { light: s, cone };
+  });
+  const points = [0, 1].map(() => { const p = new THREE.PointLight(0xffffff, 0, 6, 1.4); scene.add(p); return p; });
+  let wants = [];
+  const _d = new THREE.Vector3();
+  return {
+    spots,
+    /** torches: [{x,y,z,dx,dy,dz}] local first (or null) */
+    torches(local, others) {
+      [local, ...[0, 1, 2].map(i => others[i])].forEach((t, i) => {
+        const s = spots[i];
+        if (!t) { s.light.intensity = 0; s.cone.visible = false; return; }
+        s.light.intensity = i ? 9 : 15; s.light.position.set(t.x, t.y, t.z); s.light.target.position.set(t.x + t.dx * 5, t.y + t.dy * 5, t.z + t.dz * 5);
+        s.cone.visible = true; s.cone.position.set(t.x, t.y, t.z); _d.set(t.x + t.dx, t.y + t.dy, t.z + t.dz); s.cone.lookAt(_d); s.cone.scale.set(t.len || 6, t.len || 6, t.len || 6);
+      });
+    },
+    /** request a roaming point light this frame */
+    hint(x, y, z, color, intensity, range = 6) { wants.push({ x, y, z, color, intensity, range }); },
+    flush(eye) {
+      wants.sort((a, b) => ((a.x - eye.x) ** 2 + (a.y - eye.y) ** 2 + (a.z - eye.z) ** 2) - ((b.x - eye.x) ** 2 + (b.y - eye.y) ** 2 + (b.z - eye.z) ** 2));
+      points.forEach((p, i) => { const w = wants[i]; if (!w) { p.intensity = 0; return; } p.position.set(w.x, w.y, w.z); p.color.set(w.color); p.intensity = w.intensity; p.distance = w.range; });
+      wants = [];
+    },
+  };
+}
