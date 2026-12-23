@@ -186,7 +186,7 @@ export const LINE_S = {
   case_latch_coat: 5.3,
   case_latch_list: 4.7,
   case_latch_onemore: 7,
-  case_latch_other: 3.6,
+  case_latch_other: 6.5,
   case_latch_pip_1: 3.2,
   case_latch_pip_2: 4.8,
   case_latch_pip_3: 6.1,
