@@ -432,7 +432,7 @@ export function createHush({ quality = 2 } = {}) {
       case 8: hand(AR, 1, 0.52, -0.02 + 0.03 * w, -0.40, 0.55, 0.45, -0.72, -0.25, 0.95, 0.1, 0.7, -1, 0.3); break;
       case 9: hand(AR, 0, 0.56, 1.92, -0.72, 0.10, 0.62, -0.78, -0.35, -0.5, -0.8, 1, 0.3, 0.3); break;
       case 10: hand(AR, 0, 0.35 - 0.06 * w, 1.42, -0.74, -0.16 - 0.2 * w, 0.42, -0.9, -0.95, 0, 0.35, 1, -0.2, 0.3); break;
-      case 12: hand(AR, 0, 0.1, 0.62, -1.02 - 0.05 * w, -0.12, -0.12, -1, -0.2, -1, 0.1, 1, 0.3, 0.2); break;
+      case 12: hand(AR, 0, 0.1, 0.62, -0.62 - 0.05 * w, -0.12, -0.12, -1, -0.2, -1, 0.1, 1, 0.3, 0.2); break;
       case 13: hand(AR, 2, 0.085, -0.27, -0.2, -0.12, 1, 0.04, -0.1, 0.05, 1, 1, -0.9, -0.1); break;
       case 11: hand(AR, 0, 0.03, 0.62 + 0.02 * w, -0.86 - 0.05 * w, -0.04, -0.72, -0.7, -0.1, -0.7, 0.7, 1, 0.3, 0.2); break;
     }
@@ -471,13 +471,14 @@ export function createHush({ quality = 2 } = {}) {
       mobV += (-mob * 9 - mobV * 0.5 + (wob(t * 1.5, 1, 8) - 0.5) * 3 + vx * 3) * h; mob = clamp(mob + mobV * h, -0.5, 0.5); }
     skirt();
     const ws = wind + Math.max(0, spd - Math.hypot(vWx, vWz)) * 0.6, wx = sy * ws, wz = cy * ws, hz = B.hips.position.z, nm = M[ix.neck].elements, ny = nm[13], nz = nm[14];
+    const sq = smooth(0.35, 0.9, rig.rest.hips.y - B.hips.position.y), calm = 1 - 0.8 * sq; // on her knees three metres of hair lie in a heap: a heap does not swing, or it would twitch
     for (const q of chains) {
       const { x, o, n, C } = q; _a.set(q.k * C.x, C.y - rig.rest.head.y, C.z - rig.rest.head.z).applyMatrix4(M[ix.head]);
       const X0 = R.x + _a.x * cy + _a.z * sy, Y0 = R.y + _a.y, Z0 = R.z - _a.x * sy + _a.z * cy;
       if (first) for (let i = 0; i < n; i++) { const l = 0.02 * i + Math.max(0, i * C.L - _a.y), j = i * 3; x[j] = o[j] = X0 + sy * l; x[j + 1] = o[j + 1] = Math.max(R.y + 0.04, Y0 - i * C.L); x[j + 2] = o[j + 2] = Z0 + cy * l; }
       else if (rehang) for (let i = n - 1; i >= 0; i--) { const j = i * 3; x[j] = o[j] = x[j] + X0 - x[0]; x[j + 1] = o[j + 1] = Math.max(R.y + 0.04, x[j + 1] + Y0 - x[1]); x[j + 2] = o[j + 2] = x[j + 2] + Z0 - x[2]; }
       x[0] = X0; x[1] = Y0; x[2] = Z0;
-      if (h > 0) for (let i = 1; i < n; i++) { const j = i * 3, low = drag1 * (x[j + 1] < R.y + 0.09 ? 0.15 ** (h * 12) : 0.8 ** (h * 12)), dx = (x[j] - o[j]) * low, dy2 = (x[j + 1] - o[j + 1]) * drag1 * 0.8 ** (h * 12), dz2 = (x[j + 2] - o[j + 2]) * low, g = (0.6 + 0.4 * i / n) * h2 * 5.5; o[j] = x[j]; o[j + 1] = x[j + 1]; o[j + 2] = x[j + 2];
+      if (h > 0) for (let i = 1; i < n; i++) { const j = i * 3, low = calm * drag1 * (x[j + 1] < R.y + 0.09 ? 0.15 ** (h * 12) : 0.8 ** (h * 12)), dx = (x[j] - o[j]) * low, dy2 = (x[j + 1] - o[j + 1]) * calm * drag1 * 0.8 ** (h * 12), dz2 = (x[j + 2] - o[j + 2]) * low, g = (0.6 + 0.4 * i / n) * h2 * 5.5; o[j] = x[j]; o[j + 1] = x[j + 1]; o[j + 2] = x[j + 2];
         x[j] += dx + wx * g; x[j + 1] += dy2 - 9.8 * h2 + (sing > 0.1 ? Math.sin(t * 1.7 + i + q.k) * 1.4 * h2 : 0); x[j + 2] += dz2 + wz * g; }
       for (let it = 0; it < 5; it++) for (let i = 1; i < n; i++) { const j = i * 3, p = j - 3, dx = x[j] - x[p], dy2 = x[j + 1] - x[p + 1], dz2 = x[j + 2] - x[p + 2], l = Math.hypot(dx, dy2, dz2) || 1e-4, f = (l - C.L) / l, wp = i === 1 || it === 4 ? 0 : 0.42, wq = 1 - wp;
         x[p] += dx * f * wp; x[p + 1] += dy2 * f * wp; x[p + 2] += dz2 * f * wp; x[j] -= dx * f * wq; x[j + 1] -= dy2 * f * wq; x[j + 2] -= dz2 * f * wq;
@@ -487,7 +488,7 @@ export function createHush({ quality = 2 } = {}) {
         if (by < 1.32) { prof(by); const oz = _pr[1] + hz * 0.5, dd = bz - oz, rr = Math.hypot(bx, dd) || 1e-4, m = _pr[0] + 0.07; if (rr < m) { if (q.back && dd < 0) bz = oz + m; else { bx *= m / rr; bz = oz + dd * m / rr; } } }
         else if (q.back && by < ny + 0.03) bz = Math.max(bz, lerp(hz, nz, clamp((by - 1.3) / Math.max(0.1, ny - 1.3), 0, 1)) + 0.19);
         x[j] = R.x + bx * cy + bz * sy; x[j + 2] = R.z - bx * sy + bz * cy; }
-      const f = q.f, kf = first || rehang || h <= 0 ? 1 : 1 - Math.exp(-h * 20); // drawn a breath behind the sums, so a lock that slips off her shoulder falls and does not jump
+      const f = q.f, kf = first || rehang || h <= 0 ? 1 : 1 - Math.exp(-h * lerp(20, 5, sq)); // drawn a breath behind the sums, so a lock that slips off her shoulder falls and does not jump
       for (let i = 0; i < n; i++) { const j = i * 3, dx = x[j] - R.x, dz2 = x[j + 2] - R.z, kk = i ? kf : 1; f[j] += (dx * cy - dz2 * sy - f[j]) * kk; f[j + 1] += (x[j + 1] - R.y - f[j + 1]) * kk; f[j + 2] += (dx * sy + dz2 * cy - f[j + 2]) * kk; }
       for (let i = 0; i < C.n; i++) { const j = i * 3, bn = q.bones[i]; bn.position.set(f[j], f[j + 1], f[j + 2]); _d.set(f[j + 3] - f[j], f[j + 4] - f[j + 1], f[j + 5] - f[j + 2]).normalize(); bn.quaternion.setFromUnitVectors(_DOWN, _d); }
     }

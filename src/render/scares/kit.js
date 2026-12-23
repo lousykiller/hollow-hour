@@ -190,8 +190,8 @@ const HAND = {
   kid:   { palm: [0.17, 0.21, 0.08], len: [0.21, 0.16, 0.13], r: 0.05, joint: 1.06, tip: 0.62, color: '#d9a37e', k: K.skin, rough: 0.6, nail: '#f0c9b4', arm: [0.09, 0.12], sp: 0.105, splay: 0.16 },
   briar: { palm: [0.17, 0.24, 0.09], len: [0.32, 0.27, 0.27], r: 0.044, joint: 1.35, tip: 0.05, color: '#4a3826', k: K.bark, rough: 0.9, arm: [0.09, 0.12], sp: 0.115, splay: 0.24, thorn: 1 },
 };
-export function handParts(style, { arm = 1.6 } = {}) {
-  const S = HAND[style], parts = [], base = { color: S.color, k: S.k, rough: S.rough, metal: S.metal || 0 }, R = seeded(style.length * 31);
+export function handParts(style, { arm = 1.6, skin } = {}) {
+  const S = skin ? { ...HAND[style], color: skin, nail: null } : HAND[style], parts = [], base = { color: S.color, k: S.k, rough: S.rough, metal: S.metal || 0 }, R = seeded(style.length * 31);
   const chain = (i, c) => { // joint points of finger i (0 index .. 3 little, 4 thumb) at curl c
     const th = i === 4, x = th ? -S.palm[0] * 0.92 : (i - 1.5) * S.sp * -1 * -1, L = th ? [S.len[0] * 0.95, S.len[1] * 0.95, S.len[2] * 0.8] : S.len.map(l => l * [0.93, 1.04, 0.98, 0.78][i]);
     const sp = th ? 0.95 - c * 0.5 : -(i - 1.5) * S.splay * (1 - c * 0.7), q = [V(x, th ? S.palm[1] * 0.75 : S.palm[1] * 1.92 - Math.abs(i - 1.4) * 0.025, th ? 0.03 : 0)];
@@ -227,6 +227,6 @@ export function handParts(style, { arm = 1.6 } = {}) {
 const cache = new Map();
 export const once = (k, f) => { let v = cache.get(k); if (!v) cache.set(k, v = f()); return v; };
 export function hand(style, side = 1, opts) {
-  const geo = once('hand:' + style + (opts?.arm ?? ''), () => { const q = merge(handParts(style, opts)); q.translate(0, -HAND[style].palm[1] * 1.45, 0); return q; }), m = new THREE.Mesh(geo, heroMaterial()), g = new THREE.Group();
+  const geo = once('hand:' + style + (opts?.arm ?? '') + (opts?.skin ?? ''), () => { const q = merge(handParts(style, opts)); q.translate(0, -HAND[style].palm[1] * 1.45, 0); return q; }), m = new THREE.Mesh(geo, heroMaterial()), g = new THREE.Group();
   m.frustumCulled = false; m.renderOrder = 1001; m.scale.x = side; g.add(m); g.curl = v => { m.material.uniforms.uM.value = clamp(v, 0, 1); }; g.mat = m.material; g.mesh = m; return g;
 }
