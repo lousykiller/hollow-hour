@@ -51,7 +51,7 @@ export function realM(R) { const p = {}; for (const [n, q] of R.H.bones) p[n] = 
 export function realBody(R, rig, { rim }) {
   const inv = R.H.bones.map(([, , p, r]) => new THREE.Matrix4().set(r[0], r[1], r[2], p[0], r[3], r[4], r[5], p[1], r[6], r[7], r[8], p[2], 0, 0, 0, 1).invert()), bones = rig.bones.slice(0, inv.length), sk = new THREE.Skeleton(bones, inv);
   const o = { real: 1, rim, rimAmt: 0.5 }, std = (p, h) => hookMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, ...p }), { ...o, ...h });
-  const mats = { skin: std({ map: R.tex.skin }, { softSkin: 1 }), cloth: std({ map: R.tex.cloth, normalMap: R.tex.clothn, side: THREE.DoubleSide }), hair: std({ map: strands, alphaTest: 0.32, side: THREE.DoubleSide, color: new THREE.Color(2.1, 2.1, 2.1) }, { hair: 1 }) };
+  const mats = { skin: std({ map: R.tex.skin }, { softSkin: 1 }), cloth: std({ map: R.tex.cloth, normalMap: R.tex.clothn, side: THREE.DoubleSide }, { lined: 1 }), hair: std({ map: strands, alphaTest: 0.32, side: THREE.DoubleSide, color: new THREE.Color(2.1, 2.1, 2.1) }, { hair: 1 }) };
   const meshes = {}; for (const [k, g] of Object.entries(R.geo)) { const m = new THREE.SkinnedMesh(g, mats[k]); m.bind(sk, new THREE.Matrix4()); m.boundingSphere = g.boundingSphere.clone(); m.castShadow = true; if (g.morphAttributes.position) { m.morphTargetInfluences = g.userData.names.map(() => 0); m.userData.at = Object.fromEntries(g.userData.names.map((n, i) => [n, i])); } if (g.userData.ranges) m.onBeforeRender = () => g.setDrawRange(...g.userData.ranges[m.userData.lvl || 0]); meshes[k] = m; }
   return { mats, meshes };
 }

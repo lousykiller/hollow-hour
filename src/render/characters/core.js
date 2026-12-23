@@ -119,7 +119,7 @@ export function hookMaterial(mat, o = {}) {
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurf.y;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.z * 0.6;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vSurf.x;');
-    if (F.real) fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurf.y;'); // surf.w: 0 cloth, 0.25 skin, 0.5 eye, 0.75 teeth
+    if (F.real) fs = fs.replace('#include <roughnessmap_fragment>', `float roughnessFactor = vSurf.y;${F.lined ? ' if (!gl_FrontFacing) diffuseColor.rgb *= 0.28;' : ''}`); // surf.w: 0 cloth, 0.25 skin, 0.5 eye, 0.75 teeth
     if (F.hair) fs = fs.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); // hair is lit as one mass, whichever way a card faces
     fs = fs.replace('#include <opaque_fragment>', `
       ${F.hair ? 'outgoingLight -= reflectedLight.directSpecular * 0.5; // cards of hair must not flash like cards' : ''}
