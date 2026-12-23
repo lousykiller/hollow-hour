@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { cueAt, SCENES, START } from '../../../shared/scenes.js';
 import { bend } from '../../style.js';
 import { mix, mix3, smooth } from '../kit.js';
-import { figure } from './shapes.js';
+import { figure, walkie } from './shapes.js';
 
 const at = id => cueAt('intro', id), NAMES = ['milo', 'sage', 'dex', 'ivy'];
 export const GATE = 36, END = SCENES.intro.dur, AGAIN = SCENES.intro.again;
@@ -20,10 +20,10 @@ export default function intro(c) {
   const lean = bend([WIN[0], WIN[1], 16.2], [0, 0.07]); // the front of the house is not quite straight
   const pane = keep(new THREE.PlaneGeometry(1, 1));
   const shape = figure(); keep(shape.tex); const fig = new THREE.Mesh(pane, keep(new THREE.MeshBasicMaterial({ map: shape.tex, transparent: true, depthWrite: false }))); fig.renderOrder = 4; group.add(fig);
-  const black = keep(new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5 })), glow = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 0.95, 1.4) })), red = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.3, 0.15) }));
-  const walkie = new THREE.Group(); walkie.add(new THREE.Mesh(keep(new THREE.BoxGeometry(0.075, 0.16, 0.045)), black)); { const a = new THREE.Mesh(keep(new THREE.CylinderGeometry(0.007, 0.01, 0.15, 6)), black); a.position.set(0.024, 0.15, 0); const l = new THREE.Mesh(keep(new THREE.SphereGeometry(0.009, 8, 6)), red); l.position.set(-0.02, 0.085, -0.02); walkie.add(a, l); }
+  const black = keep(new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5 })), glow = keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(0.7, 0.95, 1.4) }));
+  const radio = walkie(c);
   const phone = new THREE.Group(); phone.add(new THREE.Mesh(keep(new THREE.BoxGeometry(0.085, 0.17, 0.012)), black)); { const s = new THREE.Mesh(keep(new THREE.PlaneGeometry(0.075, 0.155)), glow); s.position.z = 0.0075; phone.add(s); }
-  group.add(walkie, phone);
+  group.add(radio, phone);
   { const still = c.render.scene.getObjectByName('stillsnow'); if (still) { still.visible = false; keep({ dispose() { still.visible = true; } }); } } // the frozen flakes by the porch: on camera they read as snow that forgot to fall
 
   // ---- the cast. Everyone is here, whoever is playing. Extra players who picked the same friend stand in too.
@@ -99,7 +99,7 @@ export default function intro(c) {
       const back = smooth(TITLE + 1.2, TITLE + 2.1, T), early = c.party[(c.state.seed || 0) % (c.party.length || 1)]?.me && T > at('in_ivy_window') - 1.15 && T < at('in_ivy_window') - 0.1;
       fig.visible = early || (T > DARK - 4 && T < DARK) || back > 0; if (fig.visible) shape.draw(back > 0 ? 1 : smooth(DARK - 2.2, DARK - 0.5, T), back > 0); fig.position.set(WIN[0] + lean[0] + Math.sin(T * 1.3) * 0.02, WIN[1] + lean[1] - 0.05, 16.3 + lean[2]); fig.scale.set(1.75, 2.7, 1);
       // hands
-      hold('dex', walkie, T >= W.walkie && T < GO ? [0, -0.02, -0.03] : null); hold('sage', phone, T >= W.van - 0.1 && T < W.walkie ? [0, 0, -0.03] : null);
+      hold('dex', radio, T >= W.walkie && T < GO ? [0, -0.02, -0.03] : null); hold('sage', phone, T >= W.van - 0.1 && T < W.walkie ? [0, 0, -0.03] : null);
       // light: headlamps from the left of the picture, the hazard blink, the phone's glow, the lantern by the door
       if (T >= W.van) c.light(1.0, 1.1, 39.6, 0xffd9a0, T > SHUT ? 5 : 4, 7); if (T >= W.van && T < W.walkie) { const h = H('sage'); c.light(h[0] + 0.15, h[1] - 0.35, h[2] - 0.4, 0x9fc4ff, 1.4, 2); }
       if (T < W.tear) c.light(s.pos[0], s.pos[1] + 0.15, s.pos[2], 0xfff2dc, T < W.self ? 2.2 : T < W.back ? 0.55 : 1.4, 6);

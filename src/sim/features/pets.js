@@ -58,7 +58,7 @@ export const pets = {
   step(api, dt) {
     const s = api.state, z = (s.puz.pets ??= { have: [], out: null, with: null, told: {} }), N = npcs(api);
     if (s.puz.dog || N.biscuit) { delete s.puz.dog; delete N.biscuit; if (s.step === 'a1_piano' && !s.puz.piano.tuned && !api.has('tuning_key')) api.give('tuning_key'); }   // a night saved before the corgi was called Benny
-    if (N.willow?.stay) { const n = N.willow; if (nearest(api, n)[1] < 22 && !s.flags.picked_us) { flag(api, 'picked_us'); api.say('ep_van_pets_1'); sayLater(api, [5, 'ep_van_pets_2']); api.sfx('meow', n.x, n.y + 0.6, n.z); } return; }
+    if (N.willow?.stay) return;   // waiting at the van: the epilogue has the words for it
     for (const k in JOINS) if (act(api) > JOINS[k]) s.flags[k + '_met'] ||= 1;   // a chapter was skipped, or nobody came by
     const busy = s.flags.pet_busy;
     for (const k of PETS) if (s.flags[k + '_met'] && !z.have.includes(k) && busy !== k) { z.have.push(k); z.out = k; if (z.have.length === 2) api.emit({ t: 'first', k: 'pets' }); }

@@ -40,3 +40,10 @@ export function coats(n) {
   }
   return { tex };
 }
+
+/** The walkie-talkie, about the size of a hand. */
+export function walkie(c) {
+  const g = new THREE.Group(), black = c.keep(new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.5 })), red = c.keep(new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 0.3, 0.15) }));
+  const a = new THREE.Mesh(c.keep(new THREE.CylinderGeometry(0.007, 0.01, 0.15, 6)), black), l = new THREE.Mesh(c.keep(new THREE.SphereGeometry(0.009, 8, 6)), red); a.position.set(0.024, 0.15, 0); l.position.set(-0.02, 0.085, -0.02);
+  g.add(new THREE.Mesh(c.keep(new THREE.BoxGeometry(0.075, 0.16, 0.045)), black), a, l); return g;
+}
