@@ -90,7 +90,7 @@ Everybody bound by a promise hangs from threads seen only in torchlight; the tab
 ## Testing
 - `node tests/foes/habits.mjs`, `hiding.mjs`, `understudy.mjs`, `director.mjs`: a few seconds each
 - `settings.nofoes` in createSim: an empty house, for puzzle tests.
-- `node tests/foes/chases.mjs [seeds] [c1..c4] [-v players]`
+- `node tests/foes/chases.mjs [seeds] [c1..c5] [-v players]`
 - `node tests/foes/fury.mjs`: the cook's repeated charges leave one player alone a way out from every spot in the kitchen.
 - `node tests/foes/fights.mjs [seeds] [meal|suet|nettle|latch|thorne|keeper|hush|case_*] [-v players]`
 - `tests/foes/brains.js`: how an average player fights each boss, `FIGHTS[step](g)` returns `(b, p) => input`.
@@ -121,9 +121,11 @@ What to aim for: a chase catches somebody in roughly half of all runs; hardly an
 ## Losing a chase, and staying close
 - **Two down** (`lostTwo` in foes/util.js): with three or four players a chase (c1 to c5) is lost when two of them are caught at the same time for 2.5 s (`CHASE.lose`, `loseT`). Somebody sent back to bed counts until a friend wakes them. Everybody wakes at the checkpoint and the silent card `lost_two` says why. With two players it is still both, alone it is one.
 - **Distance** (chase.js): a hunter who is far behind and out of sight hurries (`CHASE.far`), and settles to its own `pace` once close, so `pace` decides only how hard the last metres are. While somebody holds a stuck door it slows to `CHASE.savour`, so the wait is for the player to win or lose.
+- **Off the mark** (`CHASE.away`, `awayT`): with three or four players the hunter starts slower and is at full pace after 7 s, so catches fall along the whole route and not at the first door.
+- **Signs**: every route has `signs`. In acts 1 and 2 they stay on screen; in c3 and c4 only after that chase has been lost once; in c5 the goal itself stays on screen. `tests/foes/signs.mjs` checks their order.
 - **The cook's fourth bell** is in the cold room. He breaks out once (`door_burst`) and the kitchen stays dim. His charge draws an ember lane on the floor (`lx, lz, lyaw, len` on the foe).
 - **Latch's last round** is a duel (`LATCH.duel`): the other dancers leave and he comes more often.
-- **Nettle, with friends**: once a fight she blinks to a wound key nobody is looking at and starts to undo it (`NETTLE.thief`). Look at her and she stops. Winding a key takes longer with more players (`WIND_S` in features/act3.js).
+- **Nettle, with friends**: once a fight she blinks to a wound key nobody is looking at and starts to undo it (`NETTLE.thief`). Look at her and she stops. She never does it once somebody has had the music box open (`puz.musicbox.open`). The further her face has come open (`crack`), the paler it glows. Winding a key takes longer with more players (`WIND_S` in features/act3.js).
 - **The Keeper** stoops (`low`) in his first rounds, so his face is in the picture on an upright phone.
 
 ## The twelfth sheet (sheet.js)

@@ -46,7 +46,7 @@ export default {
     if (!hot && B.prog >= 2 && !s.flags.maze_breath) { s.flags.maze_breath = 1; f._brk = T.breath; f._far = null; f._see = null; f._rch = null; f._path = null; f.tgt = null; api.music('calm'); api.sfx('thorne_dazzled', f.x, 2, f.z); }
     if (f._brk > 0) { f._brk -= dt; B.rest = +(f._brk > 0); this.away(api, f, ps[0] || api.anchors.mz_sundial, dt); if (!B.rest) { f._path = null; api.music('tension'); } return; }
     if (gagged(api, f, dt, ['lampshade', 'bucket'])) { setMode(f, 'puzzled'); return; }
-    if (f._wait > 0) { if (!hot || ps.length) f._wait -= dt; return; } // the head start counts from the maze gate if (hot) s.chase.ph = 'run';
+    if (f._wait > 0) { if (!hot || ps.length) f._wait -= dt; return; } if (hot) s.chase.ph = 'run'; // the head start counts from the maze gate
     if (!ps.length) { setMode(f, 'track'); go(api, f, api.anchors.mz_thorne, T.walk, dt); return; }
     const slow = (lampNear(api, f) ? T.lampSlow : 1) * ease(s, hot ? 'c5_soft' : 'maze_soft'), got = tryReach(api, f, ps, T.reach, hot ? T.reachT : T.mazeT, dt); if (got && tearLoose(api, f, got, 'thorne')) return; if (got) { const c5 = s.chase; const k5 = hot ? 'c5_soft' : 'maze_soft'; s.flags[k5] = (s.flags[k5] || 0) + 1 / Math.sqrt(size(s)); if (!hot) s.chase = null; caught(api, f, got, 'thorne'); return c5; }
     // he sees only a little way: his lantern is his face
