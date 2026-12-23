@@ -1,7 +1,7 @@
 // Authored chases with a fixed route (c1 to c4). The hunter runs the route line and never shortcuts; close in, it goes for you.
 // state.chase = {id, ph:'armed'|'dread'|'run', t, leg, prog, gap, heat, pr:{pid: metres along the route}, h: hunter metres, ...}
 import { CHASES, CHASE, HUSH } from '../../shared/foes.js';
-import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go } from './util.js'; import { taste, knownHide } from './habits.js';
+import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, heardIn, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go } from './util.js'; import { taste, knownHide } from './habits.js';
 
 const lines = {}; // derived from anchors, never state
 function line(api, id) {
@@ -21,9 +21,9 @@ export function project(L, p, from, back = 6, ahead = 14) {
 // Before the hunter wakes, state.arm = {id, tries} waits for someone to enter the start zone. state.chase exists only while it is on,
 // because doors read it to offer Slam and Brace.
 function arm(api, id, tries = 0) { const s = api.state, C = CHASES[id]; s.arm = { id, tries }; s.chase = null; drop(s, C.foe); dropAll(s, 'arm_'); if (C.atEnd) delete s.flags[C.atEnd]; for (const p of list(s)) if (p.carry === 'wren') p.carry = null; if (s.npcs.wren && C.carry) s.npcs.wren.on = null; }
-function stop(api) { const s = api.state, id = s.chase?.id || s.arm?.id, C = CHASES[id]; if (C) { for (const [d] of C.lock || []) api.unlock(d, true); for (const d in C.bars) if (s.doors[d].locked === 'stuck') { api.unlock(d, true); api.openDoor(d, true); } if (C.shut) api.unlock(C.shut, true); drop(s, C.foe); dropAll(s, 'arm_'); } s.chase = null; s.arm = null; }
+function stop(api) { const s = api.state, id = s.chase?.id || s.arm?.id, C = CHASES[id]; if (s.chase?.was) for (const k in s.chase.was) api.light(k, s.chase.was[k]); if (C) { for (const [d] of C.lock || []) api.unlock(d, true); for (const d in C.bars) if (s.doors[d].locked === 'stuck') { api.unlock(d, true); api.openDoor(d, true); } if (C.shut) api.unlock(C.shut, true); drop(s, C.foe); dropAll(s, 'arm_'); } s.chase = null; s.arm = null; }
 function fire(api, b) {
-  const s = api.state, c = s.chase; if (b.scene) api.emit({ t: 'scene', k: b.scene }); if (b.sfx) api.emit({ t: 'sfx', k: b.sfx }); if (b.flag) s.flags[b.flag] = 1;
+  const s = api.state, c = s.chase; if (b.scene) api.emit({ t: 'scene', k: b.scene }); if (b.lights) { c.was ||= { ...s.lights }; for (const id in s.lights) if (!b.rooms || b.rooms.includes(id)) api.light(id, b.lights); } if (b.sfx) api.emit({ t: 'sfx', k: b.sfx }); if (b.flag) s.flags[b.flag] = 1;
   if (b.stop) c.paused = Math.max(c.paused, b.stop);
   if (b.say) { const who = b.who === '@carrier' ? list(s).find(p => p.carry === 'wren')?.pid : b.who; if (who) api.say(b.say, { who }); }
   if (b.scare) { const f = s.foes[CHASES[c.id].foe] || api.anchors[CHASES[c.id].start]; api.emit({ t: 'scare', k: b.scare, x: f.x, y: f.y, z: f.z }); }
@@ -101,11 +101,15 @@ function carry(api, c, C, L, dt) {
 // Hiding in the middle of a chase: she comes to the door, listens, and opens it. It buys your friends time, and you a moment to bolt.
 // If she knows the place (you used it before) she hardly listens at all.
 function seek(api, f, c, L, run, hid, pace, dt) {
-  const s = api.state, open = hid.filter(p => canCatch(api, p) && !inLamp(s, p)); if (!open.length || f.mode === 'grab') { c.at = 0; return false; }
+  const s = api.state, open = hid.filter(p => canCatch(api, p) && !inLamp(s, p)); if (c.fool > 0 && f.mode !== 'grab') { // fooled: she goes back the way she came for a moment
+    c.fool -= dt; trail(f, api.t); if (!run.some(q => dist(q, f) < 3)) { const q = pointAt(L, Math.max(0, c.back - 9)); f.tgt = null; setMode(f, go(api, f, q, pace * 0.5, dt) === 'there' ? 'listen' : 'glide'); const m = project(L, f, Math.max(0, c.h), 12, 4); if (m.off < 3) c.h = m.m; c.gap = 12; c.heat = 0.5; return true; } c.fool = 0; }
+  if (!open.length || f.mode === 'grab') { c.at = 0; return false; }
   const p = open.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a), rest = run.reduce((m, q) => Math.min(m, dist(q, f)), 99); if (run.length && (dist(p, f) > 6 || Math.abs(p.y - f.y) > 2 || rest < dist(p, f) - 1)) { c.at = 0; return false; }
   trail(f, api.t); f.tgt = p.pid; c.gap = dist(p, f); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);
   if (dist(p, f) > 1.5 || Math.abs(p.y - f.y) > 1.5) { c.at = 0; const r = go(api, f, p, pace * 0.8, dt); if (r === 'stuck') { c.lostT = (c.lostT || 0) + dt; if (c.lostT > 5) { c.lostT = 0; caught(api, f, p, f.kind); } } setMode(f, r === 'door' ? (f.kind === 'suet' ? 'bash' : 'reach') : 'chase'); }
-  else { if (!c.at) api.sfx(f.kind === 'hush' ? 'hush_hear' : 'suet_sniff', f.x, f.y + 1.8, f.z); c.at = (c.at || 0) + dt; turn(f, yawTo(f, p), 5, dt); setMode(f, 'listen'); if (c.at > (knownHide(s, p) > 1 ? 1.4 : 3.4)) { c.at = 0; caught(api, f, p, f.kind); } }
+  else { if (!c.at) api.sfx(f.kind === 'hush' ? 'hush_hear' : 'suet_sniff', f.x, f.y + 1.8, f.z); c.at = (c.at || 0) + dt; turn(f, yawTo(f, p), 5, dt); setMode(f, 'listen'); const known = knownHide(s, p) > 1; if (c.at < dt * 1.5) c.hush = 1; if (!p.quiet && c.at > 0.9) c.hush = 0;
+    if (heardIn(api, p) && c.at > 0.5) { c.at = 0; caught(api, f, p, f.kind); } // a breath, a gasp, a real voice
+    else if (c.at > (known ? 1.4 : 3.4)) { c.at = 0; if (known || !c.hush || f.kind !== 'hush') caught(api, f, p, f.kind); else { c.fool = 6; c.back = c.h; api.sfx('hush_leave', f.x, f.y, f.z); } } }
   const q = project(L, f, Math.max(0, c.h), 6, 40); if (q.off < 4) c.h = q.m; return true;
 }
 function hunt(api, f, c, C, L, run, pace, dt) {

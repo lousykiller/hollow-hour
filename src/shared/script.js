@@ -28,14 +28,14 @@ export const SCRIPT = {
   title_dare_4: { who: 'wren', text: 'You guys are coming too, right? Guys?' },
 
   // ---------- Intro cutscene. All four friends are here; anyone nobody plays is shut outside the gate ----------
-  in_van_1: { who: 'sage', text: "The van's dead. No signal. Nobody's coming till morning." },
+  in_van_1: { who: 'sage', text: "No signal. Nobody's coming till morning." },
   in_van_2: { who: 'milo', text: "That's the Vane house. My brother says nobody ever comes out. He also says he met Bigfoot." },
   in_milo_laugh: { who: 'milo', text: "Oh my gosh, she's actually doing it!" }, // in the dare video, as Wren heads for the door
-  in_dex_laugh: { who: 'dex', text: "She's fine. She's doing a bit." },
+  in_dex_laugh: { who: 'dex', text: "She's doing a bit." },
   in_sage_wrong: { who: 'sage', text: "Dex. That's not a bit." },
   in_ivy_window: { who: 'ivy', text: "There's somebody in the window. That's not Wren." },
   in_dex_sister: { who: 'dex', text: "That's my sister in there." }, // the first time he drops the "step"
-  in_gate: { who: 'party', text: "Go! Get her! We'll keep the lights on!" }, // whoever is shut out. A promise, kept in ep_lights
+  in_gate: { who: 'party', text: "Go! We'll keep the lights on!" }, // whoever is shut out. A promise, kept in ep_lights
   in_cap_wren: { who: 'house', tag: 'card', text: "WREN, 13. Dex's stepsister. Went in." },
   in_cap_dex: { who: 'house', tag: 'card', text: 'DEX, 16. Made the dare.' },
   in_cap_milo: { who: 'house', tag: 'card', text: 'MILO, 15. Laughed.' },
@@ -44,10 +44,10 @@ export const SCRIPT = {
   in_goal: { who: 'house', tag: 'card', text: 'FIND WREN. BRING HER HOME.', dur: 4 },
 
   // ---------- Act 0, The Gate ----------
-  a0_wren_in_1: { who: 'wren', text: "Okay, I'm in. The door was already open, so you owe me five bucks and an apology." },
+  a0_wren_in_1: { who: 'wren', text: "Okay, I'm in. The door was already open." },
   a0_wren_in_2: { who: 'wren', text: "Also there's music? It's kind of pretty." },
   a0_wren_shut: { who: 'wren', text: "Dex. The door just shut. I didn't shut it.", dur: 4 },
-  a0_dex_going: { who: 'dex', text: "Wren, stay where you are. We're coming in." },
+  a0_dex_going: { who: 'dex', text: "Wren, stay there. We're coming in." },
   a0_wren_cold: { who: 'wren', text: "Hurry up. Not because I'm scared. Because it's cold. And because I'm scared." },
   a0_snow: { who: 'house', text: 'The snow has stopped falling. It has not landed.', tag: 'card' },
   a0_title: { who: 'house', text: '3:07', dur: 4, tag: 'card' },

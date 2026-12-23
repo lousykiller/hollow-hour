@@ -14,7 +14,7 @@ export default {
     const s = api.state, st = s.step; let f = s.foes.thorne;
     if (!STEPS.includes(st)) { if (f && f.mode === 'rest' && /^a4_/.test(st || '')) return; if (f) { drop(s, 'thorne'); dropAll(s, 'beast_'); dropAll(s, 'briar_'); drop(s, 'shears'); s.tracks = []; for (const p of list(s)) p.snag = 0; } if (s.chase?.id === 'c5') s.chase = null; if (s.boss?.id === 'thorne') s.boss = null; return; }
     if (s.flags.thorne_rest) return;
-    if (!f) { f = spawn(s, 'thorne', 'thorne', api.anchors.mz_thorne, 'track', { sniff: 0, _wait: 6 }); [1, 2].forEach(i => spawn(s, 'beast_' + i, 'beast', api.anchors['mz_beast_' + i], 'still', { variant: i - 1, pose: 0 })); }
+    if (!f) { f = spawn(s, 'thorne', 'thorne', api.anchors.mz_thorne, 'track', { sniff: 0, _wait: 6 + Math.min(9, 4 * (s.flags.maze_soft || 0)) }); [1, 2].forEach(i => spawn(s, 'beast_' + i, 'beast', api.anchors['mz_beast_' + i], 'still', { variant: i - 1, pose: 0 })); }
     if (s.flags.thorne_calm) { // he stands at the sundial, still looking, until somebody tells him the truth
       if (s.boss?.id === 'thorne') { s.boss = null; s.chase = null; dropAll(s, 'briar_'); drop(s, 'shears'); f._see = null; f._rch = null; f._path = null; for (const p of list(s)) { p.snag = 0; if (p.st === 'asleep') api.wake(p.pid); } api.music('calm'); }
       const a = api.anchors.mz_sundial, q = { x: a.x + 1.5, y: 0, z: a.z + 1 }; if (!f._at) { if (dist(f, q) > 22) Object.assign(f, { x: a.x + 3.2, z: a.z + 1 }); const r = go(api, f, q, 1.9, dt); setMode(f, 'walk'); if (r === 'there' || r === 'stuck') f._at = 1; if (!caseOf(s, 'thorne')) f._at = 1; return; }
@@ -38,7 +38,7 @@ export default {
     if (gagged(api, f, dt, ['petdog', 'roadie', 'lampshade', 'bucket'])) { setMode(f, 'puzzled'); return; }
     if (f._wait > 0) { if (!hot || ps.length) f._wait -= dt; return; } // the head start counts from the maze gate if (hot) s.chase.ph = 'run';
     if (!ps.length) { setMode(f, 'track'); go(api, f, api.anchors.mz_thorne, T.walk, dt); return; }
-    const slow = (lampNear(api, f) ? T.lampSlow : 1) * (hot ? ease(s) : 1), got = tryReach(api, f, ps, T.reach, T.reachT, dt); if (got) { const c5 = s.chase; if (!hot) s.chase = null; else s.flags.c5_soft = (s.flags.c5_soft || 0) + 1 / Math.sqrt(size(s)); caught(api, f, got, 'thorne'); return c5; }
+    const slow = (lampNear(api, f) ? T.lampSlow : 1) * ease(s, hot ? 'c5_soft' : 'maze_soft'), got = tryReach(api, f, ps, T.reach, T.reachT, dt); if (got) { const c5 = s.chase; const k5 = hot ? 'c5_soft' : 'maze_soft'; s.flags[k5] = (s.flags[k5] || 0) + 1 / Math.sqrt(size(s)); if (!hot) s.chase = null; caught(api, f, got, 'thorne'); return c5; }
     // he sees only a little way: his lantern is his face
     const eye = ps.filter(p => dist(p, f) < T.see * (p.sneak && !p.torch ? 0.6 : 1) && clear(api, f, p, 2, 1.1)).sort((a, b) => dist(a, f) - dist(b, f))[0]; if (eye) { if (!f._see) { api.sfx('thorne_roar', f.x, f.y + 2, f.z); if (!hot) api.say('a4_thorne_track', { who: 'thorne' }); } f._see = { pid: eye.pid, t: 0, x: eye.x, y: eye.y, z: eye.z }; }
     if (f._see) { const v = f._see, p = s.players[v.pid]; v.t += dt; if (p && p.st === 'ok' && v.t < 1.2) { v.x = p.x; v.y = p.y; v.z = p.z; }
@@ -111,5 +111,5 @@ export default {
   event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.foes.thorne && !s.flags.thorne_rest) { drop(s, 'thorne'); dropAll(s, 'beast_'); dropAll(s, 'briar_'); s.tracks = []; for (const p of list(s)) p.snag = 0; if (s.chase?.id === 'c5') s.chase = null; if (s.boss?.id === 'thorne') s.boss = null; } },
 };
 // each time he takes somebody in the last run he tires a little, so nobody is stuck here for the night
-function ease(s) { const [k, min] = size(s) === 1 ? T.easeSolo : [T.ease, T.easeMin]; return Math.max(min, k ** (s.flags.c5_soft || 0)); } // alone, faster and further
+function ease(s, k5 = 'c5_soft') { const [k, min] = size(s) === 1 ? T.easeSolo : [T.ease, T.easeMin]; return Math.max(min, k ** (s.flags[k5] || 0)); } // alone, faster and further
 function hedgeNear(x, z) { let b = null; for (const [x0, z0, x1, z1] of MAZE.hedges) { const cx = clamp(x, x0, x1), cz = clamp(z, z0, z1), d = Math.hypot(x - cx, z - cz); if (d > 0.36 && (!b || d < b.d)) { const k = 0.35 / d; b = { d, x: cx + (x - cx) * k, z: cz + (z - cz) * k }; } } return b; }

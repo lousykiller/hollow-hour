@@ -24,23 +24,31 @@ const CSS = `
 .hh-cine .ttl{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;visibility:hidden;background:radial-gradient(ellipse at center,rgba(4,3,6,.55),rgba(4,3,6,0) 70%)}.hh-cine .ttl.on{visibility:visible}
 .hh-cine .ttl b{font:400 clamp(44px,15.5vmin,132px)/.98 var(--display);color:var(--chalk);letter-spacing:.05em;text-shadow:0 0 34px rgba(242,169,59,.5),0 3px 18px #000}.hh-cine .ttl b span{display:inline-block;opacity:0}
 .hh-cine .goal{position:absolute;left:0;right:0;top:34%;text-align:center;font:400 clamp(26px,8vmin,54px)/1.12 var(--display);color:var(--chalk);text-shadow:0 0 22px rgba(0,0,0,.95),0 2px 8px #000;opacity:0;padding:0 6%;letter-spacing:.03em}
-.hh-cine .skip{position:absolute;right:calc(var(--m-r) + 6px);bottom:calc(var(--m-b) + 9% + 6px);pointer-events:auto;min-width:92px;height:48px;padding:0 16px;border:1.5px solid rgba(234,215,172,.55);border-radius:24px;background:rgba(10,7,5,.62);color:var(--chalk);font:800 16px/1 var(--text);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.hh-cine .skip{position:absolute;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;right:calc(var(--m-r) + 6px);bottom:calc(var(--m-b) + 9% + 6px);pointer-events:auto;min-width:92px;height:48px;padding:0 16px;border:1.5px solid rgba(234,215,172,.55);border-radius:24px;background:rgba(10,7,5,.62);color:var(--chalk);font:800 16px/1 var(--text);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.hh-cine .skip i{position:absolute;inset:0;background:var(--amber);opacity:.55;transform:scaleX(0);transform-origin:left}.hh-cine .skip.down i{transform:none;transition:transform .6s linear}.hh-cine .skip span{position:relative}
 .hh-cine .skip.on{opacity:.88;visibility:visible}.hh-cine .skip.mine{background:var(--amber);color:var(--ink);opacity:1}
+body .hh-cine .rec.up{left:calc(50% - 36vh);right:calc(50% - 36vh);box-shadow:0 0 0 100vw rgba(3,3,6,.93)}.hh-cine .rec.up .k:nth-of-type(n){--in:5%}.tall .hh-cine .rec.up{left:0;right:0}
 .tall .hh-cine .cap{top:calc(var(--m-t) + 12%);max-width:84%}.tall .hh-cine .cap.low{top:21%;bottom:auto;left:calc(7% + 14px)}.hh-cine .ttl .w{font-style:normal;display:inline-block;white-space:nowrap}
-.tall .hh-cine .ttl b{font-size:13.2vmin}.tall .hh-cine .skip{bottom:calc(var(--m-b) + 10%)}
+.tall .hh-cine .ttl b{font-size:13.2vmin}.hh-cine .ttl.slam{background:none;place-content:center end;padding-right:9%}body .hh-cine .ttl.slam b{font-size:clamp(84px,33vmin,240px);letter-spacing:.02em}.tall .hh-cine .ttl.slam{place-content:end center;padding:0 0 calc(var(--m-b) + 24%)}.tall .hh-cine .skip{bottom:calc(var(--m-b) + 10%)}
 `;
 const seed = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 
+const HOLD = 0.6; // seconds on the Skip button, so a stray thumb never costs anyone the scene
 export function createCineUI(root, { onSkip } = {}) {
   if (!document.getElementById('hh-cine-css')) { const st = document.createElement('style'); st.id = 'hh-cine-css'; st.textContent = CSS; document.head.append(st); }
   const blk = h('div.blk'), wait = h('div.wait', 'Waiting for the others to arrive...'), capB = h('b'), capP = h('p'), capE = h('em'), cap = h('div.cap', capB, capP, capE);
   const clk = h('div.clk'), secs = h('span'), rec = h('div.rec', h('i.k'), h('i.k'), h('i.k'), h('i.k'), h('div.dot', secs), clk, h('div.bat', h('i')));
   const snow = document.createElement('canvas'); snow.width = 96; snow.height = 44; const tear = h('div.tear', snow);
   const ttl = h('div.ttl', { role: 'status' }, h('b')), goal = h('div.goal', { role: 'status' });
-  let mine = false; const skip = h('button.skip', { onclick: () => { mine = !mine; onSkip?.(mine); paint(); }, 'aria-label': 'Skip this scene' });
+  let mine = false; const skip = h('button.skip', { 'aria-label': 'Hold to skip this scene' }, h('i'), h('span')), word = skip.lastChild;
+  let press = 0, held = 0; const vote = on => { mine = on; onSkip?.(on); paint(); }, up = () => { clearTimeout(press); press = 0; setCls(skip, 'down', false); };
+  skip.addEventListener('pointerdown', e => { if (mine) return vote(false); up(); held = e.timeStamp; setCls(skip, 'down', true); const id = press = setTimeout(() => setTimeout(() => { if (press !== id) return; up(); vote(true); }, 30), HOLD * 1000); });
+  for (const e of ['pointerup', 'pointercancel', 'pointerleave']) skip.addEventListener(e, ev => { const long = press && ev.type === 'pointerup' && ev.timeStamp - held >= HOLD * 1000; up(); if (long) vote(true); }); // a slow phone may hear the timer late: the finger's own clock decides
+  skip.addEventListener('contextmenu', e => e.preventDefault());
+  skip.addEventListener('click', e => { if (!e.detail) vote(!mine); }); // keyboard and screen readers: one press
   const el = h('div.hh-cine', rec, tear, cap, ttl, blk, wait, goal, skip); root.insertBefore(el, root.querySelector('.hh-sub'));
   let capKey = '', titleKey = '', goalT = 0, goalMax = 0, votes = 0, voters = 1, waitT = 0, snowT = 0;
-  const paint = () => { setText(skip, voters > 1 ? `Skip ${votes}/${voters}` : 'Skip'); setCls(skip, 'mine', mine && voters > 1); };
+  const paint = () => { setText(word, voters > 1 ? `Hold to skip ${votes}/${voters}` : 'Hold to skip'); setCls(skip, 'mine', mine && voters > 1); };
   const opacity = (e, v) => { v = Math.round(clamp(v, 0, 1) * 100) / 100; if (e._o !== v) { e._o = v; e.style.opacity = v; e.style.visibility = v ? 'visible' : 'hidden'; } };
 
   function fuzz(dt) { // television snow, twelve pictures a second, never brighter than grey
@@ -60,18 +68,19 @@ export function createCineUI(root, { onSkip } = {}) {
         }
         cap.style.opacity = clamp(c.u * 4, 0, 1); cap.style.transform = `translate3d(${((1 - clamp(c.u * 3, 0, 1)) ** 2 * -26 * (c.side === 'right' ? -1 : 1)).toFixed(1)}px,0,0)`;
       }
-      setCls(rec, 'on', !!o.rec); if (o.rec) { const s = Math.max(0, o.rec.secs | 0); setText(secs, `REC 0:${String(s).padStart(2, '0')}`); setText(clk, o.rec.clock); setCls(clk, 'new', !!o.rec.flip); }
+      setCls(rec, 'on', !!o.rec); if (o.rec) { setCls(rec, 'up', !!o.rec.upright); const s = Math.max(0, o.rec.secs | 0); setText(secs, `REC 0:${String(s).padStart(2, '0')}`); setText(clk, o.rec.clock); setCls(clk, 'new', !!o.rec.flip); }
       setCls(tear, 'on', !!o.static); if (o.static) fuzz(dt);
-      const t = o.title; setCls(ttl, 'on', !!t);
+      const t = o.title; setCls(ttl, 'on', !!t); if (t) setCls(ttl, 'slam', !!t.slam);
       if (t) {
+        ttl.firstChild.style.opacity = 1 - clamp((t.out ?? -1) / 0.6, 0, 1);
         const b = ttl.firstChild; if (titleKey !== t.text) { titleKey = t.text; b.replaceChildren(...t.text.split(/(\s)/).map(w => w === '\n' ? h('br') : w === ' ' ? ' ' : h('i.w', ...[...w].map(x => h('span', x))))); b._l = [...b.querySelectorAll('span')]; }
-        b._l.forEach((e, i) => { const k = clamp((t.t - 0.1 - seed(i + 3) * 1.1) / 0.5, 0, 1); e.style.opacity = k.toFixed(2); e.style.transform = `translateY(${((1 - k) * 12).toFixed(1)}px)`; });
+        b._l.forEach((e, i) => { const k = t.slam ? clamp(t.t / 0.09, 0, 1) : clamp((t.t - 0.1 - seed(i + 3) * 1.1) / 0.5, 0, 1); e.style.opacity = k.toFixed(2); e.style.transform = t.slam ? `scale(${(1 + (1 - clamp(t.t / 0.16, 0, 1)) * 0.7).toFixed(2)})` : `translateY(${((1 - k) * 12).toFixed(1)}px)`; });
       }
       const s = o.skip; setCls(skip, 'on', !!s); if (s) { votes = s.votes; voters = Math.max(1, s.voters); paint(); }
     },
     fade(v) { opacity(blk, v); },
     /** The scene is over. A few words stay up as the players take control. */
-    end(text) { quiet(); opacity(blk, 1); goalT = text ? 4.6 : 0; goalMax = goalT; setText(goal, text || ''); },
+    end(text, soft) { quiet(); opacity(blk, soft ? 0 : 1); goalT = text ? 4.6 : 0; goalMax = goalT; setText(goal, text || ''); },
     idle(dt) { if (goalT > 0) { goalT -= dt; opacity(goal, Math.min(1, goalT / 0.8, (goalMax - goalT) / 0.6)); } },
     clear() { quiet(); goalT = 0; opacity(goal, 0); },
   };

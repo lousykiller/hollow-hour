@@ -34,7 +34,7 @@ function audit({ name, ins }) {
     const scroller = e.closest('[data-scroll]'); let box = { l: r.left, t: r.top, r: r.right, b: r.bottom };
     if (scroller) { const s = scroller.getBoundingClientRect(); if (r.left < s.left - 1 || r.right > s.right + 1) bad.push('sideways ' + tag(e)); box = { l: Math.max(r.left, s.left), r: Math.min(r.right, s.right), t: Math.max(r.top, s.top), b: Math.min(r.bottom, s.bottom) }; if (box.b - box.t < 1) continue; }
     if (hitbox && (e.offsetWidth < 48 || e.offsetHeight < 48)) bad.push(`small ${tag(e)} ${e.offsetWidth}x${e.offsetHeight}`);
-    if (box.l < L - 1 || box.t < T - 1 || box.r > W - Ri + 1 || box.b > H - B + 1) bad.push(`off ${tag(e)} ${[box.l, box.t, box.r, box.b].map(Math.round)}`);
+    if (!e.matches('.fr-wake') && (box.l < L - 1 || box.t < T - 1 || box.r > W - Ri + 1 || box.b > H - B + 1)) bad.push(`off ${tag(e)} ${[box.l, box.t, box.r, box.b].map(Math.round)}`);
     if (own && getComputedStyle(e).overflowX === 'hidden' && e.scrollWidth > e.clientWidth + 1) bad.push('cut ' + tag(e));
     for (let a = e.parentElement; own && a && a !== R; a = a.parentElement) { const cs = getComputedStyle(a); if (cs.overflowY === 'hidden' && !a.matches('[data-scroll]')) { const c = a.getBoundingClientRect(); if (r.top < c.top - 1 || r.bottom > c.bottom + 1 || r.left < c.left - 1 || r.right > c.right + 1) bad.push(`clipped ${tag(e)} by ${tag(a)}`); break; } }
     items.push({ e, ...box, logo });
@@ -56,6 +56,7 @@ const layout = SIZES.map(async ([size, w, h, ins = [0, 0, 0, 0]]) => {
     await p.evaluate(x => demo(x), n); await p.evaluate(() => { step(0.1); return new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r))); });
     if (n.startsWith('announce')) await p.evaluate(() => { const o = document.querySelector('.hh-objective'); o.setAttribute('style', 'animation-duration:3.1s!important'); for (const a of o.getAnimations()) { a.pause(); a.currentTime = 1200; } }); // caught at its biggest
     const bad = await p.evaluate(audit, { name: n, ins });
+    if (n.startsWith('title') && n !== 'title_gate' && await p.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect(); return document.querySelector('.hh.tall') && b('.radio').bottom > b('.fr-title .menu').top; })) bad.push('the dashboard clock is on top of the menu');
     if (bad.length) { f++; console.log(`FAIL ${size} ${n}\n     ` + bad.slice(0, 6).join('\n     ')); await p.screenshot({ path: `${shots}${size}-${n}.png` }); }
   }
   fails += f; rows.push([`layout ${size}`, `${names.length - f}/${names.length}`]); await p.context().close();
@@ -119,6 +120,8 @@ async function touch() {
   await p.mouse.move(500, 200); await p.mouse.down({ button: 'right' }); await p.mouse.move(600, 200); await p.mouse.up({ button: 'right' }); check((await get(0)).yaw < -0.3, 'right drag looks'); await p.mouse.wheel(0, 400); check((await get(0)).zoom > 3.2, 'wheel zooms out'); await p.keyboard.press('Escape'); check(await p.evaluate(() => ui.sheet === 'pause'), 'Escape opens the menu');
   // peers cannot inject anything
   await p.evaluate(() => { demo('hud'); window.HACK = 0; const x = '<img src=x onerror="window.HACK=1">'; view.state.players.b.name = x; ui.say({ who: 'zz', name: x, text: x }); ui.toast(x); ui.bubble('b', { say: x }); step(1); ui.show('lobby', { code: 'BRKT', roster: [{ pid: 'b', slot: 1, char: x, name: x, on: true }] }); ui.show('credits', { awards: [{ name: x, title: x, line: x, char: x }] }); }); await p.waitForTimeout(80); check(await p.evaluate(() => window.HACK === 0 && !document.querySelector('.hh img')), 'names and lines are text only');
+  // the first touch: the menu is out of reach until somebody has put a hand on the glass, then never again
+  await fresh('title_gate'); check(await p.evaluate(() => document.querySelector('.fr-title .menu').inert && !!document.querySelector('.fr-wake')), 'the glass is shut at first'); await p.tap('.fr-wake'); await p.waitForSelector('.fr-wake', { state: 'detached', timeout: 4000 }); check(await p.evaluate(() => !document.querySelector('.fr-title .menu').inert), 'a touch opens the menu'); await p.evaluate(() => { ui.show('hud'); ui.show('title', { gate: true }); }); check(await p.evaluate(() => !document.querySelector('.fr-wake')), 'the glass opens once per visit');
   // join keypad and nickname list
   await fresh('title'); await p.tap('text=Join code'); for (const k of 'BRKT') await p.tap(`.keys button:text-is("${k}")`); await p.tap('text=Open the door'); check((await ev('join'))[0]?.code === 'BRKT', 'typed code joins', await ev('join'));
   await fresh('lobby'); await p.tap('.nick'); await p.tap('.char >> nth=2'); a = (await ev('pick')).pop(); check(a?.char === 'dex' && a.name === 'Brave Dex', 'pick sends character and name', a);

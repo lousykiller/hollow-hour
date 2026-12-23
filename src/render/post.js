@@ -17,8 +17,8 @@ export function createPost(renderer) {
   const up = mk({ t: { value: null }, px: { value: new THREE.Vector2() } }, `uniform sampler2D t; uniform vec2 px; varying vec2 vU;
     void main(){ vec3 c = texture2D(t, vU).rgb * 4.0; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? -1.0 : 1.0, mod(float(i), 2.0) < 0.5 ? -1.0 : 1.0); c += texture2D(t, vU + o * px).rgb * 2.0; }
       gl_FragColor = vec4(c / 12.0, 1.0); }`, { blending: THREE.AdditiveBlending, transparent: true });
-  const fin = mk({ t: { value: null }, bloom: { value: null }, uBloom: { value: 0 }, uTime: shared.uTime, uFear: { value: 0 }, uSleep: { value: 0 }, uDawn: { value: 0 }, uFade: { value: 0 }, uExposure: { value: 1.35 }, uRes: { value: new THREE.Vector2() }, tDepth: { value: null }, uLine: { value: 0 }, uNF: { value: new THREE.Vector2(0.05, 100) }, uInkPx: INK_UNIFORMS.uInkPx },
-    `uniform sampler2D t; uniform highp sampler2D tDepth; uniform float uLine; uniform vec2 uNF; uniform float uInkPx;
+  const fin = mk({ t: { value: null }, bloom: { value: null }, uBloom: { value: 0 }, uTime: shared.uTime, uFear: { value: 0 }, uSleep: { value: 0 }, uDawn: { value: 0 }, uFade: { value: 0 }, uExposure: { value: 1.35 }, uRes: { value: new THREE.Vector2() }, tDepth: { value: null }, uLine: { value: 0 }, uScratch: { value: new THREE.Vector2(0, 8) }, uNF: { value: new THREE.Vector2(0.05, 100) }, uInkPx: INK_UNIFORMS.uInkPx },
+    `uniform sampler2D t; uniform highp sampler2D tDepth; uniform float uLine; uniform vec2 uScratch; uniform vec2 uNF; uniform float uInkPx;
     float iz(vec2 p){ float d = texture2D(tDepth, p).r; return (uNF.y - d * (uNF.y - uNF.x)) / (uNF.x * uNF.y); } // 1 / distance: flat surfaces are straight lines in it
     uniform sampler2D bloom; uniform float uBloom; uniform float uTime; uniform float uFear; uniform float uSleep; uniform float uDawn; uniform float uFade; uniform float uExposure; uniform vec2 uRes; varying vec2 vU;
     vec3 aces(vec3 x){ return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
@@ -33,12 +33,15 @@ export function createPost(renderer) {
       if (uLine > 0.0) { // pen line round every shape: where 1 / distance bends or breaks
         vec2 w = (0.55 + 0.35 * sin(uv.x * 61.0 + sin(uv.y * 47.0) * 2.0)) * uInkPx * 0.26 / uRes; float m = iz(uv), a = iz(uv + vec2(w.x, 0.0)), b = iz(uv - vec2(w.x, 0.0)), u = iz(uv + vec2(0.0, w.y)), v = iz(uv - vec2(0.0, w.y));
         float bend = max(abs(a + b - 2.0 * m), abs(u + v - 2.0 * m)) / m, far = smoothstep(0.03, 0.09, m);
-        c *= 1.0 - uLine * far * 0.88 * smoothstep(0.012, 0.05, bend); }
+        float pen = uLine * far * smoothstep(0.012, 0.05, bend); c *= 1.0 - pen * 0.88;
+        // scratchboard: in solid dark the same line is scratched out pale, so a door frame, a banister or somebody standing there can just be made out
+        float gone = 1.0 - smoothstep(0.004, 0.05, dot(c, vec3(0.3, 0.6, 0.1))), hand = 0.72 + 0.28 * sin(uv.x * 43.0 + sin(uv.y * 29.0) * 3.0);
+        c += vec3(0.020, 0.034, 0.066) * uScratch.x * pen * gone * hand * smoothstep(1.0 / uScratch.y, 2.6 / uScratch.y, m); }
       c += texture2D(bloom, uv).rgb * uBloom;
       c = aces(c * uExposure);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
       c = mix(vec3(l), c, 1.08 - uSleep * 0.6 - uFear * 0.25);
-      c += vec3(-0.004, 0.004, 0.02) * (1.0 - l) * (1.0 - uDawn) + vec3(0.02, 0.006, -0.012) * l;
+      c += vec3(-0.004, 0.002, 0.012) * (1.0 - l) * (1.0 - uDawn) + vec3(0.02, 0.006, -0.012) * l;
       c = mix(c, c * vec3(1.14, 1.02, 0.86) + vec3(0.035, 0.018, 0.0), uDawn);
       c = pow(max(c, 0.0), vec3(1.0 / 2.2));
       c = mix(c, c * c * (3.0 - 2.0 * c), 0.18);
@@ -53,7 +56,7 @@ export function createPost(renderer) {
   let main = null, levels = [], msaa = 0, useBloom = false, W = 1, H = 1;
   const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(scene, cam); };
   return {
-    uniforms: fin.uniforms,
+    uniforms: fin.uniforms, aim() { renderer.setRenderTarget(main); },
     setSize(w, h, tier) {
       W = w; H = h; useBloom = tier >= 2; const s = tier >= 2 ? 4 : tier >= 1 ? 2 : 0;
       if (!main || s !== msaa) { main?.dispose(); msaa = s; main = rt(w, h, { depthBuffer: true, samples: s, ...(tier >= 1 ? { depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) } : {}) }); } else main.setSize(w, h);

@@ -24,7 +24,6 @@ export function createMatLib(textures, { lambert = false, paint = null } = {}) {
       case 'paint': return makeLit(std({ map: paint.texture, alphaTest: 0.5 }, 0.75), { baked: !dynamic, packed: true, sheen: 0.15 });
       case 'decal': return makeLit(std({ map: paint.texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 0.9), { baked: !dynamic, packed: true, sheen: 0 });
       case 'glass': return makeLit(std({ transparent: true, opacity: 0.26, depthWrite: false }, 0.08), { baked: !dynamic, packed: true, sheen: 2.2, rim: 0.5 });
-      case 'thread': return makeLit(std({ transparent: true, opacity: 0.85, depthWrite: false }, 0.9), { baked: !dynamic, packed: true, sheen: 0 }); // no depth, so the pen draws no black line round it
       case 'window': return windowMaterial();
       case 'shaft': return shaftMaterial();
       case 'mirror': return mirrorMaterial();

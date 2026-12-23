@@ -10,4 +10,5 @@ import armour from './entry_armour.js';
 import hearths from './entry_hearth.js';
 import stairs from './entry_stairs.js';
 import yard from './entry_yard.js';
-export default { ...seats, ...clock, ...shared, ...portraits, ...book, ...foyer, ...parlor, ...dining, ...armour, ...yard, ...stairs, ...hearths };
+import again from './entry_again.js';
+export default { ...seats, ...clock, ...shared, ...portraits, ...book, ...foyer, ...parlor, ...dining, ...armour, ...yard, ...again, ...stairs, ...hearths };

@@ -9,7 +9,8 @@ export const BOOT = [-2.22, 37.8];
 const HOUSE = [0, 7.2, 16];
 /** Camera marks: [x, y, z] position, look-at, vertical fov. wide = landscape, tall = portrait. */
 const MARK = {
-  title: { wide: { pos: [-4.2, 1.62, 44.4], look: [-5.6, 6.2, 16], fov: 44 }, tall: { pos: [-2.6, 1.62, 44.6], look: [0.9, 8.6, 16], fov: 60 } },
+  // tall is only a start: sky() turns and widens it so the tower clock hangs between the logo and the lit window
+  title: { wide: { pos: [-4.2, 1.62, 44.4], look: [-5.6, 6.2, 16], fov: 44 }, tall: { pos: [-2.6, 1.62, 47], look: [0.6, 13.5, 16], fov: 74 } },
   intro: { pos: [-6, 1.6, 47], look: [0, 5, 16], fov: 50 },
 };
 
@@ -22,7 +23,7 @@ function projector({ pos, look, fov }, w, h) {
 
 /** createStage({ audio }) -> { view(dt, {w,h}), mode(k), pick(char), roster(list), on(fn), beat(k) } */
 export function createStage({ gentle = () => false, still = () => false, noflash = () => false, onBeat = () => {}, seed = 7 } = {}) {
-  let mode = 'title', t = 0, cam = null, free = null, sel = null, selT = 0, dip = 0, s = seed, next = 7, stage = 0, lastBeat = '', px = 0, py = 0, tx = 0, ty = 0, punch = 0, hushT = -1, hush = null, act = null, look = {}, scaredT = 0, idle = 0, lights = 'off', seenWren = false, drift = 0;
+  let gap = null, mode = 'title', t = 0, cam = null, free = null, sel = null, selT = 0, dip = 0, s = seed, next = 7, stage = 0, lastBeat = '', px = 0, py = 0, tx = 0, ty = 0, punch = 0, hushT = -1, hush = null, act = null, look = {}, scaredT = 0, idle = 0, lights = 'off', seenWren = false, drift = 0;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const yawTo = (x, z, X, Z) => Math.atan2(x - X, z - Z); // yaw 0 looks toward -z
 
@@ -47,13 +48,20 @@ export function createStage({ gentle = () => false, still = () => false, noflash
     const bag = ['lightning', 'lightning', 'windows', 'door', 'dog'].filter(k => k !== lastBeat); return bag[Math.floor(rnd() * bag.length)];
   }
 
+  // Two heights on the page, two things in the world: the great clock and the lit window. One tilt and one lens put both where they belong.
+  function aim({ pos, look }, w, h) {
+    const [y1, y2] = gap, d = pos[2] - 16, up = Y => Math.atan((Y - pos[1]) / d), c = up(20.6 * 0.96), l = up(7.3), R = (h / 2 - y1) / (y2 - y1); let lo = -0.2, hi = c;
+    for (let i = 0; i < 24; i++) { const p = (lo + hi) / 2, a = Math.tan(c - p); a / (a - Math.tan(l - p)) > R ? lo = p : hi = p; } // the higher you look, the lower the clock hangs
+    const p = lo, k = (y2 - y1) / (Math.tan(c - p) - Math.tan(l - p)), fov = Math.min(86, Math.max(48, Math.atan(h / 2 / k) * 360 / Math.PI)); const side = Math.max(24, w / 2 - 150) * d * Math.tan(fov * Math.PI / 360) / (h / 2); // and never behind the photograph
+    return { pos, look: [Math.max(look[0], 4.4 - side), pos[1] + Math.tan(p) * d, 16], fov };
+  }
   function mark(name, w, h) {
     if (name === 'line') { // all four and the gap, inside the part of the page nothing else covers
       const [l, r, feet] = free || [0, w, h * 0.8], a = w / h, wide = clamp01((a - 0.8) / 0.6), W = 5.4 * w / Math.max(120, r - l), H = W / a, far = lerp(7.2, 5.4, wide);
       const mid = BOOT[0] + (0.5 - (l + r) / 2 / w) * W; return { pos: [mid - 0.3 * wide, 1.35, LINE_Z + far], look: [mid, (feet / h - 0.5) * H, LINE_Z], fov: Math.atan(H / 2 / far) * 360 / Math.PI };
     }
     const m = MARK[name] || MARK.title; if (m.pos) return m;
-    const k = clamp01((w / h - 0.75) / 0.6), a = m.tall, b = m.wide, mix = (p, q) => p.map((v, i) => lerp(v, q[i], k));
+    const k = clamp01((w / h - 0.75) / 0.6), a = gap ? aim(m.tall, w, h) : m.tall, b = m.wide, mix = (p, q) => p.map((v, i) => lerp(v, q[i], k));
     return { pos: mix(a.pos, b.pos), look: mix(a.look, b.look), fov: lerp(a.fov, b.fov, k) };
   }
 
@@ -110,6 +118,8 @@ export function createStage({ gentle = () => false, still = () => false, noflash
     get idle() { return idle; },
     /** The part of the page the line of people may use: [left, right, where the feet go], px. */
     room(f) { free = f; },
+    /** Upright title: the page heights, px, for the tower clock and the lit window. null = the wide picture. */
+    sky(f) { gap = f; },
     /** Somebody arrived: the headlights dip. */
     jolt() { dip = 0.7; },
     /** Screen boxes for the people in the line, {x,y,w,h} in CSS px, from the camera's resting place. */

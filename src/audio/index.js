@@ -142,7 +142,7 @@ export function createAudio(opts = {}) {
     const jolt = s.scare && !gentle, lead = jolt ? o.lead ?? LEAD : 0, wait = (o.delay || 0) + lead, asked = ac.currentTime, soft = soften(k, s, o) || {};
     if (jolt) silenceUntil(asked + wait);
     const near = jolt ? { bus: G.scare, x: undefined, z: undefined, occluded: false } : null;
-    fxBuf(file).then(buf => { if (!buf || disposed || ac.currentTime - asked > 0.6 + lead) return; playBuf(buf, { ...o, t: Math.max(ac.currentTime, asked + wait), rate: (o.rate || 1) * (1 + (rand() * 2 - 1) * s.j), prio: s.p, wet: s.w, ...near, ...soft, vol: (soft.vol ?? o.vol ?? 1) * level * 1.1 }); });
+    const pr = fxBuf(file).then(buf => { pend.delete(pr); if (!buf || disposed || ac.currentTime - asked > 0.6 + lead) return; playBuf(buf, { ...o, t: Math.max(ac.currentTime, asked + wait), rate: (o.rate || 1) * (1 + (rand() * 2 - 1) * s.j), prio: s.p, wet: s.w, ...near, ...soft, vol: (soft.vol ?? o.vol ?? 1) * level * 1.1 }); }); pend.add(pr);
     return lead;
   }
   const fxBufs = new Map();
@@ -237,7 +237,7 @@ export function createAudio(opts = {}) {
   const PAN = { piano: -0.15, musicbox: 0.25, bell: -0.3, strings: 0.1, pizz: -0.25, brass: 0.2, snare: 0.15, clank: -0.4, tick: 0.35 };
 
   // the recorded score (score.js) decides what plays; setMusic above is its stand-in
-  const score = createScore({ ctx: () => unlocked ? ac : null, graph: () => G, play: playBuf, synth: setMusic, rand, ear: () => L });
+  const score = createScore({ ctx: () => unlocked ? ac : null, graph: () => G, play: playBuf, synth: setMusic, rand, ear: () => L, base: opts.musicBase, wait: p => { pend.add(p); p.finally(() => pend.delete(p)); } });
   if (!offline && opts.score !== false) score.load();
   function closeness(v) {
     close = clamp(v || 0, 0, 1); score.closeness(close); if (!ac) return;
@@ -308,7 +308,7 @@ export function createAudio(opts = {}) {
       pend.delete(pr); release(key);
       if (!buf || speaking.get(name) !== id || disposed) return;
       const prev = speaking.get(name + ':v'); if (prev && !offline) prev.kill(ac.currentTime);
-      const v = playBuf(buf, { ...o, prio: 8, bus: G.voice, wet: name === 'wren' ? 0.03 : name.startsWith('keeper') || name === 'odette' ? 0.6 : 0.2 });
+      const v = playBuf(buf, { ...o, prio: 8, bus: o.radio ? radio() : G.voice, wet: o.radio ? 0 : name === 'wren' ? 0.03 : name.startsWith('keeper') || name === 'odette' ? 0.6 : 0.2 });
       if (v) speaking.set(name + ':v', v);
     });
     pend.add(pr);
@@ -328,18 +328,18 @@ export function createAudio(opts = {}) {
   function speak(l, o = {}) {
     const k = voKey(l); if (!k) return 0; const [file, secs] = vo.index.lines[k]; if (!ac || !unlocked) return secs;
     const who = l.char || l.who, id = ++babbleId, asked = ac.currentTime; vo.now.set(who, id);
-    voBuf(file).then(buf => {
-      if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
+    const pr = voBuf(file).then(buf => {
+      pend.delete(pr); if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
       const prev = vo.now.get(who + ':v'); if (prev) prev.kill(ac.currentTime);
       const v = playBuf(buf, { ...o, prio: 9, bus: l.radio ? radio() : G.voice, wet: l.radio ? 0 : 0.08 }); if (v) { vo.now.set(who + ':v', v); duck(0.4, secs); }
     });
-    return secs;
+    pend.add(pr); return secs;
   }
   // the walkie-talkie: recordings are clean, so the same voice can be on the radio now and beside you later
   function radio() {
     if (G.radio) return G.radio; const hp = ac.createBiquadFilter(), sh = ac.createWaveShaper(), lp = ac.createBiquadFilter(), g = ac.createGain(), c = new Float32Array(1024);
     hp.type = 'highpass'; hp.frequency.value = 480; lp.type = 'lowpass'; lp.frequency.value = 3100; for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(3.2 * x) * 0.7; } sh.curve = c;
-    hp.connect(sh); sh.connect(lp); lp.connect(g); g.connect(G.voice); return (G.radio = hp);
+    hp.connect(sh); sh.connect(lp); g.gain.value = 0.62; lp.connect(g); g.connect(G.voice); return (G.radio = hp);
   }
   /** Fetch the lines we will need soon, quietly, a few at a time. prefix 'a2_' loads act 2. */
   function preloadVoices(prefix, max = 14) { if (!ac || !vo.index) return; const f = Object.entries(vo.index.lines).filter(([k]) => k.startsWith(prefix)).slice(0, max).map(e => e[1][0]); (async () => { for (const x of f) await voBuf(x); })(); }
@@ -392,7 +392,7 @@ export function createAudio(opts = {}) {
   return {
     /** How loud the game itself is right now, in dB. */
     level() { const m = G?.meter; if (!m) return -100; const b = lvBuf ||= new Float32Array(1024); m.getFloatTimeDomainData(b); let q = 0; for (const x of b) q += x * x; return 10 * Math.log10(q / 1024 + 1e-10); },
-    unlock, silence, hushVoices() { for (const m of [speaking, vo.now]) { for (const [k, v] of m) if (k.endsWith(':v')) v.kill?.(ac.currentTime); m.clear(); } }, sfx, loop, stopLoop, music: offline ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
+    unlock, silence, hushVoices() { for (const m of [speaking, vo.now]) { for (const [k, v] of m) if (k.endsWith(':v')) v.kill?.(ac.currentTime); m.clear(); } }, sfx, loop, stopLoop, music: offline && !opts.musicBase ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },
     setVolume(master, mus) {

@@ -11,7 +11,7 @@ export const LATCH = { waltz: 2.4, lunge: 6.6, tell: 0.9, reach: 1.0, tapEvery: 
 export const THORNE = { track: 2.7, walk: 2.0, chase: 4.3, see: 6, reach: 1.1, reachT: 0.5, life: 40, stepLen: 1, confuse: 2.6, confuseCd: 9, lampR: 3.4, lampSlow: 0.55, lose: 3.5, c5: [[3.05, 3.5, 4.3], [3.4, 3.8, 4.8], [3.8, 4.2, 5.2], [3.9, 4.3, 5.2]], dazzle: [9, 6, 5, 4.5], ease: 0.9, easeMin: 0.7, easeSolo: [0.82, 0.5], beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
 export const BRIAR = { tell: 1.0, reach: 1.05, mash: 8, auto: 3.2, every: { a4_lamps: [15, 22], a4_sundial: [18, 26], a4_chase: [6, 9] } };
 export const KEEPER = {
-  cx: 0, cz: -19, y: 20, r: 9.6, handSpeed: 0.6, handH: 0.6, handW: 0.18, handR: 9.6, inner: 2.2, tell: 1.5, slamR: 1.7, slamCd: [3.8, 3.2, 2.8, 2.5], hits: [4, 5, 6, 6],
+  cx: 0, cz: -19, y: 20, r: 9.6, handSpeed: 0.6, handPace: [0.72, 1, 1, 1], handH: 0.6, handW: 0.18, handR: 9.6, inner: 2.2, tell: 1.5, slamR: 1.7, slamCd: [3.8, 3.2, 2.8, 2.5], hits: [4, 5, 6, 6],
   face: 1.8, faces: [3, 4, 6, 8], windDown: [7, 6.5, 5, 4], reg: 24, dark: [12, 10, 9, 8], darkT: 0.9, burn: 4.6, reach: [13, 10, 8, 7], reachTell: [1.9, 1.7, 1.5, 1.5], reachR: 1.15, shutEvery: 8, shutT: 3, jetTell: 1, jetR: 1.1, jetEvery: [3.4, 2.8, 2.3, 2], cone: 0.17,
 };
 export const CHASE = { far: 5.5, mid: 4.6, close: 4.0, farGap: 14, closeGap: 3, deathSlow: 0.88, floor: 3.2, maxT: 100 };
@@ -31,7 +31,7 @@ export const CHASES = {
   c1: { step: 'a1_hunt', foe: 'hush', hs: { x: -8.4, y: 0, z: -7.2, ry: 90 }, dread: 8, pace: [0.8, 0.92, 0.94, 0.95], start: 'c1_s', startR: 4,
     route: ['c1_s', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'c1_5', 'c1_6', 'c1_7', 'c1_8', 'c1_g', 'c1_9', 'c1_10', 'c1_end'],
     lock: [['d_dining', 0, 9]], vault: 'va_sofa', atEnd: 'c1_door', endFlag: 'kitchen_open', done: 'hunt1_done',
-    beats: [{ d: 0, scene: 'lights_die' }, { d: 3, sfx: 'lullaby_groan' }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
+    beats: [{ d: 0, scene: 'lights_die', lights: 'off' }, { d: 3, sfx: 'lullaby_groan' }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
   c2: { step: 'a2_chase', foe: 'suet', hs: { x: -20.6, y: -5, z: 6.2, ry: 270 }, dread: 3.2, pace: [1.12, 1.14, 1.15, 1.15], start: 'c2_s', startR: 5,
     route: ['c2_s', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'c2_6', 'c2_7', 'c2_8', 'c2_9', 'c2_10', 'c2_end'],
     pause: [[2, 1.5, 'crash'], [4, 1.5, 'crash'], [6, 1.5, 'crash'], [10, 3, 'wedge']], vault: 'va_crate', bars: { d_cstair: [2.6, 3, 3.6, 4.2] }, done: 'cook_done',

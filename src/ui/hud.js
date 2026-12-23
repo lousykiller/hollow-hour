@@ -47,7 +47,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const viewB = small('view', 'Swap the camera', 'eye', () => { snd('ui_tap'); act('view'); });
   const clock = solid('div.hh-clock', { 'aria-label': 'Phone clock' }, h('i.cam'), h('span', h('b', '3'), h('b.colon', ':'), h('b', '07')), h('small', 'AM')), clockT = clock.children[1];
   const topL = h('div.hh-topl', menuB, clock), topR = h('div.hh-topr', hintB, viewB, chatB);
-  const objText = h('span'), chaseBar = h('div.chasebar', h('i.line'), h('i.hand', icon('hand')), h('i.you', icon('sprint')), h('em')), objective = solid('div.hh-objective', { role: 'status' }, objText, chaseBar);
+  const objText = h('span'), objective = solid('div.hh-objective', { role: 'status' }, objText);
   const strip = solid('div.hh-strip');
   // ---- bottom
   const ear = h('div.hh-ear', { 'aria-hidden': true }, icon('ear'), h('i'), h('i'), h('i')), slots = h('div.slots');
@@ -108,7 +108,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       if (!a || a.behind) { const b = bearing(view, me, p); a = { x: b < 0 ? area.x : area.x + area.w, y: area.y + area.h * 0.55 }; off = true; }
       let w = q.w, at = place(a.x - w / 2, a.y - q.h / 2, w, q.h, area, solids);
       if (!at) at = place(a.x - 26, a.y - q.h / 2, w = q.h, q.h, area, solids); // crowded: shrink to its picture
-      setCls(q.el, 'mini', at && w !== q.w);
+      if (at && q.held && p.id === 'film:crank') { const lo = { x: area.x + area.w / 2 - q.h / 2, y: area.y + area.h - q.h }; at = lo; w = q.h; } setCls(q.el, 'mini', at && w !== q.w); // the film is the thing to look at
       if (!at) { q.el.style.visibility = 'hidden'; continue; }
       q.el.style.visibility = '';
       const k = q.x === null || view.reduceMotion ? 1 : 1 - Math.exp(-dt * 26); q.x = q.x === null ? at.x : q.x + (at.x - q.x) * k; q.y = k === 1 ? at.y : q.y + (at.y - q.y) * k;
@@ -170,11 +170,11 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   }
 
   // ---- speech bubbles: only phrases and emotes we ship, never raw text from a peer
-  function bubble(pid, { say, emote } = {}) {
+  function bubble(pid, { say, emote, at } = {}) {
     const text = say && PHRASE[say], em = emote && EMOTE_NAMES[emote]; if (!text && !em) return;
     for (const b of bubbles) if (b.pid === pid) b.t = 99;
     const e = h('div.hh-bubble', em && icon(emote), h('span', text || em)); if (say === 'run' || say === 'behind' || say === 'help' || emote === 'scream') e.classList.add('loud');
-    bubblesEl.append(e); bubbles.push({ pid, el: e, t: 0, w: 0 });
+    bubblesEl.append(e); bubbles.push({ pid, el: e, t: 0, w: 0, at });
     const r = rows.get(pid); if (r) { r.says = 3; r.line = text || em; }
   }
   const lastEmote = new Map();
@@ -182,7 +182,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     for (const [id, p] of Object.entries(state.players || {})) { const k = p.emote && (p.emote.k || p.emote); if (k !== lastEmote.get(id)) { lastEmote.set(id, k); if (k) bubble(id, { emote: String(k) }); } }
     for (const r of rows.values()) if (r.says > 0) r.says -= dt;
     for (let i = bubbles.length - 1; i >= 0; i--) {
-      const b = bubbles[i], p = state.players?.[b.pid]; b.t += dt;
+      const b = bubbles[i], p = state.players?.[b.pid] && (b.at || state.players[b.pid]); // at: something that is not your friend, saying it from somewhere else b.t += dt;
       if (b.t > 3.2 || !p) { b.el.remove(); bubbles.splice(i, 1); continue; }
       const a = proj(view, p.x, p.y + HEAD, p.z); if (!b.w) { b.w = b.el.offsetWidth; b.h = b.el.offsetHeight; }
       const on = a && !a.behind && a.x > area.x - 20 && a.x < area.x + area.w + 20 && a.y > area.y - 20 && a.y < area.y + area.h + 40;
@@ -193,13 +193,14 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   }
 
   // ---- objective: announce big, then settle into the top line
-  let objId = null, announce = 0;
+  let objId = null, announce = 0, runT = 0, ran = null;
   function drawObjective(o, chase, dt) {
     const id = o ? (o.id ?? o.text) + '|' + o.text : null;
-    if (id !== objId) { objId = id; setText(objText, o?.text || ''); announce = o ? 3 : 0; dirty = 0; if (o) { objective.classList.remove('announce'); void objective.offsetWidth; } }
+    if (id !== objId) { objId = id; if (!chase) setText(objText, o?.text || ''); announce = o ? 3 : 0; dirty = 0; if (o) { objective.classList.remove('announce'); void objective.offsetWidth; } }
     if (announce > 0) { announce -= dt; if (announce <= 0) dirty = 0; }
-    setCls(objective, 'none', !o && !chase); setCls(objective, 'announce', announce > 0 && !chase); setCls(objective, 'chase', chase);
-    if (chase) { const gap = Math.max(0, +chase.gap || 0); setVar(chaseBar, '--g', clamp(1 - gap / 18, 0.03, 0.97).toFixed(3)); setText(chaseBar.lastChild, gap < 1.5 ? 'RIGHT BEHIND YOU' : `${Math.round(gap)} m behind you`); }
+    // a chase says RUN once, then the top of the screen goes empty. How far behind you she is, is for your ears and the BEHIND button
+    if (!!chase !== !!ran) { ran = chase; runT = chase ? 2.2 : 0; setText(objText, chase ? 'RUN.' : o?.text || ''); if (!chase) announce = 0; } if (runT > 0) runT -= dt;
+    setCls(objective, 'none', chase ? runT <= 0 : !o); setCls(objective, 'announce', announce > 0 && !chase); setCls(objective, 'chase', chase && runT > 0);
   }
 
   // ---- satchel
@@ -229,7 +230,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   let clockKey = '', beat = 0, stamShow = 0, wasSolo = null;
   function update(view, dt) {
     const state = view.state || {}, meId = typeof view.me === 'string' ? view.me : view.me?.pid ?? view.me?.id, me = (typeof view.me === 'object' ? view.me : state.players?.[meId]) || null;
-    const st = me?.st || 'ok', chase = view.chase ?? state.chase ?? null, asleep = st === 'asleep', scene = st === 'scene' || st === 'held';
+    const st = me?.st || 'ok', chase = view.chase ?? (state.chase?.ph === 'dread' ? null : state.chase) ?? null, asleep = st === 'asleep', scene = st === 'scene' || st === 'held';
     setCls(root, 'st-asleep', asleep); setCls(root, 'st-scene', scene); setCls(root, 'st-hidden', st === 'hidden'); setCls(root, 'chasing', !!chase && !asleep);
     if (el._st !== st) { el._st = st; dirty = 0; }
 

@@ -22,7 +22,7 @@ const get = (v, u, T) => typeof v === 'function' ? v(u, T) : Array.isArray(v) &&
 export function shotAt(shots, T, end, { aspect = 2.1, calm = false } = {}) {
   let i = 0; while (i < shots.length - 1 && shots[i + 1].t <= T) i++;
   const s = shots[i], stop = shots[i + 1]?.t ?? end, u = (EASE[s.ease] || EASE.io)(clamp((T - s.t) / (stop - s.t)));
-  const pos = [...get(s.pos, u, T)], look = [...get(s.look, u, T)], f = Array.isArray(s.fov) ? mix(s.fov[0], s.fov[1], u) : s.fov ?? 45;
+  const pos = [...get(s.pos, u, T)], look = [...get(s.look, u, T)], f = typeof s.fov === 'function' ? s.fov(u, T) : Array.isArray(s.fov) ? mix(s.fov[0], s.fov[1], u) : s.fov ?? 45;
   const h = (s.hand ?? 0.25) * (calm ? 0.15 : 1), n = (a, b) => Math.sin(T * a + b) + 0.5 * Math.sin(T * a * 2.3 + b * 3); // a held camera breathes
   const wide = aspect < 1.6 ? Math.min(2, 1.6 / aspect) : 1;
   return { i, u, s, shot: { pos: [pos[0] + n(1.1, 1) * 0.02 * h, pos[1] + n(1.4, 5) * 0.02 * h, pos[2]], look: [look[0] + n(0.9, 2) * 0.03 * h * dist(pos, look) * 0.3, look[1] + n(1.2, 7) * 0.03 * h * dist(pos, look) * 0.3, look[2]],

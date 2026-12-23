@@ -58,7 +58,7 @@ const KEEP = 34e6; // bytes of decoded music held at once
 // seconds. A resident's own music is heard once when you first walk into their rooms, then hardly ever again: the rest is footsteps and the house.
 const REST = [280, 460], FIRST = [3, 8], HAUNT = [13, 34], SIGN = [80, 170], BUILD = [110, 240], HUSHED = [14, 26];
 
-export function createScore({ ctx, graph, play, synth, rand = Math.random, ear = () => null, base = 'music/', fetcher = (...a) => fetch(...a) }) {
+export function createScore({ ctx, graph, play, synth, rand = Math.random, ear = () => null, base = 'music/', wait = () => {}, fetcher = (...a) => fetch(...a) }) {
   let index = null, now = null, want = null, state = null, room = null, close = 0, gentle = false, manual = null, visit = null, haunt = 0, sign = 0, last = '', asked = 0, tense = false, mute = 0, build = 0, bait = 0, met = new Set(), climb = null, stand = null, whoNow;
   const raw = new Map(), ready = new Map();
   const has = k => !!index?.tracks?.[k];
@@ -83,13 +83,13 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
     n.src[0].onended = () => n.out.disconnect();
   }
   const same = (a, b) => a === b || !!a && !!b && a.k === b.k && a.top === b.top && !a.visit === !b.visit;
-  function go(c) {
+  function go(c, out) { // out: how fast to fall silent
     if (same(c, want)) { want = c; if (c && now) shape(now, c, 1); return; }
     const old = want; want = c; visit = null; const id = ++asked;
     if (!ctx() || !graph()) return;
     const over = old?.k === 'chase' && c?.k !== 'chase'; // a chase does not fade: caught or through the door, it is cut off, and then there is nothing
     if (over) stop(0.07);
-    const fade = over && !c ? 0.07 : c?.fade ?? (old?.visit || !old ? 2.5 : 1.8);
+    const fade = over && !c ? 0.07 : c?.fade ?? out ?? (old?.visit || !old ? 2.5 : 1.8);
     if (!c) return stop(fade);
     if (c.visit) { stop(over ? 0.07 : old?.visit || !old ? 3 : 4); const seen = met.has(c.k); met.add(c.k); const [a, b] = seen ? REST : FIRST; visit = { at: ctx().currentTime + (seen ? 0.4 : 1) * (a + rand() * (b - a)) }; if (has(c.k)) bytes(c.k); return; }
     start(c, id, fade);
@@ -100,13 +100,13 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
     if (!keys.length) return synthIn();
     // music for a threat may not be late: the generated track covers the gap
     const late = fade < 1 ? setTimeout(() => { if (asked === id && !now) synthIn(); }, 350) : 0;
-    Promise.all(keys.map(buffer)).then(bufs => {
+    wait(Promise.all(keys.map(buffer)).then(bufs => {
       clearTimeout(late); if (asked !== id) return; if (!bufs[0]) return synthIn();
       const ac = ctx(), t = ac.currentTime + 0.03, out = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.3; lp.connect(out); stop(fade);
       out.gain.setValueAtTime(0, t); out.connect(graph().music); const n = { keys, k: c.k, src: [], gains: [], out, lp, t, end: 0 };
       bufs.forEach((b, i) => { if (!b) return; const [, a, z, loops = 1] = index.tracks[keys[i]], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; if (loops && !c.once) { s.loop = true; s.loopStart = a; s.loopEnd = Math.min(z, b.duration); } s.connect(g); g.connect(lp); s.start(t, a); n.src.push(s); n.gains.push([keys[i], g]); if (!i) n.end = c.visit ? t + (z - a) : 0; });
       now = n; heat(n, 0.001); shape(n, c, 0.001); const v = c.g ?? 1; out.gain.linearRampToValueAtTime(v, t + Math.max(0.05, Math.min(fade, 2.5))); n.full = t + Math.min(fade, 2.5);
-    });
+    }));
   }
   function shape(n, c, secs) { const t = ctx().currentTime; n.lp.frequency.setTargetAtTime(Math.min(c.lp || 20000, ctx().sampleRate * 0.45), t, secs); if (n.g !== undefined && n.g !== (c.g ?? 1) && !n.leaving) { n.out.gain.cancelScheduledValues(t); n.out.gain.setTargetAtTime(c.g ?? 1, t, 0.8); } n.g = c.g ?? 1; }
   // a chase is one piece in three layers, locked together: feet and strings, then everyone, then the thing itself
@@ -156,12 +156,13 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
 
   return {
     /** One recorded one-off by name, for this phone only: audio.cue('steps_after', { x, y, z }) or flat with { pan }. Returns its length, 0 if unknown. */
-    cue(k, o = {}) { const s = index?.sounds?.[k]; if (!s || !ctx() || !graph()) return 0; buffer(k).then(b => b && play(b, { bus: graph().sfx, prio: 7, wet: 0.3, ...o, vol: (o.vol ?? 1) * s[2] * 1.4 })); return s[1]; },
-    load, tick, playing: () => now?.k || (stand ? '~' + stand : null),
+    cue(k, o = {}) { const s = index?.sounds?.[k]; if (!s || !ctx() || !graph()) return 0; wait(buffer(k).then(b => b && play(b, { bus: graph().sfx, prio: 7, wet: 0.3, ...o, vol: (o.vol ?? 1) * s[2] * 1.4 }))); return s[1]; },
+    load, tick, warm(keys) { for (const k of keys) if (has(k)) bytes(k); }, // fetch now what a scene will need on the beat
+    playing: () => now?.k || (stand ? '~' + stand : null),
     /** Every frame from the game: s is its state, r the room this player stands in, fear 0..1. */
     follow(s, r, fear = 0) { state = s; tense = tense ? fear > 0.1 : fear > 0.22; if (r) room = r; if (manual !== null && !s.scene) manual = null; if (s.flags?.music === 'hunt' && !s.chase) this.closeness(fear); if (want?.k === 'chase' && !s.chase && ctx()) mute = Math.max(mute, ctx().currentTime + 7); if (manual === null) go(cue(s, room, tense && !(ctx()?.currentTime < mute))); if (tense && now?.k.startsWith('tense')) { close = fear; heat(now, 0.6); } },
     /** A menu or a cutscene names a piece (null for silence). In the game this lasts until its scene ends. */
-    set(k, o = {}) { if (state && !state.lobby && !state.scene && k && k === (state.flags?.music || 'explore1')) { manual = null; return; } if (!k) state = null; k = ALSO[k] || k; manual = { k }; go(k ? { k, ...o } : null); },
+    set(k, o = {}) { if (state && !state.lobby && !state.scene && k && k === (state.flags?.music || 'explore1')) { manual = null; return; } if (!k) state = null; k = ALSO[k] || k; manual = { k }; go(k ? { k, ...o } : null, o.fade); },
     closeness(v) { close = clamp(v || 0, 0, 1); if (now) heat(now); },
     /** A scare has just landed: whatever was climbing stops dead, and the house holds its breath for a while. */
     hit() { const ac = ctx(); if (!ac || !graph()) return; const t = ac.currentTime; bait = 0; climb?.kill?.(t); climb = null; mute = t + HUSHED[0] + rand() * (HUSHED[1] - HUSHED[0]); if (want?.k.startsWith('tense')) { asked++; want = null; stop(0.07); } else if (want?.visit && now) { asked++; stop(0.12); visit = { at: mute + REST[0] * 0.3 }; } },
