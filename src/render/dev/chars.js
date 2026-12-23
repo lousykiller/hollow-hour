@@ -19,7 +19,7 @@ function makeScene(bright) {
   return { scene, torch, floor };
 }
 const DUR = { walk: 2.2, run: 4.2, sneak: 1.0 };
-const BIG = { hush: 1, suet: 1, nettle: 1, latch: 1, keeper: 1, waltzer: 1 };
+const BIG = { hush: 1, suet: 1, nettle: 1, latch: 1, keeper: 1, waltzer: 1, arm: 1, face: 1, thorne: 1, beast: 1 };
 function actor(kind, anim, t, opts) {
   const c = createCharacter(kind, { variant: opts.variant || 0, quality: opts.quality ?? 2 });
   if (opts.hat) c.setHat(opts.hat);
