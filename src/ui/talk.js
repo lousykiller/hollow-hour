@@ -6,31 +6,33 @@ import { SPEAKERS, PHRASES, EMOTES, ACTS, ORDINAL, WAKE_LINES } from './text.js'
 export function createTalk({ root, audio, emit, settings, hud }) {
   // ---- subtitles
   const who = h('b'), body = h('p'), line = h('div.hh-sub', { 'data-solid': true }, who, body), live = h('div.hh-live', { 'aria-live': 'polite' });
-  let q = [], cur = null;
+  let q = [], cur = null, clock = 0; const LATE = 10; // a line that has waited longer than this is about something that is over
   function say(a, text, o = {}) {
     const l = typeof a === 'object' && a ? { ...a } : { who: a, text, ...o };
     if (!l.text) return 0;
     l.text = String(l.text).slice(0, 260); l.who = String(l.who || 'house');
-    if (l.now) { q = []; cur = null; }
+    if (l.now) { q = []; if (cur) { cur = null; audio?.hushVoices?.(); } }
+    l.born = clock;
     q.push(l); if (q.length > 4) q.splice(0, q.length - 4);
     if (!cur && cardT <= 0) next(); return cur?.dur ?? 0;
   }
   function next() {
-    cur = q.shift() || null; setCls(line, 'on', !!cur); hud.relayout(); if (!cur) return;
+    do cur = q.shift() || null; while (cur && clock - cur.born > LATE); setCls(line, 'on', !!cur); hud.relayout(); if (!cur) return;
     const sp = SPEAKERS[cur.who] || [cur.name || 'Someone', '#e9d9b0'];
     setText(who, String(cur.name || sp[0]).slice(0, 24)); who.hidden = !who.textContent; line.style.setProperty('--c', sp[1]);
     const silent = cur.quiet || ['card', 'chalk', 'note'].includes(cur.tag), spoken = silent ? 0 : audio?.speak?.(cur, cur.at || {}) || 0, n = cur.text.length;
-    cur.type = clamp(spoken ? spoken - 0.35 : n * 0.035, 0.25, 7.5); cur.dur = Math.max(cur.dur || 0, cur.type + 1 + n * 0.018, 1.8); cur.t = 0; cur.shown = -1;
+    cur.said = spoken ? spoken + 0.3 : 0; cur.type = clamp(spoken ? spoken - 0.35 : n * 0.035, 0.25, 7.5); cur.dur = Math.max(cur.dur || 0, cur.type + 1 + n * 0.018, 1.8); cur.t = 0; cur.shown = -1;
     // words stay whole and in place while letters ink in
     cur.spans = []; body.replaceChildren(); for (const w of cur.text.split(/(\s+)/)) { if (!w.trim()) { body.append(' '); continue; } const s = h('span'); for (const c of w) { const i = h('i', c); cur.spans.push(i); s.append(i); } body.append(s); }
     live.textContent = (who.textContent ? who.textContent + ': ' : '') + cur.text; line.classList.toggle('shout', /^[^a-z]{4,}$/.test(cur.text) || /[A-Z]{4,}!/.test(cur.text));
   }
   function updateSubs(dt) {
+    clock += dt;
     setCls(line, 'wait', cardT > 0); if (cardT > 0) return; // a title card has the stage
     if (!cur) { if (q.length) next(); return; } cur.t += dt;
     const n = settings().reduceMotion ? cur.spans.length : Math.floor(cur.t / cur.type * cur.spans.length);
     for (let i = Math.max(0, cur.shown); i < n && i < cur.spans.length; i++) cur.spans[i].className = 'on';
-    cur.shown = n; if (cur.t >= cur.dur) next();
+    cur.shown = n; if (cur.t >= (q.length && cur.said && n >= cur.spans.length ? cur.said : cur.dur)) next();
   }
 
   // ---- toasts

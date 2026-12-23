@@ -1,6 +1,8 @@
 // The one set of tools every feature and foe gets. See docs/TEAM.md. Holds references only, never game state.
 import { ANCHORS } from '../shared/anchors.js';
 import { NIGHTLIGHTS, SPAWN } from '../shared/mapdata.js';
+import { LINE_S } from '../shared/line_s.js';
+import { SCRIPT } from '../shared/script.js';
 import { SCENES } from '../shared/scenes.js';
 import { doorsApi } from './doors.js';
 import { playersApi } from './players.js';
@@ -14,7 +16,12 @@ export function makeApi(state, world, hooks) {
     get t() { return state.t; },
     rng() { state.rng = (state.rng + 0x6D2B79F5) >>> 0; let r = state.rng; r = Math.imul(r ^ (r >>> 15), 1 | r); r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r; return ((r ^ (r >>> 14)) >>> 0) / 4294967296; },
     emit(ev) { out.push(ev); },
-    say(id, { to, who, vars } = {}) { out.push({ t: 'say', id, ...(to ? { to } : {}), ...(who ? { who } : {}), ...(vars ? { vars } : {}), r: Math.floor(api.rng() * 1000) }); },
+    // One voice at a time. state.talk = when the line being said ends. now: this cannot wait, so whoever is talking stops. A remark (bark) that would come late is not made at all.
+    say(id, { to, who, vars, now } = {}) {
+      const r = Math.floor(api.rng() * 1000); if (!to) { const wait = now ? 0 : Math.min(10, Math.max(0, (state.talk || 0) - state.t)); if (wait > (/^bark_/.test(id) ? 3 : 6) && SCRIPT[id]?.tag === 'bark') return false; state.talk = +(state.t + wait + (LINE_S[id] ?? 2.5) + 0.35).toFixed(2); }
+      out.push({ t: 'say', id, ...(to ? { to } : {}), ...(who ? { who } : {}), ...(vars ? { vars } : {}), ...(now ? { now: 1 } : {}), r }); return true;
+    },
+    quiet: () => !(state.talk > state.t),
     sfx(k, x, y, z, o) { out.push({ t: 'sfx', k, ...(x === undefined ? {} : { x, y, z }), ...o }); },
     shake(a = 0.5) { out.push({ t: 'shake', a }); },
     music(k) { if (state.flags.music !== k) { state.flags.music = k; } },           // state, not an event, so late joiners hear it

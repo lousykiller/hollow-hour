@@ -67,7 +67,7 @@ export function buildProps(C, list, { parts, paint, only }) {
     props[f.id] = { ...f, parts: P.parts, sockets: P.sockets, redraw: null };
     const draw = () => { if (model) model(P); else { missing.add(f.type); P.B.bevel('linen', -f.w / 2, 0, -f.d / 2, f.w / 2, f.h, f.d / 2, 0.02, { color: [0.35, 0.3, 0.32] }); } };
     main.at(base, () => {
-      if (f.flag || f.dyn) { const n = P.part('all', [0, 0, 0], draw); if (f.flag) P.update(S => { n.visible = !S.flags[f.flag]; }); } // dyn: the whole thing is one moving part
+      if (f.flag || f.on || f.dyn) { const n = P.part('all', [0, 0, 0], draw); if (f.flag || f.on) P.update(S => { n.visible = f.on ? !!S.flags[f.on] : !S.flags[f.flag]; }); } // dyn: the whole thing is one moving part
       else { draw(); if (ANCHORS[f.id]?.gap) peephole(P, ANCHORS[f.id]); if (f.solid && f.o.contact !== 0 && !MODELS[f.type]?.noContact) contactShadow(main, paint, f.w / 2, f.d / 2); }
     });
     main.own = -1;

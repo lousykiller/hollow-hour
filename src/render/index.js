@@ -7,6 +7,7 @@ import { LAMPS } from './world/bake.js';
 import { createWorldView } from './world/index.js';
 import { createPost } from './post.js';
 import { createRig } from './camera.js';
+import { createPowers } from './powers.js';
 
 export { makeLit, shared, LAMPS, CLOCK_SOCKETS };
 
@@ -24,6 +25,7 @@ export function createRender(canvas, opts = {}) {
   const rig = createRig(mapdata, { solids: world.solids, doors: world.doors });
 
   const extras = [], hooks = [];
+  const powers = createPowers({ scene, rig, fx, renderer }); hooks.push((view, dt, ctx) => powers.update(view, dt, ctx));
   let frameAvg = 16, goodT = 0, badT = 0, scale = light > 1 ? 0.75 : 1, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
 
   function resize() {
@@ -79,7 +81,7 @@ export function createRender(canvas, opts = {}) {
   return {
     /** Build an object's shaders in the background, before it is wanted. */
     prepare(o) { post.aim(); try { renderer.compileAsync(o, camera, scene).catch(() => {}); } finally { renderer.setRenderTarget(null); } },
-    warm, camera, scene, renderer, world, matlib, mansion, ready: world.ready, update, resize, makeLit, fx, rig,
+    warm, camera, scene, renderer, world, matlib, mansion, powers, ready: world.ready, update, resize, makeLit, fx, rig,
     onProgress: world.onProgress,
     /** add a dynamic object (character, prop group); pass room to cull it with that room */
     add(obj, { room, update: fn } = {}) { scene.add(obj); extras.push({ obj, room }); if (fn) hooks.push(fn); return obj; },

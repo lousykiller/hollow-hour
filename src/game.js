@@ -23,7 +23,7 @@ const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight
 export function line(id, ev = {}) {
   const e = SCRIPT[id] || TEXT.get(id); const raw = e?.text ?? (ev.text || ''), v = Array.isArray(raw) ? (ev.r || 0) % raw.length : 0, text = Array.isArray(raw) ? raw[v] : raw;
   const vars = ev.vars || {}; const who = ev.who || e?.who || 'house';
-  return { id, v, who, char: ev.char, name: SPEAKERS[who] ?? '', dur: e?.dur, tag: e?.tag, text: text.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; return typeof v === 'number' ? NUM[v] ?? String(v) : v ?? ''; }), missing: !e };
+  return { id, v, who, now: ev.now, char: ev.char, name: SPEAKERS[who] ?? '', dur: e?.dur, tag: e?.tag, text: text.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; return typeof v === 'number' ? NUM[v] ?? String(v) : v ?? ''; }), missing: !e };
 }
 
 export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, transport: given, settings = {}, onStatus, onRoster, onBuild }) {
@@ -41,7 +41,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
 
   function onEvent(e) {
     switch (e.t) {
-      case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; if (l.who === 'wren' && state && !state.flags.wren_found && state.act < 4 && !/mimic/.test(e.id)) l.radio = 1; if (e.us) l.at = { x: e.x, y: e.y, z: e.z }; ui.say(l); break; }
+      case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; if (l.who === 'wren' && state && !state.flags.wren_found && state.act < 4 && !/mimic/.test(e.id)) l.radio = 1; if (e.now) l.now = 1; if (e.us) l.at = { x: e.x, y: e.y, z: e.z }; ui.say(l); break; }
       case 'sfx': audio.sfx(e.k, { x: e.x, y: e.y, z: e.z, vol: e.vol, rate: e.rate, occluded: behind(e) }); break;
       case 'shake': render.shake(e.a); break;
       case 'scare': { if (!e.soft) voice.scare(); const soft = e.soft || actors.isSoft?.(e.k), own = actors.ownsSound?.(e.k), lead = gentle() || soft ? 0 : e.lead; // the house goes quiet, then the picture and the hit land together

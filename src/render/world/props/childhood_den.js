@@ -78,7 +78,7 @@ export default {
   stringlights(P) {
     const { B } = P, pts = [[-2.35, 0.32, -4.4], [2.3, 0.36, -3.0], [-2.3, 0.34, -1.3], [2.35, 0.3, 0.4], [-2.3, 0.36, 2.1], [2.2, 0.34, 4.3]]; for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], at = t => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t - 0.42 * 4 * t * (1 - t) - 0.02 * Math.sin(t * 19), a[2] + (b[2] - a[2]) * t]; B.tube('leather', Array.from({ length: 13 }, (_, i) => [...at(i / 12), 0.007]), 3, { color: MOSS });
       for (let i = 1; i < 9; i++) { const [x, y, z] = at(i / 9), j = i + k * 2, on = (j * 7 + k) % 13 !== 4; B.lathe('brass', x, y - 0.035, z, [[0.014, 0], [0.013, 0.032]], 6, { color: [0.5, 0.45, 0.3] }); B.pillow(on ? 'glowA' : 'soot', x, y - 0.072, z, 0.052, 0.082, 0.052, { e: 1, nu: 7, nv: 5, color: on ? BULB[j % 4] : [0.4, 0.4, 0.4] }); if (on && i % 3 === 0) P.halo(x, y - 0.07, z, 0.5, 'base', 0.22); } }
-    for (const [x, z, c] of [[-1.6, -2.7, [1, 0.5, 0.24]], [1.5, -1.2, [1, 0.72, 0.34]], [-1.4, 1.2, [1, 0.62, 0.3]], [1.3, 3.0, [0.95, 0.5, 0.26]]]) P.lamp(x, -0.35, z, c, 2.6, 6);
+for (let k = 0; k < pts.length - 1; k++) for (const [t, c] of [[0.2, [1, 0.5, 0.2]], [0.8, [[1, 0.36, 0.16], [0.5, 0.75, 0.3], [1, 0.62, 0.22], [0.35, 0.5, 1], [1, 0.42, 0.2]][k]]]) { const a = pts[k], b = pts[k + 1]; P.lamp(a[0] + (b[0] - a[0]) * t, -0.22, a[2] + (b[2] - a[2]) * t, c, 5.5, 3.1); } // small pools of their own colour, one after another down the room
   },
 
   /** School bag. There is still homework in it. */

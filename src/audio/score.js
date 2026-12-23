@@ -43,6 +43,7 @@ export function cue(s, room, tense = false) {
   if (m === 'silence') return null;
   if (m === 'hunt') return { k: 'hunt', ...SHORT };
   if (s.boss && ['suet', 'nettle', 'waltz', 'keeper', 'lullaby'].includes(m)) return { k: m, fade: 0.6 };
+  if (m === 'guests') return { k: 'waltz', fade: 0.8, g: 0.8 }; // the coats are dancing. When it stops, it stops dead
   if (m === 'dread') return { k: 'dread', fade: 1.5 };
   const a = AREA[room]; if (!a) return null;
   if (tense) return { k: TENSE[a.who] || 'tense-house', fade: 3.5 };

@@ -12,18 +12,29 @@ export function createPaint({ size = 2048, anisotropy = 4 } = {}) {
     if (best + h > HT) return null; sky.fill(best + h, at, at + n); area += w * h; return [at * COL, best];
   };
   const run = (r, draw) => { g.save(); g.setTransform(k * r.s, 0, 0, k * r.s, r.x * k, r.y * k); g.clearRect(-PAD, -PAD, r.w + 2 * PAD, r.h + 2 * PAD); g.beginPath(); g.rect(-PAD, -PAD, r.w + 2 * PAD, r.h + 2 * PAD); g.clip(); draw(g, r.w, r.h); g.restore(); };
-  return { texture: tex, get used() { return Math.max(...sky) / HT; }, get filled() { return area / (2048 * HT); }, get overflow() { return full; },
+  // Once the whole sheet is on the GPU the canvas is given back (28 MB on a phone). A picture painted later goes up by itself, through a small canvas.
+  let gpu = null, small = null; const spot = new THREE.Vector2(), H = c.height, W = c.width;
+  const send = (r, draw) => {
+    if (!small) { small = new THREE.CanvasTexture(document.createElement('canvas')); small.generateMipmaps = false; }
+    const s = small.image, x0 = Math.floor((r.x - PAD) * k), y0 = Math.floor((r.y - PAD) * k), w = Math.min(W - x0, Math.ceil((r.w * r.s + 2 * PAD) * k)), h = Math.min(H - y0, Math.ceil((r.h * r.s + 2 * PAD) * k)), q = (s.width = w, s.height = h, s.getContext('2d'));
+    q.setTransform(k * r.s, 0, 0, k * r.s, r.x * k - x0, r.y * k - y0); draw(q, r.w, r.h); gpu.copyTextureToTexture(small, tex, null, spot.set(x0, H - y0 - h)); s.width = s.height = 1;
+  };
+  const put = (r, draw) => gpu ? send(r, draw) : run(r, draw);
+  return { texture: tex,
+    /** Call when every picture is drawn: the next upload is the last one that needs the canvas. */
+    seal(renderer) { tex.onUpdate = () => { tex.onUpdate = null; gpu = renderer; tex.image = { width: W, height: H }; c.width = c.height = 0; }; tex.needsUpdate = true; },
+    get used() { return Math.max(...sky) / HT; }, get filled() { return area / (2048 * HT); }, get overflow() { return full; },
     add(key, w, h, draw) {
       let r = cache.get(key);
       if (!r) {
         let at = null, q = 1; for (q of [1, 0.75, 0.5]) if ((at = place(Math.ceil(w * q) + 2 * PAD, Math.ceil(h * q) + 2 * PAD))) break; // nearly full: a smaller copy beats none
         if (!at) { cache.set(key, r = { x: 0, y: 0, w: 1, h: 1, s: 0.001, draw: () => {} }); full++; console.warn('paint sheet full at', key); }
-        else { r = { x: at[0] + PAD, y: at[1] + PAD, w, h, s: q, draw }; cache.set(key, r); run(r, draw); }
+        else { r = { x: at[0] + PAD, y: at[1] + PAD, w, h, s: q, draw }; cache.set(key, r); put(r, draw); }
       }
       return [r.x / 2048, 1 - (r.y + r.h * r.s) / HT, (r.x + r.w * r.s) / 2048, 1 - r.y / HT];
     },
-    /** Paint a picture again (a chalk wall that gains a line). Rare events only: the whole sheet is sent to the GPU. */
-    redo(key, draw) { const r = cache.get(key); if (r) { run(r, draw || r.draw); tex.needsUpdate = true; } },
+    /** Paint a picture again (a chalk wall that gains a line). Rare events only. */
+    redo(key, draw) { const r = cache.get(key); if (r) { put(r, draw || r.draw); if (!gpu) tex.needsUpdate = true; } },
     list: () => [...cache].map(([key, r]) => [key, r.w, r.h, r.s]).sort((a, b) => b[1] * b[2] - a[1] * a[2]),
     dispose() { tex.dispose(); } };
 }
