@@ -77,8 +77,8 @@ export const SCRIPT = {
   host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once
   host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
   host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // stuck lines: once each, instead of the first written hint
-  host_stuck_valve: { who: 'voice', text: 'Steam first, then the lever. I do like things done in order.' },
-  host_stuck_bells: { who: 'voice', text: 'He runs at whatever rings, poor man. So ring something.' },
+  host_stuck_valve: { who: 'voice', text: "I do like things done in the right order. So does that old machine." },
+  host_stuck_bells: { who: 'voice', text: "Poor man. He cannot see a thing. But his hearing is marvelous." },
   host_fade_1: { who: 'voice', text: 'Forgive me. I am not quite myself this evening.' }, // after Suet is released
   host_fade_2: { who: 'voice', text: 'You hardly need me now, do you?' }, // after Nettle is released
   a1_voice_wren: { who: 'voice', text: 'Your friend is quite safe. She is upstairs, with the children.' },
@@ -386,21 +386,21 @@ export const SCRIPT = {
   won_gerald: { who: 'house', tag: 'card', text: 'Forty years in the walls, and he still thinks he can win the bet.' },
   // first_: the first time a small thing turns up, once a night
   first_nightlight: { who: 'house', tag: 'card', text: 'A night-light. If you are caught, you wake up here.' },
-  first_song: { who: 'house', tag: 'card', text: 'A line of a song. There are five. Remember the shapes.' },
+  first_song: { who: 'house', tag: 'card', text: "A line of a song. It feels like there should be more." },
   first_cylinder: { who: 'house', tag: 'card', text: 'A wax cylinder. Somebody has cut a voice into it.' },
   first_note: { who: 'house', tag: 'card', text: 'It is in your casebook now, if you need to read it again.' },
   first_keepsake: { who: 'house', tag: 'card', text: 'Somebody left this behind. They might want it back.' },
   first_breath: { who: 'house', tag: 'card', text: 'Hold your breath while she listens.' },
   first_case: { who: 'house', tag: 'card', text: 'Everyone in this house is stuck keeping a promise. Find the promise.' },
   // New ideas, spoken once, the first time they matter. After the host fades, Wren and Pip teach (docs/STORY.md, Teaching)
-  new_case: { who: 'wren', text: "He's not mean. I think he's stuck. Find out what he actually needs." }, // Suet has stopped charging: the first case
+  new_case: { who: 'wren', text: "He's not mean. I think he's stuck. Like, a hundred years stuck." }, // Suet has stopped charging: the first case
   new_blink: { who: 'wren', text: "Don't take your eyes off her. She only moves when you look away." }, // Nettle, through the wardrobe door
-  new_tracks: { who: 'pip', text: 'He follows footprints. So walk in a circle. It works every time.' }, // maze, before Thorne is close
-  new_mirror: { who: 'pip', text: "Mr. Latch doesn't show in the mirrors. Shine your lights at him until he stops." },
-  new_goodnight: { who: 'pip', text: 'You have to say goodnight to him. Nobody ever does.' },
-  new_bell: { who: 'wren', text: 'He goes for anything loud! Ring a bell and get OUT of the way!' }, // tower 1
-  new_faces: { who: 'wren', text: 'The faces only move when nobody is watching! Look at them, and turn that crank!' }, // tower 2
-  new_glass: { who: 'wren', text: 'He hates light! Shine at the big glass ones!' }, // tower 3
+  new_tracks: { who: 'pip', text: "He isn't following you. He's following where you've been." }, // maze, before Thorne is close
+  new_mirror: { who: 'pip', text: "I don't like the mirrors in there. Somebody is always missing." },
+  new_goodnight: { who: 'pip', text: "Mr. Latch says goodnight to everyone. Nobody ever says it back." },
+  new_bell: { who: 'wren', text: "He can hear EVERYTHING! He hates noise!" }, // tower 1
+  new_faces: { who: 'wren', text: "Did that one just move? I looked away for ONE second!" }, // tower 2
+  new_glass: { who: 'wren', text: "He keeps slamming those shutters! What's he so scared of?" }, // tower 3, the first time the shutters close
   // Each released resident helps once in the tower
   help_suet: { who: 'suet', text: 'ORDER UP!' },
   help_nettle: { who: 'nettle', text: 'Eyes front, all of you. I am looking.' },
