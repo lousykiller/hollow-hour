@@ -17,14 +17,19 @@ export default {
     put('chalkwall', -13.4, -8.8, 180, { id: 'pr_chalk' }); N('toyshelf', -19.2, { w: 0.9, h: 0.8, id: 'pr_shelf' }); S('chest', -13.6, { w: 1.0 }); put('_candelabra', -21.8, 1.5); N('sidetable', -11.6, { id: 'pr_corner' });
   },
   easthall({ put, N, S, W, E }) {
-    W('sheeted', 2.6); W('sheeted', 5.4, { h: 1.3 }); W('sheeted', 8.6); W('sheeted', 11.2, { h: 1.9 }); E('sheeted', 2.2, { h: 1.5 }); E('console', 5.2, { d: 0.36 });
-    put('portrait', 10.8, 13, 90, { id: 'eh_portrait', y: 6.3 }); put('kidportrait', 10.8, 11.2, 90, { y: 6.3 });
+    // the line of sheeted shapes: like = what stands under the cloth
+    W('sheeted', 2.6, { like: 'tall' }); W('sheeted', 5.4, { h: 1.3, like: 'child' }); W('sheeted', 8.6, { like: 'reach' }); W('sheeted', 11.2, { h: 1.9, like: 'bow' }); E('sheeted', 2.2, { h: 1.25, like: 'chair' }); E('console', 5.2, { d: 0.36 });
+    put('portrait', 10.8, 13, 90, { id: 'eh_portrait', y: 6.2 }); put('footprints', 9, 11, 0, { id: 'eh_steps' });
+    for (const [z, w, h, year, o] of [[12.15, 0.42, 0.56, 1], [10.75, 0.55, 0.7, 0], [6.55, 0.55, 0.72, 2, { peek: 1 }], [3.6, 0.6, 0.8, 3], [1.6, 0.45, 0.55, 4]]) put('turnedpic', 10.8, z, 90, { y: 6.35, w, h, year, ...o });
+    for (const [z, w, h, year] of [[13.1, 0.55, 0.75, 5], [9.95, 0.5, 0.62, 6], [7.0, 0.62, 0.82, 7], [4.05, 0.44, 0.58, 8]]) put('turnedpic', 7.2, z, 270, { y: 6.4, w, h, year }); put('turnedpic', 10.62, 9.75, 78, { y: 5.02, w: 0.6, h: 0.8, year: 9, lean: 1 });
+    put('cobweb', 7.95, 0.95, 180, { y: 8.0, w: 1.6, d: 1.6, h: 1.4 }); put('cobweb', 10.05, 0.95, 90, { y: 8.2, w: 1.6, d: 1.6, h: 1.2 }); put('cobweb', 10.15, 15.15, 0, { y: 8.1, w: 1.4, d: 1.4, h: 1.3 }); put('cobweb', 7.6, 4.0, 270, { y: 5.1, w: 2.0, h: 1.3, d: 0.5, sheet: 1 });
   },
   odette({ put, N, S, W, E }) {
-    E('_hearth', 8); put('_candelabra', 22.5, 1.0);
-    N('canopybed', 20.7, { id: 'od_bed' }); N('sidetable', 19.25, { id: 'od_bedside' }); N('trimirror', 13.3, { id: 'od_mirror' });
-    S('vanity', 17, { id: 'od_vanity' }); put('stool', 17, 14.6, 0); S('sidetable', 12.0, { id: 'od_tray' }); put('dressform', 21.7, 14.6, 45); put('chaise', 18.8, 9.6, 60);
-    W('desk', 3.6, { id: 'od_desk' }); W('trunk', 12.2); put('birdcage', 21.9, 11.2, 0, { y: 7.4 });
+    E('_hearth', 8); put('_candelabra', 22.5, 1.0); put('pearlrug', 17, 8, 0, { id: 'od_rug' });
+    N('canopybed', 20.7, { id: 'od_bed' }); N('sidetable', 19.25, { id: 'od_bedside' }); N('trimirror', 13.3, { id: 'od_mirror' }); N('frozencurtain', 17, { id: 'od_window' });
+    S('vanity', 17, { id: 'od_vanity' }); put('stool', 17, 14.6, 0); S('sidetable', 12.0, { id: 'od_tray' }); S('honeytray', 12.0, { id: 'od_honeytray', y: 5.685, d: 0.36 }); put('dressform', 21.7, 14.6, 45, { id: 'od_gown' }); put('chaise', 18.8, 9.6, 60);
+    W('desk', 3.6, { id: 'od_desk' }); W('letterheap', 3.6, { id: 'od_letters', y: 5.8, d: 0.5 }); W('trunk', 12.2); put('birdcage', 21.9, 11.2, 0, { y: 7.2, id: 'od_cage' });
+    S('bouquets', 15.3, { id: 'od_flowers_1' }); S('bouquets', 18.75, { id: 'od_flowers_2' }); W('bouquets', 5.0, { h: 0.5 }); put('poster', 11.2, 5.9, 270, { id: 'od_poster', y: 6.0 }); put('cobweb', 11.85, 15.15, 270, { y: 8.2, w: 1.4, d: 1.4, h: 1.2 });
   },
   den({ put, N, S, W, E }) {
     put('dumbwaiter', -13.32, 5, 90, { id: 'de_dumb', y: 10.35 }); put('nest', -19.35, 6.6, 270, { id: 'de_bed' }); put('tallywall', -16.5, 4.18, 180, { id: 'de_wall', y: 10.5 });

@@ -1,2 +1,5 @@
-export default {
-};
+// The grand wing: east hall, Odette's room, library, gallery, ballroom, and the shared pieces they own.
+import shared from './grand_shared.js';
+import upstairs from './grand_upstairs.js';
+import odette from './grand_odette.js';
+export default { ...shared, ...upstairs, ...odette };
