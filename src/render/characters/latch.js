@@ -1,11 +1,11 @@
 // MR. LATCH. A shadow puppet of a butler: cut from black card, jointed with brass split pins, the control rods still tied to his wrists.
 // Where a face should be there is a front door. The light in the keyhole is somebody standing very close behind it. When he takes you it
 // opens: a hall, a row of small coats that are not coats, and whoever it was, now a long way back. He carries a child's coat over his arm.
-// Posed in stop motion: body 8 poses a second, tails, rods and coat 12, while the root glides on every frame.
+// He moves on every frame.
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, torus, Rig, Builder, Poser, skinned, skinnedShare, cached,
   bodyMaterial, hookMaterial, makeCanvas, halo } from './core.js';
-import { Character } from './base.js';
+import { Character, ease, wob, twitch } from './base.js';
 import { attachHats } from './hats.js';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -318,7 +318,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Qua
 const _a = V(), _b = V(), _c = V(), _d = V(), _u = V(), _f = V(), _n = V();
 const basis = (m, f, n) => { _n.copy(n).addScaledVector(f, -n.dot(f)); if (_n.lengthSq() < 1e-6) _n.set(f.z, 0, -f.x); _n.normalize(); _c.crossVectors(f, _n); return m.makeBasis(f, _n, _c); };
 const MODES = ['waltz', 'idle', 'split', 'pinned', 'burning', 'bow', 'sit', 'lunge', 'grab'];
-const POSE = 1 / 8, SETTLE = 1 / 12;
+const POSE = 1 / 8;
 
 export function createLatch({ quality = 2, variant = 0 } = {}) {
   const c = new Character(2.4), D = [0.4, 0.62, 0.81][clamp(quality | 0, 0, 2)]; c.kind = 'latch'; c.phase = 0; c.speed = 0;
@@ -366,11 +366,11 @@ export function createLatch({ quality = 2, variant = 0 } = {}) {
   function grip(S, a, b2, d, i0, i1, i2, th = 0.1, open = 0) { const k = S === 'L' ? 1 : -1, n = FN[S]; P.rot(n[0], open * -0.20, 0, k * a); P.rot(n[1], 0, 0, k * b2); P.rot(n[2], 0, 0, k * d); P.rot(n[3], open * 0.26, 0, k * i0); P.rot(n[4], 0, 0, k * i1); P.rot(n[5], 0, 0, k * i2); P.rot(n[6], open * 0.4, 0, k * th); }
 
   // ---------------------------------------------------------- acting
-  let headYaw = 0, headP = 0, headR = 0, lid = 0, open = 0, burn = 0, lamp = 0, first = true, acc = 1, acc2 = 1, lastMode = '', force = false, clock = 0, px = 0, pz = 0;
+  let headYaw = 0, headP = 0, headR = 0, lid = 0, open = 0, burn = 0, lamp = 0, first = true, lastMode = '', clock = 0, px = 0, pz = 0;
   let fan = 0, fanV = 0, fanT = 0, back = 0, backV = 0, backT = 0.1, side = 0, sideV = 0, lastYaw = 0, spin = 0, knock = 0, knockV = 0, pool = 1, poolT = 1, clack = 0, wantOpen = 0;
   const hang = V(0, -1, 0), hv = V(), rodD = [V(0, 1, 0), V(0, 1, 0)], rodV = [V(), V()];
   function act(mode, t, at, s, h) {
-    const snap = first, scare = mode === 'lunge' || mode === 'grab', f = c.forcedFace, i8 = Math.floor(t * 8), rnd = hash(i8, 3, 1), br = Math.sin(t * 1.3), tic = hash(Math.floor(t * 1.6), 9, 2) > 0.84 ? 1 : 0, step = c.speed > 0.25 ? 1 : 0;
+    const snap = first, scare = mode === 'lunge' || mode === 'grab', f = c.forcedFace, rnd = wob(t * 5, 3, 1), br = Math.sin(t * 1.3), tic = twitch(t * 1.6, 0.84, 9, 2), step = c.speed > 0.25 ? 1 : 0;
     let hp = 0, hy = 0, hr = 0, look = 1, turn = 3, k = 0.86, hov = 0.035 + br * 0.012, lids = 0, w = 0, doR = 0, doL = 0; wantOpen = 0; fanT = 0.05; backT = 0.06; poolT = 1;
     P.begin(); foot(LR, 0.082, AN[1], -0.01, 0.2); foot(LL, 0.082, AN[1], 0.02, 0.2); const stool = mode === 'sit' ? 1 : 0.001;
     switch (mode) {
@@ -381,35 +381,35 @@ export function createLatch({ quality = 2, variant = 0 } = {}) {
         grip('R', 0.25, 0.3, 0.2, 0.18, 0.2, 0.12, -0.1, 0.35); grip('L', 0.55, 0.7, 0.4, 0.2, 0.3, 0.2, 0.2, 0.2); doR = doL = 1; w = bar; fanT = 0.16 + 0.1 * Math.abs(bar); backT = 0.30; look = 0.35; break; }
       case 'split': { // a false one: the pins come out. The door opens, and there is nobody home
         const j = (rnd - 0.5) * 0.16 * (1 - smooth(0.7, 1.2, at)); w = smooth(0, 0.7, at); P.rot('spine', 0.12, 0, j); P.mov('head', j * 0.3, w * 0.24, 0); hr = j * 3 + w * 0.4; hy = w * Math.sin(t * 3) * 0.6; look = 0; wantOpen = w; fanT = w * 0.8; hov = 0.05 + w * 0.10;
-        for (const [S, d] of [['L', -1], ['R', 1]]) { P.mov('sh' + S, d * w * 0.24, w * (0.10 + 0.07 * hash(i8, d, 4)), 0); P.mov('el' + S, d * w * 0.10, -w * 0.05, 0); P.mov('ha' + S, d * w * 0.05, -w * 0.13, 0); P.mov('th' + S, d * w * 0.10, -w * 0.02, 0); P.mov('kn' + S, d * w * 0.06, -w * 0.05, 0); P.rot('th' + S, 0, 0, 0); }
+        for (const [S, d] of [['L', -1], ['R', 1]]) { P.mov('sh' + S, d * w * 0.24, w * (0.10 + 0.07 * wob(t * 5, d, 4)), 0); P.mov('el' + S, d * w * 0.10, -w * 0.05, 0); P.mov('ha' + S, d * w * 0.05, -w * 0.13, 0); P.mov('th' + S, d * w * 0.10, -w * 0.02, 0); P.mov('kn' + S, d * w * 0.06, -w * 0.05, 0); P.rot('th' + S, 0, 0, 0); }
         grip('R', 0.1, 0.3, 0.2, 0, 0.2, 0.1, -0.2, 1.1); grip('L', 0.1, 0.3, 0.2, 0, 0.2, 0.1, -0.2, 1.1); doR = doL = 2; break; }
       case 'pinned': { // a moth on a card, with the lamp behind it
-        const j = (rnd - 0.5) * 0.10, q = (hash(i8, 5, 2) - 0.5) * 0.10; w = j; P.rot('hips', 0.06, 0, j * 0.6); P.rot('spine', 0.16 + j * 0.5, 0, q * 0.6); P.rot('chest', 0.14, q, j); P.rot('neck', 0.14); hp = 0.18 + j; hy = 0.42 + q * 3; hr = 0.34 + j * 2; look = 0; turn = 12; hov = 0.22; fanT = 1.02 + j; backT = 0.05; lids = 0.62 + j; k = 0.95; poolT = 1.5; P.mov('knock', 0, 0, 0);
+        const j = (rnd - 0.5) * 0.10, q = (wob(t * 5, 5, 2) - 0.5) * 0.10; w = j; P.rot('hips', 0.06, 0, j * 0.6); P.rot('spine', 0.16 + j * 0.5, 0, q * 0.6); P.rot('chest', 0.14, q, j); P.rot('neck', 0.14); hp = 0.18 + j; hy = 0.42 + q * 3; hr = 0.34 + j * 2; look = 0; turn = 12; hov = 0.22; fanT = 1.02 + j; backT = 0.05; lids = 0.62 + j; k = 0.95; poolT = 1.5; P.mov('knock', 0, 0, 0);
         foot(LR, 0.16 + j * 0.2, 0.16, -0.05, 0.6, -1.3, 0.6, 0, -1); foot(LL, 0.12 - j * 0.2, 0.10, 0.02, 0.6, -1.5, 0.5, 0, -1); grip('R', -0.28 + j, 0.3, 0.2, -0.36 - j, 0.24, 0.16, -0.5, 1.5); grip('L', -0.28 - j, 0.3, 0.2, -0.36 + j, 0.24, 0.16, -0.5, 1.5); doR = doL = 3; break; }
       case 'burning': { // it catches
-        const j = (rnd - 0.5) * 0.16, q = (hash(i8, 5, 2) - 0.5) * 0.14, d = smooth(0, 2, at); w = j; P.mov('hips', 0, -0.30 * d, 0.05); P.rot('hips', -0.08); P.rot('spine', -0.30 - 0.12 * d + j, q, j); P.rot('chest', -0.22 + j * 0.5, j, q); P.rot('neck', 0.05); hp = 0.30 + j * 1.6 - 0.35 * d; hy = q * 4; hr = j * 3 + 0.2; look = 0; turn = 16; hov = 0; fanT = 0.55 + j * 2 - 0.3 * d; backT = 0.35; lids = 0.35; k = 0.95; poolT = 1.7 + d * 0.3; wantOpen = at > 0.12 && at < 0.5 ? 0.4 : 0;
+        const j = (rnd - 0.5) * 0.16, q = (wob(t * 5, 5, 2) - 0.5) * 0.14, d = smooth(0, 2, at); w = j; P.mov('hips', 0, -0.30 * d, 0.05); P.rot('hips', -0.08); P.rot('spine', -0.30 - 0.12 * d + j, q, j); P.rot('chest', -0.22 + j * 0.5, j, q); P.rot('neck', 0.05); hp = 0.30 + j * 1.6 - 0.35 * d; hy = q * 4; hr = j * 3 + 0.2; look = 0; turn = 16; hov = 0; fanT = 0.55 + j * 2 - 0.3 * d; backT = 0.35; lids = 0.35; k = 0.95; poolT = 1.7 + d * 0.3; wantOpen = at > 0.12 && at < 0.5 ? 0.4 : 0;
         foot(LR, 0.11, AN[1], -0.16, 0.3); foot(LL, 0.13, AN[1] + 0.02, 0.20, 0.3, -0.5); grip('R', 0.35 + j, 0.5, 0.4, 0.1, 0.45, 0.3, -0.2, 1.1); grip('L', 0.35 - j, 0.5, 0.4, 0.1, 0.45, 0.3, -0.2, 1.1); doR = doL = 4; break; }
       case 'bow': { // immaculate
         w = smooth(0, 0.8, at); P.mov('hips', 0, -0.045 * w, 0.13 * w); P.rot('hips', -0.18 * w); P.rot('spine', -0.52 * w); P.rot('chest', -0.24 * w); P.rot('neck', 0.18 * w); hp = -0.50 * w; hr = 0.07 * w; look = 0.55; hov = 0; backT = lerp(0.14, 0.62, w); fanT = 0.05 + 0.16 * w;
         foot(LR, 0.075, AN[1], -0.17 * w, 0.32); foot(LL, 0.09, AN[1], 0.10 * w, 0.42); grip('R', 0.10, 0.16, 0.10, 0.02, 0.10, 0.06, 0.0, 0.25); grip('L', 0.16, 0.22, 0.14, 0.10, 0.16, 0.1, 0.1); doR = doL = 5; k = 0.8; break; }
       case 'sit': { // off duty. Nobody has ever seen this
-        P.mov('hips', 0, -0.635, 0.06); P.rot('hips', 0.06, 0, 0.03); P.rot('spine', -0.30 + br * 0.012, -0.06, -0.05); P.rot('chest', -0.36 + br * 0.02, -0.08, -0.06); P.rot('neck', -0.12); P.mov('shL', 0, -0.03, -0.02); P.mov('shR', 0, -0.035, -0.02); hp = -0.50 + br * 0.02; hr = -0.24; hy = 0.22; look = 0.3; turn = 1.6; hov = 0; lids = 0.60 + (tic ? 0.4 : 0); backT = 0.05; fanT = 0.42; poolT = 0.9;
+        P.mov('hips', 0, -0.635, 0.06); P.rot('hips', 0.06, 0, 0.03); P.rot('spine', -0.30 + br * 0.012, -0.06, -0.05); P.rot('chest', -0.36 + br * 0.02, -0.08, -0.06); P.rot('neck', -0.12); P.mov('shL', 0, -0.03, -0.02); P.mov('shR', 0, -0.035, -0.02); hp = -0.50 + br * 0.02; hr = -0.24; hy = 0.22; look = 0.3; turn = 1.6; hov = 0; lids = 0.60 + tic * 0.4; backT = 0.05; fanT = 0.42; poolT = 0.9;
         foot(LR, 0.12, AN[1], -0.44, 0.3, 0, 0.35, 1, -0.6); foot(LL, 0.14, AN[1], -0.36, 0.45, 0, 0.45, 1, -0.6); grip('R', 0.30, 0.42, 0.26, 0.26, 0.36, 0.22, 0.2, 0.2); grip('L', 0.22, 0.34, 0.22, 0.18, 0.3, 0.2, 0.1, 0.1); doR = doL = 6; k = 0.6; break; }
       case 'lunge': { // the wings, then the door
-        const e = at < 0.02 ? 0.6 : 1, j = (rnd - 0.5) * 0.09; w = smooth(0.15, 0.55, at); P.mov('hips', 0, -0.32 * e, -0.10 * e); P.rot('hips', -0.30 * e); P.rot('spine', -0.42 * e); P.rot('chest', -0.24 * e, 0, j); P.rot('neck', 0.30 * e); hp = -0.05 + j; hr = 0.24 * Math.sin(i8 * 0.63) + j; look = 0.6; turn = 30; hov = 0; k = 0.97; wantOpen = 1; fanT = 1.62 + j; backT = 0.30; poolT = 1.8;
+        const e = at < 0.02 ? 0.6 : 1, j = (rnd - 0.5) * 0.09; w = smooth(0.15, 0.55, at); P.mov('hips', 0, -0.32 * e, -0.10 * e); P.rot('hips', -0.30 * e); P.rot('spine', -0.42 * e); P.rot('chest', -0.24 * e, 0, j); P.rot('neck', 0.30 * e); hp = -0.05 + j; hr = 0.24 * Math.sin(t * 5) + j; look = 0.6; turn = 30; hov = 0; k = 0.97; wantOpen = 1; fanT = 1.62 + j; backT = 0.30; poolT = 1.8;
         foot(LL, 0.12, AN[1], -0.42 * e, 0.2, 0.1); foot(LR, 0.16, AN[1] + 0.05, 0.50 * e, 0.4, -0.8); grip('R', -0.18 + w * 0.3, 0.45, 0.4, -0.24 + w * 0.3, 0.4, 0.3, -0.5, 1.5); grip('L', -0.18 + w * 0.3, 0.45, 0.4, -0.24 + w * 0.3, 0.4, 0.3, -0.5, 1.5); doR = doL = 7; break; }
       case 'grab': { // down on the floor, both hands in your shadow, pulling
         const e = at < 0.02 ? 0.8 : 1, j = (rnd - 0.5) * 0.06; w = smooth(0.35, 0.8, at); P.mov('hips', 0, -0.62 * e + w * 0.12, 0.16 * w); P.rot('hips', -0.28 * e + w * 0.06); P.rot('spine', -0.46 * e + w * 0.14); P.rot('chest', -0.30 * e, 0, j); P.rot('neck', 0.45 * e); hp = -0.02 + j; hr = 0.16 + j * 2; look = 0.6; turn = 40; hov = 0; k = 0.97; wantOpen = 1; fanT = 1.15 - 0.2 * w; backT = 0.75; poolT = 2.0;
         foot(LL, 0.20, AN[1], -0.24, 0.5, 0, 0.9, 0.5, -1); foot(LR, 0.24, AN[1] + 0.03, 0.10, 0.6, -0.5, 1, 0.5, -1); const g = 0.1 + w * 0.75; grip('R', g * 0.6, g * 0.9, g * 0.7, g * 0.5, g * 0.9, g * 0.6, g * 0.4, 1.2 - w); grip('L', g * 0.6, g * 0.9, g * 0.7, g * 0.5, g * 0.9, g * 0.6, g * 0.4, 1.2 - w); doR = doL = 8; break; }
       default: { // waiting to be of service. Now and then one finger counts
-        P.rot('hips', 0, 0.06, 0.02 * br); P.rot('spine', 0.03 + br * 0.008); P.rot('chest', 0.05, 0.02 * br, -0.02 * br); P.rot('neck', 0.02); hy = Math.sin(t * 0.4) * 0.35; hr = 0.09 * Math.sin(t * 0.55) + (tic ? 0.15 : 0.03); hp = 0.05; if (step) { const ph = c.phase; foot(LR, 0.085, AN[1] + Math.max(0, Math.cos(ph)) * 0.05, Math.sin(ph) * 0.16); foot(LL, 0.085, AN[1] + Math.max(0, -Math.cos(ph)) * 0.05, -Math.sin(ph) * 0.16); }
-        grip('R', 0.12, 0.20, 0.12, tic ? 0.5 : 0.04, 0.12, 0.08, 0.05, 0.3); grip('L', 0.16, 0.22, 0.14, 0.10, 0.16, 0.1, 0.1); doR = doL = 9; }
+        P.rot('hips', 0, 0.06, 0.02 * br); P.rot('spine', 0.03 + br * 0.008); P.rot('chest', 0.05, 0.02 * br, -0.02 * br); P.rot('neck', 0.02); hy = Math.sin(t * 0.4) * 0.35; hr = 0.09 * Math.sin(t * 0.55) + 0.03 + tic * 0.12; hp = 0.05; if (step) { const ph = c.phase; foot(LR, 0.085, AN[1] + Math.max(0, Math.cos(ph)) * 0.05, Math.sin(ph) * 0.16); foot(LL, 0.085, AN[1] + Math.max(0, -Math.cos(ph)) * 0.05, -Math.sin(ph) * 0.16); }
+        grip('R', 0.12, 0.20, 0.12, 0.04 + tic * 0.46, 0.12, 0.08, 0.05, 0.3); grip('L', 0.16, 0.22, 0.14, 0.10, 0.16, 0.1, 0.1); doR = doL = 9; }
     }
     // the face is a door: the cover of the keyhole is all the expression he has
     if (f === 'scare' || f === 'open') { wantOpen = 1; lids = 0; } else if (f === 'asleep') lids = 1; else if (!scare && mode !== 'pinned' && hash(Math.floor(t * 0.8), 7, 7) > 0.7 && (t * 0.8) % 1 < 0.16) lids = 1;
-    lid = snap ? lids : lerp(lid, lids, 0.75); P.rot('lid', 0, 0, lerp(-1.88 - (tic ? 0.3 : 0), 0, lid));
-    open = snap ? wantOpen : lerp(open, wantOpen, wantOpen > open ? 0.88 : 0.5); if (open < 0.02) open = 0; P.rot('door', 0, open * (2.12 + (scare ? (rnd - 0.5) * 0.12 : 0)), 0); P.scale('eyes', mode === 'split' ? 0.001 : 1); P.mov('eyes', (rnd - 0.5) * 0.004, 0, 0);
-    const talk = s.talk || 0; clack = talk > 0.05 ? (i8 % 2 ? 1 : 0.15) * Math.min(1, 0.4 + talk) : mode === 'pinned' || mode === 'burning' ? rnd * 0.9 : scare ? (i8 % 2 ? 0.9 : 0.2) : tic && i8 % 5 === 0 ? 0.5 : 0; P.rot('flap', clack * 1.0, 0, 0);
+    lid = snap ? lids : lerp(lid, lids, ease(0.75, h)); P.rot('lid', 0, 0, lerp(-1.88 - tic * 0.3, 0, lid));
+    open = snap ? wantOpen : lerp(open, wantOpen, ease(wantOpen > open ? 0.88 : 0.5, h)); if (open < 0.02) open = 0; P.rot('door', 0, open * (2.12 + (scare ? (rnd - 0.5) * 0.12 : 0)), 0); P.scale('eyes', mode === 'split' ? 0.001 : 1); P.mov('eyes', (rnd - 0.5) * 0.004, 0, 0);
+    const talk = s.talk || 0; clack = talk > 0.05 ? (0.58 + 0.42 * Math.sin(t * 22)) * Math.min(1, 0.4 + talk) : mode === 'pinned' || mode === 'burning' ? rnd * 0.9 : scare ? 0.55 + 0.35 * Math.sin(t * 22) : tic * 0.4; P.rot('flap', clack * 1.0, 0, 0);
     P.scale('stool', stool); P.mov('hips', 0, hov, 0);
     // looking: the whole door turns to you
     const la = c.lookAngles(s, 2.25); if (la && look > 0) { hy = hy * 0.2 + clamp(la[0], -1.2, 1.2) * look; hp = hp * 0.6 + clamp(la[1], -0.6, 0.35) * look; }
@@ -438,14 +438,14 @@ export function createLatch({ quality = 2, variant = 0 } = {}) {
       case 8: hand(AL, 0, 0.28 - 0.05 * w, 0.52 + 0.24 * w, -0.78 + 0.28 * w, -0.05, -0.84, -0.54 + 0.2 * w, -0.6, -0.3, 0.7, 1, 0.45, 0.1); break;
       case 9: hand(AL, 1, 0.0, -0.27 + 0.005 * br, -0.215, -0.97, -0.10, -0.14, 0, -0.3, 0.95, 1, -0.45, 0.15); break;
     }
-    const kf = snap ? 1 : k; solve(AR, kf); solve(AL, kf); solve(LR, kf); solve(LL, kf);
+    const kf = snap ? 1 : ease(k, h); solve(AR, kf); solve(AL, kf); solve(LR, kf); solve(LL, kf);
   }
 
-  // ---------------------------------------------------------- tails, coat, rods and knocker, on the 12s
+  // ---------------------------------------------------------- tails, coat, rods and knocker, at their own pace
   function settle(h, t) {
     if (h > 0) {
       fanV += ((fanT - fan) * 95 - fanV * 12) * h; fan += fanV * h; backV += ((backT + clamp(c.speed * 0.05, 0, 0.25) - back) * 60 - backV * 8) * h; back += backV * h; sideV += ((clamp(-spin * 0.10, -0.5, 0.5) - side) * 50 - sideV * 6) * h; side = clamp(side + sideV * h, -0.6, 0.6);
-      knockV += (-knock * 160 - knockV * 6 + spin * 2) * h; knock = Math.max(0, knock + knockV * h + (hash(Math.floor(t * 0.7), 2, 6) > 0.9 ? 0.05 : 0)); if (!knock) knockV = Math.abs(knockV) * 0.4; pool += (poolT - pool) * 0.35;
+      knockV += (-knock * 160 - knockV * 6 + spin * 2) * h; knock = Math.max(0, knock + knockV * h + twitch(t * 0.7, 0.9, 2, 6) * 0.6 * h); if (!knock) knockV = Math.abs(knockV) * 0.4; pool += (poolT - pool) * (1 - 0.65 ** (h * 12));
     }
     const drop = B.hips.position.y + PIN[1] - rig.rest.hips.y;
     for (const [S, k] of [['L', -1], ['R', 1]]) for (let i = 0; i < 4; i++) { const wv = Math.sin(t * 2.1 + i * 0.8 + k) * (0.018 + 0.02 * fan), a = B['tl' + S + i].rotation, m = B['tm' + S + i].rotation; a.set(-(back + i * 0.045 + Math.max(0, fan) * 0.10) + wv, 0, k * fan * (0.20 + i * 0.46) + side * (0.5 + i * 0.1)); const half = FEATHER[i] * 0.5, cf = Math.cos(LEAN(i) + a.z * k), ab = -a.x, y1 = drop - half * cf * Math.cos(ab), low = cf > 0.1 ? Math.acos(clamp((y1 - 0.04) / (half * cf), -0.2, 1)) : 0; // what does not fit above the floor lies down on it
@@ -463,15 +463,14 @@ export function createLatch({ quality = 2, variant = 0 } = {}) {
     clock = t;
   }
 
-  const face0 = c.setFace.bind(c); c.setFace = (n) => { const was = c.forcedFace; face0(n); if (n === 'auto') c.forcedFace = null; if (c.forcedFace !== was) force = true; };
+  const face0 = c.setFace.bind(c); c.setFace = (n) => { face0(n); if (n === 'auto') c.forcedFace = null; };
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); if (!c.placed) { first = true; lastYaw = s.yaw || 0; }
     c.place(dt, s); const mode = s.mode && MODES.includes(s.mode) ? s.mode : s.anim && MODES.includes(s.anim) ? s.anim : 'waltz'; c.tick(mode, dt);
     const R = c.root.position; if (first) { px = R.x; pz = R.z; } const moved = dt > 0 ? Math.hypot(R.x - px, R.z - pz) / dt : 0; px = R.x; pz = R.z; c.speed = lerp(c.speed, Math.min(8, s.speed ?? moved), Math.min(1, dt * 6)); c.phase += dt * (mode === 'waltz' ? 4.2 : c.speed * 3.4);
     if (dt > 0) { spin += (clamp(Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)) / dt, -8, 8) - spin) * Math.min(1, dt * 8); lastYaw = c.yaw; }
-    acc += dt; acc2 += dt; const now = first || force || mode !== lastMode, posed = now || acc >= POSE;
-    if (posed) { const h = first ? POSE : clamp(acc, 1 / 30, 0.2); acc = now ? 0 : acc % POSE; lastMode = mode; force = false; act(mode, c.time, c.animT, s, h); }
-    if (first) { fan = fanT; back = backT; pool = poolT; fanV = backV = side = sideV = 0; settle(0, c.time); first = false; acc2 = 0; } else if (acc2 >= SETTLE) { acc2 %= SETTLE; settle(SETTLE, c.time); } else if (posed) settle(0, c.time);
+    lastMode = mode; act(mode, c.time, c.animT, s, first ? POSE : dt);
+    if (first) { fan = fanT; back = backT; pool = poolT; fanV = backV = side = sideV = 0; settle(0, c.time); first = false; } else settle(dt, c.time);
     burn = s.burn !== undefined ? s.burn : mode === 'burning' ? smooth(0.2, 3.2, c.animT) * 0.85 : Math.max(0, burn - dt * 2); U.uBurn.value = burn; UD.uBurn.value = burn * 0.7;
     const lt = mode === 'pinned' ? 0.72 + 0.28 * clamp(s.light ?? 0.6, 0, 1) : mode === 'burning' ? 1 - 0.35 * smooth(0.1, 0.6, burn) : clamp(burn * 2, 0, 0.4); lamp += (lt - lamp) * Math.min(1, dt * (lt > lamp ? 9 : 4)); if (lamp < 0.01) lamp = 0; U.uLamp.value = lamp; UD.uLamp.value = lamp * 0.8;
     const fl = 0.92 + 0.08 * Math.sin(c.time * 17) * Math.sin(c.time * 7.3), dim = mode === 'sit' ? 0.5 : mode === 'split' ? Math.max(0, 1 - c.animT * 2.5) : 1; U.uKey.value = fl * dim * (open > 0.3 ? 0.8 : 1); const far = open > 0.35; glow.scale.setScalar(far ? 0.13 : 0.34); glow.position.set(far ? 0 : EYE[0], DY - rig.rest.head.y + (far ? -0.02 : EYE[1]), hz + (far ? 0.045 : ZF - 0.045)); glow.material.opacity = 0.55 * fl * dim * (far ? 1 : (1 - lid * 0.85) * (1 - smooth(0.05, 0.35, open))); glow.visible = glow.material.opacity > 0.02;

@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, torus, Rig, Builder, Poser, skinned, cached,
   bodyMaterial, halo } from './core.js';
-import { Character, stepper } from './base.js';
+import { Character } from './base.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const col = (h) => new THREE.Color(h);
@@ -117,8 +117,7 @@ function grounder(c, rig, feet) {
 }
 
 // shared update shell (same shape as enemies.js)
-function actor(c, rig, P, fn, { modes, fps = 8 }) {
-  const step = stepper(fps);
+function actor(c, rig, P, fn, { modes }) {
   let px = null, pz = 0; c.speed = 0; c.phase = 0;
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); c.place(dt, s);
@@ -127,8 +126,8 @@ function actor(c, rig, P, fn, { modes, fps = 8 }) {
     const moved = px === null || dt <= 0 ? 0 : Math.hypot((s.x || 0) - px, (s.z || 0) - pz) / dt;
     px = s.x || 0; pz = s.z || 0;
     c.speed = lerp(c.speed, Math.min(8, s.speed ?? moved), Math.min(1, dt * 6));
-    const h = dt > 0 ? step(dt, mode) : 1e-4;
-    if (h) { P.begin(); const key = fn(P, mode, c.time, c.animT, s, h) ?? { key: mode }; P.apply(h, key.key, key.snap); c.after?.(mode, h, s); }
+    const h = dt > 0 ? dt : 1e-4;
+    P.begin(); const key = fn(P, mode, c.time, c.animT, s, h) ?? { key: mode }; P.apply(h, key.key, key.snap); c.after?.(mode, h, s);
     c.light(s, dt);
   };
   c.rig = rig; c.poser = P;

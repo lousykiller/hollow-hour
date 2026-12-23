@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, surface, loft, blob, tube, torus, sphere, Rig, Builder, Poser, skinned, cached,
   bodyMaterial, halo } from './core.js';
-import { Character, stepper } from './base.js';
+import { Character } from './base.js';
 import { attachHats } from './hats.js'; import { sew } from './pets.js';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -78,7 +78,7 @@ function geo() {
 export function createBiscuit() {
   const c = new Character(0.74); c.kind = 'biscuit';
   const rig = new Rig(RIG), g = cached('biscuit', geo);
-  const mat = c.use(bodyMaterial({ softSkin: 0.55, softAll: 1, rim: 0xa8d8ff, rimAmt: 0.8 })), step = stepper(12); let first = true;
+  const mat = c.use(bodyMaterial({ softSkin: 0.55, softAll: 1, rim: 0xa8d8ff, rimAmt: 0.8 })); let first = true;
   c.body.add(skinned(g, rig, mat));
   const glow = halo(0x8fc4ff, 1.5, 0.22); glow.position.y = 0.33; c.body.add(glow); c.own.push(glow.material);
   c.anchor('head', rig.by.head, 0, 0.05, -0.02); c.anchor('pet', rig.by.head, 0, 0.16, 0); c.anchor('mouth', rig.by.jaw, 0, 0, -0.14);
@@ -94,7 +94,7 @@ export function createBiscuit() {
     if (mode === 'idle' && speed > 0.25) mode = speed > 1.6 ? 'trot' : 'walk';
     if (s.petted) mode = 'pet';
     c.tick(mode, dt);
-    dt = first ? 1e-4 : step(dt, mode); first = false; if (dt) {
+    dt = first || !dt ? 1e-4 : dt; first = false;
     const t = c.time, at = c.animT, br = Math.sin(t * 2.6);
     P.begin();
     let wag = 0.45, wagRate = 7, pant = 0, eyes = 1;
@@ -156,7 +156,6 @@ export function createBiscuit() {
     blink -= dt; if (blink < 0) { blink = 1.5 + Math.random() * 3; closed = 0.13; } closed = Math.max(0, closed - dt);
     const e = closed > 0 ? 0.1 : eyes;
     rig.by.eyeL.scale.set(1, e, 1); rig.by.eyeR.scale.set(1, e, 1);
-    }
     mat.userData.u.uRim.value.set(mode === 'growl' ? 0xff9a70 : 0xa8d8ff);
     glow.material.color.set(mode === 'growl' ? 0xff7048 : 0x8fc4ff);
     c.light(s, dt);

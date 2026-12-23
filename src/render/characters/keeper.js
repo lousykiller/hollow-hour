@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, torus, sphere, Rig, Builder, Poser, skinned, skinnedShare, cached,
   bodyMaterial, decalMaterial, halo, makeCanvas } from './core.js';
-import { Character, stepper } from './base.js';
+import { Character } from './base.js';
 import { createBriarWrap } from './extras.js';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -73,15 +73,14 @@ function cog(r, teeth, thick, { hole = 0.55, depth = 0.12, spokes = 0 } = {}) {
 }
 const rod = (a, b, r, seg = 2, sides = 6) => tube([a, b], r, { seg, sides, uvd: 2 });
 
-function actor(c, rig, P, fn, { modes, fall = modes[0], fps = 8 }) {
-  const step = stepper(fps);
+function actor(c, rig, P, fn, { modes, fall = modes[0] }) {
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); c.place(dt, s);
     const mode = modes.includes(s.mode) ? s.mode : modes.includes(s.anim) ? s.anim : fall;
     c.tick(mode, dt);
     const at = s.modeT ?? c.animT;
-    const h = dt > 0 ? step(dt, mode) : 1e-4;
-    if (h) { P.begin(); const k = fn(P, mode, c.time, at, s, h); P.apply(h, k?.key ?? mode, k?.snap); c.after?.(mode, at, s, h); }
+    const h = dt > 0 ? dt : 1e-4;
+    P.begin(); const k = fn(P, mode, c.time, at, s, h); P.apply(h, k?.key ?? mode, k?.snap); c.after?.(mode, at, s, h);
     c.light(s, dt);
   };
   c.rig = rig; c.poser = P;
@@ -995,7 +994,7 @@ function createArm(o = {}) {
         fingers(lerp(1.0, -0.12, eo(0.08, 0.3, at)) + eo(0.6, 1.4, at) * (0.4 + br * 0.15) + tw * 0.3, lerp(0, 0.17, eo(0.08, 0.3, at)));
       }
     }
-  }, { modes, fps: 12 });
+  }, { modes });
   c.after = (mode, at) => {
     const burst = mode === 'rise' ? eo(0, 0.14, at) : 1;
     rig.by.boards.scale.set(1, mode === 'rise' ? burst * (1 + 0.45 * Math.sin(clamp(at / 0.35, 0, 1) * PI)) : 1, 1);
@@ -1199,9 +1198,9 @@ function createFace(o = {}) {
     let key = mode, snap = false;
     switch (mode) {
       case 'creep': {
-        const rate = 7, step = Math.floor(t * rate) + smooth(0, 0.4, (t * rate) % 1), ph = step * 0.9;
+        const ph = t * 6.3;
         P.mov('hips', Math.sin(ph) * 0.04, -0.2 + Math.abs(Math.sin(ph)) * 0.035, 0.03); P.rot('hips', -0.6, Math.sin(ph) * 0.14, Math.sin(ph) * 0.1); P.rot('spine', -0.28); P.rot('chest', 0, -Math.sin(ph) * 0.18, 0);
-        P.rot('neck', 0.45); P.rot('head', 0.42, 0, (Math.floor(t * 2.5) % 3 - 1) * 0.6);
+        P.rot('neck', 0.45); P.rot('head', 0.42, 0, Math.sin(t * 5.2) * Math.sin(t * 1.9) * 0.6);
         for (const [S, d] of [['L', 1], ['R', -1]]) {
           const w = Math.sin(ph) * d, l = Math.max(0, Math.cos(ph) * d);
           arm(P, S, 1.2 + w * 0.55 + l * 0.3, 0.3 + l * 0.2, 0.3 + l * 0.8, 0.35 - l * 0.6, -0.3 + l * 0.5);
@@ -1222,7 +1221,7 @@ function createFace(o = {}) {
       }
     }
     return { key, snap };
-  }, { modes, fps: 12 });
+  }, { modes });
   c.after = (mode, at, s, dt) => {
     if (mode !== 'still') keyA += dt * (mode === 'grab' ? 14 : 3);
     const step = Math.floor(keyA * 2) * 0.5;

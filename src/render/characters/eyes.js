@@ -34,7 +34,7 @@ export function createEyes() {
   const restDir = (rig, x, y) => V().copy(rig.rest[y]).sub(rig.rest[x]).normalize();
   /** after c.update: o = { anim, torch, fear 0..1, speed, busy } */
   function pose(c, camera, dt, o) {
-    const B = c.rig?.by; if (!B?.shL || !B.head) return; t += dt; const k = Math.min(1, dt * 11), tick = Math.floor(t * 12) / 12, fear = clamp(o.fear, 0, 1);
+    const B = c.rig?.by; if (!B?.shL || !B.head) return; t += dt; const k = Math.min(1, dt * 11), tick = t, fear = clamp(o.fear, 0, 1);
     collar.visible = true; B.head.parent.updateWorldMatrix(true, false); collar.position.copy(B.head.position); collar.position.y -= 0.055; collar.position.z += 0.05; B.head.parent.localToWorld(collar.position); B.head.parent.getWorldQuaternion(collar.quaternion); B.head.scale.setScalar(0.0001); if (B.phonesEars) B.phonesEars.scale.setScalar(0.0001);
     camera.updateMatrixWorld(); q.setFromRotationMatrix(camera.matrixWorld); F.set(0, 0, -1).applyQuaternion(q); U.set(0, 1, 0).applyQuaternion(q); R.set(1, 0, 0).applyQuaternion(q);
     // stand a step behind your own eyes, or you look down into your collar
