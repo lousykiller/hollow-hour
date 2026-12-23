@@ -1,19 +1,18 @@
 // Animated door leaves, one builder per kind. Leaves are lit by the probe grid so they match both rooms.
 import * as THREE from 'three';
 import { Builder } from './geo.js';
+import { shelfRow } from './books.js';
 
 function panelLeaf(B, w, h, kind, mirrored) {
   const th = 0.045;
   if (kind === 'bookcase') {
     B.box('panel', 0, 0, -0.04, w, h, 0.04);
-    let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-    const cols = [[0.25, 0.03, 0.03], [0.03, 0.12, 0.09], [0.04, 0.06, 0.2], [0.3, 0.17, 0.05], [0.14, 0.02, 0.1]];
-    for (const sg of [-1, 1]) for (let r = 0; r < 5; r++) {
-      const y = 0.14 + r * (h - 0.2) / 5;
-      B.box('panel', 0.02, y - 0.04, sg > 0 ? 0.04 : -0.13, w - 0.02, y, sg > 0 ? 0.13 : -0.04);
-      for (let p = 0.07; p < w - 0.12;) { const bw = 0.06 + R() * 0.08, bh = 0.3 + R() * 0.16; B.box('linen', p, y, sg > 0 ? 0.04 : -0.11 - R() * 0.01, p + bw - 0.006, y + bh, sg > 0 ? 0.11 + R() * 0.01 : -0.04, { color: cols[(R() * 5) | 0] }); p += bw; }
-    }
-    for (const x of [0.02, w - 0.06]) B.box('panel', x, 0, -0.14, x + 0.04, h, 0.14);
+    // both faces are real shelves. On the library side one red book is half out, as if somebody had just had a hand on it
+    let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, wood = [1.25, 1.05, 0.9];
+    for (const sg of [-1, 1]) B.at(sg > 0 ? {} : { x: w, ry: 180 }, () => { for (let r = 0; r < 5; r++) {
+      const y = 0.14 + r * (h - 0.2) / 5; B.box('panel', 0.06, y - 0.04, 0.04, w - 0.06, y, 0.135, { color: wood, skip: 'xXz' }); shelfRow(B, R, 0.07, w - 0.07, y, (h - 0.2) / 5 - 0.055, 0.04, 0.125, { round: true, tone: 1.7, low: y < 1.2, pull: r === 2 ? 0.62 : undefined });
+    } B.box('panel', 0.0, h - 0.06, 0.04, w, h, 0.15, { color: wood, skip: 'zxX' }); });
+    for (const x of [0.02, w - 0.06]) B.box('panel', x, 0, -0.14, x + 0.04, h, 0.14, { color: [1.25, 1.05, 0.9] });
     return;
   }
   if (kind === 'plain') {

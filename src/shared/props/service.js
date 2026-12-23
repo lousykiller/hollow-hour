@@ -13,7 +13,7 @@ export default {
     E('catshelf', -11.35, { id: 'ki_catshelf', y: 1.95 }); // the gap between the china cats is Willow's (anchor ki_shelf), in view of the door
     put('bellboard', -16.05, -8.21, 0, { id: 'ki_bellboard', y: 2.35 }); put('chalkboard', -12.25, -8.18, 0, { id: 'ki_chalkboard', y: 1.1, w: 1.45, h: 1.0 }); put('certificate', -16.9, -8.19, 0, { id: 'ki_cert', y: 1.35 });
     put('dumbwaiter', -18.68, -10.2, 270, { id: 'ki_dumb', y: 0.35 }); put('tally', -18.82, -8.95, 270, { y: 0.92 }); put('sacks', -18.35, -8.65, 270); put('barrel', -10.08, -11.2, 0); put('saucer', -15.88, -19.71, 180, { y: 0.88 });
-    put('loose', -16.1, -8.36, 0, { id: 'ki_places' }); put('stain', -16.6, -17.4, 60, { id: 'ki_drag' }); put('handprint', -18.82, -17.95, 270, { y: 0.9 });
+    put('loose', -16.1, -8.36, 0, { id: 'ki_places' }); put('stain', -16.6, -17.4, 60, { id: 'ki_drag' }); S('lv_peel', -11.5, { y: 2.5, w: 1.15, h: 1.7 }); E('lv_peel', -11.35, { y: 2.85, w: 1.0, h: 1.4 }); put('handprint', -18.82, -17.95, 270, { y: 0.9 });
   },
   servstair({ put, E, W }) {
     put('liftcage', -8.25, -20.95, 180, { id: 'ss_lift', col: [[-1.03, 0, 0.05, 2.0], [1.03, 0, 0.05, 2.0]] }); E('bootrack', -18.85, { w: 0.9 }); put('mousehole', -7.18, -19.75, 90); put('scratches', -7.17, -18.85, 90, { y: 0.98 });

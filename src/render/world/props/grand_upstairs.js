@@ -1,4 +1,5 @@
 // East Hall and Odette's Room: portraits turned to the wall, one set of clean footprints, and a singer's bedroom that has kept its voice down for a hundred years.
+import { picback } from './picback.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { TAU, clamp, mix, smooth, write, specks, watched, whenAway, facing, frame, person, ground, varnish, paper } from './grand_kit.js';
 import { squiggle } from './grand_shared.js';
@@ -12,11 +13,10 @@ export default {
   /** A portrait hung face to the wall: stretcher bars, brown paper, wire, and the child's label. Peeks if nobody looks. */
   turnedpic(P) {
     const { w, h, d } = P, yr = P.o.year || 0;
-    const back = P.paint('g_back', 112, 150, (g, W, H) => { g.fillStyle = '#6b5236'; g.fillRect(-3, -3, W + 6, H + 6); specks(g, W, H, 50, 'rgba(30,16,8,.16)', 1, 12, 8); g.fillStyle = '#8b7350'; g.fillRect(12, 12, W - 24, H - 24); specks(g, W, H, 24, 'rgba(50,28,12,.2)', 2, 10, 4); g.strokeStyle = 'rgba(30,18,10,.7)'; g.lineWidth = 1.4; g.strokeRect(12, 12, W - 24, H - 24); g.beginPath(); g.moveTo(26, 12); g.lineTo(34, 60); g.lineTo(28, 88); g.stroke(); g.fillStyle = '#d8c79c'; g.fillRect(30, 96, 54, 24); write(g, T.back_name, W / 2, 113, 11, { align: 'center' }); });
+    const tag = P.paint('g_back', 84, 34, (g, W, H) => { g.fillStyle = '#e6d9b4'; g.fillRect(-3, -3, W + 6, H + 6); specks(g, W, H, 12, 'rgba(80,50,20,.2)', 1, 5, 2); g.strokeStyle = '#8c4a46'; g.lineWidth = 2; g.strokeRect(3, 3, W - 6, H - 6); write(g, T.back_name, W / 2, 24, 15, { align: 'center', width: 2 }); });
     P.part('pic', [0, h, d / 2 - 0.01], b => b.at({ y: -h, z: -(d / 2 - 0.01), rx: P.o.lean ? 11 : 0 }, () => { const c = [[1.1, 0.85, 0.5], [0.8, 0.55, 0.4], [0.5, 0.4, 0.4]][yr % 3], m = yr % 3 ? 'wood' : 'brass', z = d / 2 - 0.045, f = 0.05;
       b.bevel(m, -w / 2, 0, z, w / 2, f, d / 2, 0.008, { color: c }); b.bevel(m, -w / 2, h - f, z, w / 2, h, d / 2, 0.008, { color: c }); for (const s of [-1, 1]) b.bevel(m, s > 0 ? w / 2 - f : -w / 2, f, z, s > 0 ? w / 2 : -w / 2 + f, h - f, d / 2, 0.008, { color: c });
-      b.card('paint', back, 0, h / 2, z + 0.012, w - f * 2, h - f * 2); b.bevel('wood', -w / 2 + f, h * 0.5 - 0.02, z + 0.001, w / 2 - f, h * 0.5 + 0.02, z + 0.011, 0.003, { color: [0.9, 0.75, 0.6], skip: 'Z' });
-      b.tube('brass', [[-w * 0.4, h * 0.78, z - 0.004, 0.003], [-w * 0.1, h * 0.74, z - 0.012, 0.003], [w * 0.4, h * 0.78, z - 0.004, 0.003]], 3); for (const s of [-1, 1]) b.lathe('brass', s * w * 0.4, h * 0.78 - 0.008, z - 0.006, [[0, 0], [0.012, 0.008], [0, 0.016]], 5); }));
+      b.at({ y: h / 2, z: z + 0.014 }, () => picback(b, w - f * 2, h - f * 2, { seed: yr, nail: P.o.lean ? null : h / 2 + 0.12, tag, tw: Math.min(0.2, w * 0.42), th: Math.min(0.081, w * 0.17) })); }));
     if (P.o.lean) return; const n = P.parts.pic; n.rotation.z = P.rnd(-0.035, 0.035); // hung in a hurry
     if (P.o.peek) whenAway(P, 2, k => { n.rotation.y = k % 2 ? 0.34 : 0; }); // it was flat a moment ago
   },
