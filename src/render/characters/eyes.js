@@ -14,7 +14,9 @@ const HANDS = {
   fear: { L: [-0.17, -0.17, 0.34, 0.9, 1.15], R: [0.17, -0.18, 0.34, 0.9, 1.15] },
   hold: { L: [-0.13, -0.2, 0.42, 0.7, 0.25], R: [0.13, -0.2, 0.42, 0.7, 0.25] },
   brace: { L: [-0.2, -0.04, 0.4, 1.5, 1.35], R: [0.2, -0.04, 0.4, 1.5, 1.35] },
-  hidden: { L: [-0.24, -0.33, 0.36, 1.1, 0.7], R: [0.25, -0.31, 0.36, 1.1, 0.8] }, // fingertips on the inside of the door: nothing may stand between you and what is out there
+  hidden: { L: [-0.32, -0.355, 0.36, 1.1, 0.85], R: [0.33, -0.345, 0.36, 1.1, 0.9] }, // only fingertips, low on the inside of the door: nothing may stand between you and what is out there
+  heavy: { L: [-0.2, -0.33, 0.52, -0.1, 0.2], R: [0.2, -0.33, 0.52, -0.1, 0.2] }, // one on each side of it
+  heave: { L: [-0.17, -0.11, 0.5, 0.35, 0.7], R: [0.17, -0.11, 0.5, 0.35, 0.7] }, // and away it goes
   gasp: { L: [-0.14, -0.13, 0.3, -1.4, 0.7], R: [0.14, -0.13, 0.3, -1.4, 0.7] }, // are these still my hands?
   // being kept: each of them does something else to your hands
   taken_hush: { L: [-0.13, -0.2, 0.36, 0.25, 0.1], R: [0.13, -0.2, 0.36, 0.25, 0.1] }, // laid neatly on the quilt
@@ -25,10 +27,10 @@ const HANDS = {
   arms: { L: [-0.1, -0.27, 0.3, -0.9, 0.1], R: [0.1, -0.27, 0.3, -0.9, 0.1] },
 };
 // how far each stance closes the fingers: knuckles, middle joints, thumb; and how much they fidget
-const GRIP = { low: [0.4, 0.45, 0.2, 0], run: [1.15, 1.2, 0.5, 0], sneak: [0.12, 0.4, -0.1, 0.05], fear: [-0.12, 0.62, -0.25, 0.1], hold: [0.75, 0.7, 0.4, 0], brace: [-0.28, 0.12, -0.4, 0.02], hidden: [0.2, 0.25, 0.1, 0.03], gasp: [0.05, 0.3, -0.2, 0.3], arms: [0.6, 0.6, 0.3, 0], torch: [1.12, 1.2, 1.25, 0],
+const GRIP = { low: [0.4, 0.45, 0.2, 0], run: [1.15, 1.2, 0.5, 0], sneak: [0.12, 0.4, -0.1, 0.05], fear: [-0.12, 0.62, -0.25, 0.1], hold: [0.75, 0.7, 0.4, 0], brace: [-0.28, 0.12, -0.4, 0.02], hidden: [0.2, 0.25, 0.1, 0.03], gasp: [0.05, 0.3, -0.2, 0.3], arms: [0.6, 0.6, 0.3, 0], heavy: [0.3, 0.35, 0.1, 0.01], heave: [-0.15, 0.1, -0.2, 0], torch: [1.12, 1.2, 1.25, 0],
   taken_hush: [0.12, 0.2, 0, 0], taken_suet: [0.6, 0.6, 0.3, 0.02], taken_nettle: [-0.1, 0.12, -0.2, 0.02], taken_thorne: [-0.15, 0.3, -0.3, 0.1], taken_latch: [0.3, 0.35, 0.1, 0] };
 const TAKEN = ['hush', 'suet', 'nettle', 'thorne', 'latch'];
-const STANCE = { ...Object.fromEntries(TAKEN.map(k => ['taken_' + k, 'taken_' + k])), run: 'run', sneak: 'sneak', scared: 'fear', hold: 'hold', pet: 'hold', brace: 'brace', hidden: 'hidden', wakeGasp: 'gasp', carry: 'arms', dance: 'run', scream: 'fear' };
+const STANCE = { ...Object.fromEntries(TAKEN.map(k => ['taken_' + k, 'taken_' + k])), run: 'run', sneak: 'sneak', scared: 'fear', hold: 'hold', pet: 'hold', brace: 'brace', hidden: 'hidden', wakeGasp: 'gasp', carry: 'arms', heavy: 'heavy', heave: 'heave', dance: 'run', scream: 'fear' };
 
 export function createEyes() {
   const at = {}, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), pq = new THREE.Quaternion(), ps = V(), F = V(), U = V(), R = V(), w = V(), sh = V(), el = V(), pole = V(), a = V(), b = V(), m = new THREE.Matrix4(), X = V(), Y = V(), Z = V();
@@ -58,7 +60,7 @@ export function createEyes() {
       for (let i = 0; i < 5; i++) h[i] += (G[i] - h[i]) * (o.by ? k * 0.35 : k);
       if (o.by === 'nettle' && o.t > 1.5) h[3] = -1.4 + 2.9 * smooth(0, 1, (o.t - 1.5) / 1.4) * (d > 0 ? 1 : 0.92); // turned over for you
       const run = o.anim === 'run' ? 1 : 0, ph = beat + (d > 0 ? Math.PI : 0), sh1 = fear * 0.011 + (o.anim === 'wakeGasp' ? 0.006 : 0), jx = (Math.sin(t * 47 + d) + 0.5 * Math.sin(t * 71 + d * 3)) * sh1 * 0.7, jy = (Math.sin(t * 53 + d * 2) + 0.5 * Math.sin(t * 83)) * sh1 * 0.7; // a fine tremble
-      const px = h[0] + jx + run * 0.02 * Math.sin(ph), py = h[1] + jy + (run ? 0.06 * Math.sin(ph) * (lit ? 0.5 : 1) : 0.006 * Math.sin(beat)) + (o.speed > 0.4 && !run ? 0.012 * Math.abs(Math.sin(beat)) : 0), pf = h[2] + (run ? 0.09 * Math.cos(ph) * (lit ? 0.4 : 1) : 0);
+      const px = h[0] + jx + run * 0.02 * Math.sin(ph), py = h[1] + (o.anim === 'hidden' && B['fj' + S] ? (0.15 - c.rig.rest['ha' + S].distanceTo(c.rig.rest['fj' + S])) * 1.5 : 0) + jy + (run ? 0.06 * Math.sin(ph) * (lit ? 0.5 : 1) : 0.006 * Math.sin(beat)) + (o.speed > 0.4 && !run ? 0.012 * Math.abs(Math.sin(beat)) : 0), pf = h[2] + (run ? 0.09 * Math.cos(ph) * (lit ? 0.4 : 1) : 0);
       w.copy(camera.position).addScaledVector(R0, px).addScaledVector(U0, py).addScaledVector(F0, pf);
       // two bones; the shoulder may slide, because nobody can see it from in here
       const rs = c.rig.rest, l1 = rs['sh' + S].distanceTo(rs['el' + S]) * scale, l2 = rs['el' + S].distanceTo(rs['ha' + S]) * scale, s1 = B['sh' + S], e1 = B['el' + S], h1 = B['ha' + S]; s1.position.copy(c.rig.rest['sh' + S]).sub(c.rig.rest.chest); s1.updateMatrixWorld(true); s1.getWorldPosition(sh);

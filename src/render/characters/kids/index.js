@@ -8,7 +8,7 @@ import { KIDS, KID_KINDS } from './look.js';
 import { AX, TA, defs, sculpt, mouthPatch } from './bench.js';
 import { KidFace } from './face.js';
 import { realKid, loadKid, loadKids, realDefs, realM, realBody, RealFace } from './real.js';
-import { ACTORS, REACH, UPRIGHT, arm, fist } from './acting.js';
+import { ACTORS, REACH, UPRIGHT, arm, fist, lug } from './acting.js';
 import milo from './milo.js';
 import sage from './sage.js';
 import dex from './dex.js';
@@ -35,7 +35,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
   c.anchor('hand', B.haR, 0, -0.06 * M.hand, -0.01); c.anchor('torch', B.torch, AX[0] * 0.14, AX[1] * 0.14, AX[2] * 0.14); for (const s of ['L', 'R']) { c.anchor('wrist' + s, B['ha' + s]); c.anchor('elbow' + s, B['el' + s]); }
   const P = new Poser(rig, 16); c.poser = P; c.rig = rig; attachHats(c, B.head, dy + K.hatY, K.hat, 1.14);
   const suck = [mat.userData.u.uSuck, face.material.userData.u.uSuck], reach = M.hip / 0.617; // the shared poses were made on shorter legs
-  let fearT = 9, afraid = false, lid = 0.1, low = 0, iris = 1, stood = 1, sway = 0, sv = 0, bob = 0, bv = 0, lastYaw = 0, lastSp = 0, zz = null; const brow = [0, 0, 0];
+  let fearT = 9, afraid = false, lid = 0.1, low = 0, iris = 1, stood = 1, sway = 0, sv = 0, bob = 0, bv = 0, lastYaw = 0, lastSp = 0, zz = null, heave = 0, heaveT = 9; const brow = [0, 0, 0];
 
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); c.age += dt; c.place(dt, s); let anim = s.emote || s.anim || 'idle'; if (s.mode === 'asleep') anim = 'asleep'; c.tick(anim, dt);
@@ -50,7 +50,9 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
     else { pose(c, P, anim, t, c.animT, s); P.t[hips + 3] *= reach * 0.97; P.t[hips + 4] *= reach; P.t[hips + 5] *= reach * 0.97; for (const S_ of ['L', 'R']) CLAW.has(anim) ? fist(P, S_, 0.12 + 0.12 * Math.sin(t * 9 + (S_ === 'L' ? 1 : 0)), 0.75, -0.1) : fist(P, S_, anim === 'brace' || anim === 'dance' ? 0.9 : anim === 'cold' ? 0.7 : 0.35); const r = REACH[kind][anim]; if (r) { clearArm(P, 'R'); clearHand(P, 'R'); arm(P, 'R', ...r); fist(P, 'R', r[6]); } }
     if (UPRIGHT.has(anim) && !frightened) A.posture(P); if (s.scared && (anim === 'walk' || anim === 'sneak')) { for (const S_ of ['L', 'R']) clearArm(P, S_); A.wary(P, c.phase, t); }
     const fear = frightened || !!s.scared; if (fear && !afraid && c.age > 0.3) fearT = 0; afraid = fear; fearT += d; if (fearT < 0.7) A.flinch(P, smooth(0, 0.1, fearT) * smooth(0.7, 0.2, fearT)); // the jump before the fear
-    if (torch) { clearArm(P, 'R'); clearHand(P, 'R'); const p = s.pitch || 0, run = anim === 'run' ? Math.sin(c.phase) * 0.2 : 0, jit = frightened || s.scared ? Math.sin(t * 43) * 0.035 : 0, a = 0.34 + p * 0.7 + (anim === 'sneak' ? 0.35 : 0) + run, e = 1.12; arm(P, 'R', a + jit, 0.06, 0.1, e, PI / 2 - (PI / 2 - TA) + p - a - e + run * 0.5, jit); fist(P, 'R', 1.12, 1.2, 1.2); P.rot('tmR', -0.42, 0.8, 0); }
+    heave = s.heavy ? (heaveT = 9, 0) : heaveT < 1.1 ? (heaveT += d) / 0.62 : 0; const lugs = (s.heavy || heave) && (going || anim === 'idle' || anim === 'scared' || anim === 'jump'); // s.heavy: something big in both arms. c.heave() when it is thrown
+    if (lugs) { for (const S_ of ['L', 'R']) { clearArm(P, S_); clearHand(P, S_); } for (const n of going ? ['spine', 'head'] : ['spine', 'head', 'chest', 'neck', 'thL', 'thR', 'knL', 'knR', 'ftL', 'ftR']) { const i = P.i(n); P.t[i] = P.t[i + 1] = P.t[i + 2] = 0; } lug(P, t, c.phase, going, heave); }
+    if (torch && !lugs) { clearArm(P, 'R'); clearHand(P, 'R'); const p = s.pitch || 0, run = anim === 'run' ? Math.sin(c.phase) * 0.2 : 0, jit = frightened || s.scared ? Math.sin(t * 43) * 0.035 : 0, a = 0.34 + p * 0.7 + (anim === 'sneak' ? 0.35 : 0) + run, e = 1.12; arm(P, 'R', a + jit, 0.06, 0.1, e, PI / 2 - (PI / 2 - TA) + p - a - e + run * 0.5, jit); fist(P, 'R', 1.12, 1.2, 1.2); P.rot('tmR', -0.42, 0.8, 0); }
     P.scale('torch', s.torch && anim !== 'asleep' ? 1 : 0.001); if (B.phonesNeck) { const ears = (s.headphones ?? phonesAt) === 'ears'; P.scale('phonesEars', ears ? 1 : 0.001); P.scale('phonesNeck', ears ? 0.001 : 1); }
     if (c.hat) P.scale('hairA', 0.45); // squashed under it
 
@@ -73,10 +75,10 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
     const turn = Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)); lastYaw = c.yaw; sv += (-sway * 60 - sv * 7) * d + turn * 2; sway = clamp(sway + sv * d, -0.4, 0.4);
     const kick = sp - lastSp; lastSp = sp; bv += (-bob * 70 - bv * 6) * d + kick * 0.35 + (going ? Math.cos(c.phase * 2) * sp * 0.05 : 0); bob = clamp(bob + bv * d, -0.35, 0.35); const drag = Math.min(1, sp / 4.2);
     P.rot('hairA', 0.1 * drag + bob * 0.7, 0, sway * 0.55); P.rot('hairB', 0.55 * drag + bob, 0, sway * 0.9); P.rot('cloth', -0.1 * drag + bob * 0.5, 0, sway * 0.6); if (going) P.rot('coat', bob * 0.5, 0, sway * 0.4);
-    P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim) + (torch ? '+t' : '') + (frightened ? '!' : ''));
+    P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim) + (lugs ? '+h' : torch ? '+t' : '') + (frightened ? '!' : ''));
     if (R) { stood += ((OFF.has(anim) ? 0 : 1) - stood) * ease(14); if (stood > 0.01) { const g = -soles(B, M.ank); B.hips.position.y += (AIRY.has(anim) ? Math.max(0, g) : clamp(g, -0.14, 0.3)) * stood; } }
   };
-  c.update(0, {}); return c;
+  c.heave = () => { heaveT = 0; }; c.update(0, {}); return c;
 }
 // The shared poses were drawn on other legs, so a real kid's hips are set by their own feet: the lower sole is on the floor.
 const OFF = new Set(['sit', 'asleep', 'ragdoll', 'dragged', 'thrown', 'fall', 'held', 'carried', 'wakeGasp', 'jump']), AIRY = new Set(['run', 'dance', 'land']), m1 = new THREE.Matrix4(), v1 = new THREE.Vector3();

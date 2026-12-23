@@ -108,7 +108,7 @@ elif KID=='sage': # a cloud of small curls, tied back from her face with a green
         out=p-C0; h=np.linalg.norm(out); out/=h; big=np.clip((h/HS-.10)/.05,.45,1); u=np.cross(out,rng.normal(size=3)); u/=np.linalg.norm(u); v=np.cross(out,u); R=.0135*HS*big*rng.uniform(.85,1.2); r=.0108*HS*big; seg,sd=4,3; L=rng.uniform(3.6,4.8); c_=pick(); tn=rng.uniform(.8,1.12); o=len(HP); CARD.append(-len(HT)-1); LOCK[len(CARD)-1]=(o,seg,sd,0)
         for g in range(seg+1):
             t=g/seg; a=t*L; cc=p+(u*np.cos(a)+v*np.sin(a))*R+out*(.004+.007*t)*HS; tg=-u*np.sin(a)+v*np.cos(a); s1=np.cross(tg,out); pr=np.interp(t,[0,.2,.7,1],[.55,1,.85,.2])
-            for k in range(sd+1): b=2*np.pi*k/sd; m=s1*np.sin(b)+out*-np.cos(b); HP.append(cc+m*r*pr); nn=m*.6+out*.6; HN.append(nn/np.linalg.norm(nn)); HU.append(((2+.04+.46*(np.sin(b)+1))/4,1-(.05+t*.5))); HW.append(wv(0,.35+.25*big)); HC_.append(c_*tn*(.45+.55*np.clip(.5-np.cos(b)*.6,0,1)))
+            for k in range(sd+1): b=2*np.pi*k/sd; m=s1*np.sin(b)+out*-np.cos(b); HP.append(cc+m*r*pr); nn=m*.75+out*.5; HN.append(nn/np.linalg.norm(nn)); HU.append(((2+.04+.46*(np.sin(b)+1))/4,1-(.05+t*.5))); HW.append(wv(0,.35+.25*big)); HC_.append(c_*tn*(.45+.55*np.clip(.5-np.cos(b)*.6,0,1)))
         for g in range(seg):
             for k in range(sd): a=o+g*(sd+1)+k; b=a+sd+1; HT.extend([(a,a+1,b),(a+1,b+1,b)])
     for q in roots(64,Z(lambda q:q[1]<C0[1]-.015*HS,.0115)): lock(q,rng.uniform(.045,.060)*HS,.017*HS,.007*HS,3,lambda q,n:Y+UP*.6+n*.1,lambda p,d,t,n:Y*.9+UP*.2-n*.2,.005,pick(),rng.uniform(.7,.95),sides=3,flat=1) # combed back under it

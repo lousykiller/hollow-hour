@@ -82,6 +82,13 @@ const IVY = {
     const j = sin(t * 41) * 0.005; arm(P, 'R', 0.37, 1.05, -0.12, 2.3, 0.21, -0.05); arm(P, 'L', 0.39, 0.9, -0.12, 2.31, 0.3, -0.24); fist(P, 'R', 0.7); fist(P, 'L', 0.7); P.rot('spine', -0.05 + j); P.rot('chest', -0.06); P.rot('neck', 0.02); P.rot('head', -0.06, sin(t * 0.7) * 0.12, j); shrug(P, 0.024); P.mov('hips', 0, -0.03, 0.01); leg(P, 'L', 0.2, -0.4, 0.2, -0.05); leg(P, 'R', 0.2, -0.4, 0.2, -0.05); P.rot('ftL', 0, 0.3, 0); P.rot('ftR', 0, -0.3, 0);
   },
 };
+/** both arms round something heavy, held against the chest: h = 1 while it is held, u = how far into the throw (0 at rest, 1 let go) */
+export function lug(P, t, ph, going, u = 0) {
+  const dip = smooth(0, 0.3, u) * smooth(0.55, 0.35, u), up = smooth(0.35, 0.7, u), end = smooth(1.6, 1, u), br = sin(t * 2.6) * 0.012; // down, up and out, and the arms stay there a moment, surprised
+  for (const [S, k] of [['L', -1], ['R', 1]]) { arm(P, S, lerp(0.12, 1.27, up) - 0.25 * dip + br, lerp(0.42, 1.1, up), lerp(0.04, 0, up), lerp(0.84, 0.13, up) + 0.25 * dip, lerp(0.15, 0, up), lerp(0.17, 0.45, up)); fist(P, S, lerp(0.35, -0.15, up), 0.35 * (1 - up), 0.15); P.mov('sh' + S, 0, -0.012 + 0.03 * up, -0.02); }
+  P.rot('spine', 0.17 - 0.42 * dip - 0.3 * up * end); P.rot('chest', 0.08, going ? sin(ph) * 0.1 : 0, going ? sin(ph) * 0.05 : 0); P.rot('head', -0.12 + 0.2 * dip, 0, 0); P.mov('hips', 0, -0.035 - 0.07 * dip, 0.03);
+  if (!going) { leg(P, 'L', 0.24 + 0.3 * dip, -0.36 - 0.5 * dip, 0.12 + 0.2 * dip, 0.1); leg(P, 'R', 0.1 + 0.3 * dip, -0.36 - 0.5 * dip, 0.26 + 0.2 * dip, 0.1); }
+}
 export const ACTORS = { milo: MILO, sage: SAGE, dex: DEX, ivy: IVY };
 // the shared poses put a hand near a face; these four have four different faces to reach. [shoulder x y out, elbow, wrist, side, how closed the hand is]
 export const REACH = {
