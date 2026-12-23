@@ -32,7 +32,7 @@ export default {
       if (B.prog >= 4 && c.t > 5) { s.flags.thorne_calm = 1; return; }
     }
     if (f.mode === 'grab') { if (f.modeT > 1.7) { f._wait = 3; setMode(f, 'puzzled'); } return; }
-    if (gagged(api, f, dt, ['petdog', 'roadie', 'lampshade'])) { setMode(f, 'puzzled'); return; }
+    if (gagged(api, f, dt, ['petdog', 'roadie', 'lampshade', 'bucket'])) { setMode(f, 'puzzled'); return; }
     if (f._wait > 0) { if (!hot || ps.length) f._wait -= dt; return; } // the head start counts from the maze gate if (hot) s.chase.ph = 'run';
     if (!ps.length) { setMode(f, 'track'); go(api, f, api.anchors.mz_thorne, T.walk, dt); return; }
     const slow = (lampNear(api, f) ? T.lampSlow : 1) * (hot ? ease(s) : 1), got = tryReach(api, f, ps, T.reach, T.reachT, dt); if (got) { const c5 = s.chase; if (!hot) s.chase = null; else s.flags.c5_soft = (s.flags.c5_soft || 0) + 1 / Math.sqrt(size(s)); caught(api, f, got, 'thorne'); return c5; }

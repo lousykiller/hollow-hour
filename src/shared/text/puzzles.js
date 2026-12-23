@@ -99,7 +99,7 @@ export const LINES = {
   g_bucket: { who: 'thorne', text: 'That\'s for slugs.' },
   g_duck: { who: 'suet', text: 'Gerald?' },
   g_hold: { who: 'voice', text: 'Your scream is important to us. Please hold.' },
-  g_hold_2: { who: 'voice', text: 'You are number four in the queue. All four of you.' },
+  g_hold_2: { who: 'voice', text: 'You are next in the queue. So is she.' },
   g_tube_1: { who: 'voice', text: 'Yes? No, I can\'t see you from there. I can see you from here.' },
   g_tube_2: { who: 'voice', text: 'Kindly don\'t breathe into the tube, dear.' },
   g_tube_3: { who: 'voice', text: 'Is everyone there quite awake? Do count. I do.' },
@@ -107,9 +107,9 @@ export const LINES = {
   g_tumble: { who: null, text: '{name} has left the stairs.' },
   g_seat: { who: null, text: 'Chalk under the seat: HA HA. P. 1926.' },
   g_cushion: { who: 'latch', text: 'I beg your pardon. That was the chair.' },
-  g_dance: { who: 'latch', text: 'I shall wait until you have finished.' },
-  g_petboss: { who: 'suet', text: 'No dogs in the kitchen.' },
-  g_flush: { who: null, text: 'The toilet flushes. Loudly. On its own.' },
+  g_dance: { who: 'latch', text: 'Oh. Dancing. I shall wait. Do say when it is over.' },
+  g_petboss: { who: 'suet', text: 'No dogs in the kitchen! Has he eaten?' },
+  g_flush: { who: null, text: 'The toilet flushes itself. Loudly. It has picked a side.' },
   g_toilet: { who: null, text: 'The toilet accepts your apology. It flushes anyway.' },
   g_mirror: { who: null, text: 'Your reflection does not scream. It looks embarrassed for you.' },
   g_armour: { who: 'armour', text: 'AAAAAAH!' },
@@ -120,6 +120,12 @@ export const LINES = {
   g_armour_5: { who: 'armour', text: 'They asked me to dance. ME.' },
   g_bigduck: { who: null, text: 'Something enormous squeaks downstairs.' },
   g_bigsqueak: { who: null, text: 'SQUEEEEEEEEAK.' },
+  g_finger: { who: null, text: 'Your finger is tired. So are they.' },
+  g_sat_on: { who: null, text: '{name} sat on it. Chalk under the seat: HA HA. P.' },
+  g_tube_party: { who: 'voice', text: 'Two of you? This is a private line. It is also the only line.' },
+  cat_hush: { who: null, text: 'Willow is purring. At HER. She has never purred at you like that.' },
+  cat_spoon: { who: null, text: 'Willow has seen the spoon. Willow was never here.' },
+  porch_wait: { who: null, text: '{name} is on the porch. Is there anything left to give back?' },
   g_poke: { who: null, text: 'A giant finger you cannot see knocks {name} flat.' },
   g_shake: { who: null, text: 'Dust falls from every ceiling in the house. Somebody shook the dollhouse.' },
 
@@ -161,7 +167,7 @@ export const LINES = {
   roadie_up: { who: null, text: 'Roadie weighs nothing. He is a ghost, and also a chihuahua.' },
   roadie_down: { who: null, text: 'Roadie would like it known that he was not finished being carried.' },
   roadie_howl: { who: null, text: 'You scream. Roadie screams too. He is much better at it.' },
-  roadie_shake: { who: null, text: 'Roadie is shaking. Something is close.' },
+  roadie_shake: { who: null, text: 'Roadie is buzzing like a phone on a table. Something is close.' },
   roadie_charge: { who: null, text: 'Roadie does not stop. Roadie has decided he is a wolf.' },
   g_armour_dog: { who: 'armour', text: 'NOT THE BEAST!' },
 
@@ -278,7 +284,7 @@ export const OBJECTIVES = {
   a4_ice: 'Get out of this house.', a4_panes: 'Bring the moonlight to the flower.', a4_maze: 'Take the garden key. Open the gate.', a4_lamps: 'Relight the four lanterns.', a4_sundial: 'Find the middle of the maze.', a4_chase: 'Light the way home. RUN.',
   a5_open: 'Unlock the library.', a5_books: 'Shelve the books in the family\'s order.', a5_clocks: 'Set each clock by its portrait.', a5_latch: 'Find the dancer with no reflection.', a5_night: 'Say goodnight.',
   a6_clock: 'Take the cylinders to the great clock.', a6_film: 'Crank the projector.', a6_give: 'Hold out the last cylinder.', a6_fold: 'The lift. GO.',
-  a7_p1: 'Ring a bell. Make him strike himself.', a7_p2: 'Watch the faces. Crank the regulator.', a7_p3: 'Burn the lenses.', a7_p4: 'Play her song on the bells.', a7_letgo: 'Hold on. Then let go.', end_minute: '', a7_dawn: 'Walk out.', end: '',
+  a7_p1: 'Ring a bell. Make him strike himself.', a7_p2: 'Watch the faces. Crank the regulator.', a7_p3: 'Burn the lenses.', a7_p4: 'Play her song on the bells.', a7_letgo: 'Hold on. Then let go.', end_minute: '', a7_dawn: 'Give back what you found. Then walk out together.', end: '',
 };
 
 // The choice at the end of each resident's case.
@@ -299,9 +305,9 @@ export const BADGES = {
 
 // Awards at the end. Everybody gets at least one.
 export const AWARDS = {
-  loudest: ['Loudest', 'Heard in three counties.'], naps: ['Most Naps', 'Very well rested.'], brave: ['Bravest', 'Stood directly behind someone else.'], friend: ['Best Friend', 'Woke everybody up. Twice.'], pinfall: ['Pinfall Champion', 'The stairs have filed a complaint.'],
+  loudest: ['Loudest', 'Heard in three counties.'], naps: ['Most Naps', 'Tucked in more often than a toddler.'], brave: ['Bravest', 'Stood directly behind someone else.'], friend: ['Best Friend', 'Woke everybody up. Twice.'], pinfall: ['Pinfall Champion', 'The stairs have filed a complaint.'],
   dog: ['Dog\'s Favourite', 'The dog has asked us to say this.'], brains: ['Actually Read the Notes', 'Unlike some people.'], wrong: ['Confidently Incorrect', 'So many guesses. So few of them right.'], dancer: ['Worst Dancer', 'The ghosts have asked you to stop.'], hands: ['Did All the Work', 'We saw. We all saw.'],
-  hat: ['Best Dressed', 'Wore cookware to a haunting.'], finder: ['Sticky Fingers', 'Please put things back.'], poker: ['Menace', 'Knows what they did at the dollhouse.'], phone: ['On the Phone the Whole Time', 'Typical.'], sneak: ['Quiet One', 'We forgot you were here. Sorry.'], runner: ['First Through Every Door', 'Did not hold it open.'], tourist: ['Just Happy to Be Here', 'And we were happy to have you.'],
+  hat: ['Best Dressed', 'Wore cookware to a haunting.'], finder: ['Sticky Fingers', 'Please put things back.'], poker: ['Menace', 'Knows what they did at the dollhouse.'], phone: ['On the Phone the Whole Time', 'Rang a ghost for pizza. Rang back to check on it.'], clown: ['Class Clown', 'The house did not laugh. We did.'], gravity: ['Gravity\'s Favourite', 'Found every floor, face first.'], dogsitter: ['Emotional Support Human', 'Roadie requests the same driver.'], kind: ['Raised Right', 'Gave everything back. Even the glass eye.'], sneak: ['Quiet One', 'We forgot you were here. Sorry.'], runner: ['First Through Every Door', 'Did not hold it open.'], tourist: ['Just Happy to Be Here', 'And we were happy to have you.'],
 };
 
 // The client looks lines, item toasts and badges up by id.

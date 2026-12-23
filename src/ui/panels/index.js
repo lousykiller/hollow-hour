@@ -4,6 +4,7 @@ import { icon } from '../icons.js';
 import { PANELS, spotOf, titleOf } from './screens.js';
 import { KEEPSAKES } from '../../shared/text/puzzles.js';
 import { CSS } from './css.js';
+import { earn, finished } from './badges.js';
 // Semitones from the first note of the song (the audio engine's note 0), one per picture.
 const SEMI = { sun: -4, door: -2, moon: 0, ship: 1, star: 3, bird: 5, crown: 7 };
 
@@ -42,6 +43,8 @@ export function createPanels(root, { send, audio, ui } = {}) {
       else if (e.t === 'keepsake') ui?.toast?.('Found: ' + (KEEPSAKES[e.k]?.name ?? 'something odd'), 'star');
       else if (e.t === 'duckfound') ui?.toast?.(e.n === e.of ? 'That is every duck. You monster.' : `Duck ${e.n} of ${e.of}`, 'duck');
       else if (e.t === 'ticket') ui?.toast?.(`Coat check, ticket ${e.n}. He has taken your shadow.`, 'card');
+      else if (e.t === 'badge') earn(e.k);
+      else if (e.t === 'end') { if (finished(!!view?.state.flags.gerald_found)) ui?.toast?.('New badge: Second Helping', 'seal'); }
       else if (e.t === 'hint' && e.text) ui?.toast?.(e.text, 'paw');
       else if (e.t === 'letgo') ui?.toast?.('LET GO', 'hand');
       else if (e.t === 'note_on' && e.pid !== view?.me) note(e.k, e.i, { x: e.x, y: e.y, z: e.z });

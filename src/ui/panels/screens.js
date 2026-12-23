@@ -2,6 +2,7 @@
 import { h, setText, setCls, setVar } from '../dom.js';
 import { icon } from '../icons.js';
 import { portrait } from '../portraits.js';
+import { badgeShelf } from './badges.js';
 import { nameOf, colourOf } from '../hud.js';
 import { SCRIPT } from '../../shared/script.js';
 import { CASES, ITEMS, KEEPSAKES, LINES } from '../../shared/text/puzzles.js';
@@ -142,13 +143,14 @@ function guestbook(ctx) {
 function note(ctx, d) { return { title: titleOf(d.id), at: null, el: h('p.hp-note', words(d.id)), w: '560px', sig: () => 0, draw() {} }; }
 function casebook(ctx, d) {
   let tab = d.tab ?? 'notes'; const list = h('div.hp-list', { 'data-scroll': true }), tabs = h('div.hp-tabs', { role: 'tablist' });
-  const T = { notes: 'Notes', guests: 'Guest book', keeps: 'Found things', hints: 'Hints' };
+  const T = { notes: 'Notes', guests: 'Guests', keeps: 'Finds', hints: 'Hints', badges: 'Badges' };
   const p = { title: 'Casebook', at: null, el: h('div', { style: 'display:grid;gap:8px;width:100%' }, tabs, list), w: '700px', sig: s => [s.found, s.puz.hint, s.puz.case, s.puz.ducks.got.length, s.puz.wear, tab],
     draw(s) {
       tabs.replaceChildren(...Object.keys(T).map(k => h(`button${k === tab ? '.on' : ''}`, { role: 'tab', onclick: () => { tab = k; ctx.sfx('ui_tap'); p.draw(ctx.state()); list.scrollTop = 0; } }, T[k])));
       if (tab === 'notes') { const n = s.found.filter(i => !i.startsWith('k_')).reverse(); list.replaceChildren(...(n.length ? n.map((i, j) => { const e = h('details', h('summary', icon('sheet'), titleOf(i)), h('p', words(i))); if (j < 2) e.open = true; return e; }) : [h('p.hp-tip', 'Nothing yet. Anything you read in the house is kept here for everybody.')])); }
       if (tab === 'guests') list.replaceChildren(...guestPages(s));
       if (tab === 'keeps') list.replaceChildren(h('div.hp-keeps', ...Object.keys(KEEPSAKES).map(k => (s.found.includes(k) ? h('div', h('b', KEEPSAKES[k].name), KEEPSAKES[k].text) : h('div.no', h('b', 'Not found'), 'Somebody lost something.')))), h('p.hp-tip', `Ducks: ${s.puz.ducks.got.length} of 8.`), ...(s.players[ctx.me()]?.wear ? [h('button.hp-chip', { onclick: () => ctx.send({ off: 1 }, 'wear') }, icon('hat'), 'Take off the ' + s.players[ctx.me()].wear)] : []));
+      if (tab === 'badges') list.replaceChildren(badgeShelf());
       if (tab === 'hints') list.replaceChildren(...(s.puz.hint.shown.length ? s.puz.hint.shown.map(t => h('p.hp-clue', t)) : [h('p.hp-tip', 'Ask Biscuit. The longer you are stuck, the more he will tell you.')]), h('button.hp-chip', { onclick: () => ctx.hint() }, icon('paw'), 'Ask Biscuit'));
     } }; return p;
 }

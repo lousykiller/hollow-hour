@@ -1,14 +1,10 @@
 // Pip's three pets. Biscuit leads the way (he is the hint system), Willow stares and pushes things off shelves, Roadie shivers near danger.
 // state.npcs.biscuit|willow|roadie = {kind,x,y,z,yaw,mode,...}. Keys starting with _ are bookkeeping, not drawn.
-import { P, key, walkTo, nearest, dist, nearP, flag, cool, gag, is, act, stepT, fling, pos } from './lib.js';
+import { P, key, walkTo, nearest, dist, nearP, flag, cool, gag, is, act, stepT, fling, pos, found, foeNear, sayLater, calm, danger } from './lib.js';
 import { solve } from '../quest.js';
 import { SPOTS, wallOpen } from './gerald.js';
 
 const npc = (kind, a) => ({ kind, x: a.x, y: a.y, z: a.z, yaw: 0, mode: 'idle' });
-const HUNT = ['hush', 'suet', 'nettle', 'thorne', 'latch', 'keeper'];
-const calm = f => ['wait', 'sleep', 'rest', 'sit', 'unmasked', 'still'].includes(f.mode);
-export const danger = (api, a, r) => { let d = r; for (const k of HUNT) { const f = api.state.foes[k]; if (f && f.vis !== 0 && !calm(f)) d = Math.min(d, dist(f, a)); } return d; };
-
 export const biscuit = {
   id: 'biscuit',
   init(api) { api.state.npcs.biscuit = npc('biscuit', api.anchors.fo_biscuit); api.state.puz.dog = { key: 0, t: 0, lead: 0, fed: 0, run: 0 }; },
@@ -54,14 +50,14 @@ export const willow = {
   id: 'willow',
   init(api) { api.state.npcs.willow = npc('willow', { x: -13, y: 0, z: 10 }); api.state.puz.cat = { pets: {}, at: null, paw: 0, spot: null }; },
   spot(api) {
-    for (const i in SPOTS) if (wallOpen(api, i)) { const r = api.anchors[SPOTS[i]].room; if (Object.values(api.state.players).some(p => p.st === 'ok' && p.room === r)) return { a: SPOTS[i], why: 'wall' }; }
+    if (!api.state.chase && !api.state.boss) for (const i in SPOTS) if (wallOpen(api, i)) { const r = api.anchors[SPOTS[i]].room; if (Object.values(api.state.players).some(p => p.st === 'ok' && p.room === r)) return { a: SPOTS[i], why: 'wall' }; }
     const g = stepT(api) > 25 && act(api) > 0 && act(api) < 7 && !api.state.chase && solve(api).find(q => typeof q.go === 'string' && !q.wait); if (g) return { a: g.go, why: 'sit' };
     return null;
   },
-  prompts(api, pid, out) { const n = api.state.npcs.willow, z = api.state.puz.cat; if (n && act(api) > 0 && n.vis !== 0) P(api, pid, out, 'willow', 'pet', n, z.paw ? 'STOP WILLOW' : 'Pet Willow', { h: 0.5, r: z.paw ? 2.2 : 1.4, icon: 'paw', pri: z.paw ? 6 : -0.6 }); },
+  prompts(api, pid, out) { const n = api.state.npcs.willow, z = api.state.puz.cat; if (n && act(api) > 0 && n.vis !== 0) P(api, pid, out, 'willow', 'pet', n, z.paw ? (found(api, 'k_spoon') ? 'SHOW WILLOW THE SPOON' : 'STOP WILLOW') : 'Pet Willow', { h: 0.5, r: z.paw ? 2.2 : 1.4, icon: 'paw', pri: z.paw ? 6 : -0.6 }); },
   use(api, pid, pr) {
     if (pr !== 'willow:pet') return; const z = api.state.puz.cat, n = api.state.npcs.willow;
-    if (z.paw) { z.paw = 0; n.mode = 'sit'; api.say('cat_saved'); api.stat(pid, 'pets', 1); return; }
+    if (z.paw) { z.paw = 0; n.mode = 'sit'; api.say(found(api, 'k_spoon') ? 'cat_spoon' : 'cat_saved'); api.stat(pid, 'pets', 1); return; }
     const c = (z.pets[pid] = (z.pets[pid] || 0) + 1); api.say('cat_pet_' + Math.min(3, c), { to: pid }); api.stat(pid, 'pets', 1);
     if (c < 3) { n.mode = 'purr'; api.sfx('purr', n.x, n.y + 0.4, n.z); return; }
     z.pets[pid] = 0; n.mode = 'swat'; api.sfx('cat_hiss', n.x, n.y + 0.4, n.z); const p = api.state.players[pid]; fling(api, pid, (p.x - n.x) * 3, 2, (p.z - n.z) * 3, 0.5, 'swat'); api.badge('cat_scratch', pid);
@@ -69,6 +65,8 @@ export const willow = {
   step(api) {
     const z = api.state.puz.cat, n = api.state.npcs.willow; if (!n || act(api) === 0) return;
     if (z.paw) { if (api.t < z.paw) return; z.paw = 0; n.mode = 'smug'; api.sfx('plate_smash', n.x, n.y, n.z); api.noise(n.x, n.y, n.z, 16, null); api.say('cat_crash'); return; }
+    if (n.stay) { if (nearest(api, n)[1] < 22 && !api.state.flags.picked_us) { flag(api, 'picked_us'); api.say('ep_van_pets_1'); sayLater(api, [5, 'ep_van_pets_2']); api.sfx('meow', n.x, n.y + 0.6, n.z); } return; }
+    if (act(api) > 1 && !api.state.chase && foeNear(api, 'hush', n, 7) && nearest(api, n)[1] < 12 && cool(api, 'cat_hush', 300)) { n.mode = 'purr'; api.sfx('purr', n.x, n.y + 0.4, n.z); api.say('cat_hush'); }
     // The worst possible moment: something is hunting nearby and somebody is creeping past.
     const shelf = SHELF[api.state.step]; if (shelf && !api.state.chase) {
       const a = api.anchors[shelf], [who, d] = nearest(api, a, p => p.sneak); if (who && d < 5 && danger(api, a, 12) < 12 && cool(api, 'shelf', 120)) { Object.assign(n, { x: a.x, y: a.y, z: a.z, mode: 'paw', high: 1 }); z.at = null; z.paw = api.t + 3.5; api.say('cat_shelf'); return; }
@@ -80,18 +78,19 @@ export const willow = {
   },
 };
 
+const wolf = (api, n, p) => { const b = api.state.boss, f = b && api.state.foes[b.id]; return !!f && f.vis !== 0 && !calm(f) && n.fought !== b.id && dist(p, f) < 18; };
 export const roadie = {
   id: 'roadie',
   init(api) { api.state.npcs.roadie = npc('roadie', api.anchors.pa_roadie); Object.assign(api.state.npcs.roadie, { on: null, shiver: 0 }); },
   prompts(api, pid, out) {
     const n = api.state.npcs.roadie; if (!n || act(api) === 0) return; const p = api.state.players[pid];
-    if (n.on === pid) out.push({ id: 'roadie:down', x: p.x, y: p.y + 1.2, z: p.z, r: 9, label: 'Put Roadie down', hold: 0.5, icon: 'paw', pri: -3 });
+    if (n.on === pid) out.push({ id: 'roadie:down', x: p.x, y: p.y + 1.2, z: p.z, r: 9, label: wolf(api, n, p) ? 'LET ROADIE AT IT' : 'Put Roadie down', hold: 0.5, icon: 'paw', pri: wolf(api, n, p) ? 1 : -3 });
     else if (!n.on && !p.carry) P(api, pid, out, 'roadie', 'up', n, 'Pick up Roadie', { h: 0.4, r: 1.5, icon: 'paw', pri: -0.4 });
   },
   use(api, pid, pr) {
     const k = key('roadie', pr), n = api.state.npcs.roadie;
     if (k === 'up' && !n.on && !api.state.players[pid].carry) { n.on = pid; n.mode = 'held'; api.stat(pid, 'pets', 1); api.sfx('yip', n.x, n.y + 1, n.z); if (cool(api, 'roadie_up', 90)) api.say('roadie_up'); }
-    if (k === 'down' && n.on === pid) { n.on = null; n.by = pid; n.mode = 'idle'; if (cool(api, 'roadie_down', 90)) api.say('roadie_down', { to: pid }); const b = api.state.boss, f = b && api.state.foes[b.id]; if (f && !calm(f) && n.fought !== b.id && dist(n, f) < 18) { n.fought = b.id; n.after = b.id; n.mode = 'charge'; api.say('roadie_charge'); api.sfx('tiny_howl', n.x, n.y + 0.4, n.z); } }
+    if (k === 'down' && n.on === pid) { n.on = null; n.by = pid; n.mode = 'idle'; if (cool(api, 'roadie_down', 90)) api.say('roadie_down', { to: pid }); const b = api.state.boss; if (wolf(api, n, n)) { n.fought = b.id; n.after = b.id; n.mode = 'charge'; api.say('roadie_charge'); api.sfx('tiny_howl', n.x, n.y + 0.4, n.z); } }
   },
   emote(api, pid, k) { const n = api.state.npcs.roadie; if (k === 'scream' && n && (n.on === pid || nearP(api, pid, n, 5)) && cool(api, 'howl', 12)) { api.say('roadie_howl'); api.sfx('howl', n.x, n.y + 0.5, n.z); api.noise(n.x, n.y, n.z, 14, pid); } },
   step(api, dt) {
@@ -103,7 +102,7 @@ export const roadie = {
       const f = api.state.boss?.id === n.after && api.state.foes[n.after]; if (!f || n.on) { n.after = null; return; }
       n.mode = 'charge'; walkTo(api, n, f, 7.5, dt); if (dist(n, f) < 1.8) { gag(api, 'roadie', n.by); api.sfx('tiny_bark', n.x, n.y + 0.4, n.z); if (n.after === 'keeper') api.sfx('clang', n.x, n.y + 1, n.z); api.badge('small_wolf'); n.after = null; } return;
     }
-    if (n.on) return; const [who, near] = nearest(api, n); if (!who || near < 3.4) { n.mode = n.shiver > 0.4 ? 'shake' : 'idle'; return; }
+    if (n.on || n.stay) return; const [who, near] = nearest(api, n); if (!who || near < 3.4) { n.mode = n.shiver > 0.4 ? 'shake' : 'idle'; return; }
     n.mode = 'run'; walkTo(api, n, api.state.players[who], near > 8 ? 5.4 : 3.4, dt);
   },
 };

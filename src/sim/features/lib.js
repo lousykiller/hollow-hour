@@ -48,3 +48,7 @@ export function walkTo(api, n, to, speed, dt) {
   const g = api.world.groundAt(n.x, n.y + 0.4, n.z); if (g > -Infinity) n.y = g; if (!n._p.length) n._p = null; return false;
 }
 export const nearest = (api, a, test = () => true) => { let best = null, bd = 1e9; for (const [pid, p] of Object.entries(api.state.players)) if (p.st === 'ok' && test(p, pid)) { const d = dist(p, a); if (d < bd) { bd = d; best = pid; } } return [best, bd]; };
+// How close the nearest awake hunter is, up to r.
+const HUNT = ['hush', 'suet', 'nettle', 'thorne', 'latch', 'keeper'];
+export const calm = f => ['wait', 'sleep', 'rest', 'sit', 'unmasked', 'still'].includes(f.mode);
+export const danger = (api, a, r) => { let d = r; for (const k of HUNT) { const f = api.state.foes[k]; if (f && f.vis !== 0 && !calm(f)) d = Math.min(d, dist(f, a)); } return d; };
