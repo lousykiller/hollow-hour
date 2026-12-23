@@ -87,9 +87,10 @@ export function buildSprites(mansion) {
 function cookie() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
-  const gr = g.createRadialGradient(128, 128, 4, 128, 128, 127); gr.addColorStop(0, '#fff'); gr.addColorStop(0.28, '#f4efe2'); gr.addColorStop(0.36, '#b8b2a4'); gr.addColorStop(0.55, '#d8d0bc'); gr.addColorStop(0.82, '#6a6458'); gr.addColorStop(1, '#000');
+  // a warm hot spot, a soft even spill and one faint lens edge; no hard rings, they read as grooves on flat walls
+  const gr = g.createRadialGradient(130, 126, 2, 128, 128, 127); gr.addColorStop(0, '#fff'); gr.addColorStop(0.2, '#fbf5e8'); gr.addColorStop(0.45, '#d6cdb9'); gr.addColorStop(0.7, '#aaa18e'); gr.addColorStop(0.8, '#9f967f'); gr.addColorStop(0.92, '#4a4438'); gr.addColorStop(1, '#000');
   g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = 'rgba(0,0,0,0.10)'; g.lineWidth = 5; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(128 + Math.sin(i * 3) * 6, 128 + Math.cos(i * 5) * 6, 16 + i * 11, i, i + 3); g.stroke(); }
+  g.filter = 'blur(9px)'; g.fillStyle = 'rgba(0,0,0,0.13)'; for (const [x, y, w, h, a] of [[88, 96, 30, 14, 0.5], [172, 150, 24, 34, 1.1], [120, 190, 40, 12, 0.1]]) { g.beginPath(); g.ellipse(x, y, w, h, a, 0, 7); g.fill(); } g.filter = 'none'; // smudges on the glass
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const beamMat = () => new THREE.ShaderMaterial({

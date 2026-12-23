@@ -122,10 +122,10 @@ const GEN = {
   },
   plaster: () => (u, v, o) => {
     const n = fbm(u, v, 8, 13), f = fbm(u, v, 48, 17);
-    set(o, [176, 164, 146], 0.88 + n * 0.22 + (f - 0.5) * 0.08, 0.5 + n * 0.2 + (f - 0.5) * 0.12, 0.9);
+    set(o, [172, 160, 143], 0.93 + n * 0.12 + (f - 0.5) * 0.08, 0.5 + n * 0.2 + (f - 0.5) * 0.12, 0.9);
     const w = u + (fbm(u, v, 9, 23) - 0.5) * 0.22, w2 = v + (fbm(u, v, 9, 29) - 0.5) * 0.22;
     const cr = Math.abs(vn(w, w2, 4, 4, 31) - 0.5), gate = step(0.45, 0.62, fbm(u, v, 3, 37));
-    const c = (1 - step(0.003, 0.012, cr)) * gate * step(0.5, 0.75, fbm(u, v, 6, 39)); o[0] *= 1 - c * 0.55; o[1] *= 1 - c * 0.55; o[2] *= 1 - c * 0.55; o[3] -= c * 0.4; stain(o, u, v, 71);
+    const c = (1 - step(0.003, 0.012, cr)) * gate * step(0.5, 0.75, fbm(u, v, 6, 39)); o[0] *= 1 - c * 0.55; o[1] *= 1 - c * 0.55; o[2] *= 1 - c * 0.55; o[3] -= c * 0.4; stain(o, u, v, 71, 0.35);
   },
   marble: () => (u, v, o) => {
     const x = u * 2, y = v * 2, ix = Math.floor(x), iy = Math.floor(y), black = (ix + iy) & 1;
@@ -218,9 +218,9 @@ function damask(mm, a, b, gold) {
     if (pin) blend(o, gold, 0.25); stain(o, u, v, 19);
   };
 }
-function stain(o, u, v, s) {
+function stain(o, u, v, s, amt = 1) {
   const n = fbm(u, v, 3, s), ring = 1 - step(0, 0.025, Math.abs(n - 0.68)), body = step(0.68, 0.74, n);
-  const k = 1 - body * 0.09 - ring * 0.035; o[0] *= k; o[1] *= k * 0.985; o[2] *= k * 0.95;
+  const k = 1 - (body * 0.09 + ring * 0.035) * amt; o[0] *= k; o[1] *= k * 0.985; o[2] *= k * 0.95;
 }
 function rug(mm, field, dark, gold) {
   return (u, v, o) => {

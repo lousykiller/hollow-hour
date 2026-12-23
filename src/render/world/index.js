@@ -40,25 +40,42 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     return best;
   }
   const frustum = new THREE.Frustum(), pm = new THREE.Matrix4(), box = new THREE.Box3();
-  /** Which rooms can be seen: flood through open doors that are in view. */
+  const corner = new THREE.Vector4();
+  /** Screen rectangle of a doorway [x0, y0, x1, y1] in -1..1, or null when part of it is behind the eye. */
+  function screenRect(b) {
+    const r = [9, 9, -9, -9];
+    for (let i = 0; i < 8; i++) {
+      corner.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z, 1).applyMatrix4(pm);
+      if (corner.w < 0.05) return null;
+      const x = corner.x / corner.w, y = corner.y / corner.w; r[0] = Math.min(r[0], x); r[1] = Math.min(r[1], y); r[2] = Math.max(r[2], x); r[3] = Math.max(r[3], y);
+    }
+    return r;
+  }
+  /** Which rooms can be seen: flood through open doors, each door only as wide as the doors before it let you see. */
   function cull(camera, start) {
     camera.updateMatrixWorld(); frustum.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const seen = new Set(start), queue = [...start].map(r => [r, 0]);
-    while (queue.length) {
-      const [id, depth] = queue.shift(); if (depth >= 3) continue;
+    const FULL = [-1, -1, 1, 1], seen = new Map([...start].map(r => [r, FULL])), queue = [...start].map(r => [r, 0, FULL]);
+    for (let guard = 0; queue.length && guard < 80; guard++) {
+      const [id, depth, view] = queue.shift(); if (depth >= 5) continue;
       for (const d of DOORS) {
         if (d.a !== id && d.b !== id) continue;
-        const other = d.a === id ? d.b : d.a; if (seen.has(other)) continue;
+        const other = d.a === id ? d.b : d.a; if (start.has(other)) continue;
         if (d.kind !== 'arch' && mansion.doors[d.id].open < 0.02) continue;
         const hw = d.w / 2;
         box.min.set(d.axis === 'x' ? d.x - hw : d.x - 0.2, d.y, d.axis === 'x' ? d.z - 0.2 : d.z - hw);
         box.max.set(d.axis === 'x' ? d.x + hw : d.x + 0.2, d.y + d.h, d.axis === 'x' ? d.z + 0.2 : d.z + hw);
-        const dist = box.distanceToPoint(camera.position);
-        if (dist > 32 || (dist > 1.2 && !frustum.intersectsBox(box))) continue;
-        seen.add(other); queue.push([other, depth + 1]);
+        const dist = box.distanceToPoint(camera.position); let r = view;
+        if (dist > 1.2) {
+          if (dist > 32 || !frustum.intersectsBox(box)) continue;
+          const q = screenRect(box);
+          if (q) { r = [Math.max(q[0], view[0]), Math.max(q[1], view[1]), Math.min(q[2], view[2]), Math.min(q[3], view[3])]; if (r[2] - r[0] < 0.004 || r[3] - r[1] < 0.004) continue; }
+        }
+        const had = seen.get(other);
+        if (had) { if (r[0] >= had[0] - 0.01 && r[1] >= had[1] - 0.01 && r[2] <= had[2] + 0.01 && r[3] <= had[3] + 0.01) continue; r = [Math.min(r[0], had[0]), Math.min(r[1], had[1]), Math.max(r[2], had[2]), Math.max(r[3], had[3])]; }
+        seen.set(other, r); queue.push([other, depth + 1, r]);
       }
     }
-    return seen;
+    return new Set(seen.keys());
   }
 
   /** Before the camera moves: doors follow the state. */
