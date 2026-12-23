@@ -81,6 +81,10 @@ function grandclock(P) {
       B.tube('brass', [[x - 0.15, y + 0.13, -0.47, 0.012], [x - 0.15, y + 0.13, -0.56, 0.012], [x - 0.06, y + 0.1, -0.58, 0.01]], 5, { color: G2 }); });
   });
   const dial = P.paint('granddial', 236, 236, dialFace); B.surf('paint', (u, v) => { const a = u * TAU, r = DIAL_R * v; return [-Math.sin(a) * r, DIAL_Y + Math.cos(a) * r, back - 0.42]; }, 28, 1, { color: [1.25, 1.2, 1.1], uv: (u, v) => { const a = u * TAU, r = v * 0.5; return [dial[0] + (dial[2] - dial[0]) * (0.5 + Math.sin(a) * r), dial[1] + (dial[3] - dial[1]) * (0.5 + Math.cos(a) * r)]; } });
+  // before the lamps come back the clock has a little old gold of its own: the face, and the case behind the stopped pendulum
+  const dim = P.part('dim', [0, DIAL_Y, back - 0.45], b => { b.surf('glowPaint', (u, v) => { const a = u * TAU, r = DIAL_R * v; return [-Math.sin(a) * r, Math.cos(a) * r, 0]; }, 28, 1, { color: [0.3, 0.225, 0.125], uv: (u, v) => { const a = u * TAU, r = v * 0.5; return [dial[0] + (dial[2] - dial[0]) * (0.5 + Math.sin(a) * r), dial[1] + (dial[3] - dial[1]) * (0.5 + Math.cos(a) * r)]; } }); });
+  const ember = P.part('ember', [0, 4.77, back - 0.146], b => {
+    const warm = P.paint('pendglow', 48, 64, (g, W, H) => { const q = g.createRadialGradient(W * 0.6, H * 0.62, 2, W * 0.55, H * 0.6, H * 0.62); q.addColorStop(0, '#ffd48a'); q.addColorStop(0.35, '#c7833c'); q.addColorStop(1, '#3a1410'); g.fillStyle = q; g.fillRect(-3, -3, W + 6, H + 6); }); b.card('glowPaint', warm, 0, 0, 0, 1.78, 2.28, { color: [0.3, 0.22, 0.15] }); });
   // ---- moving pieces (parts: pivots in the prop's own space)
   const F = back - 0.4; // front of the hood
   P.part('hour', [0, DIAL_Y, F - 0.062], b => hand(b, 0.6, 0.075, 0, [0.16, 0.14, 0.2]), { rz: (3 + 7 / 60) * 30 }); const min = P.part('minute', [0, DIAL_Y, F - 0.092], b => { hand(b, 0.98, 0.055, 0, [0.16, 0.14, 0.2]); discZ(b, 'brass', 0, 0, 0, [[0.09, 0], [0.08, 0.02], [0, 0.03]], 12, { color: G2 }); }, { rz: 42 });
@@ -96,6 +100,7 @@ function grandclock(P) {
   let mins = 42; P.when(S => S.flags.morning ? 7 + 43 / 60 : S.flags.let_go ? 3 + 8 / 60 : 3 + 7 / 60, h => { P.parts.hour.rotation.z = h * Math.PI / 6; mins = Math.round(h % 1 * 360); });
   let tug = 0, eyes = null; P.update(S => {
     const amp = S.reduceFlash ? 0.7 : 1, sw = Math.sin(S.t * Math.PI / 1.5); shade.rotation.z = sw * 0.3; long.rotation.y = -sw * 0.13;
+    const L = S.state.lights?.foyer, low = L !== 'on' && L !== 'dawn' && L !== 'flicker'; ember.visible = dim.visible = low; if (low) { const k = 0.92 + 0.08 * Math.sin(S.t * 0.9); ember.tint(k, k, k); dim.tint(k, k, k); }
     tug = S.t % 9; const pull = tug < 1.6 ? Math.sin(tug / 1.6 * Math.PI) ** 2 : 0; min.rotation.z = (mins + (mins === 42 ? pull : 0) * 2.6 + (mins === 42 ? pull : 0) * amp * 0.5 * Math.sin(S.t * 31)) * Math.PI / 180; // every nine seconds it tries for 3:08
     const awake = !!S.state.chase || !!S.flags.film_done && !S.flags.dawn; if (awake !== eyes) { eyes = awake; P.parts.open.visible = awake; P.parts.shut.visible = !awake; } moon.rotation.z = Math.sin(S.t * 0.4) * 0.07;
     const n = S.puz.cylinders?.in?.length || 0; wax.forEach((w, i) => { w.visible = i < n; if (i < n) { w.rotation.z += S.dt * 1.4; S.glow(P.pos[0] + 1.39, 1.05 + i * 0.45, P.pos[2] + 0.35, 0.42, 0.12, 0.07, 0.03); } });

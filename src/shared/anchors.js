@@ -19,7 +19,7 @@ const list = [
   {id:'sp_foyer_3',room:'foyer',x:2.25,y:0,z:11,ry:0,type:'spawn'},
   {id:'fo_cyl',room:'foyer',x:1.4,y:0,z:0.9,ry:180,type:'puzzle',h:1.5},
   {id:'fo_tube',room:'foyer',x:-2.15,y:0,z:0.4,ry:180,type:'use',h:1.3},
-  {id:'fo_biscuit',room:'foyer',x:0,y:0,z:8,ry:180,type:'npc'},
+  {id:'fo_mid',room:'foyer',x:0,y:0,z:8,ry:180,type:'npc'},
   {id:'fo_hush_a',room:'foyer',x:-4.6,y:5,z:14.5,ry:270,type:'foe'},
   {id:'fo_hush_b',room:'foyer',x:4.6,y:5,z:14.5,ry:270,type:'foe'},
   {id:'fo_hide',room:'foyer',x:5.5,y:0,z:15.14,ry:0,type:'hide',look:[0,8]}, // look: what you face from inside (else straight out of the front); peep: how far forward your eyes come, eye: how high; gap: what you peer through
@@ -46,7 +46,6 @@ const list = [
   {id:'di_seat_3',room:'dining',x:-14.35,y:0,z:-2,ry:270,type:'use'},
   {id:'di_seat_4',room:'dining',x:-11.65,y:0,z:-2,ry:90,type:'use'},
   {id:'di_hide',room:'dining',x:-18.4,y:0,z:-2.8,ry:270,type:'hide',peep:0.5,gap:'slats'},
-  {id:'di_bowl',room:'dining',x:-9,y:0,z:3.3,ry:0,type:'use'},
   {id:'ki_suet',room:'kitchen',x:-14,y:0,z:-16,ry:180,type:'foe'},
   {id:'ki_pat_1',room:'kitchen',x:-16,y:0,z:-10.5,ry:0,type:'foe'},
   {id:'ki_pat_2',room:'kitchen',x:-12,y:0,z:-10.5,ry:0,type:'foe'},
@@ -95,7 +94,7 @@ const list = [
   {id:'nu_key_3',room:'nursery',x:-14.5,y:5,z:2.5,ry:180,type:'hold'},
   {id:'nu_musicbox',room:'nursery',x:-17.2,y:5,z:15.5,ry:0,type:'puzzle',h:0.82},
   {id:'nu_hide',room:'nursery',x:-22.4,y:5,z:6,ry:270,type:'hide',peep:0.52,gap:'slats'},
-  {id:'nu_biscuit',room:'nursery',x:-15,y:5,z:11,ry:0,type:'npc'},
+  {id:'nu_roadie',room:'nursery',x:-15,y:5,z:11,ry:0,type:'npc'},
   {id:'va_chest',room:'nursery',x:-16,y:5,z:6,ry:0,type:'vault'},
   {id:'pr_fort',room:'piproom',x:-20.6,y:5,z:-6.4,ry:270,type:'mark'},
   {id:'pr_wardrobe',room:'piproom',x:-22.4,y:5,z:-3.4,ry:270,type:'use'},
@@ -236,9 +235,17 @@ const list = [
     .map(([id, i, j, type]) => ({ id, room: 'maze', ...MAZE.cell(i, j), y: 0, ry: 0, type })),
   { id: 'mz_sundial', room: 'maze', x: MAZE.centre.x, y: 0, z: MAZE.centre.z, ry: 0, type: 'use', h: 1.05 },
   { id: 'mz_grave_pip', room: 'maze', x: MAZE.centre.x - 2.6, y: 0, z: MAZE.centre.z - 3, ry: 180, type: 'clue' },
+  // Gaps only the smallest friend fits into (small). to = the gap at the other end. Models: lv_gap. Rules: the powers thread's.
+  ...[['gap_parlor', 'parlor', -7.42, 0, 11.3, 90, 'gap_foyer'], ['gap_foyer', 'foyer', -4.2, 0, 7.75, 270, 'gap_parlor'], ['gap_kitchen', 'kitchen', -12.4, 0, -8.42, 0, 'gap_cellar'], ['gap_cellar', 'cellar', -9.6, -5, -7.58, 180, 'gap_kitchen'],
+    ['gap_westhall', 'westhall', -10.58, 5, -6.55, 270, 'gap_piproom'], ['gap_piproom', 'piproom', -11.42, 5, -6.55, 90, 'gap_westhall'], ['gap_library', 'library', 18, 0, 0.8, 180, 'gap_ballroom'], ['gap_ballroom', 'ballroom', 15.85, 0, -0.68, 0, 'gap_library'],
+    ['gap_pipe', 'cellar', -21.58, -5, -5, 270], ['gap_nursery', 'nursery', -22.58, 5, 7.3, 270]].map(([id, room, x, y, z, ry, to]) => ({ id, room, x, y, z, ry, type: 'hide', small: true, eye: 0.42, peep: 0.12, gap: 'grate', chalk: true, ...(to ? { to } : {}) })),
+  ...[[6, 11, 7, 11], [3, 3, 3, 4]].flatMap(([i, j, a, b], n) => { const p = MAZE.cell(i, j), q = MAZE.cell(a, b), dx = Math.sign(q.x - p.x), dz = Math.sign(q.z - p.z), k = 0.93, name = 'gap_maze_' + (n + 1); // through one hedge
+    return [[name + 'a', p, 1, name + 'b'], [name + 'b', q, -1, name + 'a']].map(([id, c, s, to]) => ({ id, room: 'maze', x: c.x + dx * s * k, y: 0, z: c.z + dz * s * k, ry: dx ? (s * dx > 0 ? 90 : 270) : (s * dz > 0 ? 0 : 180), type: 'hide', small: true, hedge: true, eye: 0.42, peep: 0.12, gap: 'grate', to })); }),
+  { id: 'od_hide', room: 'odette', x: 11.55, y: 5, z: 12.45, ry: 270, type: 'hide', peep: 0.5, gap: 'slats', needs: 'pw_block_1' }, // behind a trunk until somebody strong has moved it
+  { id: 'gh_benny', room: 'glasshouse', x: -17.35, y: 0, z: -32.6, ry: 180, type: 'mark', h: 0.3 }, // in front of the flower bed Benny has been lying in
+  { id: 'ki_loaf', room: 'kitchen', x: -18.61, y: 0, z: -11.53, ry: 270, type: 'mark', h: 0.95 }, // the space between the loaves that Benny fits into, seen as you come in
   { id: 'fo_brick', room: 'foyer', x: 7, y: 5, z: 7.9, ry: 90, type: 'mark' }, // the papered-over door the Hush leaves through
   { id: 'ki_shelf', room: 'kitchen', x: -9.65, y: 0, z: -11.35, ry: 90, type: 'mark', h: 1.95 }, // Willow's gap between the china cats, in view of the door from the dining room
   { id: 'wh_wolf', room: 'westhall', x: -10.98, y: 5, z: 11.7, ry: 270, type: 'mark' }, // middle of the bare wall, 5 m wide, the night-light 3.5 m across from it
-  { id: 'mz_grave_biscuit', room: 'maze', x: MAZE.centre.x - 1, y: 0, z: MAZE.centre.z - 3, ry: 180, type: 'clue' },
 ];
 export const ANCHORS = Object.fromEntries(list.map(a => [a.id, a]));

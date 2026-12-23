@@ -21,7 +21,7 @@ export default {
     if (f.mode === 'stunned') { if (f.modeT > f._stun) { setMode(f, 'shrug'); if (f._warm) { f._warm = 0; } } return; }
     if (f.mode === 'shrug') { if (f.modeT > 1.6) setMode(f, 'idle'); return; }
     if (f.mode === 'throw') { if (f.modeT > SUET.throwT && !f._thr) { f._thr = 1; this.fling(api, f); } if (f.modeT > SUET.throwT + 0.7) { f._thr = 0; setMode(f, 'idle'); f._cd = SUET.throwCd; } return; }
-    if (f.mode !== 'charge' && !(f._tell > 0) && gagged(api, f, dt, ['duck', 'colander', 'stockpot', 'certificate', 'petdog', 'roadie'])) { f._gagT = 0; setMode(f, 'shrug'); f.modeT = -0.6; return; }
+    if (f.mode !== 'charge' && !(f._tell > 0) && gagged(api, f, dt, ['duck', 'colander', 'stockpot', 'certificate', 'roadie'])) { f._gagT = 0; setMode(f, 'shrug'); f.modeT = -0.6; return; }
     if (f._tell > 0) { f._tell -= dt; f.tell = clamp(1 - f._tell / SUET.tell, 0, 1); if (f._tell <= 0) { f.tell = 0; setMode(f, 'charge'); } return; }
     if (f.mode === 'charge') return this.run(api, f, ps, dt);
     // bells: he runs at whatever rings, from anywhere in the room

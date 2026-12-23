@@ -76,7 +76,9 @@ export const SCRIPT = {
   host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once
   host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
   host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // only if the party is stuck at the table, once
-  host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // act 2, just inside the kitchen: two eyes open between two china cats
+  host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // act 4, passing the kitchen shelf on the way to the glasshouse: the middle one of three china cats opens its eyes
+  host_cat_2: { who: 'voice', text: 'Nobody has ever found her when she did not wish it.' }, // straight after: she knows where to hide
+  new_benny: { who: 'voice', text: 'Count the loaves again. One of them is Benny. He only whines about things that matter.' }, // act 2, just inside the kitchen, right after the first hunt: a loaf on the bread shelf has ears
   host_fade_1: { who: 'voice', text: 'Forgive me. I am not quite myself this evening.' }, // after Suet is released
   host_fade_2: { who: 'voice', text: 'You hardly need me now, do you?' }, // after Nettle is released
   a1_voice_wren: { who: 'voice', text: 'Your friend is quite safe. She is upstairs, with the children.' },
@@ -98,6 +100,7 @@ export const SCRIPT = {
   a2_voice_cook: { who: 'voice', text: 'Cook is no trouble if you are quiet. He only wants someone to finish their supper.' },
   a2_suet_mutter: { who: 'suet', tag: 'mutter', text: ['Elbows off the table.', 'It is getting cold. It is always getting cold.', 'Who has not had pudding?', 'Eat up. Eat up. Eat up.', 'I made plenty. I always make plenty.'] },
   a2_suet_hears: { who: 'suet', text: ['Who is there? Have you EATEN?', 'I heard a tummy.', 'Little feet. In MY kitchen.'] },
+  a2_suet_bell: { who: 'suet', text: ['Coming! Coming! Sit DOWN, it is hot!', 'Who rang? Nobody ever RINGS any more.'] }, // somebody is holding the dining room bell cord
   a2_power_wren: { who: 'wren', text: 'The lights came on! Was that you? Pip is clapping.' },
   c2_suet_start: { who: 'suet', text: "Who's in my cellar? WASH YOUR HANDS.", dur: 3 },
   c2_suet_stuck: { who: 'suet', text: 'This door was BIGGER.' },
@@ -116,6 +119,8 @@ export const SCRIPT = {
   a3_voice_up: { who: 'voice', text: 'Up you go. Nanny will want to look at you.' },
   a3_wren_knock: { who: 'wren', text: 'I can hear you on the stairs. Dex walks like a wardrobe falling over.' },
   a3_doll_five: { who: 'milo', text: 'We placed four dolls. Why are there five?', dur: 4 },
+  a3_watch_hide: { who: 'party', text: "She's coming your way. Hide." }, // whoever is at the dollhouse, whispered to one friend
+  a3_watch_clear: { who: 'party', text: "She's gone past. Go. Go now." },
   a3_nettle_wake: { who: 'nettle', text: 'I never take my eyes off her.', dur: 4 },
   a3_nettle_mutter: { who: 'nettle', tag: 'mutter', text: ['I see you.', 'Sit up straight.', 'Do not look away from me.', 'I have not blinked since supper.', 'Such tired little eyes.'] },
   a3_chalk_blink: { who: 'pip', tag: 'chalk', text: 'NANNY CANT BLINK. IT HURTS.' },
@@ -167,6 +172,14 @@ export const SCRIPT = {
   a5_mirror: { who: 'house', tag: 'card', text: 'GO HOME' },
   a5_ivy_hand: { who: 'ivy', text: "Neat handwriting. You don't write that neatly when you hate someone." },
   a5_pip_morning: { who: 'pip', text: 'Papa says morning is when I go away. I think morning is just morning.', dur: 5 },
+  // Winding the house (step a5_wind): three clocks in far rooms, all ticking at once. docs/STORY.md
+  a5_wind_pip: { who: 'pip', text: 'We wound the house every Sunday. Papa liked to hear us all at once.' },
+  a5_wind_tick: { who: 'party', text: "It's ticking. The hands aren't moving. But it's ticking." }, // the first clock, once
+  a5_wind_down: { who: 'voice', text: 'There. It has stopped. Is that not better?' }, // the first time one runs down
+  a5_wind_late: { who: 'voice', text: 'One of you was late. One of them always was.' }, // two caught and the third did not, once
+  a5_wind_late_one: { who: 'voice', text: 'You cannot be in three rooms at once, dear. I have tried.' }, // the same, for one player alone
+  a5_wind_all_1: { who: 'voice', text: 'No. Not all of them. Not together.' }, // all three catch
+  a5_wind_all_2: { who: 'pip', text: "Oh. I'd forgotten that sound.", dur: 4 },
   a5_pip_chair: { who: 'pip', text: 'I sat in Mama\'s chair once. She was cross for one whole minute. Then she laughed.' },
   a5_pip_willow: { who: 'pip', text: "Willow isn't scared of the tall lady. Willow is only scared of spoons." },
   a5_latch_mutter: { who: 'latch', tag: 'mutter', text: ['Leaving so soon?', 'Your coat, sir. Your coat. Your coat.', 'One more dance before the door.', 'We have not been properly introduced.', 'Nobody has said goodnight.'] },
@@ -204,7 +217,9 @@ export const SCRIPT = {
   a7_keeper_sight: { who: 'keeper', text: ['I see every second of you.', 'Look at me when I am speaking.'] },
   a7_keeper_light: { who: 'keeper', text: ['Put out that light!', 'No sun. Not here. Not ever.'] },
   a7_keeper_bitten: { who: 'keeper', text: ['OW! Is that a DOG?', 'Unhand me! Unmouth me!'] },
-  a7_roadie: { who: 'wren', text: 'Did Roadie just BITE a CLOCK?' },
+  a7_roadie: { who: 'wren', text: 'Did Roadie just BITE a CLOCK?' }, // these three: only the animal that is out, once, in the tower
+  a7_willow: { who: 'wren', text: 'Is Willow having a STARING CONTEST with a CLOCK?' },
+  a7_benny: { who: 'wren', text: 'Did Benny just HERD somebody? Good BOY!' },
   a7_keeper_break: { who: 'keeper', text: 'I promised her.', dur: 5 },
   a7_odette_sing_1: { who: 'odette', text: 'Close the door and let me go.', dur: 6 },
   a7_odette_sing_2: { who: 'odette', text: "Morning's coming. I love you so.", dur: 7 },
@@ -228,7 +243,7 @@ export const SCRIPT = {
   a7_pip_long: { who: 'pip', text: "The longest. I'd like it to be over now.", dur: 6 },
   a7_keeper_sorry: { who: 'keeper', text: 'I only wanted one more minute.', dur: 5 },
   a7_pip_minute: { who: 'pip', text: 'I know, Papa. You can put it down.', dur: 6 },
-  a7_pip_pets: { who: 'pip', text: "Willow. Roadie. You don't have to look after me any more. Go and pick somebody.", dur: 7 },
+  a7_pip_pets: { who: 'pip', text: "Willow. Roadie. Benny. You don't have to look after me any more. Go and pick somebody.", dur: 7 },
   a7_pip_wren: { who: 'pip', text: "It's so bright, Wren. You were right. It's just morning.", dur: 6 },
   a7_keeper_goodnight: { who: 'keeper', text: 'Goodnight, Pip.', dur: 6 },
   a7_odette_morning: { who: 'odette', text: 'Good morning, Pip.', dur: 7 },
@@ -251,7 +266,7 @@ export const SCRIPT = {
   // Only if a friend was shut outside the gate
   ep_lights_1: { who: 'wren', text: 'You kept the lights on.', dur: 4 },
   ep_lights_2: { who: 'party', text: 'Said we would.', dur: 4 },
-  ep_van_pets_1: { who: 'wren', text: 'Why is there a cat on the van? And a very small, very angry dog?' },
+  ep_van_pets_1: { who: 'wren', text: 'Why is there a cat on the van? And a tiny, angry dog? And a loaf of bread with ears?' },
   ep_van_pets_2: { who: 'wren', text: "Oh no. They've picked us." },
   ep_walkie: { who: 'pip', text: 'Good morning.', dur: 5 },
   // Morning: Gerald was not found
@@ -377,6 +392,7 @@ export const SCRIPT = {
   won_books: { who: 'house', tag: 'card', text: 'Papa, Mama, Nanny, Pip. The shelf was waiting to be asked nicely.' },
   won_clocks: { who: 'house', tag: 'card', text: 'Breakfast, lessons, tea, bed. The last whole day she had.' },
   won_latch: { who: 'house', tag: 'card', text: 'The last name on his list has a tick beside it.' },
+  won_wind: { who: 'house', tag: 'card', text: 'Three clocks, all at once. The big one was listening.' },
   won_machine: { who: 'house', tag: 'card', text: 'Three pieces of one voice, back together.' }, // the cylinders are in the great clock
   won_voice: { who: 'house', tag: 'card', text: 'Her first word in a hundred years was a name.' }, // the Hush speaks
   won_gerald: { who: 'house', tag: 'card', text: 'Forty years in the walls, and he still thinks he can win the bet.' },
@@ -389,9 +405,11 @@ export const SCRIPT = {
   first_keepsake: { who: 'house', tag: 'card', text: 'Somebody left this behind. They might want it back.' },
   first_breath: { who: 'house', tag: 'card', text: 'Hold your breath while she listens.' },
   first_case: { who: 'house', tag: 'card', text: 'Everyone in this house is stuck keeping a promise. Find the promise.' },
+  first_pets: { who: 'house', tag: 'card', text: 'One at a time, or they fight over you. Choose in the casebook.' }, // when Roadie joins, the second of the three
   // New ideas, spoken once, the first time they matter. After the host fades, Wren and Pip teach (docs/STORY.md, Teaching)
   new_case: { who: 'wren', text: "He's not mean. I think he's stuck. Like, a hundred years stuck." }, // Suet has stopped charging: the first case
   new_roadie: { who: 'wren', text: "Oh, THAT'S the monster? Hi, Roadie. He's been guarding our door all night." }, // act 3, once the huge shadow turns out to be a chihuahua
+  new_roadie_2: { who: 'wren', text: "He barks when something's coming. He's never wrong. He's just rude about it." },
   new_blink: { who: 'wren', text: "Don't take your eyes off her. She only moves when you look away." }, // Nettle, through the wardrobe door
   new_tracks: { who: 'pip', text: "He isn't following you. He's following where you've been." }, // maze, before Thorne is close
   new_mirror: { who: 'pip', text: "I don't like the mirrors in there. Somebody is always missing." },
@@ -469,6 +487,53 @@ export const SCRIPT = {
   wake_chalk_4: { who: 'pip', tag: 'chalk', text: 'AGAIN?' },
   wake_voice_6: { who: 'voice', text: 'I have lost count of you. I never lose count.' },
   wake_odette: { who: 'odette', text: ['Up you get. Nearly morning.', 'There. No harm done. Again.', 'I have you. Go on.'] },
+
+  // ---------- Speaking tubes: tube_<step>_<room>, then _2 on the next press. Never heard twice. Something noticed or
+  // remembered that belongs to the job in hand, never the step itself. docs/STORY.md, "The speaking tubes" ----------
+  tube_a1_cards_foyer: { who: 'voice', text: 'Somebody in that family always sat where they could hear the clock.' },
+  tube_a1_cards_foyer_2: { who: 'voice', text: 'It was the last supper they had all together. Nobody knew it, of course. One never does.' },
+  tube_a1_cards_parlor: { who: 'voice', text: 'Do mind the painting in there. It is the only one with everybody in it.' },
+  tube_a1_piano_parlor: { who: 'voice', text: 'That is a very quiet room. I have gone to a great deal of trouble to keep it quiet.' },
+  tube_a1_piano_foyer: { who: 'voice', text: 'There was a song, every night at bedtime. Then one night there was not.' },
+  tube_a1_door_foyer: { who: 'voice', text: 'Cook has had supper ready since 1926. He does so hate to be kept waiting.' },
+  tube_a1_door_parlor: { who: 'voice', text: 'The kitchen door sticks. It only ever sticks when one is in a hurry.' }, // and it will
+  tube_a2_sneak_foyer: { who: 'voice', text: "Cook's eyes are not what they were. His ears are better than ever." },
+  tube_a2_sneak_parlor: { who: 'voice', text: 'He promised that no child would go hungry here. He has been very thorough.' },
+  tube_a2_fuses_foyer: { who: 'voice', text: 'I labelled that fuse box myself. Labels are only dull if you do not read them.' },
+  tube_a2_fuses_parlor: { who: 'voice', text: 'Pip was never allowed in the cellar. So of course she knew every inch of it.' },
+  tube_a3_dolls_westhall: { who: 'voice', text: 'That tube is low on the wall because it was hers. She used to tell it her dreams.' },
+  tube_a3_dolls_westhall_2: { who: 'stranger', text: "Don't use these! He listens on these! Hang up. Hang UP." }, // Gerald, from inside the walls. Not if he has been found
+  tube_a3_dolls_foyer: { who: 'voice', text: 'The little house upstairs is exact. Everybody in it has one place they would rather be.' },
+  tube_a3_nettle_westhall: { who: 'voice', text: 'Nanny is very polite. She never moves while somebody is looking at her.' },
+  tube_a3_nettle_westhall_2: { who: 'voice', text: 'She sat up with Pip every night. One night she was afraid to blink.' },
+  tube_a3_wren_westhall: { who: 'voice', text: 'Your friend is with the children. I did tell you so.' },
+  tube_a4_ice_foyer: { who: 'voice', text: 'By all means, try the front door. I always find that it settles people.' },
+  tube_a4_panes_glasshouse: { who: 'voice', text: "Pip's mother chose the colours of that glass. She had an order for everything." },
+  tube_a4_panes_glasshouse_2: { who: 'voice', text: 'This is the last of my tubes. After this there is only weather.' },
+  tube_a4_lamps_glasshouse: { who: 'pip', text: "Papa can't hear this one. Thorne used to light the whole garden, so I'd never get lost." }, // the Voice does not reach past the glass, so somebody else answers
+  tube_a4_lamps_glasshouse_2: { who: 'pip', text: "I'm not allowed out there. What does the snow feel like?" },
+  tube_a5_open_foyer: { who: 'voice', text: 'Something in your pocket is rattling. I wondered when you would find that.' }, // the library key
+  tube_a5_books_library: { who: 'voice', text: 'Somebody always took a book up to bed with them. I never did get it back.' },
+  tube_a5_books_foyer: { who: 'voice', text: 'There was a story in that room every evening. We always stopped before the ending.' }, // "we" is a fair clue to who he is
+  tube_a5_clocks_library: { who: 'voice', text: 'That is the best room in the house for listening. It always was.' },
+  tube_a5_clocks_westhall: { who: 'voice', text: 'I have mended every clock in this house. I have never been able to let one run.' },
+  tube_a5_night_library: { who: 'voice', text: 'Mr. Latch keeps a guest list. He has never once got to the end of it.' },
+  tube_a5_night_library_2: { who: 'voice', text: 'Soon there will be nobody left to look after you but me.' },
+  tube_a5_wind_foyer: { who: 'voice', text: 'Listen. Not one tick in the whole house. That is how I like it.' },
+  tube_a5_wind_library: { who: 'voice', text: 'The big clock never did a thing by itself. It waits for the others.' },
+  tube_a6_clock_foyer: { who: 'voice', text: 'That is my workshop. It is not for guests.' }, // act 6
+
+  // ---------- What each friend can do. Once a night each. docs/STORY.md, "What each friend can do" ----------
+  pw_ivy: { who: 'ivy', text: "I'd fit in there. I really wish I hadn't noticed that." }, // first time near a gap
+  pw_dex: { who: 'dex', text: "Oh, I can lift that. Nobody talk to me. I'm having a moment." }, // first time near a heavy thing
+  pw_milo: { who: 'milo', text: 'Little footprints. Bare feet. You all see those, right? ...Right?' }, // the first time they show
+  pw_sage: { who: 'sage', text: "Something's off about this one. Hang on, I'm writing it down." }, // her first pencil note
+  pw_ask_ivy: { who: 'party', text: 'That gap is Ivy sized. I am not Ivy sized.' }, // only with Ivy in the party, and never said by her
+  pw_ask_dex: { who: 'party', text: "It won't budge. This is the one time I'd LIKE Dex to show off." }, // only with Dex in the party, and never said by him
+  pw_milo_run: { who: 'milo', text: 'This way! The little feet are RUNNING!' }, // start of a long chase. Never c5: no footprints of hers outdoors
+  pw_dex_throw: { who: 'dex', text: "It went after the noise. I'm a genius. Somebody tell Wren." }, // whispered: it is still close by
+  pw_pip_milo: { who: 'pip', text: "You're the funny one. I walked slowly so you could keep up." }, // act 5, with Milo in the party: whose feet they were
+  pw_pip_ivy: { who: 'pip', text: 'Those were my hiding places. Mama always pretended she couldn\'t find me.' }, // act 5, if Ivy has used a gap. A clue to the twist
 
   // ---------- Barks ----------
   bark_enter_milo: { who: 'milo', tag: 'bark', text: ["Love the vibe. Very 'nobody has blinked since 1926'.", "Four stars. Wouldn't sleep here."] },

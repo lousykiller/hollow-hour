@@ -322,7 +322,7 @@ export function createActors(scene, opts = {}) {
     /** one old catch from outside, by time alone: record is an entry of state.catches, t in seconds (about 4.2 long). False once it is over. */
     replayCatch(record, o = {}) { const p = view?.state?.players?.[record.pid]; if (view?.state) learn(view.state.catches); return scares.replay.frame(record, { v: record.v ?? turns.get(cKey(record)) ?? 0, kind: p?.char, variant: p?.variant, wear: p?.wear, ...o }); },
     event(e) { if (e?.t === 'say') { const who = e.who || e.pid; if (who) talk[who] = T + (e.dur || 2.4); } },
-    prewarm, get ready() { return (api._ready ||= prewarm()); }, hazards: () => [],
+    prewarm, get ready() { return (api._ready ||= prewarm({ heroes: !render?.light })); }, hazards: () => [],
     /** the live body for a player, npc or foe: 'p:<pid>', 'n:<id>', 'f:<id>' */
     body: id => live.get(id)?.c || null,
     stats() { let draws = 0, n = 0, full = 0; const t = o => { o.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) { draws++; const g = m.geometry, k = m.isPoints || !g ? 0 : (g.index ? Math.min(g.index.count, g.drawRange.count) : g.attributes.position.count) / 3; n += k * (m.isInstancedMesh ? m.count : 1); } }); }; for (const e of live.values()) if (e.c.root.visible) { t(e.c.root); if (e.lvl <= 0) full++; if (e.c.taken?.partner) t(e.c.taken.partner.root); } for (const m of [puffs.points, ...extras()]) if (m?.visible) t(m); return { actors: live.size, shown: [...live.values()].filter(e => e.show).length, full, draws, triangles: Math.round(n), ms: +cost.toFixed(2), createMs: { ...born }, pooled: [...pool.values()].reduce((a, b) => a + b.length, 0) }; },

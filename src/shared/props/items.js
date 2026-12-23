@@ -31,7 +31,7 @@ const out = [], add = (id, type, at, size, o = {}) => {
 ['pip', 'nettle', 'odette', 'alistair'].forEach((w, i) => add('it_doll_' + w, 'it_doll', DO, [0.22, 0.34, 0.24], { item: 'doll_' + w, who: w, start: i }));
 ['escapements', 'nurse', 'mornings', '1', '2'].forEach((b, i) => add('it_book_' + b, 'it_book', LI, [0.08, 0.3, 0.22], { item: i > 2 ? 'joke_' + b : 'book_' + b, book: b, start: i }));
 add('it_book_songs', 'it_book', ['od_songbook'], [0.08, 0.3, 0.22], { item: 'book_songs', book: 'songs' });
-add('it_sheet_a', 'it_sheet', ['pa_sheet_a'], [0.22, 0.3, 0.12], { item: 'sheet_a', half: 'a' }); add('it_sheet_b', 'it_sheet', ['di_sheet_b'], [0.22, 0.3, 0.12], { item: 'sheet_b', half: 'b' });
+add('it_plan', 'it_plan', ['fo_plan'], [0.5, 0.36, 0.06], { item: 'floor_plan' }); add('it_sheet_a', 'it_sheet', ['pa_sheet_a'], [0.22, 0.3, 0.12], { item: 'sheet_a', half: 'a' }); add('it_sheet_b', 'it_sheet', ['di_sheet_b'], [0.22, 0.3, 0.12], { item: 'sheet_b', half: 'b' });
 add('it_cyl_blank', 'it_cyl', ['ws_blank'], [0.24, 0.2, 0.12], { item: 'cyl_blank' }); add('it_bones', 'it_bones', ['ki_bones'], [0.24, 0.24, 0.2], { item: 'bones' });
 add('it_chalk_yellow', 'it_chalk', ['yellow_1'], [0.16, 0.06, 0.08], { item: 'chalk_yellow', yellow: 1 }); add('it_watering_can', 'it_can', ['gh_can'], [0.3, 0.36, 0.5], { item: 'watering_can' });
 add('it_duck', 'it_duck', ['ki_duck'], [0.2, 0.2, 0.24], { item: 'duck' });

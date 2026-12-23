@@ -9,7 +9,7 @@
 //   loop   a sound that goes on until the scene ends or the next loop cue. '' stops it
 //   shake  camera shake, key is the strength
 // free: the players keep their hands and feet. The scene plays in the room around them, and the camera is their own.
-//   if     options.if: 'shut' only when a friend nobody plays was left outside the gate
+//   if     options.if: 'shut' only when a friend nobody plays was left outside the gate, 'ger' only when Gerald was found, 'noger' only when he was not
 const TW = [0, 2, -5]; // the middle of the workshop
 /** From the bare sheet on: her shadow, her, his voice, his hand, and Wren. */
 const after = t => [
@@ -28,7 +28,7 @@ const gold = (dur, ...cues) => ({ dur, free: true, cues: [[0, 'music', 'theme-hu
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
-    dur: 41.8, skip: true, wait: true, // wait: hold on black until every phone has loaded
+    dur: 41.8, skip: true, wait: true, again: 25.85, /* everybody has watched it to the end before: begin at the window */ // wait: hold on black until every phone has loaded
     cues: [
       // Wren's phone, a few minutes ago. No music, only what the phone heard. Milo is still laughing while she films the door.
       [0, 'music', ''], [0.6, 'sfx', 'phone_rec'], [0.6, 'sfx', 'wind_gust'], [1.1, 'say', 'title_dare_1'], [3.25, 'say', 'title_dare_2'], [5.5, 'say', 'title_dare_3'],
@@ -77,6 +77,22 @@ export const SCENES = {
   replay_nettle: gold(16, [1.6, 'say', 'mem_nettle'], [10.0, 'sfx', 'small_gasp', { at: [-17.6, 6, 10], vol: 0.35 }]),
   replay_thorne: gold(12, [1.8, 'say', 'mem_thorne'], [6.6, 'sfx', 'engine_die', { at: [-14.5, 1, -44], vol: 0.3, rate: 1.2 }]),
   replay_latch: gold(14, [1.2, 'say', 'mem_latch']),
+  // A hundred years come back at once. The sky does the counting (render/world/timerace.js): it lands on one still morning at 23.5 s. The music is the score's own.
+  years: { dur: 28.4, skip: true, cues: [
+    [0.7, 'say', 'yr_odette_hold'], [5.4, 'say', 'yr_wren_sun', { over: 0.7 }],
+    [12.4, 'say', 'yr_gerald', { if: 'ger' }],
+    ...[12.0, 13.6, 15.2, 16.8, 18.2].map(t => [t, 'sfx', 'knock', { if: 'noger', at: [-9, 17, -20], vol: 0.8 }]), [12.4, 'say', 'yr_knock_1', { if: 'noger' }], [19.4, 'say', 'yr_knock_2', { if: 'noger' }],
+    [20.4, 'say', 'yr_pip_nine_1'], [24.3, 'say', 'yr_pip_nine_2'],
+  ] },
+  // Somebody held on. Everyone in their place, for ever; and then somebody else's dare.
+  minute: { dur: 21.6, skip: true, cues: [
+    [0.8, 'say', 'end_stay_1'], [4.8, 'say', 'end_stay_2'], [9.0, 'sfx', 'clock_strike', { vol: 0.5 }], [11.3, 'sfx', 'clock_strike', { vol: 0.7, rate: 0.8 }], [14.6, 'say', 'end_stay_kid', { radio: true }], [18.4, 'say', 'end_stay_voice'], [21.0, 'sfx', 'door_slam', { at: [0, 1.5, 15] }],
+  ] },
+  // She asked for it to be over, and he puts it down.
+  morning: { dur: 64, skip: true, cues: [
+    [0, 'music', 'dawn', { fade: 2.5, g: 0.5 }], [1.6, 'say', 'a7_pip_sleepy'], [7.6, 'say', 'a7_keeper_long'], [11.2, 'say', 'a7_pip_long'], [19.2, 'say', 'a7_keeper_sorry'], [26.2, 'say', 'a7_pip_minute'], [29.6, 'cue', 'string_fall', { vol: 0.7 }],
+    [32.2, 'say', 'a7_pip_pets'], [42.6, 'say', 'a7_pip_wren'], [52.2, 'say', 'a7_keeper_goodnight'], [56.0, 'say', 'a7_odette_morning'],
+  ] },
   truth: { dur: 41.2, skip: true, cues: [
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [0.7, 'sfx', 'drag'], [1.1, 'say', 'a6_replay_1'], [5.1, 'sfx', 'drag'], [5.4, 'say', 'a6_replay_2'], [10.6, 'sfx', 'drag'], [11.0, 'say', 'a6_replay_3'], ...after(16.2),
   ] },

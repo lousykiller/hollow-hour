@@ -13,8 +13,8 @@ const canvas = document.createElement('canvas'), root = document.createElement('
 const audio = createAudio({ voBase: 'http://vo.local/' }), ui = createUI(root, { audio }), sim = createSim({ settings: {} }); ui.show('hud');
 const render = createRender(canvas, { quality: window.QUALITY ?? 1, only: window.ONLY, world: sim.world }); let cinema, actors, key = '', state;
 window.at = (k, T, o = {}) => {
-  const party = o.party || [['dex', ''], ['milo', '']], id = JSON.stringify([k, party, o.me]);
-  if (id !== key) { key = id; cinema.close(); const s = createSim({ settings: {} }); party.forEach(([char, name], i) => s.addPlayer('p' + i, { char, name })); state = s.state; for (const p of Object.values(state.players)) p.st = 'scene'; }
+  const party = o.party || [['dex', ''], ['milo', '']], id = JSON.stringify([k, party, o.me, o.flags]);
+  if (id !== key) { key = id; cinema.close(); const s = createSim({ settings: {} }); party.forEach(([char, name], i) => s.addPlayer('p' + i, { char, name })); state = s.state; for (const f of o.flags || []) state.flags[f] = 1; for (const p of Object.values(state.players)) p.st = 'scene'; }
   const view = { me: 'p' + (o.me || 0), state, hostT: T, input: {}, reduceMotion: o.calm, reduceFlash: o.calm };
   const v = cinema.still(k, T, view, o.steps); actors.update(v, 0.03, render.camera, render.visibleRooms); if (!o.once) render.update(v, 0.016); render.update({ ...v, snap: false }, 0.03); ui.update({ ...view, prompts: [], project: () => ({ x: 0, y: 0 }) }, 0.016);
   const cue = cinema.line(k, T); root.querySelector('.hh-sub').classList.toggle('on', !!cue); if (cue) { root.querySelector('.hh-sub b').textContent = cue.name; root.querySelector('.hh-sub p').textContent = cue.text; }

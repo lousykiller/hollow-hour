@@ -26,7 +26,7 @@ export function createPost(renderer) {
       vec2 q = vU - 0.5; float r2 = dot(q, q);
       float beat = pow(max(0.0, sin(uTime * 7.5)), 6.0) + 0.6 * pow(max(0.0, sin(uTime * 7.5 - 1.1)), 8.0);
       vec2 uv = 0.5 + q * (1.0 - uFear * beat * 0.025);
-      vec2 ca = q * r2 * (0.012 + uFear * 0.035);
+      vec2 ca = q * r2 * (0.004 + uFear * 0.04);
       vec3 c = vec3(texture2D(t, uv - ca).r, texture2D(t, uv).g, texture2D(t, uv + ca).b);
       if (uSleep > 0.01) { vec3 b = vec3(0.0); float rad = uSleep * (0.012 + 0.006 * sin(uTime * 1.6));
         for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += texture2D(t, uv + vec2(cos(a), sin(a) * uRes.x / uRes.y) * rad).rgb; } c = mix(c, b / 8.0, min(1.0, uSleep * 1.4)); }

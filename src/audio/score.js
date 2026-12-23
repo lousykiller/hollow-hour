@@ -55,7 +55,9 @@ export const atPeace = (s, who) => !!(s?.puz?.case?.[who]?.done || who === 'odet
 export const busy = s => !!(s?.chase || s?.boss || s?.scene || s?.flags?.music === 'hunt' || s?.flags?.dawn || s?.lobby);
 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-const KEEP = 34e6; // bytes of decoded music held at once
+let KEEP = 34e6; // bytes of decoded music held at once
+/** For a phone with little memory. */
+export const thrifty = () => { KEEP = 12e6; };
 // seconds. A resident's own music is heard once when you first walk into their rooms, then hardly ever again: the rest is footsteps and the house.
 const REST = [280, 460], FIRST = [3, 8], HAUNT = [13, 34], SIGN = [80, 170], BUILD = [110, 240], HUSHED = [14, 26];
 
