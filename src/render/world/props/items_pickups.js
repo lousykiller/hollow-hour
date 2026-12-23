@@ -84,6 +84,14 @@ export default {
     });
     B.at({ y: 0.018, z: -0.03, rx: 20 }, () => { B.card('paint', F, 0, 0.145, -0.004, 0.21, 0.29, { curl: -0.012 }); B.card('paint', F, 0, 0.145, 0.0, 0.21, 0.29, { curl: 0.012, flip: true, color: [0.75, 0.68, 0.55] }); for (const k of [-1, 1]) { rod(B, 'brass', [[k * 0.05, 0.004, -0.022], [k * 0.05, -0.004, 0], [k * 0.05, 0.12, 0.006], [k * 0.02, 0.24, 0.007]], 0.004, { seg: 5, color: DULL }); ball(B, 'brass', k * 0.05, 0.006, -0.03, 0.006, DULL, { nu: 6, nv: 4 }); } rod(B, 'brass', [[-0.05, 0.05, 0.007], [0.05, 0.05, 0.007]], 0.003, { seg: 4 }); }); rod(B, 'brass', [[0, 0.15, 0.03], [0, 0.004, 0.075]], 0.004, { seg: 5, color: DULL });
   },
+  /** The floor plan, nailed to the newel post. */
+  it_plan(P) {
+    const { B } = P, F = P.paint('floorplan', 176, 128, (g, W, H) => {
+      paper(g, W, H, '#ead9b0'); g.strokeStyle = '#2c2018'; g.lineWidth = 2; for (const [x, y, w, h] of [[68, 46, 38, 44], [36, 56, 32, 34], [36, 24, 32, 32], [36, 6, 26, 18], [106, 46, 38, 44], [106, 8, 48, 38]]) g.strokeRect(x, y, w, h);
+      g.lineWidth = 1; for (let i = 0; i < 12; i++) { g.beginPath(); g.moveTo(70 + i * 3, 88); g.lineTo(76 + i * 3, 78); g.stroke(); } write(g, 'THE HOUSE', W / 2, 112, 13, { align: 'center', width: 1.8 }); mark(g, 'star', 87, 64, 10, '#a03a2c');
+    });
+    B.card('paint', F, 0, 0, -0.004, 0.48, 0.35, { curl: -0.02 }); B.card('paint', F, 0, 0, 0.0, 0.48, 0.35, { curl: 0.02, flip: true, color: [0.75, 0.68, 0.55] }); ball(B, 'brass', 0, 0.15, -0.018, 0.012, GOLD, { nu: 6, nv: 4 });
+  },
   /** The blank wax cylinder beside its box, labelled MORNING. */
   it_cyl(P) {
     const { B } = P, L = P.paint('morning', 112, 40, (g, W, H) => { paper(g, W, H, '#f0e2bc'); g.strokeStyle = '#9a6a2a'; g.lineWidth = 1.5; g.strokeRect(3, 3, W - 6, H - 6); write(g, T.morning, W / 2, 27, 15, { align: 'center', width: 2.1 }); });

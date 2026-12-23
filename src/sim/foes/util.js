@@ -90,7 +90,7 @@ export function hear(api, f, gain = 1, pick) {
 }
 // Foes react to gags: one pause per gag. Returns true while pausing.
 export function gagged(api, f, dt, kinds) {
-  const g = api.state.flags.gag; if (g && f._gag !== g.t && api.t - g.t < 1.5 && kinds.includes(g.k) && near(f, g, 14)) { f._gag = g.t; f._gagT = g.k === 'petdog' || g.k === 'roadie' ? 3 : 2.2; }
+  const g = api.state.flags.gag; if (g && f._gag !== g.t && api.t - g.t < 1.5 && kinds.includes(g.k) && near(f, g, 14)) { f._gag = g.t; f._gagT = g.k === 'roadie' ? 3 : 2.2; }
   if (f._gagT > 0) { f._gagT -= dt; return true; } return false;
 }
 

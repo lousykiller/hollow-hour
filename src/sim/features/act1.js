@@ -18,7 +18,9 @@ export const places = {
     const PLACES = placesOf(api.state), old = z.seats[a.seat], q = api.anchors[SEATS[a.seat]];
     if (a.card !== null && !(Object.values(PLACES).includes(a.card) && api.has('card_' + a.card))) return;
     if (old) { api.give('card_' + old); z.seats[a.seat] = null; }
-    if (a.card) { api.take('card_' + a.card); z.seats[a.seat] = a.card; api.sfx('card', q.x, q.y + 1, q.z); }
+    const hers = Object.keys(PLACES).find(k => PLACES[k] === 'odette');   // nobody sits there but her mother
+    if (a.card && a.seat === hers && a.card !== 'odette' && !api.state.flags.cards_hers) { flag(api, 'cards_hers'); api.say('host_cards_wrong'); }
+    if (a.card) { flag(api, 'card_first'); api.take('card_' + a.card); z.seats[a.seat] = a.card; api.sfx('card', q.x, q.y + 1, q.z); }
     const full = Object.keys(PLACES).every(k => z.seats[k]); z.lit = 0;   // the candles only judge a full table
     if (Object.keys(PLACES).every(k => z.seats[k] === PLACES[k])) { z.lit = 1; flag(api, 'places_done'); api.say('cards_done'); api.sfx('candle', q.x, q.y + 1, q.z); api.sfx('chime', q.x, q.y + 1, q.z); api.stat(pid, 'solves', 1); }
     else if (full && a.card) { api.stat(pid, 'wrong', 1); api.sfx('steam', q.x, q.y + 1, q.z); if (cool(api, 'cards_wrong', 4)) api.say('cards_wrong'); }
@@ -60,7 +62,8 @@ export const piano = {
     const z = api.state.puz.piano, q = api.anchors.pa_piano; if (!z.tuned || !KEYS.includes(a?.k) || !nearP(api, pid, q, 4)) return;
     api.emit({ t: 'note_on', i: 'piano', k: a.k, pid, x: q.x, y: q.y + 1, z: q.z }); api.noise(q.x, q.y, q.z, 9, pid);
     const hush = api.state.foes.hush; if (hush) api.state.flags.hush_listens = api.t; // she stops for her own song
-    if (!api.state.flags.piano_done && !z.lid && ++z.n >= 3) { z.lid = pid; z.lidT = api.t; }   // one player, once: somebody else is in the polish of the lid. Only their phone shows it.
+    if (!api.state.flags.piano_done && ++z.n >= 3 && !z.lid) { z.lid = pid; z.lidT = api.t; }   // one player, once: somebody else is in the polish of the lid. Only their phone shows it.
+    if (z.n >= 3 && !api.state.flags.host_piano) { flag(api, 'host_piano'); sayLater(api, [1.5, 'host_piano', null, 'a1_piano']); }
     const before = songProgress(z), right = playSong(z, a.k); if (api.state.flags.piano_done) return;
     if (!right && songProgress(z) <= before && before > 0) { z.slips++; api.stat(pid, 'wrong', 1); if (z.slips % 6 === 0) api.say('piano_wrong'); }
     if (right) {
@@ -71,10 +74,8 @@ export const piano = {
   step(api) { if (!api.state.flags.sheet_whole && api.has('sheet_a') && api.has('sheet_b')) { flag(api, 'sheet_whole'); find(api, null, 'note_sheet'); api.emit({ t: 'note', id: 'note_sheet' }); } },
   solve(api) {
     const it = api.state.puz.items, z = api.state.puz.piano, out = [];
-    if (api.state.puz.dog?.key) return [{ go: 'fo_biscuit', emote: 'sit', who: 'all' }];
     for (const s of ['sheet_a', 'sheet_b']) if (it[s]) out.push({ go: it[s], use: 'items:' + s });
     if (out.length) return out;
-    if (!z.tuned && !api.has('tuning_key')) return [{ go: 'pa_piano', wait: 1 }];   // the family is still sitting down; the dog has not robbed anybody yet
     if (!z.tuned) return [{ go: 'pa_piano', hold: 'piano:play', secs: 1.5 }];
     return [{ go: 'pa_piano', puz: 'piano', a: { k: nextNote(z) } }];
   },
