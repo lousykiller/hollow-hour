@@ -32,7 +32,7 @@ export function playersApi(api) {
     /** Everyone is down: rewind the current step, keep all progress. */
     wipe(by) {
       state.wipes++; for (const [pid, p] of Object.entries(state.players)) if (p.st !== 'away') self.toCheckpoint(pid);
-      for (const s of Object.values(state.doors)) { delete s.hp; delete s.slam; delete s.burst; }
+      for (const s of Object.values(state.doors)) { delete s.hp; delete s.slam; delete s.mash; delete s.burst; }
       state.gates = {}; api.broadcast({ t: 'wipe', by });
     },
   };
@@ -55,6 +55,9 @@ export function stepPlayers(api, dt) {
   for (const [pid, p] of Object.entries(state.players)) {
     if (p.emote && state.t - p.emoteT > 4) p.emote = null;
     if (p.st === 'ok' && p.noise > 0) { api.noise(p.x, p.y, p.z, p.noise, pid); if (p.noise >= 14) p.stats.loud += dt; }
+    // Holding your breath in a hiding place: hunters listen for p.quiet. Seven seconds, then you gasp.
+    if (p.st === 'hidden' && p.quiet) { p.breath = (p.breath ?? 1) - dt / 7; if (p.breath <= 0) { p.breath = 0; p.quiet = 0; api.noise(p.x, p.y, p.z, 7, pid); api.sfx('gasp', p.x, p.y + 1, p.z); } }
+    else { if (p.st !== 'hidden') p.quiet = 0; if ((p.breath ?? 1) < 1) p.breath = Math.min(1, p.breath + dt / 5); }
     if (p.st === 'waking') { p.stT -= dt; if (p.stT <= 0) { p.st = 'ok'; p.safe = state.t + 2; api.emit({ t: 'gasp', to: pid, deaths: state.deaths }); } }
     else if (p.st === 'asleep') {
       const helped = Object.values(state.players).some(q => q.hold?.id === 'core:wake:' + pid); if (!helped) p.stT -= dt;

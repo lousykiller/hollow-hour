@@ -1,0 +1,68 @@
+// Every word the interface itself says. Story lines live in shared/script.js. Plain, friendly, short.
+export const CHARS = {
+  milo: { name: 'Milo', full: 'Milo Reyes', icon: 'torch', perk: 'Big battery', perkText: 'Flashlight lasts 40% longer', bio: 'Laughs when he is scared. Laughs a lot.', colour: '#e9ae2f' },
+  sage: { name: 'Sage', full: 'Sage Okafor', icon: 'find', perk: 'Clue sense', perkText: 'Spots clues from further away', bio: 'Brought a notebook. Page one says "bad idea".', colour: '#6fb088' },
+  dex: { name: 'Dex', full: 'Dex Marlow', icon: 'sprint', perk: 'Long sprint', perkText: 'Runs longer before puffing out', bio: 'Not scared. Walking fast on purpose.', colour: '#e0685c' },
+  ivy: { name: 'Ivy', full: 'Ivy Chen', icon: 'ear', perk: 'Soft feet', perkText: 'Makes 40% less noise', bio: 'Totally fine. Just holding the dog for a second.', colour: '#b592e0' },
+};
+export const CHAR_IDS = Object.keys(CHARS);
+// Names come from this list only, so nobody can type anything nasty.
+export const NICKS = ['', 'Brave', 'Sleepy', 'Sneaky', 'Loud', 'Lucky', 'Doomed', 'Captain', 'Tiny', 'Suspicious', 'Screaming', 'Sensible', 'Soggy', 'Haunted', 'Professor', 'Extra'];
+
+export const SPEAKERS = {
+  milo: ['Milo', '#f0b93f'], sage: ['Sage', '#86cba0'], dex: ['Dex', '#f0877b'], ivy: ['Ivy', '#c5a6ee'], wren: ['Wren', '#ffdf5a'],
+  pip: ['Pip', '#fff0d2'], voice: ['The Voice', '#e2b272'], keeper: ['The Keeper', '#e2b272'], keeperDark: ['The Keeper', '#ff7a5c'],
+  nettle: ['Nanny Nettle', '#d9e3ea'], suet: ['Cook Suet', '#e59a63'], latch: ['Mr. Latch', '#a9b9d6'], odette: ['Odette', '#bcd9e6'], hush: ['The Hush', '#bcd9e6'],
+  thorne: ['Thorne', '#a7bd74'], biscuit: ['Biscuit', '#f2c48a'], portrait: ['A portrait', '#cdb98d'], house: ['', '#cdb98d'],
+};
+export const VOICE_OF = { voice: 'keeper', hush: 'odette', thorne: 'latch', portrait: 'latch' };
+
+export const PHRASES = [
+  ['here', 'Come here!'], ['wait', 'Wait for me'], ['look', 'Look at this'], ['run', 'RUN!'],
+  ['behind', 'Behind you!'], ['quiet', 'Shhh. Quiet.'], ['help', 'Help me!'], ['yes', 'Yes'],
+  ['no', 'Nope'], ['thanks', 'Thank you'], ['sorry', 'My bad'], ['goodnight', 'Goodnight'],
+];
+export const PHRASE = Object.fromEntries(PHRASES);
+export const EMOTES = [['wave', 'Wave'], ['dance', 'Dance'], ['scream', 'Scream'], ['point', 'Point'], ['sit', 'Sit'], ['come', 'Come here']];
+
+export const ACTS = [
+  ['The Gate', 'You are cordially invited.'], ['Goodnight', 'Do stay in the light.'], ['Supper', 'Every plate must be finished.'], ['Lights Out', 'Nobody blink.'],
+  ['Fresh Air', 'Do mind the gardener.'], ['The Last Dance', 'Carriages at never.'], ['The Truth', 'One more minute.'], ['3:08', 'Good morning.'],
+];
+export const ORDINAL = ['Prologue', 'Act One', 'Act Two', 'Act Three', 'Act Four', 'Act Five', 'Act Six', 'The End'];
+
+export const TIPS = [
+  'Push the stick gently to sneak. Sneaking makes no noise at all.',
+  'If a friend falls asleep, hold WAKE beside them. You have 20 seconds.',
+  'Lost? Tap the paw. Biscuit knows where to go.',
+  'Your flashlight charges itself while it is off.',
+  'Slam doors behind you. Then lean on them. Then regret it together.',
+  'Wardrobes are good hiding places. Usually.',
+  'You can pet Biscuit at any time. This is important.',
+  'Keys and clues are shared, so nobody can walk off with them.',
+  'Pinch out to see more. Pinch all the way in to see too much.',
+  'Call your friends on speaker. Screaming alone is a waste.',
+];
+export const WAKE_LINES = ['Who tucked me in?', 'Why are my shoes off?', 'Did I die? I feel like I would know.', 'Nope. Nope. Okay. I am up.', 'Five more minutes.', 'I live in this bed now.'];
+
+// What the connection is doing, in words a tired person understands.
+export const NET = {
+  connecting: 'Knocking on the door...', host: 'The door is open. Waiting for your friends.', client: 'You are in.', migrating: 'Finding your friends again...',
+  direct: 'Strong connection', relay: 'Slower route, still fine', offline: 'No internet', opening: 'Lighting the porch lamp...',
+};
+export const NOTICES = {
+  full: { title: 'The house is full', text: 'Four guests are already inside. Ask them for a new party, or start your own.', acts: [['create', 'Start my own'], ['title', 'Back']] },
+  noroom: { title: 'Nobody answered', text: 'We knocked, but there is no party with that code. Check the four letters with your friend.', acts: [['join', 'Try the code again'], ['title', 'Back']] },
+  offline: { title: 'No internet', text: 'Your phone is offline. You can still play on your own, or try again when you are back.', acts: [['retry', 'Try again'], ['solo', 'Play solo'], ['title', 'Back']] },
+  closed: { title: 'The party has ended', text: 'The door has closed. Thank you for coming. Mind the step.', acts: [['title', 'Back to the start']] },
+  lost: { title: 'The picture went dark', text: 'Your phone ran out of room for the graphics. Tap to light it again. You will not lose anything.', acts: [['retry', 'Light it again']] },
+  reconnecting: { title: 'Hold on', text: 'The line went quiet. Finding your friends again. The house will wait for a moment.', busy: true, acts: [['leave', 'Leave the party']] },
+  hostchanged: { title: 'Carry on', text: 'Someone left, so another phone is running the house now. Nothing is lost.', busy: true, acts: [] },
+};
+
+export const ITEMS = { tuning_key: 'Tuning key', kitchen_key: 'Kitchen key', nursery_key: 'Nursery key', library_key: 'Library key', garden_key: 'Garden key', place_card: 'Place card', sheet_a: 'Torn music, first half', sheet_b: 'Torn music, second half', ws_blank: 'Blank cylinder' };
+export function itemName(id) {
+  if (ITEMS[id]) return ITEMS[id];
+  const s = String(id).replace(/[_-]+/g, ' ').replace(/\s*\d+$/, '').trim().slice(0, 28);
+  return s ? s[0].toUpperCase() + s.slice(1) : 'Something odd';
+}

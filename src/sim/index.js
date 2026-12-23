@@ -40,7 +40,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
     pose(pid, q) { applyPose(api, pid, q); },
     intent(pid, i) {
       const p = state.players[pid]; if (!p || !i || typeof i !== 'object' || p.st === 'away') return; p.seen = state.t;
-      if (state.lobby) { if (i.t === 'char' && CHARS.has(i.k)) { p.char = i.k; const same = Object.values(state.players).filter(q => q !== p && q.char === i.k).map(q => q.variant); p.variant = [0, 1, 2, 3].find(v => !same.includes(v)); } else if (i.t === 'ready') p.ready = i.on ? 1 : 0; else if (i.t === 'start') start(); else if (i.t === 'emote' && EMOTES.has(i.k)) { p.emote = i.k; p.emoteT = state.t; } return; }
+      if (state.lobby) { if (i.t === 'char' && CHARS.has(i.k)) { if (typeof i.name === 'string') p.name = i.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 24); p.char = i.k; const same = Object.values(state.players).filter(q => q !== p && q.char === i.k).map(q => q.variant); p.variant = [0, 1, 2, 3].find(v => !same.includes(v)); } else if (i.t === 'ready') p.ready = i.on ? 1 : 0; else if (i.t === 'start') start(); else if (i.t === 'emote' && EMOTES.has(i.k)) { p.emote = i.k; p.emoteT = state.t; } return; }
       if (i.t === 'use' || (i.t === 'hold' && i.on)) {
         const id = String(i.id).slice(0, 80), q = getPrompts(state, world, pid, { slack: 0.8 }).find(r => r.id === id); if (!q) return;
         if (i.t === 'hold' || q.hold > 0) { if (p.hold?.id !== id) p.hold = { id, t: 0 }; } else { p.hold = null; run('use', pid, id); }
@@ -49,6 +49,8 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
       else if (i.t === 'emote' && EMOTES.has(i.k) && p.st === 'ok' && state.t - p.emoteT > 0.6) { p.emote = i.k; p.emoteT = state.t; if (i.k === 'scream') { p.stats.loud += 3; api.noise(p.x, p.y, p.z, 14, pid); } for (const m of mods) guard(m, 'emote', api, pid, i.k); }
       else if (i.t === 'say') { api.emit({ t: 'chat', pid, k: String(i.k).slice(0, 24) }); }
       else if (i.t === 'hit') { for (const m of mods) guard(m, 'hit', api, pid, String(i.k).slice(0, 24)); }
+      else if (i.t === 'breath') p.quiet = i.on && p.st === 'hidden' && (p.breath ?? 1) > 0.15 ? 1 : 0;
+      else if (i.t === 'mash') { if (p.hold?.id === i.id && String(i.id).startsWith('core:brace:')) api.mash(p.hold.id.slice(11)); }
       else if (i.t === 'hint') { for (const m of mods) guard(m, 'hint', api, pid); }
       else if (i.t === 'carry') { if (!i.on) p.carry = null; }
     },
