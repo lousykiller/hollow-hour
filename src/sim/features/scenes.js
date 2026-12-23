@@ -1,6 +1,7 @@
 // Cutscenes: start them together, let the party vote to skip, and put everyone where the picture leaves them.
 // Pure sim: with nobody drawing anything, a scene is just a clock that runs out.
 import { SCENES, START } from '../../shared/scenes.js';
+import { CHASES } from '../../shared/foes.js';
 import { PRESENT_S } from '../api.js';
 import { flag } from './lib.js';
 
@@ -15,6 +16,9 @@ export const scenes = {
       flag(api, 'gate_shut');
       for (const [id, p] of Object.entries(api.state.players)) if (p.st !== 'away') api.tp(id, START.x(p.slot), 0, START.z, 0);
       if (api.state.step === 'a0_van') api.goto('a0_van'); // the objective and the hints start counting now
+    }
+    if (ev.t === 'sceneEnd' && ev.k === 'power') { // the picture leaves you staring at him, so that is where you are looking
+      const q = CHASES.c2.hs; for (const [id, p] of Object.entries(api.state.players)) if (p.st === 'ok' && p.room === 'cellar') api.tp(id, p.x, p.y, p.z, Math.atan2(-(q.x - p.x), -(q.z - p.z)));
     }
   },
   /** A phone says its picture is up, and whether it has shown this scene before. */

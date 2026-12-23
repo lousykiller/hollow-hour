@@ -31,7 +31,7 @@ async function film() { // several pages draw a stretch each; the sound is rende
   await b.close(); console.log(`${out}: ${n} pictures, ${errs} errors`); process.exit(errs ? 1 : 0);
 }
 async function ready(p) {
-await p.route('http://vo.local/**', r => { const f = 'public/vo/' + new URL(r.request().url()).pathname.slice(1); return existsSync(f) ? r.fulfill({ body: readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); }); // the recordings
+await p.route('http://vo.local/**', r => { const u = new URL(r.request().url()).pathname, f = u.startsWith('/music/') ? 'public' + u : 'public/vo' + u; return existsSync(f) ? r.fulfill({ body: readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); }); // the recordings
 p.on('console', m => { if (m.type() === 'error') errs++; const t = m.text(); if (!/GPU stall|GL Driver/.test(t) && m.type() !== 'log') console.log('[' + m.type() + ']', t.slice(0, 500)); }); p.on('pageerror', e => { errs++; console.log('[pageerror]', e.stack?.slice(0, 700)); });
 await p.setContent('<!doctype html><meta charset=utf8><style>html,body{margin:0;background:#000;height:100%;overflow:hidden}</style><body></body>'); await p.addStyleTag({ content: css });
 await p.addScriptTag({ content: `window.QUALITY=${+opt.q};window.ONLY=${JSON.stringify(opt.rooms === 'all' ? null : opt.rooms.split(','))};` }); await p.addScriptTag({ content: js });

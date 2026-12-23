@@ -23,11 +23,11 @@ window.at = (k, T, o = {}) => {
 };
 /** The whole scene's sound as a wav, base64: the same cues, heard from the same camera. Call window.at(k, 0, o) first. */
 window.sound = async (k, o) => {
-  const SR = 44100, S = SCENES[k], c = new OfflineAudioContext(2, Math.ceil(S.dur * SR), SR), a = createAudio({ context: c, voBase: 'http://vo.local/' }); await a.loadVoices(); a.unlock();
+  const SR = 44100, S = SCENES[k], c = new OfflineAudioContext(2, Math.ceil(S.dur * SR), SR), a = createAudio({ context: c, voBase: 'http://vo.local/', musicBase: 'http://vo.local/music/' }); await Promise.all([a.loadVoices(), a.score.load()]); a.unlock();
   const say = l => a.speak(l) || a.babble(VOICE_OF[l.who] || l.who, l.text, { radio: l.radio }), cues = S.cues.map(q => { window.at(k, Math.max(0.01, q[0]), { ...o, steps: 0 }); const p = render.camera.position, f = render.camera.getWorldDirection(p.clone()); return { q, ear: [p.x, p.y, p.z, Math.atan2(-f.x, -f.z)], l: q[1] === 'say' ? cinema.line(k, q[0] + 0.01) : null }; });
   await a.pump(1); const times = [...new Set(cues.map(e => Math.max(0.02, e.q[0])))];
   times.forEach((t, i) => c.suspend(t).then(async () => {
-    for (const { q: [at, kind, key, p = {}], ear, l } of cues) if (Math.max(0.02, at) === t) { a.listener(...ear); if (kind === 'music') a.music(key); else if (kind === 'sfx') a.sfx(key, { ...(p.at ? { x: p.at[0], y: p.at[1], z: p.at[2] } : {}), vol: p.vol, rate: p.rate }); else if (l) say({ ...l, radio: p.radio }); }
+    for (const { q: [at, kind, key, p = {}], ear, l } of cues) if (Math.max(0.02, at) === t) { a.listener(...ear); if (kind === 'music') a.music(key, { fade: p.fade, g: p.g }); else if (kind === 'sfx') a.sfx(key, { ...(p.at ? { x: p.at[0], y: p.at[1], z: p.at[2] } : {}), vol: p.vol, rate: p.rate }); else if (kind === 'cue') a.cue(key, { ...(p.at ? { x: p.at[0], y: p.at[1], z: p.at[2] } : {}), vol: p.vol, rate: p.rate }); else if (l) say({ ...l, radio: p.radio }); }
     await a.pump((times[i + 1] ?? S.dur) + 0.6); c.resume();
   }));
   const b = await c.startRendering(), n = b.length, d = new DataView(new ArrayBuffer(44 + n * 4)), w = (i, s) => [...s].forEach((x, j) => d.setUint8(i + j, x.charCodeAt(0))); w(0, 'RIFF'); d.setUint32(4, 36 + n * 4, true); w(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 2, true); d.setUint32(24, SR, true); d.setUint32(28, SR * 4, true); d.setUint16(32, 4, true); d.setUint16(34, 16, true); w(36, 'data'); d.setUint32(40, n * 4, true);

@@ -3,12 +3,13 @@ import { SCENES, sayLen } from '../../src/shared/scenes.js'; import { SCRIPT } f
 import { SFX } from '../../src/audio/sfx.js'; import { INTENSE } from '../../src/audio/sfx_intense.js'; import { COMEDY } from '../../src/audio/sfx_comedy.js'; import { CINE } from '../../src/audio/sfx_cine.js'; import { TRACKS } from '../../src/audio/music.js';
 import { createSim } from '../../src/sim/index.js'; import { WAIT_REST, WAIT_FIRST } from '../../src/sim/features/scenes.js'; import { pathAt, shotAt } from '../../src/render/cine/kit.js'; import { existsSync, readFileSync } from 'node:fs';
 let n = 0, bad = 0; const ok = (v, what) => { n++; if (!v) { bad++; console.log('FAIL', what); } };
+const score = JSON.parse(readFileSync('public/music/index.json', 'utf8'));
 const sounds = { ...SFX, ...INTENSE, ...COMEDY, ...CINE }, vo = existsSync('public/vo/index.json') ? JSON.parse(readFileSync('public/vo/index.json', 'utf8')).lines : {};
 for (const [k, s] of Object.entries(SCENES)) {
   let end = 0, who = null, last = -1;
   for (const [t, kind, key, o = {}] of s.cues) {
     ok(t >= last - 0.001 || kind !== 'say', `${k}: ${key} is out of order`); if (kind === 'say') last = t; ok(t < s.dur, `${k}: ${key} comes after the end`);
-    if (kind === 'sfx') ok(sounds[key], `${k}: no sound ${key}`); if (kind === 'music' && key) ok(TRACKS[key], `${k}: no music ${key}`);
+    if (kind === 'sfx') ok(sounds[key], `${k}: no sound ${key}`); if (kind === 'music' && key) ok(score.tracks[key] || TRACKS[key], `${k}: no music ${key}`); if (kind === 'cue') ok(score.sounds[key], `${k}: no sound ${key}`);
     if (kind !== 'say') continue; const l = SCRIPT[key]; ok(l, `${k}: no words for ${key}`); if (!l) continue;
     const secs = Math.max(0, ...Object.entries(vo).filter(([id]) => id.startsWith(key + '.')).map(e => e[1][1])) || sayLen(l.text);
     ok(t >= end - (l.who === who ? 0 : o.over || 0.6), `${k}: ${key} at ${t} starts ${(end - t).toFixed(1)} s before the last line is done`); end = t + secs; who = l.who; ok(end <= s.dur, `${k}: ${key} is cut off by the end`);

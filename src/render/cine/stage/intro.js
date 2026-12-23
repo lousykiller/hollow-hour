@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { cueAt, SCENES, START } from '../../../shared/scenes.js';
 import { bend } from '../../style.js';
 import { mix, mix3, smooth } from '../kit.js';
+import { figure } from './shapes.js';
 
 const at = id => cueAt('intro', id), NAMES = ['milo', 'sage', 'dex', 'ivy'];
 export const GATE = 36, END = SCENES.intro.dur;
@@ -117,14 +118,3 @@ export default function intro(c) {
   function hold(who, obj, off) { const a = off && c.anchor(who, 'hand'); obj.visible = !!a; if (!a) return; a.updateWorldMatrix(true, false); a.matrixWorld.decompose(obj.position, obj.quaternion, _s); obj.translateX(off[0]); obj.translateY(off[1]); obj.translateZ(off[2]); }
 }
 const _s = new THREE.Vector3();
-
-/** The shape in the window: tall, veiled, arms a little out from the sides. Drawn on the lit glass, so it is only ever an outline. */
-function figure() {
-  const cv = document.createElement('canvas'); cv.width = 176; cv.height = 232; const g = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; let was = -1;
-  return { tex, draw(arms, near) {
-    const key = Math.round(arms * 24) + (near ? 100 : 0); if (key === was) return; was = key; g.clearRect(0, 0, 176, 232); g.save(); g.filter = 'blur(1.6px)'; g.fillStyle = 'rgba(6,7,14,.97)'; g.strokeStyle = g.fillStyle; g.lineCap = 'round'; g.lineJoin = 'round'; const cx = 88;
-    g.beginPath(); g.moveTo(cx, 34); g.bezierCurveTo(cx + 23, 34, cx + 21, 66, cx + 25, 88); g.bezierCurveTo(cx + 32, 120, cx + 34, 176, cx + 46, 232); g.lineTo(cx - 46, 232); g.bezierCurveTo(cx - 34, 176, cx - 32, 120, cx - 25, 88); g.bezierCurveTo(cx - 21, 66, cx - 23, 34, cx, 34); g.fill(); // veil and gown
-    for (const s of [-1, 1]) { const ex = cx + s * (34 + arms * 20), ey = 128 - arms * 10, hx = cx + s * (38 + arms * 38), hy = 172 - arms * 62; g.lineWidth = 10; g.beginPath(); g.moveTo(cx + s * 18, 90); g.quadraticCurveTo(ex, ey - 14, ex, ey); g.stroke(); g.lineWidth = 6.5; g.beginPath(); g.moveTo(ex, ey); g.lineTo(hx, hy); g.stroke(); g.lineWidth = 2.6; for (let f = -2; f <= 2; f++) { const a = f * 0.26 + s * (0.5 + arms * 0.2), up = arms > 0.4 ? -1 : 1; g.beginPath(); g.moveTo(hx, hy); g.lineTo(hx + Math.sin(a) * 19, hy + up * Math.cos(a) * 21); g.stroke(); } } // long fingers
-    g.restore(); tex.needsUpdate = true;
-  } };
-}

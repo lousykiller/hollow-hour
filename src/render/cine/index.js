@@ -10,8 +10,9 @@ import { createCineUI } from '../../ui/cine.js';
 import { clamp, pathAt, shotAt, stepAt, keyLight } from './kit.js';
 import intro from './stage/intro.js';
 import title from './stage/title.js';
+import power from './stage/power.js';
 
-export const STAGES = { intro, title };
+export const STAGES = { intro, title, power };
 const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
@@ -22,6 +23,7 @@ export function createCinema({ render, audio, ui, line, send, host }) {
 
   function open(view) {
     const sc = view.state.scene, make = STAGES[sc.k]; if (!make) return null;
+    screen.clear(); audio.score?.warm(SCENES[sc.k].cues.filter(c => c[1] === 'music' && c[2]).map(c => c[2]));
     const party = Object.entries(view.state.players).filter(([, p]) => p.st !== 'away').sort((a, b) => a[1].slot - b[1].slot).map(([pid, p]) => ({ pid, char: p.char, variant: p.variant || 0, slot: p.slot, name: (p.name || '').trim(), wear: p.wear, me: pid === view.me }));
     const group = new THREE.Group(); render.scene.add(group);
     const c = { THREE, group, render, party, state: view.state, me: party.find(p => p.me), out: FRIENDS.filter(k => !party.some(p => p.char === k)), dur: SCENES[sc.k].dur, talk: {}, text: (id, ev) => line(id, ev).text, playedBy: k => party.find(p => p.char === k && p.me) || party.find(p => p.char === k),
@@ -50,8 +52,9 @@ export function createCinema({ render, audio, ui, line, send, host }) {
     for (const [t, kind, key, o = {}] of SCENES[s.k].cues) {
       if (t <= from || t > to) continue; if (o.if === 'shut' && !s.c.out.length) continue;
       const late = to - t; if (late > 1 && kind !== 'music' && kind !== 'say') continue;
-      if (kind === 'music') audio.music(key);
+      if (kind === 'music') audio.music(key, { fade: o.fade, g: o.g });
       else if (kind === 'sfx') audio.sfx(key, { ...(o.at ? { x: o.at[0], y: o.at[1], z: o.at[2] } : {}), vol: o.vol, rate: o.rate });
+      else if (kind === 'cue') audio.cue?.(key, { ...(o.at ? { x: o.at[0], y: o.at[1], z: o.at[2] } : {}), vol: o.vol, rate: o.rate });
       else if (kind === 'shake') render.shake(key);
       else if (kind === 'say') {
         const who = o.who || (s.stage.speaker?.(key)), l = line(key, who ? { who, char: who } : {}), secs = audio.voiceSecs?.(l) || sayLen(l.text); if (late > secs * 0.5) continue;
