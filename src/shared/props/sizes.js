@@ -1,0 +1,32 @@
+// type -> [width, height, depth, tags]. Width runs across the front. Tags: low (can be vaulted), see (seen over or through), ghost (no collision), hide (a player fits inside).
+export const SIZES = {
+  // built-in fittings that the shell draws, listed here so they block people
+  _hearth: [2.2, 2.4, 0.75], _range: [2.6, 2.4, 0.8], _candelabra: [0.42, 1.5, 0.42, 'see'], _post: [0.4, 4.6, 0.4], _block: [1, 1, 1],
+  // seating
+  sofa: [2.2, 0.95, 0.9, 'low see'], wingchair: [0.85, 1.2, 0.85, 'see'], diningchair: [0.52, 1.1, 0.52, 'see'], hallchair: [0.5, 1.15, 0.5, 'see'], bench: [1.6, 0.5, 0.45, 'low see'],
+  stool: [0.42, 0.55, 0.42, 'low see'], chaise: [1.9, 0.9, 0.8, 'low see'], rocker: [0.7, 1.15, 0.9, 'see'], ballchair: [0.48, 0.95, 0.48, 'low see'], gildedbench: [1.7, 0.5, 0.5, 'low see'],
+  // tables and small stands
+  dintable: [1.9, 0.78, 4.6, 'low see'], console: [1.2, 0.82, 0.42, 'low see'], sidetable: [0.5, 0.68, 0.5, 'low see'], teatable: [0.9, 0.55, 0.9, 'low see'], desk: [1.3, 0.8, 0.62, 'low see'],
+  stand: [0.5, 0.95, 0.5, 'see'], lectern: [0.6, 1.2, 0.5, 'see'], readtable: [2.2, 0.8, 1.0, 'low see'], island: [2.4, 0.95, 1.1, 'low see'], souptable: [1.0, 0.62, 1.0, 'low see'], caketable: [1.9, 0.85, 1.0, 'low see'],
+  workbench: [2.6, 0.95, 0.8, 'low see'], pottingbench: [2.0, 0.95, 0.7, 'low see'], vanity: [1.3, 1.7, 0.5, 'see'],
+  // storage
+  wardrobe: [1.3, 2.2, 0.72, 'hide'], cupboard: [1.4, 2.1, 0.7, 'hide'], dresser: [2.0, 2.2, 0.55], sideboard: [2.0, 1.0, 0.55, 'see'], chinacab: [1.3, 2.1, 0.45], cabinet: [1.1, 1.25, 0.45, 'see'],
+  toyshelf: [1.6, 1.4, 0.4, 'see'], chest: [1.2, 0.6, 0.65, 'low see'], trunk: [1.1, 0.65, 0.6, 'low see'], stack: [3.0, 2.4, 0.62], catalogue: [1.2, 1.25, 0.45, 'see'], jars: [1.8, 2.1, 0.4], preserves: [1.6, 1.9, 0.4], cylrack: [1.3, 1.6, 0.4],
+  winerack: [11.5, 2.1, 0.6], crate: [1.2, 0.8, 1.0, 'low see'], barrel: [0.75, 1.0, 0.75, 'see'], hidebarrel: [1.1, 1.5, 1.1, 'hide'], sacks: [0.9, 0.7, 0.8, 'low see'], luggage: [1.2, 0.75, 0.6, 'low see'],
+  // beds and nursery
+  bed: [1.3, 1.1, 2.1, 'hide see'], canopybed: [2.0, 2.6, 2.3, 'see'], crib: [1.4, 1.9, 0.8, 'see'], dollhouse: [1.8, 2.0, 1.1], rockinghorse: [0.5, 1.0, 1.1, 'see'], fort: [2.6, 1.9, 2.4, 'see'], pram: [0.65, 1.0, 1.0, 'see'], windtoy: [0.55, 1.1, 0.55, 'see'],
+  // set pieces
+  piano: [1.5, 1.05, 2.0, 'see'], gramophone: [0.6, 1.3, 0.6, 'see'], screen: [1.6, 1.8, 0.35, 'hide'], armour: [0.75, 2.0, 0.6], palm: [0.6, 2.0, 0.6, 'see'], umbrellas: [0.4, 0.8, 0.4, 'see'], coatcloset: [1.4, 2.3, 0.85, 'hide'],
+  trimirror: [2.3, 2.4, 0.5], dressform: [0.6, 1.8, 0.6, 'see'], sheeted: [0.85, 1.75, 0.85], globe: [1.5, 1.9, 1.5], bust: [0.45, 1.75, 0.45, 'see'], ropes: [2.2, 0.95, 0.12, 'see'], bandstand: [3.8, 0.3, 3.6, 'see'], fallenlight: [2.4, 1.1, 2.4, 'see'],
+  closet: [1.1, 2.4, 0.85], coldroom: [1.6, 2.6, 0.12, 'ghost'], furnace: [1.9, 2.7, 1.1], coalheap: [1.6, 0.8, 1.2, 'low see'], fusebox: [1.0, 1.7, 0.3, 'see'], valve: [0.9, 1.7, 0.45, 'see'], heightpost: [0.3, 3.4, 0.3], bootrack: [1.2, 0.8, 0.28, 'see'],
+  projector: [0.7, 1.5, 1.0, 'see'], filmscreen: [3.2, 3.0, 0.12], tubehub: [1.7, 2.4, 0.55], clockworks: [2.6, 3.4, 1.2], coatcheck: [1.6, 2.1, 0.8, 'hide'], liftcage: [2.1, 3.0, 2.0],
+  nightlight: [0.36, 0.95, 0.36, 'see'], belltower: [1.3, 2.6, 0.7, 'see'], lens: [0.6, 1.8, 0.6, 'see'], regulator: [0.9, 2.1, 0.8, 'see'], weights: [0.9, 5.0, 0.9],
+  // garden
+  flowerbed: [2.2, 0.6, 2.2, 'low see'], pane: [0.9, 2.1, 0.5, 'see'], planter: [2.4, 0.75, 0.8, 'low see'], bigpot: [0.7, 1.4, 0.7, 'see'], potcupboard: [1.3, 2.1, 0.7, 'hide'], fernwall: [1.6, 2.4, 0.6], basinpool: [1.6, 0.6, 1.6, 'low see'],
+  sundial: [0.8, 1.05, 0.8, 'see'], grave: [0.7, 0.9, 0.25, 'see'], pathlantern: [0.4, 2.4, 0.4, 'see'], statue: [0.8, 2.3, 0.8], hollowhedge: [1.3, 2.2, 0.9, 'hide'], gardenbench: [1.5, 0.85, 0.55, 'low see'],
+  // yard
+  log: [5.6, 0.75, 0.8, 'low see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], topiary: [1.0, 2.0, 1.0],
+  // things on walls or ceilings, or too small to block anyone
+  portrait: [0.9, 1.2, 0.06, 'ghost'], kidportrait: [0.55, 0.7, 0.06, 'ghost'], wallclock: [0.7, 1.1, 0.12, 'ghost'], chalkboard: [1.3, 0.9, 0.05, 'ghost'], bellboard: [1.8, 0.7, 0.12, 'ghost'], certificate: [0.4, 0.5, 0.03, 'ghost'], hatch: [1.1, 0.9, 0.15, 'ghost'],
+  tubes: [0.5, 1.3, 0.2, 'ghost'], rug: [2, 0.02, 1.4, 'ghost'], stain: [1.0, 0.01, 4.0, 'ghost'], clutter: [1, 0.3, 1, 'ghost'], chalkwall: [2.4, 1.35, 0.03, 'ghost'], bowl: [0.35, 0.12, 0.35, 'ghost'], servantbell: [0.35, 0.45, 0.25, 'ghost'], cobweb: [1, 1, 1, 'ghost'], laundry: [2.2, 1.2, 0.1, 'ghost'], mousehole: [0.25, 0.3, 0.05, 'ghost'], balloons: [1, 2, 1, 'ghost'], hangpots: [2.8, 1.0, 1.0, 'ghost'], birdcage: [0.5, 0.9, 0.5, 'ghost'], letters: [0.6, 0.05, 0.4, 'ghost'],
+};

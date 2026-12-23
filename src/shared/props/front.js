@@ -1,0 +1,43 @@
+// The Drive, Foyer, Parlor, Dining Room
+export default {
+  yard({ put }) {
+    put('_block', 3.6, 41.6, 0, { id: 'yd_van', w: 4.7, h: 2.5, d: 2.0 });
+    for (const s of [-1, 1]) {
+      put('_post', s * 6.2, 36, 0, { w: 1.1, d: 1.1 }); put('_block', s * 10.4, 36, 0, { w: 7.2, h: 2.4, d: 0.15, see: true });      // piers, railings
+      put('_block', s * 5.02, 34.1, 0, { w: 1.5, h: 2.2, d: 3.8, see: true, col: [[-s * 0.0 + s * 0.35, 0.95, 0.75, 1.9], [-s * 0.35, -0.95, 0.75, 1.9]] }); // open gate leaves
+      put('_block', s * 13.9, 31, 0, { w: 0.3, h: 2, d: 25 }); put('_post', s * 3.8, s < 0 ? 27 : 31, 0, { w: 0.2, d: 0.2, h: 3 });
+      put('_post', s * 3.6, 18.66, 0, { w: 0.5, d: 0.5 }); put('_block', s * 9.4, 16.3, 0, { w: 10.4, h: 6, d: 0.7 });
+    }
+    for (const [x, z] of [[-10.5, 24], [11, 27], [-12, 33], [12.5, 39], [-9, 42]]) put('_post', x, z, 0, { w: 0.6, d: 0.6, h: 5 });
+    put('log', 0, 31, 0, { id: 'yd_tree', w: 7.2 }); put('fountain', -8.6, 28, 0); put('mailbox', 7.6, 38, 90); put('sledge', -5.6, 21.6, 30); put('statue', 8.4, 22.5, 60);
+    for (const s of [-1, 1]) { put('topiary', s * 6.2, 21, 0); put('topiary', s * 6.2, 25, 0); }
+  },
+  foyer({ put, N, S, W, E }) {
+    // stairs: solid up to just under the treads, so nobody walks in from the side
+    for (const s of [-1, 1]) for (let i = 1; i < 9; i++) put('_block', s * 5.75, 4.5 + i, 0, { w: 2.5, d: 1, h: Math.max(0.1, i * 5 / 9 - 0.15) });
+    for (const s of [-1, 1]) { put('_post', s * 4.5, 13.24, 0, { h: 4.55 }); put('_post', s * 4.5, 3.95, 0, { w: 0.34, d: 0.34, h: 1.4 }); put('_block', s * 1.4, 0.47, 0, { w: 0.76, h: 9, d: 0.65 }); put('_candelabra', s * 4.35, 0.55); }
+    N('console', -3.1, { id: 'fo_console', w: 1.0 }); put('tubes', -2.15, 0.28, 180, { id: 'fo_tubes' });
+    N('armour', 5.5, { id: 'fo_armour' });
+    S('coatcloset', 5.9, { id: 'fo_hide' }); S('luggage', 3.9); put('nightlight', 2.6, 14.6, 0, { id: 'n_foyer' });
+    S('lectern', -2.2, { id: 'fo_guestbook' }); S('umbrellas', 1.75); S('hallchair', -4.2);
+    put('bench', 4.12, 8.6, 90); put('sidetable', 4.1, 5.6, 90, { id: 'fo_sidetable' }); put('palm', 4.1, 11.6, 0);
+    S('bench', 0, { y: 5, w: 1.9 }); put('stand', 3.2, 15.4, 0, { y: 5 }); put('stand', -3.2, 15.4, 0, { y: 5 });
+  },
+  parlor({ put, N, S, W, E }) {
+    W('_hearth', 10); put('_candelabra', -18.4, 4.8);
+    put('piano', -16.9, 6.5, 270, { id: 'pa_piano' }); put('stool', -15.3, 6.5, 90, { id: 'pa_stool' });
+    put('wingchair', -15.6, 8.75, 205); put('wingchair', -15.6, 11.35, 335); put('teatable', -16.1, 10.05, 0, { id: 'pa_tea' });
+    put('sofa', -10.4, 10.6, 324, { id: 'va_sofa' });
+    E('cabinet', 9.2, { id: 'pa_music' }); E('gramophone', 6.6, { id: 'pa_gramophone' }); N('console', -9.3, { id: 'pa_curio', w: 1.1 }); S('console', -13.1, { id: 'pa_console', w: 1.1 });
+    put('screen', -17.9, 14.9, 315, { id: 'pa_hide' }); E('palm', 12.6);
+  },
+  dining({ put, N, S, W, E }) {
+    N('_hearth', -11.55, { id: 'di_hearth' });
+    put('dintable', -13, -2, 0, { id: 'di_table' });
+    put('diningchair', -13, -4.75, 180, { id: 'di_seat_1' }); put('diningchair', -13, 0.75, 0, { id: 'di_seat_2' });
+    [-3.4, -2, -0.6].forEach((z, i) => { put('diningchair', -14.35, z, 270, i === 1 ? { id: 'di_seat_3' } : {}); put('diningchair', -11.65, z, 90, i === 1 ? { id: 'di_seat_4' } : {}); });
+    E('sideboard', -2.7, { id: 'di_sideboard' }); W('cupboard', -2.8, { id: 'di_hide' }); W('console', -7.1, { w: 0.9 }); W('console', 1.3, { h: 0.76 });
+    S('chinacab', -17.3); for (const x of [-16, -9.9]) S('diningchair', x); put('nightlight', -8.2, -6.6, 0, { id: 'n_kitchen' });
+    put('bowl', -9.0, 3.3, 0, { id: 'di_bowl' }); put('hatch', -16.9, -7.78, 180);
+  },
+};

@@ -1,0 +1,15 @@
+// Glasshouse and hedge maze. Hedges themselves come from mapdata MAZE.hedges (movement reads them there), so they are not listed here.
+import { MAZE } from '../mapdata.js';
+export default {
+  glasshouse({ put, N, S, W, E }) {
+    [[-21.5, -23, 270], [-11, -26.5, 90], [-21.5, -31, 270]].forEach(([x, z, ry], i) => put('pane', x, z, ry, { id: 'gh_glass_' + (i + 1), w: 0.8, d: 0.5 }));
+    put('flowerbed', -16.2, -27, 0, { id: 'gh_flower' }); put('nightlight', -10.6, -21.4, 0, { id: 'n_glass' }); W('potcupboard', -33, { id: 'gh_hide' });
+    N('pottingbench', -11.6, { id: 'gh_notes' }); W('planter', -27, { w: 3.4 }); E('planter', -30.4, { w: 2.6 }); E('fernwall', -23.6); W('fernwall', -20.95, { w: 1.2 }); put('bigpot', -19.6, -24.4, 0); put('bigpot', -13.2, -23.4, 0); put('bigpot', -19.4, -29.8, 0); put('basinpool', -13.6, -30.6, 0); N('fernwall', -18.4);
+  },
+  maze({ put }) {
+    const c = MAZE.centre, at = (i, j) => MAZE.cell(i, j);
+    put('sundial', c.x, c.z, 0, { id: 'mz_sundial' }); put('grave', c.x - 2.6, c.z - 3.2, 180, { id: 'mz_grave_pip' }); put('grave', c.x - 1, c.z - 3.2, 180, { id: 'mz_grave_biscuit', w: 0.5, h: 0.6 }); put('gardenbench', c.x + 2.6, c.z - 3.2, 180);
+    [[2, 9], [10, 10], [2, 2], [10, 2]].forEach(([i, j], k) => { const p = at(i, j); put('pathlantern', p.x + 0.75, p.z + 0.75, 0, { id: 'mz_lamp_' + (k + 1) }); });
+    [[4, 11], [8, 1], [0, 4]].forEach(([i, j], k) => { const p = at(i, j); put('hollowhedge', p.x, p.z, 0, { id: 'mz_hide_' + (k + 1), col: false }); });
+  },
+};
