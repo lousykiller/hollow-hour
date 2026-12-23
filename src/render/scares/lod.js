@@ -17,7 +17,7 @@ export function simplify(g, cell, rough = false) {
 function shadowTail(g, low) {
   const a = g.index.array, b = low.index.array, all = new a.constructor(a.length + b.length); all.set(a); all.set(b, a.length); g.setIndex(new THREE.BufferAttribute(all, 1)); g.setDrawRange(0, a.length); g.userData.tail = [a.length, b.length];
 }
-export const shadowBefore = (r, o, c, sc, g) => { const t = g.userData.tail; if (t) g.setDrawRange(t[0], t[1]); }, shadowAfter = (r, o, c, sc, g) => { const t = g.userData.tail; if (t) g.setDrawRange(0, t[0]); };
+export const shadowBefore = (r, o, c, sc, g) => { const t = g.userData.tail; if (t) g.setDrawRange(t[0], t[1]); }, shadowAfter = (r, o, c, sc, g) => { const t = g.userData.tail; if (t) g.setDrawRange(...(g.userData.ranges?.[0] || [0, t[0]])); };
 /** [full, middle, far] for a geometry, or null while it waits its turn. */
 export function levels(g, size) {
   const v = cache.get(g); if (v) return v.length === 3 ? v : null; cache.set(g, [g]);
