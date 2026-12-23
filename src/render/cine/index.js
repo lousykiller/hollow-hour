@@ -9,8 +9,11 @@ import { SCENES, sayLen } from '../../shared/scenes.js';
 import { createCineUI } from '../../ui/cine.js';
 import { clamp, pathAt, shotAt, stepAt, keyLight } from './kit.js';
 import intro from './stage/intro.js';
+import title from './stage/title.js';
+import power from './stage/power.js';
 
-export const STAGES = { intro };
+export const STAGES = { intro, title, power };
+const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
 export function createCinema({ render, audio, ui, line, send, host }) {
@@ -20,7 +23,8 @@ export function createCinema({ render, audio, ui, line, send, host }) {
 
   function open(view) {
     const sc = view.state.scene, make = STAGES[sc.k]; if (!make) return null;
-    const party = Object.entries(view.state.players).filter(([, p]) => p.st !== 'away').sort((a, b) => a[1].slot - b[1].slot).map(([pid, p]) => ({ pid, char: p.char, variant: p.variant || 0, name: (p.name || '').trim(), wear: p.wear, me: pid === view.me }));
+    screen.clear(); audio.score?.warm(SCENES[sc.k].cues.filter(c => c[1] === 'music' && c[2]).map(c => c[2]));
+    const party = Object.entries(view.state.players).filter(([, p]) => p.st !== 'away').sort((a, b) => a[1].slot - b[1].slot).map(([pid, p]) => ({ pid, char: p.char, variant: p.variant || 0, slot: p.slot, name: (p.name || '').trim(), wear: p.wear, me: pid === view.me }));
     const group = new THREE.Group(); render.scene.add(group);
     const c = { THREE, group, render, party, state: view.state, me: party.find(p => p.me), out: FRIENDS.filter(k => !party.some(p => p.char === k)), dur: SCENES[sc.k].dur, talk: {}, text: (id, ev) => line(id, ev).text, playedBy: k => party.find(p => p.char === k && p.me) || party.find(p => p.char === k),
       own: [], keep(o) { this.own.push(o); return o; }, light: (x, y, z, color, power, range) => lights.push([x, y, z, color, power, range]), marks: {}, T: 0 };
@@ -48,29 +52,30 @@ export function createCinema({ render, audio, ui, line, send, host }) {
     for (const [t, kind, key, o = {}] of SCENES[s.k].cues) {
       if (t <= from || t > to) continue; if (o.if === 'shut' && !s.c.out.length) continue;
       const late = to - t; if (late > 1 && kind !== 'music' && kind !== 'say') continue;
-      if (kind === 'music') audio.music(key);
+      if (kind === 'music') audio.music(key, { fade: o.fade, g: o.g });
       else if (kind === 'sfx') audio.sfx(key, { ...(o.at ? { x: o.at[0], y: o.at[1], z: o.at[2] } : {}), vol: o.vol, rate: o.rate });
+      else if (kind === 'cue') audio.cue?.(key, { ...(o.at ? { x: o.at[0], y: o.at[1], z: o.at[2] } : {}), vol: o.vol, rate: o.rate });
       else if (kind === 'shake') render.shake(key);
       else if (kind === 'say') {
         const who = o.who || (s.stage.speaker?.(key)), l = line(key, who ? { who, char: who } : {}), secs = audio.voiceSecs?.(l) || sayLen(l.text); if (late > secs * 0.5) continue;
-        s.c.talk[who || l.who] = t + secs - 0.2; ui.say({ ...l, now: true, dur: Math.max(l.dur || 0, secs + 0.3) });
+        s.c.talk[who || l.who] = t + secs - 0.2; ui.say({ ...l, radio: o.radio, now: true, dur: Math.max(l.dur || 0, secs + 0.3) });
       }
     }
   }
 
   function update(view, dt) {
     const sc = view.state?.scene;
-    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } close(); audio.music(view.state.flags.music || 'explore1'); after = 1; screen.end(k === 'intro' ? line('in_goal').text : ''); return { ...view, snap: true }; }
+    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.T > 3) markSeen(k); const soft = on.stage.handover && !on.cut; if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } if (soft) render.rig.release(render.camera, on.stage.handover); close(); audio.music(view.state.flags.music || 'explore1'); after = soft ? 0 : 1; screen.end(k === 'intro' ? line('in_goal').text : '', soft); return { ...view, snap: true }; }
     if (!sc || !STAGES[sc.k]) { if (after > 0) { after -= dt; screen.fade(clamp(after)); } screen.idle(dt); return view; }
     const s = on || open(view), D = sc.data || {}, first = s.wait && !D.wait;
-    if (D.wait) { if ((hereT -= dt) < 0) { hereT = 1; send({ t: 'here' }); } }
+    if (D.wait) { if ((hereT -= dt) < 0) { hereT = 1; send({ t: 'here', seen: seenIt(sc.k) ? 1 : 0 }); } }
     else { // ride our own clock, eased toward the host's
       const host = view.hostT - sc.t0; s.T = first || Math.abs(host - s.T) > 0.5 ? host : s.T + dt + (host - s.T) * Math.min(1, dt * 2); if (first) s.last = s.T > 2 ? s.T - 0.1 : -0.001; s.wait = false;
     }
     const T = clamp(s.T, 0, s.c.dur); if (!D.wait) { if (!D.cut) cues(s, s.last, T); s.last = Math.max(s.last, T); }
     s.cut = D.cut ? Math.min(1, s.cut + dt / 0.4) : 0;
     const v = picture(s, view, T, dt);
-    const voters = Object.values(view.state.players).filter(p => p.st === 'scene').length, votes = Object.keys(D.skip || {}).length;
+    const need = Object.entries(view.state.players).filter(([id, p]) => p.st === 'scene' && !D.seen?.[id]), voters = need.length, votes = need.filter(([id]) => D.skip?.[id]).length; // friends who have seen it are happy to skip
     screen.show({ ...s.stage.screen?.(T), waiting: D.wait ? Object.values(view.state.players).filter(p => p.st !== 'away').length > 1 : false, black: D.wait ? 1 : Math.max(s.cut, s.stage.fade?.(T) || 0), skip: !D.wait && !D.cut && SCENES[s.k].skip && T > 1.5 && T < s.c.dur - 2 ? { votes, voters, mine: !!D.skip?.[view.me] } : null }, dt);
     return { ...v, snap: first };
   }
@@ -84,11 +89,11 @@ export function createCinema({ render, audio, ui, line, send, host }) {
     const key = typeof cam.s.key === 'function' ? cam.s.key(cam.u, T) : cam.s.key, p = cam.shot.pos;
     S.players.cine_key = key ? { ...keyLight(key[0], key[1]), room: cam.s.room || s.stage.room } : { x: p[0], y: Math.max(0.6, p[1] - 1), z: p[2], st: 'cine', yaw: 0, pitch: 0, room: cam.s.room || s.stage.room };
     audio.listener?.(p[0], p[1], p[2], Math.atan2(-(cam.shot.look[0] - p[0]), -(cam.shot.look[2] - p[2])));
-    return { ...view, state: S, me: 'cine_key', cine: true, shot: cam.shot, prompts: [], interact: null, fear: s.stage.fear?.(T) || 0, sleep: 0, fade: 0, chase: null };
+    return { ...view, state: S, me: 'cine_key', cine: true, shot: cam.shot, windows: s.stage.windows?.(T), prompts: [], interact: null, fear: s.stage.fear?.(T) || 0, sleep: 0, fade: 0, chase: null };
   }
   return { update, get on() { return !!on; }, get T() { return on?.T ?? null; }, screen, close,
     /** Dev: the line being spoken at T, if any. */
-    line(k, T) { for (const [t, kind, key, o = {}] of SCENES[k].cues) if (kind === 'say' && T >= t && !(o.if === 'shut' && !on?.c.out.length)) { const who = o.who || on?.stage.speaker?.(key), l = line(key, who ? { who, char: who } : {}); if (T < t + sayLen(l.text)) return l; } return null; },
+    line(k, T) { for (const [t, kind, key, o = {}] of SCENES[k].cues) if (kind === 'say' && T >= t && !(o.if === 'shut' && !on?.c.out.length)) { const who = o.who || on?.stage.speaker?.(key), l = line(key, who ? { who, char: who } : {}); if (T < t + (audio.voiceSecs?.(l) || sayLen(l.text))) return l; } return null; },
     /** Dev and tests: draw scene k at time T with nothing running. view needs state.players and me. */
-    still(k, T, view, steps = 12) { if (on && on.k !== k) close(); view.state.scene = { k, t0: 0, dur: SCENES[k].dur, data: {} }; const s = on || open(view); let v; for (let i = steps; i >= 0; i--) v = picture(s, view, clamp(T - i / 30, 0, 1e9), 1 / 30); s.T = T; screen.show({ ...s.stage.screen?.(T), black: s.stage.fade?.(T) || 0, skip: { votes: 0, voters: 1 } }, 9); return { ...v, snap: true }; } };
+    still(k, T, view, steps = 12) { if (on && on.k !== k) close(); view.state.scene = { k, t0: 0, dur: SCENES[k].dur, data: {} }; const s = on || open(view); let v; for (let i = steps; i >= 0; i--) v = picture(s, view, clamp(T - i / 30, 0, 1e9), 1 / 30); s.T = T; screen.show({ ...s.stage.screen?.(T), black: s.stage.fade?.(T) || 0, skip: SCENES[k].skip ? { votes: 0, voters: 1 } : null }, 9); return { ...v, snap: true }; } };
 }

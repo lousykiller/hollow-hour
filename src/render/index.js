@@ -52,8 +52,8 @@ export function createRender(canvas, opts = {}) {
     fear += ((view.fear || 0) - fear) * Math.min(1, dt * 3);
     post.uniforms.uFear.value = Math.min(1, fear + flashFear);
     post.uniforms.uSleep.value = view.sleep ?? (me.st === 'asleep' ? 0.8 : 0);
-    post.uniforms.uDawn.value = world.dawn(here);
-    post.uniforms.uFade.value = view.fade || 0; post.uniforms.uExposure.value = view.exposure ?? 1.35;
+    post.uniforms.uDawn.value = world.dawn(here); post.uniforms.uScratch.value.set(...world.sight.scratch);
+    post.uniforms.uFade.value = view.fade || 0; post.uniforms.uExposure.value = (view.exposure ?? 1.35) * (view.menu ? 1 : 0.7 + 0.6 * (view.brightness ?? 0.5));
 
     renderer.info.reset();
     post.render(scene, camera);
@@ -69,8 +69,15 @@ export function createRender(canvas, opts = {}) {
     else if (goodT > 8) { goodT = 0; if (scale < 1) { scale = Math.min(1, scale + 0.12); resize(); } else if (tier < 2 && !mobile) { tier++; resize(); } }
   }
 
+  /** Build every shader in the house without freezing the page. The key of a shader includes where it draws to, so the real target is set while they are asked for. */
+  async function warm() {
+    world.tick({ state: {} }, 0.016); world.update({ state: {}, snap: true }, 0.016, camera, { cam: null, me: { ...mapdata.SPAWN, st: 'ok' }, firstPerson: false, free: rig.free, during() {} });
+    post.aim(); let p; try { p = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); }
+    await Promise.race([p, new Promise(r => setTimeout(r, 12000))]);
+  }
+
   return {
-    camera, scene, renderer, world, matlib, mansion, ready: world.ready, update, resize, makeLit, fx, rig,
+    warm, camera, scene, renderer, world, matlib, mansion, ready: world.ready, update, resize, makeLit, fx, rig,
     onProgress: world.onProgress,
     /** add a dynamic object (character, prop group); pass room to cull it with that room */
     add(obj, { room, update: fn } = {}) { scene.add(obj); extras.push({ obj, room }); if (fn) hooks.push(fn); return obj; },

@@ -19,7 +19,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
     cur = q.shift() || null; setCls(line, 'on', !!cur); hud.relayout(); if (!cur) return;
     const sp = SPEAKERS[cur.who] || [cur.name || 'Someone', '#e9d9b0'];
     setText(who, String(cur.name || sp[0]).slice(0, 24)); who.hidden = !who.textContent; line.style.setProperty('--c', sp[1]);
-    const silent = cur.quiet || ['card', 'chalk', 'note'].includes(cur.tag), rec = silent ? 0 : audio?.speak?.(cur) || 0, spoken = silent ? 0 : rec || audio?.babble?.(VOICE_OF[cur.who] || cur.who, cur.text) || 0, n = cur.text.length;
+    const silent = cur.quiet || ['card', 'chalk', 'note'].includes(cur.tag), rec = silent ? 0 : audio?.speak?.(cur, cur.at || {}) || 0, spoken = silent ? 0 : rec || audio?.babble?.(VOICE_OF[cur.who] || cur.who, cur.text, { radio: cur.radio }) || 0, n = cur.text.length;
     cur.type = clamp(spoken ? spoken - 0.35 : n * 0.035, 0.25, 7.5); cur.dur = Math.max(cur.dur || 0, cur.type + 1 + n * 0.018, 1.8); cur.t = 0; cur.shown = -1;
     // words stay whole and in place while letters ink in
     cur.spans = []; body.replaceChildren(); for (const w of cur.text.split(/(\s+)/)) { if (!w.trim()) { body.append(' '); continue; } const s = h('span'); for (const c of w) { const i = h('i', c); cur.spans.push(i); s.append(i); } body.append(s); }
@@ -42,12 +42,16 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   }
   function updateToasts(dt) { for (let i = tl.length - 1; i >= 0; i--) { const t = tl[i]; t.t += dt; if (t.t > t.dur - 0.3) setCls(t.el, 'bye', true); if (t.t > t.dur) { t.el.remove(); tl.splice(i, 1); hud.relayout(); } } }
 
+  // ---- a text on your phone. Only you got it
+  const phone = h('div.hh-text', { role: 'status' }, h('i.pic', icon('cell')), h('span', h('b'), h('small', 'now'), h('p'))); let phT = 0;
+  function text({ name = 'Wren', text: t, dur = 6.5 }) { if (!t) return; setText(phone.querySelector('b'), name); setText(phone.querySelector('p'), t); phone.classList.remove('on'); void phone.offsetWidth; phone.classList.add('on'); phT = dur; live.textContent = name + ' texted: ' + t; }
+
   // ---- title cards
   const card = h('div.hh-card', { role: 'status' }); let cardT = 0;
   function titleCard({ act, title, sub, kicker, dur = 4.2 } = {}) {
     const a = ACTS[act] || []; const t = title || a[0] || 'The Hollow Hour';
     card.replaceChildren(h('i.rule'), h('small', kicker ?? (act !== undefined ? ORDINAL[act] : '')), h('h1', t), h('p', sub ?? a[1] ?? ''), h('i.rule'));
-    card.classList.remove('on'); void card.offsetWidth; card.classList.add('on'); cardT = dur;
+    card.classList.remove('on'); void card.offsetWidth; card.classList.add('on'); cardT = dur; if (cur) { cur = null; q = q.filter(l => l.tag !== 'bark'); setCls(line, 'on', false); } // the card has the stage: what was being said stops being written
   }
 
   // ---- blackout and waking
@@ -70,15 +74,15 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   function openWheel() { wheel.hidden = false; audio?.sfx?.('ui_open'); }
   function closeWheel() { wheel.hidden = true; }
 
-  root.append(line, toasts, wheel, card, black, live);
+  root.append(line, toasts, phone, wheel, card, black, live);
   return {
-    say, toast, titleCard, blackout, wake, endBlack, openWheel, closeWheel, wheelOpen,
+    say, toast, text, titleCard, blackout, wake, endBlack, openWheel, closeWheel, wheelOpen,
     /** Drop what is being said, now: a cutscene was skipped. */
     hush() { q = []; cur = null; setCls(line, 'on', false); hud.relayout(); },
-    clear() { q = []; cur = null; setCls(line, 'on', false); while (tl.length) tl.pop().el.remove(); endBlack(); card.classList.remove('on'); closeWheel(); },
+    clear() { q = []; cur = null; setCls(line, 'on', false); while (tl.length) tl.pop().el.remove(); endBlack(); card.classList.remove('on'); phT = 0; phone.classList.remove('on'); closeWheel(); },
     get black() { return bMode; },
     update(dt) {
-      updateSubs(dt); updateToasts(dt);
+      updateSubs(dt); updateToasts(dt); if (phT > 0 && (phT -= dt) <= 0) phone.classList.remove('on');
       if (cardT > 0) { cardT -= dt; if (cardT <= 0) card.classList.remove('on'); }
       if (bMode === 'wake') { bT += dt; if (bT > 4.4) endBlack(); }
     },

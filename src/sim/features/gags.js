@@ -1,5 +1,5 @@
 // Things that are funny because somebody did them. Every gag has a cooldown so it stays funny.
-import { P, key, nearP, flag, act, foe, foeNear, cool, gag, is, dist, fling, nearest, find, sayLater } from './lib.js';
+import { P, key, nearP, flag, act, foe, foeNear, cool, gag, is, dist, fling, nearest, find, sayLater, aloud } from './lib.js';
 
 const RAMPS = [[-7, 4, -4.5, 13], [4.5, 4, 7, 13]];
 const onStairs = p => p.room === 'foyer' && p.y < 5.6 && RAMPS.some(b => p.x > b[0] - 0.2 && p.x < b[2] + 0.2 && p.z > b[1] && p.z < b[3]);
@@ -22,9 +22,10 @@ export const stairs = { // Sprint and jump on the grand stairs and the stairs wi
 
 export const duck = { // Gerald's duck lies exactly where a sneaking foot goes.
   id: 'duck',
-  step(api) {
+  step(api, dt) {
+    const g = api.state.puz.giggle; if (g) { const who = Object.keys(api.state.players).find(k => aloud(api.state.players[k]) && dist(api.state.players[k], g) < 8); if (who) g.n += dt; if (api.t - g.t > 4) api.state.puz.giggle = null; else if (g.n > 0.25) { const p = api.state.players[who]; api.state.puz.giggle = null; api.noise(p.x, p.y, p.z, 13, who); if (foeNear(api, 'suet', g, 14) && !api.state.flags.suet_rest) api.say('g_giggle', { vars: { name: name(api, who) } }); api.stat(who, 'gags', 1); } }   // the squeak was not the problem
     const at = api.state.puz.items.duck, q = at && api.anchors[at]; if (!q) return;
-    for (const [pid, p] of Object.entries(api.state.players)) if (p.st === 'ok' && p.anim !== 'idle' && Math.hypot(p.x - q.x, p.z - q.z) < 0.6 && Math.abs(p.y - q.y) < 1 && cool(api, 'duck', 9)) { api.sfx('squeak', q.x, q.y, q.z); api.noise(q.x, q.y, q.z, 13, pid); if (foeNear(api, 'suet', q, 14) && !api.state.flags.suet_rest) api.say('g_duck'); gag(api, 'duck', pid); }
+    for (const [pid, p] of Object.entries(api.state.players)) if (p.st === 'ok' && p.anim !== 'idle' && Math.hypot(p.x - q.x, p.z - q.z) < 0.6 && Math.abs(p.y - q.y) < 1 && cool(api, 'duck', 9)) { api.sfx('squeak', q.x, q.y, q.z); api.noise(q.x, q.y, q.z, 13, pid); api.state.puz.giggle = { t: api.t, n: 0, x: q.x, y: q.y, z: q.z }; if (foeNear(api, 'suet', q, 14) && !api.state.flags.suet_rest) api.say('g_duck'); gag(api, 'duck', pid); }
   },
 };
 
