@@ -23,7 +23,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'k_spoon', room: 'kitchen', x: -14.1, y: 0, z: -13.05, ry: 0, type: 'keepsake', h: 0.95 },
   { id: 'k_tag', room: 'cellar', x: -21.4, y: -5, z: -1.8, ry: 0, type: 'keepsake', h: 0.1 },
   { id: 'k_eye', room: 'nursery', x: -20.0, y: 5, z: 2.42, ry: 180, type: 'keepsake', h: 0.68 },
-  { id: 'k_chalk', room: 'piproom', x: -17.4, y: 5, z: -6.8, ry: 0, type: 'keepsake', h: 0.05 },
+  { id: 'k_chalk', room: 'piproom', x: -14.5, y: 5, z: -7.5, ry: 0, type: 'keepsake', h: 0.05 },
   { id: 'k_glove', room: 'ballroom', x: 12.4, y: 0, z: -10.6, ry: 270, type: 'keepsake', h: 0.88 },
   { id: 'k_dance', room: 'ballroom', x: 25, y: 0, z: -19.4, ry: 180, type: 'keepsake', h: 0.9 },
   { id: 'k_candle', room: 'gallery', x: 10.5, y: 0, z: -17.35, ry: 90, type: 'keepsake', h: 0.88 },

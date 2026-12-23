@@ -18,7 +18,7 @@ export function makeApi(state, world, hooks) {
     emit(ev) { out.push(ev); },
     // One voice at a time. state.talk = when the line being said ends. now: this cannot wait, so whoever is talking stops. A remark (bark) that would come late is not made at all.
     say(id, { to, who, vars, now } = {}) {
-      const r = Math.floor(api.rng() * 1000); if (!to) { const wait = now ? 0 : Math.min(10, Math.max(0, (state.talk || 0) - state.t)); if (wait > (/^bark_/.test(id) ? 3 : 6) && SCRIPT[id]?.tag === 'bark') return false; state.talk = +(state.t + wait + (LINE_S[id] ?? 2.5) + 0.35).toFixed(2); }
+      const r = Math.floor(api.rng() * 1000); if (!to) { const wait = now ? 0 : Math.min(10, Math.max(0, (state.talk || 0) - state.t)); if (wait > (/^bark_/.test(id) ? 3 : 6) && SCRIPT[id]?.tag === 'bark') return false; state.talk = +(state.t + wait + (LINE_S[id] ?? 2.5) + 0.35).toFixed(2); if (SCRIPT[id]?.who === 'voice') { const { was, ...v } = state.voice || {}; state.voice = { id, at: +(state.t + wait).toFixed(2), end: state.talk, ...(v.end > state.t && !now ? { was: v } : {}) }; } }
       out.push({ t: 'say', id, ...(to ? { to } : {}), ...(who ? { who } : {}), ...(vars ? { vars } : {}), ...(now ? { now: 1 } : {}), r }); return true;
     },
     quiet: () => !(state.talk > state.t),

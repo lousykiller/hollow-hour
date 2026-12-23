@@ -3,6 +3,7 @@ import { MAZE } from '../../../shared/mapdata.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { write } from '../paint.js';
 import { TAU, clamp, mix, ease, rng, lump, inWorld, gaze, closest, turn, leafRects, leafCard, bush, briar, drift, lantern, glove } from './grounds_kit.js';
+import { GREAT } from './grounds_marks.js';
 import { side, lid, post, arch, head, shape, block, green, NODES, MARKS, MOUTH, POST } from './grounds_clipped.js';
 const W = WORLD_TEXT.grounds, S = MAZE.S, STONE = p => { const k = 0.7 + 0.6 * lump(p[0] * 5, p[1] * 5, p[2] * 5); return [0.62 * k, 0.7 * k, 0.88 * k]; }, BARK = { color: [0.5, 0.42, 0.42], mat: 'wood', seg: 4 }, SNOW = k => [1.25 * k, 1.33 * k, 1.5 * k];
 
@@ -73,7 +74,7 @@ export default {
   /** What was clipped to be looked at: the arches, the head at the way in with a lantern burning down its throat, and a shape on every corner worth remembering. */
   mz_topiary(P) {
     const hx = MAZE.entrance.x, hz = -37, marks = []; inWorld(P, B => {
-      ARCHES.forEach(a => arch(B, ...a)); for (const [kind, x, z, ry, s] of MARKS) { const low = kind === 'hare', y = low ? POST : 3.22; if (!low) block(B, x - 0.33, POST, z - 0.33, x + 0.33, y, z + 0.33, { n: 1, lid: 0.1, nv: 1 }); const n = P.part('mark' + marks.length, [x, y + 0.1, z], b => shape(b, kind, 0, 0, 0, 0, s)); n.rotation.y = ry * Math.PI / 180; marks.push(n); }
+      ARCHES.forEach(a => arch(B, ...a)); for (const [kind, x, z, ry, s] of MARKS) { const low = kind === 'hare', q = s ? 0.33 : 0.52, y = low ? POST : s ? 3.22 : 4.0; if (!low) block(B, x - q, s ? POST : 2.4, z - q, x + q, y, z + q, { n: 1, lid: 0.1, nv: s ? 1 : 3 }); const n = P.part('mark' + marks.length, [x, y + 0.1, z], b => s ? shape(b, kind, 0, 0, 0, 0, s) : GREAT[kind](b)); n.rotation.y = ry * Math.PI / 180; marks.push(n); }
       P.update(S0 => { for (const n of marks) { const to = Math.atan2(S0.me.x - n.position.x, S0.me.z - n.position.z), off = turn(0, to - n.rotation.y, 9), q = off > Math.PI / 2 ? off - Math.PI : off < -Math.PI / 2 ? off + Math.PI : off; n.rotation.y += S0.snap ? q : clamp(q, -S0.dt * 0.45, S0.dt * 0.45); } }); // they keep their flat side to you, so you always know which corner it is. It is not a comfort
       // the lantern on the line of the door, seen through the mouth. The way to it goes round to the left
       const lx = hx, lz = -40, ly = 2.52; B.tube('iron', [[lx, 3.14, lz, 0.012], [lx, ly, lz, 0.01]], 4, { color: [0.5, 0.52, 0.62] }); lantern(P, lx, ly, lz, 1.25, { lamp: 4.2, reach: 7.5, halo: 0.8 }); for (const [x, h] of [[-1.02, 0.12], [-0.86, 0.07], [0.94, 0.1], [1.12, 0.15]]) P.candle(hx + x, 0.06, hz + 0.56 + h * 0.4, { h, r: 0.03, lamp: 0, halo: 0.5 }); P.lamp(hx, 0.45, hz + 1.25, [1, 0.55, 0.24], 3.4, 4.2, 0, { flick: true }); // somebody keeps candles at its chin

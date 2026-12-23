@@ -1,4 +1,4 @@
-// The train of the great clock: a wall of wheels as tall as a grown-up can reach, on the wall you face when you come in, and two more hung from the beams like the wings of a stage.
+// The train of the great clock: a wall of wheels as tall as a grown-up can reach, on the wall you face when you come in, and one more hung from the beams over the workbench. What turns them is the clock in the middle of the room (works_heart.js).
 // They all really mesh: one number turns the lot. The clock itself has stopped, so what they drive is the house. One small gold wheel turns the way it should not.
 import { cog, circle } from './works_kit.js';
 const TAU = Math.PI * 2, K = 0.057, DEP = 0.15; // K: metres of radius a tooth is worth. Every wheel is cut to it, so any two will mesh
@@ -7,7 +7,7 @@ const rp = n => n * K, C = 0.33; // where on its pitch a tooth stands
 /** Centre of a wheel of n teeth that touches both a and b ([x, y, teeth]); the upper of the two answers. */
 const between = (a, b, n) => { const r = rp(a[2]) + rp(n), s = rp(b[2]) + rp(n), dx = b[0] - a[0], dy = b[1] - a[1], d = Math.hypot(dx, dy), t = (r * r - s * s + d * d) / (2 * d), h = Math.sqrt(r * r - t * t), up = Math.sign(dx); return [a[0] + dx * t / d - up * dy * h / d, a[1] + dy * t / d + up * dx * h / d, n]; };
 const L = [-4.2, 2.05, 29], T = [0, 4.2, 22], R = [4.2, 1.9, 27], ML = between(L, T, 18), MR = between(T, R, 20), PL = [-4.9, 2.05 + Math.sqrt((rp(29) + rp(7)) ** 2 - 0.49), 7], PR = [4.85, 1.9 + Math.sqrt((rp(27) + rp(7)) ** 2 - 0.4225), 7], AU = [4.2 - rp(27) - rp(8), 1.9, 8];
-export const WINGS = { l: [PL[0], PL[1], 1.75], r: [PR[0], PR[1], 1.6], z: 6.9 };
+const WINGS = { r: [PR[0], PR[1], 1.6], z: 6.9 };
 
 /** Milk glass from behind: numerals mirrored, a crack, and soot where the lamp has smoked it. */
 function backdial(g, W) {
@@ -30,8 +30,8 @@ export default {
       const pl = mesh(l, wheel('pl', PL, 0, { color: RUST })), pr = mesh(r, wheel('pr', PR, 0, { color: RUST }));
       const au = wheel('au', AU, 0.02, { color: GOLD, solid: false, spokes: 4, seed: 3 }); turn.push([au.node, r.w * 27 / 8 * 0.8, 0]); // the same way as its neighbour, which no wheel can do
       for (const w of [ML, T, MR, PL, PR, AU]) B.tube('iron', [[w[0], w[1], -0.7, 0.07], [w[0], w[1], 0.13, 0.055]], 6, { color: DARK });
-      // the wings: a wheel to each side, half through the ceiling, on long shafts that run back to the train
-      for (const [k, sx, mat, c, n, q] of [['l', -1, 'iron', STEEL, 27, pl], ['r', 1, 'brass', RUST, 25, pr]]) { const [x, y, W] = WINGS[k], z = WINGS.z;
+      // the wing: a wheel half through the ceiling, on a long shaft that runs back to the train. On the other side the shaft goes into the heart clock
+      for (const [k, mat, c, n, q] of [['r', 'brass', RUST, 25, pr]]) { const [x, y, W] = WINGS[k], z = WINGS.z;
         const node = P.part('w' + k, [x, y, z], b => cog(b, mat, W, n, { th: 0.17, depth: 0.19, spokes: 6, color: c, bolt: 'iron', seg: 26, seed: 30 + n })); turn.push([node, q.w, q.a0]);
         B.tube('iron', [[x, y, 0, 0.055], [x, y, z * 0.5, 0.075], [x, y, z + 0.3, 0.06]], 7, { color: DARK }); for (const zz of [0.9, z - 0.32, z + 0.26]) for (const e of [-1, 1]) B.tube('iron', [[x + e * 0.34, 4.6, zz, 0.045], [x + e * 0.24, y + 0.28, zz, 0.032], [x, y - 0.12, zz, 0.05]], 5, { color: DARK });
         const half = Math.sqrt(Math.max(0.1, W * W - (4.6 - y) ** 2)) + 0.16; B.box('soot', x - half, 4.55, z - 0.17, x + half, 4.6, z + 0.17, { color: [0.12, 0.1, 0.1], skip: 'Y' }); for (const e of [-1, 1]) B.box('oak', x - half - 0.08, 4.5, z + e * 0.23 - 0.06, x + half + 0.05, 4.6, z + e * 0.23 + 0.06, { color: TIM, skip: 'Y' }); }
@@ -46,9 +46,9 @@ export default {
       const [dx, dy] = [R[0], R[1] + 0.12], RD = 1.5, pic = P.paint('ws_backdial', 224, 224, backdial), ring = (r0, z) => Array.from({ length: 25 }, (_, i) => { const a = i / 24 * TAU; return [dx + Math.cos(a) * r0, dy + Math.sin(a) * r0, z, 0.08]; });
       P.part('dial', [dx, dy, zw], b => b.surf('glowPaint', (u, v) => { const a = u * TAU, k = RD * (1 - v); return [Math.cos(a) * k, Math.sin(a) * k, 0]; }, 26, 1, { uv: (u, v) => { const a = u * TAU, k = 0.49 * (1 - v); return [pic[0] + (pic[2] - pic[0]) * (0.5 + Math.cos(a) * k), pic[1] + (pic[3] - pic[1]) * (0.5 + Math.sin(a) * k)]; } })); B.tube('iron', ring(RD + 0.04, zw + 0.03), 5, { color: DARK });
       P.lamp(dx, dy, zw + 0.45, [1, 0.58, 0.26], 1.7, 6, 0); P.halo(dx, dy, zw + 0.3, 4.2, 'base', 0.22);
-      // a caged lamp on the end of each long shaft: the wings are lit from their own middles, like scenery
+      // a caged lamp on the end of the long shaft: the wing is lit from its own middle, like scenery
       const cage = (x, y, z, from, k, r) => { B.tube('iron', from, 4, { color: DARK }); B.lathe('iron', x, y, z, [[0.1, -0.02], [0.11, 0.02]], 6, { color: DARK }); B.lathe('glowA', x, y, z, [[0.07, 0.02], [0.085, 0.12], [0.06, 0.24]], 6, { color: [1.7, 0.95, 0.4] }); B.lathe('iron', x, y, z, [[0.12, 0.24], [0.05, 0.31], [0.02, 0.36]], 6, { color: DARK }); P.halo(x, y + 0.13, z, 1.5, 'base', 0.5); P.lamp(x, y + 0.2, z + k[1], [1, 0.6, 0.3], k[0], r, 0); };
-      for (const [x, y] of [WINGS.l, WINGS.r]) { const z = WINGS.z + 0.42; cage(x, y - 0.62, z, [[x, y, WINGS.z + 0.28, 0.03], [x, y - 0.05, z, 0.02], [x, y - 0.32, z, 0.014]], [2.4, 0.75], 5); }
+      for (const [x, y] of [WINGS.r]) { const z = WINGS.z + 0.42; cage(x, y - 0.62, z, [[x, y, WINGS.z + 0.28, 0.03], [x, y - 0.05, z, 0.02], [x, y - 0.32, z, 0.014]], [2.4, 0.75], 5); }
       // and two over the screen, so the wheels between the eyes are never quite lost
       for (const x of [-2.15, 2.15]) cage(x, 3.35, 0.95, [[x, 4.6, 0.95, 0.02], [x, 3.66, 0.95, 0.014]], [2.1, 0.35], 4.2);
     });

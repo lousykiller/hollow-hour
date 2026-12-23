@@ -13,6 +13,7 @@ import { stairVault, brokenCeiling, galleryArches, cellarStep } from './halls.js
 import { buildGlasshouse } from './glasshouse.js';
 import { buildMaze } from './maze.js';
 import { buildDen } from './den.js';
+import { OVERHEAD } from './overhead.js';
 import { buildProps } from './props/index.js';
 import { createParts } from './parts.js';
 import { runItems } from './props/items_run.js';
@@ -31,9 +32,9 @@ export const STYLE = {
   dining: { paper: 'damaskOx', wains: 1.45, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.11, 0.09] },
   kitchen: { paper: 'plaster', wains: 2.0, wmat: 'tile', floor: 'tile', ceil: 'plaster', paperTint: [0.94, 0.89, 0.8], soil: kitchenSoil, curtain: [0.3, 0.22, 0.1] },
   service: { paper: 'plaster', wains: 1.1, floor: 'flag', ceil: 'plaster', paperTint: [0.62, 0.58, 0.5] },
-  servstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.4, 0.36, 0.34] }, // the panelling climbs with the steps instead: props/below_flight.js
+  servstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.25, 0.22, 0.22] }, // the panelling climbs with the steps instead: props/below_flight.js
   cellarstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.5, 0.48, 0.44] },
-  cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.8, 0.8, 0.84] },
+  cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.5, 0.5, 0.58], paperTile: 0.95 },
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
   nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.05, 0.92, 0.86], ceil: 'plaster', paperTint: [0.2, 0.4, 0.95], trim: [1.6, 1.52, 1.38], wainsMat: 'linen', curtain: [0.95, 0.5, 0.09] },
   piproom: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.95, 1.0], trim: [1.68, 1.47, 1.40], wainsMat: 'linen', curtain: [0.45, 0.12, 0.16] },
@@ -348,7 +349,7 @@ function dress(C, id, r, st, shell) {
   const S = side => shells[side].F;
   const at = (side, world) => side === 'N' || side === 'S' ? sOf(S(side), world, S(side).o[2]) : sOf(S(side), S(side).o[0], world);
   const sc = (side, w, y = 2.15, o) => sconce(C, S(side), at(side, w), y, o);
-  if (id === 'westhall') brokenCeiling(C, r, [0.75, 0.72, 0.68]); else if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : id === 'piproom' ? { color: [0.35, 0.4, 0.62] } : id === 'nursery' ? { color: [0.7, 0.64, 0.58] } : {});
+  if (id === 'westhall') brokenCeiling(C, r, [0.75, 0.72, 0.68]); else if (OVERHEAD[id]) OVERHEAD[id](C, r, top); else if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : {});
   switch (id) {
     case 'foyer': {
       grandStairs(C); balcony(C); grandClock(C, S('N'));
@@ -411,7 +412,6 @@ function dress(C, id, r, st, shell) {
       break;
     }
     case 'nursery': case 'piproom': {
-      beams(C, r, 2, 0, 0.14, 0.14, [1.6, 1.5, 1.4]); rose(C, cx, top, cz, 0.7);
       chandelier(C, cx, r.y + 3.3, cz, top, 0.55, 5, 0.9);
       let s = id === 'nursery' ? 7 : 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
       if (id === 'nursery') nurseryPaper(C, st, shells); // Pip's ceiling stars spell the lullaby on the bed side (prop pr_song); these are the leftovers
@@ -459,8 +459,7 @@ function dress(C, id, r, st, shell) {
       break;
     }
     case 'ballroom': {
-      beams(C, r, 3, 4, 0.34, 0.22, [1.9, 1.75, 1.5]);
-      for (const x of [15.5, 24.5]) for (const z of [-10]) { rose(C, x, top, z, 1.4); if (x < 20) chandelier(C, x, 6.0, z, top, 1.25, 10, 1.5); } // the other one is on the floor: prop ba_fallen
+      rose(C, 15.5, top, -10, 1.4); chandelier(C, 15.5, 6.0, -10, top, 1.25, 10, 1.5); // the other one is on the floor: prop ba_fallen
       rose(C, 20, top, -10, 0.7); chandelier(C, 20, 6.7, -10, top, 0.7, 6, 0.6);
       const pil = (side, w) => { const F = S(side), s = at(side, w), gold = [1.15, 1, 0.75]; if (s < 0.2 || s > F.L - 0.2) return;
         F.box(B, 'stone', s - 0.32, s + 0.32, 0, 1.3, 0, 0.2, { color: [1.2, 1.15, 1.05] }); F.box(B, 'linen', s - 0.23, s + 0.23, 1.3, 6.9, 0, 0.13, { color: [1.1, 1.05, 0.95] });
@@ -475,7 +474,7 @@ function dress(C, id, r, st, shell) {
     }
     case 'workshop': {
       beams(C, r, 4, 1, 0.26, 0.22, [0.8, 0.65, 0.5]);
-      for (const [x, z] of [[-3.2, -5.4], [2.6, -9.6]]) bareBulb(C, x, 3.15, z, top, 3.2);
+      for (const [x, z] of [[-5.7, -3.4], [2.6, -9.6]]) bareBulb(C, x, 3.15, z, top, 3.2);
       sc('E', -9.6); sc('W', -7.3); buildWorkshop(C);
       break;
     }
@@ -533,7 +532,8 @@ function stairwell(C, id, r, shell) {
     B.box('panel', a, 4.7, -9.5, b, 5, -9.15, { skip: 'YZxX' });
     ceiling(C, r, 'plaster'); beams(C, r, 0, 5, 0.2, 0.18);
     sconce(C, shell.shells.W.F, sOf(shell.shells.W.F, r.b[0], -20), 2.3); sconce(C, shell.shells.E.F, sOf(shell.shells.E.F, r.b[2], -13), 5.2);
-    bareBulb(C, cx, 7.6, -13, r.y + r.h, 1.2, true);
+    bareBulb(C, cx, 7.6, -13, r.y + r.h, 1.0, true);
+    bareBulb(C, cx, 3.62, -16.95, 4.34, 1.5, true); // the staff's own lamp, on the first tie beam: the lower half of the climb is warm, the upper half is not
   } else {
     stairVault(C, r);
     B.quad('flag', [a, -5, -8 - T], [b - a, 0, 0], [0, 0, -(0.5 - T)]);
@@ -578,7 +578,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
     if (id === 'yard') { buildYard(C, r, mapdata); continue; }
     if (id === 'tower') { buildTower(C, r); continue; }
     const st = STYLE[id] || STYLE[r.style] || STYLE.hall, shell = shellRoom(C, id, r, st, DOORS);
-    dress(C, id, r, st, shell);
+    const tile = B.uvScale[st.ceil]; if (id === 'cellar') B.uvScale[st.ceil] = st.paperTile; dress(C, id, r, st, shell); B.uvScale[st.ceil] = tile; // the vault is built of the same bricks as the walls
     for (const rm of RAMPS) if (rm.room === id && rm.kind === 'grand') rampSolids(C, rm);
   }
   // meshes
