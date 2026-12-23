@@ -228,7 +228,7 @@ export const SCRIPT = {
   a7_pip_long: { who: 'pip', text: "The longest. I'd like it to be over now.", dur: 6 },
   a7_keeper_sorry: { who: 'keeper', text: 'I only wanted one more minute.', dur: 5 },
   a7_pip_minute: { who: 'pip', text: 'I know, Papa. You can put it down.', dur: 6 },
-  a7_pip_pets: { who: 'pip', text: "Willow. Roadie. You don't have to look after me any more. Go and pick somebody.", dur: 7 },
+  a7_pip_pets: { who: 'pip', text: "Willow. Roadie. Benny. You don't have to look after me any more. Go and pick somebody.", dur: 7 },
   a7_pip_wren: { who: 'pip', text: "It's so bright, Wren. You were right. It's just morning.", dur: 6 },
   a7_keeper_goodnight: { who: 'keeper', text: 'Goodnight, Pip.', dur: 6 },
   a7_odette_morning: { who: 'odette', text: 'Good morning, Pip.', dur: 7 },
@@ -251,7 +251,7 @@ export const SCRIPT = {
   // Only if a friend was shut outside the gate
   ep_lights_1: { who: 'wren', text: 'You kept the lights on.', dur: 4 },
   ep_lights_2: { who: 'party', text: 'Said we would.', dur: 4 },
-  ep_van_pets_1: { who: 'wren', text: 'Why is there a cat on the van? And a very small, very angry dog?' },
+  ep_van_pets_1: { who: 'wren', text: 'Why is there a cat on the van? And a tiny, angry dog? And a loaf of bread with ears?' },
   ep_van_pets_2: { who: 'wren', text: "Oh no. They've picked us." },
   ep_walkie: { who: 'pip', text: 'Good morning.', dur: 5 },
   // Morning: Gerald was not found
@@ -393,6 +393,7 @@ export const SCRIPT = {
   new_case: { who: 'wren', text: "He's not mean. I think he's stuck. Like, a hundred years stuck." }, // Suet has stopped charging: the first case
   new_roadie: { who: 'wren', text: "Oh, THAT'S the monster? Hi, Roadie. He's been guarding our door all night." }, // act 3, once the huge shadow turns out to be a chihuahua
   new_blink: { who: 'wren', text: "Don't take your eyes off her. She only moves when you look away." }, // Nettle, through the wardrobe door
+  new_benny: { who: 'pip', text: "That's Benny. He counts us. He doesn't like it when one is missing." }, // act 4, once the thing tunnelling through the snow turns out to be a corgi
   new_tracks: { who: 'pip', text: "He isn't following you. He's following where you've been." }, // maze, before Thorne is close
   new_mirror: { who: 'pip', text: "I don't like the mirrors in there. Somebody is always missing." },
   new_goodnight: { who: 'pip', text: "Mr. Latch says goodnight to everyone. Nobody ever says it back." },
