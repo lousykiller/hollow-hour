@@ -15,6 +15,9 @@ Object.assign(SIZES, {
   // the other rooms
   lv_alan: [1.6, 1.25, 1.6], lv_easel: [1.1, 2.05, 0.8, 'see'], lv_scraped: [0.8, 0.85, 0.32, 'low see'], lv_honeymoon: [0.75, 0.6, 0.36, 'low see'], lv_rosa: [0.6, 0.12, 0.4, 'ghost'], lv_presents: [1.25, 1.0, 0.8, 'low see'], lv_mina: [0.9, 0.2, 1.8, 'ghost'], lv_boxtv: [0.95, 1.1, 0.55, 'see'], lv_cushions: [1.8, 0.2, 0.55, 'ghost'],
   lv_edith: [0.55, 1.1, 0.45, 'see'], lv_cards: [0.74, 0.66, 0.74, 'low see'], lv_council: [0.7, 1.5, 0.55, 'see'], lv_pizza: [0.5, 0.3, 0.5, 'ghost'], lv_letters: [1.6, 0.02, 1.0, 'ghost'], lv_boots: [1.0, 0.5, 0.36, 'low see'],
+  lv_ledge: [0.6, 0.2, 0.32, 'ghost'],
+  // places to hide in the great hall; same ids as their anchors
+  lv_curtain: [1.5, 3.05, 0.44, 'hide'], lv_slats: [1.4, 2.0, 0.12, 'ghost hide'], lv_gloves: [0.95, 2.2, 0.55, 'hide'],
   // a hundred years of nobody
   lv_peel: [0.9, 1.5, 0.12, 'ghost'], lv_plaster: [1.4, 0.2, 1.2, 'ghost'], lv_drip: [0.36, 0.34, 0.36, 'ghost'], lv_snowin: [1.6, 0.3, 0.9, 'ghost'],
 });
@@ -31,7 +34,7 @@ export default {
     put('lv_bathchair', -18.8, 0.95, 24, { id: 'lv_bathchair' }); put('lv_wilf', -12.95, -6.5, 0, { id: 'lv_wilf' });
   },
   westhall({ put, N, S, W, E }) {
-    E('lv_abacus', 1.8, { id: 'lv_abacus' }); put('lv_shoesout', -10.6, 10.55, 270, { id: 'lv_shoes_1', n: 0 }); put('lv_shoesout', -10.6, -2.6, 270, { id: 'lv_shoes_2', n: 1 }); put('lv_shoesout', -10.6, -5.5, 270, { id: 'lv_shoes_3', n: 2 });
+    E('lv_abacus', 1.8, { id: 'lv_abacus' }); put('lv_shoesout', -10.6, 10.55, 270, { id: 'lv_shoes_1', n: 0 }); put('lv_shoesout', -10.6, -1.85, 270, { id: 'lv_shoes_2', n: 1 }); put('roadiebed', -10.62, -2.72, 286, { id: 'wh_roadiebed' }) /* he guards Pip's door */; put('lv_shoesout', -10.6, -5.5, 270, { id: 'lv_shoes_3', n: 2 });
     put('lv_cal', -10.5, 7.2, 262, { id: 'lv_cal' }); put('lv_sampler', -10.62, 2.75, 98, { id: 'lv_sampler', y: 5.5 }); W('lv_nighties', -8.35, { id: 'lv_nighties' });
     E('lv_peel', -7.0, { y: 6.35, w: 0.8, h: 1.5 }); put('lv_plaster', -9.6, -6.4, 70, { id: 'lv_wh_plaster', w: 1.2, d: 1.0 });
   },
@@ -43,6 +46,7 @@ export default {
     put('lv_orrery', -3.9, -7.3, 200, { id: 'lv_orrery' }); put('lv_handbench', 3.9, -8.6, 90, { id: 'lv_hands' }); W('lv_drawings', -7.3, { id: 'lv_drawings', y: 0.75 }); E('lv_clockwall', -8.3, { id: 'lv_clocks_1', y: 0.95 }); W('lv_clockwall', -2.3, { id: 'lv_clocks_2', y: 1.1, w: 2.3, h: 1.95 });
   },
   kitchen({ put, N, S, W, E }) {
+    W('lv_ledge', -15.3, { id: 'ki_catledge', y: 1.1 }); put('catcushion', -18.66, -15.3, 270, { id: 'ki_catcushion', y: 1.3 }); // Willow's place, in the warm beside the stove
     S('lv_bowls', -17.6, { id: 'lv_bowls' }); E('lv_dev', -15.2, { id: 'lv_dev' }); S('lv_recipes', -10.7, { id: 'lv_recipes', y: 1.62 }); put('lv_potato', -11.8, -19.6, 180, { id: 'lv_potato', y: 0.92 });
   },
   cellar({ put, N, S, W, E }) {
@@ -55,6 +59,8 @@ export default {
   den({ put, N, S, W, E }) { S('lv_boxtv', -16.35, { id: 'lv_boxtv' }); put('lv_cushions', -16.35, 11.75, 180, { id: 'lv_cushions' }); },
   parlor({ put, N, S, W, E }) { S('lv_edith', -10.7, { id: 'lv_edith' }); put('lv_cards', -11.3, 6.6, 20, { id: 'lv_cards' }); W('lv_peel', 13.3, { y: 1.35, w: 0.9, h: 1.8 }); },
   dining({ put, N, S, W, E }) { W('lv_council', -5.0, { id: 'lv_council' }); E('lv_peel', 0.2, { y: 1.35, w: 0.9, h: 1.8 }); },
-  foyer({ put }) { put('lv_letters', 0.1, 15.3, 0, { id: 'lv_letters' }); put('lv_pizza', -6.55, 12.7, 262, { id: 'lv_pizza' }); },
+  foyer({ put, S }) {
+    S('lv_curtain', -4.2, { id: 'fo_hide_2' }); put('lv_slats', 4.4, 11.75, 90, { id: 'fo_hide_3' }); put('lv_gloves', -4.0, 6.5, 248, { id: 'fo_hide_4' }); // the middle of the floor and the way to each stay clear: she stops at 0, 8
+    put('lv_letters', 0.1, 15.3, 0, { id: 'lv_letters' }); put('lv_pizza', -6.55, 12.7, 262, { id: 'lv_pizza' }); },
   glasshouse({ E }) { E('lv_boots', -28.2, { id: 'lv_boots' }); },
 };
