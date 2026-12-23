@@ -1,7 +1,7 @@
 // Authored chases with a fixed route (c1 to c4). The hunter runs the route line and never shortcuts; close in, it goes for you.
 // state.chase = {id, ph:'armed'|'dread'|'run', t, leg, prog, gap, heat, pr:{pid: metres along the route}, h: hunter metres, ...}
 import { CHASES, CHASE, HUSH } from '../../shared/foes.js';
-import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, heardIn, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go, scare, sees, petFree } from './util.js'; import { taste, knownHide } from './habits.js';
+import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, heardIn, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go, scare, sees, petFree } from './util.js'; import { taste, knownHide } from './habits.js'; import { atGap } from './hush.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
 
 const lines = {}; // derived from anchors, never state
 function line(api, id) {
@@ -99,7 +99,7 @@ export default {
     if (id.startsWith('chase:bar:') && c) { const d = id.slice(10); api.unlock(d, true); api.openDoor(d); api.sfx('door_burst', ...['x', 'y', 'z'].map(k => api.world.doorById[d][k])); api.shake(0.5); }
   },
   hold(api, pid, id, t) { // friends on the same door or gate make it quicker
-    const s = api.state; if (!id.startsWith('chase:bar') && id !== 'chase:gate') return; const p = s.players[pid], n = list(s).filter(q => q.hold?.id === id).length; p.hold.t += 0.05 * 0.5 * (n - 1); if (id !== 'chase:gate' && Math.floor(t / 0.6) !== Math.floor((t - 0.05) / 0.6)) api.sfx('door_pound', p.x, p.y + 1, p.z);
+    const s = api.state; if (!id.startsWith('chase:bar') && id !== 'chase:gate') return; const p = s.players[pid], h = list(s).filter(q => q.hold?.id === id); p.hold.t += 0.05 * (0.5 * (h.length - 1) + (h.some(q => q.char === 'dex') ? POWER.shoulder - 1 : 0)); if (id !== 'chase:gate' && Math.floor(t / 0.6) !== Math.floor((t - 0.05) / 0.6)) api.sfx('door_pound', p.x, p.y + 1, p.z);
   },
   event(api, ev) { if (ev.t !== 'wipe') return; const s = api.state, id = CHASES[s.chase?.id] ? s.chase.id : s.arm?.id; if (id) { const t = s.chase ? s.chase.tries + 1 : s.arm.tries; stop(api); arm(api, id, t); } },
 };
@@ -115,7 +115,17 @@ function carry(api, c, C, L, dt) {
 // If she knows the place (you used it before) she hardly listens at all.
 function seek(api, f, c, L, run, hid, pace, dt) {
   const s = api.state, open = hid.filter(p => canCatch(api, p) && !inLamp(s, p)); if (c.fool > 0 && f.mode !== 'grab') { // fooled: she goes back the way she came for a moment
-    c.fool -= dt; trail(f, api.t); if (!run.some(q => dist(q, f) < 3)) { const q = pointAt(L, Math.max(0, c.back - 9)); f.tgt = null; setMode(f, go(api, f, q, pace * 0.5, dt) === 'there' ? 'listen' : 'glide'); const m = project(L, f, Math.max(0, c.h), 12, 4); if (m.off < 3) c.h = m.m; c.gap = 12; c.heat = 0.5; return true; } c.fool = 0; }
+    c.fool -= dt; trail(f, api.t); if (!run.some(q => dist(q, f) < 3)) { const q = pointAt(L, Math.max(0, c.back - 9)); f.tgt = null; setMode(f, go(api, f, q, pace * 0.5, dt) === 'there' ? 'listen' : f.kind === 'suet' ? 'walk' : 'glide'); const m = project(L, f, Math.max(0, c.h), 12, 4); if (m.off < 3) c.h = m.m; c.gap = 12; c.heat = 0.5; return true; } c.fool = 0; }
+  const den = f.mode === 'grab' ? null : hid.filter(inGap).sort((a, b) => dist(a, f) - dist(b, f))[0]; // a gap: she looks in, covers her face and counts, and goes back the way she came. Suet only sniffs at it
+  if (den && (!run.length || dist(den, f) < 6 && Math.abs(den.y - f.y) < 2 && run.every(q => dist(q, f) > dist(den, f) + 1)) && !(c.gaps?.[den.pid] > api.t)) {
+    const m = mouthOf(api.anchors[den.hide], POWER.stand); trail(f, api.t); c.gap = dist(den, f); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);
+    if (!c.den && dist(f, m) > 0.35) { if (go(api, f, { ...m, y: f.y }, pace * 0.8, dt) !== 'stuck') { setMode(f, 'chase'); return true; } }
+    if (!c.den) { c.den = 0.001; f._gap = den.hide; setMode(f, f.kind === 'hush' ? 'peer' : 'listen'); f.kind === 'hush' ? atGap(api, f, den.pid) : api.sfx('suet_sniff', f.x, f.y + 1.8, f.z); }
+    c.den += dt; turn(f, yawTo(f, den), 6, dt); if (f.kind === 'hush' && c.den > POWER.peer) setMode(f, 'count');
+    if (c.den > POWER.peer + 1.5) { c.den = 0; (c.gaps ||= {})[den.pid] = api.t + 14; c.fool = 6; c.back = c.h; api.sfx(f.kind === 'hush' ? 'hush_leave' : 'suet_grunt', f.x, f.y, f.z); }
+    return true;
+  }
+  c.den = 0;
   if (!open.length || f.mode === 'grab') { c.at = 0; return false; }
   const p = open.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a), rest = run.reduce((m, q) => Math.min(m, dist(q, f)), 99); if (run.length && (dist(p, f) > 6 || Math.abs(p.y - f.y) > 2 || rest < dist(p, f) - 1)) { c.at = 0; return false; }
   trail(f, api.t); f.tgt = p.pid; c.gap = dist(p, f); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);

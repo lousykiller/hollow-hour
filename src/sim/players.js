@@ -2,8 +2,9 @@
 import { ANCHORS } from '../shared/anchors.js';
 import { newPlayer } from './state.js';
 import { hunted } from './features/lib.js';
-export const RULES = { sleep: 20, wakeHold: 3, soloWake: 8, black: 3.5, keepAway: 120, maxSpeed: 8 };
-const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide' && !a.small);   // small: the gaps only one friend fits into, not offered here
+import { POWER } from '../shared/powers.js';
+export const RULES = { sleep: 20,  soloWake: 8, black: 3.5, keepAway: 120, maxSpeed: 8 };
+const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide' && !a.small); // the small ones are Ivy's: features/powers.js
 
 export function playersApi(api) {
   const { state, world } = api;
@@ -72,6 +73,6 @@ export function stepPlayers(api, dt) {
 
 export function playerPrompts(state, world, pid, out) {
   const p = state.players[pid];
-  for (const [id, q] of Object.entries(state.players)) if (id !== pid && q.st === 'asleep' && Math.hypot(q.x - p.x, q.z - p.z) < 2.4 && Math.abs(q.y - p.y) < 1.5) out.push({ id: 'core:wake:' + id, x: q.x, y: q.y + 0.7, z: q.z, r: 2.4, label: 'Wake', icon: 'wake', hold: RULES.wakeHold, pri: 3, pid: id });
+  for (const [id, q] of Object.entries(state.players)) if (id !== pid && q.st === 'asleep' && Math.hypot(q.x - p.x, q.z - p.z) < 2.4 && Math.abs(q.y - p.y) < 1.5) out.push({ id: 'core:wake:' + id, x: q.x, y: q.y + 0.7, z: q.z, r: 2.4, label: 'Wake', icon: 'wake', hold: p.char === 'dex' ? POWER.wake : POWER.wakeAll, pri: 3, pid: id });
   if (hunted(state, p)) for (const a of HIDES) if ((!a.needs || state.flags[a.needs]) && Math.abs(a.y - p.y) < 1.5 && Math.hypot(a.x - p.x, a.z - p.z) < 2 && !Object.values(state.players).some(q => q.hide === a.id)) out.push({ id: 'core:hide:' + a.id, x: a.x, y: a.y + 1.1, z: a.z, r: 1.8, label: 'Hide', icon: 'hide', hold: 0, pri: state.chase ? 0 : -1 });
 }

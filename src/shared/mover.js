@@ -16,7 +16,7 @@ export function createMover(char = 'milo') {
     m.sneak = !carrying && mag > 0.08 && (input.sneak || mag < 0.5);
     const sprinting = !carrying && !m.sneak && input.sprint && mag > 0.5 && m.stam > 0 && !m.winded;
     if (sprinting) { m.stam = Math.max(0, m.stam - dt / sprintTime); if (m.stam === 0) m.winded = MOVE.winded; } else if (!m.winded) m.stam = Math.min(1, m.stam + dt / MOVE.refill);
-    let v = mag < 0.08 ? 0 : carrying ? MOVE.carry : m.sneak ? MOVE.sneak : sprinting ? MOVE.sprint : MOVE.walk;
+    let v = mag < 0.08 ? 0 : carrying ? char === 'dex' ? MOVE.walk : MOVE.carry : m.sneak ? MOVE.sneak : sprinting ? MOVE.sprint : MOVE.walk;
     if (m.winded) v *= 0.8; if (m.stumble) v *= 0.25; v *= slow;
     const s = Math.sin(m.yaw), c = Math.cos(m.yaw), tx = (c * mx - s * mz) * v, tz = (-s * mx - c * mz) * v, k = 1 - Math.exp(-dt * (m.knocked > 0 ? 1.5 : m.ground ? 14 : 5)); m.knocked = Math.max(0, (m.knocked || 0) - dt);
     m.vx += (tx - m.vx) * k; m.vz += (tz - m.vz) * k;

@@ -1,10 +1,10 @@
 // Every word the interface itself says. Story lines live in shared/script.js. Plain, friendly, short.
 import { ITEMS as NAMES } from '../shared/text/puzzles.js';
 export const CHARS = {
-  milo: { name: 'Milo', full: 'Milo Reyes', icon: 'torch', perk: 'Big battery', perkText: 'Flashlight lasts 40% longer', bio: 'Laughs when he is scared. Laughs a lot.', colour: '#e9ae2f' },
-  sage: { name: 'Sage', full: 'Sage Okafor', icon: 'find', perk: 'Clue sense', perkText: 'Spots clues from further away', bio: 'Brought a notebook. Page one says "bad idea".', colour: '#6fb088' },
-  dex: { name: 'Dex', full: 'Dex Marlow', icon: 'sprint', perk: 'Long sprint', perkText: 'Runs longer before puffing out', bio: 'Not scared. Walking fast on purpose.', colour: '#e0685c' },
-  ivy: { name: 'Ivy', full: 'Ivy Chen', icon: 'ear', perk: 'Soft feet', perkText: 'Makes 40% less noise', bio: 'Totally fine. Just closing her eyes for a second.', colour: '#b592e0' },
+  milo: { name: 'Milo', full: 'Milo Reyes', icon: 'steps', perk: 'Finds the way', perkText: 'His flashlight shows footprints that lead on', bio: 'Laughs when he is scared. Laughs a lot.', colour: '#e9ae2f' },
+  sage: { name: 'Sage', full: 'Sage Okafor', icon: 'find', perk: 'Reads clues', perkText: 'Clues glint for her, and she adds a pencil note', bio: 'Brought a notebook. Page one says "bad idea".', colour: '#6fb088' },
+  dex: { name: 'Dex', full: 'Dex Marlow', icon: 'heave', perk: 'Strong', perkText: 'Lifts and throws heavy things, holds doors longer', bio: 'Not scared. Walking fast on purpose.', colour: '#e0685c' },
+  ivy: { name: 'Ivy', full: 'Ivy Chen', icon: 'crawl', perk: 'Fits anywhere', perkText: 'Crawls into gaps where nothing can reach her', bio: 'Totally fine. Just closing her eyes for a second.', colour: '#b592e0' },
 };
 export const CHAR_IDS = Object.keys(CHARS);
 // Names come from this list only, so nobody can type anything nasty.
