@@ -1,13 +1,13 @@
 // The Den: thirty years of being eleven. Everything here is a joke until you count the bowls.
 import { write, specks } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
-import { small, fan, TAU, ROSE, CREAM, GOLD, MOSS, INK, mul, grime, dot, seam, TOYS, looking } from './childhood_toys.js';
+import { fit, small, fan, TAU, ROSE, CREAM, GOLD, MOSS, INK, mul, grime, dot, seam, TOYS, looking } from './childhood_toys.js';
 import { soupbowl } from './childhood_shared.js';
 import * as art from './childhood_den_art.js';
 const T = WORLD_TEXT.childhood.den, ORANGE = [0.85, 0.3, 0.06], BULB = [[2.1, 0.55, 0.25], [1.9, 1.2, 0.35], [0.45, 1.3, 0.5], [0.4, 0.7, 1.9]];
 const tack = (B, x, y, z, c = ROSE) => B.pillow('lacquer', x, y, z, 0.022, 0.022, 0.016, { e: 1, nu: 6, nv: 3, color: c });
 /** A drawing pinned crookedly to the boards. */
-const pinned = (P, key, W, H, draw, tilt = 2) => { const { B, w, h } = P, r = P.paint(key, W, H, draw); B.at({ y: h / 2, rz: tilt }, () => { B.card('paint', r, 0, 0, -0.012, w, h, { curl: 0.018 }); for (const [a, b] of [[-1, 1], [1, 1], [0.94, -1]]) tack(B, a * (w / 2 - 0.03), b * (h / 2 - 0.03), -0.032, a > 0 ? ROSE : INK); }); };
+const pinned = (P, key, W, H, draw, tilt = 2) => { const { B, w, h } = P, r = P.paint(key, ...fit(0.8, W, H, draw)); B.at({ y: h / 2, rz: tilt }, () => { B.card('paint', r, 0, 0, -0.012, w, h, { curl: 0.018 }); for (const [a, b] of [[-1, 1], [1, 1], [0.94, -1]]) tack(B, a * (w / 2 - 0.03), b * (h / 2 - 0.03), -0.032, a > 0 ? ROSE : INK); }); };
 
 export default {
   /** Gerald's nest: a sleeping bag in a pile of quilts and thirty lost coats. There is a dent in it exactly his size. */
@@ -62,7 +62,7 @@ export default {
   },
 
   /** Every time he checked his watch. */
-  tallywall(P) { const { B, w, h } = P; B.card('decal', P.paint('tally', 400, 225, art.tally(T)), 0, h / 2, -0.006, w, h); for (let i = 0; i < 3; i++) B.at({ x: 0.9 + i * 0.05, y: 0.02 - h * 0, z: -0.05, rz: 90, ry: i * 20 }, () => B.lathe('linen', 0, 0, 0, [[0, 0], [0.009, 0], [0.009, 0.04], [0, 0.04]], 6, { color: [1.6, 1.6, 1.5] })); },
+  tallywall(P) { const { B, w, h } = P; B.card('decal', P.paint('tally', ...fit(0.76, 400, 225, art.tally(T))), 0, h / 2, -0.006, w, h); for (let i = 0; i < 3; i++) B.at({ x: 0.9 + i * 0.05, y: 0.02 - h * 0, z: -0.05, rz: 90, ry: i * 20 }, () => B.lathe('linen', 0, 0, 0, [[0, 0], [0.009, 0], [0.009, 0.04], [0, 0.04]], 6, { color: [1.6, 1.6, 1.5] })); },
 
   /** His map of the house, with everything he has worked out, and a line for the exit that goes round and round. */
   drawnmap(P) { pinned(P, 'gmap', 330, 242, art.map(T.map), -1.5); },

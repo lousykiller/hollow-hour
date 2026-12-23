@@ -2,6 +2,8 @@
 import { write } from '../paint.js';
 export const TAU = Math.PI * 2, ROSE = [0.4, 0.13, 0.13], CREAM = [0.8, 0.74, 0.62], DUSK = [0.09, 0.13, 0.24], GOLD = [0.95, 0.8, 0.52], MOSS = [0.24, 0.27, 0.13], INK = [0.12, 0.18, 0.3], THREAD = [0.62, 0.04, 0.03];
 export const mul = (c, k) => [c[0] * k, c[1] * k, c[2] * k];
+/** Same drawing on a smaller patch of the picture sheet: P.paint(key, ...fit(k, w, h, draw)). */
+export const fit = (k, w, h, draw) => [Math.round(w * k), Math.round(h * k), g => { g.save(); g.scale(k, k); draw(g, w, h); g.restore(); }];
 /** Darker toward the bottom, as if hands and years had been at it. */
 export const grime = (c, y0 = 0, h = 0.5, k = 0.55) => p => mul(c, k + (1 - k) * Math.min(1, Math.max(0, (p[1] - y0) / h)));
 

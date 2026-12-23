@@ -2,7 +2,7 @@
 import { write } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import common from './common.js';
-import { TAU, ROSE, CREAM, GOLD, mul, grime, dot, eyes, TOYS, STILL, block, looking, visits, watchers } from './childhood_toys.js';
+import { TAU, ROSE, CREAM, GOLD, mul, grime, dot, eyes, fit, TOYS, STILL, block, looking, visits, watchers } from './childhood_toys.js';
 import { paper } from './childhood_shared.js';
 const T = WORLD_TEXT.childhood, WHITE = [1.05, 0.97, 0.84];
 /** Things that rock on curved runners: R = runner radius. Rolls instead of sliding. */
@@ -119,7 +119,7 @@ export default {
 
   /** The inspection chart. Stars for hands, teeth and shoes. Nobody has ever earned one for shutting their eyes. */
   chart(P) {
-    const { B, w, h } = P, r = P.paint('chart', 176, 136, (g, W, H) => { g.fillStyle = '#e0d2b2'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(120,50,46,.7)'; g.lineWidth = 1.5; g.strokeRect(4, 4, W - 8, H - 8); T.chart.forEach((t, i) => { write(g, t, 26 + i * 41, 22, i === 3 ? 6 : 7.5, { align: 'center', width: 1.2 }); for (let k = 0; k < 6; k++) { g.strokeRect(9 + i * 41, 30 + k * 16, 36, 14); if (i < 3 && (i * 5 + k * 3) % 7) { g.fillStyle = '#b8862c'; g.beginPath(); for (let q = 0; q < 10; q++) { const a = q / 10 * TAU, l = q % 2 ? 2.4 : 5.6; g.lineTo(27 + i * 41 + Math.sin(a) * l, 37 + k * 16 - Math.cos(a) * l); } g.fill(); } if (i === 3) { g.strokeStyle = '#7a2320'; g.beginPath(); g.ellipse(27 + i * 41, 37 + k * 16, 8, 4.4, 0, 0, 7); g.stroke(); g.fillStyle = '#7a2320'; g.beginPath(); g.arc(27 + i * 41, 37 + k * 16, 2.4, 0, 7); g.fill(); g.strokeStyle = 'rgba(120,50,46,.7)'; } } }); });
+    const { B, w, h } = P, r = P.paint('chart', ...fit(0.8, 176, 136, (g, W, H) => { g.fillStyle = '#e0d2b2'; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(120,50,46,.7)'; g.lineWidth = 1.5; g.strokeRect(4, 4, W - 8, H - 8); T.chart.forEach((t, i) => { write(g, t, 26 + i * 41, 22, i === 3 ? 6 : 7.5, { align: 'center', width: 1.2 }); for (let k = 0; k < 6; k++) { g.strokeRect(9 + i * 41, 30 + k * 16, 36, 14); if (i < 3 && (i * 5 + k * 3) % 7) { g.fillStyle = '#b8862c'; g.beginPath(); for (let q = 0; q < 10; q++) { const a = q / 10 * TAU, l = q % 2 ? 2.4 : 5.6; g.lineTo(27 + i * 41 + Math.sin(a) * l, 37 + k * 16 - Math.cos(a) * l); } g.fill(); } if (i === 3) { g.strokeStyle = '#7a2320'; g.beginPath(); g.ellipse(27 + i * 41, 37 + k * 16, 8, 4.4, 0, 0, 7); g.stroke(); g.fillStyle = '#7a2320'; g.beginPath(); g.arc(27 + i * 41, 37 + k * 16, 2.4, 0, 7); g.fill(); g.strokeStyle = 'rgba(120,50,46,.7)'; } } }); }));
     B.bevel('lacquer', -w / 2, 0, -0.012, w / 2, h, 0.014, 0.01, { color: ROSE }); B.card('paint', r, 0, h / 2, -0.0135, w - 0.07, h - 0.07); for (const s of [-1, 1]) dot(B, 'brass', s * (w / 2 - 0.07), h - 0.06, -0.016, 0.013, GOLD, 7, 0.006);
   },
 
