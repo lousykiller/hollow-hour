@@ -66,9 +66,9 @@ export const STEPS = [
   { id: 'a4_maze', done: api => anyIn(api, 'maze'), solve: api => (api.state.puz.items.garden_key ? [{ go: 'gh_flower', use: 'items:garden_key' }] : [...viaDoors(api, 'd_maze'), { go: 'mz_in', who: 'all' }].slice(0, 1)) },
   { id: 'a4_lamps', lines: [[4, 'a4_pip_garden'], [14, 'a4_sage_quiet'], [20, 'new_tracks']], done: api => api.state.puz.lamps.lit.every(Boolean), solve: lamps.solve, exit(api) { api.state.puz.items.library_key = 'mz_sundial'; } },
   { id: 'a4_sundial', done: api => F(api).sundial_taken, solve: () => [{ go: 'mz_sundial', use: 'items:library_key' }], exit: api => lamps.out(api) },
-  { id: 'a4_chase', done: api => F(api).thorne_rest, solve: api => (F(api).thorne_calm ? cases.solve(api, 'thorne') : lamps.solve(api)), exit: api => sayLater(api, [10, 'a4_gate_back']) },
+  { id: 'a4_chase', done: api => F(api).thorne_rest, solve: api => (F(api).thorne_calm ? cases.solve(api, 'thorne') : lamps.solve(api)) },
 
-  { id: 'a5_open', lines: [[12, 'a5_voice_back']], done: api => !api.state.doors.d_library.locked && anyIn(api, 'library'), solve: api => [...viaDoors(api, 'd_library'), { go: 'li_riddle', who: 'all' }].slice(0, 1), exit: api => api.checkpoint('n_library') },
+  { id: 'a5_open', done: api => !api.state.doors.d_library.locked && anyIn(api, 'library'), solve: api => [...viaDoors(api, 'd_library'), { go: 'li_riddle', who: 'all' }].slice(0, 1), exit: api => api.checkpoint('n_library') },
   { id: 'a5_books', lines: [[20, 'a5_voice_odette'], [45, 'a5_pip_chair'], [70, 'a5_pip_willow']], done: api => F(api).library_done, solve: library.solve, exit: api => open(api, 'd_bookcase') },
   { id: 'a5_clocks', lines: [[8, 'a5_voice_further']], done: api => F(api).gallery_done, solve: gallery.solve, exit: api => open(api, 'd_ball1', 'd_ball2') },
   { id: 'a5_latch', lines: [[3, 'new_mirror'], [30, 'a5_pip_morning']], done: api => F(api).latch_pinned, solve: wait('ba_latch') },

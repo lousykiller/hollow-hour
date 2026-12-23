@@ -1,5 +1,5 @@
 // Fresh air: the frozen front door, the moonflower, the maze lanterns, the sundial.
-import { P, key, nearP, flag, holding, is, doorPos, viaDoors, cool } from './lib.js';
+import { P, key, nearP, flag, holding, is, doorPos, viaDoors, cool, sayLater } from './lib.js';
 
 export const frontdoor = {
   id: 'frontdoor',
@@ -58,3 +58,24 @@ export const watering = {
   prompts(api, pid, out) { if (api.state.flags.flower_open && api.has('watering_can')) P(api, pid, out, 'watering', 'pour', 'gh_flower', 'Water her', { hold: 1.5, icon: 'can' }); },
   use(api, pid, pr) { if (pr === 'watering:pour' && api.take('watering_can')) { api.state.puz.kind.thorne = 1; api.sfx('water', -16.2, 1, -27); api.say('kind_thorne'); api.stat(pid, 'kind', 1); } },
 };
+
+// Her own stone. Once Thorne is at rest Pip is standing by it, in the quiet, and says whose it is. Nobody is stopped: you watch, or you walk past.
+// It starts when the title of the act has gone. z.t: seconds since somebody came near. It waits for them for as long as they are out here.
+const G = { near: 9, secs: 14.8, turn: 5.4, go: 10.6 };
+export const grave = {
+  id: 'grave',
+  init(api) { api.state.puz.grave = { t: -1 }; },
+  step(api, dt) {
+    const s = api.state, z = s.puz.grave, g = api.anchors.mz_grave_pip; if (!z || z.done) return;
+    if (z.t >= 0 && !is(api, 'a5_open')) { z.done = 1; if (!s.npcs.pip?.case) delete s.npcs.pip; sayLater(api, [2, 'a5_voice_back']); return; } if (!is(api, 'a5_open') || s.chase || s.scene) return;
+    if (P_(api).some(p => HOUSE(p.room))) { if (z.t < 0 || z.t > G.secs) { z.done = 1; delete s.npcs.pip; sayLater(api, [1, 'a4_gate_back'], [8.5, 'a5_voice_back']); return; } }
+    if (z.t > G.secs) return; const n = s.npcs.pip, near = P_(api).filter(p => p.room === 'maze').map(p => [Math.hypot(p.x - g.x, p.z - g.z), p]).sort((a, b) => a[0] - b[0])[0];
+    if (z.t < 0) { if (s.stepT < 7.5 || !near || near[0] > G.near) return; z.t = 0; s.npcs.pip = { kind: 'pip', x: g.x - 0.75, y: 0, z: g.z + 0.35, yaw: -0.75, mode: 'idle' }; api.sfx('ghost_arrive', g.x, 1, g.z); }
+    const was = z.t; z.t += dt; const at = v => was < v && z.t >= v; if (!n) return;
+    if (at(2.2)) api.say('a4_pip_mine_1'); if (at(6.2)) api.say('a4_pip_mine_2');
+    if (z.t > G.turn && z.t < G.go - 0.6 && near) n.yaw = ease(n.yaw, Math.atan2(-(near[1].x - n.x), -(near[1].z - n.z)), dt); // she turns to whoever is nearest to tell them the rest
+    if (z.t > G.go) { n.mode = 'walk'; n.yaw = ease(n.yaw, 0, dt); n.z -= dt * 0.75; } // and goes on, past it, into the snow
+    if (z.t > G.secs) { api.sfx('ghost_arrive', n.x, 1, n.z); delete s.npcs.pip; }
+  },
+};
+const P_ = api => Object.values(api.state.players).filter(p => p.st === 'ok'), HOUSE = r => !['maze', 'glasshouse', 'yard'].includes(r), ease = (a, b, dt) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * Math.min(1, dt * 3);
