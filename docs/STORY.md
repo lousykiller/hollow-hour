@@ -111,7 +111,7 @@ The host teaches rules that suit him. Wren and Pip notice things that set people
 | Who | What players see | Line |
 |---|---|---|
 | The Hush | Her first visit | `host_coming`, `host_found` |
-| Suet | A pan falls across the kitchen, and he goes to it, not to you | `a2_voice_cook` |
+| Suet | A pan falls across the kitchen. He charges it, flattens it, and stands there listening | `a2_voice_cook` before, `teach_suet` after |
 | Nettle | A sound behind you. You look. She is closer | `new_blink` |
 | Thorne | Through a gap in the hedge, he walks along old footprints one by one, past somebody standing off the trail, and stops where they stop | `new_tracks` |
 | Latch | He bows to a dancer across the floor. A breath later the dancer is gone | `teach_latch` |
