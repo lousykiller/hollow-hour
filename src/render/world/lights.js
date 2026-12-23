@@ -101,7 +101,7 @@ export function buildSprites(mansion) {
 }
 
 // --- flashlights and roaming lights --------------------------------------------------------------
-const WIDE = 0.68, BEAM = 0.44, CORE = Math.tan(BEAM) / Math.tan(WIDE); // half angles: the faint spill, the bright circle
+const WIDE = 0.78, BEAM = 0.5, CORE = Math.tan(BEAM) / Math.tan(WIDE); // half angles: the faint spill, the bright circle
 function cookie() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   // a hard bright circle, a thin brighter lip where the lens ends, and outside it a faint spill that only just finds the furniture
