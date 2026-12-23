@@ -38,8 +38,8 @@ function build() {
   return building ||= (async () => {
     await new Promise(r => setTimeout(r, 30)); // let the screen paint first
     const { getWorld } = await import('./sim/index.js');
-    loadKids({ small: !!guard.light }); // the four, fetched while the house is being built
     guard.busy(true); render = createRender(canvas, { light: guard.light, quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
+    loadKids({ small: render.quality < 2, none: !!guard.light }); // the four, fetched while the house is being built
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'hidden') { lostHidden = true; return; } guard.lost(); again(); });
     canvas.addEventListener('webglcontextrestored', () => { if (lostHidden) again(); });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });

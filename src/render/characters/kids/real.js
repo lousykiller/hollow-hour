@@ -9,12 +9,12 @@ const GOT = {}, WAIT = {}, TEX = {}; let strands = null, all = null;
 const base = () => globalThis.HH_MODELS || 'models/', v = () => (typeof __BUILD__ === 'undefined' ? '' : '?v=' + __BUILD__), get = f => fetch(base() + f + v()).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
 /** one picture, never larger than `max`; the phone's own copy is let go as soon as the graphics side has it */
 const image = (name, srgb, max) => (TEX[name] ||= get(name).then(r => r.blob()).then(async b => { const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, m = await createImageBitmap(b, o); if (m.width <= max) return m; const s = await createImageBitmap(m, { ...o, resizeWidth: max, resizeHeight: max, resizeQuality: 'high' }); m.close(); return s; })
-  .then(b => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t; }));
-const fetchKid = (kind, size = 1024) => (WAIT[kind] ||= Promise.all([get(kind + '.kid').then(r => r.arrayBuffer()), image(kind + '-skin.webp', 1, size), image(kind + '-cloth.webp', 1, size), image(kind + '-clothn.webp', 0, Math.min(size, 512)), image('strands.webp', 1, size)]).then(([buf, skin, cloth, clothn, hair]) => { strands = hair; return { ...parse(buf), tex: { skin, cloth, clothn } }; }));
+  .then(b => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { b.close(); t.onUpdate = null; }; return t; }));
+const fetchKid = (kind, size = 1024) => (WAIT[kind] ||= Promise.all([get(kind + '.kid').then(r => r.arrayBuffer()), image(kind + '-skin.webp', 1, size), image(kind + '-cloth.webp', 1, size), image(kind + '-clothn.webp', 0, size / 2), image('strands.webp', 1, size)]).then(([buf, skin, cloth, clothn, hair]) => { strands = hair; return { ...parse(buf), tex: { skin, cloth, clothn } }; }));
 /** one kid, for the viewers in dev/ */
 export const loadKid = kind => (SCULPTED.includes(kind) ? fetchKid(kind).then(k => { GOT[kind] = k; return true; }) : Promise.resolve(false)).catch(e => { console.warn('kid', kind, e?.message); return false; });
-/** For the game: all four or none, decided once, so nobody ever changes body in the middle of a night and the four always match. Starts with the house, behind the menu. A phone that is short of memory gets smaller pictures. */
-export const loadKids = ({ small = false, wait = 25000 } = {}) => (all ||= Promise.race([Promise.all(SCULPTED.map(k => fetchKid(k, small ? 512 : 1024))), new Promise((_, no) => setTimeout(() => no(new Error('too slow')), wait))]).then(L => { L.forEach((k, i) => { GOT[SCULPTED[i]] = k; }); return true; }, e => { console.warn('kids: drawn in code tonight,', e?.message); return false; }));
+/** For the game: all four or none, decided once, so nobody ever changes body in the middle of a night and the four always match. Starts with the house, behind the menu. Phones get smaller pictures (all of them together about 20 MB); a phone that has just run out of memory, or an old one, gets no files at all and the four drawn in code. */
+export const loadKids = ({ small = false, none = false, wait = 25000 } = {}) => (all ||= none ? Promise.resolve(false) : Promise.race([Promise.all(SCULPTED.map(k => fetchKid(k, small ? 512 : 1024))), new Promise((_, no) => setTimeout(() => no(new Error('too slow')), wait))]).then(L => { L.forEach((k, i) => { GOT[SCULPTED[i]] = k; }); return true; }, e => { console.warn('kids: drawn in code tonight,', e?.message); return false; }));
 export const realKid = kind => GOT[kind];
 
 /** a list of small moves kept in small numbers; three.js reads it once, to make the picture the muscles are drawn from */
@@ -35,6 +35,7 @@ function parse(buf) {
       const L = [I, ...m.lod.map(l => take(Uint16Array, l))], all = new Uint16Array(L.reduce((a, l) => a + l.length, 0)), R = []; let q = 0; for (const l of L) { all.set(l, q); R.push([q, l.length]); q += l.length; } g.setIndex(new THREE.BufferAttribute(all, 1)); g.userData.ranges = R; g.userData.tail = R[2]; g.setDrawRange(...R[0]);
     }
     g.computeBoundingSphere(); g.boundingSphere.radius *= 1.6; geo[name] = g;
+    if (name !== 'skin' && name !== 'cloth') for (const a of [...Object.values(g.attributes), g.index]) a.onUpload(function () { this.array = new this.array.constructor(0); }); // the graphics side has them now. Skin and clothes stay: gear.js measures them, and briars grow on them (scares/taken.js)
   }
   return { H, geo };
 }
@@ -59,7 +60,7 @@ export function realBody(R, rig, { rim }) {
   const inv = R.H.bones.map(([, , p, r]) => new THREE.Matrix4().set(r[0], r[1], r[2], p[0], r[3], r[4], r[5], p[1], r[6], r[7], r[8], p[2], 0, 0, 0, 1).invert()), bones = rig.bones.slice(0, inv.length), sk = new THREE.Skeleton(bones, inv);
   const o = { real: 1, rim, rimAmt: 0.5 }, std = (p, h) => hookMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, ...p }), { ...o, ...h });
   const mats = { skin: std({ map: R.tex.skin }, { softSkin: 1 }), cloth: std({ map: R.tex.cloth, normalMap: R.tex.clothn, side: THREE.DoubleSide }, { lined: 1 }), hair: std({ map: strands, alphaTest: 0.32, side: THREE.DoubleSide, color: new THREE.Color(2.1, 2.1, 2.1) }, { hair: 1 }) };
-  const meshes = {}; for (const [k, g] of Object.entries(R.geo)) { const m = new THREE.SkinnedMesh(g, mats[k] || (k === 'hand' ? mats.skin : mats.hair)); m.bind(sk, new THREE.Matrix4()); m.boundingSphere = g.boundingSphere.clone(); m.name = k; m.castShadow = k !== 'brow'; if (g.morphAttributes.position) { m.morphTargetInfluences = g.userData.names.map(() => 0); m.userData.at = Object.fromEntries(g.userData.names.map((n, i) => [n, i])); } if (g.userData.ranges) m.onBeforeRender = () => g.setDrawRange(...g.userData.ranges[m.userData.lvl || 0]); meshes[k] = m; }
+  const meshes = {}; for (const [k, g] of Object.entries(R.geo)) { const m = new THREE.SkinnedMesh(g, mats[k] || (k === 'hand' ? mats.skin : mats.hair)); m.bind(sk, new THREE.Matrix4()); m.boundingSphere = g.boundingSphere.clone(); m.name = k; m.castShadow = k !== 'brow'; if (g.morphAttributes.position) { m.morphTargetInfluences = g.userData.names.map(() => 0); m.userData.at = Object.fromEntries(g.userData.names.map((n, i) => [n, i])); } if (g.morphAttributes.position) m.onAfterRender = () => { for (const L of Object.values(g.morphAttributes)) for (const a of L) a.array = null; m.onAfterRender = () => {}; }; if (g.userData.ranges) m.onBeforeRender = () => g.setDrawRange(...g.userData.ranges[m.userData.lvl || 0]); meshes[k] = m; }
   return { mats, meshes };
 }
 
