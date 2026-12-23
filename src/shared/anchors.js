@@ -218,6 +218,12 @@ const list = [
   {id:'gh_can',room:'glasshouse',x:-20,y:0,z:-26,ry:0,type:'pickup'},
   {id:'gh_hide',room:'glasshouse',x:-22,y:0,z:-33,ry:270,type:'hide'},
   {id:'gh_window',room:'glasshouse',x:-9.9,y:0,z:-30,ry:90,type:'mark'},
+  {id:'ki_dumb',room:'kitchen',x:-10.1,y:0,z:-11.5,ry:90,type:'use'},
+  {id:'de_lift',room:'den',x:-12.7,y:10,z:9,ry:90,type:'use'},
+  {id:'de_gerald',room:'den',x:-17.5,y:10,z:11.5,ry:0,type:'npc'},
+  {id:'de_bed',room:'den',x:-17.8,y:10,z:6.4,ry:0,type:'mark'},
+  {id:'de_radio',room:'den',x:-14.5,y:10,z:12.2,ry:0,type:'use'},
+  {id:'de_wall',room:'den',x:-15.5,y:10,z:5.7,ry:180,type:'clue'},
   // Hedge maze, placed by cell so they always sit in a corridor.
   ...[['mz_in', 6, 12, 'zone'], ['mz_lamp_1', 2, 9, 'hold'], ['mz_lamp_2', 10, 10, 'hold'], ['mz_lamp_3', 2, 2, 'hold'], ['mz_lamp_4', 10, 2, 'hold'],
     ['mz_thorne', 6, 2, 'foe'], ['mz_beast_1', 1, 6, 'foe'], ['mz_beast_2', 11, 6, 'foe'], ['mz_hide_1', 4, 11, 'hide'], ['mz_hide_2', 8, 1, 'hide'], ['mz_hide_3', 0, 4, 'hide'], ['mz_keep', 12, 12, 'pickup']]

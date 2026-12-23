@@ -61,8 +61,8 @@ export function createSession({ transport = null, me, create = false, createHost
   // The sim's players must match who is actually here.
   function syncPlayers() {
     const here = new Map(list.filter(e => e.on).map(e => [e.pid, e]));
-    for (const pid of Object.keys(sim.state.players)) if (!here.has(pid)) sim.removePlayer(pid);
-    for (const [pid, e] of here) if (!sim.state.players[pid]) sim.addPlayer(pid, { slot: e.slot, char: e.char, name: e.name });
+    for (const [pid, p] of Object.entries(sim.state.players)) if (!here.has(pid) && p.st !== 'away') sim.removePlayer(pid);
+    for (const [pid, e] of here) if (!sim.state.players[pid] || sim.state.players[pid].st === 'away') sim.addPlayer(pid, { slot: e.slot, char: e.char, name: e.name });
   }
 
   function sendRoster(to = null) { post(to, { m: 'roster', term: auth.term, slot: auth.slot, list }); }
@@ -235,7 +235,10 @@ export function createSession({ transport = null, me, create = false, createHost
   }
 
   const onHide = e => { if (!e.persisted) leave(); };
-  const onVisibility = () => { if (globalThis.document.visibilityState === 'visible' && now() - lastTick > STALL) doubt(); };
+  const onVisibility = () => {
+    // About to be frozen by the phone: give everyone the exact state, so whoever takes over loses nothing.
+    if (globalThis.document.visibilityState === 'hidden' && sim && transport) sendFull(null);
+    if (globalThis.document.visibilityState === 'visible' && now() - lastTick > STALL) doubt(); };
   globalThis.addEventListener?.('pagehide', onHide);
   globalThis.document?.addEventListener('visibilitychange', onVisibility);
 

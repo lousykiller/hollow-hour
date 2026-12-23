@@ -1,0 +1,97 @@
+// One running game on one phone: takes input, moves you, feeds the host, and hands a smoothed picture to render, sound and UI.
+import { createSession } from './net/session.js';
+import { OnlineTransport } from './net/transport.js';
+import { createInterp } from './net/interp.js';
+import { createSim, getWorld, getPrompts } from './sim/index.js';
+import { createMover } from './shared/mover.js';
+import { SCRIPT, SPEAKERS } from './shared/script.js';
+import * as TEXT from './shared/text/index.js';
+
+const SAVE = 'hh.save.v1';
+export const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s?.state?.v === 1 && Date.now() - s.at < 14 * 864e5 ? s : null; } catch { return null; } };
+export const clearSave = () => { try { localStorage.removeItem(SAVE); } catch { /* private mode */ } };
+const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
+
+/** Looks a line up: story script first, then puzzle text, then the id itself. */
+export function line(id, ev = {}) {
+  const e = SCRIPT[id] || TEXT.get(id); const raw = e?.text ?? (ev.text || ''), text = Array.isArray(raw) ? raw[(ev.r || 0) % raw.length] : raw;
+  const vars = ev.vars || {}; const who = ev.who || e?.who || 'house';
+  return { id, who, name: SPEAKERS[who] ?? '', dur: e?.dur, tag: e?.tag, text: text.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; return typeof v === 'number' ? NUM[v] ?? String(v) : v ?? ''; }), missing: !e };
+}
+
+export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, transport: given, onStatus, onRoster }) {
+  const world = getWorld(), mover = createMover(me.char), interp = createInterp();
+  let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, lastSt = null, charNow = me.char, hitT = {}, musicNow = null, others = {};
+  const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
+  const session = createSession({ transport, me, create: create || solo,
+    createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: solo ? {} : { lobby: 1 } }); game.sim = sim; return sim; },
+    onState: s => { state = s; if (s.t !== lastHeard) { lastHeard = s.t; interp.pushState(s, performance.now()); } }, onEvent: e => onEvent(e), onRoster, onStatus });
+  const mine = () => state?.players[session.pid];
+  const send = i => session.sendIntent(i);
+
+  function onEvent(e) {
+    switch (e.t) {
+      case 'say': { const l = line(e.id, e); ui.say(l); audio.babble(l.who, l.text); break; }
+      case 'sfx': audio.sfx(e.k, { x: e.x, y: e.y, z: e.z, vol: e.vol, rate: e.rate }); break;
+      case 'shake': render.shake(e.a); break;
+      case 'scare': { const wait = audio.sfx(e.sfx || 'scare_' + e.k, { x: e.x, y: e.y, z: e.z }) || 0; setTimeout(() => { if (closed) return; actors.playScare?.(e.k, e); render.playScare(e.k, { gentle: ui.settings?.gentle }); navigator.vibrate?.(ui.settings?.gentle ? 40 : [80, 40, 200]); }, wait * 1000); break; }
+      case 'stumble': mover.stumble = 0.6; audio.sfx('stumble'); break;
+      case 'flash': render.flash(); break;
+      case 'toast': { const l = line(e.id, e); ui.toast({ ...e, text: l.text }); break; }
+      case 'got': audio.sfx('pickup'); break;
+      case 'checkpoint': audio.sfx('hint'); break;
+      case 'badge': audio.sfx('badge'); break;
+      case 'locked': break;
+      default:
+    }
+    ui.event?.(e, state); panels?.event?.(e, state); actors.event?.(e, state);
+  }
+
+  // Lines of sight for sound: a shut door between you and a noise muffles it.
+  function update(dt) {
+    if (closed || !state) return null;
+    const p = mine(); if (!p) return null; const now = performance.now(), inp = ui.input;
+    if (p.char !== charNow) { charNow = p.char; Object.assign(mover, createMover(p.char), { x: mover.x, y: mover.y, z: mover.z, n: mover.n }); }
+    if (p.tpN !== tpN) { tpN = p.tpN; mover.teleport({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, n: p.tpN }); inp.yaw = p.yaw; inp.pitch = 0; render.snap?.(); }
+    const frozen = p.st !== 'ok' || !!state.scene || !!state.lobby || !!panels?.isOpen?.();
+    const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { mover.update(inp, dt / n, world, state, { frozen, carrying: !!p.carry, arena: !!state.boss, slow: state.flags.slow?.[session.pid] ?? 1 }); if (mover.jumped) audio.sfx('jump'); if (mover.landed > 3) audio.sfx('land', { vol: Math.min(1, mover.landed / 8) }); inp.jump = false; }
+    if (!state.lobby) session.sendPose(mover.pose());
+    // things only this phone can judge fairly (sweeping hands, steam): foes expose them as pure functions of synced time
+    for (const h of actors.hazards?.(state, mover) || []) if (!(hitT[h.k] > now)) { hitT[h.k] = now + 1200; send({ t: 'hit', k: h.k }); }
+
+    prompts = frozen && p.st !== 'hidden' ? [] : getPrompts(state, world, session.pid).slice(0, 3);
+    if (heldId && !prompts.some(q => q.id === heldId)) { send({ t: 'hold', id: heldId, on: false }); heldId = null; }
+
+    // smoothed copy of everyone else
+    const V = { ...state, players: {}, foes: {}, npcs: {} };
+    for (const g of ['players', 'foes', 'npcs']) for (const [id, e] of Object.entries(state[g])) { const s = g === 'players' && id === session.pid ? null : interp.sample(g + ':' + id, now); V[g][id] = s ? { ...e, ...s } : e; }
+    V.players[session.pid] = { ...p, x: mover.x, y: mover.y, z: mover.z, yaw: mover.yaw, face: mover.face ?? mover.yaw, pitch: mover.pitch, anim: p.st === 'ok' ? mover.anim : p.anim, speed: mover.speed, torch: p.st === 'ok' && mover.torch ? 1 : 0, stam: mover.stam, batt: mover.batt };
+    sounds(V, p, dt);
+    if (session.isHost && (saveT += dt) > 5 && !state.lobby) { saveT = 0; try { localStorage.setItem(SAVE, JSON.stringify({ at: Date.now(), room, solo, char: me.char, pid: session.pid, state })); } catch { /* full or private */ } }
+    if (p.st !== lastSt) { if (p.st === 'waking') audio.sfx('blanket'); lastSt = p.st; }
+    return { state: V, me: session.pid, prompts, held: heldId, hostT: state.t, input: inp, fear, isHost: session.isHost, roster: session.roster, status: session.status, room,
+      sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, gentle: ui.settings?.gentle };
+  }
+
+  const foot = (room, y) => room === 'yard' || room === 'maze' ? 'step_snow' : ['kitchen', 'cellar', 'cellarstair', 'tower', 'glasshouse'].includes(room) ? 'step_stone' : ['westhall', 'easthall', 'nursery', 'piproom', 'odette', 'parlor'].includes(room) ? 'step_carpet' : 'step_wood';
+  function sounds(V, p, dt) {
+    audio.listener(mover.x, mover.y + 1.5, mover.z, mover.yaw);
+    for (const [id, q] of Object.entries(V.players)) {
+      const o = others[id] || (others[id] = { x: q.x, z: q.z, d: 0 }), d = Math.hypot(q.x - o.x, q.z - o.z); o.x = q.x; o.z = q.z; if (d > 2 || q.st !== 'ok') continue;
+      o.d += d; const stride = q.anim === 'run' ? 1.5 : q.anim === 'sneak' ? 0.9 : 1.15; if (o.d > stride && q.anim !== 'jump' && q.anim !== 'fall') { o.d = 0; audio.sfx(foot(world.roomAt(q.x, q.y + 0.2, q.z)), { x: q.x, y: q.y, z: q.z, vol: q.anim === 'run' ? 1 : q.anim === 'sneak' ? 0.22 : 0.6 }); }
+    }
+    // dread rises with whatever is hunting nearby
+    let near = 99; for (const f of Object.values(V.foes)) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && Math.abs(f.y - mover.y) < 3) { const d = Math.hypot(f.x - mover.x, f.z - mover.z); if (['chase', 'charge', 'reach', 'hunt', 'lunge'].includes(f.mode)) near = Math.min(near, d); else near = Math.min(near, d * 2 + 4); }
+    const want = Math.max(0, Math.min(1, 1 - (near - 1.5) / 14)); fear += (want - fear) * Math.min(1, dt * 2.5); audio.heartbeat(p.st === 'ok' || p.st === 'hidden' ? fear : 0); if (state.chase) audio.closeness(want);
+    const m = state.flags.music || (state.lobby ? 'title' : 'explore1'); if (m !== musicNow) { musicNow = m; audio.music(m); }
+    audio.ambience(world.roomAt(mover.x, mover.y + 0.2, mover.z) || 'foyer', { light: state.lights[p.room] });
+  }
+
+  const game = {
+    session, world, mover, send, line, sim: null, get state() { return state; }, get prompts() { return prompts; }, update,
+    press(id) { const q = prompts.find(r => r.id === id); if (!q) return; if (q.panel && panels) panels.open(q.panel); if (q.hold > 0) { heldId = id; send({ t: 'hold', id, on: true }); } else send({ t: 'use', id }); },
+    release() { if (heldId) { send({ t: 'hold', id: heldId, on: false }); heldId = null; } },
+    leave() { closed = true; session.leave(); audio.music(null); audio.heartbeat(0); },
+  };
+  return game;
+}
