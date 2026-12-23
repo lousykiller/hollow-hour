@@ -7,9 +7,9 @@ const POOLS = [
   [['card_alistair', 'card_odette', 'card_pip', 'card_nettle'], ['pc_1', 'pc_2', 'pc_3', 'pc_4', 'pc_5', 'pc_6']],
   [['fuse_copper', 'fuse_glass', 'fuse_iron'], ['ce_fuse_1', 'ce_fuse_2', 'ce_fuse_3', 'ce_fuse_4', 'ce_fuse_5']],
   [['doll_pip', 'doll_nettle', 'doll_odette', 'doll_alistair'], ['nu_doll_1', 'nu_doll_2', 'nu_doll_3', 'pr_doll_4', 'pr_doll_5', 'wh_doll_6']],
-  [['book_escapements', 'book_nurse', 'book_mornings', 'joke_1', 'joke_2'], ['li_book_1', 'li_book_2', 'li_book_3', 'li_book_4', 'li_book_5', 'li_book_6']],
+  [['book_escapements', 'book_nurse', 'book_mornings'], ['li_book_1', 'li_book_2', 'li_book_3', 'li_book_4', 'li_book_5', 'li_book_6']],
 ];
-const FIXED = { floor_plan: 'fo_plan', sheet_a: 'pa_sheet_a', sheet_b: 'di_sheet_b', book_songs: 'od_songbook', cyl_blank: 'ws_blank', bones: 'ki_bones', chalk_yellow: 'yellow_1', watering_can: 'gh_can', duck: 'ki_duck', k_honey: 'od_honey',
+const FIXED = { floor_plan: 'fo_plan', sheet_a: 'pa_sheet_a', sheet_b: 'di_sheet_b', book_songs: 'od_songbook', cyl_blank: 'ws_blank', chalk_yellow: 'yellow_1', watering_can: 'gh_can', duck: 'ki_duck', k_honey: 'od_honey',
   k_welly: 'k_welly', k_fork: 'k_fork', k_guest: 'k_guest', k_spoon: 'k_spoon', k_tag: 'k_tag', k_eye: 'k_eye', k_chalk: 'k_chalk', k_glove: 'k_glove', k_dance: 'k_dance', k_candle: 'k_candle' };
 
 export const items = {
@@ -22,14 +22,13 @@ export const items = {
     const it = api.state.puz.items;
     for (const id in it) {
       if (id === 'cyl_blank' && !api.state.flags.film_done) continue;
-      const joke = id.startsWith('joke_'), name = KEEPSAKES[id]?.name ?? ITEMS[id]?.name;
-      P(api, pid, out, 'items', id, it[id], joke ? 'Read the humming book' : 'Take: ' + name, { icon: KEEPSAKES[id] ? 'star' : joke ? 'book' : ITEMS[id].icon, pri: 2 });
+      const name = KEEPSAKES[id]?.name ?? ITEMS[id]?.name;
+      P(api, pid, out, 'items', id, it[id], 'Take: ' + name, { icon: KEEPSAKES[id] ? 'star' : ITEMS[id].icon, pri: 2 });
     }
   },
   use(api, pid, pr) {
     const id = key('items', pr), it = api.state.puz.items; if (!id || !it[id]) return;
     const a = api.anchors[it[id]];
-    if (id.startsWith('joke_')) { api.say('book_' + id, { to: pid }); return; }
     delete it[id]; api.sfx('pickup', a.x, a.y + 1, a.z); api.stat(pid, 'items', 1); if (id === 'floor_plan') return plan.give(api, pid);   // a map for everybody, not a thing in the bag
     if (KEEPSAKES[id]) { find(api, pid, id); api.emit({ t: 'keepsake', k: id, pid }); }
     else { api.give(id); api.toast(id); if (id.startsWith('card_') && !api.state.flags.card_seen) { flag(api, 'card_seen'); sayLater(api, [1.5, 'host_cards_mother', null, 'a1_cards']); } if (id === 'cyl_blank') { find(api, pid, 'k_blank'); api.emit({ t: 'keepsake', k: 'k_blank', pid }); } }
@@ -42,7 +41,7 @@ export const NOTE_AT = { note_flyer: 'yd_flyer', note_portrait: 'pa_portrait', n
   note_garden: 'gh_notes', note_grave_pip: 'mz_grave_pip', note_mirror: 'od_mirror', note_riddle: 'li_riddle', note_gallery: 'ga_note' };
 export const notes = {
   id: 'notes',
-  prompts(api, pid, out) { for (const id in NOTE_AT) P(api, pid, out, 'notes', id, NOTE_AT[id], id === 'note_stars' ? 'Look up' : 'Read', { icon: 'eye' }); },
+  prompts(api, pid, out) { for (const id in NOTE_AT) P(api, pid, out, 'notes', id, NOTE_AT[id], id === 'note_stars' ? 'Look up' : 'Read', { icon: 'eye', ...(found(api, id) ? { r: 1.2, pri: -1 } : {}) }); },   // once read it is in the casebook
   use(api, pid, pr) {
     const id = key('notes', pr); if (!NOTE_AT[id]) return;
     find(api, pid, id); api.emit({ t: 'note', id, to: pid });

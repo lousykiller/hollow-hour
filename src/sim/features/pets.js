@@ -1,124 +1,96 @@
-// Pip's two animals (docs/STORY.md). None in act 1, then one at a time: Willow in acts 2 and 5, Roadie in acts 3 and 4, both at the very end.
-// Each has a home, one job, and a first meeting. Most rooms have no animal in them most of the time.
-// Quiet help: a party that has been stuck for a long while may find that act's animal minding its own business a few metres from the right place. Nobody is ever told.
-// state.npcs.willow|roadie = {kind,x,y,z,yaw,mode,...}, only while it is about. Keys starting with _ are bookkeeping, not drawn. quiet = it is busy with its own life: no button.
-import { P, key, walkTo, nearest, dist, nearP, flag, cool, gag, is, act, fling, pos, found, foeNear, sayLater, calm, danger } from './lib.js';
+// Pip's three animals. None in act 1. The party meets them one by one, keeps them, and has ONE out at a time, picked in the casebook.
+// Each helps in its own way, by itself. No animal has a button in the world, and none ever says what to do:
+//   Benny whines when a player is close to something that matters. He looks at the player, never at the thing.
+//   Roadie growls, then barks, at whatever is coming. He looks straight at it, even through a wall.
+//   Willow goes to the nearest free hiding place when something is after you, and waits there with her eyes shining.
+// The first meetings belong to foes/entrances.js: flags.<name>_met means "yours now". While flags.pet_busy names one, that animal is theirs.
+// state.puz.pets = { have: [names], out: name|null, with: pid }. state.npcs.<name> = { kind, x, y, z, yaw, mode, look, vis }, only while it is out. Keys starting with _ are bookkeeping.
+import { walkTo, nearest, dist, flag, cool, act, foeNear, sayLater, calm, danger, hunted, found } from './lib.js';
 import { solve } from '../quest.js';
+import { NOTE_AT } from './items.js';
 import { SPOTS, wallOpen } from './gerald.js';
 import { ANCHORS } from '../../shared/anchors.js';
-import { DOORS } from '../../shared/mapdata.js';
 
-const shelf = a => ({ x: a.x, y: a.y + (a.h ?? 0), z: a.z, yaw: (a.ry ?? 0) * Math.PI / 180, room: a.room });   // Willow's gap between the china cats
-const HOME = { willow: { 2: shelf(ANCHORS.ki_shelf), 5: { x: 15.6, y: 0, z: 13.4 } }, roadie: { 3: { x: -10.2, y: 5, z: -3.3 }, 4: { x: -12.4, y: 0, z: -22.4 } } };
-export const WHO = { 2: 'willow', 3: 'roadie', 4: 'roadie', 5: 'willow' };
-const npcs = api => api.state.npcs, make = (api, kind, a, o = {}) => (npcs(api)[kind] = { kind, x: a.x, y: a.y, z: a.z, yaw: a.yaw ?? 0, mode: 'idle', ...(kind === 'roadie' ? { on: null, shiver: 0 } : {}), ...o });
-const busy = api => { const s = api.state; return !!(s.chase || s.boss || s.scene || s.lesson); }, room = (api, a) => a.room ?? api.world.roomAt(a.x, a.y + 0.3, a.z), players = api => Object.values(api.state.players).filter(p => p.st === 'ok');
-const unseen = (api, a, r = 6) => players(api).every(p => dist(p, a) > r && p.room !== room(api, a)), home = (api, k) => HOME[k][act(api)];
-const go = (api, k) => { delete npcs(api)[k]; };
+export const PETS = ['benny', 'roadie', 'willow'];
+export const JOINS = { benny: 2, roadie: 3, willow: 4 }, STUCK_S = 120;
+export const NEAR = 4.5, GROWL = 14, BARK = 8, LEAD = 22;
+const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide'), HUNT = ['hush', 'suet', 'nettle', 'thorne', 'latch', 'keeper'];
+const npcs = api => api.state.npcs, up = api => Object.entries(api.state.players).filter(([, p]) => p.st === 'ok' || p.st === 'hidden');
+const face = (n, q) => { n.look = { x: q.x, y: (q.y ?? 0) + 1, z: q.z }; n.yaw = Math.atan2(-(q.x - n.x), -(q.z - n.z)); };
+const away = s => !!(s.scene || s.lesson || s.chase || s.boss && !(s.boss.id === 'thorne' && s.step !== 'a4_chase'));   // Thorne walks the maze all the while: that is not a fight yet
 
-// ---- quiet help
-export const STUCK_S = 120, REST_S = 120, STAY_S = 20;
-const DOES = { willow: ['groom', 'sleep', 'sit', 'stretch'], roadie: ['sniff', 'sleep', 'sit'] };
-// A free patch of floor from 2 to 4 metres off, in the same room. Never on top of the thing itself.
-function beside(api, a) {
-  const y = api.world.groundAt(a.x, a.y + 0.4, a.z), here = room(api, a); if (!here) return null;
-  for (let i = 0, t = api.rng() * 6.283; i < 12; i++, t += 2.4) { const d = 2.1 + api.rng() * 1.7, q = { x: a.x + Math.cos(t) * d, y: y > -Infinity ? y : a.y, z: a.z + Math.sin(t) * d }; if (room(api, q) !== here) continue; const w = api.world.path(a, q, () => true), e = w?.at(-1); if (e && Math.hypot(e.x - q.x, e.z - q.z) < 0.3 && w.length < 4) return q; }
-  return null;
+// Everything in the house that is still worth finding, as [id, place].
+export function matters(api) {
+  const s = api.state, L = Object.entries(s.puz.items).filter(([id]) => id !== 'cyl_blank' || s.flags.film_done).map(([id, a]) => [id, ANCHORS[a]]);
+  for (const id in NOTE_AT) if (!found(api, id)) L.push([id, ANCHORS[NOTE_AT[id]]]);
+  SPOTS.forEach((a, i) => { if (wallOpen(api, i)) L.push([a, ANCHORS[a]]); });
+  for (const g of solve(api)) if (typeof g.go === 'string' && !g.wait) L.push([s.step + g.go, ANCHORS[g.go]]);
+  return L.filter(q => q[1]);
 }
-// In by a doorway, the one furthest from everybody.
-function wayIn(api, r) { let best = null, bd = 2.5; for (const d of DOORS) if ((d.a === r || d.b === r) && !api.state.doors[d.id]?.locked) { const near = Math.min(...players(api).map(p => Math.hypot(p.x - d.x, p.z - d.z))); if (near > bd) { bd = near; best = { x: d.x, y: d.y, z: d.z }; } } return best; }
-export const quiet = {
-  id: 'quiet',
-  init(api) { api.state.puz.quiet = { on: null, next: 0, stray: 300 }; },
-  visit(api, k, a) {
-    const to = beside(api, a), r = to && room(api, to), from = to && wayIn(api, r); if (!from) return false; const n = make(api, k, from, { quiet: 1, mode: 'walk', look: null });
-    api.state.puz.quiet.on = { k, to, from, r, ph: 'in', t: 0, seen: 0, do: DOES[k][Math.floor(api.rng() * DOES[k].length)] }; n.yaw = Math.atan2(-(to.x - n.x), -(to.z - n.z)); return true;
+const TRAIT = {
+  benny(api, n, z) {
+    const s = api.state; if (n._w > s.t) { const p = s.players[z.with]; n.mode = 'whine'; if (p) face(n, p); return true; }
+    if (s.t < (z.hush ?? 0) || !cool(api, 'benny', 0.5)) return false; let best = null, bd = NEAR;
+    for (const [id, a] of matters(api)) { if ((z.told[id] ?? 0) > 1) continue; for (const [pid, p] of up(api)) { if (p.st !== 'ok' || p.room !== (a.room ?? p.room)) continue; const d = dist(p, a); if (d < bd) { bd = d; best = [id, pid]; } } }
+    if (!best) return false; z.with = best[1]; if (dist(n, s.players[best[1]]) > 4) return false;   // he goes to them first
+    z.told[best[0]] = (z.told[best[0]] ?? 0) + 1; n._w = s.t + 3; z.hush = s.t + 14; n.mode = 'whine'; face(n, s.players[z.with]); api.sfx('dog_whine', n.x, n.y + 0.4, n.z); return true;
   },
-  step(api, dt) {
-    const s = api.state, z = (s.puz.quiet ??= { on: null, next: 0, stray: 300 }), v = z.on, k = WHO[act(api)];
-    if (s.puz.dog) { delete s.puz.dog; delete s.npcs.biscuit; if (is(api, 'a1_piano') && !s.puz.piano.tuned && !api.has('tuning_key')) api.give('tuning_key'); }   // a night saved before the corgi left
-    if (v) {
-      const n = npcs(api)[v.k]; if (!n || n.on || busy(api) || s.flags.pet_busy === v.k) { if (n && !n.on && n.quiet) go(api, v.k); z.on = null; z.next = s.t + REST_S; return; }
-      v.t += dt; if (v.ph === 'in') { n.mode = 'walk'; if (walkTo(api, n, v.to, v.k === 'willow' ? 1 : 1.2, dt)) { v.ph = 'stay'; v.t = 0; n.mode = v.do; n.yaw += 2; } else if (v.t > 80) v.ph = 'out'; }
-      else if (v.ph === 'stay') { n.mode = v.do; if (players(api).some(p => p.room === v.r)) v.seen += dt; if (v.seen > STAY_S || v.t > 75) { v.ph = 'out'; v.t = 0; } }
-      else { n.mode = 'walk'; if (walkTo(api, n, v.from, 1.1, dt) || v.t > 60) { go(api, v.k); z.on = null; z.next = s.t + REST_S; } }
-      return;
-    }
-    if (!k || !s.flags[k + '_met'] || busy(api) || s.arm || s.flags.pet_busy || npcs(api)[k] && (npcs(api)[k].on || !unseen(api, npcs(api)[k])) || !cool(api, 'quiet', 4)) return;
-    if (s.t > z.next && s.stepT - (s.puz.hint.since ?? s.stepT) > STUCK_S) {
-      const g = solve(api).find(q => typeof q.go === 'string' && !q.wait), a = g && api.anchors[g.go]; if (!a) return;
-      z.next = s.t + 45; if (api.rng() < 0.7 && quiet.visit(api, k, a)) z.next = s.t + REST_S; return;   // not every time
-    }
-    // Now and then, when nobody is stuck, it settles somewhere that means nothing. So its being there proves nothing.
-    if (s.t > z.stray && s.t > z.next) { z.stray = s.t + 200 + api.rng() * 200; const ps = players(api), p = ps[Math.floor(api.rng() * ps.length)]; if (p && api.rng() < 0.6) { const all = Object.values(ANCHORS).filter(a => a.room === p.room && a.type !== 'foe'), a = all[Math.floor(api.rng() * all.length)]; if (a) quiet.visit(api, k, a); } }
+  roadie(api, n, z) {
+    const s = api.state, U = s.foes.understudy; if (U && U.mode !== 'hoist' && Math.abs(U.y - n.y) < 5 && dist(n, U) < 9) { face(n, U); n.mode = 'growl'; if (cool(api, 'roadie_growl', 3.5)) api.sfx('tiny_growl', n.x, n.y + 0.3, n.z); return true; }   // it may look like your friend
+    let f = null, d = GROWL; for (const k of HUNT) { const q = s.foes[k]; if (q && q.vis !== 0 && !calm(q) && Math.abs(q.y - n.y) < 5 && dist(n, q) < d) { f = q; d = dist(n, q); } }
+    const c = s.foes_near; if (!f && c && Math.hypot(c.x - n.x, c.z - n.z) < GROWL + 6) { f = { x: c.x, y: n.y, z: c.z }; d = GROWL; }   // not in the room yet
+    n.shiver = Math.round((1 - danger(api, n, 16) / 16) * 10) / 10; if (!f) return false; if (s.players[z.with]?.st === 'hidden') { n.mode = 'shiver'; n.look = null; return true; } face(n, f); const near = d < BARK; n.mode = near ? 'bark' : 'growl';
+    if (cool(api, 'roadie_' + n.mode, near ? 1.1 : 3.5)) api.sfx(near ? 'tiny_bark' : 'tiny_growl', n.x, n.y + 0.3, n.z); return true;   // never api.noise: he warns you, he does not give you away
+  },
+  willow(api, n, z, dt) {
+    const s = api.state, p = s.players[z.with]; if (!p) return false;
+    if (p.st === 'hidden') { n.mode = foeNear(api, 'hush', n, 9) ? 'purr' : 'sit'; n.look = null; if (n.mode === 'purr' && cool(api, 'cat_hush', 8)) api.sfx('purr', n.x, n.y + 0.4, n.z); return true; }   // she is not afraid of Her
+    if (!hunted(s, p, 16)) { n._to = null; return false; }
+    const free = a => Math.abs(a.y - p.y) < 1.5 && !Object.values(s.players).some(q => q.hide === a.id); if (!n._to || !free(ANCHORS[n._to])) { const a = HIDES.filter(a => free(a) && dist(p, a) < LEAD).sort((a, b) => dist(p, a) - dist(p, b))[0]; n._to = a?.id ?? null; if (a) api.sfx('meow', n.x, n.y + 0.4, n.z); }
+    const a = ANCHORS[n._to]; if (!a) return false; if (dist(n, a) > 1.3 && dist(n, p) < 7) walkTo(api, n, a, 4.4, dt); else face(n, p); n.mode = 'lead'; n.eyes = 1; return true;
   },
 };
-
-// Willow never seems to arrive. She is simply already there.
-const SHELF = { a2_sneak: 'w_stockpot', a5_books: 'li_book_5' };
-export const willow = {
-  id: 'willow',
-  init(api) { api.state.puz.cat = { pets: {}, at: null, paw: 0 }; },
-  prompts(api, pid, out) { const n = npcs(api).willow, z = api.state.puz.cat; if (n && act(api) > 0 && n.vis !== 0 && !n.quiet) P(api, pid, out, 'willow', 'pet', n, z.paw ? (found(api, 'k_spoon') ? 'SHOW WILLOW THE SPOON' : 'STOP WILLOW') : 'Pet Willow', { h: n.high && !z.paw ? 0 : 0.5, r: z.paw ? 2.2 : 1.6, icon: 'paw', pri: z.paw ? 6 : -0.6 }); },
-  use(api, pid, pr) {
-    if (pr !== 'willow:pet') return; const z = api.state.puz.cat, n = npcs(api).willow; if (!n || n.quiet) return;
-    if (z.paw) { z.paw = 0; n.mode = 'sit'; api.say(found(api, 'k_spoon') ? 'cat_spoon' : 'cat_saved'); api.stat(pid, 'pets', 1); return; }
-    const c = (z.pets[pid] = (z.pets[pid] || 0) + 1); api.say('cat_pet_' + Math.min(3, c), { to: pid }); api.stat(pid, 'pets', 1);
-    if (c < 3) { n.mode = 'purr'; api.sfx('purr', n.x, n.y + 0.4, n.z); return; }
-    z.pets[pid] = 0; n.mode = 'swat'; api.sfx('cat_hiss', n.x, n.y + 0.4, n.z); const p = api.state.players[pid]; fling(api, pid, (p.x - n.x) * 3, 2, (p.z - n.z) * 3, 0.5, 'swat'); api.badge('cat_scratch', pid);
-  },
-  step(api) {
-    const s = api.state, z = s.puz.cat; let n = npcs(api).willow;
-    if (n?.stay) { if (nearest(api, n)[1] < 22 && !s.flags.picked_us) { flag(api, 'picked_us'); api.say('ep_van_pets_1'); sayLater(api, [5, 'ep_van_pets_2']); api.sfx('meow', n.x, n.y + 0.6, n.z); } return; }
-    if (n?.quiet || act(api) === 7 || s.flags.pet_busy === 'willow') return; if (WHO[act(api)] !== 'willow') { if (n && unseen(api, n)) go(api, 'willow'); return; }
-    if (!s.flags.willow_met) { if (s.act > 2) flag(api, 'willow_met'); return; }   // the first meeting is in foes/entrances.js. Until then there is no cat
-    if (z.paw && n) { if (api.t < z.paw) return; z.paw = 0; n.mode = 'smug'; api.sfx('plate_smash', n.x, n.y, n.z); api.noise(n.x, n.y, n.z, 16, null); api.say('cat_crash'); return; }
-    if (n && !s.chase && foeNear(api, 'hush', n, 7) && nearest(api, n)[1] < 12 && cool(api, 'cat_hush', 300)) { n.mode = 'purr'; api.sfx('purr', n.x, n.y + 0.4, n.z); api.say('cat_hush'); }
-    // The worst possible moment: something is hunting nearby and somebody is creeping past.
-    const shelf = SHELF[s.step]; if (shelf && !busy(api)) { const a = api.anchors[shelf], [who, d] = nearest(api, a, p => p.sneak); if (who && d < 5 && danger(api, a, 12) < 12 && cool(api, 'shelf', 240)) { n = make(api, 'willow', a, { mode: 'paw', high: 1 }); z.at = null; z.paw = api.t + 3.5; api.say('cat_shelf'); return; } }
-    if (!cool(api, 'cat', 3)) return;
-    // She stares at walls. There is a boy in them.
-    const w = !busy(api) && [0, 2].find(i => wallOpen(api, i) && players(api).some(p => p.room === api.anchors[SPOTS[i]].room)), a = w !== undefined && w !== false ? api.anchors[SPOTS[w]] : null;
-    if (a) { if (z.at === SPOTS[w] && n || nearest(api, a)[1] < 3 || n && nearest(api, n)[1] < 2.5) return; z.at = SPOTS[w]; const yaw = (a.ry ?? 0) * Math.PI / 180; n = make(api, 'willow', { x: a.x - Math.sin(yaw) * 1.1, y: a.y, z: a.z - Math.cos(yaw) * 1.1, yaw: yaw + Math.PI }, { mode: 'stare' }); if (cool(api, 'cat_wall' + w, 1e6)) api.say('cat_wall'); api.sfx('meow', n.x, n.y + 0.4, n.z); return; }
-    // Otherwise she is at home, or nowhere.
-    const h = home(api, 'willow'); if (n && !unseen(api, n)) return; if (busy(api) || is(api, 'a2_fuses', 'a2_valve') || !unseen(api, h, 3)) { if (n) go(api, 'willow'); return; } if (!n || dist(n, h) > 1) { z.at = null; make(api, 'willow', h, { mode: 'sleep', high: +(h.y > 1 && h.y < 4) }); }
-  },
-};
-
-const wolf = (api, n, p) => { const b = api.state.boss, f = b && api.state.foes[b.id]; return !!f && f.vis !== 0 && !calm(f) && n.fought !== b.id && dist(p, f) < 18; };
-export const roadie = {
-  id: 'roadie',
-  prompts(api, pid, out) {
-    const n = npcs(api).roadie; if (!n || n.quiet || api.state.flags.pet_busy === 'roadie' || act(api) === 0) return; const p = api.state.players[pid];
-    if (n.on === pid) out.push({ id: 'roadie:down', x: p.x, y: p.y + 1.2, z: p.z, r: 9, label: wolf(api, n, p) ? 'LET ROADIE AT IT' : 'Put Roadie down', hold: 0.5, icon: 'paw', pri: wolf(api, n, p) ? 1 : -3 });
-    else if (!n.on && !p.carry) { if (api.has('bones')) P(api, pid, out, 'roadie', 'feed', n, 'Give Roadie a biscuit', { h: 0.4, r: 1.7, icon: 'bone', pri: 1 }); P(api, pid, out, 'roadie', 'up', n, 'Pick up Roadie', { h: 0.4, r: 1.5, icon: 'paw', pri: -0.4 }); }
-  },
-  use(api, pid, pr) {
-    const k = key('roadie', pr), n = npcs(api).roadie; if (!n || n.quiet) return;
-    if (k === 'feed' && !n.on && api.take('bones')) { api.say('dog_fed'); api.badge('good_dog'); api.stat(pid, 'pets', 1); n.mode = 'beg'; n._eat = api.t + 5; api.sfx('dog_happy', n.x, n.y + 0.4, n.z); return; }
-    if (k === 'up' && !n.on && !api.state.players[pid].carry) { n.on = pid; n.mode = 'held'; api.stat(pid, 'pets', 1); api.sfx('yip', n.x, n.y + 1, n.z); if (cool(api, 'roadie_up', 90)) api.say('roadie_up'); }
-    if (k === 'down' && n.on === pid) { n.on = null; n.by = pid; n.mode = 'idle'; n._idle = api.t + 12; if (cool(api, 'roadie_down', 90)) api.say('roadie_down', { to: pid }); const b = api.state.boss; if (wolf(api, n, n)) { n.fought = b.id; n.after = b.id; n.mode = 'charge'; api.say('roadie_charge'); api.sfx('tiny_howl', n.x, n.y + 0.4, n.z); } }
-  },
-  emote(api, pid, k) { const n = npcs(api).roadie; if (k === 'scream' && n && !n.quiet && (n.on === pid || nearP(api, pid, n, 5)) && cool(api, 'howl', 12)) { api.say('roadie_howl'); api.sfx('howl', n.x, n.y + 0.5, n.z); api.noise(n.x, n.y, n.z, 14, pid); } },
+export const pets = {
+  id: 'pets',
+  init(api) { api.state.puz.pets = { have: [], out: null, with: null, told: {} }; },
+  puz(api, pid, a) { const z = api.state.puz.pets; if (a?.out === null || z.have.includes(a?.out)) { z.out = a.out; api.sfx('ui_tap'); } },
+  emote(api, pid, k) { const n = npcs(api).roadie, p = api.state.players[pid]; if (k === 'scream' && n && !n.stay && dist(p, n) < 5 && cool(api, 'howl', 12)) api.sfx('howl', n.x, n.y + 0.5, n.z); },
   step(api, dt) {
-    const s = api.state; let n = npcs(api).roadie; if (n?.stay || n?.quiet || s.flags.pet_busy === 'roadie') return;
-    if (WHO[act(api)] === 'roadie' && !s.flags.roadie_met) { if (s.act > 3) flag(api, 'roadie_met'); return; }   // the first meeting is in foes/entrances.js
-    // The Keeper has a brass finger, and somebody very small has had enough of it.
-    if (s.act === 7 && is(api, 'a7_p1') && s.boss?.id === 'keeper' && s.boss.t > 22 && !s.flags.pet_bit) { const f = s.foes.keeper, a = api.anchors.sp_tower_0; if (f) { flag(api, 'pet_bit'); make(api, 'roadie', a, { after: 'keeper', fought: 'keeper', by: nearest(api, f)[0], mode: 'charge', _go: api.t + 14 }); api.say('roadie_charge'); api.sfx('tiny_howl', a.x, a.y + 0.4, a.z); } return; }
-    if (!n) { if (WHO[act(api)] === 'roadie' && !busy(api) && cool(api, 'roadie_home', 5)) { const h = home(api, 'roadie'); if (unseen(api, h, 3)) make(api, 'roadie', h, { mode: 'sit' }); } return; }
-    const p = n.on && s.players[n.on]; if (n.on && (!p || ['away', 'asleep', 'held', 'waking'].includes(p.st) || p.carry)) { n.on = null; n.mode = 'idle'; }
-    if (p && n.on) { n.x = p.x; n.y = p.y; n.z = p.z; n.yaw = p.face; api.stat(n.on, 'dogsec', dt); }
-    const d = danger(api, n, 16), sh = Math.round((1 - d / 16) * 10) / 10; if (sh !== n.shiver) { if (n.on && sh >= 0.4 && n.shiver < 0.4 && cool(api, 'shake', 45)) api.say('roadie_shake', { to: n.on }); n.shiver = sh; }
-    if (n.after) { // believes he is a wolf: once per fight, and the boss believes it too
-      const f = s.boss?.id === n.after && s.foes[n.after]; if (!f || n.on) { n.after = null; return; }
-      n.mode = 'charge'; walkTo(api, n, f, 7.5, dt); if (dist(n, f) < 1.8 || n._go && api.t > n._go - 8) { gag(api, 'roadie', n.by); api.sfx('tiny_bark', n.x, n.y + 0.4, n.z); if (n.after === 'keeper') api.sfx('clang', n.x, n.y + 1, n.z); api.badge('small_wolf'); n.after = null; } return;
-    }
-    if (n._go && api.t > n._go) { go(api, 'roadie'); return; } if (n._go || n.on || n._eat > api.t) return;
-    if (WHO[act(api)] !== 'roadie' || busy(api) && !s.boss) { if (unseen(api, n, 5) ) go(api, 'roadie'); return; }
-    // The boy in the nursery wall.
-    const w = wallOpen(api, 1) && api.anchors[SPOTS[1]]; if (w && nearest(api, w)[1] < 7 && dist(n, w) < 14) { if (walkTo(api, n, { x: w.x, y: w.y, z: w.z }, 2, dt) || dist(n, w) < 1.6) { n.mode = 'growl'; if (cool(api, 'dog_wall', 1e6)) { api.say('dog_wall'); api.sfx('dog_growl', n.x, n.y + 0.3, n.z); } } else n.mode = 'walk'; return; }
-    if (n._idle > api.t) { n.mode = n.shiver > 0.4 ? 'shake' : 'idle'; return; }
-    // Put down, he goes home on his own. He has a door to mind.
-    const h = home(api, 'roadie'); if (dist(n, h) < 0.6) { n.mode = n.shiver > 0.4 ? 'shake' : 'sit'; return; } if (dist(n, h) > 20 && unseen(api, n)) { make(api, 'roadie', h, { mode: 'sit', shiver: n.shiver }); return; } n.mode = 'walk'; walkTo(api, n, h, 1.8, dt);
+    const s = api.state, z = (s.puz.pets ??= { have: [], out: null, with: null, told: {} }), N = npcs(api);
+    if (s.puz.dog || N.biscuit) { delete s.puz.dog; delete N.biscuit; if (s.step === 'a1_piano' && !s.puz.piano.tuned && !api.has('tuning_key')) api.give('tuning_key'); }   // a night saved before the corgi was called Benny
+    if (N.willow?.stay) { const n = N.willow; if (nearest(api, n)[1] < 22 && !s.flags.picked_us) { flag(api, 'picked_us'); api.say('ep_van_pets_1'); sayLater(api, [5, 'ep_van_pets_2']); api.sfx('meow', n.x, n.y + 0.6, n.z); } return; }
+    for (const k in JOINS) if (act(api) > JOINS[k]) s.flags[k + '_met'] ||= 1;   // a chapter was skipped, or nobody came by
+    const busy = s.flags.pet_busy;
+    for (const k of PETS) if (s.flags[k + '_met'] && !z.have.includes(k) && busy !== k) { z.have.push(k); z.out = k; if (z.have.length === 2) api.emit({ t: 'first', k: 'pets' }); }
+    for (const k of PETS) if (N[k] && k !== busy && (k !== z.out || away(s) && z.tower !== 1 || act(api) === 7 && z.tower !== 1)) pets.fade(N, k, dt);
+    if (s.step === 'a7_p1' && pets.tower(api, z, dt)) return;
+    if (z.have.includes('benny') && z.out !== 'benny' && !away(s) && !hunted(s, up(api)[0]?.[1] ?? { x: 0, y: 0, z: 0 }) && s.stepT - (s.puz.hint.since ?? s.stepT) > STUCK_S && z.far !== s.step) { z.far = s.step; const q = ANCHORS.ki_soup; api.sfx('dog_whine', q.x, 1, q.z); }   // once, a long way off
+    if (!z.out || busy || away(s) || act(api) < 2 || act(api) === 7) return;
+    // It keeps to one of you, and changes over when that one is gone. Benny goes to whoever is close to something, Willow to whoever is hunted.
+    const ps = up(api); if (!ps.length) return; if (!ps.some(([k]) => k === z.with)) z.with = ps[0][0];
+    if (z.out === 'willow' && !hunted(s, s.players[z.with], 16)) { const q = ps.find(([, p]) => p.st === 'ok' && hunted(s, p, 16)); if (q) z.with = q[0]; }
+    const p = s.players[z.with]; let n = N[z.out];
+    if (!n) { const b = [Math.sin(p.yaw) * 1.6, Math.cos(p.yaw) * 1.6], ok = api.world.roomAt(p.x + b[0], p.y + 0.3, p.z + b[1]) === p.room; n = N[z.out] = { kind: z.out, x: p.x + (ok ? b[0] : 0), y: p.y, z: p.z + (ok ? b[1] : 0), yaw: p.yaw, mode: 'idle', look: null, vis: 0 }; }
+    if (n.vis !== undefined && n.vis < 1) n.vis = Math.min(1, n.vis + dt * 1.6); n.eyes = 0;
+    if (TRAIT[z.out](api, n, z, dt)) return; n.look = null;
+    const d = dist(n, p); if (d > 2.4 || n._f && d > 1.5) { n._f = 1; n.mode = d > 4 ? 'run' : 'walk'; walkTo(api, n, p, d > 7 ? 7 : d > 4 ? 4.6 : 2.4, dt); n._s = 0; return; }
+    n._f = 0; n._s = (n._s ?? 0) + dt; pets.rest(api, n, p, z);
   },
+  // In the tower the one that is out has its moment, once. The words are Wren's.
+  tower(api, z, dt) {
+    const s = api.state, f = s.foes.keeper, N = npcs(api); if (!z.out || !f || s.flags.pet_busy || z.tower === 2 || !(s.boss?.t > 22)) return false; const ps = up(api).filter(([, p]) => p.st === 'ok'); if (!ps.length) return false;
+    if (!z.tower) { const a = ANCHORS.sp_tower_0; z.tower = 1; z.tt = 0; N[z.out] = { kind: z.out, x: a.x, y: a.y, z: a.z, yaw: 0, mode: 'idle', vis: 1 }; api.sfx({ benny: 'dog_happy', roadie: 'tiny_howl', willow: 'meow' }[z.out], a.x, a.y + 0.4, a.z); sayLater(api, [4, 'a7_' + z.out, null, 'a7_p1']); }
+    const n = N[z.out]; if (!n) return false; z.tt += dt; if (z.tt > 9) { z.tower = 2; return false; }
+    if (z.out === 'willow') { n.mode = 'stare'; face(n, f); return true; }
+    const mid = ANCHORS.to_hand, q = z.out === 'roadie' ? f : ps.map(e => e[1]).sort((a, b) => dist(b, mid) - dist(a, mid))[0];
+    if (dist(n, q) > 1.6) { n.mode = z.out === 'roadie' ? 'charge' : 'run'; walkTo(api, n, q, z.out === 'roadie' ? 7.5 : 4.6, dt); } else { n.mode = z.out === 'roadie' ? 'bite' : 'lean'; face(n, q); if (z.out === 'roadie' && !z.bit) { z.bit = 1; api.sfx('clang', n.x, n.y + 1, n.z); } }
+    return true;
+  },
+  // Stand still beside one and it leans on you. Otherwise it sits, and after a while it gets on with its own life.
+  rest(api, n, p, z) {
+    if (n._s < 2 || p.anim !== 'idle') { n.mode = n._s < 1 ? 'idle' : 'sit'; return; }
+    if (n._s < 7) { if (cool(api, 'lean_' + z.with, 30)) { n._l = n._s; api.stat(z.with, 'pets', 1); if (n.kind !== 'willow') api.badge('good_dog', z.with); api.sfx(n.kind === 'willow' ? 'purr' : 'dog_happy', n.x, n.y + 0.4, n.z); } n.mode = n._l ? (n.kind === 'willow' ? 'rub' : 'lean') : 'sit'; return; }
+    n._l = 0; n.mode = n._s % 24 < 14 ? (n.kind === 'willow' ? 'groom' : 'sniff') : 'sit';
+  },
+  fade(N, k, dt) { const n = N[k]; n.vis = (n.vis === undefined ? 1 : n.vis) - dt * 1.6; if (n.vis <= 0) delete N[k]; },
 };

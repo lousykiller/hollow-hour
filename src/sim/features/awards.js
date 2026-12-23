@@ -1,6 +1,6 @@
 // Badges the whole run earns, and the roast at the end. Pure over state: everybody always gets at least one award.
 import { AWARDS } from '../../shared/text/puzzles.js';
-const M = { loudest: ['loud', 20], naps: ['naps', 2], friend: ['wakes', 2], pinfall: ['strikes', 1], dog: ['pets', 3], brains: ['notes', 4], wrong: ['wrong', 3], dancer: ['dances', 3], hands: ['solves', 4], hat: ['hatsec', 60], finder: ['finds', 4], poker: ['pokes', 2], phone: ['calls', 3], clown: ['gags', 3], gravity: ['falls', 3], dogsitter: ['dogsec', 120], kind: ['kind', 3] };
+const M = { loudest: ['loud', 20], naps: ['naps', 2], friend: ['wakes', 2], pinfall: ['strikes', 1], dog: ['pets', 3], brains: ['notes', 4], wrong: ['wrong', 3], dancer: ['dances', 3], hands: ['solves', 4], finder: ['finds', 4], poker: ['pokes', 2], phone: ['calls', 3], clown: ['gags', 3], gravity: ['falls', 3], dogsitter: ['dogsec', 120], kind: ['kind', 3] };
 export function computeAwards(state) {
   const ps = Object.entries(state.players).sort((a, b) => a[1].slot - b[1].slot), v = (p, k) => p.stats[M[k][0]] || 0, out = [], has = {};
   const give = (k, pid) => { out.push({ k, pid, title: AWARDS[k][0], text: AWARDS[k][1] }); has[pid] = (has[pid] || 0) + 1; };

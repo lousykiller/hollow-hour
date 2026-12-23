@@ -1,12 +1,13 @@
-// The telephone, hidden ducks, things to wear, and giving keepsakes back.
-import { P, key, panel, nearP, flag, act, find, found, foeNear, cool, gag, is, shuffle, pos, sayLater } from './lib.js';
+// The telephone, hidden ducks, and giving keepsakes back.
+import { P, key, panel, nearP, flag, act, found, is, nearest, shuffle } from './lib.js';
+import { SCRIPT } from '../../shared/script.js';
 import { KEEPSAKES } from '../../shared/text/puzzles.js';
 
 export const NUMBERS = ['843', '1926', '1931', '8', '307', '3825', '911', '411'];
 export const phone = {
   id: 'phone',
   init(api) { api.state.puz.phone = { calls: {}, busy: 0 }; },
-  prompts(api, pid, out) { if (act(api) > 0 && act(api) < 8) P(api, pid, out, 'phone', 'dial', 'fo_phone', 'Pick up the telephone', { icon: 'phone' }); },
+  prompts(api, pid, out) { if (act(api) > 1 && act(api) < 8) P(api, pid, out, 'phone', 'dial', 'fo_phone', 'Pick up the telephone', { icon: 'phone' }); },
   use(api, pid, pr) { if (pr === 'phone:dial') panel(api, pid, 'phone'); },
   puz(api, pid, a) { // {n:'843'}
     const z = api.state.puz.phone, n = String(a?.n ?? '').replace(/\D/g, '').slice(0, 7), q = api.anchors.fo_phone; if (!n || !nearP(api, pid, q, 4) || api.t - z.busy < 2) return; z.busy = api.t; api.stat(pid, 'calls', 1);
@@ -17,29 +18,27 @@ export const phone = {
   },
 };
 
+// Speaking tubes. Somebody at the other end always knows what you are in the middle of. A line exists for a step and a room, `tube_<step>_<room>` in script.js (then _2, _3),
+// each is heard once, and a tube with nothing new to say has no button.
+const TUBES = { foyer: 'fo_tube', parlor: 'pa_tube', westhall: 'wh_tube', glasshouse: 'gh_tube', library: 'li_tube' };
+export function tubeLine(s, room) {
+  const step = room === 'glasshouse' && s.step === 'a4_sundial' ? 'a4_lamps' : s.step;
+  for (const n of ['', '_2', '_3']) { const id = `tube_${step}_${room}${n}`; if (!SCRIPT[id]) return null; if (s.puz.tubes?.heard[id] || SCRIPT[id].who === 'stranger' && s.flags.gerald_found) continue; return id; } return null;
+}
+export const tubes = {
+  id: 'tubes',
+  init(api) { api.state.puz.tubes = { heard: {}, t: -99 }; },
+  prompts(api, pid, out) { const s = api.state; if (s.chase || s.boss || s.t - (s.puz.tubes?.t ?? -99) < 7) return; for (const r in TUBES) if (tubeLine(s, r)) P(api, pid, out, 'tubes', r, TUBES[r], 'Speak into the tube', { icon: 'tube', h: 1.4, pri: 1 }); },
+  use(api, pid, pr) { const r = key('tubes', pr), s = api.state, id = r in TUBES && tubeLine(s, r); if (!id) return; const z = (s.puz.tubes ??= { heard: {}, t: -99 }); z.heard[id] = 1; z.t = s.t; api.stat(pid, 'calls', 1); api.say(id); },
+};
+
 export const ducks = {
   id: 'ducks',
   init(api) { api.state.puz.ducks = { at: shuffle(api, Array.from({ length: 14 }, (_, i) => 'dk_' + (i + 1))).slice(0, 8), got: [] }; },
-  prompts(api, pid, out) { const z = api.state.puz.ducks; for (const a of z.at) if (!z.got.includes(a)) P(api, pid, out, 'ducks', a, a, 'Squeak', { icon: 'duck', r: 1.6 }); },
-  use(api, pid, pr) {
-    const a = key('ducks', pr), z = api.state.puz.ducks; if (!z.at.includes(a) || z.got.includes(a)) return; const q = api.anchors[a];
-    z.got.push(a); api.sfx('squeak', q.x, q.y + 1, q.z); api.noise(q.x, q.y, q.z, 8, pid); api.stat(pid, 'finds', 1); api.emit({ t: 'duckfound', n: z.got.length, of: 8, pid }); if (z.got.length === 8) { api.badge('ducks'); }
-  },
-};
-
-export const HATS = { lampshade: 'w_lampshade', colander: 'w_colander', stockpot: 'w_stockpot', wig: 'w_wig', bucket: 'w_bucket' };
-const REACT = [['lampshade', 'hush', 'g_shade_hush', 5], ['colander', 'suet', 'g_colander', 7], ['stockpot', 'suet', 'g_stockpot', 7], ['wig', 'nettle', 'g_wig', 7], ['bucket', 'thorne', 'g_bucket', 9]];
-export const wear = {
-  id: 'wear',
-  init(api) { api.state.puz.wear = Object.fromEntries(Object.keys(HATS).map(h => [h, null])); },
-  prompts(api, pid, out) { const z = api.state.puz.wear; for (const h in HATS) if (!z[h] && (h !== 'lampshade' || api.state.flags.hunt1_done)) P(api, pid, out, 'wear', h, HATS[h], 'Wear the ' + h, { icon: 'hat' }); },
-  use(api, pid, pr) { const h = key('wear', pr), z = api.state.puz.wear; if (!(h in HATS) || z[h]) return; wear.off(api, pid); z[h] = pid; api.state.players[pid].wear = h; api.stat(pid, 'hats', 1); const p = api.state.players[pid]; api.sfx(h === 'stockpot' || h === 'colander' ? 'clang' : 'cloth', p.x, p.y + 1.6, p.z); },
-  off(api, pid) { const z = api.state.puz.wear; for (const h in z) if (z[h] === pid) z[h] = null; if (api.state.players[pid]) api.state.players[pid].wear = null; },
-  puz(api, pid, a) { if (a?.off) wear.off(api, pid); },
-  step(api, dt) {
-    const z = api.state.puz.wear, S = api.state;
-    for (const h in z) { const p = z[h] && S.players[z[h]]; if (!z[h]) continue; if (!p) { z[h] = null; continue; } S.players[z[h]].stats.hatsec = (S.players[z[h]].stats.hatsec || 0) + dt; }
-    for (const [h, f, line, r] of REACT) { const p = z[h] && S.players[z[h]]; if (p && p.st === 'ok' && !S.scene && foeNear(api, f, p, r) && api.world.sees({ x: p.x, y: p.y, z: p.z }, S.foes[f], id => !api.world.doorBlocks(S, id)) && cool(api, 'hat_' + h, 75)) { api.say(line); gag(api, h, z[h]); if (h === 'lampshade') sayLater(api, [7, 'g_shade_voice']); } }
+  step(api) { // walk past one and it squeaks
+    const S = api.state, z = S.puz.ducks; if (S.chase || S.boss || S.scene) return;
+    for (const a of z.at) { if (z.got.includes(a)) continue; const q = api.anchors[a], [pid, d] = nearest(api, q); if (d > 1.5) continue;
+      z.got.push(a); api.sfx('squeak', q.x, q.y + 1, q.z); api.stat(pid, 'finds', 1); api.emit({ t: 'duckfound', n: z.got.length, of: 8, pid }); if (z.got.length === 8) api.badge('ducks'); return; }
   },
 };
 
@@ -52,7 +51,7 @@ export const KIND = {
   pip: { item: 'chalk_yellow', at: api => (api.state.flags.wren_found ? 'pr_chalk' : null), label: 'Leave the yellow chalk for Pip' },
   latch: { item: 'k_glove', at: api => (api.state.flags.latch_rest ? 'ba_door' : null), label: 'Give Mr. Latch his glove' },
   odette: { item: 'k_honey', at: api => (is(api, 'a6_fold') || act(api) === 7 ? seen(api, 'odette') ?? 'to_hush' : null), label: 'Give her the honey' },
-  willow: { item: 'k_tag', at: api => (api.state.npcs.willow?.quiet ? null : seen(api, 'willow')), label: 'Give Willow her bell' },
+  willow: { item: 'k_tag', at: () => null },   // hers goes by her plate at breakfast. The animals have no buttons
   guest: { item: 'k_guest', at: api => (api.state.flags.places_done ? 'di_seat_3' : null), label: 'Set the GUEST card' },
   thorne: { item: 'watering_can', at: () => null }, gerald: { item: 'duck', at: () => null },
 };

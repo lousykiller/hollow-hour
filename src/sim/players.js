@@ -1,6 +1,7 @@
 // Joining, leaving, going down, waking, hiding, checkpoints.
 import { ANCHORS } from '../shared/anchors.js';
 import { newPlayer } from './state.js';
+import { hunted } from './features/lib.js';
 import { POWER } from '../shared/powers.js';
 export const RULES = { sleep: 20,  soloWake: 8, black: 3.5, keepAway: 120, maxSpeed: 8 };
 const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide' && !a.small); // the small ones are Ivy's: features/powers.js
@@ -64,7 +65,7 @@ export function stepPlayers(api, dt) {
     if (p.st === 'waking') { p.stT -= dt; if (p.stT <= 0) { p.st = 'ok'; p.safe = state.t + 2; api.emit({ t: 'gasp', to: pid, deaths: state.deaths }); } }
     else if (p.st === 'asleep') {
       const helped = Object.values(state.players).some(q => q.hold?.id === 'core:wake:' + pid); if (!helped) p.stT -= dt;
-      if (p.stT <= 0) { const alone = !Object.entries(state.players).some(([id, q]) => id !== pid && q.st !== 'away'); if (alone && !state.chase) { state.flags['solo_' + state.cp] = 1; api.wake(pid, null); api.emit({ t: 'dogwake', to: pid }); api.sfx('bark', p.x, p.y, p.z); } else api.toCheckpoint(pid); }
+      if (p.stT <= 0) { const alone = !Object.entries(state.players).some(([id, q]) => id !== pid && q.st !== 'away'); if (alone && !state.chase) { state.flags['solo_' + state.cp] = 1; api.wake(pid, null); api.sfx('gasp', p.x, p.y + 1, p.z); } else api.toCheckpoint(pid); }
     } else if (p.st === 'away') { p.stT -= dt; if (p.stT <= 0) delete state.players[pid]; }
   }
   const live = Object.values(state.players).filter(p => p.st !== 'away'); if (live.length && live.every(p => p.st === 'asleep') && live.length > 1) api.wipe('all');
@@ -73,5 +74,5 @@ export function stepPlayers(api, dt) {
 export function playerPrompts(state, world, pid, out) {
   const p = state.players[pid];
   for (const [id, q] of Object.entries(state.players)) if (id !== pid && q.st === 'asleep' && Math.hypot(q.x - p.x, q.z - p.z) < 2.4 && Math.abs(q.y - p.y) < 1.5) out.push({ id: 'core:wake:' + id, x: q.x, y: q.y + 0.7, z: q.z, r: 2.4, label: 'Wake', icon: 'wake', hold: p.char === 'dex' ? POWER.wake : POWER.wakeAll, pri: 3, pid: id });
-  for (const a of HIDES) if ((!a.needs || state.flags[a.needs]) && Math.abs(a.y - p.y) < 1.5 && Math.hypot(a.x - p.x, a.z - p.z) < 2 && !Object.values(state.players).some(q => q.hide === a.id)) out.push({ id: 'core:hide:' + a.id, x: a.x, y: a.y + 1.1, z: a.z, r: 1.8, label: 'Hide', icon: 'hide', hold: 0, pri: state.chase ? 0 : -1 });
+  if (hunted(state, p)) for (const a of HIDES) if ((!a.needs || state.flags[a.needs]) && Math.abs(a.y - p.y) < 1.5 && Math.hypot(a.x - p.x, a.z - p.z) < 2 && !Object.values(state.players).some(q => q.hide === a.id)) out.push({ id: 'core:hide:' + a.id, x: a.x, y: a.y + 1.1, z: a.z, r: 1.8, label: 'Hide', icon: 'hide', hold: 0, pri: state.chase ? 0 : -1 });
 }

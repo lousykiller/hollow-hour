@@ -6,7 +6,7 @@ import { place } from './place.js';
 import { CHARS, PHRASE, EMOTES, itemName } from './text.js';
 import { signOf } from '../shared/foes.js';
 
-const SLEEP = 20, MAX_PROMPTS = 3, HEAD = 2.05;
+const SLEEP = 20, MAX_PROMPTS = 2, HEAD = 2.05;
 export const SLOT_COLOURS = ['#f0b148', '#7fc6a6', '#ee8d74', '#bfa3ea'];
 const CTX = ['brace', 'slam', 'throw', 'crawl'], TAP = { slam: 'SLAM', throw: 'THROW', crawl: 'CRAWL ON' };            // prompt icons that live on the big thumb button, not in the world
 const EMOTE_NAMES = Object.fromEntries(EMOTES);
@@ -28,6 +28,9 @@ function proj(view, x, y, z) {
   return { x: px, y: py, behind: !!(r.behind || r.on === false || r.visible === false || r.z > 1) };
 }
 
+// One button in the world at a time. A second only when it matters too, and is about something else.
+export const worth = list => list.filter((p, i) => !i || p.pri >= 2 && p.id.split(':')[0] !== list[0].id.split(':')[0]).slice(0, MAX_PROMPTS);
+
 export function createHud({ root, settings, emit, inp, audio, act }) {
   const S = settings, el = h('div.hh-hud');
   const solid = (sel, p, ...k) => h(sel, { 'data-solid': true, ...p }, ...k);
@@ -44,10 +47,9 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const pad = h('div.hh-cluster', jumpB, sprintB, torchB, backB, ctxB);
   // ---- top
   const small = (cls, name, ico, fn) => solid(`button.hh-small.${cls}`, { 'aria-label': name, onpointerdown: e => e.stopPropagation(), onclick: fn }, icon(ico));
-  const menuB = small('menu', 'Menu', 'menu', () => act('pause')), hintB = small('hint', 'Hint', 'candle', () => { snd('hint'); emit('hint'); hintB.classList.remove('nudge'); }), chatB = small('chat', 'Quick chat and emotes', 'chat', () => act('wheel'));
-  const viewB = small('view', 'Swap the camera', 'eye', () => { snd('ui_tap'); act('view'); });
+  const menuB = small('menu', 'Menu', 'menu', () => act('pause')), chatB = small('chat', 'Quick chat and emotes', 'chat', () => act('wheel'));
   const clock = solid('div.hh-clock', { 'aria-label': 'Phone clock' }, h('i.cam'), h('span', h('b', '3'), h('b.colon', ':'), h('b', '07')), h('small', 'AM')), clockT = clock.children[1];
-  const topL = h('div.hh-topl', menuB, clock), topR = h('div.hh-topr', hintB, viewB, chatB);
+  const topL = h('div.hh-topl', menuB, clock), topR = h('div.hh-topr', chatB);
   const objText = h('span'), objective = solid('div.hh-objective', { role: 'status' }, objText);
   const strip = solid('div.hh-strip');
   // ---- bottom
@@ -94,8 +96,8 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   function letGo(q) { if (!q.held) return; q.held = false; q.t = 0; emit('hold', { id: q.id, on: false }); }
   function drawPrompts(list, view, me, area, solids, dt) {
     const seen = new Set(); let n = 0;
-    for (const p of list) {
-      if (n >= MAX_PROMPTS) break; n++;
+    for (const p of worth(list)) {
+      n++;
       const q = pill(p); seen.add(p.id); q.hold = +p.hold || 0;
       const lab = short(p.label, 26); if (q.lab !== lab) { q.lab = lab; setText(q.label, lab); q.el.setAttribute('aria-label', lab); q.w = 0; }
       if (q.ico !== p.icon) { q.ico = p.icon; q.pic.replaceChildren(icon(p.icon || (q.hold ? 'hold' : 'use'))); }
@@ -298,6 +300,5 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       if (!on) { ctxUp(); for (const q of pills.values()) letGo(q); } else if (ctx && ctx.kind !== 'breath') ctxDown(); else if (primary) press(primary); else ctxDown();
     },
     release() { ctxDrop(); for (const q of pills.values()) letGo(q); },
-    nudgeHint(on = true) { hintB.classList.toggle('nudge', !!on); },
   };
 }

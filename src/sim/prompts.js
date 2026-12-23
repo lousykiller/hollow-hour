@@ -5,7 +5,7 @@ import { ANCHORS } from '../shared/anchors.js';
 import { FEATURES } from './features/index.js';
 import { FOES } from './foes/index.js';
 
-const IDLE = new Set(['hat', 'star', 'paw', 'phone', 'duck', 'cushion', 'toilet']);
+const IDLE = new Set(['star', 'phone']);
 export function getPrompts(state, world, pid, { slack = 0 } = {}) {
   const p = state.players[pid]; if (!p || state.scene) return [];
   if (p.st === 'hidden') { const out = []; if (state.visit && !['warn', 'gone'].includes(state.visit.ph)) return out; out.push({ id: 'core:unhide', x: p.x, y: p.y + 1.2, z: p.z, label: 'Come out', icon: 'hide', hold: 0, dist: 0, always: 1 }); for (const f of FEATURES) f.hidden?.({ state, world, anchors: ANCHORS, t: state.t }, pid, out); return out; }
@@ -13,7 +13,7 @@ export function getPrompts(state, world, pid, { slack = 0 } = {}) {
   const raw = []; doorPrompts(state, world, pid, raw); playerPrompts(state, world, pid, raw);
   const view = { state, world, anchors: ANCHORS, t: state.t, has: i => state.satchel.includes(i), near: (id, a, r = 2.2) => { const q = state.players[id], b = typeof a === 'string' ? ANCHORS[a] : a; return Math.hypot(q.x - b.x, q.z - b.z) <= r && Math.abs(q.y - b.y) < 2; } };
   for (const f of [...FEATURES, ...FOES]) if (f.prompts) f.prompts(view, pid, raw);
-  // with something after you, a hat or a dog only asks for you when you stand on top of it: the screen belongs to the monster
+  // with something after you, a keepsake or the telephone only asks for you when you stand on top of it: the screen belongs to the monster
   const c = state.chase, h = state.foes?.hush, danger = !!state.boss || c?.ph === 'run' || c?.ph === 'dread' || (h?.mode === 'chase' && h.tgt === pid);
   const out = [];
   for (const q of raw) {
