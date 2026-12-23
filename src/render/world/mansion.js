@@ -31,7 +31,7 @@ export const STYLE = {
   easthall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', paperTint: [2.6, 1.6, 0.7], trim: [0.85, 0.85, 0.95], curtain: [0.09, 0.08, 0.14] },
   odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [7.5, 3.4, 1.7], trim: [1.7, 1.55, 1.75], wainsMat: 'linen', curtain: [0.3, 0.24, 0.36] },
   library: { paper: 'panel', wains: 0, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.1, 0.07] },
-  gallery: { paper: 'damaskGreen', wains: 0.95, floor: 'oak', ceil: 'plaster', curtain: [0.22, 0.02, 0.05] },
+  gallery: { paper: 'damaskGreen', wains: 0.95, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.62, 0.95], trim: [0.62, 0.58, 0.62], curtain: [0.22, 0.02, 0.05] },
   ballroom: { paper: 'damaskBlue', wains: 1.2, floor: 'oakGloss', ceil: 'plaster', paperTint: [2.1, 2.0, 1.7], trim: [2.0, 1.85, 1.55], wainsMat: 'linen', curtain: [0.05, 0.05, 0.26] },
   workshop: { paper: 'brick', wains: 0, floor: 'oak', ceil: 'plaster', paperTint: [0.9, 0.82, 0.78] },
 };
@@ -483,8 +483,8 @@ function dress(C, id, r, st, shell) {
     case 'gallery': {
       beams(C, r, 0, 8, 0.14, 0.14);
       rug(C, cx - 0.8, z0 + 0.7, cx + 0.8, z1 - 0.7, 0, 'runner');
-      for (const z of [-18.3, -11, -2]) sc('E', z, 2.2);
-      for (const z of [-12.5, -8, -3]) sc('W', z, 2.2);
+      for (const z of [-7.85, -13.2]) sc('E', z, 2.35);
+      for (const z of [-5.75, -11.45, -14.9]) sc('W', z, 2.35);
       for (const z of [-15, -6]) bareBulb(C, cx, 3.8, z, top, 1.1, true);
       for (const { sh } of Object.values(shells)) sh.mould('brass', 3.55, [[0, 0], [0.035, 0.015], [0, 0.04]]);
       break;
