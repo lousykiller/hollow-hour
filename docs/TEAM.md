@@ -6,7 +6,9 @@ The lead (thread "Build haunted mansion co-op game") owns everything not listed 
 | Thread | Files |
 |---|---|
 | Lead | src/shared/{world,mapdata}.js, src/sim/{index,state,players,doors,api}.js, src/net, src/audio, src/ui (except panels), src/render/{index,camera,post}.js, src/main.js, tools, tests/{shared,net,sim,play} |
-| Mansion 3D | src/render/world/**, src/shared/{props,anchors}.js, src/render/dev/{rooms,world*}.js |
+| Mansion 3D | src/render/world/** except the two rows below, src/render/style.js, src/shared/{props,anchors}.js, src/shared/props/*, src/render/dev/{rooms,world*}.js, docs/STYLE.md. Judges style and budget (130k triangles, 90 draws a view) for all three |
+| Lighting | src/render/world/{lights,sky,fx,tower_light}.js, src/render/world/dark/**, the light parts of materials.js, the ambient table at the top of bake.js |
+| Lived-in rooms | src/shared/props/lived.js, src/render/world/props/lived_*.js, the `lived` block in src/shared/text/world.js |
 | Monsters | src/sim/foes/**, src/render/characters/** (all characters), src/render/scares/**, src/shared/foes.js, src/render/dev/chars.js, tests/foes |
 | Puzzles and comedy | src/sim/features/**, src/sim/quest.js, src/ui/panels/**, tests/features |
 | Menu and character select | src/front/** (title, join, host, line-up, loading, the live stage behind them), src/render/dev/front.js |
