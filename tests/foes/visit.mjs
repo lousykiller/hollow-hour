@@ -1,6 +1,6 @@
 // node tests/foes/visit.mjs : her first visit to the hall, with one to four players who hide, dawdle, refuse or wander off. Nobody may be hurt and it must always end.
 import { rig, ANCHORS } from './bots.js'; import { VISIT } from '../../src/sim/foes/visit.js';
-let bad = 0; const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide' && a.room === 'foyer');
+let bad = 0; const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide' && !a.small && a.room === 'foyer');
 for (const n of [1, 2, 4]) for (const how of ['hide', 'mixed', 'refuse', 'hug']) {
   const g = rig(n, n * 3), s = g.s; s.step = VISIT.step; s.cp = 'n_foyer'; g.put({ x: 0, y: 0, z: 13 }); const out = { said: [], ph: {}, near: 99 }; let t = 0;
   for (; t < 90 && !s.flags.lesson_hide; t += 0.05) { s.step = VISIT.step; g.step((b, p) => { const no = how === 'refuse' || how === 'hug' || how === 'mixed' && b.i === n - 1, f = s.foes.hush; if (how === 'hug' && f && s.visit?.ph !== 'fly') return g.walk(b, f, { stop: 0.2 }); if (no || s.visit?.ph === 'gone') return {};

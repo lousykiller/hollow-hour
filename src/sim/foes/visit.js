@@ -11,7 +11,7 @@ import { list, upright, awake, dist, near, clamp, spawn, drop, setMode, turn, ya
 export const VISIT = { step: 'a1_hide', room: 'foyer', mid: { x: 0, y: 0, z: 8 }, door: 'd_dining', from: { x: -8.2, y: 0, z: 2 }, way: [[-5.8, 2.2], [-2.2, 4.6], [0, 8]],
   hurry: 6, soonest: 5.5, latest: 13, hold: 1.3, walk: 1.55, look: 1.35, stare: 2.4, near: 1.7, listen: 0.95, fly: 0.85, brick: { x: 7, y: 5, z: 7.9 } };
 const hall = (s, p) => p.room === VISIT.room && p.y < 2.5;
-const hides = api => Object.values(api.anchors).filter(a => a.type === 'hide' && a.room === VISIT.room);
+const hides = api => Object.values(api.anchors).filter(a => a.type === 'hide' && !a.small && a.room === VISIT.room);
 
 function places(api) { // everybody gets the nearest place that is still free, and nobody is sent to somebody else's
   const s = api.state, free = hides(api).filter(a => !list(s).some(p => p.hide === a.id)), at = {}, open = upright(s);
