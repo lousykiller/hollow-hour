@@ -1,9 +1,9 @@
 // Biscuit, ghost corgi. Good dog.
 import * as THREE from 'three';
-import { V, clamp, lerp, smooth, surface, loft, blob, tube, torus, sphere, Rig, Builder, Poser, skinned, skinnedShare, cached,
-  bodyMaterial, depthOnlyMaterial, halo } from './core.js';
-import { Character } from './base.js';
-import { attachHats } from './hats.js';
+import { V, clamp, lerp, smooth, surface, loft, blob, tube, torus, sphere, Rig, Builder, Poser, skinned, cached,
+  bodyMaterial, halo } from './core.js';
+import { Character, stepper } from './base.js';
+import { attachHats } from './hats.js'; import { sew } from './pets.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const RIG = [['root', null, 0, 0, 0], ['body', 'root', 0, 0.27, 0.02], ['chest', 'body', 0, 0.29, -0.12], ['rump', 'body', 0, 0.28, 0.14, 'YXZ'], ['tail', 'rump', 0, 0.34, 0.3, 'YXZ'],
@@ -11,12 +11,18 @@ const RIG = [['root', null, 0, 0, 0], ['body', 'root', 0, 0.27, 0.02], ['chest',
   ['earL', 'head', -0.095, 0.58, -0.25], ['earR', 'head', 0.095, 0.58, -0.25], ['eyeL', 'head', -0.072, 0.5, -0.405], ['eyeR', 'head', 0.072, 0.5, -0.405], ['key', 'jaw', 0, 0.42, -0.47],
   ['fl', 'chest', -0.095, 0.24, -0.15], ['flp', 'fl', -0.1, 0.11, -0.16], ['fr', 'chest', 0.095, 0.24, -0.15], ['frp', 'fr', 0.1, 0.11, -0.16],
   ['bl', 'rump', -0.1, 0.23, 0.18], ['blp', 'bl', -0.105, 0.11, 0.2], ['br', 'rump', 0.1, 0.23, 0.18], ['brp', 'br', 0.105, 0.11, 0.2]];
-const FUR = '#e89238', CREAM = '#fff0d8', PINK = '#f09098';
+const FUR = '#a9622a', CREAM = '#d9c6a2', PINK = '#b8686a';
 
 function geo() {
-  const b = new Builder(RIG), white = new THREE.Color(CREAM), dark = new THREE.Color('#b8621c');
+  const b = new Builder(RIG), white = new THREE.Color(CREAM), dark = new THREE.Color('#6e3a16');
   const fur = (o) => ({ color: FUR, tile: 'fur', rough: 0.9, ...o });
   const belly = (x, y, z, c) => { c.lerp(white, smooth(0.27, 0.19, y)); if (y > 0.36) c.lerp(dark, smooth(0.36, 0.42, y) * 0.55); };
+  const span = (n, f) => Array.from({ length: n }, (_, i) => f(i / (n - 1))), along = (x, y, z) => z < 0 ? ['body', 'chest', smooth(-0.02, -0.14, z)] : ['body', 'rump', smooth(0.04, 0.16, z)];
+  const side = (z, a, l) => { const k = Math.pow(Math.max(0, 1 - Math.pow(Math.abs(z - 0.02) / 0.26, 2.3)), 1 / 2.3); return [Math.sin(a) * (0.158 * k + l), 0.29 + Math.cos(a) * (0.145 * k + l), z, Math.sin(a), Math.cos(a), 0]; };
+  sew(b, span(9, f => side(lerp(-0.13, 0.12, f), 0, 0.002)), 8, 0.017, { skin: along });
+  { const c = [[-0.06, 0.6], [0.03, 0.68], [0.04, 1.2], [-0.05, 1.15], [-0.06, 0.6]]; b.add(surface(6, 6, (u, v) => side(lerp(lerp(-0.06, 0.03, u), lerp(-0.05, 0.04, u), v), lerp(lerp(0.6, 0.68, u), lerp(1.15, 1.2, u), v), 0.01).slice(0, 3), { closed: false, flip: true, uvScale: [2, 2] }), { color: '#4c5a3a', tile: 'knit', rough: 0.95, skin: along });
+    for (let i = 0; i < 4; i++) sew(b, span(4, f => side(lerp(c[i][0], c[i + 1][0], f), lerp(c[i][1], c[i + 1][1], f), 0.011)), 3, 0.012, { skin: along }); }
+  sew(b, span(8, f => { const a = lerp(-0.35, 1.15, f), y = Math.cos(a), z = -Math.sin(a); return [0, 0.495 + y * 0.142, -0.285 + z * 0.137, 0, y, z]; }), 6, 0.015, { bone: 'head' });
   const tuft = (n, k) => (p, u, v) => { const m = 1 + k * Math.pow(Math.abs(Math.sin(u * TAU * n + v * 9)), 3) * Math.sin(v * PI); return [p[0] * m, p[1] * m, p[2] * m]; };
   // loaf body
   b.add(blob(0.158, 0.145, 0.26, { e1: 2.3, e2: 2.3, w: 24, h: 16 }), fur({ p: [0, 0.29, 0.02], skin: (x, y, z) => z < 0 ? ['body', 'chest', smooth(-0.02, -0.14, z)] : ['body', 'rump', smooth(0.04, 0.16, z)], paint: belly }));
@@ -32,9 +38,10 @@ function geo() {
     b.add(blob(0.021, 0.012, 0.01, { w: 8, h: 6 }), { bone: 'head', color: '#ffdca8', p: [k * 0.07, 0.548, -0.409], r: [0.35, -k * 0.4, k * 0.25] }); // eyebrow dots
     // eyes
     const E = k < 0 ? 'eyeL' : 'eyeR';
-    b.add(blob(0.028, 0.033, 0.019, { w: 14, h: 12 }), { bone: E, color: '#1a0c08', rough: 0.08, p: [k * 0.068, 0.498, -0.413], r: [0, -k * 0.3, 0] });
-    b.add(sphere(0.009, 8, 6), { bone: E, color: '#ffffff', emit: 1, p: [k * 0.068 - 0.008, 0.511, -0.431] });
-    b.add(sphere(0.004, 6, 4), { bone: E, color: '#ffffff', emit: 1, p: [k * 0.068 + 0.009, 0.488, -0.431] });
+    b.add(blob(0.028, 0.033, 0.019, { w: 14, h: 12 }), { bone: E, color: '#17100d', rough: 0.12, p: [k * 0.068, 0.498, -0.413], r: [0, -k * 0.3, 0] });
+    b.add(torus(0.027, 0.0045, 14, 5), { bone: E, color: '#5a3a20', tile: 'leather', p: [k * 0.069, 0.498, -0.418], r: [0, -k * 0.3, 0] }); // boot buttons, sewn on with care
+    for (const [dx, dy] of [[-1, 1], [1, 1], [-1, -1], [1, -1]]) b.add(sphere(0.0038, 6, 4), { bone: E, color: '#d9c6a2', p: [k * 0.068 + dx * 0.0065, 0.498 + dy * 0.0065, -0.4315] });
+    b.add(sphere(0.005, 8, 6), { bone: E, color: '#ffffff', emit: 1, p: [k * 0.068 - 0.013, 0.514, -0.4275] });
     // big ears
     const ear = (g, o) => b.add(g, { bone: k < 0 ? 'earL' : 'earR', ...o });
     const shape = (w, h, d) => surface(14, 10, (u, v) => { const a = u * TAU, r = Math.sin(Math.min(1, v * 0.62 + 0.38) * PI) ** 0.75 * (v > 0.99 ? 0 : 1); return [Math.sin(a) * w * r + k * v * 0.02, v * h, Math.cos(a) * d * r]; }, { flip: false });
@@ -71,10 +78,8 @@ function geo() {
 export function createBiscuit() {
   const c = new Character(0.74); c.kind = 'biscuit';
   const rig = new Rig(RIG), g = cached('biscuit', geo);
-  const mat = c.use(bodyMaterial({ ghost: true, glow: 0x5a3c22, rim: 0xa8d8ff, rimAmt: 1.0 })); mat.userData.u.uFade.value = 0.96;
-  const mesh = skinned(g, rig, mat); mesh.renderOrder = 2; mesh.castShadow = false;
-  const depth = skinnedShare(g, mesh, c.use(depthOnlyMaterial())); depth.renderOrder = 1;
-  c.body.add(mesh, depth);
+  const mat = c.use(bodyMaterial({ softSkin: 0.55, softAll: 1, rim: 0xa8d8ff, rimAmt: 0.8 })), step = stepper(12); let first = true;
+  c.body.add(skinned(g, rig, mat));
   const glow = halo(0x8fc4ff, 1.5, 0.22); glow.position.y = 0.33; c.body.add(glow); c.own.push(glow.material);
   c.anchor('head', rig.by.head, 0, 0.05, -0.02); c.anchor('pet', rig.by.head, 0, 0.16, 0); c.anchor('mouth', rig.by.jaw, 0, 0, -0.14);
   attachHats(c, rig.by.head, 0.05, 0.56);
@@ -89,6 +94,7 @@ export function createBiscuit() {
     if (mode === 'idle' && speed > 0.25) mode = speed > 1.6 ? 'trot' : 'walk';
     if (s.petted) mode = 'pet';
     c.tick(mode, dt);
+    dt = first ? 1e-4 : step(dt, mode); first = false; if (dt) {
     const t = c.time, at = c.animT, br = Math.sin(t * 2.6);
     P.begin();
     let wag = 0.45, wagRate = 7, pant = 0, eyes = 1;
@@ -150,6 +156,7 @@ export function createBiscuit() {
     blink -= dt; if (blink < 0) { blink = 1.5 + Math.random() * 3; closed = 0.13; } closed = Math.max(0, closed - dt);
     const e = closed > 0 ? 0.1 : eyes;
     rig.by.eyeL.scale.set(1, e, 1); rig.by.eyeR.scale.set(1, e, 1);
+    }
     mat.userData.u.uRim.value.set(mode === 'growl' ? 0xff9a70 : 0xa8d8ff);
     glow.material.color.set(mode === 'growl' ? 0xff7048 : 0x8fc4ff);
     c.light(s, dt);

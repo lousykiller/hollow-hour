@@ -2,7 +2,7 @@
 // children out, so: she never steps into a night-light, never enters Odette's Room, never enters a room where someone is asleep,
 // and light makes her hurry, never angry.
 import { HUSH, PATROL, BARRED } from '../../shared/foes.js';
-import { list, awake, upright, near, dist, clamp, clear, spawn, drop, setMode, go, tryReach, trail, caught, by, roomOf, yawTo, turn, wrap, hear, inLamp, lit, gagged, pt, canCatch, passable, yawTo as face } from './util.js';
+import { list, awake, upright, near, dist, clamp, clear, spawn, drop, setMode, go, tryReach, trail, caught, by, roomOf, yawTo, turn, wrap, hear, inLamp, lit, gagged, pt, canCatch, passable, yawTo as face } from './util.js'; import { knownHide, lastHide, taste } from './habits.js';
 
 // Steps where she stays away: fights, chases, scenes, and everything from the twist on.
 const QUIET = /^(a0_|a1_cards|a1_piano|a1_door|a1_hunt|a2_chase|a2_boss|a2_soup|a3_nettle|a3_wren|a3_carry|a4_|a5_latch|a5_night|a6_|a7_)/;
@@ -41,7 +41,7 @@ export default {
     if (mode === 'flinch') { if (f.modeT > HUSH.stall) { f._hur = HUSH.hurryT; f._lit = HUSH.stallCd; if (f.aware >= 1) { const c = s.players[f.tgt]; setMode(f, 'chase'); if (!s.chase && c) { api.emit({ t: 'scare', k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: c.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); f._pre = HUSH.spotT; } this.start(s, f); } else setMode(f, 'listen'); } return; }
     if (!f._lit) { const p = ps.find(q => lit(api, q, f, HUSH.lightCone, HUSH.lightR, 1.8)); if (p) { f.tgt = p.pid; f.aware = 1; f._see = { x: p.x, y: p.y, z: p.z }; f._seenT = 0; f._rch = null; setMode(f, 'flinch'); api.sfx('hush_flinch', f.x, f.y + 2, f.z); return; } }
     // senses
-    let best = null, bv = 0; for (const p of ps) { if (!canCatch(api, p)) continue; const d = dist(f, p), r = p.torch ? HUSH.sightTorch : HUSH.sight * (p.sneak ? 0.7 : 1); if (d > r || Math.abs(p.y - f.y) > 2.2) continue; if (d > 1.8 && Math.abs(wrap(yawTo(f, p) - f.yaw)) > HUSH.cone / 2 + (mode === 'chase' ? 1 : 0)) continue; if (!clear(api, f, p, 2, 1.2)) continue; const v = 1.4 - d / r; if (v > bv) { bv = v; best = p; } }
+    let best = null, bv = 0; for (const p of ps) { if (!canCatch(api, p)) continue; const d = dist(f, p), r = p.torch ? HUSH.sightTorch : HUSH.sight * (p.sneak ? 0.7 : 1); if (d > r || Math.abs(p.y - f.y) > 2.2) continue; if (d > 1.8 && Math.abs(wrap(yawTo(f, p) - f.yaw)) > HUSH.cone / 2 + (mode === 'chase' ? 1 : 0)) continue; if (!clear(api, f, p, 2, 1.2)) continue; const v = 1.4 - d / r + taste(s, p) * 0.12; if (v > bv) { bv = v; best = p; } }
     const heard = hear(api, f, 1), out = p => inLamp(s, p) || barred(api, roomOf(api, p));
     if ((mode === 'chase' || mode === 'reach') && mine(s)) return this.hunt(api, f, ps, best, dt, out);
     if (best) { f.tgt = best.pid; f.aware = Math.min(1, f.aware + dt * (0.5 + bv * 1.3)); f._see = { x: best.x, y: best.y, z: best.z }; turn(f, face(f, best), 3, dt);
@@ -58,6 +58,9 @@ export default {
     const r = this.walk(api, f, f._go, f._srch > 0 ? HUSH.search : HUSH.patrol, dt); setMode(f, r === 'door' ? 'reach' : 'glide');
     if (r === 'there' || r === 'stuck' || r === 'halt') { f._go = null; f._pause = 1.5 + api.rng() * 2.5; }
   },
+  haunt(api, f, p) { // she lost you: she looks first where you like to hide
+    const s = api.state, a = p && api.anchors[lastHide(s, p.pid)]; return a && Math.abs(a.y - f.y) < 2 && dist(a, f) < 16 && !barred(api, roomOf(api, a)) ? { x: a.x, y: a.y, z: a.z, why: 'hide', at: a.id } : null;
+  },
   start(s, f) { if (!s.chase) { s.hunts = (s.hunts || 0) + 1; s.chase = { id: 'h' + s.hunts, leg: 0, gap: 9, heat: 0.7, t: 0 }; f._t = 0; } f._seenT = 0; },
   catch(api, f, p) { over(api.state); return caught(api, f, p, 'hush'); }, // an ordinary hunt: friends get their 20 s to wake you
   walk(api, f, to, speed, dt) { // halts at night-lights and thresholds she will not cross
@@ -69,10 +72,10 @@ export default {
     let p = s.players[f.tgt]; if (best && (!p || p.st !== 'ok' || dist(best, f) < dist(p, f) - 2)) { f.tgt = best.pid; p = best; }
     if (best && best.pid === f.tgt) { f._see = { x: p.x, y: p.y, z: p.z }; f._seenT = 0; } else { f._seenT += dt; if (p && p.st === 'ok' && (p.noise > 0 && dist(p, f) < p.noise || f._seenT < 1.2)) f._see = { x: p.x, y: p.y, z: p.z }; }
     const safe = p && p.st === 'ok' && out(p), quit = f._t > HUSH.chaseMax || f._seenT > HUSH.lose || !p || (p.st !== 'ok' && p.st !== 'hidden');
-    if (quit || safe && f._halt > 3) { f._halt = 0; f.aware = 0.3; f._srch = HUSH.searchT; f._go = null; setMode(f, 'listen'); f._pause = 1.5; over(s); f._shift = HUSH.searchT; api.music('calm'); if (safe) { rest(api, f, by(s, HUSH.rest)); api.sfx('hush_leave', f.x, f.y, f.z); } return; }
+    if (quit || safe && f._halt > 3) { f._halt = 0; f.aware = 0.3; f._srch = HUSH.searchT; f._go = this.haunt(api, f, p); setMode(f, 'listen'); f._pause = 1.5; over(s); f._shift = HUSH.searchT; api.music('calm'); if (safe) { rest(api, f, by(s, HUSH.rest)); api.sfx('hush_leave', f.x, f.y, f.z); } return; }
     const got = tryReach(api, f, ps.filter(q => !out(q)), HUSH.reach, HUSH.reachT, dt); if (got) return this.catch(api, f, got);
     // hiding works only if she did not see you climb in
-    if (p.st === 'hidden') { if (dist(f, p) < 1.6) { if (f._hid === undefined) f._hid = f._seenT < 0.7 ? 1 : 0; if (f._hid) { f._hid = undefined; return this.catch(api, f, p); } f._peek = (f._peek || 0) + dt; setMode(f, 'listen'); if (f._peek > HUSH.hideLeave) { f._peek = 0; f._hid = undefined; rest(api, f, by(s, HUSH.rest)); } return; } }
+    if (p.st === 'hidden') { if (dist(f, p) < 1.6) { if (f._hid === undefined) f._hid = f._seenT < 0.7 ? 1 : 0; if (f._hid) { f._hid = undefined; return this.catch(api, f, p); } f._peek = (f._peek || 0) + dt; setMode(f, 'listen'); if (f._peek > 3.2 && knownHide(s, p) > 2) { f._peek = 0; f._hid = undefined; return this.catch(api, f, p); } if (f._peek > HUSH.hideLeave) { f._peek = 0; f._hid = undefined; rest(api, f, by(s, HUSH.rest)); } return; } }
     else { f._hid = undefined; f._peek = 0; }
     const band = dist(f, p) < 2.2 ? 0.9 : dist(f, p) > 9 ? 1.12 : 1, r = this.walk(api, f, f._see, (f.hurry ? HUSH.hurry : HUSH.chase) * band * (s.settings.nightmare ? 1.08 : 1), dt);
     if (r === 'halt') { f._halt = (f._halt || 0) + dt; setMode(f, 'still'); f.mode = 'chase'; if (f._halt > 3 && !safe) { f._halt = 0; f._seenT = 99; } return; }

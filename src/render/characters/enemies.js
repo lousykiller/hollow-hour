@@ -4,7 +4,8 @@ import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, torus, spher
   bodyMaterial, halo, jointY } from './core.js';
 import { Face, facePatch } from './face.js';
 import { Character } from './base.js';
-import { attachHats } from './hats.js';
+import { attachHats } from './hats.js'; import { createHush as createHushPuppet } from './hush.js';
+import { createNettle as createNettlePuppet } from './nettle.js'; import { createSuet as createSuetPuppet } from './suet.js'; import { createLatch as createLatchPuppet } from './latch.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const col = (h) => new THREE.Color(h);
@@ -739,34 +740,69 @@ function createLatch({ variant = 0 } = {}) {
 }
 
 // ============================================================ THE WALTZERS
+// Guests of 1926, cut out of paper: slot-together figures with a front and a side, and a blank oval where the face was going to be drawn.
+// Every instance wears the same geometry; the shader leaves out the pieces that this one does not have. Piece = skinIndex.x, in this order:
+const GUEST = ['lady', 'ladyHead', 'gent', 'gentHead', 'hat', 'robe', 'plume', 'holdL', 'holdG', 'aloneL', 'aloneG'];
 function waltzerGeo() {
-  const b = new Builder([['w', null, 0, 0, 0]]);
-  const gown = (x, z, color) => {
-    b.add(surface(20, 8, (u, v) => { const a = u * TAU, r = lerp(0.1, 0.42, Math.pow(v, 0.7)) * (1 + 0.08 * Math.sin(a * 9) * v); return [x + Math.sin(a) * r, lerp(1.0, 0.04, v), z + Math.cos(a) * r]; }, { flip: false }), { color, tile: 'weave' });
-    b.add(loft([{ y: 0.98, x, z, rx: 0.1, rz: 0.08 }, { y: 1.24, x, z, rx: 0.15, rz: 0.1 }, { y: 1.33, x, z, rx: 0.05 }], { seg: 12 }), { color });
-  };
-  const head = (x, z, hair, bun) => {
-    b.add(blob(0.125, 0.15, 0.125, { w: 14, h: 10 }), { color: '#dfe8ff', p: [x, 1.52, z] });
-    b.add(blob(0.135, 0.09, 0.14, { w: 14, h: 8 }), { color: hair, tile: 'hair', p: [x, 1.61, z + 0.015 * Math.sign(z)] });
-    if (bun) b.add(blob(0.075, 0.07, 0.07, { w: 10, h: 8 }), { color: hair, tile: 'hair', p: [x, 1.66, z + 0.09 * Math.sign(z)] });
-  };
-  const limb = (pts, r, color) => b.add(tube(pts, r, { seg: 8, sides: 6 }), { color });
-  // lady (z-) and gentleman (z+), facing each other
-  gown(0, -0.22, '#b8c4f4'); head(0, -0.22, '#8a90c8', true);
-  b.add(loft([{ y: 0.95, z: 0.22, rx: 0.12, rz: 0.09 }, { y: 1.3, z: 0.22, rx: 0.2, rz: 0.11 }, { y: 1.38, z: 0.22, rx: 0.06 }], { seg: 12 }), { color: '#5a6ab8' });
-  b.add(surface(14, 6, (u, v) => { const a = lerp(-1.5, 1.5, u), r = lerp(0.12, 0.22, v); return [Math.sin(a) * r, lerp(1.0, 0.45, v), 0.22 + Math.cos(a) * r * 0.8]; }, { closed: false, flip: false }), { color: '#4a5aa8' });
-  for (const k of [-1, 1]) limb([[k * 0.07, 0.96, 0.22], [k * 0.08, 0.5, 0.22], [k * 0.09, 0.05, 0.22]], [0.06, 0.04, 0.03], '#4a5aa8');
-  head(0, 0.22, '#3a4278', false);
-  limb([[-0.15, 1.28, -0.2], [-0.36, 1.2, -0.08], [-0.46, 1.36, 0]], [0.04, 0.032, 0.026], '#dfe8ff'); limb([[-0.18, 1.3, 0.22], [-0.4, 1.22, 0.1], [-0.46, 1.36, 0]], [0.055, 0.042, 0.03], '#5a6ab8');
-  limb([[0.14, 1.28, -0.22], [0.26, 1.33, -0.02], [0.16, 1.33, 0.2]], [0.04, 0.03, 0.025], '#dfe8ff'); limb([[0.18, 1.29, 0.22], [0.3, 1.12, 0.02], [0.08, 1.12, -0.16]], [0.055, 0.042, 0.03], '#5a6ab8');
-  const g = b.build(); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.boundingSphere.radius += 0.8; return g;
+  const b = new Builder(GUEST.map(n => [n, null, 0, 0, 0])), LZ = -0.25, GZ = 0.25, PAPER = '#e9e4da', NIGHT = '#2b2e4a', DUSK = '#4d5272', HAIR = '#17182a', ROSE = '#8d7f94';
+  const edge = (w) => (x, y, z, c) => { if (Math.abs(x) > w(y) * 0.98) c.multiplyScalar(0.62); };
+  // a strip of card through rows of [y, from, to]; across x at depth z, or across z at a given x
+  const cut = (bone, rows, at, color, o = {}) => { const n = rows.length - 1, m = o.m || 2; b.add(surface(m, n, (u, v) => { const r = rows[Math.round(v * n)], q = lerp(r[1], r[2], u); return o.side ? [at, r[0], q] : [q, r[0], at + (o.bulge || 0) * (1 - (u * 2 - 1) ** 2)]; }, { closed: false, uvScale: [2, 5] }), { bone, color, tile: 'weave', ...o }); };
+  const both = (rows) => rows.map(([y, w]) => [y, -w, w]), ribbon = (bone, pts, r, color) => b.add(tube(pts, r, { seg: 5, sides: 3, flat: 0.4, normal: [0, 1, 0] }), { bone, color, tile: 'weave' });
+  const pleats = (bone, z, y0, r0, y1, r1, n, color, dark, ragged) => { const D = col(dark); b.add(surface(n * 2, 3, (u, v) => { const i = Math.round(u * n * 2), a = u * TAU, k = i % 2 ? 1 : 0.80, r = lerp(r0, r1, Math.pow(v, 0.8)) * lerp(1, k, v); return [Math.sin(a) * r, lerp(y0, y1, v) - (v > 0.99 ? ragged * (0.4 + 0.6 * Math.abs(Math.sin(i * 1.9))) * (i % 2) : 0), z + Math.cos(a) * r]; }), { bone, color, tile: 'weave', paint: (x, y, zz, c) => { if (Math.hypot(x, zz - z) < lerp(r0, r1, Math.pow(clamp((y0 - y) / (y0 - y1), 0, 1), 0.8)) * 0.92) c.lerp(D, 0.75); } }); };
+  const face = (bone, z, d, w, h) => { // the oval, a little hollow, with a line of ink round it
+    b.add(surface(14, 3, (u, v) => { const a = u * TAU, r = [0, 0.6, 0.9, 1][Math.round(v * 3)]; return [Math.sin(a) * w * r * (1 - 0.12 * Math.max(0, -Math.cos(a))), 1.555 + Math.cos(a) * h * r, z + d * (0.075 - 0.02 * r * r)]; }), { bone, color: '#f6f1e6', tile: 'plain', emit: 0.16, paint: (x, y, zz, c) => { if (Math.hypot(x / w, (y - 1.555) / h) > 0.93) c.set(HAIR); } });
+    cut(bone, both([[1.44, 0.028], [1.38, 0.034]]), z, PAPER); cut(bone, [[1.44, z - 0.026, z + 0.026], [1.38, z - 0.03, z + 0.03]], 0, PAPER, { side: 1 }); };
+  // hair goes on before the face, so that from behind it covers the face
+  const hair = (bone, z, d, w, h, low, color) => b.add(surface(10, 5, (u, v) => { const a = lerp(-1.75, 1.75, u), e = lerp(low - 0.4 * Math.max(0, Math.cos(a)), PI / 2, v), c = Math.cos(e); return [Math.sin(a) * w * c, 1.565 + Math.sin(e) * h, z + d * (0.045 - Math.cos(a) * 0.125 * c)]; }, { closed: false, flip: d < 0 }), { bone, color, tile: 'hair' });
+
+  // she: a dropped waist, a bob, a band with a feather
+  const LB = [[1.40, 0.030], [1.365, 0.105], [1.30, 0.112], [1.18, 0.100], [1.04, 0.104], [0.90, 0.120]];
+  cut('lady', both(LB), LZ, PAPER, { m: 4, bulge: 0.03, paint: edge(y => 0.1) }); cut('lady', [[1.39, LZ - 0.03, LZ + 0.03], [1.27, LZ - 0.055, LZ + 0.085], [1.1, LZ - 0.05, LZ + 0.06], [0.9, LZ - 0.10, LZ + 0.09]], 0, ROSE, { side: 1 });
+  cut('lady', both([[0.965, 0.119], [0.915, 0.126]]), LZ + 0.055, HAIR, { bulge: 0.02 }); pleats('lady', LZ, 0.93, 0.115, 0.52, 0.235, 11, PAPER, DUSK, 0.13);
+  for (const k of [-1, 1]) { cut('lady', [[0.62, k * 0.055 - 0.028, k * 0.055 + 0.028], [0.36, k * 0.055 - 0.024, k * 0.055 + 0.024], [0.1, k * 0.06 - 0.014, k * 0.06 + 0.014]], LZ, PAPER); cut('lady', [[0.60, LZ - 0.03, LZ + 0.03], [0.34, LZ - 0.034, LZ + 0.02], [0.09, LZ - 0.02, LZ + 0.015], [0.0, LZ - 0.03, LZ + 0.12]], k * 0.06, ROSE, { side: 1 }); }
+  b.add(tube([[-0.05, 1.37, LZ + 0.05], [-0.055, 1.14, LZ + 0.10], [0, 0.98, LZ + 0.115], [0.055, 1.14, LZ + 0.10], [0.05, 1.37, LZ + 0.05]], 0.008, { seg: 9, sides: 3 }), { bone: 'lady', color: HAIR }); // a rope of beads
+  hair('ladyHead', LZ, 1, 0.128, 0.150, -0.62, HAIR); face('ladyHead', LZ, 1, 0.093, 0.135); b.add(torus(0.121, 0.011, 14, 3).scale(1.01, 0.70, 1), { bone: 'ladyHead', color: ROSE, p: [0, 1.625, LZ - 0.012], r: [PI / 2, 0, 0] });
+  b.add(tube([[0.10, 1.62, LZ + 0.02], [0.14, 1.75, LZ - 0.01], [0.115, 1.86, LZ - 0.07]], [0.012, 0.040, 0.003], { seg: 4, sides: 4, flat: 0.25, normal: [1, 0, 0] }), { bone: 'ladyHead', color: PAPER });
+  // or a robe de style, hooped out at the hips, and a spray of ostrich
+  pleats('robe', LZ, 1.0, 0.11, 0.06, 0.44, 15, PAPER, ROSE, 0.09); for (const [x, y, w] of [[-0.05, 1.96, 0.05], [0.03, 2.0, 0.055], [0.10, 1.92, 0.045]]) b.add(tube([[0.02, 1.66, LZ - 0.02], [x * 1.1, 1.82, LZ - 0.03], [x * 1.5, y, LZ - 0.08]], [0.01, w, 0.004], { seg: 4, sides: 4, flat: 0.25, normal: [0, 0, 1] }), { bone: 'plume', color: ROSE });
+  // he: tails, a stiff shirt, trousers you could cut bread with
+  cut('gent', both([[1.44, 0.040], [1.405, 0.178], [1.36, 0.190], [1.22, 0.150], [1.05, 0.108], [0.95, 0.122]]), GZ, NIGHT, { m: 4, bulge: -0.02 }); cut('gent', [[1.43, GZ - 0.03, GZ + 0.04], [1.3, GZ - 0.07, GZ + 0.07], [1.05, GZ - 0.05, GZ + 0.05], [0.95, GZ - 0.055, GZ + 0.08]], 0, DUSK, { side: 1 });
+  cut('gent', both([[1.43, 0.045], [1.37, 0.07], [1.2, 0.048], [1.05, 0.012]]), GZ - 0.045, PAPER, { bulge: -0.012 }); for (const k of [-1, 1]) b.add(blob(0.030, 0.020, 0.008, { w: 6, h: 4, deform: (p) => [p[0], p[1] * (0.3 + Math.abs(p[0]) / 0.03), p[2]] }), { bone: 'gent', color: HAIR, p: [k * 0.026, 1.41, GZ - 0.068] });
+  for (const k of [-1, 1]) { cut('gent', [[1.0, k * 0.02, k * 0.125], [0.7, k * 0.025, k * 0.135], [0.46, k * 0.045, k * 0.11], [0.36, k * 0.075, k * 0.082]], GZ + 0.075, NIGHT); cut('gent', [[0.98, k * 0.062 - 0.056, k * 0.062 + 0.056], [0.5, k * 0.075 - 0.042, k * 0.075 + 0.042], [0.05, k * 0.085 - 0.036, k * 0.085 + 0.036]], GZ, DUSK); cut('gent', [[0.96, GZ - 0.05, GZ + 0.05], [0.5, GZ - 0.045, GZ + 0.035], [0.07, GZ - 0.035, GZ + 0.035], [0.0, GZ - 0.15, GZ + 0.04]], k * 0.08, NIGHT, { side: 1 }); }
+  hair('gentHead', GZ, -1, 0.112, 0.148, -0.25, HAIR); face('gentHead', GZ, -1, 0.090, 0.142);
+  b.add(loft([{ y: 1.672, rx: 0.172, rz: 0.158 }, { y: 1.678, rx: 0.112 }, { y: 1.80, rx: 0.104 }, { y: 1.90, rx: 0.122 }, { y: 1.905, rx: 0.01 }], { seg: 10, capA: false, capB: false }), { bone: 'hat', color: HAIR, p: [0, 0, GZ + 0.02], paint: (x, y, z, c) => { if (y > 1.79 && y < 1.81) c.set(ROSE); } });
+  // arms: round each other, or round nobody
+  ribbon('holdL', [[-0.10, 1.34, LZ], [-0.32, 1.23, -0.14], [-0.47, 1.40, -0.02]], [0.036, 0.030, 0.022], PAPER); ribbon('holdL', [[0.10, 1.34, LZ], [0.25, 1.36, -0.02], [0.17, 1.39, 0.21]], [0.036, 0.030, 0.022], PAPER);
+  ribbon('holdG', [[-0.17, 1.37, GZ], [-0.37, 1.24, 0.14], [-0.47, 1.40, 0.02]], [0.050, 0.040, 0.026], NIGHT); ribbon('holdG', [[0.17, 1.37, GZ], [0.31, 1.18, 0.04], [0.08, 1.16, -0.17]], [0.050, 0.040, 0.026], NIGHT);
+  ribbon('aloneL', [[-0.10, 1.34, LZ], [-0.32, 1.26, -0.12], [-0.42, 1.47, 0.03]], [0.036, 0.030, 0.016], PAPER); ribbon('aloneL', [[0.10, 1.34, LZ], [0.29, 1.24, -0.08], [0.12, 1.26, 0.13]], [0.036, 0.030, 0.016], PAPER);
+  ribbon('aloneG', [[-0.17, 1.37, GZ], [-0.38, 1.22, 0.10], [-0.46, 1.42, -0.05]], [0.050, 0.040, 0.022], NIGHT); ribbon('aloneG', [[0.17, 1.37, GZ], [0.33, 1.17, 0.02], [0.10, 1.17, -0.14]], [0.050, 0.040, 0.022], NIGHT);
+  const g = b.build(); g.boundingSphere.radius += 0.8; return g; // skinIndex stays: it says which piece a point belongs to, here and when far copies are made
 }
 export function waltzerMaterial() {
-  return bodyMaterial({ ghost: true, waltz: true, side: THREE.DoubleSide, glow: 0x33478c, rim: 0xb8ccff, rimAmt: 0.6 });
+  const m = bodyMaterial({ ghost: true, waltz: true, side: THREE.DoubleSide, glow: 0x2b3c78, rim: 0xb8ccff, rimAmt: 0.5 }), base = m.onBeforeCompile, key = m.customProgramCacheKey;
+  m.depthWrite = true; m.customProgramCacheKey = () => key() + 'guests'; // paper hides what is behind it, even this paper
+  m.onBeforeCompile = (sh) => { base(sh);
+    sh.vertexShader = sh.vertexShader.replace('varying vec3 vObj;', 'attribute vec4 skinIndex; varying vec4 vCard; varying vec3 vObj;').replace('vSurf = aSurf; vDet = uv;', `vSurf = aSurf; vDet = uv; { float ph; hhTurn(ph);
+        float id = floor(skinIndex.x + 0.5), r1 = ph/6.283, r2 = fract(r1*17.31), kind = r1 < 0.42 ? 0.0 : r1 < 0.60 ? 1.0 : r1 < 0.76 ? 2.0 : 3.0; // a couple, a lady, a gentleman, a grander couple
+        bool lady = kind != 2.0, gent = kind != 1.0, on = id < 1.5 ? lady : id < 3.5 ? gent : id < 4.5 ? kind > 1.5 : id < 6.5 ? kind > 2.5 : id < 8.5 ? (lady && gent) : id < 9.5 ? kind == 1.0 : kind == 2.0;
+        bool her = id < 1.5 || id == 5.0 || id == 6.0 || id == 7.0 || id == 9.0; vCard = vec4(position, r2 * 40.0 - (id == 1.0 || id == 3.0 ? 99.0 : 0.0));
+        if (id == 1.0 || id == 3.0 || id == 4.0 || id == 6.0) { // heads tip as they dance. When the music stops, every one of them turns to you
+          float s = her ? -0.25 : 0.25, tip = sin(uClock*1.65 + ph)*0.14*(1.0-uStop) + (her ? 0.16 : -0.08); vec3 q = transformed - vec3(0.0, 1.40, s); q.xy = mat2(cos(tip), sin(tip), -sin(tip), cos(tip))*q.xy; q = hhRot(q, her ? uStop*3.14159 : 0.0); transformed = q + vec3(0.0, 1.40, s); }
+        if (!(lady && gent)) transformed.z += her ? 0.22 : -0.22;
+        transformed *= vec3(0.94 + 0.14*r2, 0.93 + 0.15*fract(r1*5.7), 0.94 + 0.14*r2); if (!on) transformed = vec3(0.0); }`);
+    sh.fragmentShader = sh.fragmentShader.replace('varying vec3 vObj;', 'varying vec3 vObj; varying vec4 vCard;').replace('if (uBurn > 0.001) {', `{ // printed, folded, eaten by moths
+          vec3 q = vCard.xyz + vCard.w; float moth = hhNoise(q*21.0)*0.62 + hhNoise(q*47.0)*0.38, bite = 0.76 - 0.10*smoothstep(1.1, 0.1, vCard.y);
+          if (vCard.w < 0.0) moth = 0.0; if (moth > bite) discard; // the faces stay blank
+          float d = dot(vCard.xyz, vec3(0.60, 0.80, 0.45))*46.0, dark = 1.0 - smoothstep(0.02, 0.45, dot(diffuseColor.rgb, vec3(0.299,0.587,0.114))), w = fwidth(d), ln = smoothstep(0.62 - w, 0.62 + w, abs(fract(d) - 0.5)*2.0)*(1.0 - smoothstep(0.35, 0.9, w));
+          outgoingLight *= 1.0 - ln*(0.22 + 0.4*dark); outgoingLight *= 1.0 - 0.7*smoothstep(bite - 0.07, bite, moth);
+          diffuseColor.a *= smoothstep(-0.05, 0.42, vCard.y)*0.85 + 0.15; }
+        if (uBurn > 0.001) {`); };
+  return m;
 }
 // positions: [[x,z],...]. Returns an InstancedMesh with update(dt), setStopped(bool), setLookAt(point), setLit(v)
 export function createWaltzers(positions, { y = 0 } = {}) {
-  const geo = cached('waltzer', waltzerGeo), mat = waltzerMaterial(); mat.userData.u.uFade.value = 0.62;
+  const geo = cached('waltzer', waltzerGeo), mat = waltzerMaterial(); mat.userData.u.uFade.value = 0.86;
   const m = new THREE.InstancedMesh(geo, mat, positions.length), mx = new THREE.Matrix4();
   positions.forEach(([x, z], i) => m.setMatrixAt(i, mx.makeTranslation(x, y, z)));
   m.computeBoundingSphere(); m.boundingSphere.radius += 1.5; m.renderOrder = 2;
@@ -787,4 +823,4 @@ function createWaltzer() {
   return c;
 }
 
-export const ENEMIES = { hush: createHush, suet: createSuet, nettle: createNettle, latch: createLatch, waltzer: createWaltzer };
+export const ENEMIES = { hush: createHushPuppet, suet: createSuetPuppet, nettle: createNettlePuppet, latch: createLatchPuppet, waltzer: createWaltzer };

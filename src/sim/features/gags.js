@@ -1,5 +1,5 @@
 // Things that are funny because somebody did them. Every gag has a cooldown so it stays funny.
-import { P, key, nearP, flag, act, foe, foeNear, cool, gag, is, dist, fling, nearest, find } from './lib.js';
+import { P, key, nearP, flag, act, foe, foeNear, cool, gag, is, dist, fling, nearest, find, sayLater } from './lib.js';
 
 const RAMPS = [[-7, 4, -4.5, 13], [4.5, 4, 7, 13]];
 const onStairs = p => p.room === 'foyer' && p.y < 5.6 && RAMPS.some(b => p.x > b[0] - 0.2 && p.x < b[2] + 0.2 && p.z > b[1] && p.z < b[3]);
@@ -34,6 +34,7 @@ export const bigduck = { // Somebody put the duck in the dollhouse.
   use(api, pid, pr) { if (pr !== 'bigduck:hug' || !api.state.flags.big_duck || !cool(api, 'bigduck', 4)) return; const q = api.anchors.fo_giant_duck; api.sfx('squeak_giant', q.x, 1, q.z); api.shake(0.4); api.noise(q.x, q.y, q.z, 30, pid); if (cool(api, 'bigduck_line', 40)) api.say('g_bigsqueak'); api.stat(pid, 'gags', 1); }, // also the best decoy in the house
 };
 
+export const SUPPER_S = 7.4;   // the Voice starts at 2 s and speaks for five
 const CHAIRS = ['di_seat_1', 'di_seat_2', 'di_seat_3', 'di_seat_4', 'va_sofa', 'ba_chair'];
 export const seat = { // Pip's cushion has been waiting since 1926.
   id: 'seat',
@@ -52,7 +53,18 @@ export const seat = { // Pip's cushion has been waiting since 1926.
       api.sfx('raspberry', a.x, a.y + 0.6, a.z); api.noise(a.x, a.y, a.z, 10, pid); api.say('g_sat_on', { vars: { name: name(api, pid) } }); gag(api, 'cushion', z.by); if (api.state.players[z.by]) api.stat(z.by, 'pranks', 1); z.at = 'bag'; z.by = null; api.give('cushion');
     }
   },
-  step(api) { const z = api.state.puz.cushion; if (z.at === 'ba_chair' && is(api, 'a5_night') && !z.done && api.state.stepT > 3) { z.done = 1; const q = api.state.foes.latch ?? api.anchors.ba_chair; api.sfx('raspberry', q.x, 0.8, q.z); api.say('g_cushion'); gag(api, 'cushion', api.state.flags.cushion_by); } },
+  step(api) {
+    const z = api.state.puz.cushion, f = api.state.flags;
+    // The first laugh is not left to luck. The family takes its seats, the Voice says something beautiful, and somebody has left a cushion on Nanny's chair.
+    if (f.places_done && z.sup !== 4 && !api.state.scene) {
+      z.supT ??= api.t; const T = api.t - z.supT, n = z.sup ?? 0;
+      if (n < 3 && T > 0.5 + n * 0.5) { const q = api.anchors[['di_seat_1', 'di_seat_2', 'di_seat_4'][n]]; api.sfx('chair_scrape', q.x, q.y + 0.4, q.z); z.sup = n + 1; }
+      else if (n === 3 && T > SUPPER_S) { z.sup = 4; flag(api, 'supper', api.t); const q = api.anchors.di_seat_3; if (!z.sat && z.at === 'di_seat_3') { api.sfx('chair_scrape', q.x, q.y + 0.4, q.z); sayLater(api, [1.5, 'g_ghost_seat']); z.fart = api.t + 0.8; } }
+    }
+    if (z.fart && api.t > z.fart) { const q = api.anchors.di_seat_3; z.fart = 0; api.sfx('raspberry', q.x, q.y + 0.6, q.z); z.gig = api.t + 1.1; }
+    if (z.gig && api.t > z.gig) { const q = api.anchors.di_seat_3; z.gig = 0; api.sfx('giggle', q.x, q.y + 1, q.z); }
+    if (z.at === 'ba_chair' && is(api, 'a5_night') && !z.done && api.state.stepT > 3) { z.done = 1; const q = api.state.foes.latch ?? api.anchors.ba_chair; api.sfx('raspberry', q.x, 0.8, q.z); api.say('g_cushion'); gag(api, 'cushion', api.state.flags.cushion_by); }
+  },
 };
 
 export const tubes = { // The Voice, on the line.

@@ -4,7 +4,7 @@ import { register } from './index.js';
 export const LINES = {
   // Notes and clues, readable again in the casebook
   note_portrait: { who: null, title: 'Family portrait', text: 'Brass plaque: "Supper. Father at the head, beneath the mantel clock. Mother facing him. Pip at Mother\'s right hand. Nanny across from Pip."' },
-  note_sheet: { who: null, title: 'Torn sheet music', text: 'Left page: moon, star, bird. Right page: star, door. In the margin: "Left page first. The star comes twice."' },
+  note_sheet: { who: null, title: 'Torn sheet music', text: 'Torn down the middle. In the margin, in pencil: "Left page first. The star comes twice."' },
   note_fusebox: { who: null, title: 'Fuse box lid', text: '"Copper for Kitchen. Glass for Great Hall. Iron for Upstairs. Steam before spark."' },
   note_board: { who: null, title: 'Kitchen chalkboard', text: '"Every plate: hot, then plated, then put away."' },
   note_cert: { who: null, title: 'Kitchen inspection, 1926', text: 'Grade: F. Note: cook has a pot on his head.' },
@@ -106,6 +106,12 @@ export const LINES = {
   g_strike: { who: null, text: 'STRIKE' },
   g_tumble: { who: null, text: '{name} has left the stairs.' },
   g_seat: { who: null, text: 'Chalk under the seat: HA HA. P. 1926.' },
+  g_ghost_seat: { who: null, text: 'Nobody is sitting in Nanny\'s chair. Nobody just did THAT.' },
+  g_hiccup: { who: null, text: '{name} hiccups. The jar hiccups too.' },
+  g_jars_most: { who: null, text: '{name}\'s jar is beating the fastest. Everyone can see that.' },
+  g_jar_gerald: { who: null, text: 'This label says GERALD, 1986. It is slow. It is still beating.' },
+  g_jar_gerald_2: { who: null, text: 'GERALD, 1986. It is going like a drum. He knows the way out now.' },
+  g_jar_old: { who: null, text: 'The ink has faded off this one. It stopped a long time ago.' },
   g_cushion: { who: 'latch', text: 'I beg your pardon. That was the chair.' },
   g_dance: { who: 'latch', text: 'Oh. Dancing. I shall wait. Do say when it is over.' },
   g_petboss: { who: 'suet', text: 'No dogs in the kitchen! Has he eaten?' },

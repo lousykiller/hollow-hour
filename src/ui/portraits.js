@@ -46,7 +46,11 @@ const DRAW = {
 };
 
 /** portrait('ivy', {asleep:true}) returns an <svg>. Unknown ids get Milo. */
+let faces = {};
+/** Photographs of the 3D cast, {milo: address, ...}. Once they exist every portrait is a photograph. */
+export function setFaces(f) { faces = f || {}; }
 export function portrait(id, { asleep = false } = {}) {
+  if (faces[id]) { const i = new Image(); i.src = faces[id]; i.alt = ''; i.draggable = false; i.className = 'portrait photo' + (asleep ? ' z' : ''); return i; }
   if (!P[id]) id = 'milo';
   const c = P[id], d = DRAW[id](c), n = 'hp' + (++uid);
   return svg(`<svg class="portrait" viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><clipPath id="${n}h"><path d="${HEAD}"/></clipPath><radialGradient id="${n}g" cx=".4" cy=".3"><stop offset="0" stop-color="${c.bg}"/><stop offset="1" stop-color="#120d09"/></radialGradient><pattern id="${n}l" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(38)"><path d="M0 0h3" stroke="${INK}" stroke-width=".9"/></pattern></defs>
