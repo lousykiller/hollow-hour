@@ -3,7 +3,7 @@
 export const CHAPTERS = [['a0', 'a0_van'], ['a1', 'a1_cards'], ['a2', 'a2_sneak'], ['a3', 'a3_up'], ['a4', 'a4_ice'], ['a5', 'a5_open'], ['a6', 'a6_clock'], ['a7', 'a7_p1']].map(([k, step], act) => ({ k, act, step }));
 
 // What the house has already shown you by then. The made-up player walks through an empty house, so nobody was there to show it.
-const MET = [[2, ['lesson_hide', 'coats_out']], [3, ['willow_met', 'lesson_suet']], [4, ['roadie_met', 'lesson_nettle']], [5, ['lesson_thorne']], [6, ['lesson_latch']]];
+const MET = [[2, ['lesson_hide', 'coats_out']], [3, ['benny_met', 'lesson_suet']], [4, ['roadie_met', 'lesson_nettle']], [5, ['willow_met', 'willow_shelf', 'lesson_thorne']], [6, ['lesson_latch']]];
 
 /** The state a game at this chapter begins from: in the lobby, with nobody in it yet. null for the first one, which is just a new game. */
 export async function chapterState(k, settings = {}, seed = (Math.random() * 1e9) >>> 0) {

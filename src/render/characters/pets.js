@@ -485,6 +485,10 @@ function dogPose(k, mode, dt, s, { B, commit, t, at, speed }) {
       leg('fl', B, 0.014); leg('fr', B, 0.014); leg('bl', B, -0.038); leg('br', B, -0.038);
       P.rot('neck', -0.4); head(-0.24, Math.sin(t * 0.6) * 0.2, Math.sin(t * 0.47) > 0.45 ? 0.42 : 0); tail(-0.45, 0.05, 0.05, Math.sin(t * 9) * 0.3); tremble = 0.2; break;
     }
+    case 'lean': {
+      const u = smooth(0, 0.7, at); B.p = 0.66; B.y = -0.035; B.z = 0.02; B.hp = -0.05; commit(); leg('fl', B, 0.014); leg('fr', B, 0.014); leg('bl', B, -0.038); leg('br', B, -0.038);
+      P.rot('neck', -0.3); head(-0.1, 0, 0.3 * u); P.rot('body', 0, 0, 0.16 * u); ears(0.35 * u, 0.15); tail(-0.45, 0.05, 0.05, Math.sin(t * 8) * 0.25); eyes = 1 - 0.7 * u; tremble = 0.25 * (1 - u); break; // he stops shaking, nearly
+    }
     case 'beg': { // up on his haunches, paws dangling
       const w = Math.sin(t * 5.5);
       B.p = 1.28; B.y = -0.038; B.z = 0.038; commit();
@@ -580,7 +584,7 @@ export function createWillow() {
 }
 export function createRoadie() {
   return makePet('roadie', {
-    height: 0.33, rig: DOG_RIG, geo: dogGeo, pose: dogPose, modes: ['idle', 'walk', 'run', 'sit', 'bark', 'growl', 'shiver', 'charge', 'bite', 'carried', 'sleep', 'beg', 'sniff'],
+    height: 0.33, rig: DOG_RIG, geo: dogGeo, pose: dogPose, modes: ['idle', 'walk', 'run', 'sit', 'bark', 'growl', 'shiver', 'charge', 'bite', 'carried', 'sleep', 'beg', 'sniff', 'lean'],
     mat: { glow: 0x46301c, rim: 0xb4deff, rimAmt: 0.8 }, halo: 0xffd8a8, haloSize: 0.62, haloAmt: 0.13,
     headUp: 0.01, petUp: 0.075, mouth: [0, -0.002, -0.05], hatY: 0.012, hatScale: 0.21,
   });
