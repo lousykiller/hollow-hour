@@ -158,19 +158,17 @@ export const coat = {
   },
 };
 
-// The guest book by the front door, and two quiet things that happen upstairs and in the workshop.
+// The guest book by the front door, and a quiet thing that happens upstairs.
 export const guestbook = {
   id: 'guestbook',
-  init(api) { api.state.puz.book = { read: 0, bed: {}, jars: 0 }; },
+  init(api) { api.state.puz.book = { read: 0, bed: {} }; },
   prompts(api, pid, out) {
     P(api, pid, out, 'guestbook', 'read', 'fo_book', is(api, 'a7_dawn') ? 'Sign out' : 'Read the guest book', { icon: 'book', pri: is(api, 'a7_dawn') ? 4 : 1 });
-    if (!api.state.puz.book.jars) P(api, pid, out, 'guestbook', 'jars', 'ws_jars', 'Look at the jars', { icon: 'eye' });
     if (api.state.act === 5 && !api.state.puz.book.bed[pid]) P(api, pid, out, 'guestbook', 'bed', 'od_bed', 'Sit on the bed', { icon: 'chair', hold: 3 });
   },
   use(api, pid, pr) {
     const k = key('guestbook', pr), z = api.state.puz.book;
     if (k === 'read') { if (is(api, 'a7_dawn')) { api.emit({ t: 'signout', pid }); api.sfx('pen'); (z.out ??= {})[pid] = 1; } panel(api, pid, 'guestbook'); if (!z.read) { z.read = 1; find(api, pid, 'note_book'); api.say('gb_first'); } }
-    if (k === 'jars' && !z.jars) { z.jars = 1; api.say('case_jars'); }
     if (k === 'bed' && !z.bed[pid]) { z.bed[pid] = 1; const q = api.anchors.od_bed; api.emit({ t: 'fx', k: 'bed_sink', x: q.x, y: q.y, z: q.z, to: pid }); api.sfx('mattress', q.x, q.y + 0.6, q.z); sayLater(api, [2.5, 'case_odette_bed']); }
   },
 };
