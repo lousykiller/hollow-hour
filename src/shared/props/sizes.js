@@ -28,6 +28,7 @@ export const SIZES = {
   nest: [2.5, 0.45, 2.0, 'low see'], milkcrate: [0.42, 0.36, 0.42, 'low see'], bowlstack: [1.2, 1.0, 0.5, 'see'], bike: [1.6, 1.0, 0.4, 'see'], dumbwaiter: [1.1, 1.9, 0.3, 'ghost'], comics: [1.2, 0.2, 0.9, 'ghost'], tallywall: [3.2, 1.8, 0.03, 'ghost'], drawnmap: [1.5, 1.1, 0.03, 'ghost'], stringlights: [7, 0.4, 9, 'ghost'], backpack: [0.4, 0.5, 0.3, 'ghost'],
   // yard
   log: [5.6, 0.75, 0.8, 'low see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], topiary: [1.0, 2.0, 1.0],
+  loose: [0.3, 0.3, 0.3, 'ghost'], // small or story things in the grounds, each drawn by its id
   // things on walls or ceilings, or too small to block anyone
   portrait: [0.9, 1.2, 0.06, 'ghost'], kidportrait: [0.55, 0.7, 0.06, 'ghost'], wallclock: [0.7, 1.1, 0.12, 'ghost'], chalkboard: [1.3, 0.9, 0.05, 'ghost'], bellboard: [1.8, 0.7, 0.12, 'ghost'], certificate: [0.4, 0.5, 0.03, 'ghost'], hatch: [1.1, 0.9, 0.15, 'ghost'],
   tubes: [0.5, 1.3, 0.2, 'ghost'], rug: [2, 0.02, 1.4, 'ghost'], stain: [1.0, 0.01, 4.0, 'ghost'], clutter: [1, 0.3, 1, 'ghost'], chalkwall: [2.4, 1.35, 0.03, 'ghost'], bowl: [0.35, 0.12, 0.35, 'ghost'], servantbell: [0.35, 0.45, 0.25, 'ghost'], cobweb: [1, 1, 1, 'ghost'], laundry: [2.2, 1.2, 0.1, 'ghost'], mousehole: [0.25, 0.3, 0.05, 'ghost'], balloons: [1, 2, 1, 'ghost'], hangpots: [2.8, 1.0, 1.0, 'ghost'], birdcage: [0.5, 0.9, 0.5, 'ghost'], letters: [0.6, 0.05, 0.4, 'ghost'],

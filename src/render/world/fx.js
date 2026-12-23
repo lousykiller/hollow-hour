@@ -24,6 +24,7 @@ export function createFx(scene, mansion) {
       p = mod(p - cameraPosition + box * 0.5, box) - box * 0.5 + cameraPosition;
       if (p.z < 19.3 && p.z > 2.0 && abs(p.x) < 22.0 && p.y < 11.0 - 5.0 * step(16.2, p.z) * step(6.0, abs(p.x))) p.y = -50.0;
       if (p.z < 19.3 && abs(p.x) < 4.3 && p.y < 5.0) p.y = -50.0;
+      if (p.z > 14.0 && distance(p.xz, vec2(0.0, 18.0)) < 9.0) p.y = -50.0; // near the porch the snow has stopped: see stillSnow in exterior.js
       vec4 mv = viewMatrix * vec4(p, 1.0); vA = (0.45 + position.y * 0.5) * smoothstep(0.3, 1.2, -mv.z);
       gl_PointSize = min(14.0, uScale * (0.03 + position.z * 0.035) / -mv.z); gl_Position = projectionMatrix * mv; }`, DOT, { uColor: { value: new THREE.Color(0.62, 0.72, 0.95) } });
   scene.add(dust, snow);
