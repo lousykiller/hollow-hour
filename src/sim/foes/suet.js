@@ -46,7 +46,7 @@ export default {
     if (f._bad > 1.5 && !f._warn) { f._warn = 1; api.say('case_suet_listen', { who: 'suet' }); api.sfx('suet_sniff', f.x, 2, f.z); } if (f._bad < 0.2) f._warn = 0;
     if (f._bad > 3) { stop(3); return caught(api, f, p, 'suet'); }
     if (!f._bark && f._st > 7) { f._bark = 1; api.say('case_suet_empty', { who: p.pid }); }
-    const past = !solo && list(s).some(q => q.pid !== p.pid && q.st === 'ok' && (q.room === 'cellarstair' || q.room === 'cellar')); if (f._st > SUET.meal[Math.min(3, list(s).length - 1)] + (past || solo ? 0 : 6)) { stop(9); f._pat = 3; api.say('case_suet_seconds', { who: 'suet' }); s.puz.bowl = null; } // he shuffles off to fetch more
+    const past = !solo && list(s).some(q => q.pid !== p.pid && q.st === 'ok' && (q.room === 'cellarstair' || q.room === 'cellar')); if (f._st > SUET.meal[Math.min(3, list(s).length - 1)] + (past || solo ? 0 : 6)) { stop(9); f._pat = 3; api.say('case_suet_seconds', { who: 'suet' }); } // he shuffles off to fetch more
   },
   run(api, f, ps, dt) {
     const s = api.state, B = s.boss, step = SUET.charge * dt; f.x += f.dx * step; f.z += f.dz * step; f._run += step;

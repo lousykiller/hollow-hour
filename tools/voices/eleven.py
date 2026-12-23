@@ -4,6 +4,7 @@
   python eleven.py say LINES.json OUTDIR      LINES = [[id, who, text], ...] -> OUTDIR/id.wav, character effects applied
   python eleven.py game OUTDIR                every spoken line in src/shared/script.js -> public/vo, only what changed
   python eleven.py sfx LIST.json OUTDIR       LIST = [[id, seconds, prompt, loop], ...]
+  python eleven.py music LIST.json OUTDIR     LIST = [[id, seconds, prompt], ...] instrumental, stereo mp3, raw. Never name a real artist or work.
 Raw takes are kept in $VO_RAW (default ~/eleven-raw) so effects can be changed without paying twice."""
 import sys, os, json, base64, hashlib, subprocess, urllib.request, urllib.error, time
 from concurrent.futures import ThreadPoolExecutor
@@ -62,7 +63,7 @@ def call(path, body=None, tries=4):
     for i in range(tries):
         try:
             r = urllib.request.Request(API + path, data=json.dumps(body).encode() if body is not None else None, headers={'Content-Type': 'application/json'})
-            with urllib.request.urlopen(r, timeout=120) as f: return f.read()
+            with urllib.request.urlopen(r, timeout=300) as f: return f.read()
         except urllib.error.HTTPError as e:
             msg = e.read()[:300].decode('utf8', 'replace')
             if e.code in (429, 500, 502, 503) and i < tries - 1: time.sleep(4 * 2 ** i); continue
@@ -115,5 +116,11 @@ def main():
             f = f'{RAW}/{hashlib.sha1(json.dumps([secs, prompt, lp]).encode()).hexdigest()[:16]}.mp3'
             if not os.path.exists(f): d = call('sound-generation?output_format=mp3_44100_128', {'text': prompt, 'duration_seconds': secs, 'prompt_influence': .5, 'loop': bool(lp and lp[0]), 'model_id': 'eleven_text_to_sound_v3'}); open(f, 'wb').write(d)
             subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-ac', '1', '-c:a', 'aac', '-b:a', '64k', f'{a[1]}/{id}.m4a'], check=True); print(id, secs)
+    elif cmd == 'music':
+        os.makedirs(a[1], exist_ok=True)
+        for id, secs, prompt in json.load(open(a[0])):
+            f = f'{RAW}/{hashlib.sha1(json.dumps([secs, prompt, "music"]).encode()).hexdigest()[:16]}.mp3'
+            if not os.path.exists(f): d = call('music', {'prompt': prompt, 'music_length_ms': int(secs * 1000), 'model_id': 'music_v2_5', 'force_instrumental': True}); open(f, 'wb').write(d)
+            open(f'{a[1]}/{id}.mp3', 'wb').write(open(f, 'rb').read()); print(id, secs)
     else: print(__doc__)
 if __name__ == '__main__': main()
