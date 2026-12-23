@@ -36,7 +36,7 @@ export const ORDINAL = ['Prologue', 'Act One', 'Act Two', 'Act Three', 'Act Four
 export const TIPS = [
   'Push the stick gently to sneak. Sneaking makes no noise at all.',
   'If a friend falls asleep, hold WAKE beside them. You have 20 seconds.',
-  'Lost? Follow the warm light. Still lost? Tap the notebook.',
+  'Lost? Follow the warm light. Still lost? Tap the candle.',
   'Your flashlight charges itself while it is off.',
   'Slam doors behind you. Then lean on them. Then regret it together.',
   'Wardrobes are good hiding places. Usually.',
