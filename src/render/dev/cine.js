@@ -13,16 +13,16 @@ const canvas = document.createElement('canvas'), root = document.createElement('
 const audio = createAudio({ voBase: 'http://vo.local/' }), ui = createUI(root, { audio }), sim = createSim({ settings: {} }); ui.show('hud');
 const render = createRender(canvas, { quality: window.QUALITY ?? 1, only: window.ONLY, world: sim.world }); let cinema, actors, key = '', state;
 window.at = (k, T, o = {}) => {
-  const party = o.party || [['dex', ''], ['milo', '']], id = JSON.stringify([k, party, o.me, o.flags]);
+  const party = o.party || [['dex', ''], ['milo', '']], id = JSON.stringify([k, party, o.me, o.flags, o.data]);
   if (id !== key) { key = id; cinema.close(); const s = createSim({ settings: {} }); party.forEach(([char, name], i) => s.addPlayer('p' + i, { char, name })); state = s.state; for (const f of o.flags || []) state.flags[f] = 1; for (const p of Object.values(state.players)) p.st = 'scene'; }
-  const view = { me: 'p' + (o.me || 0), state, hostT: T, input: {}, reduceMotion: o.calm, reduceFlash: o.calm };
+  const view = { me: 'p' + (o.me || 0), state, hostT: T, input: {}, data: o.data, reduceMotion: o.calm, reduceFlash: o.calm };
   const v = cinema.still(k, T, view, o.steps); actors.update(v, 0.03, render.camera, render.visibleRooms); if (!o.once) render.update(v, 0.016); render.update({ ...v, snap: false }, 0.03); ui.update({ ...view, prompts: [], project: () => ({ x: 0, y: 0 }) }, 0.016);
   const cue = cinema.line(k, T); root.querySelector('.hh-sub').classList.toggle('on', !!cue); if (cue) { root.querySelector('.hh-sub b').textContent = cue.name; root.querySelector('.hh-sub p').textContent = cue.text; }
   const c = render.camera.position; return { ...render.stats(), visible: render.stats().visible.join(), free: render.rig.free(c.x, c.y, c.z) };
 };
 /** How smooth a scene is: play it frame by frame at a phone's rate and list the biggest jumps in speed between two frames. Metres a second for places, degrees a second for where the camera points. */
 window.motion = (k, o, fps = 60, end = SCENES[k].dur) => {
-  cinema.close(); window.at(k === 'title' ? 'power' : 'title', 0.01, { ...o, steps: 0 }); const t0 = performance.now(); window.cinema().close(); cinema.still(k, 0.01, { me: 'p0', state, hostT: 0, input: {} }, 0); console.warn(`opening it took ${(performance.now() - t0).toFixed(0)} ms`); window.at(k, 0.01, { ...o, steps: 0 }); const view = { me: 'p0', state, hostT: 0, input: {} }, out = { cam: [], turn: [], head: [], hand: [], zoom: [] }; let a = null, b = null; const dt = 1 / fps, sub = (p, q, i = 0) => [p[i] - q[i], p[i + 1] - q[i + 1], p[i + 2] - q[i + 2]], len = v => Math.hypot(...v), dir = c => { const v = sub(c, c, 0).map((_, i) => c[i + 3] - c[i]), l = len(v); return v.map(x => x / l); };
+  cinema.close(); window.at(k === 'title' ? 'power' : 'title', 0.01, { ...o, steps: 0 }); const t0 = performance.now(); window.cinema().close(); cinema.still(k, 0.01, { me: 'p0', state, hostT: 0, input: {}, data: o.data }, 0); console.warn(`opening it took ${(performance.now() - t0).toFixed(0)} ms`); window.at(k, 0.01, { ...o, steps: 0 }); const view = { me: 'p0', state, hostT: 0, input: {}, data: o.data }, out = { cam: [], turn: [], head: [], hand: [], zoom: [] }; let a = null, b = null; const dt = 1 / fps, sub = (p, q, i = 0) => [p[i] - q[i], p[i + 1] - q[i + 1], p[i + 2] - q[i + 2]], len = v => Math.hypot(...v), dir = c => { const v = sub(c, c, 0).map((_, i) => c[i + 3] - c[i]), l = len(v); return v.map(x => x / l); };
   for (let T = 0.02; T < end; T += dt) {
     cinema.still(k, T, view, 0, dt); const c = cinema.probe();
     if (a && b) {

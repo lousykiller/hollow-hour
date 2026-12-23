@@ -301,7 +301,7 @@ function makePet(kind, spec) {
   const rig = new Rig(spec.rig), g = cached(kind, spec.geo);
   const [mat, eye] = petMaterial(c, spec.mat); 
   c.body.add(skinned(g, rig, mat));
-  const glow = halo(spec.halo, spec.haloSize, spec.haloAmt); glow.position.y = spec.height * 0.45; c.body.add(glow); c.own.push(glow.material);
+  const glow = halo(spec.halo, spec.haloSize * 0.8, spec.haloAmt); glow.position.y = spec.haloSize * 0.34; c.body.add(glow); c.own.push(glow.material);
   c.anchor('head', rig.by.head, 0, spec.headUp, -0.01); c.anchor('pet', rig.by.head, 0, spec.petUp, 0); c.anchor('mouth', rig.by.jaw, ...spec.mouth);
   attachHats(c, rig.by.head, spec.hatY, spec.hatScale);
   c.rig = rig;
@@ -313,6 +313,7 @@ function makePet(kind, spec) {
     let mode = spec.modes.includes(s.mode) ? s.mode : spec.modes.includes(s.anim) ? s.anim : 'idle';
     const moved = px === null || dt <= 0 ? 0 : Math.hypot((s.x || 0) - px, (s.z || 0) - pz) / dt;
     px = s.x || 0; pz = s.z || 0; speed = lerp(speed, Math.min(8, s.speed ?? moved), Math.min(1, dt * 6));
+    if (kind === 'willow' && !spec.modes.includes(s.mode)) { if (s.mode === 'lead' && speed < 0.2) mode = 'stare'; else if (s.mode === 'purr') mode = 'sit'; } // she waits by the hiding place, upright, eyes on you
     if (mode === 'idle' && speed > 0.2) mode = speed > 1.6 ? 'run' : 'walk';
     c.tick(mode, dt);
     dt = first || !dt ? 1e-4 : dt; first = false;
@@ -444,6 +445,7 @@ function catPose(k, mode, dt, s, { B, commit, t, at, speed }) {
     }
   }
   if (s.look && ['idle', 'sit', 'walk'].includes(mode)) { const la = c.lookAngles(s, 0.38); if (la) { P.rot('neck', 0, clamp(la[0], -1.2, 1.2) * 0.35, 0); head(clamp(la[1], -0.4, 0.8) * 0.4, clamp(la[0], -1.2, 1.2) * 0.45, 0); } }
+  if (s.eyes) { eyeGlow = 2.9; noBlink = true; } // two blue lights to run after
   k.eye.value = lerp(k.eye.value, eyeGlow, Math.min(1, dt * 8));
   k.glow.material.opacity = 0.13 + (mode === 'stare' ? 0.12 * smooth(0, 1.2, at) : 0);
   return {
