@@ -46,7 +46,14 @@ export const WORLD_TEXT = {
       posters: [['THE WALL', 'KNOCKERS', 'LIVE. IN HERE. TONIGHT'], ['KARATE', 'LIBRARIAN 3', 'THIS TIME ITS OVERDUE'], ['GHOST', 'DEFENSE LEAGUE', 'MEMBERS: ME']],
       comics: ['CAPTAIN GRAVY', 'ROBOT DAD', 'SLIME COP'], bowls: 'SOUP. DAY 1', bowlsAsk: 'WHO WASHES THESE', pack: 'GERALD', watch: '3:07' },
   },
-  grand: {},
+  grand: {
+    riddle_head: 'THE RIDDLE', riddle_a: 'Who winds goes first. Who sings stands right after him.', riddle_b: 'Who sleeps stands last. Who watches stands just before her.',
+    guest_in: 'IN', guest_out: 'OUT', coat_sign: 'COATS',
+    back_name: 'PIP, 8', dear_pip: 'Dear Pip,', letter: ['Dear Pip,', 'Tonight I got as far as', 'your door again.', 'I could not say it.', 'I will try tomorrow.'], poster_a: 'THE OPERA HOUSE', poster_b: 'MADAME', poster_c: 'FAREWELL NIGHT', mirror: 'GO HOME',
+    here: ['HERE', 'STILL HERE', 'HERE TOO', 'OUTSIDE', 'NOT YET'], sleep_shelf: 'SLEEPING SICKNESS', slots: ['I', 'II', 'III', 'IV'], cards: ['A - ALAS', 'B - BEDTIME', 'D - DAWN, see NEVER', 'N - NEVER'], gerald: 'behind the wall. do NOT tell the cook. G.',
+    plates: ['Breakfast, eight sharp.', 'Lessons at noon.', 'Tea at four.', 'Bed by seven.'], birthday: 'Pip, 8.', years: [1926, 1931, 1938, 1945, 1953, 1964, 1977, 1989, 2004, 2019], today: 'TONIGHT',
+    banner: 'MANY HAPPY RETURNS', names: ['Mr. Ashby', 'Miss Lark', 'The Vicar', 'Dr. Finch', 'Miss Pip'], check: 'NO GUEST LEAVES WITHOUT A PROPER GOODNIGHT',
+  },
   works: {},
   grounds: {
     tree: 'O.V.', mailbox: 'VANE', invite: 'TO OUR GUESTS\nTONIGHT', sledge: 'PIP', statue: ['BACK SOON'], gate_note: 'STILL HERE,\nGER.\nLOVE, D.',

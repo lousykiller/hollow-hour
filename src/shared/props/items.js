@@ -11,7 +11,6 @@ export default {
   dining({ put }) { put('footstool', -9.6, -7.45, 180, { id: 'di_footstool' }); },
   kitchen({ put }) { put('biscuitshelf', -15.72, -19.66, 180, { id: 'ki_biscuitshelf' }); put('traystand', -15, -19.4, 180, { id: 'ki_traystand' }); },
   cellar({ put }) { put('dogrug', -21.4, -1.8, 285, { id: 'ce_dogrug' }); },
-  westhall({ put }) { put('wigstand', -7.42, 7.45, 90, { id: 'wh_wigstand' }); },
   nursery({ put }) { put('eyestand', -20.0, 2.42, 180, { id: 'nu_eyestand' }); put('diary', -22.5, 10.85, 270, { id: 'it_diary', y: 5.68 }); put('slip', -12.7, 2.5, 180, { id: 'it_slip', y: 5.8 }); },
   piproom({ put }) { put('watch', -20.2, 1.45, 0, { id: 'it_watch', y: 5.8 }); put('photo', -11.5, 0.75, 90, { id: 'it_photo', y: 5.68 }); },
   library({ put }) { put('chalkdesk', 20.14, 13.35, 90, { id: 'li_chalkdesk' }); },

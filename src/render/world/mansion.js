@@ -30,9 +30,10 @@ export const STYLE = {
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
   nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.35, 1.1, 0.95], ceil: 'plaster', paperTint: [0.5, 0.37, 0.4], trim: [2.2, 2.05, 1.75], wainsMat: 'linen', curtain: [0.3, 0.1, 0.11] },
   piproom: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.95, 1.0], trim: [2.4, 2.1, 2.0], wainsMat: 'linen', curtain: [0.45, 0.12, 0.16] },
-  odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 1.0, 1.35], curtain: [0.18, 0.03, 0.16] },
+  easthall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', paperTint: [2.6, 1.6, 0.7], trim: [0.85, 0.85, 0.95], curtain: [0.09, 0.08, 0.14] },
+  odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [7.5, 3.4, 1.7], trim: [1.7, 1.55, 1.75], wainsMat: 'linen', curtain: [0.3, 0.24, 0.36] },
   library: { paper: 'panel', wains: 0, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.1, 0.07] },
-  gallery: { paper: 'damaskGreen', wains: 0.95, floor: 'oak', ceil: 'plaster', curtain: [0.22, 0.02, 0.05] },
+  gallery: { paper: 'damaskGreen', wains: 0.95, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.62, 0.95], trim: [0.62, 0.58, 0.62], curtain: [0.22, 0.02, 0.05] },
   ballroom: { paper: 'damaskBlue', wains: 1.2, floor: 'oakGloss', ceil: 'plaster', paperTint: [2.1, 2.0, 1.7], trim: [2.0, 1.85, 1.55], wainsMat: 'linen', curtain: [0.05, 0.05, 0.26] },
   workshop: { paper: 'brick', wains: 0, floor: 'oak', ceil: 'plaster', paperTint: [0.9, 0.82, 0.78] },
 };
@@ -404,7 +405,7 @@ function dress(C, id, r, st, shell) {
     case 'servstair': case 'cellarstair': stairwell(C, id, r, shell); break;
     case 'westhall': case 'easthall': {
       beams(C, r, 0, id === 'westhall' ? 7 : 4, 0.14, 0.14);
-      rug(C, cx - 0.85, z0 + 0.6, cx + 0.85, z1 - 0.6, r.y, 'runner');
+      rug(C, cx - 0.85, z0 + 0.6, cx + 0.85, z1 - 0.6, r.y, 'runner', id === 'easthall' ? [0.5, 0.75, 1.1] : undefined);
       const zs = id === 'westhall' ? [-6.5, 2, 7.2, 13] : [2.5, 6, 11.5];
       zs.forEach((z, i) => sc(id === 'westhall' ? (i & 1 ? 'E' : 'W') : (i & 1 ? 'W' : 'E'), z, 2.1, { i: 1.5, r: 6.5 }));
       for (const z of id === 'westhall' ? [-3, 8] : [8]) bareBulb(C, cx, top - 0.8, z, top, 1.1, true);
@@ -428,7 +429,6 @@ function dress(C, id, r, st, shell) {
     case 'odette': {
       hearth(C, S('E'), at('E', 8), H, { paper: st.paper });
       beams(C, r, 2, 3, 0.16, 0.14); rose(C, cx, top, cz, 0.9); chandelier(C, cx, r.y + 3.2, cz, top, 0.78, 8, 0.95);
-      rug(C, 13.4, 3.4, 20.6, 12.6, r.y, 'carpet', [0.9, 0.9, 1.7]);
       sc('W', 3.5); sc('W', 12.5); sc('N', 15.3); sc('N', 18.6); sc('S', 17);
      
       break;
@@ -451,8 +451,8 @@ function dress(C, id, r, st, shell) {
     case 'gallery': {
       beams(C, r, 0, 8, 0.14, 0.14);
       rug(C, cx - 0.8, z0 + 0.7, cx + 0.8, z1 - 0.7, 0, 'runner');
-      for (const z of [-18.3, -11, -2]) sc('E', z, 2.2);
-      for (const z of [-12.5, -8, -3]) sc('W', z, 2.2);
+      for (const z of [-7.85, -13.2]) sc('E', z, 2.35);
+      for (const z of [-5.75, -11.45, -14.9]) sc('W', z, 2.35);
       for (const z of [-15, -6]) bareBulb(C, cx, 3.8, z, top, 1.1, true);
       for (const { sh } of Object.values(shells)) sh.mould('brass', 3.55, [[0, 0], [0.035, 0.015], [0, 0.04]]);
       break;
@@ -579,7 +579,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
     if (id === 'glasshouse') { buildGlasshouse(C, r, mapdata); continue; } if (id === 'maze') { buildMaze(C, r, mapdata); continue; } if (id === 'den') { buildDen(C, r, mapdata); continue; }
     if (id === 'yard') { buildYard(C, r, mapdata); continue; }
     if (id === 'tower') { buildTower(C, r); continue; }
-    const st = STYLE[r.style] || STYLE.hall, shell = shellRoom(C, id, r, st, DOORS);
+    const st = STYLE[id] || STYLE[r.style] || STYLE.hall, shell = shellRoom(C, id, r, st, DOORS);
     dress(C, id, r, st, shell);
     for (const rm of RAMPS) if (rm.room === id && rm.kind === 'grand') rampSolids(C, rm);
   }
