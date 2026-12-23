@@ -7,13 +7,13 @@ import { nameOf, colourOf } from '../hud.js';
 import { SCRIPT } from '../../shared/script.js';
 import { CASES, ITEMS, KEEPSAKES, LINES } from '../../shared/text/puzzles.js';
 import { ANCHORS } from '../../shared/anchors.js';
-import { PLACES, SEATS, KEYS } from '../../sim/features/act1.js';
+import { PLACES, SEATS, KEYS, halves } from '../../sim/features/act1.js';
 import { DOLL_ROOMS } from '../../sim/features/act3.js';
 import { RHYTHM } from '../../sim/features/gerald.js';
 import { bookPages } from '../../sim/features/cases.js';
 import { calm, SONG } from '../../sim/features/lib.js';
 import { ROOMS } from '../../shared/mapdata.js';
-import { TABLE, SEAT_AT, PIANO, HOUSE, HOUSE_W, HOUSE_H, RECT, DOLLART, KID, JAR } from './objects.js';
+import { TABLE, SEAT_AT, PIANO, HOUSE, HOUSE_W, HOUSE_H, RECT, DOLLART, KID, JAR, LID } from './objects.js';
 
 const first = t => (Array.isArray(t) ? t[0] : t) ?? '';
 export const words = id => first(SCRIPT[id]?.text ?? LINES[id]?.text);
@@ -58,11 +58,22 @@ function keyboard(ctx, inst, id) {
   const played = h('div.hp-played', { 'aria-label': 'The last five notes' }, ...[0, 1, 2, 3, 4].map(() => h('i')));
   return { row: h('div.hp-keys', ...keys), played, press, event(e, inst0) { if (e.t === 'note_on' && e.i === inst0 && e.pid !== ctx.me()) press(e.k); }, draw(z) { [...played.children].forEach((n, i) => { const k = z.played[i]; if (n._k !== k) { n._k = k; n.replaceChildren(...(k ? [icon(k)] : [])); } setCls(n, 'on', !!k); }); }, num: n => { const b = keys[n]; if (b) b.dispatchEvent(new PointerEvent('pointerdown', { cancelable: true })); } };
 }
+const PAGE = { a: ['For Pip', 'moon', 'star', 'bird'], b: ['fine', 'star', 'door'] };
+/** The torn pages as this phone can read them. The other half shows who to ask. */
+function pages(ctx, s) {
+  const can = halves(s, ctx.me()), out = [];
+  for (const k of ['a', 'b']) { if (!s.satchel.includes('sheet_' + k)) continue; const [w, ...n] = PAGE[k];
+    if (can.includes(k)) out.push(h(`div.hp-scrap.${k}${can.length < 2 ? '.mine' : ''}`, ...(k === 'a' ? [h('small', w)] : []), ...n.map(i => icon(i)), ...(k === 'b' ? [h('small', w)] : [])));
+    else { const ask = Object.keys(s.players).filter(p => s.players[p].st !== 'away' && halves(s, p) === k); out.push(h(`div.hp-scrap.${k}.blot`, h('small', 'Ask'), ...ask.slice(0, 2).map(p => h('i.hp-ask1', { title: nameOf(s.players[p]) }, portrait(s.players[p].char))))); } }
+  return out;
+}
 function piano(ctx) {
-  const K = keyboard(ctx, 'piano'), top = h('div.hp-scraps'), el = h('div.hp-scene.hp-piano', { style: '--ar:2.054' }, svg(PIANO()), top, K.played, K.row); let done = null, off = [];
-  return { title: 'The parlor piano', hero: 1, at: 'pa_piano', el, num: K.num, off: () => off.forEach(clearTimeout), sig: s => [s.puz.piano, s.satchel.length, s.flags.piano_done], event: e => K.event(e, 'piano'),
+  const lid = h('div.hp-lid', svg(LID())), self = h('div.hp-self');
+  const K = keyboard(ctx, 'piano'), top = h('div.hp-scraps'), el = h('div.hp-scene.hp-piano', { style: '--ar:2.054' }, svg(PIANO()), h('div.hp-gloss', self, lid), top, K.played, K.row); let done = null, off = [];
+  return { title: 'The parlor piano', hero: 1, at: 'pa_piano', el, num: K.num, off: () => off.forEach(clearTimeout), sig: s => [s.puz.piano, s.satchel.length, s.flags.piano_done, halves(s, ctx.me()), Object.keys(s.players).length], event: e => K.event(e, 'piano'),
+    live(s) { const z = s.puz.piano, t = s.t - z.lidT, on = z.lid === ctx.me() && t < 9; setCls(lid, 'on', on); setCls(lid, 'near', on && t > 3.4); setCls(lid, 'gone', on && t > 7.4); if (on && t > 3.4 && !lid._s) { lid._s = 1; ctx.sfx('breath'); } },
     draw(s) {
-      K.draw(s.puz.piano); const a = s.satchel.includes('sheet_a'), b = s.satchel.includes('sheet_b'); top.replaceChildren(...(a ? [h('div.hp-scrap', h('small', 'For Pip'), icon('moon'), icon('star'), icon('bird'))] : []), ...(b ? [h('div.hp-scrap', icon('star'), icon('door'), h('small', 'fine'))] : []), ...(a || b ? [] : [h('p.hp-tip', 'No music on the stand.')]));
+      K.draw(s.puz.piano); const pg = pages(ctx, s); top.replaceChildren(...(pg.length ? pg : [h('p.hp-tip', 'No music on the stand.')])); if (!self.firstChild) self.append(portrait(s.players[ctx.me()]?.char));
       // It has the tune now. It plays it back without you.
       if (s.flags.piano_done && done === false) { setCls(el, 'haunt', true); off = SONG.map((k, i) => setTimeout(() => { K.press(k); ctx.note(k, 'piano', { vol: 0.5 }); }, 1100 + i * 430)); ctx.closeSoon(3700); } done = !!s.flags.piano_done;
     } };
@@ -200,14 +211,15 @@ function guestPages(s) {
 function guestbook(ctx) {
   const list = h('div.hp-list', { 'data-scroll': true }); return { title: 'The guest book', at: 'fo_book', el: list, w: '600px', sig: s => [s.puz.case, s.flags, s.puz.book, s.act], draw(s) { list.replaceChildren(...guestPages(s)); } };
 }
-function note(ctx, d) { return { title: titleOf(d.id), at: null, el: h('p.hp-note', words(d.id)), w: '560px', sig: () => 0, draw() {} }; }
+const sheet = (ctx, s, id) => (id === 'note_sheet' ? h('div.hp-scraps.hp-loose', ...pages(ctx, s)) : null);
+function note(ctx, d) { const el = h('div', h('p.hp-note', words(d.id))); return { title: titleOf(d.id), at: null, el, w: '560px', sig: s => [d.id === 'note_sheet' && halves(s, ctx.me())], draw(s) { if (d.id === 'note_sheet') el.replaceChildren(sheet(ctx, s, d.id), h('p.hp-note', words(d.id))); } }; }
 function casebook(ctx, d) {
   let tab = d.tab ?? 'notes'; const list = h('div.hp-list', { 'data-scroll': true }), tabs = h('div.hp-tabs', { role: 'tablist' });
   const T = { notes: 'Notes', guests: 'Guests', keeps: 'Finds', hints: 'Hints', badges: 'Badges' };
   const p = { title: 'Casebook', at: null, el: h('div', { style: 'display:grid;gap:8px;width:100%' }, tabs, list), w: '700px', sig: s => [s.found, s.puz.hint, s.puz.case, s.puz.ducks.got.length, s.puz.wear, tab],
     draw(s) {
       tabs.replaceChildren(...Object.keys(T).map(k => h(`button${k === tab ? '.on' : ''}`, { role: 'tab', onclick: () => { tab = k; ctx.sfx('ui_tap'); p.draw(ctx.state()); list.scrollTop = 0; } }, T[k])));
-      if (tab === 'notes') { const n = s.found.filter(i => !i.startsWith('k_')).reverse(); list.replaceChildren(...(n.length ? n.map((i, j) => { const e = h('details', h('summary', icon('sheet'), titleOf(i)), h('p', words(i))); if (j < 2) e.open = true; return e; }) : [h('p.hp-tip', 'Nothing yet. Anything you read in the house is kept here for everybody.')])); }
+      if (tab === 'notes') { const n = s.found.filter(i => !i.startsWith('k_')).reverse(); list.replaceChildren(...(n.length ? n.map((i, j) => { const e = h('details', h('summary', icon('sheet'), titleOf(i)), sheet(ctx, s, i), h('p', words(i))); if (j < 2) e.open = true; return e; }) : [h('p.hp-tip', 'Nothing yet. Anything you read in the house is kept here for everybody.')])); }
       if (tab === 'guests') list.replaceChildren(...guestPages(s));
       if (tab === 'keeps') list.replaceChildren(h('div.hp-keeps', ...Object.keys(KEEPSAKES).map(k => (s.found.includes(k) ? h('div', h('b', KEEPSAKES[k].name), KEEPSAKES[k].text) : h('div.no', h('b', 'Not found'), 'Somebody lost something.')))), h('p.hp-tip', `Ducks: ${s.puz.ducks.got.length} of 8.`), ...(s.players[ctx.me()]?.wear ? [h('button.hp-chip', { onclick: () => ctx.send({ off: 1 }, 'wear') }, icon('hat'), 'Take off the ' + s.players[ctx.me()].wear)] : []));
       if (tab === 'badges') list.replaceChildren(badgeShelf());

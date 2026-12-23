@@ -4,7 +4,7 @@ import { register } from './index.js';
 export const LINES = {
   // Notes and clues, readable again in the casebook
   note_portrait: { who: null, title: 'Family portrait', text: 'Brass plaque: "Supper. Father at the head, beneath the mantel clock. Mother facing him. Pip at Mother\'s right hand. Nanny across from Pip."' },
-  note_sheet: { who: null, title: 'Torn sheet music', text: 'Left page: moon, star, bird. Right page: star, door. In the margin: "Left page first. The star comes twice."' },
+  note_sheet: { who: null, title: 'Torn sheet music', text: 'Torn down the middle. In the margin, in pencil: "Left page first. The star comes twice."' },
   note_fusebox: { who: null, title: 'Fuse box lid', text: '"Copper for Kitchen. Glass for Great Hall. Iron for Upstairs. Steam before spark."' },
   note_board: { who: null, title: 'Kitchen chalkboard', text: '"Every plate: hot, then plated, then put away."' },
   note_cert: { who: null, title: 'Kitchen inspection, 1926', text: 'Grade: F. Note: cook has a pot on his head.' },
