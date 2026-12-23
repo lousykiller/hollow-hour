@@ -8,8 +8,8 @@ import { handprintTexture } from './fx.js';
 import { bodyMaterial } from '../characters/core.js';
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
-const nearAnchor = (o, r = 1.2) => { let b = null, bd = r; for (const a of Object.values(ANCHORS)) { const d = Math.hypot(a.x - o.x, a.z - o.z); if (a.ry !== undefined && Math.abs((a.y || 0) - (o.y || 0)) < 3 && d < bd) { b = a; bd = d; } } return b; };
-const facing = ry => { const a = ry * PI / 180; return V(-Math.sin(a), 0, -Math.cos(a)); };
+export const nearAnchor = (o, r = 1.2) => { let b = null, bd = r; for (const a of Object.values(ANCHORS)) { const d = Math.hypot(a.x - o.x, a.z - o.z); if (a.ry !== undefined && Math.abs((a.y || 0) - (o.y || 0)) < 3 && d < bd) { b = a; bd = d; } } return b; };
+export const facing = ry => { const a = ry * PI / 180; return V(-Math.sin(a), 0, -Math.cos(a)); };
 
 // a big white napkin with a red hem, seen from behind it
 const bib = () => heroMesh([{ g: surface(26, 18, (u, v) => { const a = (u - 0.5) * 2, w = 0.62 + 0.3 * Math.sin(Math.min(1, v * 1.2) * PI * 0.6); return [a * w, 0.55 - v * 1.35, 0.05 * Math.sin(a * 7 + v * 3) + 0.05 * Math.sin(v * 9)]; }, { closed: false }), color: '#f6f0e4', k: K.cloth, rough: 0.9, paint: (x, y, z, c) => { if (y > 0.47 || Math.abs(x) > (0.62 + 0.3 * Math.sin(Math.min(1, (0.55 - y) / 1.35 * 1.2) * PI * 0.6)) * 0.9) c.set('#b8241e'); else if (Math.hypot(x - 0.3, y + 0.1) < 0.1 || Math.hypot(x + 0.2, y - 0.2) < 0.06) c.lerp(new THREE.Color('#6a2c10'), 0.75); } }], {});
@@ -138,6 +138,13 @@ export const CAM = {
   breath_neck: { dur: 1.5, keep: true, pri: 0, soft: true, frame(t, s) {
     s.lens(s.camera); const m = s.extra('breath', breath); m.position.set(lerp(0.75, 0.1, smooth(0, 1.5, t)) * s.tan * s.aspect * 0.5, lerp(-0.5, -0.12, t / 1.5) * s.tan * 0.5, -0.5); m.scale.setScalar(0.25 + 0.4 * smooth(0, 1.3, t)); m.material.opacity = 0.17 * smooth(0, 0.25, t) * smooth(1.5, 0.6, t); if (m.parent !== s.root) s.root.add(m); s.cast.push(m); s.room(1); s.shake([[0.1, 0.18, 0.8, 0.2, 0.3]]);
   } },
+  // You fit in here and she does not. The fingers come round the edge, then in, feeling for you, and the longest one stops just short of your nose. She could push. She does not.
+  nook_hand: { dur: 3.7, pri: 2, soft: true, sfx: [[0.25, 'scare_glass_fingers'], [1.0, 'scare_cloth_pass'], [2.75, 'scare_hair_up']], frame(t, s) {
+    if (s.third) return; s.lens(s.camera); const p = s.aspect < 1, h = s.extra('nookhand', () => { const q = hand('bone', 1); q.add(sleeve()); return q; }), out = smooth(2.75, 3.1, t), a = smooth(0.1, 0.6, t) * smooth(3.5, 3.15, t), b = smooth(0.95, 2.0, t) * (1 - out), f = Math.sin(t * 5.2) * 0.5 + Math.sin(t * 8.3) * 0.3, feel = b * (1 - out);
+    s.prop(h, { x: lerp(lerp(1.5, p ? 0.62 : 0.8, a), 0.06, b) + 0.05 * f * (1 - b), y: lerp(lerp(0.5, 0.3, a), -0.02, b) + 0.02 * f, z: lerp(0.85, 0.4, b), roll: lerp(1.35, 0.42, b) + 0.05 * f, pitch: lerp(0.1, 1.12, b) + 0.03 * Math.sin(t * 3.1), yaw: lerp(0.4, 0, b), curl: clamp(lerp(0.5, 0.1, b) + 0.1 * f * feel, 0, 1), s: p ? 0.8 : 1 });
+    s.light({ p0: [0.25, 0.45, -0.15], c0: [1.5, 1.7, 2.5], p1: [-0.4, -0.2, -0.05], c1: [0.35, 0.3, 0.3], amb: [0.05, 0.06, 0.1], rim: [0.5, 0.65, 1.2], gain: 1, far: 0.7 });
+    s.view.z = 0.05 * b * (1 - out); s.view.fov = key(t, [0, 0], [2, -7], [2.75, -7], [3.4, 0]); s.view.pitch = 0.03 * b * (1 - out); s.room(key(t, [0, 1], [0.8, 0.55], [2.8, 0.5], [3.6, 1])); s.edge(key(t, [0, 0], [1.8, 0.75], [2.8, 0.7], [3.6, 0]), [0, 0, 0.01]); s.shake([[1.9, 0.22, 0.9, 0.15, 0.4]]);
+  } },
   mirror_late: { dur: 5.5, keep: true, pri: 0, soft: true, frame(t, s) { s.view.fov = key(t, [0, 0], [3, -5], [5, -5], [5.5, 0]); } },
   portrait_shut: { dur: 3, keep: true, pri: 0, soft: true, frame(t, s) { s.view.fov = key(t, [0, 0], [1.2, -5], [3, 0]); } },
   fifth_doll: { dur: 2.6, keep: true, pri: 0, soft: true, frame(t, s, o) { s.view.fov = key(t, [0, 0], [1.4, -12], [2.2, -12], [2.6, 0]); s.view.yaw = clamp(o.rel || 0, -0.4, 0.4) * key(t, [0, 0], [0.8, 1], [2, 1], [2.6, 0]); s.edge(key(t, [0, 0], [1, 0.4], [2.6, 0]), [0, 0, 0]); } },
@@ -177,7 +184,7 @@ export function snagFrame(s, t, k, tear, jolt) {
 
 function shoe() { const o = new THREE.Group(); o.add(heroMesh([{ g: surface(30, 20, (u, v) => { const a = u * TAU, e = (v - 0.5) * PI; return [Math.sin(a) * Math.cos(e) * 0.24, Math.sin(e) * 0.2, 0.1 + Math.cos(a) * Math.cos(e) * 0.46]; }), k: K.cloth, rough: 0.7, color: '#b83a3a' }, { g: torus(0.3, 0.07, 30, 8).rotateX(PI / 2).scale(0.82, 0.7, 1.5), p: [0, 0.16, 0.1], color: '#f0ece2', rough: 0.7 }], {}, 1002)); return o; }
 function strings() { const o = new THREE.Group(), g = new THREE.PlaneGeometry(0.0028, 1.5), m = new THREE.MeshBasicMaterial({ color: 0xcfd6ea, transparent: true, depthTest: false, depthWrite: false }); for (let i = 0; i < 7; i++) { const q = new THREE.Mesh(g, m); q.renderOrder = 1000; q.frustumCulled = false; o.add(q); } return o; }
-function sleeve() { // black, and a torn cuff, so that the hand is what you see
+export function sleeve() { // black, and a torn cuff, so that the hand is what you see
   return heroMesh([{ g: surface(26, 30, (u, v) => { const a = u * TAU, y = lerp(-0.86 + 0.09 * Math.sin(a * 5) + 0.05 * Math.sin(a * 9), -7, v), r = lerp(0.115, 0.2, v) + 0.012 * Math.sin(v * 40 + a * 2); return [Math.sin(a) * r, y, Math.cos(a) * r]; }), k: K.cloth, rough: 0.95, color: '#0d0f18' }], {});
 }
 // a child's coat with nobody in it. Hangs from its collar at the origin and faces the lens; the sleeves are separate, so they can do as they like
@@ -228,11 +235,16 @@ function kidLeg() { // pyjama leg and shoe, seen from above by the person they b
 
 // ============================================================ THE ROOM
 // make(W, o) -> { update(t, dt, camera) -> still going?, dispose() }.  W: {scene, make(kind, opts), foe(id), puffs, renderer, me, look(id, point), freeze(id), flash()}
-const lit = (R, cam, at, off, c0, c1, amb = [0.05, 0.06, 0.1]) => { // light a prop that stands in the room: one lamp near it, one moon above
+export const lit = (R, cam, at, off, c0, c1, amb = [0.05, 0.06, 0.1]) => { // light a prop that stands in the room: one lamp near it, one moon above
   const p = at.clone().add(off).applyMatrix4(cam.matrixWorldInverse); R.uP0.value.copy(p); R.uC0.value.setRGB(...c0); R.uP1.value.copy(at.clone().add(V(0.3, 1.2, 0.4)).applyMatrix4(cam.matrixWorldInverse)); R.uC1.value.setRGB(...c1); R.uAmb.value.setRGB(...amb); };
 
 // where the glass is (centres along each wall; the same list world/mansion.js cuts its openings from)
 const PANES = { foyer: { S: [-4.2, 4.2] }, parlor: { S: [-15.8, -10.4], W: [7, 13] }, dining: { W: [-5.3, 1.3] }, kitchen: { N: [-12.2] }, westhall: { S: [-9] }, nursery: { S: [-20, -14.5], W: [9] }, piproom: { W: [-6, -1], N: [-17] }, easthall: { S: [9], N: [9] }, odette: { S: [14, 20], E: [3.5, 12.5], N: [17] }, library: { S: [11, 17] }, gallery: { N: [9], W: [-17.2] } };
+/** the nearest pane to o that has your eyes on its inner side: P on the wall at floor height, n into the room */
+export function paneAt(W, o) {
+  let P = null, n = null, where = null, bd = 1e9; for (const [room, sides] of Object.entries(PANES)) { const [x0, z0, x1, z1] = ROOMS[room].b, ry = ROOMS[room].y; if (Math.abs((o.y || 0) - ry) > 4.5) continue; for (const [sd, at] of Object.entries(sides)) for (const c of at) { const p = sd === 'S' ? V(c, 0, z1) : sd === 'N' ? V(c, 0, z0) : sd === 'W' ? V(x0, 0, c) : V(x1, 0, c), nn = sd === 'S' ? V(0, 0, -1) : sd === 'N' ? V(0, 0, 1) : sd === 'W' ? V(1, 0, 0) : V(-1, 0, 0), dd = p.distanceTo(V(o.x, 0, o.z)) + ((W.eye.x - p.x) * nn.x + (W.eye.z - p.z) * nn.z > 0 ? 0 : 50); if (dd < bd) { bd = dd; P = p; n = nn; where = room; } } }
+  return P && bd <= 9 ? { P, n, room: where } : null;
+}
 export const WORLD = {
   hush_balcony(W, o) { // the simulation walks her across; without it, she walks herself
     const own = !W.foe('hush'), h = own && W.make('hush'), a = V(-4.6, 5, 14.5), b = V(4.6, 5, 14.5);
@@ -311,8 +323,8 @@ export const WORLD = {
   },
   // Pressed to the glass for as long as the lightning lasts. The hand stays longer.
   window_face(W, o) {
-    let P = null, n = null, bd = 1e9; for (const [room, sides] of Object.entries(PANES)) { const [x0, z0, x1, z1] = ROOMS[room].b, ry = ROOMS[room].y; if (Math.abs((o.y || 0) - ry) > 4.5) continue; for (const [sd, at] of Object.entries(sides)) for (const c of at) { const p = sd === 'S' ? V(c, 0, z1) : sd === 'N' ? V(c, 0, z0) : sd === 'W' ? V(x0, 0, c) : V(x1, 0, c), nn = sd === 'S' ? V(0, 0, -1) : sd === 'N' ? V(0, 0, 1) : sd === 'W' ? V(1, 0, 0) : V(-1, 0, 0), dd = p.distanceTo(V(o.x, 0, o.z)) + ((W.eye.x - p.x) * nn.x + (W.eye.z - p.z) * nn.z > 0 ? 0 : 50); if (dd < bd) { bd = dd; P = p; n = nn; } } }
-    if (!P || bd > 9) return null; P.addScaledVector(n, 0.15); { const r = V(n.z, 0, -n.x), a = W.meNow() || W.eye, u = (W.eye.x - P.x) * r.x + (W.eye.z - P.z) * r.z, v = (a.x - P.x) * r.x + (a.z - P.z) * r.z, q = (W.eye.x - P.x) * n.x + (W.eye.z - P.z) * n.z, k = (a.x - P.x) * n.x + (a.z - P.z) * n.z, hid = q - k > 0.5 ? u + (v - u) * q / (q - k) : u > 0 ? -1 : 1; P.addScaledVector(r, hid > 0 ? -0.34 : 0.34); } // the pane beside your own head, not behind it
+    const pane = paneAt(W, o); if (!pane) return null; const { P, n } = pane;
+    P.addScaledVector(n, 0.15); { const r = V(n.z, 0, -n.x), a = W.meNow() || W.eye, u = (W.eye.x - P.x) * r.x + (W.eye.z - P.z) * r.z, v = (a.x - P.x) * r.x + (a.z - P.z) * r.z, q = (W.eye.x - P.x) * n.x + (W.eye.z - P.z) * n.z, k = (a.x - P.x) * n.x + (a.z - P.z) * n.z, hid = q - k > 0.5 ? u + (v - u) * q / (q - k) : u > 0 ? -1 : 1; P.addScaledVector(r, hid > 0 ? -0.34 : 0.34); } // the pane beside your own head, not behind it
     const h = W.hero('heroHush'), y = Math.floor((o.y || 0) / 5 + 0.2) * 5 + (P.z < -19 && P.x < -11 ? 2.45 : 2.3), yaw = Math.atan2(n.x, n.z), g = h.group; if (!W.busy()) { h.set({ open: 0.5, eye: 1.8, lids: 0 }); }
     const over = on => { for (const q of [g, h.hl, h.hr]) q.traverse(m => { if (m.isMesh) m.material.transparent = on; }); }; // drawn after the moonlight that falls through the glass, or it washes her out
     const sh = new THREE.Shape(); [[-0.1, 0.02], [-0.16, -0.2], [-0.36, -0.3], [-0.42, -0.62], [-0.5, -1.5], [0.5, -1.5], [0.42, -0.62], [0.36, -0.3], [0.16, -0.2], [0.1, 0.02]].forEach((p, i) => i ? sh.lineTo(...p) : sh.moveTo(...p)); // the rest of her, black against the storm

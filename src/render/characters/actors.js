@@ -8,6 +8,7 @@ import { createTaken, TAKERS, EYES } from '../scares/taken.js';
 import { createPuffs, createBits } from '../scares/fx.js';
 import { levels, lodStep, simplify, shadowBefore, shadowAfter } from '../scares/lod.js';
 import { createEyes } from './eyes.js';
+import { shared } from '../world/materials.js';
 import { createStrings, HUNG } from './strings.js';
 import { hand, ownRig } from '../scares/kit.js';
 import { ROOMS } from '../../shared/mapdata.js';
@@ -19,7 +20,7 @@ const PI = Math.PI, TAU = PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a
 const LIGHT = { off: 0.2, dim: 0.62, on: 1, flicker: 0.6, red: 0.7, dawn: 1.15 }, TINT = { off: 0x8fa4dc, dim: 0xc8cbe8, on: 0xfff0dc, flicker: 0xdfe4ff, red: 0xff5a48, dawn: 0xffe2c4 };
 // names the simulation uses -> names the models know
 const MODE = {
-  hush: { glide: 'patrol', walk: 'patrol', fly: 'lunge', peer: 'listen', count: 'still' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
+  hush: { glide: 'patrol', walk: 'patrol', fly: 'lunge' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
   roadie: { held: 'carried', shake: 'shiver', on: 'carried' }, willow: { purr: 'rub', swat: 'pounce', smug: 'groom', paw: 'stretch' },
   human: { wander: 'walk', follow: 'walk', sleep: 'asleep', cry: 'scared', talk: 'idle', still: 'idle' },
 };
@@ -255,7 +256,7 @@ export function createActors(scene, opts = {}) {
     const prey = r.tgt && s.players?.[r.tgt]; if (prey) look = { x: prey.x, y: (prey.y || 0) + (prey.st === 'asleep' ? 0.4 : 1.35), z: prey.z }; else if (mode !== 'rest' && mode !== 'sit') { const n = nearest(s, r); if (n && n.d < 4 && e.kind !== 'beast') look = { x: n.p.x, y: (n.p.y || 0) + 1.35, z: n.p.z }; }
     if (mk.look !== undefined && mk.look !== null) look = mk.look ? { x: eye.x, y: eye.y, z: eye.z } : null; if (mk.face !== e.mface) { e.mface = mk.face; c.setFace?.(mk.face || null); }
     if (r.anim && e.sp < 0.4 && ['walk', 'chase', 'idle', 'track', 'patrol'].includes(mode)) mode = M[r.anim] || r.anim; // a one-off gesture, only while standing
-    const dd = mk.freeze ? 0 : d; c.update(dd, { ...only(r), ...base, yaw: r.yaw ?? 0, mode, anim: mode, look, modeT: e.mt, tgt: r.tgt }); c.root.position.set(r.x, y, r.z); e.tilt = (e.tilt || 0) + ((r.mode === 'fly' ? -0.75 : 0) - (e.tilt || 0)) * Math.min(1, d * 7); if (e.kind === 'hush') { c.root.rotation.order = 'YXZ'; c.root.rotation.x = e.tilt; }
+    const dd = mk.freeze ? 0 : d; mk.pose?.(c, 0); c.update(dd, { ...only(r), ...base, yaw: r.yaw ?? 0, mode, anim: mode, look, modeT: e.mt, tgt: r.tgt }); c.root.position.set(r.x, y, r.z); e.tilt = (e.tilt || 0) + ((r.mode === 'fly' ? -0.75 : 0) - (e.tilt || 0)) * Math.min(1, d * 7); if (e.kind === 'hush') { c.root.rotation.order = 'YXZ'; c.root.rotation.x = e.tilt; } mk.pose?.(c, 1); if (mk.hide) c.root.visible = false;
     const g = s.flags?.gag, gt = g?.k === 'roadie' ? (s.t ?? 0) - g.t : 9; if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
     if (r.ghost) ghostly(c, 0xffc070, smooth(0, 0.8, e.mt) * (r.mode === 'rest' ? 1 : smooth(7, 6, T - e.born)));
   }
@@ -300,7 +301,8 @@ export function createActors(scene, opts = {}) {
 
   // ---------------------------------------------------------------- scares
   const settings = () => ({ gentle: view?.gentle, reduceFlash: view?.reduceFlash, reduceMotion: view?.reduceMotion });
-  const scares = createScares(scene, { onSfx: opts.onSfx, ctx: { renderer, puffs, bits, quality: q0, flash: () => render?.flash?.(), film: () => view?.state && (view.state.step === 'a6_film' ? view.state.puz?.film : { run: 0, p: 1 }), waltz: on => { waltzHold = on; }, foes: kind => Object.values(view?.state?.foes || {}).filter(f => f.kind === kind && f.vis !== 0 && f.x !== undefined), foe: id => { const f = view?.state?.foes?.[id]; return f && f.vis !== 0 ? f : null; }, mark: (id, k, val) => { (marks[id] ||= {})[k] = val; }, make } });
+  const scares = createScares(scene, { onSfx: opts.onSfx, ctx: { renderer, puffs, bits, quality: q0, flash: () => render?.flash?.(), film: () => view?.state && (view.state.step === 'a6_film' ? view.state.puz?.film : { run: 0, p: 1 }), waltz: on => { waltzHold = on; }, foes: kind => Object.values(view?.state?.foes || {}).filter(f => f.kind === kind && f.vis !== 0 && f.x !== undefined), foe: id => { const f = view?.state?.foes?.[id]; return f && f.vis !== 0 ? f : null; }, mark: (id, k, val) => { (marks[id] ||= {})[k] = val; }, make,
+    party: () => Object.values(view?.state?.players || {}).filter(p => p.st !== 'away').length, mates: () => Object.entries(view?.state?.players || {}).filter(([id, p]) => id !== view.me && p.st !== 'away').map(([, p]) => p), door: id => render?.mansion?.doors?.[id], lean: id => shared.uRoomB.value[render?.mansion?.index?.[id]]?.toArray() } });
   const shoot = (camera, dt) => { let on = false; try { on = scares.camera(camera, Math.min(dt, 0.1)); } catch (err) { oops('scare', err); safe('scare', () => scares.clear(camera)); } puffs.end(); return on; };
   render?.onFrame?.((vw, dt, c) => { seenCtx = c; if (auto) shoot(c.camera, dt); }); // works by itself; steps back as soon as somebody calls scareCamera
   // Which of the four Hush catches it was is worked out from state.catches alone: her nth catch of a player always plays the same way,
