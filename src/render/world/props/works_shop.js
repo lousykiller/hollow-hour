@@ -1,6 +1,6 @@
 // The Workshop: the back of the great clock, the projector and its puppet film, the throats that carry his voice, the jars, and the bench where he made her shoes.
 import * as THREE from 'three';
-import { cog, circle, rivets, beat, wob, clockHand } from './works_kit.js';
+import { cog, circle, rivets, beat, wob } from './works_kit.js';
 import { filmPlates, FRAMES } from './works_film.js';
 import { sign } from './works_tower.js';
 import { write, specks } from '../paint.js';

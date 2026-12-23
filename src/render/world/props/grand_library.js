@@ -1,7 +1,7 @@
 // Library: a globe where every country is HERE, stacks that breathe, the shelf of four books, and an uncle in oils who has opinions.
 import { WORLD_TEXT } from '../../../shared/text/world.js';
-import { TAU, clamp, mix, smooth, write, specks, whenAway, facing, frame, book, pile, openBook, paper, coat, BOOKS } from './grand_kit.js';
-import { squiggle, INK } from './grand_shared.js';
+import { TAU, clamp, mix, write, specks, whenAway, facing, frame, book, pile, openBook, paper, coat, BOOKS } from './grand_kit.js';
+import { squiggle } from './grand_shared.js';
 import { uncle } from './grand_pictures.js';
 const T = WORLD_TEXT.grand, OAKY = [0.95, 0.7, 0.52], DARK = [0.62, 0.45, 0.36], GREYS = [[0.3, 0.3, 0.34], [0.36, 0.35, 0.36], [0.24, 0.25, 0.3]];
 const part = (r, x0, y0, x1, y1) => [mix(r[0], r[2], x0), mix(r[1], r[3], y0), mix(r[0], r[2], x1), mix(r[1], r[3], y1)]; // piece of a picture; y counts from the bottom
