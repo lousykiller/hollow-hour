@@ -1,4 +1,4 @@
-// node tests/foes/chases.mjs [seeds] [c1|c2|c3|c4|c5] : average players run every authored chase, one process per chase and party
+// node tests/foes/chases.mjs [seeds] [c1|c2|c3|c4|c5] : average players run every authored chase, one to four of them, one process per chase and party
 // size. Prints how often someone is caught on the first try, how often everyone is, and how long it takes.
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import { rig, runner, STEP, ANCHORS } from './bots.js'; import { CHASES } from '../../src/shared/foes.js'; import { BOSSES } from './brains.js'; import { MAZE } from '../../src/shared/mapdata.js';
@@ -30,7 +30,7 @@ function trial(id, n, k, log) {
 if (process.send) { const [id, n] = args.slice(-2); const r = []; for (let k = 1; k <= SEEDS; k++) r.push(trial(id, +n, k)); process.send(r); }
 else if (verbose) trial(only, +args.at(-1) || 1, SEEDS, true);
 else {
-  const jobs = [...Object.keys(CHASES), 'c5'].filter(id => !only || id === only).flatMap(id => [1, 2, 4].map(n => new Promise(ok => fork(fileURLToPath(import.meta.url), [String(SEEDS), id, String(n)]).on('message', r => ok([id, n, r]))))); let bad = 0;
+  const jobs = [...Object.keys(CHASES), 'c5'].filter(id => !only || id === only).flatMap(id => [1, 2, 3, 4].map(n => new Promise(ok => fork(fileURLToPath(import.meta.url), [String(SEEDS), id, String(n)]).on('message', r => ok([id, n, r]))))); let bad = 0;
   for (const j of jobs) { const [id, n, r] = await j, pc = v => (100 * avg(v)).toFixed(0).padStart(3) + '%', runs = r.filter(q => q.run).map(q => q.run); if (r.some(q => !q.done)) bad++;
     console.log(`${id} ${n}p  caught ${pc(r.map(q => q.first))}  tore loose ${pc(r.map(q => q.torn))}  either ${pc(r.map(q => q.first || q.torn ? 1 : 0))}  wiped ${pc(r.map(q => q.wiped))}  3+ tries ${pc(r.map(q => q.tries >= 3 ? 1 : 0))}  clean run ${avg(runs).toFixed(0)} s  running in all ${avg(r.map(q => q.total)).toFixed(0)} s  gap ${avg(r.map(q => q.gap)).toFixed(1)} m  unfinished ${r.filter(q => !q.done).length}  legs ${Object.entries(r.flatMap(q => q.at).reduce((a, l) => (a[l] = (a[l] || 0) + 1, a), {})).map(([l, c]) => l + ':' + c).join(' ')}`); }
   process.exit(bad ? 1 : 0);

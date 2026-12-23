@@ -136,7 +136,7 @@ What to aim for: a chase catches somebody in roughly half of all runs; hardly an
 - **Trying again**: each lost try slows the hunter (`CHASE.deathSlow`, by party size, most for one player), and a stuck door gives way 20% sooner, three times at most. Alone, a second try no longer has the angrier hunter after tearing loose.
 - **Lights**: Nettle, Latch and the Keeper put their room's light back when a round ends, when they are beaten and when the party is sent back.
 - **The cook, raging**: a bell rung during his charges is kept, and he goes for it when he is done.
-- **A lantern lit in c5** blinds Thorne for `THORNE.dazzle` seconds (by party size), and he can be walked past while it lasts.
+- **A lantern lit in c5** blinds Thorne for `THORNE.dazzle` seconds (by party size), and he can be walked past while it lasts. With three players Wren lights one sooner, and up to two are already burning after a lost try.
 
 ## The twelfth sheet (sheet.js)
 Once a night, in act 5, the first time somebody is in the East Hall with nothing hunting: `foes.sheet` (kind `sheet`, modes `stand`, `fall`) stands in front of the eleven figures on the stage. It moves only while nobody at all is looking (`sees`, 18 m), and stops 1.35 m from somebody. Walk into it, or turn round and find it there, and the sheet falls empty; 1.7 s later small feet run behind that player. Harmless, not solid, leaves for any chase, boss or the Hush. Test: `node tests/foes/sheet.mjs`.
