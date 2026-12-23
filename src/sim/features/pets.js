@@ -6,7 +6,7 @@ import { SPOTS, wallOpen } from './gerald.js';
 
 const npc = (kind, a) => ({ kind, x: a.x, y: a.y, z: a.z, yaw: 0, mode: 'idle' });
 const HUNT = ['hush', 'suet', 'nettle', 'thorne', 'latch', 'keeper'];
-const calm = f => ['sleep', 'rest', 'sit', 'unmasked', 'still'].includes(f.mode);
+const calm = f => ['wait', 'sleep', 'rest', 'sit', 'unmasked', 'still'].includes(f.mode);
 export const danger = (api, a, r) => { let d = r; for (const k of HUNT) { const f = api.state.foes[k]; if (f && f.vis !== 0 && !calm(f)) d = Math.min(d, dist(f, a)); } return d; };
 
 export const biscuit = {
@@ -91,7 +91,7 @@ export const roadie = {
   use(api, pid, pr) {
     const k = key('roadie', pr), n = api.state.npcs.roadie;
     if (k === 'up' && !n.on && !api.state.players[pid].carry) { n.on = pid; n.mode = 'held'; api.stat(pid, 'pets', 1); api.sfx('yip', n.x, n.y + 1, n.z); if (cool(api, 'roadie_up', 90)) api.say('roadie_up'); }
-    if (k === 'down' && n.on === pid) { n.on = null; n.mode = 'idle'; if (cool(api, 'roadie_down', 90)) api.say('roadie_down', { to: pid }); }
+    if (k === 'down' && n.on === pid) { n.on = null; n.by = pid; n.mode = 'idle'; if (cool(api, 'roadie_down', 90)) api.say('roadie_down', { to: pid }); const b = api.state.boss, f = b && api.state.foes[b.id]; if (f && !calm(f) && n.fought !== b.id && dist(n, f) < 18) { n.fought = b.id; n.after = b.id; n.mode = 'charge'; api.say('roadie_charge'); api.sfx('tiny_howl', n.x, n.y + 0.4, n.z); } }
   },
   emote(api, pid, k) { const n = api.state.npcs.roadie; if (k === 'scream' && n && (n.on === pid || nearP(api, pid, n, 5)) && cool(api, 'howl', 12)) { api.say('roadie_howl'); api.sfx('howl', n.x, n.y + 0.5, n.z); api.noise(n.x, n.y, n.z, 14, pid); } },
   step(api, dt) {
@@ -99,6 +99,10 @@ export const roadie = {
     if (n.on && (!p || p.st === 'away' || p.st === 'asleep' || p.st === 'held' || p.st === 'waking' || p.carry)) { n.on = null; n.mode = 'idle'; }
     if (p && n.on) { n.x = p.x; n.y = p.y; n.z = p.z; n.yaw = p.face; api.stat(n.on, 'dogsec', dt); }
     const d = danger(api, n, 16), s = Math.round((1 - d / 16) * 10) / 10; if (s !== n.shiver) { if (n.on && s >= 0.4 && n.shiver < 0.4 && cool(api, 'shake', 45)) api.say('roadie_shake', { to: n.on }); n.shiver = s; }
+    if (n.after) { // believes he is a wolf: once per fight, and the boss believes it too
+      const f = api.state.boss?.id === n.after && api.state.foes[n.after]; if (!f || n.on) { n.after = null; return; }
+      n.mode = 'charge'; walkTo(api, n, f, 7.5, dt); if (dist(n, f) < 1.8) { gag(api, 'roadie', n.by); api.sfx('tiny_bark', n.x, n.y + 0.4, n.z); if (n.after === 'keeper') api.sfx('clang', n.x, n.y + 1, n.z); api.badge('small_wolf'); n.after = null; } return;
+    }
     if (n.on) return; const [who, near] = nearest(api, n); if (!who || near < 3.4) { n.mode = n.shiver > 0.4 ? 'shake' : 'idle'; return; }
     n.mode = 'run'; walkTo(api, n, api.state.players[who], near > 8 ? 5.4 : 3.4, dt);
   },
