@@ -153,8 +153,8 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     // ghosts glow and trail wisps
     for (const set of [state.foes, state.npcs]) for (const [id, f] of Object.entries(set || {})) {
       if (f.vis === false || f.vis === 0 || f.x === undefined) continue;
-      const kind = f.kind || id, warm = /pip/i.test(kind); if (!warm && !/hush|odette|biscuit/i.test(kind)) continue;
-      dyn.hint(f.x, f.y + 1.2, f.z, warm ? 0xffb46a : /biscuit/i.test(kind) ? 0xffd9a0 : 0x6f9cff, warm ? 5 : 3, 6);
+      const kind = f.kind || id, warm = /pip/i.test(kind); if (!warm && !/hush|odette/i.test(kind)) continue;
+      dyn.hint(f.x, f.y + 1.2, f.z, warm ? 0xffb46a : 0x6f9cff, warm ? 5 : 3, 6);
       if (Math.random() < dt * 8) fx.emit(f.x + (Math.random() - 0.5) * 0.7, f.y + 0.2 + Math.random() * 1.6, f.z + (Math.random() - 0.5) * 0.7, { vy: 0.15, life: 2, size: 0.12, grow: 0.1, alpha: 0.22, color: warm ? [1, 0.75, 0.45] : [0.4, 0.55, 0.9] });
     }
 

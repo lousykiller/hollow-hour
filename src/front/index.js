@@ -32,7 +32,6 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
     else if (k === 'notice') sfx('hum', { vol: 0.35 });
     else if (k === 'windows') sfx('lights_pop', { vol: 0.5 });
     else if (k === 'door') { sfx('door_creak', { vol: 0.6 }); setTimeout(() => mode && sfx('door_slam', { vol: 0.6 }), 4300); }
-    else if (k === 'dog') { sfx('bark', { vol: 0.35 }); setTimeout(() => { if (mode === 'title') { glass.paw(); sfx('whine', { vol: 0.5 }); } }, 2400); }
   }
 
   // ---- before anything else: a small hand on the outside of the iced glass. Put yours on it. (Phones allow no sound until somebody touches the page.)

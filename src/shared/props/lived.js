@@ -15,6 +15,8 @@ Object.assign(SIZES, {
   // the other rooms
   lv_alan: [1.6, 1.25, 1.6], lv_easel: [1.1, 2.05, 0.8, 'see'], lv_scraped: [0.8, 0.85, 0.32, 'low see'], lv_honeymoon: [0.75, 0.6, 0.36, 'low see'], lv_rosa: [0.6, 0.12, 0.4, 'ghost'], lv_presents: [1.25, 1.0, 0.8, 'low see'], lv_mina: [0.9, 0.2, 1.8, 'ghost'], lv_boxtv: [0.95, 1.1, 0.55, 'see'], lv_cushions: [1.8, 0.2, 0.55, 'ghost'],
   lv_edith: [0.55, 1.1, 0.45, 'see'], lv_cards: [0.74, 0.66, 0.74, 'low see'], lv_council: [0.7, 1.5, 0.55, 'see'], lv_pizza: [0.5, 0.3, 0.5, 'ghost'], lv_letters: [1.6, 0.02, 1.0, 'ghost'], lv_boots: [1.0, 0.5, 0.36, 'low see'],
+  // places to hide in the great hall; same ids as their anchors
+  lv_curtain: [1.5, 3.05, 0.44, 'hide'], lv_slats: [1.4, 2.0, 0.12, 'ghost hide'], lv_gloves: [0.95, 2.2, 0.55, 'hide'],
   // a hundred years of nobody
   lv_peel: [0.9, 1.5, 0.12, 'ghost'], lv_plaster: [1.4, 0.2, 1.2, 'ghost'], lv_drip: [0.36, 0.34, 0.36, 'ghost'], lv_snowin: [1.6, 0.3, 0.9, 'ghost'],
 });
@@ -55,6 +57,8 @@ export default {
   den({ put, N, S, W, E }) { S('lv_boxtv', -16.35, { id: 'lv_boxtv' }); put('lv_cushions', -16.35, 11.75, 180, { id: 'lv_cushions' }); },
   parlor({ put, N, S, W, E }) { S('lv_edith', -10.7, { id: 'lv_edith' }); put('lv_cards', -11.3, 6.6, 20, { id: 'lv_cards' }); W('lv_peel', 13.3, { y: 1.35, w: 0.9, h: 1.8 }); },
   dining({ put, N, S, W, E }) { W('lv_council', -5.0, { id: 'lv_council' }); E('lv_peel', 0.2, { y: 1.35, w: 0.9, h: 1.8 }); },
-  foyer({ put }) { put('lv_letters', 0.1, 15.3, 0, { id: 'lv_letters' }); put('lv_pizza', -6.55, 12.7, 262, { id: 'lv_pizza' }); },
+  foyer({ put, S }) {
+    S('lv_curtain', -4.2, { id: 'fo_hide_2' }); put('lv_slats', 4.4, 11.75, 90, { id: 'fo_hide_3' }); put('lv_gloves', -4.0, 6.5, 248, { id: 'fo_hide_4' }); // the middle of the floor and the way to each stay clear: she stops at 0, 8
+    put('lv_letters', 0.1, 15.3, 0, { id: 'lv_letters' }); put('lv_pizza', -6.55, 12.7, 262, { id: 'lv_pizza' }); },
   glasshouse({ E }) { E('lv_boots', -28.2, { id: 'lv_boots' }); },
 };

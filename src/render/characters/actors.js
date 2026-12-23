@@ -19,12 +19,12 @@ const LIGHT = { off: 0.2, dim: 0.62, on: 1, flicker: 0.6, red: 0.7, dawn: 1.15 }
 // names the simulation uses -> names the models know
 const MODE = {
   hush: { glide: 'patrol', walk: 'patrol' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
-  roadie: { held: 'carried', shake: 'shiver', on: 'carried' }, willow: { purr: 'rub', swat: 'pounce', smug: 'groom', paw: 'stretch' }, biscuit: { wait: 'lead', keyrun: 'trot', run: 'trot', eat: 'playbow', point: 'growl', shake: 'sit' },
+  roadie: { held: 'carried', shake: 'shiver', on: 'carried' }, willow: { purr: 'rub', swat: 'pounce', smug: 'groom', paw: 'stretch' },
   human: { wander: 'walk', follow: 'walk', sleep: 'asleep', cry: 'scared', talk: 'idle', still: 'idle' },
 };
 const STILL = new Set(['sleep', 'rest', 'sit', 'unmasked', 'still', 'sing', 'letgo', 'carry']), HUNT = new Set(['chase', 'charge', 'reach', 'lunge', 'scuttle', 'creep', 'track', 'slam', 'grab', 'pounce']);
-const TALL = { hush: 2.7, suet: 2.8, keeper: 9, thorne: 2.9, beast: 2, arm: 3, face: 1.6, latch: 2, nettle: 2, shears: 1.6, topiary: 1.4, biscuit: 0.75, willow: 0.5, roadie: 0.4 };
-const NEXT = [['milo', 'biscuit', 'hush'], ['hush', 'biscuit', 'roadie', 'willow', 'suet'], ['suet', 'gerald', 'nettle', 'pip'], ['nettle', 'wren', 'pip', 'hush', 'thorne', 'beast'], ['thorne', 'beast', 'latch', 'odette', 'shears', 'topiary'], ['latch', 'alistair', 'arm', 'hush'], ['arm', 'pip', 'alistair', 'keeper'], ['keeper', 'face', 'arm', 'hush', 'donna']];
+const TALL = { hush: 2.7, suet: 2.8, keeper: 9, thorne: 2.9, beast: 2, arm: 3, face: 1.6, latch: 2, nettle: 2, shears: 1.6, topiary: 1.4, willow: 0.5, roadie: 0.4 };
+const NEXT = [['milo', 'hush'], ['hush', 'roadie', 'willow', 'suet'], ['suet', 'gerald', 'nettle', 'pip'], ['nettle', 'wren', 'pip', 'hush', 'thorne', 'beast'], ['thorne', 'beast', 'latch', 'odette', 'shears', 'topiary'], ['latch', 'alistair', 'arm', 'hush'], ['arm', 'pip', 'alistair', 'keeper'], ['keeper', 'face', 'arm', 'hush', 'donna']];
 const roomAt = (x, y, z) => { let b = null; for (const [id, r] of Object.entries(ROOMS)) if (x >= r.b[0] && x <= r.b[2] && z >= r.b[1] && z <= r.b[3] && y >= (r.low ?? r.y) - 0.6 && y < r.y + r.h) { b = id; if (!r.outdoor) break; } return b; };
 const now = () => performance.now();
 
@@ -112,7 +112,7 @@ export function createActors(scene, opts = {}) {
     let best = null, bw = 0.12; const go = (o, w, h) => { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz); if (d < 0.35 || d > 11 || Math.abs((o.y || 0) - y) > 3) return; const a = Math.abs(wrap(Math.atan2(-dx, -dz) - yaw)); if (a > 1.75) return; const q = w / (1 + d * 0.28) * (a > 1.2 ? 0.5 : 1) * (e.lookId === o ? 1.2 : 1); if (q > bw) { bw = q; best = { x: o.x, y: (o.y || 0) + h, z: o.z, o }; } };
     for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && !f.only) go(f, STILL.has(f.mode) ? 1.4 : 3, (TALL[f.kind] || 1.8) * 0.8);
     for (const [id, p] of Object.entries(s.players || {})) if (id !== pid && p.st !== 'away' && p.st !== 'hidden') go(p, p.emote ? 2.2 : talk[id] > T ? 1.4 : p.st === 'asleep' ? 0.9 : 0.35, p.st === 'asleep' ? 0.5 : 1.35);
-    for (const [id, p] of Object.entries(s.npcs || {})) if (p.x !== undefined && p.on !== pid && id !== e.npc && p.vis !== 0) go(p, talk[id] > T ? 2 : id === 'biscuit' || id === 'willow' || id === 'roadie' ? 0.8 : 1, (TALL[p.kind || id] || 1.55) * 0.82);
+    for (const [id, p] of Object.entries(s.npcs || {})) if (p.x !== undefined && p.on !== pid && id !== e.npc && p.vis !== 0) go(p, talk[id] > T ? 2 : id === 'willow' || id === 'roadie' ? 0.8 : 1, (TALL[p.kind || id] || 1.55) * 0.82);
     return best;
   }
   const dread = (x, y, z, s) => { let d = 99; for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && HUNT.has(f.mode) && Math.abs((f.y || 0) - y) < 3) d = Math.min(d, Math.hypot(f.x - x, f.z - z)); return d; };
@@ -125,7 +125,7 @@ export function createActors(scene, opts = {}) {
     else if (p.st === 'ok' || p.st === 'scene') {
       const h = p.hold?.id || (typeof p.hold === 'string' ? p.hold : '');
       if (anim === 'idle' || (p.st === 'scene' && !p.anim)) {
-        if (p.emote) emote = p.emote; else if (/brace|chase:bar|chase:gate/.test(h)) { anim = 'brace'; torch = 0; } else if (/wake:|:pet|biscuit:/.test(h)) { anim = 'pet'; torch = 0; } else if (h) { anim = 'hold'; torch = 0; } else if (p.snag > 0) { anim = 'scared'; torch = 0; } else if (scared && !torch && e.dread < 5) anim = 'scared';
+        if (p.emote) emote = p.emote; else if (/brace|chase:bar|chase:gate/.test(h)) { anim = 'brace'; torch = 0; } else if (/wake:|:pet/.test(h)) { anim = 'pet'; torch = 0; } else if (h) { anim = 'hold'; torch = 0; } else if (p.snag > 0) { anim = 'scared'; torch = 0; } else if (scared && !torch && e.dread < 5) anim = 'scared';
       }
       if (p.carry === 'wren' && ['idle', 'walk', 'run', 'sneak', 'scared'].includes(anim)) { anim = 'carry'; emote = null; torch = 0; }
     }
@@ -247,7 +247,7 @@ export function createActors(scene, opts = {}) {
     const M = MODE[e.kind] || {}, mk = marks[e.pid] || {}; let mode = M[r.mode] || r.mode, look = null;
     if (e.group === 'n') { // pets
       if (e.ride && e.kind === 'roadie') { const a = e.ride.c.anchors?.chest, P = e.ride; if (a && P.show) { a.getWorldPosition(v); const w = P.c.yaw; c.update(d, { ...base, x: v.x - Math.sin(w) * 0.2, y: v.y - 0.02, z: v.z - Math.cos(w) * 0.2, yaw: w, mode: 'carried', fear: r.shiver || 0, speed: 0 }); if (P.pid === pid0 && fade < 0.5) c.root.visible = false; } else c.root.visible = false; if (r.shiver > 0.3) jitter(c, r.shiver); return; }
-      if ((mode === 'idle' || mode === 'sit' || !mode) && e.sp > 0.5) mode = e.kind === 'biscuit' ? (e.sp > 2 ? 'trot' : 'walk') : e.sp > 2 ? 'run' : 'walk'; const n = nearest(s, r); if (n && n.d < 5) look = { x: n.p.x, y: (n.p.y || 0) + 1.3, z: n.p.z };
+      if ((mode === 'idle' || mode === 'sit' || !mode) && e.sp > 0.5) mode = e.sp > 2 ? 'run' : 'walk'; const n = nearest(s, r); if (n && n.d < 5) look = { x: n.p.x, y: (n.p.y || 0) + 1.3, z: n.p.z };
       c.update(d, { ...base, ...only(r), mode, anim: mode, look, key: r.mode === 'keyrun', holding: r.mode === 'keyrun', petted: r.mode === 'pet' || r.mode === 'purr', fear: r.shiver || 0 }); if (e.kind === 'roadie' && r.shiver > 0.3) jitter(c, r.shiver); return;
     }
     // foes
@@ -292,7 +292,7 @@ export function createActors(scene, opts = {}) {
   function idle(s) { if (s.chase && s.chase.ph !== 'armed' || T - warmAt < 0.6 || !warmQ.length) return; warmAt = T; Promise.resolve(warmQ.shift()()).catch(e => console.warn('actors: warm', e.message)); }
   /** for the loading screen: everything the first act can throw, a slice at a time */
   const HEROES = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne'];
-  async function prewarm({ kinds = [...HUMANS.slice(0, 4), 'biscuit', 'hush', 'arm', 'willow', 'roadie'], heroes = true, onProgress } = {}) {
+  async function prewarm({ kinds = [...HUMANS.slice(0, 4), 'hush', 'arm', 'willow', 'roadie'], heroes = true, onProgress } = {}) {
     const jobs = [...kinds.map(k => job(k)), ...(heroes ? [...HEROES.map(k => async () => { const h = scares.stage.hero(k), L = [h.group, ...h.extra]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }), async () => { while (scares.warm()); const L = [scares.stage.root, scares.stage.veil]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }] : []), () => { while (lodStep()); }];
     for (let i = 0; i < jobs.length; i++) { try { await jobs[i](); } catch (e) { console.warn('actors: prewarm', e.message); } onProgress?.((i + 1) / jobs.length); await new Promise(r => setTimeout(r, 0)); }
   }

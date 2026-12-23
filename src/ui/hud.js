@@ -43,7 +43,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const pad = h('div.hh-cluster', jumpB, sprintB, torchB, backB, ctxB);
   // ---- top
   const small = (cls, name, ico, fn) => solid(`button.hh-small.${cls}`, { 'aria-label': name, onpointerdown: e => e.stopPropagation(), onclick: fn }, icon(ico));
-  const menuB = small('menu', 'Menu', 'menu', () => act('pause')), hintB = small('hint', 'Hint', 'paw', () => { snd('hint'); emit('hint'); hintB.classList.remove('nudge'); }), chatB = small('chat', 'Quick chat and emotes', 'chat', () => act('wheel'));
+  const menuB = small('menu', 'Menu', 'menu', () => act('pause')), hintB = small('hint', 'Hint', 'book', () => { snd('hint'); emit('hint'); hintB.classList.remove('nudge'); }), chatB = small('chat', 'Quick chat and emotes', 'chat', () => act('wheel'));
   const viewB = small('view', 'Swap the camera', 'eye', () => { snd('ui_tap'); act('view'); });
   const clock = solid('div.hh-clock', { 'aria-label': 'Phone clock' }, h('i.cam'), h('span', h('b', '3'), h('b.colon', ':'), h('b', '07')), h('small', 'AM')), clockT = clock.children[1];
   const topL = h('div.hh-topl', menuB, clock), topR = h('div.hh-topr', hintB, viewB, chatB);
@@ -276,7 +276,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     if (asleep) {
       const left = sleepLeft(me, state.t || 0), up = others.filter(([, p]) => p.st === 'ok' || p.st === 'hidden');
       setText(zNum, String(Math.ceil(left))); setVar(zRing, '--p', (left / SLEEP).toFixed(3));
-      let line = 'Hold on. Biscuit is on his way.';
+      let line = 'Hold on. Somebody heard you.';
       if (others.length) { const near = up.map(([, p]) => [Math.hypot(p.x - me.x, p.z - me.z), p]).sort((a, b) => a[0] - b[0])[0]; line = near ? `${nameOf(near[1])} is ${Math.max(1, Math.round(near[0]))} m away and can wake you.` : 'Everyone is asleep. That is not ideal.'; }
       setText(zWho, line); const solo = !others.length; if (solo !== wasSolo) { wasSolo = solo; zBtn.hidden = solo; }
     }
