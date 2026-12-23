@@ -20,18 +20,19 @@ export default {
     N('console', -3.1, { id: 'fo_console', w: 1.0 }); put('tubes', -2.15, 0.28, 180, { id: 'fo_tubes' });
     N('armour', 5.5, { id: 'fo_armour' });
     S('coatcloset', 5.9, { id: 'fo_hide' }); S('luggage', 3.9); put('nightlight', 2.6, 14.6, 0, { id: 'n_foyer' });
-    S('lectern', -2.2, { id: 'fo_guestbook' }); S('umbrellas', 1.75); S('hallchair', -4.2);
+    S('lectern', -2.1, { id: 'fo_guestbook' }); S('phonetable', -3.3, { id: 'fo_telephone' }); S('umbrellas', 1.75); S('hallchair', -4.25); N('phonotable', 2.65); put('giantduck', 2.6, 9, 200, { id: 'fo_duck' });
+    put('portrait', -2.8, 0.18, 180, { y: 5.2, w: 1.1, h: 1.55, who: 'judge' }); put('portrait', 2.8, 0.18, 180, { y: 5.2, w: 1.1, h: 1.55, who: 'bride' });
     put('bench', 4.12, 8.6, 90); put('sidetable', 4.1, 5.6, 90, { id: 'fo_sidetable' }); put('palm', 4.1, 11.6, 0);
-    S('bench', 0, { y: 5, w: 1.9 }); put('stand', 3.2, 15.4, 0, { y: 5 }); put('stand', -3.2, 15.4, 0, { y: 5 });
+    S('bench', 0, { y: 5, w: 1.9 }); put('stand', 3.2, 15.4, 0, { y: 5, top: 'fern' }); put('stand', -3.2, 15.4, 0, { y: 5, top: 'globe' });
   },
   parlor({ put, N, S, W, E }) {
     W('_hearth', 10); put('_candelabra', -18.4, 4.8); put('familyportrait', -18.4, 10, 270, { id: 'pa_family', y: 1.98 });
-    ['aunt', 'judge', 'twins', 'captain', 'back', 'empty', 'boy', 'bride', 'uncle'].forEach((who, i) => put('portrait', -7.18, 5 + i * 1.05, 90, { y: 1.6, who }));
-    put('piano', -16.9, 6.5, 270, { id: 'pa_piano' }); put('stool', -15.3, 6.5, 90, { id: 'pa_stool' });
-    put('wingchair', -15.6, 8.75, 205); put('wingchair', -15.6, 11.35, 335); put('teatable', -16.1, 10.05, 0, { id: 'pa_tea' });
+    put('piano', -16.9, 6.5, 270, { id: 'pa_piano' }); put('stool', -15.3, 6.5, 90, { id: 'pa_stool', spin: true }); put('armour', -18.2, 7.4, 270, { id: 'ar_2' });
+    put('wingchair', -15.6, 8.75, 205, { worn: true, tint: [0.3, 0.12, 0.07] }); put('wingchair', -15.6, 11.35, 335, { worn: false, tint: [0.1, 0.15, 0.27] }); put('teatable', -16.1, 10.05, 0, { id: 'pa_tea' });
     put('sofa', -10.4, 10.6, 324, { id: 'va_sofa' });
     E('cabinet', 9.2, { id: 'pa_music' }); E('gramophone', 6.6, { id: 'pa_gramophone' }); N('console', -9.3, { id: 'pa_curio', w: 1.1 }); S('console', -13.1, { id: 'pa_console', w: 1.1 });
-    put('screen', -17.9, 14.9, 315, { id: 'pa_hide' }); E('palm', 12.6);
+    put('screen', -17.9, 14.9, 315, { id: 'pa_hide' }); E('palm', 5.1); put('floorlamp', -14, 13.2, 0, { h: 1.3, id: 'pa_lamp' }); put('stand', -17.4, 4.9, 0, { id: 'pa_stand', h: 0.9 });
+    E('portrait', 8.2, { y: 1.75, who: 'aunt' }); E('portrait', 10.1, { y: 1.8, who: 'uncle' }); E('portrait', 5.6, { y: 1.7, w: 0.75, h: 0.95, who: 'boy' }); N('portrait', -11.4, { y: 1.65, who: 'empty' }); N('portrait', -15.1, { y: 1.7, who: 'captain' }); S('portrait', -14.4, { y: 1.65, w: 0.8, h: 1.05, who: 'back' });
   },
   dining({ put, N, S, W, E }) {
     N('_hearth', -11.55, { id: 'di_hearth' });
