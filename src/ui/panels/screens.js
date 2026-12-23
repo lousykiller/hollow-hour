@@ -5,10 +5,10 @@ import { portrait } from '../portraits.js';
 import { badgeShelf } from './badges.js';
 import { nameOf, colourOf } from '../hud.js';
 import { SCRIPT } from '../../shared/script.js';
-import { CASES, ITEMS, KEEPSAKES, LINES } from '../../shared/text/puzzles.js';
+import { CASES, ITEMS, KEEPSAKES, LINES, AGAIN } from '../../shared/text/puzzles.js';
 import { ANCHORS } from '../../shared/anchors.js';
 import { PLACES, SEATS, KEYS, halves } from '../../sim/features/act1.js';
-import { DOLL_ROOMS } from '../../sim/features/act3.js';
+import { DOLL_ROOMS, windows, CANDLE_S } from '../../sim/features/act3.js';
 import { RHYTHM } from '../../sim/features/gerald.js';
 import { bookPages } from '../../sim/features/cases.js';
 import { calm, SONG } from '../../sim/features/lib.js';
@@ -16,7 +16,9 @@ import { ROOMS } from '../../shared/mapdata.js';
 import { TABLE, SEAT_AT, PIANO, HOUSE, HOUSE_W, HOUSE_H, RECT, DOLLART, KID, JAR, LID } from './objects.js';
 
 const first = t => (Array.isArray(t) ? t[0] : t) ?? '';
-export const words = id => first(SCRIPT[id]?.text ?? LINES[id]?.text);
+/** On a second night some clues have been rewritten. The panels tell us which night it is. */
+let second = false; export const rewritten = v => { second = v; };
+export const words = id => (second && AGAIN[id]) || first(SCRIPT[id]?.text ?? LINES[id]?.text);
 export const titleOf = id => LINES[id]?.title ?? (id.startsWith('ge_note') ? 'A note pushed through the wall' : 'A note');
 const clue = (s, id) => (s.found.includes(id) ? h('p.hp-clue', h('b', titleOf(id)), words(id)) : null);
 const nameItem = id => ITEMS[id]?.name ?? id;
@@ -92,7 +94,7 @@ function fuses(ctx) {
       const z = s.puz.fuses; c.draw(s, k => h('button.hp-chip', h(`i.hp-fuse.${k}`), k[0].toUpperCase() + k.slice(1)));
       for (const k in slots) { const b = slots[k]; b._full = !!z[k]; b.replaceChildren(h('b', k), z[k] ? h(`i.hp-fuse.${z[k]}`) : h('span', 'empty')); setCls(b, 'want', !z[k] && !!c.sel); }
       setVar(g, '--p', Math.min(1, z.steam / 14).toFixed(2)); const n = [z.K, z.G, z.U].filter(Boolean).length;
-      side.replaceChildren(h('p.hp-clue', h('b', 'Painted on the lid'), 'Copper for Kitchen. Glass for Great Hall. Iron for Upstairs. Steam before spark.'), h('h3', 'Fuses'), c.tray, h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', 'All three are in. Somebody hold the valve, somebody throw the lever.')] : [])); if (s.flags.power_on) ctx.closeSoon();
+      side.replaceChildren(h('p.hp-clue', h('b', 'Painted on the lid'), words('note_fusebox').replace(/"/g, '')), h('h3', 'Fuses'), c.tray, h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', 'All three are in. Somebody hold the valve, somebody throw the lever.')] : [])); if (s.flags.power_on) ctx.closeSoon();
     } }; c.redraw = () => p.draw(ctx.state()); return p;
 }
 
@@ -103,9 +105,9 @@ const HUNT = ['hush', 'suet', 'nettle', 'thorne', 'latch', 'keeper'];
 const roomAt = f => Object.keys(ROOM).find(k => { const r = ROOMS[k], b = r.b; return f.x >= b[0] && f.x <= b[2] && f.z >= b[1] && f.z <= b[3] && Math.abs(f.y - r.y) < 3.2; });
 const puppet = (art, cls = '') => h('i.hp-pup' + cls, svg(art));
 function dollhouse(ctx) {
-  const c = carry(ctx, { prefix: 'doll_', put: (room, k) => ctx.send({ doll: k, room }), take: room => { const z = ctx.state().puz.dollhouse.dolls, k = Object.keys(z).find(d => z[d] === room); if (k) ctx.send({ doll: k, room: null }); } }), B = {}, side = h('div.hp-side'), pups = h('div.hp-pups'), P = {}; let done = null, fin = 0, look = 0, off = [];
+  const c = carry(ctx, { prefix: 'doll_', put: (room, k) => ctx.send({ doll: k, room }), take: room => { const z = ctx.state().puz.dollhouse.dolls, k = Object.keys(z).find(d => z[d] === room); if (k) ctx.send({ doll: k, room: null }); } }), B = {}, side = h('div.hp-side'), pups = h('div.hp-pups'), P = {}; let done = null, fin = 0, mark = null, gasp = null, look = 0, off = [];
   const pct = k => { const [x, y, w, q] = RECT[k]; return `left:${x / HOUSE_W * 100}%;top:${y / HOUSE_H * 100}%;width:${w / HOUSE_W * 100}%;height:${q / HOUSE_H * 100}%`; };
-  for (const k in ROOM) B[k] = h('button.hp-room', { 'data-spot': k, style: pct(k), onclick: () => c.spot(k, B[k]._full) }, h('span', ROOM[k]));
+  for (const k in ROOM) B[k] = h('button.hp-room', { 'data-spot': k, style: pct(k), onclick: () => c.spot(k, B[k]._full) }, h('span', ROOM[k]), h('i.hp-cand', icon('candle')));
   B.clock = h('button.hp-clockface', { 'data-spot': 'clock', style: pct('clock'), 'aria-label': 'The little clock', onclick: () => { const z = ctx.state().puz.dollhouse; if (!z.face) { ctx.sfx('tiny_creak'); ctx.send({ face: 1 }); } else c.spot('clock', B.clock._full); } });
   const pic = svg(HOUSE()), el = h('div.hp-scene.hp-house', { style: '--ar:1.939' }, pic, ...Object.keys(ROOM).map(k => B[k]), B.clock, pups), lamps = Object.fromEntries([...pic.querySelectorAll('.room')].map(g => [g.dataset.r, g]));
   /** Stand a puppet in a room, u across (0 to 1). Walks if the room is the same, blinks over if not. */
@@ -115,12 +117,14 @@ function dollhouse(ctx) {
     if (q.room !== room || Math.abs(left - q.left) > 0.35) { setCls(e, 'walk', q.room === room); clearTimeout(q.t); q.t = setTimeout(() => setCls(e, 'walk', false), 420); e.style.left = left + '%'; e.style.top = top + '%'; e.style.setProperty('--h', (at ? 0.42 : size) * 138 / HOUSE_H * 100 + '%'); q.left = left; q.room = room; }
   }
   const U = { pip: 0.5, nettle: 0.72, odette: 0.55, alistair: 0.5 };
-  const p = { title: 'The dollhouse', hero: 1, at: 'nu_dollhouse', el, side, off: () => off.forEach(clearTimeout), sig: s => [s.puz.dollhouse, s.satchel, s.found.length, s.flags.dollhouse_done, Object.values(s.players).map(q => q.st)],
+  const p = { title: 'The dollhouse', hero: 1, at: 'nu_dollhouse', el, side, off: () => off.forEach(clearTimeout), sig: s => [{ ...s.puz.dollhouse, win: s.puz.dollhouse.win?.left }, s.satchel, s.found.length, s.flags.dollhouse_done, Object.values(s.players).map(q => q.st)],
     live(s) { // everybody in the house, where they are right now. Including what should not be.
       const t = performance.now(); if (t < look) return; look = t + 160; const seen = new Set();
-      for (const [id, q] of Object.entries(s.players)) { const r = q.st !== 'away' && roomAt(q); if (r) seen.add(r); const b = r && ROOMS[r].b; stand('p' + id, () => { const e = puppet(KID(colourOf(q)), '.kid'); e.append(h('i', portrait(q.char))); return e; }, r, b ? (q.x - b[0]) / (b[2] - b[0]) : 0, 0.56); if (P['p' + id]) { setCls(P['p' + id].el, 'asleep', q.st !== 'ok'); setCls(P['p' + id].el, 'me', id === ctx.me()); } }
+      for (const [id, q] of Object.entries(s.players)) { const r = q.st !== 'away' && roomAt(q); if (r) seen.add(r); const b = r && ROOMS[r].b; stand('p' + id, () => { const e = puppet(KID(colourOf(q)), '.kid'); e.append(h('i', portrait(q.char))); return e; }, r, b ? (q.x - b[0]) / (b[2] - b[0]) : 0, 0.56); if (P['p' + id]) { setCls(P['p' + id].el, 'asleep', q.st !== 'ok'); setCls(P['p' + id].el, 'me', id === (mark ?? ctx.me())); } }
       for (const k of HUNT) { const f = s.foes?.[k], r = f && f.vis !== 0 && !calm(f) && roomAt(f), b = r && ROOMS[r].b; stand('f' + k, () => puppet(DOLLART.five(), '.five'), r, b ? (f.x - b[0]) / (b[2] - b[0]) : 0, 0.78); if (r) seen.add('!' + r); }
       for (const k in lamps) { setCls(lamps[k], 'on', seen.has(k)); setCls(lamps[k], 'bad', seen.has('!' + k)); }
+      // A candle in a window means go there alone. Whoever is watching the dollhouse sees what is in the room with them.
+      const w = s.puz.dollhouse.win, lit = windows.lit(s); setCls(el, 'calling', lit.length > 0); for (const k in ROOM) { setCls(B[k], 'cand', lit.includes(k)); setCls(lamps[k], 'cand', lit.includes(k)); } if (w && !done) { const r = Object.keys(w.at)[0], a = r && w.at[r], q = a && s.players[a.p], b = r && ROOMS[r].b, u = q ? (q.x - b[0]) / (b[2] - b[0]) : 0, side = u > 0.5 ? -1 : 1; if (a && a.p !== gasp) ctx.sfx('sting_soft'); gasp = a?.p ?? null; stand('five', () => puppet(DOLLART.five(), '.five'), q ? r : null, q ? Math.min(1, Math.max(0, u + side * (0.62 - 0.44 * Math.floor(a.t / CANDLE_S * 4) / 4))) : 0, 0.8); }
       if (done && !fin) { const me = s.players[ctx.me()], r = me && roomAt(me), b = r && ROOMS[r].b; stand('five', () => puppet(DOLLART.five(), '.five'), r, b ? Math.min(1, (me.x - b[0]) / (b[2] - b[0]) + 0.16) : 0, 0.82); }
     },
     draw(s) {
@@ -130,16 +134,16 @@ function dollhouse(ctx) {
       setCls(B.clock, 'open', !!z.face); B.clock.replaceChildren(z.face ? '' : icon('clock')); setCls(el, 'duck', !!z.duck);
       if (now && done === false) finale(s); done = now;
       const pals = Object.entries(s.players).filter(([id, q]) => q.st !== 'away' && id !== ctx.me());
-      side.replaceChildren(...(now ? [h('p.hp-tip', 'Everyone is where they were at 3:07.')] : [h('h3', 'Dolls'), c.tray]), ...['note_watch', 'note_diary', 'note_order', 'note_photo'].map(n => (now ? null : clue(s, n))).filter(Boolean),
+      side.replaceChildren(...(now ? [h('p.hp-tip', 'Everyone is where they were at 3:07.')] : z.win ? [h('p.hp-tip', 'A candle in a window. Send somebody there, alone.')] : [h('h3', 'Dolls'), c.tray]), ...['note_watch', 'note_diary', 'note_order', 'note_photo'].map(n => (now || z.win ? null : clue(s, n))).filter(Boolean),
         h('h3', 'There is a tiny you in here'), h('div.hp-row', ...pals.map(([id, q]) => h('button.hp-flick', { style: `--c2:${colourOf(q)}`, 'aria-label': 'Flick ' + nameOf(q), onclick: () => ctx.send({ poke: id }) }, portrait(q.char))),
           h('button.hp-chip', { onclick: () => { el.classList.remove('shaking'); void el.offsetWidth; el.classList.add('shaking'); ctx.send({ shake: 1 }); } }, icon('warn'), 'Shake it'), s.satchel.includes('duck') && !z.duck ? h('button.hp-chip', { onclick: () => ctx.send({ duck: 1 }) }, icon('duck'), 'Put the duck in') : null));
     } };
   /** The lamps go out one room at a time. The nursery comes back on, and there are five. */
   function finale(s) {
-    fin = 1; const at = (ms, fn) => off.push(setTimeout(fn, ms)), dark = Object.keys(ROOM).reverse(); el.classList.add('final');
+    fin = 1; const at = (ms, fn) => off.push(setTimeout(fn, ms)), dark = Object.keys(ROOM).reverse(); el.classList.add('final'); if (P.five) P.five.el.style.visibility = 'hidden';
     dark.forEach((k, i) => at(500 + i * 130, () => { lamps[k].classList.add('out'); ctx.sfx('tiny_creak'); }));
-    const me = s.players[ctx.me()], r = (me && roomAt(me)) || 'nursery', b = ROOMS[r].b, u = me ? Math.min(0.86, Math.max(0, (me.x - b[0]) / (b[2] - b[0]))) : 0.5;
-    at(2500, () => { stand('five', () => puppet(DOLLART.five(), '.five'), r, u > 0.55 ? u - 0.24 : u + 0.24, 0.9); lamps[r].classList.remove('out'); lamps[r].classList.add('bad'); el.classList.add('five'); ctx.sfx('sting_mid'); });
+    const who = s.puz.dollhouse.win?.who, pal = s.players[who], me = pal && pal.st === 'ok' && roomAt(pal) ? pal : s.players[ctx.me()], r = (me && roomAt(me)) || 'nursery', b = ROOMS[r].b, u = me ? Math.min(0.86, Math.max(0, (me.x - b[0]) / (b[2] - b[0]))) : 0.5;
+    mark = me === pal ? who : null; at(2500, () => { stand('five', () => puppet(DOLLART.five(), '.five'), r, u > 0.55 ? u - 0.24 : u + 0.24, 0.9); lamps[r].classList.remove('out'); lamps[r].classList.add('bad'); el.classList.add('five'); ctx.sfx('sting_mid'); });
     at(4300, () => { P.five.el.classList.add('turn'); ctx.sfx('whisper'); }); at(5200, () => { lamps[r].classList.add('out'); el.classList.add('gone'); ctx.sfx('breath'); }); ctx.closeSoon(5700);
   }
   c.redraw = () => p.draw(ctx.state()); return p;
@@ -205,7 +209,8 @@ function choice(ctx, d) {
 const NAME = { suet: 'Mr. Suet, cook', nettle: 'Nanny Nettle', thorne: 'Thorne, gardener', latch: 'Mr. Latch, butler' };
 function guestPages(s) {
   const pages = bookPages(s), out = s.puz.book.out ?? {}, ps = Object.entries(s.players), sign = words('gb_signout').replace(/^DEPARTED, /, '');
-  return [h('div.hp-guests', h('small', 'ARRIVED'), h('small', 'DEPARTED'), ...pages.flatMap(p => [h('span', NAME[p.id]), h('span.out', p.departed ? '3:07' : '')]), ...(s.flags.gerald_found ? [h('span', 'Gerald, by the wall'), h('span.out', '')] : []), ...ps.flatMap(([id, q]) => [h('span.wet', nameOf(q)), h('span.out', out[id] ? sign : '')])),
+  const L = s.settings.last, who = L?.chars?.length ? L.chars.map(c => c[0].toUpperCase() + c.slice(1)).join(', ') : 'You';
+  return [...(L ? [h('div.hp-case', h('b', words('gb_again')), h('span', `${who}. Arrived 11:40. Departed at first light.`), h('span', words(L.home ? 'gb_again_home' : 'gb_again_morning')))] : []), h('div.hp-guests', h('small', 'ARRIVED'), h('small', 'DEPARTED'), ...pages.flatMap(p => [h('span', NAME[p.id]), h('span.out', p.departed ? '3:07' : '')]), ...(s.flags.gerald_found ? [h('span', 'Gerald, by the wall'), h('span.out', '')] : []), ...ps.flatMap(([id, q]) => [h('span.wet', nameOf(q)), h('span.out', out[id] ? sign : '')])),
     ...pages.map(p => h('div.hp-case', ...p.lines.map((l, i) => (i ? h('span', words(l)) : h('b', words(l))))))];
 }
 function guestbook(ctx) {
