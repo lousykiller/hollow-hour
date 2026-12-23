@@ -3,7 +3,7 @@ import { write, specks } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 export { write, specks };
 export const T = WORLD_TEXT.below, TAU = Math.PI * 2;
-export const OAK = [0.88, 0.84, 0.76], DARK = [0.48, 0.42, 0.38], PINE = [1.5, 1.32, 1.05], BLACK = [0.42, 0.42, 0.46], COPPER = [0.84, 1.14, 1.14], CREAM = [0.98, 0.94, 0.84], RUST = [0.95, 0.6, 0.42];
+export const OAK = [0.88, 0.84, 0.76], DARK = [0.48, 0.42, 0.38], PINE = [1.2, 1.2, 1.02], BLACK = [0.42, 0.42, 0.46], COPPER = [0.84, 1.14, 1.14], CREAM = [0.98, 0.94, 0.84], RUST = [0.95, 0.6, 0.42];
 const ORDER = ['stove', 'dresser', 'cold'];
 /** How many of Suet's charges have landed: 1 the range, 2 the dresser, 3 the cold room door. */
 export const landed = S => S.flags.suet_calm || S.flags.suet_rest || S.flags.soup_eaten || S.puz.case?.suet?.wrong || S.puz.case?.suet?.truth ? 3 : S.flags.suet_hits || Math.max(0, ORDER.indexOf(S.state.boss?.need ?? 'stove'));
@@ -47,7 +47,7 @@ export const FILLS = [[1.1, 0.62, 0.2], [0.42, 0.5, 0.2], [0.55, 0.12, 0.1], [0.
 
 /** Bowl with an inside, on (x,y,z). */
 export const bowl = (B, x, y, z, r = 0.075, c = [1, 1, 1], s = 9) => B.lathe('porcelain', x, y, z, [[r * 0.45, 0], [r * 0.85, r * 0.3], [r, r * 0.62], [r * 0.9, r * 0.6], [r * 0.62, r * 0.22], [0, r * 0.16]], s, { color: c });
-export function spoon(B, x, y, z, ry = 0, s = 1) { B.at({ x, y, z, ry, s }, () => { B.pillow('brass', 0, 0.006, -0.055, 0.034, 0.012, 0.05, { e: 1, nu: 6, nv: 3, color: [1.4, 1.5, 1.9] }); B.box('brass', -0.004, 0.002, -0.035, 0.004, 0.008, 0.07, { color: [1.4, 1.5, 1.9], skip: 'y' }); }); }
+export function spoon(B, x, y, z, ry = 0, s = 1) { B.at({ x, y, z, ry, s }, () => { B.pillow('iron', 0, 0.006, -0.055, 0.034, 0.012, 0.05, { e: 1, nu: 6, nv: 3, color: [2.1, 2.1, 2.2] }); B.box('iron', -0.004, 0.002, -0.035, 0.004, 0.008, 0.07, { color: [2.1, 2.1, 2.2], skip: 'y' }); }); }
 export const bibArt = P => P.paint('b_bib', 80, 96, (g, W, H) => {
   g.fillStyle = '#ded6c4'; g.beginPath(); g.moveTo(W * 0.1, 2); g.quadraticCurveTo(W * 0.5, H * 0.42, W * 0.9, 2); g.lineTo(W * 0.98, H * 0.6); g.quadraticCurveTo(W * 0.9, H * 0.98, W * 0.5, H * 0.98); g.quadraticCurveTo(W * 0.1, H * 0.98, W * 0.02, H * 0.6); g.fill(); g.strokeStyle = '#8c3a34'; g.lineWidth = 3; g.setLineDash([5, 3]); g.stroke(); g.setLineDash([]);
   write(g, T.bib, W / 2, H * 0.68, 22, { align: 'center', color: '#8c2c28', width: 4 }); g.fillStyle = 'rgba(140,70,20,.35)'; g.beginPath(); g.arc(W * 0.66, H * 0.84, 7, 0, 7); g.fill();
