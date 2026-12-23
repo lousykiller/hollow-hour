@@ -1,0 +1,11 @@
+// node tests/foes/firstsight.mjs : the first hunt. Heard, seen for a breath, then the lights go and she comes. Afterwards the house does not fall silent.
+import assert from 'node:assert/strict'; import { rig, STEP } from './bots.js'; import { CHASES } from '../../src/shared/foes.js';
+const make = () => { const g = rig(1, 5), s = g.s; s.step = 'a1_hunt'; s.cp = 'n_foyer'; g.put({ x: -14, y: 0, z: -5.8 }); return g; };
+function first(yaw, tries = 0) { const g = make(), s = g.s; let t = 0, seen = 0, dark = -1, run = -1, heard = -1; g.step(() => ({ yaw })); if (tries) { s.arm = { id: 'c1', tries }; s.chase = null; }
+  const n0 = g.ev.length; for (; t < 14 && run < 0; t += STEP) { g.step(() => ({ yaw })); const h = s.foes.hush; if (heard < 0 && g.ev.slice(n0 && 0).some(e => e.t === 'sfx' && e.x !== undefined)) heard = t; if (s.chase?.ph === 'dread' && h?.vis) seen += STEP; if (dark < 0 && s.chase?.dark) dark = t; if (s.chase?.ph === 'run') { run = t; assert.equal(h.vis, 1); } } return { heard, seen, dark, run }; }
+const toHer = Math.atan2(-(-8.4 + 14), -(-7.2 + 5.8)), away = toHer + Math.PI, f = r => Object.entries(r).map(([k, v]) => k + ' ' + v.toFixed(1)).join('  ');
+const a = first(toHer), b = first(away), c = first(toHer, 1); console.log('looking', f(a)); console.log('away   ', f(b)); console.log('again  ', f(c));
+assert.ok(a.heard >= 0 && a.heard < 1); assert.ok(a.seen > 0.5 && a.seen < 1.3, 'a glimpse, not a pose'); assert.ok(a.run < 5); assert.ok(b.run < 8 && b.run > a.run); assert.ok(c.seen === 0 && c.run < 3.2);
+{ const g = make(), s = g.s; g.step(() => ({ yaw: 0 })); s.chase = null; delete s.foes.hush; g.put({ x: 0, y: 0, z: 9 }); s.arm = { id: 'c1', tries: 1 }; const lamp = s.lights.foyer, n = g.ev.length; let t = 0; for (; t < 90; t += STEP) g.step(() => ({ yaw: 0 }));
+  const e = g.ev.slice(n).filter(e => e.t === 'sfx' && ['hush_step', 'lullaby_groan', 'door_creak', 'hush_glide', 'steps_after'].includes(e.k)); console.log('about  ', e.length, 'sounds in 90 s'); assert.ok(e.length >= 3 && e.length <= 7); assert.ok(!s.foes.hush); for (; t < 93; t += STEP) g.step(() => ({ yaw: 0 })); assert.ok(['flicker', lamp].includes(s.lights.foyer)); }
+console.log('first sight ok');
