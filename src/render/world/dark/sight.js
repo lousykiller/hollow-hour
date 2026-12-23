@@ -51,7 +51,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
     /** [strength, metres] of the pale lines the pen scratches into solid dark (post.js) */
     get scratch() { return [cur.here * (1 - 0.95 * cur.lit) * (0.85 + 0.9 * cur.level + 0.5 * young), 6 + cur.far * 1.2 + 4 * young]; },
     /** 0..1: how much of the room light on something at this spot reaches these eyes. Characters use it, so a figure in the dark is a darker shape until a beam finds it. */
-    at(x, y, z, room) { const D = shared.uRoomD.value[ids.indexOf(room)] ?? 1, e = shared.uEye.value, d = Math.hypot(x - e.x, y - e.y, z - e.z), k = 1 - ease(clamp((d - cur.near) / (cur.far - cur.near))); return mix(1, k * cur.level, D); },
+    at(x, y, z, room) { const D = shared.uRoomD.value[ids.indexOf(room)] ?? 1, e = shared.uEye.value, d = Math.hypot(x - e.x, y - e.y, z - e.z), k = 1 - ease(clamp((d - cur.near) / (cur.far - cur.near))); const v = mix(1, k * cur.level, D); return api.unlit(room) ? v : Math.max(v, 0.75 * api.gloom(x, y, z)); }, // the light floor of a powered room is for people too
     update(dt, t, { view, state, me, here, camera, snap, lights, reduceFlash }) {
       const on = !!me.torch && me.st !== 'hidden', calm = !!reduceFlash, gentle = !!view.gentle, foes = Object.values(state.foes || {}).filter(f => f.x !== undefined && f.vis !== false && f.vis !== 0);
       modes = lights;
