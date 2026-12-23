@@ -25,7 +25,7 @@ export default {
     S('bench', 0, { y: 5, w: 1.9 }); put('stand', 3.2, 15.4, 0, { y: 5, top: 'fern' }); put('stand', -3.2, 15.4, 0, { y: 5, top: 'globe' });
   },
   parlor({ put, N, S, W, E }) {
-    W('_hearth', 10); put('_candelabra', -18.4, 4.8); put('familyportrait', -18.4, 10, 270, { id: 'pa_family', y: 1.98 });
+    W('_hearth', 10); put('_candelabra', -18.4, 4.8); put('tubes', -7.24, 12.6, 90, { id: 'pa_tubes', y: 0.2 }); put('familyportrait', -18.4, 10, 270, { id: 'pa_family', y: 1.98 });
     put('piano', -16.9, 6.5, 270, { id: 'pa_piano' }); put('stool', -15.3, 6.5, 90, { id: 'pa_stool', spin: true }); put('armour', -18.2, 7.4, 270, { id: 'ar_2' });
     put('wingchair', -15.6, 8.75, 205, { worn: true, tint: [0.3, 0.12, 0.07] }); put('wingchair', -15.6, 11.35, 335, { worn: false, tint: [0.1, 0.15, 0.27] }); put('teatable', -16.1, 10.05, 0, { id: 'pa_tea' });
     put('sofa', -10.4, 10.6, 324, { id: 'va_sofa' });
@@ -37,7 +37,7 @@ export default {
     N('_hearth', -11.55, { id: 'di_hearth' });
     put('dintable', -13, -2, 0, { id: 'di_table' });
     put('diningchair', -13, -4.75, 180, { id: 'di_seat_1', arms: true }); put('diningchair', -13, 0.75, 0, { id: 'di_seat_2', arms: true });
-    [-3.7, -2.85, -2, -1.15, -0.3].forEach((z, i) => { put('diningchair', -14.35, z, 270, i === 2 ? { id: 'di_seat_3' } : {}); put('diningchair', -11.65, z, 90, i === 2 ? { id: 'di_seat_4', kid: true } : {}); }); // twelve chairs, four that matter
+    const tuck = { col: [[0, -0.09, 0.42, 0.34]] }; [-4, -3.22, -2, -0.78, 0].forEach((z, i) => { put('diningchair', -14.35, z, 270, i === 2 ? { id: 'di_seat_3' } : tuck); put('diningchair', -11.65, z, 90, i === 2 ? { id: 'di_seat_4', kid: true } : tuck); }); // twelve chairs, four that matter
     put('mantelclock', -11.55, -7.5, 180, { id: 'di_clock', y: 1.6 }); put('coalbox', -9.6, -7.4, 180, { id: 'di_coal' });
     E('sideboard', -2.7, { id: 'di_sideboard' }); W('cupboard', -2.8, { id: 'di_hide' }); W('console', -7.1, { w: 0.9 }); W('console', 1.3, { h: 0.76 });
     S('chinacab', -17.3); put('nightlight', -8.2, -6.6, 0, { id: 'n_kitchen' });
