@@ -27,10 +27,11 @@ export default {
     if (!M) {
       B.cd -= dt; if (a < 3 || a > 5 || s.guests || hunted(s)) return; const h = s.foes.hush;
       for (const p of list(s)) { const q = B.in[p.pid], A = ANCHORS[p.hide]; if (!q) continue; q.t += dt; if (q.t < by(s, L.wait) || B.cd > 0 || !A || A.small) continue; const at = hole(api, A); if (!at) { q.t = -60; continue; }
-        if (h && !h.vis) h._rest = Math.max(h._rest || 0, 14); s.hand = { ph: 'drum', t: 0, hide: p.hide, pid: p.pid, at, n: 0, more: 0 }; B.n = (B.n || 0) + 1; teach(api, 'teach_longhand', 'wren', 0.6); return; }
+        if (h && !h.vis) h._rest = Math.max(h._rest || 0, 14); s.hand = { ph: 'drum', t: 0, hide: p.hide, pid: p.pid, at, n: 0, more: 0 }; B.n = (B.n || 0) + 1; if (teach(api, 'teach_longhand', 'wren', 0.2)) s.hand.hold = 1; return; }
       return;
     }
     M.t += dt; const h = s.foes.hush, A = ANCHORS[M.hide], T = list(s).find(p => p.st === 'hidden' && p.hide === M.hide), f = s.foes.longhand; if (h && !h.vis && M.ph !== 'gone') h._rest = Math.max(h._rest || 0, 6);
+    if (M.hold) { if (M.t > 0.8 && api.quiet() || M.t > 12) { M.hold = 0; M.t = 0; } return; } // the warning first, then the thing it warns about
     if (M.ph === 'drum') { // little, ring, middle, first. Again. Again. Nearer
       if (M.t > M.n * 0.95) { api.sfx('hand_drum', M.at.x, M.at.y, M.at.z, { gain: 0.6 + 0.13 * M.n }); M.n++; }
       if (M.t > L.drum) { if (!T && !awake(s).some(p => near(p, M.at, 16))) return this.end(api, L.cd * 0.5); M.ph = 'up'; M.t = 0; const g = spawn(s, 'longhand', 'longarm', M.at, 'rise', { variant: a >= 5 ? 2 : B.n > 1 ? 1 : 0 }); g.yaw = R3(yawTo(M.at, A)); g.reach = R3(Math.max(0.4, dist(M.at, A) - (A.peep || 0.3) - 0.42)); g._first = knows(s, 'longhand') ? 0 : 1; api.sfx('board_snap', g.x, g.y, g.z); api.sfx('scare_hand_creep', g.x, g.y + 0.5, g.z); }

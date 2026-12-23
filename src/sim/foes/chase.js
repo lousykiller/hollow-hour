@@ -29,7 +29,7 @@ function fire(api, b) {
   if (b.scare) { const f = s.foes[CHASES[c.id].foe] || api.anchors[CHASES[c.id].start]; scare(api, { k: b.scare, x: f.x, y: f.y, z: f.z }); }
 }
 export function finish(api) {
-  const s = api.state, c = s.chase, C = CHASES[c.id], L = line(api, c.id), end = L.pts[L.pts.length - 1]; stop(api); s.flags[C.done] = 1; api.music('safe'); let i = 0;
+  const s = api.state, c = s.chase, C = CHASES[c.id], L = line(api, c.id), end = L.pts[L.pts.length - 1]; const f = C.keep && s.foes[C.foe]; stop(api); if (f) { s.foes[C.foe] = f; f.tgt = null; f._rch = null; f._path = null; setMode(f, 'listen'); } s.flags[C.done] = 1; api.music('safe'); let i = 0;
   for (const p of list(s)) { if (p.carry === 'wren') p.carry = null; if (p.st === 'away') continue; if (p.st === 'asleep') api.wake(p.pid); if (c.out[p.pid] && p.st === 'ok') { const k = i++; api.tp(p.pid, end.x + (k % 2 ? 0.5 : -0.5), end.y, end.z + (k > 1 ? 0.5 : -0.5), 0); } }
   if (s.npcs.wren) s.npcs.wren.on = null;
 }

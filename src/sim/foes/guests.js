@@ -40,7 +40,7 @@ export default {
     // how much each of them is moving. Looking round costs nothing; a sneak costs a little
     for (const p of upright(s)) { const w = B.was[p.pid], v = w ? Math.hypot(p.x - w[0], p.z - w[1]) / dt : 0; B.was[p.pid] = [p.x, p.z]; const m = M.m[p.pid] || 0, sp = v > 12 ? 0 : v; B.v = B.v || {}; B.v[p.pid] = (B.v[p.pid] || 0) * 0.75 + sp * 0.25; const go = B.v[p.pid];
       M.m[p.pid] = +clamp(m + dt * (go > G.still && inside(R, p) ? Math.min(2, go / 2.6) / by(s, G.warm) * (M.ph === 'dance' ? 1 : 0) : -G.cool), -1.5, 1.4).toFixed(3); }
-    if (M.ph === 'wind') { if (M.t > G.wind) { M.ph = 'rise'; M.t = 0; for (const f of F) { setMode(f, 'rise'); } api.sfx('scare_cloth_pass', F[0].x, 1, F[0].z); } return; }
+    if (M.ph === 'wind') { if (M.t > G.wind && (api.quiet() || M.t > G.wind + 9 || knows(s, 'guests'))) { M.ph = 'rise'; M.t = 0; for (const f of F) { setMode(f, 'rise'); } api.sfx('scare_cloth_pass', F[0].x, 1, F[0].z); } return; }
     if (M.ph === 'rise') { if (M.t > G.rise) { M.ph = 'dance'; M.t = 0; for (const f of F) setMode(f, 'waltz'); } return; }
     if (M.ph === 'dance') {
       M.gone = ps.length ? 0 : (M.gone || 0) + dt; if (M.t > by(s, G.dance) || M.gone > 5 || M.n >= 2 && F.some(f => f.mode === 'bow' && f.modeT > 1.2)) { M.ph = 'fall'; M.t = 0; api.music('silence'); api.sfx('waltz_stop', F[0].x, 1.2, F[0].z); for (const f of F) { setMode(f, 'fall'); f.tgt = null; } if (M.take) { if (h && !h.vis) { h._off = 99; cue(api, M.take, 5); } } else if (h && !h.vis) h._rest = Math.max(h._rest, 25); /* well behaved. The house leaves you alone a while */ if (!M.take) teach(api, 'coats_joke', null, 2.5); if (ps.length) learn(s, 'guests'); return; }
