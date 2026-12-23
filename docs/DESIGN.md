@@ -104,3 +104,15 @@ Horror and comedy alternate; a laugh resets the nerves for the next scare. Neede
 
 ### Intensity (Rama, 2026-12-23)
 PG-14. Every act needs one moment that makes a group scream out loud, and a slow stretch of dread before it. Catches are violent and fast: a face fills the screen, a hand drags you backwards down the hall by the ankle, the phone view hits the floor, black. The tucked-in wake-up is eerie because of that contrast. Suet slams through doors and throws cleavers that stick in the wall; Nettle's face splits wider each time you look back; Latch pulls people into the floor by their shadow; the Keeper hits hard enough to throw players across the room. Blood: dried stains, drag marks to the cellar door, a handprint that is fresh the second time you pass. Gentle mode stays for anyone who wants it.
+
+## Different places at the same time
+
+Puzzles that want the party spread through the house. Every one of them can be finished by one player.
+
+| Where | What the party does | Playing alone |
+| --- | --- | --- |
+| Act 2, the serving hatch | One rings the bell in the dining room. The cook goes to the hatch, faces it and hears little else, so the others can cross the kitchen. After 22 s he hands out a plate, slams it, and rests for 9 s | He stays 9 s after the last ring instead of 3 |
+| Act 3, the dollhouse | One watches. Tap an empty room to light a candle there for everybody else; tap a friend while she is out to warn only that friend. A room flickers just before she steps into it | The candles are answered alone, as before |
+| Act 5, winding the house | Three clocks, in the west hall, the dining room and the library, all ticking at once. The time a clock runs gets shorter with more players: 55, 26, 13, 13 s, and half as long again after each failure | 55 s is enough for the round trip, and it grows |
+
+The dollhouse shows the Hush only where she really is. The pale doll beside somebody answering a candle is a scare and never the real one. She does not come into the kitchen or the nursery while the candles are lit.

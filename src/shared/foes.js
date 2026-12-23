@@ -4,7 +4,7 @@ export const HUSH = {
   lose: 6, chaseMax: 21, rest: [130, 115, 105, 95], stall: 2, stallCd: 10, hurryT: 4, searchT: 10, hideLeave: 8, lightCone: 0.26, lightR: 9,
   stay: [38, 24], loiter: 15, idle: 9, leave: 2.6, gone: 11, leaveMax: 16, cueAfter: 28, cueIn: 7, loud: 12, // she never camps: how long a visit lasts [least, plus up to], how long near one player with nothing seen or heard, and what brings her back early
 };
-export const SUET = { walk: 1.6, hear: 1, tell: 1.2, charge: 7.0, lane: 0.6, reach: 1.25, stun: 4, listen: [8, 7, 6, 6], listenT: 2, bellLag: [2.5, 1.2, 1.2, 1.2], throwCd: 9, throwT: 1.1, cleaver: 11, need: ['stove', 'dresser', 'cold'], seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
+export const SUET = { hatch: { x: -16.9, y: 0, z: -9.9 }, walk: 1.6, hear: 1, tell: 1.2, charge: 7.0, lane: 0.6, reach: 1.25, stun: 4, listen: [8, 7, 6, 6], listenT: 2, bellLag: [2.5, 1.2, 1.2, 1.2], throwCd: 9, throwT: 1.1, cleaver: 11, need: ['stove', 'dresser', 'cold'], seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
 export const BELL_TARGET = { stove: 'ki_stove', dresser: 'ki_dresser', cold: 'ki_cold' };
 export const NETTLE = { speed: [2.2, 2.8, 3.2, 3.6], view: 0.52, viewR: 16, reach: 0.9, creak: 0.4, petOn: 6, petOff: 4, pet: [-15, 5, 11], blinkMin: 11, blinkT: 0.32,
   beds: [[-19.4, 11.7], [-17.6, 11.7], [-15.8, 11.7], [-14, 11.7], [-12.4, 11.7]], bedY: 5, lineZ: 10.45, look: 2.8, eyes: 3 }; // five little cots in a row; she inspects from lineZ

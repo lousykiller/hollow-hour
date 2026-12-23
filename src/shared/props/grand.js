@@ -3,7 +3,7 @@ export default {
   library({ put, N, S, W, E }) {
     // the built-in shelves stand 0.35 m off the walls
     for (const [x0, x1, z0, z1] of [[10.2, 20.85, 0.15, 0.52], [7.15, 7.52, 3.2, 15.85], [7.52, 9.9, 15.48, 15.85], [12.1, 15.9, 15.48, 15.85], [18.1, 20.48, 15.48, 15.85], [20.48, 20.85, 0.15, 6.5], [20.48, 20.85, 9.5, 15.85]]) put('_block', (x0 + x1) / 2, (z0 + z1) / 2, 0, { w: x1 - x0, d: z1 - z0, h: 3.7 });
-    E('_hearth', 8); for (const [x, z] of [[8.0, 5], [8.0, 12.6], [19.9, 1.1], [16.6, 0.95]]) put('_candelabra', x, z);
+    E('_hearth', 8); put('mantelclock', 20.5, 8, 90, { id: 'li_clock', y: 1.6 }); for (const [x, z] of [[8.0, 5], [8.0, 12.6], [19.9, 1.1], [16.6, 0.95]]) put('_candelabra', x, z);
     put('nightlight', 8.2, 14.6, 0, { id: 'n_library' }); put('lectern', 12, 8, 0, { id: 'li_riddle' }); put('globe', 14.6, 8, 0, { id: 'li_globe' });
     put('stack', 17.4, 12.6, 0, { id: 'li_stack_1' }); put('stack', 11.6, 12.0, 0, { id: 'li_stack_2' }); put('stack', 17.2, 3.4, 0, { id: 'li_stack_3' });
     put('wingchair', 18.4, 6.75, 215); put('wingchair', 18.4, 9.3, 325); put('sidetable', 17.6, 8, 0, { id: 'li_side' }); put('readtable', 10.6, 5.2, 0, { id: 'li_table' }); put('loose', 10.6, 5.22, 0, { id: 'li_spell', y: 0.803 }); put('hallchair', 10.6, 6.15, 0);
