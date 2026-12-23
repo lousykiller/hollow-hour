@@ -42,7 +42,7 @@ function pane(P) {
     P.update(S => {
       const z = S.puz.panes || { f: [0, 0, 0], lit: 0 }, to = z.f[i] * TAU / 8; if (yaw === null || S.snap) yaw = to; const was = yaw; yaw += (((to - yaw + Math.PI) % TAU + TAU) % TAU - Math.PI) * Math.min(1, S.dt * 4.5); node.rotation.y = yaw; node.rotation.z = Math.sin(S.t * 14) * clamp(Math.abs(yaw - was) * 0.4, 0, 0.02);
       const open = !!S.flags.flower_open, got = i === 0 || z.lit >= i || open, k = got ? 2.1 + 0.18 * Math.sin(S.t * 1.7 + i) : 0.62; glowK += (k - glowK) * (S.snap ? 1 : Math.min(1, S.dt * 2.5)); node.tint(glowK, glowK, glowK);
-      if (got) { S.glow(px, PANE_Y, pz, 1.5, H[0] * 0.3 + 0.02, H[1] * 0.3 + 0.02, H[2] * 0.3 + 0.02); if (S.dist < 5) S.hint(px, PANE_Y, pz, i === 0 ? 0xff5038 : i === 1 ? 0xffb040 : 0x5080ff, 2.2, 4); }
+      if (got) { S.glow(px, PANE_Y, pz, 0.95, H[0] * 0.3 + 0.02, H[1] * 0.3 + 0.02, H[2] * 0.3 + 0.02); if (S.dist < 5) S.hint(px, PANE_Y, pz, i === 0 ? 0xff5038 : i === 1 ? 0xffb040 : 0x5080ff, 2.2, 4); }
       const L = BEAMS.list, bm = L[i + 1]; if (!bm) return; bm.on(got);
       if (got) { const a = [px, PANE_Y, pz], c = HUE[i].map(x => x * 0.48 + 0.04), done = z.lit > i || open; if (done) { const t = i < 2 ? [SPOTS[i + 1][0], PANE_Y, SPOTS[i + 1][1]] : FLOWER; bm.set(a, t, 0.5, 0.44, c, 0.85); } else bm.set(a, [px - Math.sin(yaw) * 2.6, PANE_Y - 0.25, pz - Math.cos(yaw) * 2.6], 0.5, 0.95, c, 0); }
       if (i === 0) { L[0].on(true); L[0].set([px - 1.08, PANE_Y + 2.2, pz - 1.75], [px, PANE_Y, pz], 0.7, 0.5, [0.42, 0.56, 0.95], 1); }

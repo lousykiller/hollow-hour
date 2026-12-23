@@ -36,8 +36,8 @@ export function createSky() {
         day = mix(day, mix(vec3(0.66), vec3(1.1, 0.55, 0.34), low), cl * 0.55);
         day += vec3(0.95, 0.5, 0.2) * pow(max(b, 0.0), 28.0) * (0.25 + 0.75 * low) * (1.0 - uBlur);
         c = mix(c, day * uK, uDay);
-        c = mix(c, vec3(4.6, 3.3, 1.7), smoothstep(0.9981, 0.9985, b) * (1.0 - uBlur) * smoothstep(-0.03, 0.03, d.y));
-        c += vec3(0.7, 0.42, 0.18) * pow(max(b, 0.0), 420.0) * (1.0 - uBlur);
+        c = mix(c, vec3(4.6, 3.3, 1.7), smoothstep(0.9981, 0.9985, b) * (1.0 - uBlur) * smoothstep(-0.03, 0.03, d.y) * smoothstep(0.0, 0.1, uDay));
+        c += vec3(0.7, 0.42, 0.18) * pow(max(b, 0.0), 420.0) * (1.0 - uBlur) * uDay;
         // the sun moving too fast to see: a river of light along its arc
         if (uBlur > 0.0) { float s = uArc.z, k = sqrt(1.0 - s * s); vec3 U = vec3(0.0, s, -k), N = vec3(0.0, k, s); float th = atan(dot(d, U), d.x), off = dot(d, N), on = smoothstep(uArc.x - 0.08, uArc.x + 0.03, th) * smoothstep(uArc.y + 0.08, uArc.y - 0.03, th);
           c += (vec3(3.0, 2.0, 0.9) * exp(-off * off * 900.0) + vec3(0.55, 0.26, 0.08) * exp(-off * off * 50.0)) * on * uBlur * smoothstep(-0.02, 0.1, d.y); }
