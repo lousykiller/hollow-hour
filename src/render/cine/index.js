@@ -22,7 +22,7 @@ export function createCinema({ render, audio, ui, line, send, host }) {
 
   function open(view) {
     const sc = view.state.scene, make = STAGES[sc.k]; if (!make) return null;
-    const party = Object.entries(view.state.players).filter(([, p]) => p.st !== 'away').sort((a, b) => a[1].slot - b[1].slot).map(([pid, p]) => ({ pid, char: p.char, variant: p.variant || 0, name: (p.name || '').trim(), wear: p.wear, me: pid === view.me }));
+    const party = Object.entries(view.state.players).filter(([, p]) => p.st !== 'away').sort((a, b) => a[1].slot - b[1].slot).map(([pid, p]) => ({ pid, char: p.char, variant: p.variant || 0, slot: p.slot, name: (p.name || '').trim(), wear: p.wear, me: pid === view.me }));
     const group = new THREE.Group(); render.scene.add(group);
     const c = { THREE, group, render, party, state: view.state, me: party.find(p => p.me), out: FRIENDS.filter(k => !party.some(p => p.char === k)), dur: SCENES[sc.k].dur, talk: {}, text: (id, ev) => line(id, ev).text, playedBy: k => party.find(p => p.char === k && p.me) || party.find(p => p.char === k),
       own: [], keep(o) { this.own.push(o); return o; }, light: (x, y, z, color, power, range) => lights.push([x, y, z, color, power, range]), marks: {}, T: 0 };
@@ -62,7 +62,7 @@ export function createCinema({ render, audio, ui, line, send, host }) {
 
   function update(view, dt) {
     const sc = view.state?.scene;
-    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.T > 3) markSeen(k); if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } close(); audio.music(view.state.flags.music || 'explore1'); after = 1; screen.end(k === 'intro' ? line('in_goal').text : ''); return { ...view, snap: true }; }
+    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.T > 3) markSeen(k); const soft = on.stage.handover && !on.cut; if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } if (soft) render.rig.release(render.camera, on.stage.handover); close(); audio.music(view.state.flags.music || 'explore1'); after = soft ? 0 : 1; screen.end(k === 'intro' ? line('in_goal').text : '', soft); return { ...view, snap: true }; }
     if (!sc || !STAGES[sc.k]) { if (after > 0) { after -= dt; screen.fade(clamp(after)); } screen.idle(dt); return view; }
     const s = on || open(view), D = sc.data || {}, first = s.wait && !D.wait;
     if (D.wait) { if ((hereT -= dt) < 0) { hereT = 1; send({ t: 'here', seen: seenIt(sc.k) ? 1 : 0 }); } }
@@ -86,7 +86,7 @@ export function createCinema({ render, audio, ui, line, send, host }) {
     const key = typeof cam.s.key === 'function' ? cam.s.key(cam.u, T) : cam.s.key, p = cam.shot.pos;
     S.players.cine_key = key ? { ...keyLight(key[0], key[1]), room: cam.s.room || s.stage.room } : { x: p[0], y: Math.max(0.6, p[1] - 1), z: p[2], st: 'cine', yaw: 0, pitch: 0, room: cam.s.room || s.stage.room };
     audio.listener?.(p[0], p[1], p[2], Math.atan2(-(cam.shot.look[0] - p[0]), -(cam.shot.look[2] - p[2])));
-    return { ...view, state: S, me: 'cine_key', cine: true, shot: cam.shot, prompts: [], interact: null, fear: s.stage.fear?.(T) || 0, sleep: 0, fade: 0, chase: null };
+    return { ...view, state: S, me: 'cine_key', cine: true, shot: cam.shot, windows: s.stage.windows?.(T), prompts: [], interact: null, fear: s.stage.fear?.(T) || 0, sleep: 0, fade: 0, chase: null };
   }
   return { update, get on() { return !!on; }, get T() { return on?.T ?? null; }, screen, close,
     /** Dev: the line being spoken at T, if any. */

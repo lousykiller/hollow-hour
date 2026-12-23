@@ -11,7 +11,7 @@ for (const [k, s] of Object.entries(SCENES)) {
     if (kind === 'sfx') ok(sounds[key], `${k}: no sound ${key}`); if (kind === 'music' && key) ok(TRACKS[key], `${k}: no music ${key}`);
     if (kind !== 'say') continue; const l = SCRIPT[key]; ok(l, `${k}: no words for ${key}`); if (!l) continue;
     const secs = Math.max(0, ...Object.entries(vo).filter(([id]) => id.startsWith(key + '.')).map(e => e[1][1])) || sayLen(l.text);
-    ok(t >= end - (l.who === who ? 0 : 0.6), `${k}: ${key} at ${t} starts ${(end - t).toFixed(1)} s before the last line is done`); end = t + secs; who = l.who; ok(end <= s.dur, `${k}: ${key} is cut off by the end`);
+    ok(t >= end - (l.who === who ? 0 : o.over || 0.6), `${k}: ${key} at ${t} starts ${(end - t).toFixed(1)} s before the last line is done`); end = t + secs; who = l.who; ok(end <= s.dur, `${k}: ${key} is cut off by the end`);
   }
 }
 // ---- the rules, in the real sim
