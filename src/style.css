@@ -132,7 +132,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .hh-toasts{position:absolute;left:50%;transform:translateX(-50%);top:calc(var(--m-t) + 54px);display:grid;gap:6px;justify-items:center;width:max-content;max-width:min(400px,calc(100% - 2*(max(var(--m-l),var(--m-r)) + 156px)))}
 .hh-toast{display:flex;align-items:center;gap:9px;padding:7px 15px 7px 11px;background:var(--bone);color:var(--ink);font-weight:800;font-size:15px;line-height:1.15;border-radius:2px;box-shadow:0 4px 16px rgba(0,0,0,.5),inset 0 0 0 1px #766c4f,inset 0 0 0 3px #e6dcc2,inset 0 0 0 3.6px rgba(36,48,84,.4);animation:drop .35s cubic-bezier(.2,1.4,.5,1)}@keyframes drop{from{opacity:0;transform:translateY(-16px)}}.hh-toast.bye{opacity:0;transition:opacity .25s}.hh-toast small{display:block;font-weight:500}
 .hh-toast .wax{width:38px;height:38px;border-radius:50%;background:var(--wax);color:#efe9d8;display:grid;place-items:center;flex:none;margin:-2px 0}
-.chasing .hh-toasts,.hh:not(.tall):has(.hh-objective.announce) .hh-toasts{top:calc(var(--m-t) + 96px)}
+.chasing .hh-toasts{top:calc(var(--m-t) + 88px)}.hh:not(.tall):not(.chasing):has(.hh-objective.announce) .hh-toasts{top:calc(var(--m-t) + 96px)}
 
 /* title cards. For those few seconds the card has the screen to itself, unless something is chasing you */
 .hh-topl,.hh-topr,.hh-world,.hh-toasts,.hh-cluster,.hh-stick,.hh-stickhome{transition:opacity .4s}.carded:not(.chasing) :is(.hh-topl,.hh-topr,.hh-world,.hh-toasts,.hh-text,.hh-prompt,.hh-bag,.hh-ear,.hh-strip,.hh-objective,.hp-book,.hp-map){opacity:0!important;pointer-events:none}.carded:not(.chasing) :is(.hh-cluster,.hh-stick,.hh-stickhome){opacity:.25}
