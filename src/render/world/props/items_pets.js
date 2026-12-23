@@ -1,8 +1,5 @@
-// Willow's and Roadie's things. The animals themselves are characters.
-import { T, TAU, DULL, arc, ring, rod, ball, wrap, paper, mark, cup, write } from './items_kit.js';
-const bowl = (P, x, z, r, c, name, sign) => { const { B } = P; cup(B, 'porcelain', x, 0, z, [[r * 0.82, 0], [r, r * 0.12], [r * 0.86, r * 0.75], [r * 0.9, r * 0.8]], r * 0.09, 18, { color: c, inside: [1.2, 1.2, 1.15], rim: [1.3, 1.3, 1.3] }); const F = P.paint('bowl_' + name, 88, 30, (g, W) => { write(g, name, W / 2 - 8, 21, 14, { align: 'center', color: '#fff4dc', width: 2.4, wobble: 0.3 }); mark(g, sign, W - 13, 14, 8, '#fff4dc'); }); wrap(B, 'decal', F, x, r * 0.42, z, r * 0.985, r * 0.6, r * 0.985, 1.7, 1, { tube: true }); };
-/** Roadie's tartan, painted once: ox-blood and ink blue, one yellow thread, moth holes darned in moss. */
-const tartan = P => P.paint('tartan', 96, 96, (g, W, H) => { g.fillStyle = '#8c2a24'; g.fillRect(-3, -3, W + 6, H + 6); for (const r of [0, 1]) { g.save(); if (r) { g.translate(W, 0); g.rotate(Math.PI / 2); } for (let i = 0; i < 4; i++) { const x = i * 24 + 6; g.fillStyle = 'rgba(34,46,84,.62)'; g.fillRect(x, -3, 9, H + 6); g.fillStyle = 'rgba(226,186,84,.85)'; g.fillRect(x + 15 + Math.sin(i), -3, 1.6, H + 6); } g.restore(); } g.strokeStyle = 'rgba(20,8,10,.22)'; g.lineWidth = 0.7; for (let i = 0; i < 48; i++) { g.beginPath(); g.moveTo(-3, i * 2); g.lineTo(W + 3, i * 2 + 0.7 * Math.sin(i)); g.stroke(); } g.strokeStyle = '#7d8a4e'; g.lineWidth = 1.3; for (const [x, y] of [[30, 64], [70, 22]]) for (let i = -3; i < 4; i++) { g.beginPath(); g.moveTo(x + i * 2, y - 6); g.lineTo(x + i * 2 + 0.6, y + 6); g.moveTo(x - 7, y + i * 1.8); g.lineTo(x + 7, y + i * 1.8); g.stroke(); } });
+// Willow's and Roadie's things, and two small things of the house. The animals themselves are characters. Nothing of theirs stands in the yard, the hall, the dining room or the parlor; the china cats in the dining room are only china.
+import { T, TAU, DULL, arc, ring, rod, ball, cup, write } from './items_kit.js';
 export default {
   /** Roadie's bed: a gentleman's top hat on its side with a silk handkerchief, and a warning. */
   roadiebed(P) {
@@ -16,13 +13,10 @@ export default {
     P.part('mouse', [0.03, 0.108, -0.04], b => { b.pillow('velvet', 0, 0.016, 0, 0.05, 0.042, 0.085, { e: 0.95, nu: 12, nv: 7, color: [0.85, 0.85, 0.95] }); for (const k of [-1, 1]) { b.pillow('velvet', k * 0.02, 0.038, -0.026, 0.024, 0.024, 0.006, { e: 1, nu: 8, nv: 5, color: [1.1, 0.7, 0.75] }); ball(b, 'soot', k * 0.012, 0.024, -0.037, 0.004, [0.2, 0.2, 0.2], { nu: 5, nv: 3 }); } ball(b, 'velvet', 0, 0.016, -0.044, 0.005, [1, 0.4, 0.5], { nu: 6, nv: 4 }); rod(b, 'linen', arc(8, 0, 1, t => [0.02 * Math.sin(t * 7), 0.008 + t * 0.012, 0.04 + t * 0.09]), 0.0026, { seg: 4, color: [1, 0.65, 0.7] }); rod(b, 'brass', [[0.02, 0.02, 0.01], [0.042, 0.02, 0.01]], 0.003, { seg: 4 }); for (const s of [-1, 1]) ring(b, 'brass', 0.05, 0.02 + s * 0.009, 0.01, 0.009, 0.0025, { plane: 'yz', n: 8, seg: 4, color: DULL }); }, { ry: 65, rz: 8 });
     const m = P.parts.mouse; P.update(S => { const k = Math.max(0, Math.sin(S.t * 0.31)) ** 40; m.rotation.x = k * 0.12 * Math.sin(S.t * 30); }); // now and then it twitches
   },
-  /** Two bowls by the back door. Willow's is the good china. Roadie's is hardly there, and his water is in a thimble. */
-  petbowls(P) { const { B } = P; bowl(P, 0.14, 0, 0.105, [0.3, 0.22, 0.6], T.willow, 'fish'); B.lathe('lacquer', 0.14, 0.05, 0, [[0.082, 0], [0, 0.0004]], 16, { color: [1.35, 1.3, 1.15] }); B.pillow('iron', 0.17, 0.056, 0.02, 0.06, 0.018, 0.024, { e: 0.9, nu: 10, nv: 5, color: [1.6, 1.8, 2.1] }); bowl(P, -0.11, -0.01, 0.055, [0.95, 0.24, 0.18], T.roadie, 'paw'); B.pillow('bone', -0.11, 0.032, -0.01, 0.05, 0.022, 0.05, { nu: 9, nv: 4, color: [0.75, 0.5, 0.3] }); cup(B, 'brass', -0.235, 0, 0.02, [[0.02, 0], [0.016, 0.034], [0.018, 0.036]], 0.002, 10, { color: DULL }); },
-  /** Shelf for Roadie's biscuit tin, with his lead on a hook, Willow's ribbon and bell on another, and paw prints that walk up the wall. */
-  petshelf(P) {
+  /** Shelf for the biscuit tin, with three hooks. Nothing has hung there for a long time. */
+  tinshelf(P) {
     const { B, w, d } = P, y = 0.92, c = [1.05, 0.8, 0.6]; B.bevel('wood', -w / 2, y - 0.03, -d / 2, w / 2, y, d / 2, 0.008, { color: c }); for (const k of [-1, 1]) B.at({ x: k * (w / 2 - 0.07), y: y - 0.03, ry: -90 }, () => B.cut('wood', [[d / 2, 0], [d / 2, -0.24], [d / 2 - 0.035, -0.23], [0.02, -0.12], [-d / 2 + 0.05, -0.035], [-d / 2 + 0.03, 0]], -0.012, 0.012, { color: c.map(q => q * 0.85), round: true })); B.bevel('wood', -w / 2, y + 0.38, d / 2 - 0.03, w / 2, y + 0.47, d / 2, 0.006, { color: c });
-    for (const x of [-0.16, 0, 0.16]) rod(B, 'brass', [[x, y + 0.42, d / 2 - 0.03], [x, y + 0.41, d / 2 - 0.07], [x, y + 0.435, d / 2 - 0.085]], 0.006, { color: DULL, seg: 5 }); B.tube('leather', arc(20, 0, 1, t => [-0.16 + 0.05 * Math.sin(t * TAU), y + 0.42 - 0.15 * (1 - Math.cos(t * TAU)), d / 2 - 0.075 + 0.01 * t, 0.007]), 4, { color: [1.1, 0.24, 0.2] }); ring(B, 'velvet', 0.16, y + 0.37, d / 2 - 0.07, 0.05, 0.007, { n: 16, color: [0.5, 0.3, 0.95] }); ball(B, 'brass', 0.16, y + 0.308, d / 2 - 0.074, 0.014, DULL);
-    const F = P.paint('pawwall', 128, 64, g => { for (const [x, y] of [[14, 50], [38, 40], [62, 28], [88, 20], [112, 10]]) mark(g, 'paw', x, y, 7, 'rgba(70,40,24,.6)'); }); B.card('decal', F, 0, 0.42, d / 2 - 0.004, 0.44, 0.22);
+    for (const x of [-0.16, 0, 0.16]) rod(B, 'brass', [[x, y + 0.42, d / 2 - 0.03], [x, y + 0.41, d / 2 - 0.07], [x, y + 0.435, d / 2 - 0.085]], 0.006, { color: DULL, seg: 5 });
   },
   /** High shelf just inside the kitchen: a china cat at each end and a gap in the middle, worn clean. Anything could sit there in the dark. After a look away the china cats have turned to watch the gap. */
   catshelf(P) {
@@ -39,9 +33,7 @@ export default {
     const a = cat('left', -0.42, -1, china[0]), b = cat('right', 0.42, 1, china[1]); // asleep, both of them
     P.shift(n => { const t = n >= 1 ? 62 : 6; a.rotation.y = -t * Math.PI / 180; b.rotation.y = t * Math.PI / 180; }, { r: 1 });
   },
-  /** Roadie's cellar rug, chewed, where the tag came off. */
-  dogrug(P) { const { B, w, d } = P; B.surf('paint', (u, v) => { const x = (u - 0.5) * w * (1 - 0.04 * Math.sin(v * 17)), z = -(v - 0.5) * d * (1 - 0.05 * Math.sin(u * 23)); return [x, 0.012 + 0.012 * Math.max(0, Math.sin(x * 9 + z * 6)) ** 3, z]; }, 20, 14, { uv: (u, v) => { const F = tartan(P); return [F[0] + (F[2] - F[0]) * u, F[1] + (F[3] - F[1]) * v]; } }); for (let i = 0; i < 16; i++) for (const s of [-1, 1]) if ((i * 7 + s) % 5) rod(B, 'linen', [[s * w * 0.48, 0.012, (i / 15 - 0.5) * d * 0.92], [s * (w * 0.5 + 0.03), 0.005, (i / 15 - 0.5) * d * 0.92 + 0.01 * Math.sin(i * 3)]], 0.004, { seg: 3, color: [0.9, 0.75, 0.4] }); B.at({ x: 0.26, y: 0.045, z: 0.14 }, () => { ball(B, 'leather', 0, 0, 0, 0.042, [0.5, 0.8, 0.35], { nu: 12, nv: 8 }); ring(B, 'linen', 0, 0, 0, 0.0425, 0.003, { n: 14, seg: 3, color: [1.2, 1.2, 1.1] }); }); },
-  /** Striped ball in the great hall. It rolls when you walk into it. When you have gone, it goes back to where he left it. */
+  /** Striped ball in the great hall. It rolls when you walk into it. When you have gone, it goes back to where she left it. */
   ball(P) {
     P.part('spin', [0, 0.115, 0], b => { ball(b, 'lacquer', 0, 0, 0, 0.115, p => p[1] > 0.028 ? [1.2, 0.18, 0.14] : p[1] < -0.028 ? [0.25, 0.4, 1.1] : [1.35, 1.25, 1.0], { nu: 22, nv: 14 }); for (const y of [-0.036, 0.036]) ring(b, 'lacquer', 0, y, 0, 0.1105, 0.004, { plane: 'xz', n: 20, seg: 4, color: [0.9, 0.7, 0.3] }); }, { rx: 24, rz: 18 });
     const n = P.parts.spin, [X, , Z] = P.pos; let vx = 0, vz = 0, idle = 0;

@@ -112,7 +112,7 @@ export function createActors(scene, opts = {}) {
     let best = null, bw = 0.12; const go = (o, w, h) => { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz); if (d < 0.35 || d > 11 || Math.abs((o.y || 0) - y) > 3) return; const a = Math.abs(wrap(Math.atan2(-dx, -dz) - yaw)); if (a > 1.75) return; const q = w / (1 + d * 0.28) * (a > 1.2 ? 0.5 : 1) * (e.lookId === o ? 1.2 : 1); if (q > bw) { bw = q; best = { x: o.x, y: (o.y || 0) + h, z: o.z, o }; } };
     for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && !f.only) go(f, STILL.has(f.mode) ? 1.4 : 3, (TALL[f.kind] || 1.8) * 0.8);
     for (const [id, p] of Object.entries(s.players || {})) if (id !== pid && p.st !== 'away' && p.st !== 'hidden') go(p, p.emote ? 2.2 : talk[id] > T ? 1.4 : p.st === 'asleep' ? 0.9 : 0.35, p.st === 'asleep' ? 0.5 : 1.35);
-    for (const [id, p] of Object.entries(s.npcs || {})) if (p.x !== undefined && p.on !== pid && id !== e.npc && p.vis !== 0 && id !== 'biscuit') go(p, talk[id] > T ? 2 : id === 'willow' || id === 'roadie' ? 0.8 : 1, (TALL[p.kind || id] || 1.55) * 0.82);
+    for (const [id, p] of Object.entries(s.npcs || {})) if (p.x !== undefined && p.on !== pid && id !== e.npc && p.vis !== 0) go(p, talk[id] > T ? 2 : id === 'willow' || id === 'roadie' ? 0.8 : 1, (TALL[p.kind || id] || 1.55) * 0.82);
     return best;
   }
   const dread = (x, y, z, s) => { let d = 99; for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && HUNT.has(f.mode) && Math.abs((f.y || 0) - y) < 3) d = Math.min(d, Math.hypot(f.x - x, f.z - z)); return d; };
@@ -248,7 +248,7 @@ export function createActors(scene, opts = {}) {
     if (e.group === 'n') { // pets
       if (e.ride && e.kind === 'roadie') { const a = e.ride.c.anchors?.chest, P = e.ride; if (a && P.show) { a.getWorldPosition(v); const w = P.c.yaw; c.update(d, { ...base, x: v.x - Math.sin(w) * 0.2, y: v.y - 0.02, z: v.z - Math.cos(w) * 0.2, yaw: w, mode: 'carried', fear: r.shiver || 0, speed: 0 }); if (P.pid === pid0 && fade < 0.5) c.root.visible = false; } else c.root.visible = false; if (r.shiver > 0.3) jitter(c, r.shiver); return; }
       if ((mode === 'idle' || mode === 'sit' || !mode) && e.sp > 0.5) mode = e.sp > 2 ? 'run' : 'walk'; const n = nearest(s, r); if (r.look) look = r.look; else if (r.look === undefined && n && n.d < 5) look = { x: n.p.x, y: (n.p.y || 0) + 1.3, z: n.p.z }; // look: null = minds its own business
-      c.update(d, { ...base, ...only(r), mode, anim: mode, look, fear: r.shiver || 0 }); if (e.kind === 'roadie' && r.shiver > 0.3) jitter(c, r.shiver); return;
+      c.update(d, { ...base, ...only(r), mode, anim: mode, look, key: r.mode === 'keyrun', holding: r.mode === 'keyrun', petted: r.mode === 'pet' || r.mode === 'purr' || r.mode === 'stroke', fear: r.shiver || 0 }); if (e.kind === 'roadie' && r.shiver > 0.3) jitter(c, r.shiver); return;
     }
     // foes
     const prey = r.tgt && s.players?.[r.tgt]; if (prey) look = { x: prey.x, y: (prey.y || 0) + (prey.st === 'asleep' ? 0.4 : 1.35), z: prey.z }; else if (mode !== 'rest' && mode !== 'sit') { const n = nearest(s, r); if (n && n.d < 4 && e.kind !== 'beast') look = { x: n.p.x, y: (n.p.y || 0) + 1.35, z: n.p.z }; }

@@ -83,6 +83,7 @@ test('after a catch the goal sends them back to where it began, and says RUN onl
   const m = at('a4_chase', 1); S(m).flags.c5_soft = 1; S(m).flags.thorne_calm = 0; m.go('p0', 'gh_flower'); m.wait(1.1); assert.equal(S(m).objective.id, 'a4_chase_back'); m.go('p0', 'mz_in'); m.tick(); S(m).players.p0.room = 'maze'; m.wait(1.1); assert.equal(S(m).objective.id, 'a4_chase');
 });
 test('hints: earned with time, three deep, last is the answer', () => { const b = at('a1_cards', 1); b.events.length = 0; b.s.intent('p0', { t: 'hint' }); b.tick(); assert(!S(b).puz.hint.n); for (const w of [36, 46, 52]) { b.wait(w); b.s.intent('p0', { t: 'hint' }); } b.tick(); assert.equal(S(b).puz.hint.n, 3); });
+test('a night saved with the corgi in it: he is gone, and the key he had is yours', () => { const b = at('a1_piano', 1); b.s.api.take('tuning_key'); S(b).puz.dog = { key: 1 }; S(b).npcs.biscuit = { kind: 'biscuit', x: 0, y: 0, z: 8 }; b.tick(2); assert(!S(b).npcs.biscuit && has(b, 'tuning_key')); });
 const NPC = b => S(b).npcs, stand = (b, p, n) => b.s.api.tp(p, n.x + 0.8, n.y > 1 && n.y < 4 ? n.y - 0.8 : n.y, n.z);
 test('the animals: one an act, first met after the first hunt, never in a chase, and gone again', () => {
   const b = at('a2_sneak', 1); b.wait(20); assert(!NPC(b).willow, 'not before they have met'); S(b).flags.willow_met = 1; b.wait(4); assert(NPC(b).willow && !NPC(b).roadie);

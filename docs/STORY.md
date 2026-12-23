@@ -106,6 +106,19 @@ The owner's rule: a new idea is introduced by a voice, smaller things by words o
 | 7 | Wren, shouting | `new_bell`, `new_faces`, `new_glass`: the tower's three rules |
 
 The host teaches rules that suit him. Wren and Pip notice things that set people free. Players should feel that change without being told.
+**Every danger shows its rule once before it can hurt anybody.** One safe beat each, with one line:
+
+| Who | What players see | Line |
+|---|---|---|
+| The Hush | Her first visit | `host_coming`, `host_found` |
+| Suet | A pan falls across the kitchen. He charges it, flattens it, and stands there listening | `a2_voice_cook` before, `teach_suet` after |
+| Nettle | A sound behind you. You look. She is closer | `new_blink` |
+| Thorne | Through a gap in the hedge, he walks along old footprints one by one, past somebody standing off the trail, and stops where they stop | `new_tracks` |
+| Latch | He bows to a dancer across the floor. A breath later the dancer is gone | `teach_latch` |
+| The Keeper | His hand comes down where its shadow has been growing | `teach_hand` |
+
+Thorne does not hunt light. Lit lanterns slow and calm him, because they mean nobody is lost.
+
 2. **On screen only** (`first_`): night-lights, song lines, cylinders, the casebook, keepsakes, holding your breath, and what a case is.
 3. **After a puzzle** (`won_`): one card, two lines. The story line is in script.js and the plain gain is in text/puzzles.js. Never in a chase, a boss fight or a scene, and never after LET GO, where nothing should explain itself.
 
@@ -151,7 +164,7 @@ Every Hush catch has two parts. Her veil fills the screen from the front. Someth
 The hedges are part of Thorne's promise gone wrong: briars that keep people on the path by holding on to them. They whisper. They turn toward you. In places, hands of briar come through, snag an ankle or a sleeve, and hold you while Thorne gets closer. Tell first: snow slides off that stretch about a second before. A snag never kills by itself. Lit lanterns calm the hedge near them. Now and then a hedge calls ONE player in Wren's voice while Wren is standing beside them. Creepy, never bleak: the gravestone is the one quiet, sad beat, and it stays quiet.
 
 ## Pip's animals
-Two, both the owner's family pets, and both Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Both are in the family portrait, Willow in the corner and Roadie's ears over the edge of the table. Neither can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
+Two, both the owner's family pets, and both Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Nothing of theirs is in the first rooms, not even the family portrait. Each has one home: Willow's cushion by the kitchen stove, Roadie's top hat beside Pip's door. Willow's bell is a keepsake in the cellar. Neither can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
 
 They are not mascots. **No animal appears in act 1. One at a time, one per act,** and each has one job.
 

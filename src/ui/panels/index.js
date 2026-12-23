@@ -55,7 +55,7 @@ export function createPanels(root, { send, audio, ui } = {}) {
       else if (e.t === 'ticket') ui?.toast?.(`Coat check, ticket ${e.n}. He has taken your shadow.`, 'card');
       else if (e.t === 'badge') earn(e.k);
       else if (e.t === 'end') { if (!view?.state.settings.chapter && finished(!!view?.state.flags.gerald_found, Object.values(view?.state.players ?? {}).map(p => p.char))) ui?.toast?.('New badge: Second Helping', 'seal'); }
-      else if (e.t === 'hint' && e.text) ui?.toast?.(e.text, 'paw');
+      else if (e.t === 'hint' && e.text) ui?.toast?.(e.text, 'candle');
       else if (e.t === 'letgo') ui?.toast?.('LET GO', 'hand');
       else if (e.t === 'note_on' && e.pid !== view?.me) note(e.k, e.i, { x: e.x, y: e.y, z: e.z });
       else if (e.t === 'fade') { fade.classList.remove('on'); void fade.offsetWidth; fade.classList.add('on'); }

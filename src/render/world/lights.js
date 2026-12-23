@@ -131,14 +131,14 @@ export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
   });
   const points = [0, 1].map(() => { const p = new THREE.PointLight(0xffffff, 0, 6, 1.4); scene.add(p); return p; });
   let wants = [], dim = -1, held = null;
-  const _d = new THREE.Vector3();
+  const _d = new THREE.Vector3(), _c = new THREE.Color(), WARM = new THREE.Color(0xffe9c4), COLD = new THREE.Color(0xb4ccff);
   return {
     spots,
     /** torches: [{x,y,z,dx,dy,dz}] local first (or null) */
     /** power: 0..1.5 of the player's own torch (dips, battery, dazzle: dark/sight.js). reach: metres. */
-    torches(local, others, dt = 0, snap = false, { power = 1, reach = 9.5, fear = 0, t = 0, still = false } = {}) {
+    torches(local, others, dt = 0, snap = false, { power = 1, reach = 9.5, fear = 0, t = 0, still = false, cold = 0 } = {}) {
       // eyes get used to a torch held close to a wall: it dims with the wall's nearness, smoothly, so wood and paper at arm's length keep their colour
-      const near = local ? 0.3 + 0.7 * Math.min(1, Math.max(0, ((local.len || 6) - 0.7) / 3.3)) : 1; dim = dim < 0 || snap ? near : dim + (near - dim) * Math.min(1, dt * 5);
+      const near = local ? 0.22 + 0.78 * Math.min(1, Math.max(0, ((local.len || 6) - 0.7) / 3.3)) : 1; dim = dim < 0 || snap ? near : dim + (near - dim) * Math.min(1, dt * 5);
       if (local) { // a torch is held in a hand: it swings a little after your eyes, breathes, and shakes when you are afraid
         const w = still ? 0 : 1, sx = (Math.sin(t * 1.1) * 0.006 + Math.sin(t * 23) * 0.004 * fear) * w, sy = (Math.sin(t * 1.7 + 1) * 0.007 + Math.sin(t * 19 + 2) * 0.005 * fear) * w;
         _d.set(local.dx + local.dz * sx, local.dy + sy, local.dz - local.dx * sx).normalize(); if (!held || snap || still || held.dot(_d) < 0.2) held = (held || new THREE.Vector3()).copy(_d); else held.lerp(_d, 1 - Math.exp(-dt * 13)).normalize();
@@ -149,7 +149,7 @@ export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
       list.forEach((q, i) => {
         const s = spots[i];
         if (!q) { s.light.intensity = 0; s.cone.visible = false; return; }
-        s.light.distance = reach; s.light.intensity = i || lent ? 18 : 31 * dim * power; s.light.position.set(q.x, q.y, q.z); s.light.target.position.set(q.x + q.dx * 5, q.y + q.dy * 5, q.z + q.dz * 5);
+        s.light.color.copy(i || lent ? WARM : _c.copy(WARM).lerp(COLD, cold)); s.light.distance = reach; s.light.intensity = i || lent ? 18 : 40 * dim * power; s.light.position.set(q.x, q.y, q.z); s.light.target.position.set(q.x + q.dx * 5, q.y + q.dy * 5, q.z + q.dz * 5);
         s.cone.visible = true; s.cone.position.set(q.x, q.y, q.z); _d.set(q.x + q.dx, q.y + q.dy, q.z + q.dz); s.cone.lookAt(_d); const len = q.len || 6; s.cone.scale.set(len, len, len);
       });
       mat.uniforms.uI.value = 1.5 * Math.min(1.1, power);

@@ -36,6 +36,7 @@ export const quiet = {
   },
   step(api, dt) {
     const s = api.state, z = (s.puz.quiet ??= { on: null, next: 0, stray: 300 }), v = z.on, k = WHO[act(api)];
+    if (s.puz.dog) { delete s.puz.dog; delete s.npcs.biscuit; if (is(api, 'a1_piano') && !s.puz.piano.tuned && !api.has('tuning_key')) api.give('tuning_key'); }   // a night saved before the corgi left
     if (v) {
       const n = npcs(api)[v.k]; if (!n || n.on || busy(api) || s.flags.pet_busy === v.k) { if (n && !n.on && n.quiet) go(api, v.k); z.on = null; z.next = s.t + REST_S; return; }
       v.t += dt; if (v.ph === 'in') { n.mode = 'walk'; if (walkTo(api, n, v.to, v.k === 'willow' ? 1 : 1.2, dt)) { v.ph = 'stay'; v.t = 0; n.mode = v.do; n.yaw += 2; } else if (v.t > 80) v.ph = 'out'; }

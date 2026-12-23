@@ -29,6 +29,12 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
   }
   const codeTiles = c => h('div.hh-code', { 'aria-label': 'Party code ' + (c || '').split('').join(' ') }, ...(c || '    ').slice(0, 4).split('').map(x => h('b', x)));
 
+  /** Three doors in the dark, drawn with the same exposure as the game's last pass (render/post.js), so the slider can be set against something real. */
+  function darkCheck(row, get) {
+    const shade = (light, b) => { const x = light * 1.35 * (0.7 + 0.6 * b), a = (x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14); return Math.round(255 * Math.pow(Math.max(0, a), 1 / 2.2)); };
+    const doors = [0.06, 0.013, 0.0012].map(l => { const el = h('i'); el.light = l; return el; }), paint = () => { for (const d of doors) { const v = shade(d.light, get()); d.style.background = `rgb(${Math.round(v * 0.8)},${Math.round(v * 0.9)},${Math.min(255, Math.round(v * 1.15))})`; } };
+    row.addEventListener('input', paint); paint(); return h('div.darkcheck', row, h('div.doors', { role: 'img', 'aria-label': 'Three doors in the dark: clear, faint and hidden' }, ...doors), h('small', 'Slide until the middle door is only just there, and the last one is not.'));
+  }
   // ---- screens
   const V = {
     notice(d) {
@@ -39,7 +45,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
       const aw = (d.awards || []).slice(0, 12), mins = d.minutes ? `${Math.round(d.minutes)} minutes in the house` : null, meta = [mins, d.deaths !== undefined && `${d.deaths | 0} wake-ups`, d.keepsakes !== undefined && `${d.keepsakes | 0} of 12 keepsakes`].filter(Boolean);
       return h('div.hh-page.credits', h('header', h('div.head', h('small', '3:08 AM'), h('h2', 'Good morning'), meta.length > 0 && h('p.net', meta.join('  \u00b7  ')))),
         h('div.scroll', { 'data-scroll': true }, h('div.awards', ...aw.map(a => h('article', h('i.cameo', portrait(a.char)), h('div', h('small', nameOf(a)), h('b', String(a.title || '').slice(0, 40)), h('p', String(a.line || '').slice(0, 120)))))),
-          h('div.roll', ...(d.credits || [['The Hollow Hour', 'A small game about promises'], ['Starring', 'You, and whoever screamed loudest'], ['Fonts', 'Federo by Cyreal. Alegreya Sans by Huerta Tipografica.'], ['No dogs were harmed', 'Biscuit is a good boy']]).map(([a, b]) => h('p', h('small', a), h('span', b))))),
+          h('div.roll', ...(d.credits || [['The Hollow Hour', 'A small game about promises'], ['Starring', 'You, and whoever screamed loudest'], ['Fonts', 'Federo by Cyreal. Alegreya Sans by Huerta Tipografica.'], ['No pets were harmed', 'Roadie would like that in writing']]).map(([a, b]) => h('p', h('small', a), h('span', b))))),
         h('footer', btn('Play again', () => emit('again'), { cls: 'primary', ico: 'wake' }), btn('Back to the start', () => emit('title'), {})));
     },
     // ---- sheets over the game
@@ -58,7 +64,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
       const s = sheet('Settings', '.settings', h('div.sets', { 'data-scroll': true },
         !full.app && fullRow(d),
         sl('master', 'Volume', 0, 1, pc), sl('music', 'Music', 0, 1, pc),
-        sl('brightness', 'Brightness', 0, 1, pc),
+        darkCheck(sl('brightness', 'Brightness', 0, 1, pc), () => settings().brightness),
         seg('scares', 'Scares', [['full', 'Full'], ['gentle', 'Gentle']], 'Gentle: no loud stings, no faces in your face'),
         seg('view', 'Camera', [['first', 'Eyes'], ['third', 'Behind']], 'The eye button swaps it any time'),
         sl('sensitivity', 'Look speed', 0.3, 2, v => v.toFixed(1) + 'x'),

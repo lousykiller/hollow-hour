@@ -230,7 +230,7 @@ function casebook(ctx, d) {
       if (tab === 'guests') list.replaceChildren(...guestPages(s));
       if (tab === 'keeps') list.replaceChildren(h('div.hp-keeps', ...Object.keys(KEEPSAKES).map(k => (s.found.includes(k) ? h('div', h('b', KEEPSAKES[k].name), KEEPSAKES[k].text) : h('div.no', h('b', 'Not found'), 'Somebody lost something.')))), h('p.hp-tip', `Ducks: ${s.puz.ducks.got.length} of 8.`), ...(s.players[ctx.me()]?.wear ? [h('button.hp-chip', { onclick: () => ctx.send({ off: 1 }, 'wear') }, icon('hat'), 'Take off the ' + s.players[ctx.me()].wear)] : []));
       if (tab === 'badges') list.replaceChildren(badgeShelf());
-      if (tab === 'hints') list.replaceChildren(...(s.puz.hint.shown.length ? s.puz.hint.shown.map(t => h('p.hp-clue', t)) : [h('p.hp-tip', 'Ask Biscuit. The longer you are stuck, the more he will tell you.')]), h('button.hp-chip', { onclick: () => ctx.hint() }, icon('paw'), 'Ask Biscuit'));
+      if (tab === 'hints') list.replaceChildren(...(s.puz.hint.shown.length ? s.puz.hint.shown.map(t => h('p.hp-clue', t)) : [h('p.hp-tip', 'The longer you are stuck, the more this page will tell you.')]), h('button.hp-chip', { onclick: () => ctx.hint() }, icon('candle'), 'Ask for a hint'));
     } }; return p;
 }
 export const PANELS = { places, piano, musicbox, fuses, dollhouse, library, gerald, phone, jars, case: choice, guestbook, note, casebook, plan: planPanel };

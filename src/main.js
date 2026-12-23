@@ -12,7 +12,7 @@ import { createPanels } from './ui/panels/index.js';
 import { memory } from './ui/panels/badges.js';
 import { CHAPTERS, chapterState } from './sim/chapters.js';
 import { ACTS } from './ui/text.js';
-import { createGame, line, loadSave, clearSave } from './game.js';
+import { createGame, BUILD, line, loadSave, clearSave } from './game.js';
 import { genRoomCode, normalizeRoomCode } from './net/code.js';
 import { OnlineTransport } from './net/transport.js';
 
@@ -51,6 +51,15 @@ const lobbyData = () => ({ code: room, solo, status: game?.session.status, isHos
 const testing = () => { const c = CHAPTERS.find(c => c.k === (game?.state?.settings?.chapter ?? chapter)); return c ? ACTS[c.act][0] : null; }; // a chapter from the test list, on every phone in the party
 const url = () => location.origin + location.pathname + '#' + room;
 
+// A new version can go live in the middle of a party. A friend who joins or reloads gets the host's version, so the two never mix.
+const UNNAMED = 'mxzowmzr'; // the last version that did not tell its name
+function sameBuild(b) {
+  b ||= UNNAMED; let gone = null; try { gone = sessionStorage.getItem('hh.gone'); } catch { /* blocked */ }
+  if (b === BUILD || b === gone || q.get('b') === b || !/^[a-z0-9]{6,12}$/.test(b)) return;
+  saveMe(); const to = new URLSearchParams(location.search); to.set('b', b); const code = room; game?.leave(); location.replace(location.pathname + '?' + to + '#' + code);
+}
+function home() { if (!q.has('b')) return title(); leave(); q.delete('b'); location.replace(location.pathname + (q.size ? '?' + q : '')); } // back to the newest version
+
 let chapter = null;
 function start({ create = false, code = null, isSolo = false, resume = null, jump = null, from = null }) {
   leave(); solo = isSolo; room = isSolo ? null : code || genRoomCode(); mode = 'lobby'; chapter = jump; if (jump && jump !== 'a0') lastAct = -1; if (resume?.char) me.char = resume.char;
@@ -59,7 +68,7 @@ function start({ create = false, code = null, isSolo = false, resume = null, jum
   const R = { update() {}, shake: a => render?.shake(a), flash: () => render?.flash(), playScare: (k, o) => render?.playScare(k, o), snap: () => { snap = true; } };
   const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => { actors?.event?.(e, s); render?.world?.event?.(e, s); }, hazards: (s, m) => actors?.hazards?.(s, m), isSoft: k => actors?.isSoft?.(k), ownsSound: k => actors?.ownsSound?.(k) };
   const P = { open: id => panels?.open(id), isOpen: () => panels?.isOpen?.(), event: (e, s) => panels?.event?.(e, s) };
-  const g = game = createGame({ settings: q.has('explore') ? { explore: 1 } : { ...memory(), ...(jump ? { chapter: jump } : {}) }, render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state || from, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
+  const g = game = createGame({ settings: q.has('explore') ? { explore: 1 } : { ...memory(), ...(jump ? { chapter: jump } : {}) }, render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, onBuild: sameBuild, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state || from, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
   if (isSolo) ui.show('lobby', lobbyData()); else if (create) ui.show('create', { code: room, url: url(), chapter: testing() }); else ui.show('connecting', { code: room });
 }
 
@@ -84,7 +93,7 @@ ui.on('continue', () => { const s = loadSave(); if (s) start({ create: true, isS
 ui.on('pick', ({ char, name }) => { me = { char, name }; saveMe(); game?.send({ t: 'char', k: char, name }); setTimeout(() => { if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData()); }, 120); });
 ui.on('chapter', async ({ k, solo }) => { try { const from = await chapterState(k, memory()); start({ create: true, isSolo: solo, jump: k, from }); } catch (e) { console.error(e); ui.toast('That chapter would not open. Try it once more.', 'warn'); } });
 ui.on('start', () => { if (solo && !chapter) clearSave(); game?.send({ t: 'ready', on: true }); game?.send({ t: 'start' }); game?.session.flush(); });
-ui.on('leave', title); ui.on('title', title); ui.on('again', () => { if (!chapter) clearSave(); title(); }); ui.on('retry', () => { const c = room || normalizeRoomCode(location.hash.slice(1)); c ? start({ code: c }) : title(); });
+ui.on('leave', home); ui.on('title', home); ui.on('again', () => { if (!chapter) clearSave(); home(); }); ui.on('retry', () => { const c = room || normalizeRoomCode(location.hash.slice(1)); c ? start({ code: c }) : title(); });
 ui.on('use', ({ id }) => game?.press(id)); ui.on('hold', ({ id, on }) => on ? game?.press(id) : game?.release(id));
 ui.on('slam', ({ id }) => game?.press(id)); ui.on('brace', ({ id, on }) => on ? game?.press(id) : game?.release(id)); ui.on('mash', ({ id }) => game?.send({ t: 'mash', id }));
 ui.on('breath', ({ on }) => game?.send({ t: 'breath', on })); ui.on('emote', ({ k }) => game?.send({ t: 'emote', k })); ui.on('say', ({ k }) => game?.send({ t: 'say', k })); ui.on('hint', () => game?.send({ t: 'hint' }));
@@ -136,4 +145,4 @@ for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventLi
 const invited = normalizeRoomCode(location.hash.slice(1));
 if (invited) start({ code: invited }); else { title(); warm(); }
 requestAnimationFrame(frame);
-window.__hh = { get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };
+window.__hh = { build: BUILD, get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };
