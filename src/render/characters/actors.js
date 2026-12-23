@@ -6,6 +6,7 @@ import { createScares, SOFT } from '../scares/index.js';
 import { createTaken } from '../scares/taken.js';
 import { createPuffs, createBits } from '../scares/fx.js';
 import { levels, lodStep, simplify, shadowBefore, shadowAfter } from '../scares/lod.js';
+import { createEyes } from './eyes.js';
 import { hand, ownRig } from '../scares/kit.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
@@ -28,6 +29,7 @@ const now = () => performance.now();
 export function createActors(scene, opts = {}) {
   const render = opts.render || null, renderer = opts.renderer || render?.renderer || null, q0 = () => clamp(render?.quality ?? opts.quality ?? 2, 0, 2);
   const live = new Map(), pool = new Map(), born = {}, bad = new Set(), marks = {}, talk = {}, wakeT = {}; let view = null, T = 0, frame = 0, cost = 0, act = -1, waltzHold = false, warmQ = [], warmAt = 0, seenCtx = null, cine = false, auto = !!render?.onFrame;
+  const eyes = createEyes(); scene.add(eyes.quad, eyes.collar); let own = false;
   const puffs = createPuffs(scene, 260), bits = createBits(scene, 200), eye = new THREE.Vector3(), v = new THREE.Vector3(), sph = new THREE.Sphere(), fr = new THREE.Frustum(), pm = new THREE.Matrix4();
 
   // ---------------------------------------------------------------- making and keeping bodies
@@ -150,6 +152,8 @@ export function createActors(scene, opts = {}) {
     ctx ||= seenCtx; const pid0 = vw.me, me = s.players?.[pid0]; if (visible && !visible.has) visible = new Set(visible);
     camera.updateMatrixWorld(); camera.getWorldPosition(eye); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); puffs.begin(); if (s.act !== undefined && s.act !== act) { act = s.act; plan(act); }
     const list = [], fade = scares.busy ? 0 : vw.playerFade ?? render?.playerFade ?? 1; // a catch looks out of your own eyes
+    own = !scares.busy && !vw.shot && !!me && fade < 0.04 && ['ok', 'waking', 'hidden', undefined].includes(me.st); if (!own) eyes.reset();
+    { const cy = camera.rotation.y, T_ = []; if (me && !scares.busy && !vw.shot && me.st !== 'asleep') for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && Math.abs((f.y || 0) - (me.y || 0)) < 3 && (HUNT.has(f.mode) || f.aware > 0.35)) T_.push({ x: f.x, z: f.z, w: f.tgt === pid0 ? 1 : HUNT.has(f.mode) ? 0.75 : 0.45 }); eyes.edge(camera, cy, T_, dt, camera.aspect); }
     for (const e of live.values()) e.seen = 0;
     const add = (key, kind, r, group, id, room) => { const e = get(key, kind, r); if (!e) return; e.seen = 1; e.r = r; e.group = group; e.pid = id; e.room = room; list.push(e); };
     const roomOf = r => r.room ?? roomAt(r.x, (r.y || 0) + 0.3, r.z);
@@ -160,7 +164,7 @@ export function createActors(scene, opts = {}) {
     topiary(s, add); for (const [id, e] of live) if (!e.seen) gone(id);
 
     // who can be seen, and how much they deserve
-    for (const e of list) { const r = e.r, h = e.c.height || TALL[e.kind] || 1.7, y = r.y || 0; e.d = Math.hypot(r.x - eye.x, y + h * 0.5 - eye.y, r.z - eye.z); sph.center.set(r.x, y + h * 0.5, r.z); sph.radius = h * 0.75 + 0.6 + (e.kind === 'keeper' ? 6 : e.kind === 'arm' ? 2 : 0); e.show = (!visible || !e.room || visible.has(e.room)) && fr.intersectsSphere(sph) && !(e.group === 'p' && e.pid === pid0 && fade < 0.04); if (e.group === 'p' && r.st === 'hidden' && e.d > 9) e.show = false; }
+    for (const e of list) { const r = e.r, h = e.c.height || TALL[e.kind] || 1.7, y = r.y || 0; e.d = Math.hypot(r.x - eye.x, y + h * 0.5 - eye.y, r.z - eye.z); sph.center.set(r.x, y + h * 0.5, r.z); sph.radius = h * 0.75 + 0.6 + (e.kind === 'keeper' ? 6 : e.kind === 'arm' ? 2 : 0); e.show = (!visible || !e.room || visible.has(e.room)) && fr.intersectsSphere(sph) && !(e.group === 'p' && e.pid === pid0 && fade < 0.04 && !own); if (e.group === 'p' && r.st === 'hidden' && e.d > 9) e.show = false; }
     const vis = list.filter(e => e.show).sort((a, b) => (a.d - (a.group === 'f' ? 3 : 0)) - (b.d - (b.group === 'f' ? 3 : 0))), Q = q0(); let left = Q === 0 ? 45000 : 80000; if (waltz?.visible) left -= waltz.geometry.index.count / 3 * waltz.count;
     vis.forEach((e, i) => { const big = e.kind === 'keeper' ? 3 : 1, near = [4, 5.5, 7][Q] * big, far = [8, 11, 14][Q] * big; let l = i >= 5 ? 1 : 0; if (e.d > near || i > 2 && e.d > near * 0.75) l = 1; if (e.d > far || i >= 8) l = 2; if (e.lvl === l + 1 && e.d > (l ? far : near) - 0.7) l = e.lvl; e.want = Math.min(2, l); level(e, e.want); });
     if (!opts.noBudget) { let sum = vis.reduce((n, e) => n + tris(e), 0); for (let i = vis.length - 1; i >= 0 && sum > left; i--) { const e = vis[i]; if (e.lvl < 2 && e.lvl >= 0) { sum -= tris(e); level(e, i > 1 ? 2 : 1); sum += tris(e); } } }
@@ -193,9 +197,10 @@ export function createActors(scene, opts = {}) {
       if (e.goal) { const o = e.goal.o, gx = o?.x ?? e.goal.x, gz = o?.z ?? e.goal.z; e.look ||= { x: gx, y: e.goal.y, z: gz }; const k = Math.min(1, d * 7); e.look.x += (gx - e.look.x) * k; e.look.y += (e.goal.y - e.look.y) * k; e.look.z += (gz - e.look.z) * k; } else e.look = null;
       const hat = r.wear || null; if (e.group === 'p' && !mine && !!r.noshadow !== !!e.dark) { e.dark = !!r.noshadow; e.lvl = -1; level(e, e.want ?? 0); } if (hat !== e.hat) { e.hat = hat; c.setHat?.(hat); } const says = talk[e.pid] > T ? 0.35 + 0.55 * Math.abs(Math.sin(T * 13 + e.born) * Math.sin(T * 7.3)) : r.talk || 0; e.dread ??= 99;
       if (e.group === 'p') {
-        if (mine) { fadeMe(e, fade); }
+        if (mine) { fadeMe(e, own ? 1 : fade); if (own) { c.yaw = base.yaw = camera.rotation.y; for (const m of c.meshes) m.castShadow = false; } }
         if (r.st === 'asleep') { taken.step(c, r.by || 'hush', d, base); return; }
-        const q = playerPose(e, e.pid, r, s, d); c.update(d, { ...base, anim: q.anim, emote: q.emote, torch: q.torch, scared: q.scared, talk: says, pitch: r.pitch || 0, look: q.torch && !(e.dread < 9) ? null : e.look, speed: r.speed ?? e.sp });
+        const q = playerPose(e, e.pid, r, s, d); c.update(d, { ...base, anim: q.anim, emote: q.emote, torch: q.torch, scared: q.scared, talk: says, pitch: mine && own ? 0 : r.pitch || 0, look: mine && own ? null : q.torch && !(e.dread < 9) ? null : e.look, speed: r.speed ?? e.sp });
+        if (mine && own) { eyes.pose(c, camera, dt, { anim: r.carry === 'roadie' ? 'carry' : q.anim === 'idle' && r.sneak ? 'sneak' : q.anim, torch: q.torch, fear: Math.max(clamp(1.25 - e.dread / 9, 0, 1), eyes.amount * 0.8), speed: e.sp }); return; }
         if (r.carry === 'roadie' || Object.values(s.npcs || {}).some(n => n.on === e.pid && (n.kind || '') === 'roadie')) { cradle(e); e.arms = 1; } if (q.scared && q.anim !== 'run') shiver(e, clamp(1.4 - e.dread / 6, 0, 1)); if (c.taken) taken.after(c, d, base); return;
       }
       if (e.ride) { const R = e.ride, p = R.r; c.update(d, { ...base, x: p.x, y: p.y, z: p.z, yaw: R.c.yaw ?? (p.face ?? p.yaw), anim: 'carried', speed: R.sp, scared: true, talk: says, look: e.look }); c.phase = R.c.phase; return; }
@@ -260,7 +265,7 @@ export function createActors(scene, opts = {}) {
     body: id => live.get(id)?.c || null,
     stats() { let draws = 0, n = 0, full = 0; const t = o => { o.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) { draws++; const g = m.geometry, k = m.isPoints || !g ? 0 : (g.index ? Math.min(g.index.count, g.drawRange.count) : g.attributes.position.count) / 3; n += k * (m.isInstancedMesh ? m.count : 1); } }); }; for (const e of live.values()) if (e.c.root.visible) { t(e.c.root); if (e.lvl <= 0) full++; if (e.c.taken?.partner) t(e.c.taken.partner.root); } for (const m of [puffs.points, ...extras()]) if (m?.visible) t(m); return { actors: live.size, shown: [...live.values()].filter(e => e.show).length, full, draws, triangles: Math.round(n), ms: +cost.toFixed(2), createMs: { ...born }, pooled: [...pool.values()].reduce((a, b) => a + b.length, 0) }; },
     clear() { for (const id of [...live.keys()]) gone(id); scares.clear(); bits.clear(); for (const m of extras()) if (m) m.visible = false; puffs.begin(); puffs.end(); for (const o of [marks, talk, wakeT]) for (const k in o) delete o[k]; act = -1; view = null; waltzHold = false; },
-    dispose() { auto = false; api.clear(); for (const f of pool.values()) for (const c of f) c.kill(); pool.clear(); scares.dispose(); puffs.dispose(); bits.dispose(); rt?.dispose(); for (const m of extras()) if (m) scene.remove(m); },
+    dispose() { auto = false; api.clear(); for (const f of pool.values()) for (const c of f) c.kill(); pool.clear(); scares.dispose(); puffs.dispose(); bits.dispose(); eyes.dispose(); rt?.dispose(); for (const m of extras()) if (m) scene.remove(m); },
   };
   return api;
 }
