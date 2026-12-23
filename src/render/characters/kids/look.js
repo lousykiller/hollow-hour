@@ -16,8 +16,8 @@ export const KIDS = {
   // ---- DEX: a wedge. A lot of jacket, not much leg, and a wave of hair going in ahead of him.
   dex: {
     M: { hip: 0.72, hipX: 0.078, knee: 0.395, ank: 0.092, spine: 0.83, chest: 0.98, neck: 1.225, head: 1.27, hc: 1.435, shX: 0.222, shY: 1.165, elX: 0.312, elY: 0.89, haX: 0.348, haY: 0.63, hand: 1.36, foot: 1.22, height: 1.72 },
-    H: { rx: 0.156, ry: 0.18, rz: 0.166, p: 2.6, W: [[-1, 0.94], [-0.62, 1.03], [-0.2, 1.0], [0.2, 0.97], [0.6, 0.92], [1, 0.86]], ex: 0.062, ey: 0.014, er: 0.047, brow: 1.9, socket: 1.15, cheek: 0.7, chin: 2.3, muzzle: 0.9, mouthY: -0.104, drop: 0.05, ear: 1.0, earOut: 0.42, nose: { len: 1.3, w: 1.3, h: 1.1, bend: 0.009 }, browY: 0.064, browW: 1.05, browR: 0.0125, lid: 0.14, lidUneven: 0.03 },
-    skin: '#cf9470', hair: '#a4642c', eye: '#4a7f98', blush: '#b8483c', under: '#93613f', line: '#4a2a14', lip: '#7a3830', top: '#96211f', pants: '#2c3346', shoe: '#ded4c0', bone: '#ddd2b8', rim: '#ff8a70', hat: 0.92, hatY: 0.03,
+    H: { rx: 0.156, ry: 0.18, rz: 0.166, p: 2.6, W: [[-1, 0.94], [-0.62, 1.03], [-0.2, 1.0], [0.2, 0.97], [0.6, 0.92], [1, 0.86]], ex: 0.062, ey: 0.014, er: 0.051, brow: 1.9, socket: 1.15, cheek: 0.7, chin: 2.3, muzzle: 0.9, mouthY: -0.104, drop: 0.05, ear: 1.0, earOut: 0.42, nose: { len: 1.3, w: 1.3, h: 1.1, bend: 0.009 }, browY: 0.064, browW: 1.05, browR: 0.0125, lid: 0.04, lidUneven: 0.03, iris: 0.62 },
+    skin: '#cf9470', hair: '#a4642c', eye: '#2f6c8c', blush: '#b8483c', under: '#93613f', line: '#4a2a14', lip: '#7a3830', top: '#96211f', pants: '#2c3346', shoe: '#ded4c0', bone: '#ddd2b8', rim: '#ff8a70', hat: 0.92, hatY: 0.03,
   },
   // ---- IVY: a bell. Small, still, swallowed by a jumper, looking at you with one and a half eyes.
   ivy: {
