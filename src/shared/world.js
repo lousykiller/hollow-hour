@@ -10,7 +10,7 @@ export function doorTest(d) {
   if (!d) return openNone; if (typeof d === 'function') return d; if (!d.doors) return id => !!d[id];
   const f = id => !!d.doors[id]?.open; f.flags = d.flags; return f;
 }
-const gone = (s, isOpen) => (s.door && isOpen(s.door)) || (s.flag && !!isOpen.flags?.[s.flag]);
+const gone = (s, isOpen) => (s.door && isOpen(s.door)) || (s.flag && !!isOpen.flags?.[s.flag]) || (s.on && !isOpen.flags?.[s.on]);
 
 export function buildWorld(map = MAP, COLLIDERS = []) {
   const { ROOMS, DOORS, RAMPS, PLATFORMS, RAILS, MAZE } = map;
@@ -41,8 +41,8 @@ export function buildWorld(map = MAP, COLLIDERS = []) {
     const r = RAMPS.find(q => q.id === k.ramp); for (let z = z0; z < z1; z += 0.5) box(x0 - 0.06, rampH(r, z) - 0.6, z, x1 + 0.06, rampH(r, z + 0.5) + 3, z + 0.5, { rail: 1 });
   }
   for (const [x0, z0, x1, z1] of MAZE?.hedges || []) box(x0 - 0.35, 0, z0 - 0.35, x1 + 0.35, 2.7, z1 + 0.35, { hedge: 1 });
-  // Furniture: src/shared/props.js COLLIDERS. low = can be stood on or vaulted, see = does not block sight, flag = gone once state.flags[flag] is set.
-  for (const c of COLLIDERS) box(c.b[0], c.b[1], c.b[2], c.b[3], c.b[4], c.b[5], { prop: c.id || c.type, low: !!c.low, see: !!c.see, ...(c.flag ? { flag: c.flag } : {}) });
+  // Furniture: src/shared/props.js COLLIDERS. low = can be stood on or vaulted, see = does not block sight, flag = gone once state.flags[flag] is set, on = only there while state.flags[on] is set.
+  for (const c of COLLIDERS) box(c.b[0], c.b[1], c.b[2], c.b[3], c.b[4], c.b[5], { prop: c.id || c.type, low: !!c.low, see: !!c.see, ...(c.flag ? { flag: c.flag } : {}), ...(c.on ? { on: c.on } : {}) });
   for (const p of PLATFORMS) if (p.t >= 0.3) sight.push({ x0: p.b[0], z0: p.b[1], x1: p.b[2], z1: p.b[3], y0: p.y - p.t, y1: p.y });
 
   // Uniform grid over XZ.
@@ -144,7 +144,7 @@ export function buildWorld(map = MAP, COLLIDERS = []) {
         for (const y of heights(x, z)) {
           if (underStair(x, y, z)) continue; let door = null, flag = null, ok = true, tight = 0;
           for (const s of at(x, z)) {
-            if (y + BODY.step >= s.y1 || y + BODY.h <= s.y0) continue;
+            if (s.on || y + BODY.step >= s.y1 || y + BODY.h <= s.y0) continue;
             const cx = Math.max(s.x0, Math.min(x, s.x1)), cz = Math.max(s.z0, Math.min(z, s.z1)), d = Math.hypot(x - cx, z - cz);
             if (d < 0.33) { if (s.door) door = s.door; else if (s.flag) flag = s.flag; else { ok = false; break; } } else if (d < 0.6 && !s.door) tight = 1;
           }
