@@ -7,7 +7,7 @@ import { attachHats } from '../hats.js';
 import { KIDS, KID_KINDS } from './look.js';
 import { AX, TA, defs, sculpt, mouthPatch } from './bench.js';
 import { KidFace } from './face.js';
-import { ACTORS, UPRIGHT, arm, fist } from './acting.js';
+import { ACTORS, REACH, UPRIGHT, arm, fist } from './acting.js';
 import milo from './milo.js';
 import sage from './sage.js';
 import dex from './dex.js';
@@ -42,7 +42,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
     // ---- the body
     P.begin(); const t = c.time, frightened = anim === 'scared' || (s.scared && anim === 'idle'), torch = s.torch && TORCH.has(anim); let mood = 0; const hips = P.i('hips');
     if (frightened) A.scared(P, t, s); else if (anim === 'idle') mood = A.idle(P, t, c.animT, s); else if (anim === 'walk' || anim === 'run') A[anim](P, c.phase, t, s);
-    else { pose(c, P, anim, t, c.animT, s); P.t[hips + 3] *= reach * 0.97; P.t[hips + 4] *= reach; P.t[hips + 5] *= reach * 0.97; for (const S_ of ['L', 'R']) CLAW.has(anim) ? fist(P, S_, 0.12 + 0.12 * Math.sin(t * 9 + (S_ === 'L' ? 1 : 0)), 0.75, -0.1) : fist(P, S_, anim === 'brace' || anim === 'dance' ? 0.9 : 0.35); }
+    else { pose(c, P, anim, t, c.animT, s); P.t[hips + 3] *= reach * 0.97; P.t[hips + 4] *= reach; P.t[hips + 5] *= reach * 0.97; for (const S_ of ['L', 'R']) CLAW.has(anim) ? fist(P, S_, 0.12 + 0.12 * Math.sin(t * 9 + (S_ === 'L' ? 1 : 0)), 0.75, -0.1) : fist(P, S_, anim === 'brace' || anim === 'dance' ? 0.9 : anim === 'cold' ? 0.7 : 0.35); const r = REACH[kind][anim]; if (r) { clearArm(P, 'R'); clearHand(P, 'R'); arm(P, 'R', ...r); fist(P, 'R', r[6]); } }
     if (UPRIGHT.has(anim) && !frightened) A.posture(P); if (s.scared && (anim === 'walk' || anim === 'sneak')) { for (const S_ of ['L', 'R']) clearArm(P, S_); A.wary(P, c.phase, t); }
     const fear = frightened || !!s.scared; if (fear && !afraid && c.age > 0.3) fearT = 0; afraid = fear; fearT += d; if (fearT < 0.7) A.flinch(P, smooth(0, 0.1, fearT) * smooth(0.7, 0.2, fearT)); // the jump before the fear
     if (torch) { clearArm(P, 'R'); clearHand(P, 'R'); const p = s.pitch || 0, run = anim === 'run' ? Math.sin(c.phase) * 0.2 : 0, jit = frightened || s.scared ? Math.sin(t * 43) * 0.035 : 0, a = 0.34 + p * 0.7 + (anim === 'sneak' ? 0.35 : 0) + run, e = 1.12; arm(P, 'R', a + jit, 0.06, 0.1, e, PI / 2 - (PI / 2 - TA) + p - a - e + run * 0.5, jit); fist(P, 'R', 1.12, 1.2, 1.2); P.rot('tmR', -0.42, 0.8, 0); }
