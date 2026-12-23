@@ -1,6 +1,7 @@
 // Shared helpers for hunters. Pure over the plain-JSON state. Keys starting with _ are host bookkeeping: still JSON (a new host
 // needs them) but never drawn.
 import { DOORS, NIGHTLIGHTS } from '../../shared/mapdata.js';
+import { inGap } from '../../shared/powers.js';
 
 export const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -25,7 +26,7 @@ export const passable = s => id => !s.doors[id]?.locked; // foes deal with any d
 export const clear = (api, a, b, ha = 1.6, hb = 1.2) => api.world.ray(a.x, a.y + ha, a.z, b.x, b.y + hb, b.z, api.state, { low: false }) >= 0.99;
 /** did this hidden player make any sound this tick: out of breath, or (voice mode) a real one */
 export const heardIn = (api, p) => api.noises.some(n => n.pid === p.pid && n.r > 0);
-export const canCatch = (api, p) => (p.st === 'ok' || p.st === 'hidden') && !(p.safe > api.t);
+export const canCatch = (api, p) => (p.st === 'ok' || p.st === 'hidden' && !inGap(p)) && !(p.safe > api.t); // nobody is ever caught inside one of Ivy's gaps
 
 export function setMode(f, mode) { if (f.mode !== mode) { f.mode = mode; f.modeT = 0; } }
 export function spawn(s, id, kind, at, mode = 'idle', extra) { return s.foes[id] = { kind, x: at.x, y: at.y, z: at.z, yaw: (at.ry || 0) * Math.PI / 180, mode, modeT: 0, tgt: null, vis: 1, ...extra }; }

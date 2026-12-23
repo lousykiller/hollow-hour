@@ -13,12 +13,13 @@ import { hand, ownRig } from '../scares/kit.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
 import { KEEPER } from '../../shared/foes.js';
+import { heavyOf } from '../../shared/powers.js';
 
 const PI = Math.PI, TAU = PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), human = new Set(HUMANS);
 const LIGHT = { off: 0.2, dim: 0.62, on: 1, flicker: 0.6, red: 0.7, dawn: 1.15 }, TINT = { off: 0x8fa4dc, dim: 0xc8cbe8, on: 0xfff0dc, flicker: 0xdfe4ff, red: 0xff5a48, dawn: 0xffe2c4 };
 // names the simulation uses -> names the models know
 const MODE = {
-  hush: { glide: 'patrol', walk: 'patrol', fly: 'lunge' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
+  hush: { glide: 'patrol', walk: 'patrol', fly: 'lunge', peer: 'listen', count: 'still' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
   roadie: { held: 'carried', shake: 'shiver', on: 'carried' }, willow: { purr: 'rub', swat: 'pounce', smug: 'groom', paw: 'stretch' },
   human: { wander: 'walk', follow: 'walk', sleep: 'asleep', cry: 'scared', talk: 'idle', still: 'idle' },
 };
@@ -127,7 +128,7 @@ export function createActors(scene, opts = {}) {
       if (anim === 'idle' || (p.st === 'scene' && !p.anim)) {
         if (p.emote) emote = p.emote; else if (/brace|chase:bar|chase:gate/.test(h)) { anim = 'brace'; torch = 0; } else if (/wake:|:pet/.test(h)) { anim = 'pet'; torch = 0; } else if (h) { anim = 'hold'; torch = 0; } else if (p.snag > 0) { anim = 'scared'; torch = 0; } else if (scared && !torch && e.dread < 5) anim = 'scared';
       }
-      if (p.carry === 'wren' && ['idle', 'walk', 'run', 'sneak', 'scared'].includes(anim)) { anim = 'carry'; emote = null; torch = 0; }
+      if (p.carry === 'wren' && ['idle', 'walk', 'run', 'sneak', 'scared'].includes(anim)) { anim = 'carry'; emote = null; torch = 0; } else if (heavyOf(p)) { torch = 0; emote = null; }
     }
     return { anim, emote, torch, scared };
   }
@@ -237,8 +238,8 @@ export function createActors(scene, opts = {}) {
         if (mine) { fadeMe(e, own ? 1 : fade); if (own) { c.yaw = base.yaw = camera.rotation.y; for (const m of c.meshes) m.castShadow = false; } }
         if (r.st === 'asleep') { taken.step(c, r.by || 'hush', d, mine && own ? { ...base, own: 1 } : base); if (mine && own) eyes.pose(c, camera, dt, { anim: 'taken_' + (r.by || 'hush'), torch: false, fear: 0.5, speed: 0, by: r.by || 'hush', t: takeT }); return; }
         const q = playerPose(e, e.pid, r, s, d); c.update(d, { ...base, anim: q.anim, emote: q.emote, torch: q.torch, scared: q.scared, talk: says, pitch: mine && own ? 0 : r.pitch || 0, look: mine && own ? null : q.torch && !(e.dread < 9) ? null : e.look, speed: r.speed ?? e.sp });
-        if (mine && own) { if (c.taken) taken.after(c, d, base); eyes.pose(c, camera, dt, { anim: r.carry === 'roadie' ? 'carry' : q.anim === 'idle' && r.sneak ? 'sneak' : q.anim, torch: q.torch, fear: Math.max(clamp(1.25 - e.dread / 9, 0, 1), eyes.amount * 0.8), speed: e.sp }); return; }
-        if (r.carry === 'roadie' || Object.values(s.npcs || {}).some(n => n.on === e.pid && (n.kind || '') === 'roadie')) { cradle(e); e.arms = 1; } if (q.torch && c.anchors.torch) { const w = c.anchors.torch.getWorldPosition(new THREE.Vector3()); (view.tips ||= {})[e.pid] = { x: w.x, y: w.y, z: w.z, at: frame }; } else if (view.tips) delete view.tips[e.pid]; // where the light really leaves their hand
+        if (mine && own) { if (c.taken) taken.after(c, d, base); eyes.pose(c, camera, dt, { anim: r.carry === 'roadie' || heavyOf(r) ? 'carry' : q.anim === 'idle' && r.sneak ? 'sneak' : q.anim, torch: q.torch, fear: Math.max(clamp(1.25 - e.dread / 9, 0, 1), eyes.amount * 0.8), speed: e.sp }); return; }
+        if (r.carry === 'roadie' || heavyOf(r) || Object.values(s.npcs || {}).some(n => n.on === e.pid && (n.kind || '') === 'roadie')) { cradle(e); e.arms = 1; } if (q.torch && c.anchors.torch) { const w = c.anchors.torch.getWorldPosition(new THREE.Vector3()); (view.tips ||= {})[e.pid] = { x: w.x, y: w.y, z: w.z, at: frame }; } else if (view.tips) delete view.tips[e.pid]; // where the light really leaves their hand
         if (q.scared && q.anim !== 'run') shiver(e, clamp(1.4 - e.dread / 6, 0, 1)); if (c.taken) taken.after(c, d, base); return;
       }
       if (e.ride) { const R = e.ride, p = R.r; c.update(d, { ...base, x: p.x, y: p.y, z: p.z, yaw: R.c.yaw ?? (p.face ?? p.yaw), anim: 'carried', speed: R.sp, scared: true, talk: says, look: e.look }); c.phase = R.c.phase; return; }
