@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 /** paint.add(key, w, h, draw) -> [u0,v0,u1,v1]. draw(g, w, h) gets a clean canvas area with (0,0) at its top left. Same key = same picture. */
 export function createPaint({ size = 2048, anisotropy = 4 } = {}) {
-  const HT = 3072, k = size / 2048, c = document.createElement('canvas'); c.width = size; c.height = HT * k; const g = c.getContext('2d'), cache = new Map(), PAD = 3, COL = 4, sky = new Uint16Array(2048 / COL); let area = 0, full = 0;
+  const HT = 3584, k = size / 2048, c = document.createElement('canvas'); c.width = size; c.height = HT * k; const g = c.getContext('2d'), cache = new Map(), PAD = 3, COL = 4, sky = new Uint16Array(2048 / COL); let area = 0, full = 0;
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = anisotropy;
   // Pictures are dropped to the lowest spot of a skyline they fit in, so little of the sheet is wasted whatever order they arrive in.
   const place = (w, h) => {

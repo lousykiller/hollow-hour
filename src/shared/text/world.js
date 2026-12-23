@@ -17,7 +17,7 @@ export const WORLD_TEXT = {
     guests: [['1926', 'Two hundred for the party'], ['1931', 'Carol singers (4)'], ['1938', 'A man about the drains'], ['1949', 'Edith, selling brushes'], ['1950', 'Edith\'s sister, for Edith'], ['1963', 'Boy, after a ball'], ['1963', 'The ball'], ['1971', 'Honeymooners. Lost'], ['1986', 'Gerald. For a dare'], ['1998', 'Pizza. Still warm'], ['2012', 'Man from the council']],
     wren: 'Wren Calloway',
     gone: { suet_rest: 'Mr. Suet', nettle_rest: 'Nanny Nettle', thorne_rest: 'Mr. Thorne', latch_rest: 'Mr. Latch', keeper_rest: 'Mr. Vane', morning: 'Miss Pip' },
-    cards: { alistair: 'Father', odette: 'Mother', nettle: 'Nanny', pip: 'PIP' }, bowl: 'BISCUIT',
+    cards: { alistair: 'Father', odette: 'Mother', nettle: 'Nanny', pip: 'PIP' }, mama: 'MAMA SAID\nI COULD', bowl: 'BISCUIT',
     song: 'For Pip, to sleep by',
     phone: 'DO NOT\nDIAL\n307', tag: 'WILL\nCALL\nBACK', luggage: 'ONE NIGHT\nONLY',
     supper: 'SUPPER, 1926',
