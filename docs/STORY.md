@@ -53,7 +53,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | Straight after: **her first visit**, below | The lines below | Hiding, before anything hunts you |
 | She has gone | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle, see Mother's chair, below. "She is upstairs, with the children" lands harder now |
 | Early, but never while she is coming: the cupboard bursts open and an armful of children's coats falls on whoever opened it, sleeves round their neck | `first_coats`, on screen. He says nothing, which is worse | The small early scare. First sign of the lost children |
-| Act 2, the kitchen night-light, just after the first hunt | `host_cat` | Willow |
+| Act 2, just inside the kitchen, right after the first hunt | `host_cat` | Willow |
 | Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
 | Act 2 | `a2_voice_cook` only | One hint |
 | Suet is released. He gutters, and for one frame there is brass | `a2_voice_after`, `host_fade_1` | Freeing people costs him |
@@ -151,14 +151,14 @@ Every Hush catch has two parts. Her veil fills the screen from the front. Someth
 The hedges are part of Thorne's promise gone wrong: briars that keep people on the path by holding on to them. They whisper. They turn toward you. In places, hands of briar come through, snag an ankle or a sleeve, and hold you while Thorne gets closer. Tell first: snow slides off that stretch about a second before. A snag never kills by itself. Lit lanterns calm the hedge near them. Now and then a hedge calls ONE player in Wren's voice while Wren is standing beside them. Creepy, never bleak: the gravestone is the one quiet, sad beat, and it stays quiet.
 
 ## Pip's animals
-Two, both the owner's family pets, and both Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Neither can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
+Two, both the owner's family pets, and both Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Nothing of theirs is in the first rooms, not even the family portrait. Each has one home: Willow's cushion by the kitchen stove, Roadie's top hat beside Pip's door. Willow's bell is a keepsake in the cellar. Neither can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
 
 They are not mascots. **No animal appears in act 1. One at a time, one per act,** and each has one job.
 
 | | Willow, Siamese cat | Roadie, Chihuahua |
 |---|---|---|
 | Her or his job | She sees what is hidden | He guards Pip's door, and he knows when danger is close |
-| First seen | Act 2. The kitchen door has just slammed on the first hunt. Quiet, dark, everybody breathing. Two eyes open on the shelf over the night-light. `host_cat` | Act 3, the west hall. A terrible growl, and by the night-light the shadow of a wolf fills the whole wall. Then he steps out. `new_roadie` |
+| First seen | Act 2. The kitchen door has just slammed on the first hunt. Quiet, dark, everybody breathing. On a shelf just inside the kitchen stand two china cats, with a gap between them. In the gap, two eyes open. `host_cat` | Act 3, the west hall. A terrible growl, and by the night-light the shadow of a wolf fills the whole wall. Then he steps out. `new_roadie` |
 | Acts | 2 and 5 | 3 and 4 |
 | In the story | She stares at walls with Gerald behind them. She purrs at the Hush, a fair clue | He plants himself between the party and the Hush in c3, and the Hush stops and strokes him with one finger (`c3_wren_dog`). He shivers harder the nearer danger is |
 | Both, act 7 | In the tower she stares the gear-faces still for a player on their own | He bites the Keeper's brass finger |
