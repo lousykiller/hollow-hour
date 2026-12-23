@@ -442,9 +442,9 @@ export function createHush({ quality = 2 } = {}) {
   // the crinoline keeps itself upright whatever the hips do, and folds up like a paper lantern when she sinks
   function skirt() {
     const drop = rig.rest.hips.y - B.hips.position.y; _q.setFromRotationMatrix(M[ix.hips]).invert(); const yaw = _e.setFromRotationMatrix(M[ix.hips], 'YXZ').y;
-    B.sk1.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(lx * 0.8, yaw * 0.4, lz * 0.8 + roll * 0.4, 'YXZ'))); fk(ix.sk1);
-    B.sk2.quaternion.setFromEuler(_e.set(lx * 0.3, 0, lz * 0.4 - roll * 1.1, 'YXZ')); B.sk2.position.y = B.sk2.userData.base.y + drop * 0.5; fk(ix.sk2);
-    B.sk3.quaternion.setFromEuler(_e.set(-lx * 0.5, 0, lz * 0.3 + roll * 1.5, 'YXZ')); B.sk3.position.y = B.sk3.userData.base.y + drop * 0.5; fk(ix.sk3);
+    const f = clamp(1 - drop / 1.24, 0.3, 1.1); B.sk1.scale.set(1 + (1 - f) * 0.2, f, 1 + (1 - f) * 0.2); B.sk1.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(lx * 0.8, yaw * 0.4, lz * 0.8 + roll * 0.4, 'YXZ'))); fk(ix.sk1);
+    B.sk2.quaternion.setFromEuler(_e.set(lx * 0.3, 0, lz * 0.4 - roll * 1.1, 'YXZ')); fk(ix.sk2);
+    B.sk3.quaternion.setFromEuler(_e.set(-lx * 0.5, 0, lz * 0.3 + roll * 1.5, 'YXZ')); fk(ix.sk3);
     B.mob.rotation.set(-lx * 0.8 + mob * 0.6, mob * 1.4, -lz * 0.8 + mob * 0.5);
   }
 
