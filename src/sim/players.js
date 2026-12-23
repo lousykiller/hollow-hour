@@ -42,6 +42,7 @@ export function playersApi(api) {
 /** Host-side pose check. Drops stale and impossible poses. */
 export function applyPose(api, pid, q) {
   const { state, world } = api, p = state.players[pid]; if (!p || !q || typeof q !== 'object') return; p.seen = state.t; if (Number.isFinite(q.rtt)) p.rtt = Math.max(0, Math.min(1000, q.rtt));
+  if (p.st === 'hidden') p.noise = Math.max(0, Math.min(14, +q.noise || 0)); // only a real voice makes a sound in a wardrobe
   if (p.st !== 'ok' || (q.n | 0) < p.tpN) return;
   for (const k of ['x', 'y', 'z', 'yaw', 'pitch']) if (!Number.isFinite(q[k])) return;
   const gap = Math.max(0.05, state.t - (p.poseT ?? state.t - 1)), d = Math.hypot(q.x - p.x, q.z - p.z);
@@ -54,7 +55,7 @@ export function stepPlayers(api, dt) {
   const { state } = api;
   for (const [pid, p] of Object.entries(state.players)) {
     if (p.emote && state.t - p.emoteT > 4) p.emote = null;
-    if (p.st === 'ok' && p.noise > 0) { api.noise(p.x, p.y, p.z, p.noise, pid); if (p.noise >= 14) p.stats.loud += dt; }
+    if ((p.st === 'ok' || p.st === 'hidden') && p.noise > 0) { api.noise(p.x, p.y, p.z, p.noise, pid); if (p.noise >= 14) p.stats.loud += dt; }
     // Holding your breath in a hiding place: hunters listen for p.quiet. Seven seconds, then you gasp.
     if (p.st === 'hidden' && p.quiet) { p.breath = (p.breath ?? 1) - dt / 7; if (p.breath <= 0) { p.breath = 0; p.quiet = 0; api.noise(p.x, p.y, p.z, 7, pid); api.sfx('gasp', p.x, p.y + 1, p.z); } }
     else { if (p.st !== 'hidden') p.quiet = 0; if ((p.breath ?? 1) < 1) p.breath = Math.min(1, p.breath + dt / 5); }

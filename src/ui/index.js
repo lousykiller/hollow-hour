@@ -111,6 +111,8 @@ export function createUI(host, { audio = null } = {}) {
   const ui = {
     input: inp.input, on: bus.on, show, event,
     /** A catch or a jump scare has the whole picture: nothing sits on top of it. */
+    /** the little ear glows while the microphone is on */
+    listening: on => root.classList.toggle('mic', on),
     caught: on => root.classList.toggle('caught', on),
     say: (who, text, o) => talk.say(who, text, o), toast: (text, ico) => talk.toast(text, ico),
     hush: () => talk.hush(), bubble: (pid, o) => hud.bubble(pid, o),

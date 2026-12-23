@@ -98,7 +98,7 @@ export default {
     const { B } = P, R = P.rnd, r = 0.32, palm = frondRect(P, 'palm'), hue = P.pick([CLAY, p => { const k = 0.8 + 0.5 * lump(p[0] * 5, p[1] * 5, p[2] * 5); return [0.35 * k, 0.75 * k, 0.8 * k]; }]); pot(B, 0, 0, 0, r, 0.58, hue); label(P, P.pos[2] < -26 ? 5 : 0, 0.05, 0.68, -0.2);
     for (let k = 0; k < 6; k++) frond(B, palm, [0, 0.5, 0], k * 1.05, 0.5, 0.18, 0.9, 1.1, FROND(1));
     const H = R(1.9, 2.35), tw = R(0, 6), top = P.part('lean', [0, 0.44, 0], b => {
-      const at = t => [Math.sin(tw + t * 2.2) * 0.15 * Math.sin(t * 3.1) + Math.sin(t * 9 + tw) * 0.025, t * H, Math.cos(tw + t * 2.2) * 0.15 * Math.sin(t * 3.1)]; b.tube('wood', Array.from({ length: 11 }, (_, i) => [...at(i / 10), 0.05 - i * 0.0024 + (i % 2) * 0.009]), 7, { color: [0.62, 0.52, 0.42] });
+      const at = t => [Math.sin(tw + t * 2.2) * 0.15 * Math.sin(t * 3.1) + Math.sin(t * 9 + tw) * 0.025, t * H, Math.cos(tw + t * 2.2) * 0.15 * Math.sin(t * 3.1)]; b.tube('bark', Array.from({ length: 11 }, (_, i) => [...at(i / 10), 0.05 - i * 0.0024 + (i % 2) * 0.009]), 7, { color: [0.42, 0.42, 0.42] });
       const e = at(1); for (let k = 0; k < 13; k++) { const up = k % 3 === 0; frond(b, palm, [e[0], e[1] - 0.02, e[2]], k * 2.4, R(1.15, 1.6) * (up ? 0.75 : 1), R(0.3, 0.42), up ? 0.7 : R(0.95, 1.35), up ? 1.4 : R(0.7, 1.05), FROND(R(0.85, 1.5))); }
       for (let k = 0; k < 4; k++) b.pillow('wood', e[0] + Math.sin(k * 1.6) * 0.085, e[1] - 0.09, e[2] + Math.cos(k * 1.6) * 0.085, 0.12, 0.13, 0.12, { e: 0.95, nu: 7, nv: 5, color: [0.5, 0.2, 0.2] });
     }); let lx = 0, lz = 0; const [x, , z] = P.pos, c = Math.cos(P.ry || 0), s = Math.sin(P.ry || 0);

@@ -6,8 +6,9 @@ import { shared } from './materials.js';
 export const LAMPS = []; // filled from buildMansion: {room,x,y,z,c:[r,g,b],i,r,ch:0 candle/moon|1 electric, dir?, sun?, window?, flick?}
 const T = 0.15;
 // per-room ambient: [candle/moon, electric, dawn]
-const AMB = { def: [[0.085, 0.105, 0.185], [0.05, 0.036, 0.024], [0.34, 0.25, 0.17]] };
-const AMBS = { yard: [[0.10, 0.15, 0.30], [0.02, 0.015, 0.01], [0.55, 0.42, 0.36]], tower: [[0.11, 0.135, 0.25], [0.04, 0.03, 0.02], [0.5, 0.33, 0.18]], cellar: [[0.085, 0.105, 0.175], [0.04, 0.03, 0.02], [0.22, 0.17, 0.12]], ballroom: [[0.06, 0.085, 0.17], [0.06, 0.045, 0.03], [0.4, 0.3, 0.2]] };
+const AMB = { def: [[0.085, 0.105, 0.185], [0.05, 0.036, 0.024], [0.52, 0.41, 0.32]] };
+const HALL = [[0.125, 0.16, 0.275], [0.05, 0.036, 0.024], [0.52, 0.41, 0.32]];
+const AMBS = { westhall: HALL, easthall: HALL, gallery: HALL, servstair: HALL, cellarstair: HALL, yard: [[0.10, 0.15, 0.30], [0.02, 0.015, 0.01], [0.55, 0.42, 0.36]], tower: [[0.11, 0.135, 0.25], [0.04, 0.03, 0.02], [0.5, 0.33, 0.18]], cellar: [[0.125, 0.16, 0.26], [0.04, 0.03, 0.02], [0.22, 0.17, 0.12]], ballroom: [[0.06, 0.085, 0.17], [0.17, 0.11, 0.055], [0.4, 0.3, 0.2]] };
 const ALBEDO = 0.35;
 
 let skip = -1; // the prop being shaded does not shadow itself
@@ -27,7 +28,7 @@ function hit(o, dx, dy, dz, maxT, boxes) {
 function roomData(mansion, mapdata) {
   const out = {};
   for (const [id, r] of Object.entries(mapdata.ROOMS)) {
-    const lamps = LAMPS.filter(l => l.room === id), solids = [...(mansion.solids[id] || []).filter(b => !b[6]), ...(mansion.furniture[id] || [])]; // furniture boxes carry [7] = which prop
+    const lamps = LAMPS.filter(l => l.room === id), solids = [...(mansion.solids[id] || []).filter(b => !b[6]), ...(mansion.furniture[id] || []).filter(b => !b[8])]; // furniture boxes carry [7] = which prop
     const lo = r.low ?? r.y, [x0, z0, x1, z1] = r.b;
     const inner = [x0 + T, lo, z0 + T, x1 - T, r.y + r.h, z1 - T];
     // bounce: energy of this room's lamps spread over its surface

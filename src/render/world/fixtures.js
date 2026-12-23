@@ -58,15 +58,15 @@ export function hearth(C, F, s, H, o = {}) {
   F.box(B, up, a + 0.15, b - 0.15, oh + 0.35, H, 0, d - 0.05, { cell: 0.55 });
   F.box(B, body, a, s - op, 0, oh + 0.35, 0, d + 0.06, { cell: 0.5 }); F.box(B, body, s + op, b, 0, oh + 0.35, 0, d + 0.06, { cell: 0.5 });
   F.box(B, body, s - op, s + op, oh, oh + 0.35, 0, d + 0.06, { cell: 0.5 });
-  F.box(B, trim === 'marble' ? 'stone' : trim, a - 0.15, b + 0.15, oh + 0.35, oh + 0.45, 0, d + 0.2, { color: [1.1, 1.0, 0.9] });
+  F.box(B, trim === 'marble' ? 'stone' : trim, a - 0.15, b + 0.15, oh + 0.35, oh + 0.45, 0, d + 0.2, { color: [0.62, 0.56, 0.5] });
   F.box(B, 'stone', a - 0.1, b + 0.1, 0, 0.07, 0, d + 0.55, { color: [0.55, 0.52, 0.5] });
-  if (!o.range) for (const e of [s - op - 0.14, s + op + 0.14]) F.box(B, 'brass', e - 0.035, e + 0.035, 0.1, oh, d + 0.06, d + 0.09);
+  if (!o.range) for (const e of [s - op - 0.14, s + op + 0.14]) F.box(B, 'brass', e - 0.035, e + 0.035, 0.1, oh, d + 0.06, d + 0.09, { color: [0.4, 0.34, 0.26] });
   F.patch(B, 'soot', s - op, s + op, 0.07, oh, 0.06, { color: [0.6, 0.55, 0.5] });
   F.box(B, 'soot', s - op, s + op, 0.07, 0.1, 0, d + 0.06);
   if (!o.range) for (let k = -2; k <= 2; k++) { const [x, y, z] = F.p(s + k * op * 0.33, 0.17, 0.3 + (k & 1) * 0.06);
     B.lathe('glowB', x, y, z, [[0, -0.07], [0.11, -0.02], [0.08, 0.05], [0, 0.07]], 5, { color: k & 1 ? [1.6, 0.42, 0.08] : [0.8, 0.16, 0.03] });
     if (!(k & 1)) C.flame(x, y + 0.2 + (k ? 0 : 0.1), z, k ? 0.34 : 0.56, 'base'); else C.flame(x, y + 0.1, z + 0.02, 0.27, 'base'); }
-  if (!o.range) for (const [dy, k] of [[0.16, 0.13], [0.27, -0.1]]) { const a = F.p(s - op * 0.7, dy - 0.05, 0.28 + k * 0.3), b = F.p(s + op * 0.7, dy + 0.03, 0.34 - k * 0.3); B.tube('bark', [[...a, 0.07], [...b, 0.06]], 6, { color: [0.3, 0.16, 0.1] }); }
+  if (!o.range) for (const [dy, k] of [[0.16, 0.13], [0.27, -0.1]]) { const a = F.p(s - op * 0.7, dy - 0.05, 0.28 + k * 0.3), b = F.p(s + op * 0.7, dy + 0.03, 0.34 - k * 0.3); B.tube('wood', [[...a, 0.07], [...b, 0.06]], 6, { color: [0.3, 0.24, 0.21] }); }
   const [hx, hy, hz] = F.p(s, 0.5, d + 0.25); C.halo(hx, hy, hz, 2.6, 'base', 0.5);
   const [lx, ly, lz] = F.p(s, 0.75, d + (o.range ? 1.1 : 0.5)); C.lamp(lx, ly, lz, [1.0, 0.42, 0.14], o.range ? 1.7 : 2.4, 8, 0, { flick: true, hearth: true });
   if (!o.range) C.ember(F.p(s, 0.25, 0.35));

@@ -41,7 +41,7 @@ export function createAudio(opts = {}) {
   }
   function graph() {
     G = {};
-    const out = ac.createGain(); out.gain.value = 0.82; out.connect(ac.destination);
+    const out = ac.createGain(); out.gain.value = 0.82; out.connect(ac.destination); G.meter = null; if (ac.createAnalyser && !offline) { G.meter = ac.createAnalyser(); G.meter.fftSize = 1024; out.connect(G.meter); }
     const clip = ac.createWaveShaper(); // last-resort soft ceiling: output can never pass 0 dBFS
     const c = new Float32Array(2048); for (let i = 0; i < 2048; i++) { const x = i / 1023.5 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.8 ? a : 0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18)); }
     clip.curve = c; clip.connect(out);
@@ -315,6 +315,7 @@ export function createAudio(opts = {}) {
     return p.dur;
   }
   // Recorded lines: public/vo/index.json is { v, lines: { '<id>.<variant>' or '<id>.<variant>.<char>': [file, seconds] }, fx: { key: [file, seconds, volume] } }.
+  let lvBuf = null;
   const vo = { index: null, base: opts.voBase ?? 'vo/', bufs: new Map(), now: new Map() };
   async function loadVoices(url = vo.base + 'index.json') { try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); if (vo.waiting && ac) preloadFx(); } catch { /* no recordings: babble */ } }
   const voKey = l => { const t = vo.index?.lines; if (!t || !l?.id) return null; const k = `${l.id}.${l.v || 0}`; return t[`${k}.${l.char}`] ? `${k}.${l.char}` : t[k] ? k : null; };
@@ -389,6 +390,8 @@ export function createAudio(opts = {}) {
   }
 
   return {
+    /** How loud the game itself is right now, in dB. */
+    level() { const m = G?.meter; if (!m) return -100; const b = lvBuf ||= new Float32Array(1024); m.getFloatTimeDomainData(b); let q = 0; for (const x of b) q += x * x; return 10 * Math.log10(q / 1024 + 1e-10); },
     unlock, silence, hushVoices() { for (const m of [speaking, vo.now]) { for (const [k, v] of m) if (k.endsWith(':v')) v.kill?.(ac.currentTime); m.clear(); } }, sfx, loop, stopLoop, music: offline ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },

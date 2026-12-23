@@ -7,8 +7,10 @@ import { createActors } from './render/actors.js';
 import { createMenuScene } from './front/scene.js';
 import { takePhotos } from './front/photos.js';
 import { createCinema } from './render/cine/index.js';
+import { createMic } from './audio/mic.js';
 import { createFps } from './ui/fps.js';
 import { createPanels } from './ui/panels/index.js';
+import { memory } from './ui/panels/badges.js';
 import { createGame, line, loadSave, clearSave } from './game.js';
 import { genRoomCode, normalizeRoomCode } from './net/code.js';
 import { OnlineTransport } from './net/transport.js';
@@ -35,7 +37,7 @@ function build() {
   })().catch(e => { console.error(e); building = null; ui.show('closed', { title: 'The house would not open', text: 'This phone could not draw the 3D world. Close other tabs, then try again.' }); throw e; });
 }
 
-function leave() { game?.leave(); game = null; panels?.close(); actors?.clear?.(); cinema?.close(); cinema?.screen.clear(); mode = 'title'; room = null; started = false; scene = null; lastAct = null; credits = null; ui.block(false); lock?.release?.().catch(() => {}); lock = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
+function leave() { mic.stop(); ui.listening(false); game?.leave(); game = null; panels?.close(); actors?.clear?.(); cinema?.close(); cinema?.screen.clear(); mode = 'title'; room = null; started = false; scene = null; lastAct = null; credits = null; ui.block(false); lock?.release?.().catch(() => {}); lock = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
 function title() { leave(); const s = loadSave(); audio.music('title'); if (!building) setTimeout(() => build().catch(() => {}), 400); ui.show('title', { canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
 const lobbyData = () => ({ code: room, solo, status: game?.session.status, isHost: !!game?.session.isHost, roster: (game?.session.roster || []).map(e => { const p = game.state?.players[e.pid]; return { ...e, char: p?.char || e.char, name: p?.name || e.name, me: e.pid === game.session.pid, host: e.pid === game.state?.host || e.host }; }), char: me.char, busy: !ready });
 const url = () => location.origin + location.pathname + '#' + room;
@@ -47,7 +49,7 @@ function start({ create = false, code = null, isSolo = false, resume = null }) {
   const R = { update() {}, shake: a => render?.shake(a), flash: () => render?.flash(), playScare: (k, o) => render?.playScare(k, o), snap: () => { snap = true; } };
   const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => { actors?.event?.(e, s); render?.world?.event?.(e, s); }, hazards: (s, m) => actors?.hazards?.(s, m), isSoft: k => actors?.isSoft?.(k), ownsSound: k => actors?.ownsSound?.(k) };
   const P = { open: id => panels?.open(id), isOpen: () => panels?.isOpen?.(), event: (e, s) => panels?.event?.(e, s) };
-  const g = game = createGame({ settings: q.has('explore') ? { explore: 1 } : {}, render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
+  const g = game = createGame({ settings: q.has('explore') ? { explore: 1 } : memory(), render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
   if (isSolo) ui.show('lobby', lobbyData()); else if (create) ui.show('create', { code: room, url: url() }); else ui.show('connecting', { code: room });
 }
 
@@ -75,11 +77,16 @@ ui.on('leave', title); ui.on('title', title); ui.on('again', () => { clearSave()
 ui.on('use', ({ id }) => game?.press(id)); ui.on('hold', ({ id, on }) => on ? game?.press(id) : game?.release(id));
 ui.on('slam', ({ id }) => game?.press(id)); ui.on('brace', ({ id, on }) => on ? game?.press(id) : game?.release(id)); ui.on('mash', ({ id }) => game?.send({ t: 'mash', id }));
 ui.on('breath', ({ on }) => game?.send({ t: 'breath', on })); ui.on('emote', ({ k }) => game?.send({ t: 'emote', k })); ui.on('say', ({ k }) => game?.send({ t: 'say', k })); ui.on('hint', () => game?.send({ t: 'hint' }));
+const mic = createMic({ gameLevel: () => audio.level?.() ?? -100, onState: s => {
+  ui.listening(s === 'listening'); if (s === 'listening') ui.toast('Real voice is on. Stay quiet for three seconds while it learns the room.', 'ear');
+  if (s === 'refused') { ui.setSetting('realVoice', false); ui.toast('No microphone, so real voice is off. The game plays as before.', 'ear'); }
+} });
+ui.on('settings', s => { if (mode === 'play') s.realVoice ? mic.start() : (mic.stop(), ui.listening(false)); });
 ui.on('settings', s => { if (render && QUALITY[s.quality] !== undefined && s.quality !== 'auto') render.setQuality(QUALITY[s.quality]); });
 
 async function enter() { // the host opened the door
   mode = 'loading'; ui.show('loading', { progress }); try { await build(); } catch { return; }
-  if (mode !== 'loading') return; panels ||= createPanels(document.querySelector('.hh') || document.body, { send: i => game?.send(i), audio, ui }); ui.show('hud'); mode = 'play'; started = true;
+  if (mode !== 'loading') return; panels ||= createPanels(document.querySelector('.hh') || document.body, { send: i => game?.send(i), audio, ui }); ui.show('hud'); mode = 'play'; started = true; if (ui.settings.realVoice) mic.start();
   try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not allowed */ }
 }
 
@@ -89,7 +96,7 @@ function frame(t) {
   if (game) {
     if (mode === 'lobby' && game.state && !game.state.lobby) enter();
     if (mode === 'play') {
-      view = game.update(dt);
+      view = game.update(dt, { mic: mic.update(dt), micOn: mic.ready });
       if (view) {
         const s = view.state, p = s.players[view.me];
         view.project = (x, y, z) => project(x, y, z); view.snap = snap; snap = false; view.chase = s.chase?.ph === 'run' ? s.chase : null;
