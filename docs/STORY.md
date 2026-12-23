@@ -84,6 +84,23 @@ On a second night the parents swap ends, so the chair is always wherever Mother'
 
 **Fair play.** Every word is true. Hiding from her really works. He wants you to hide because children she puts to sleep are no use to his clock.
 
+## Teaching: who explains what
+The owner's rule: a new idea is introduced by a voice, smaller things by words on the screen, and every solved puzzle ends by saying what it meant and what you gained.
+1. **Spoken, once, the first time it matters.** The teacher changes as the story does. If a teacher is not there, the goal line carries it alone.
+
+| Act | Teacher | Ideas |
+|---|---|---|
+| 1 | The host | The map, hiding, the table, staying in the light |
+| 2 | The host, less, and Wren on the walkie | Being quiet. `new_case`: he is stuck, find out what he needs |
+| 3 | Wren, through the wardrobe door | `new_blink`: do not look away |
+| 4 | Pip, and Wren | `new_tracks`: walk in a circle. Lanterns and hedges (`c5_wren_lamp`, `a4_wren_hedge`) |
+| 5 | Pip | `new_mirror`, `new_goodnight` |
+| 7 | Wren, shouting | `new_bell`, `new_faces`, `new_glass`: the tower's three rules |
+
+The host teaches rules that suit him. Wren and Pip teach rules that set people free. Players should feel that change without being told.
+2. **On screen only** (`first_`): night-lights, song lines, cylinders, the casebook, keepsakes, holding your breath, and what a case is.
+3. **After a puzzle** (`won_`): one card, two lines. The story line is in script.js and the plain gain is in text/puzzles.js. Never in a chase, a boss fight or a scene, and never after LET GO, where nothing should explain itself.
+
 ## Cast
 - **Wren Calloway, 13.** Yellow raincoat, one red welly. Funny when frightened. Dex's step-sister. Once found, she refuses to leave without Pip. She is never a prize: in act 6 she is taken because she shoves a player clear.
 - **Dex Marlow, 16.** Made the dare. Loud when scared, quiet when sorry.
