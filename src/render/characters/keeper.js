@@ -701,6 +701,7 @@ function createKeeper(o = {}) {
 
   const P = new Poser(rig, 5);
   const modes = ['idle', 'slam', 'struck', 'search', 'dark', 'reach', 'letgo', 'rest'];
+  let low = 0; // in a fight he stoops, so that the face is what you look at from the floor
   let gearA = 0, gearSpd = 1, pendA = 0, pendAmp = 1, dialOn = 1, heartOn = 1, shake = 0, lastFace = '', lastDial = '', tickA = 0, blinkT = 3;
 
   actor(c, rig, P, (P, mode, t, at, s) => {
@@ -714,7 +715,7 @@ function createKeeper(o = {}) {
     const hang = (S, k, dy = 0) => reachArm(P, S, V(k * (3.05 + br * 0.05), 1.95 + br * 0.09 + dy, -1.15), { fingersDir: V(k * 0.05, -1, -0.28), palmDir: V(-k, 0, 0.3) });
     const bothHands = (curl, thumb = curl, spread = 0) => { curlHand(P, 'L', -1, curl, thumb, spread); curlHand(P, 'R', 1, curl, thumb, spread); };
 
-    P.scale('head', 1.16);
+    const L = low; P.scale('head', 1.16 + 0.12 * L);
     P.mov('chest', 0, br * 0.035, 0);
     P.mov('shL', 0, br * 0.05, 0); P.mov('shR', 0, br * 0.05, 0);
     switch (mode) {
@@ -723,8 +724,8 @@ function createKeeper(o = {}) {
         const up = eo(0, 1.2, at), coil = eo(1.15, 1.5, at), hit = clamp((at - 1.5) / 0.2, 0, 1) ** 2, back = eo(2.5, 3.5, at);
         const h = hit * (1 - back);
         const bend = lerp(0.04, -0.2, up) * (1 - hit) + lerp(0, 1.27, hit) * (1 - back);
-        torso(bend, k * (-0.42 * up * (1 - hit) + 0.12 * h), k * 0.12 * up * (1 - hit));
-        P.mov('waist', 0, -0.75 * h, -1.05 * h);
+        torso(bend + L * 0.85 * (1 - h), k * (-0.42 * up * (1 - hit) + 0.12 * h), k * 0.12 * up * (1 - hit));
+        P.mov('waist', 0, -0.75 * h - 1.95 * L * (1 - h), -1.05 * h + 0.8 * L * (1 - h));
         const rest = V(k * 3.05, 1.95, -1.15), high = V(k * (4.0 + coil * 0.1), 10.3 + coil * 0.3, 1.0 + coil * 0.5), low = V(k * 1.15, 0.55, -8.1);
         let target, fd, pd;
         if (at < 1.5) { target = bez(rest, V(k * 5.0, 5.5, -1.2), high, up); fd = V(0, lerp(-1, 0.55, up), lerp(-0.3, 0.85, up)); pd = V(-k * (1 - up), -up * 0.85, -up * 0.55); }
@@ -737,7 +738,7 @@ function createKeeper(o = {}) {
         reachArm(P, S, target, { fingersDir: fd, palmDir: pd, pole: V(k, 0.4, 0.45) });
         reachArm(P, O, V(-k * (3.3 - 0.3 * h), 2.2 + up * 0.7 - 0.5 * h, -1.0 - 2.0 * h), { fingersDir: V(-k * 0.1, -1, -0.4), palmDir: V(k, 0, 0.3) });
         curlHand(P, S, k, 0.25 + 1.0 * up - 0.55 * h * eo(1.7, 1.9, at)); curlHand(P, O, -k, 0.3 + 0.5 * up);
-        headTo(lerp(0.1, 0.25, up) * (1 - hit) + 0.85 * h - 0.05, -k * 0.2 * up * (1 - hit), k * 0.2 * up * (1 - h));
+        headTo((lerp(0.1, 0.25, up) + 0.6 * L) * (1 - hit) + 0.85 * h - 0.05, -k * 0.2 * up * (1 - hit), k * 0.2 * up * (1 - h));
         const imp = at > 1.68 ? Math.exp(-(at - 1.68) * 3.5) : 0;
         shake = imp + (at > 0.9 && at < 1.5 ? 0.12 * coil : 0);
         P.mov('head', Math.sin(t * 61) * 0.02 * imp, 0, 0); P.rot('chest', Math.sin(t * 47) * 0.03 * imp);
@@ -745,9 +746,9 @@ function createKeeper(o = {}) {
       }
       case 'struck': {
         const hit = Math.exp(-at * 0.8), k = eo(0, 0.18, at), j = Math.sin(t * 38) * 0.05 * (0.3 + hit);
-        torso(-0.32 * k + 0.1, 0.2 * k, 0.14 * k); P.rot('chest', j * 0.6, 0, j * 0.4);
+        torso(-0.32 * k + 0.1 + 0.5 * L, 0.2 * k, 0.14 * k); P.mov('waist', 0, -1.8 * L, 0.5 * L); P.rot('chest', j * 0.6, 0, j * 0.4);
         headTo(0.3 * k + j, -0.35 * k + j, -0.45 * k);
-        reachArm(P, 'L', V(-0.8 + j, 7.25 + j, -0.95), { fingersDir: V(0.45, 0.9, 0.15), palmDir: V(0.2, 0, 1), pole: V(-1, -0.6, -0.2) });
+        reachArm(P, 'L', V(-0.8 + j, 7.25 - 2.3 * L + j, -0.95 - 1.2 * L), { fingersDir: V(0.45, 0.9, 0.15), palmDir: V(0.2, 0, 1), pole: V(-1, -0.6, -0.2) });
         reachArm(P, 'R', V(4.1 + j, 4.3 + Math.sin(t * 11) * 0.15, -1.2), { fingersDir: V(0.7, -0.2, -0.6), palmDir: V(-0.3, -1, 0) });
         curlHand(P, 'L', -1, 0.45 + j * 4, 0.3, 0.05); curlHand(P, 'R', 1, -0.15 + j * 5, -0.2, 0.14);
         shake = 0.35 + hit * 0.5;
@@ -756,7 +757,7 @@ function createKeeper(o = {}) {
       case 'search': {
         const sw = Math.sin(t * 0.75), peek = Math.sin(t * 1.5 + 1);
         torso(0.95 + br * 0.03, sw * 0.38, 0);
-        P.mov('waist', 0, -0.1, -0.35);
+        P.mov('waist', 0, -0.1 - 1.5 * L, -0.35 + 0.8 * L);
         P.rot('neck', 0.3, sw * 0.3, 0); P.rot('head', 0.52 + peek * 0.07, sw * 0.55, sw * -0.16);
         reachArm(P, 'L', V(-3.0 + sw * 0.4, 0.75, -3.6 - sw * 0.6), { fingersDir: V(-0.3, -0.35, -1), palmDir: V(0.1, -1, 0.2), pole: V(-1, 0.6, 0.2) });
         reachArm(P, 'R', V(3.0 + sw * 0.4, 0.75, -3.6 + sw * 0.6), { fingersDir: V(0.3, -0.35, -1), palmDir: V(-0.1, -1, 0.2), pole: V(1, 0.6, 0.2) });
@@ -776,7 +777,7 @@ function createKeeper(o = {}) {
       case 'reach': {
         const k = eo(0, 1.0, at), tr = Math.sin(t * 7) * 0.05;
         torso(0.9 * k, -0.25 * k, 0);
-        P.mov('waist', 0, -0.1 * k, -0.6 * k);
+        P.mov('waist', 0, -0.1 * k - 1.6 * L, -0.6 * k + 0.8 * L);
         headTo(0.45 * k, 0.15 * k, 0.12);
         reachArm(P, 'R', V(0.7 + tr, 1.9 + tr, -7.2), { fingersDir: V(-0.1, -0.15, -1), palmDir: V(-0.5, -0.85, 0), pole: V(1, 0.4, 0.2) });
         reachArm(P, 'L', V(-3.2, 1.4, -2.0), { fingersDir: V(-0.1, -1, -0.5), palmDir: V(0.6, 0, 0.5) });
@@ -805,8 +806,8 @@ function createKeeper(o = {}) {
         break;
       }
       default: {
-        torso(0.08 + br * 0.015, Math.sin(t * 0.33) * 0.09, 0);
-        headTo(0.02, Math.sin(t * 0.41) * 0.24, tickTilt * 0.13 + 0.05);
+        torso(0.08 + 0.72 * L + br * 0.015, Math.sin(t * 0.33) * 0.09, 0); P.mov('waist', 0, -1.95 * L, 0.8 * L);
+        headTo(0.02 + 0.5 * L, Math.sin(t * 0.41) * 0.24, tickTilt * 0.13 + 0.05);
         hang('L', -1); hang('R', 1);
         curlHand(P, 'L', -1, 0.35 + br * 0.08); curlHand(P, 'R', 1, 0.35 - br * 0.08);
       }
@@ -822,6 +823,7 @@ function createKeeper(o = {}) {
   let wrap = null; // Thorne's briar, when he holds the left arm for you
   c.after = (mode, at, s, dt) => {
     if (s.bound && !wrap) { wrap = createBriarWrap(2.5, 0.5); rig.by.elL.add(wrap.mesh); wrap.mesh.position.set(0, 0.15, 0); c.materials.push(wrap.material); } wrap?.setGrow(s.bound ? 1 : 0, dt);
+    low += ((s.low ? 1 : 0) - low) * Math.min(1, dt * 1.6);
     const t = c.time, prog = clamp(s.prog ?? 0, 0, 1), ease = (v, to, r) => v + (to - v) * Math.min(1, dt * r);
     // machinery
     gearSpd = ease(gearSpd, mode === 'rest' || mode === 'letgo' ? (mode === 'letgo' ? 0.15 : 0) : mode === 'struck' ? 0 : mode === 'search' || mode === 'dark' ? 0.6 : mode === 'slam' ? 1.9 : 1, mode === 'rest' ? 0.9 : 3);

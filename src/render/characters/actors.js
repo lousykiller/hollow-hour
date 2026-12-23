@@ -14,7 +14,7 @@ import { createStrings, HUNG } from './strings.js';
 import { hand, ownRig } from '../scares/kit.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
-import { KEEPER, LATCH, THORNE } from '../../shared/foes.js';
+import { KEEPER, LATCH, SUET, THORNE } from '../../shared/foes.js';
 import { heavyOf } from '../../shared/powers.js';
 
 const PI = Math.PI, TAU = PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), human = new Set(HUMANS);
@@ -88,9 +88,17 @@ export function createActors(scene, opts = {}) {
     const mx = new THREE.Matrix4(), a = m.geometry.attributes.aT, from = Math.max(0, tr.length - PR / 2); let n = 0; for (let i = from; i < tr.length; i++) { const [x, z, t, , yaw = 0] = tr[i]; for (const k of [-1, 1]) { mx.makeRotationY(yaw - k * 0.1).setPosition(x + Math.cos(yaw) * 0.11 * k - Math.sin(yaw) * 0.24 * k, 0.022, z - Math.sin(yaw) * 0.11 * k - Math.cos(yaw) * 0.24 * k); m.setMatrixAt(n, mx); a.setXY(n, t + (k > 0 ? 0.15 : 0), k); n++; } } m.count = n; m.instanceMatrix.needsUpdate = true; a.needsUpdate = true;
   }
   let waltz = null; function stepWaltz(s, dt, visible) { // the crowd
-    const on = visible?.has?.('ballroom') !== false && (s.act === 5 || s.boss?.id === 'latch') && !s.flags?.latch_rest && !s.flags?.waltz_gone; if (!on) { if (waltz) waltz.visible = false; return; }
+    const on = visible?.has?.('ballroom') !== false && (s.act === 5 || s.boss?.id === 'latch') && !s.flags?.latch_rest && !s.flags?.waltz_gone && !(s.boss?.id === 'latch' && s.boss.pins >= LATCH.duel); if (!on) { if (waltz) waltz.visible = false; return; }
     if (!waltz) { const at = [], n = [9, 13, 18][q0()], b = ROOMS.ballroom.b, cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2; for (let i = 0; i < n; i++) { const a = i * 2.39996, r = 0.42 + 0.55 * Math.sqrt((i + 0.6) / n); at.push([cx + Math.cos(a) * r * 6.7, cz + Math.sin(a) * r * 7.4]); } waltz = createWaltzers(at); waltz.geometry = simplify(waltz.geometry, [0.085, 0.07, 0.055][q0()]); waltz.frustumCulled = true; scene.add(waltz); }
     waltz.visible = true; waltz.setStopped(waltzHold || s.boss?.stop > 0); waltz.setLookAt({ x: eye.x, y: 0, z: eye.z }); waltz.setLit(LIGHT[s.lights?.ballroom] ?? 0.6); waltz.update(dt);
+  }
+  // where the cook is about to run: embers creeping along the boards from his feet, as far as he will go
+  let track = null; function stepTrack(s) {
+    const f = Object.values(s.foes || {}).find(q => q.kind === 'suet' && q.vis && q.len > 0 && (q.tell > 0 || q.mode === 'charge')); if (!f) { if (track) track.visible = false; return; }
+    if (!track) { track = new THREE.Mesh(flat, new THREE.ShaderMaterial({ ...DECAL, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 }, uT: { value: 0 }, uL: { value: 1 }, uA: { value: 1 } }, fragmentShader: `varying vec2 vU; uniform float uK, uT, uL, uA; float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+      void main(){ float x = abs(vU.x), m = (vU.y * 0.5 + 0.5) * uL, front = uK * uL - 0.25 * h(vec2(floor(vU.x * 14.0), 3.0)); if (m > front) discard; float rag = 0.06 * sin(m * 7.0) + 0.04 * sin(m * 17.0 + 1.0), edge = smoothstep(0.055, 0.0, abs(x - 0.86 - rag)), head = smoothstep(0.45, 0.0, front - m), in_ = step(x, 0.84 + rag); vec2 c = floor(vec2(vU.x * 20.0, m * 23.0)); float e = step(0.93, h(c)) * (0.5 + 0.5 * sin(uT * 9.0 + h(c + 3.0) * 30.0));
+      float hatch = smoothstep(0.35, 0.5, abs(fract((m + vU.x * 0.8) * 1.6) - 0.5)); gl_FragColor = vec4(vec3(2.8, 0.62, 0.1) * (edge * 0.55 + in_ * (e * 0.6 + head * 0.3 + hatch * 0.05)) * uA * smoothstep(0.0, 0.5, m), 1.0); }` })); track.renderOrder = 4; track.frustumCulled = false; scene.add(track); }
+    const u = track.material.uniforms, k = f.mode === 'charge' ? 1 : f.tell; track.visible = true; const a = f.lyaw ?? f.yaw, L = f.len; track.position.set(f.lx - Math.sin(a) * L / 2, (f.y || 0) + 0.03, f.lz - Math.cos(a) * L / 2); track.rotation.y = a; track.scale.set(SUET.lane + 0.25, 1, L / 2); u.uK.value = Math.min(1, 0.15 + k * 0.95); u.uL.value = L; u.uT.value = T; u.uA.value = f.mode === 'charge' ? clamp(1 - (f.modeT || 0) * 1.6, 0, 1) : 1;
   }
   let slam = null, shock = null;
   let claw = null; function reach(q, s, camera, Y) { // his other hand: huge, brass, and coming down for one of you
@@ -100,6 +108,7 @@ export function createActors(scene, opts = {}) {
     const M = camera.matrixWorldInverse; R.uP0.value.set(q.x, Y + 0.4, q.z + 1).applyMatrix4(M); R.uC0.value.setRGB(9, 5.4, 2.2); R.uP1.value.set(q.x + 2.5, Y + 6, q.z).applyMatrix4(M); R.uC1.value.setRGB(9, 11, 17); R.uAmb.value.setRGB(0.05, 0.05, 0.08); R.uRimC.value.setRGB(0.3, 0.35, 0.6); R.uFar.value = 0;
   }
   function stepBoss(s, dt, camera) {
+    stepTrack(s);
     let n = 0; const B = s.boss || {}; const put = (x, y, z, r, k, a, c) => { const m = ringN(n++), u = m.material.uniforms; m.visible = true; m.position.set(x, y + 0.03, z); m.scale.set(r * 1.12, 1, r * 1.12); u.uK.value = k; u.uT.value = T; u.uA.value = a; u.uC.value.setRGB(...c); };
     const Y = ROOMS.tower.y;
     if (claw) claw.g.visible = false; if (B.slam) { const g = B.slam.grab; put(B.slam.x, Y, B.slam.z, g ? KEEPER.reachR : KEEPER.slamR, clamp(B.slam.t / (B.slam.dur || 1.5), 0, 1), 1, g ? [2.6, 1.7, 0.35] : [3.4, 0.7, 0.12]); if (g) reach(B.slam, s, camera, Y); slam = { ...B.slam }; } else if (slam) { if (slam.t > (slam.dur || 1.5) - 0.4 && !slam.grab) shock = { x: slam.x, z: slam.z, t: 0 }; slam = null; }
@@ -270,12 +279,12 @@ export function createActors(scene, opts = {}) {
   // ABOUT TO STRIKE. The house is dark and the hands are low, so the warning is in the head: the fire behind the cook's grate, the lamps on the coat
   // stand, the clock in the Keeper's face, the gardener's lantern. It swells while he winds up and is brightest just before. When it goes out, move.
   const TELL = { suet: [0xff6a1c, 1.5, (r) => r.tell || 0], latch: [0xffb45a, 1.25, (r, s) => r.mode === 'bow' && s.boss?.id === 'latch' && !(s.boss.shy > 0) ? (r.modeT || 0) / LATCH.tell : 0],
-    keeper: [0xffd27a, 3.4, (r, s) => s.boss?.id === 'keeper' && s.boss.slam && s.boss.slam.t > 0 ? s.boss.slam.t / s.boss.slam.dur : 0], thorne: [0xffdf9a, 1.5, r => r.mode === 'lunge' ? (r.modeT || 0) / (s.chase ? THORNE.reachT : THORNE.mazeT) : 0] }, flares = {}, hv = new THREE.Vector3();
+    keeper: [0xffd27a, 3.4, (r, s) => s.boss?.id === 'keeper' && s.boss.slam && s.boss.slam.t > 0 ? s.boss.slam.t / s.boss.slam.dur : 0, 0.5], thorne: [0xffdf9a, 1.5, r => r.mode === 'lunge' ? (r.modeT || 0) / (s.chase ? THORNE.reachT : THORNE.mazeT) : 0] }, flares = {}, hv = new THREE.Vector3();
   function stepTells(s, dt, camera) {
     for (const k in flares) flares[k].on = 0;
     for (const e of live.values()) { const T1 = TELL[e.kind], r = s.foes?.[e.id] || s.foes?.[e.pid]; if (!T1 || !r || r.ghost) continue; const want = clamp(T1[2](r, s), 0, 1); e.tell = want > (e.tell || 0) ? e.tell + (want - e.tell) * Math.min(1, dt * 20) || want : (e.tell || 0) * Math.exp(-dt * 16);
       if (e.tell < 0.02 || !e.show) { if (e.tell < 0.02) e.tell = 0; continue; } const h = flares[e.id] ||= (() => { const m = halo(T1[0], 1, 0); scene.add(m); return { m }; })(); h.on = 1; const q = e.tell; e.c.headWorld(hv); const D = hv.distanceTo(camera.position) || 1; hv.lerp(camera.position, Math.min(0.5, 0.45 * T1[1] / 1.5 / D)); // in front of the face, not inside it
-      h.m.position.copy(hv); h.m.scale.setScalar(T1[1] * (0.35 + 0.65 * q * q) * (view?.reduceFlash ? 1 : 0.96 + 0.04 * Math.sin(T * 38))); h.m.material.opacity = 0.12 + 0.78 * q * q; }
+      h.m.position.copy(hv); h.m.scale.setScalar(T1[1] * (0.35 + 0.65 * q) * (view?.reduceFlash ? 1 : 0.96 + 0.04 * Math.sin(T * 38))); h.m.material.opacity = (0.15 + 0.75 * q) * (T1[3] || 1); }
     for (const k in flares) flares[k].m.visible = !!flares[k].on;
   }
   // The Understudy: your friend's own puppet, but somebody else is moving it. No torch, a head that is a little late.

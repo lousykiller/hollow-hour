@@ -7,18 +7,21 @@ const orbit = (i, n, t) => { const ring = i % 2, a = i / n * TAU + t * (ring ? -
 export default {
   id: 'latch',
   step(api, dt) {
-    const s = api.state, here = s.step === 'a5_latch' || s.step === 'a5_night', night = here && !!s.flags.latch_pinned && s.foes.latch?.mode !== 'burning', on = here && !night; let f = s.foes.latch; if (on && f?._out) { s.flags.latch_pins = 2; drop(s, 'latch'); f = null; s.boss = null; } // a wrong goodbye: the dance again, one more pin
+    const s = api.state, here = s.step === 'a5_latch' || s.step === 'a5_night', night = here && !!s.flags.latch_pinned && s.foes.latch?.mode !== 'burning', on = here && !night; let f = s.foes.latch; if (on && f?._out) { s.flags.latch_pins = LATCH.duel; drop(s, 'latch'); f = null; s.boss = null; } // a wrong goodbye: the dance again, one more pin
     if (!on && !night) { if (f) drop(s, 'latch'); dropAll(s, 'dancer_'); if (s.boss?.id === 'latch') s.boss = null; return; }
     if (night) { dropAll(s, 'dancer_'); if (!f) f = spawn(s, 'latch', 'latch', api.anchors.ba_door, 'sit'); f._out = 1; const d = api.anchors.ba_door, q = { x: d.x, y: 0, z: d.z + 1.2 }; if (dist(f, q) > 0.2) { const k = Math.min(1, 1.6 * dt / dist(f, q)); f.x += (q.x - f.x) * k; f.z += (q.z - f.z) * k; f.yaw = yawTo({ x: f.x, z: f.z }, q); setMode(f, 'waltz'); } else { f.yaw = Math.PI; const go = released(s, 'latch', s.flags.goodnights), k = caseOf(s, 'latch'); if (go && !s.flags.latch_rest) { setMode(f, k && f._rel < 18 ? 'sit' : 'bow'); if (release(api, f, dt, k ? [[22, 'a5_latch_rest', 'latch']] : [[0, 'a5_latch_rest', 'latch']], k ? 24 : 0)) s.flags.latch_rest = 1; } else setMode(f, s.flags.goodnights ? 'bow' : 'idle'); } if (s.boss?.id === 'latch') s.boss = null; return; }
     const N = by(s, LATCH.decoys) + 1;
-    if (s.boss?.id !== 'latch') { s.boss = { id: 'latch', ph: 1, t: 0, prog: s.flags.latch_pins || 0, goal: 3, pins: s.flags.latch_pins || 0, beams: [], stop: 0 }; f = null; dropAll(s, 'dancer_'); api.music('waltz'); }
+    if (s.boss?.id !== 'latch') { s.boss = { id: 'latch', ph: 1, t: 0, prog: s.flags.latch_pins || 0, goal: LATCH.pins, pins: s.flags.latch_pins || 0, beams: [], stop: 0 }; f = null; dropAll(s, 'dancer_'); api.music('waltz'); }
     const B = s.boss; if (!f) f = spawn(s, 'latch', 'latch', C, 'waltz', { light: 0, _slot: Math.floor(api.rng() * N) });
     if (s.flags.latch_pinned && f.mode !== 'burning') return; if (!s.flags.latch_met) return this.coats(api, f, B, dt);
     B.t += dt; const ps = upright(s).filter(p => p.x > 11), all = list(s).filter(p => p.st === 'ok'), dance = all.length && all.every(p => p.emote === 'dance');
     if (dance && !(B.shy > 0) && !(B.shyCd > 0)) { B.shy = LATCH.shy; B.shyCd = 25;  } B.shy = Math.max(0, (B.shy || 0) - dt); B.shyCd = Math.max(0, (B.shyCd || 0) - dt);
     if (B.stop > 0) B.stop -= dt; else B.clock = (B.clock || 0) + dt * (1 + B.pins * 0.12);
     // decoys: 1..N, skipping his slot
-    for (let i = 0; i < N; i++) { const id = 'dancer_' + i; if (i === f._slot) { if (s.foes[id]) delete s.foes[id]; continue; } const o = orbit(i, N, B.clock); this.drift(ps, o); const d = s.foes[id] || spawn(s, id, 'latch', { x: o.x, y: 0, z: o.z }, 'waltz', { fake: 1 });
+    const duel = B.pins >= LATCH.duel; // the last dance: everybody else has gone home, and he comes for his coat himself
+    if (duel && !B.dark) { B.dark = 1; B.was = s.lights.ballroom; api.light('ballroom', 'flicker'); } if (duel && B.dark > 0 && (B.dark += dt) > 2.2) { B.dark = -1; api.light('ballroom', B.was); }
+    if (duel) for (const id in s.foes) if (id.startsWith('dancer_')) { const d = s.foes[id]; if (d.mode !== 'split') { setMode(d, 'split'); api.sfx('shadow_split', d.x, 1.4, d.z); } else if (d.modeT > 1.1) delete s.foes[id]; }
+    if (!duel) for (let i = 0; i < N; i++) { const id = 'dancer_' + i; if (i === f._slot) { if (s.foes[id]) delete s.foes[id]; continue; } const o = orbit(i, N, B.clock); this.drift(ps, o); const d = s.foes[id] || spawn(s, id, 'latch', { x: o.x, y: 0, z: o.z }, 'waltz', { fake: 1 });
       if (f._les?.id === id && d.mode !== 'split') continue;
       if (d.mode === 'split') { if (d.modeT > 1.1) { d.vis = 0; if (d.modeT > 3.5) { d.vis = 1; setMode(d, 'waltz'); } } continue; } d.x = o.x; d.z = o.z; d.yaw = wrap(o.spin); setMode(d, B.shy > 0 ? 'bow' : 'waltz');
       if (ps.some(p => lit(api, p, d, LATCH.cone, LATCH.beamR))) { d._l = (d._l || 0) + dt; if (d._l > 0.35) { d._l = 0; setMode(d, 'split'); api.sfx('shadow_split', d.x, 1.4, d.z); } } else d._l = 0; }
@@ -37,7 +40,7 @@ export default {
     if (f._tap) { const p = s.players[f._tap.pid]; f._tap.t += dt; if (!p || p.st !== 'ok') { f._tap = null; return; } if (f._tap.t < LATCH.tell) { setMode(f, 'bow'); turn(f, yawTo(f, p), 8, dt); return; } setMode(f, 'lunge'); const d = dist(f, p), m = LATCH.lunge * dt; turn(f, yawTo(f, p), 6, dt); f.x -= Math.sin(f.yaw) * m; f.z -= Math.cos(f.yaw) * m; if (d < LATCH.reach && canCatch(api, p)) { f._tap = null; return caught(api, f, p, 'latch'); } if (f._tap.t > LATCH.tell + 1.1) { f._tap = null; this.swap(api, f, N); } return; }
     const o = orbit(f._slot, N, B.clock), d = Math.hypot(o.x - f.x, o.z - f.z), k = d > 0.01 ? Math.min(1, (d > 1 ? 4 : 9) * dt / d) : 1; f.x += (o.x - f.x) * k; f.z += (o.z - f.z) * k; f.yaw = wrap(o.spin); setMode(f, 'waltz');
     B.tap = (B.tap ?? 8) - dt; B.swap = (B.swap ?? by(s, LATCH.swap)) - dt;
-    if (B.tap <= 0 && ps.length && B.stop <= 0) { B.tap = by(s, LATCH.tapEvery) * (1 - B.pins * 0.12) + 1.5 * Math.min(3, s.flags.latch_tries || 0); const p = ps.reduce((a, q) => !a || dist(q, f) < dist(a, f) ? q : a, null); if (dist(p, f) < (B.mad ? 12 : 6)) { B.mad = 0; f._tap = { pid: p.pid, t: 0 }; api.sfx('latch_ahem', f.x, 1.8, f.z); } }
+    if (B.tap <= 0 && ps.length && B.stop <= 0) { B.tap = (duel ? by(s, LATCH.duelTap) : by(s, LATCH.tapEvery) * (1 - B.pins * 0.12)) + 1.5 * Math.min(3, s.flags.latch_tries || 0); const p = ps.reduce((a, q) => !a || dist(q, f) < dist(a, f) ? q : a, null); if (dist(p, f) < (B.mad || duel ? 12 : 6)) { B.mad = 0; f._tap = { pid: p.pid, t: 0 }; api.sfx('latch_ahem', f.x, 1.8, f.z); } }
     if (B.swap <= 0 && !f._tap) { B.swap = by(s, LATCH.swap); this.swap(api, f, N); }
   },
   // "May I take your coat?" He meets each guest at the door they came in by, bows, and lifts the shadow off their shoulders.

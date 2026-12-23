@@ -400,6 +400,7 @@ export const SCRIPT = {
   // first_: the first time a small thing turns up, once a night
   first_coats: { who: 'house', tag: 'card', text: 'Coats. All of them small. Nobody ever came back for one.' }, // the early small scare: they fall out of the cupboard
   first_nightlight: { who: 'house', tag: 'card', text: 'A night-light. If you are caught, you wake up here.' },
+  lost_two: { who: 'house', tag: 'card', text: 'Two of you were caught in one chase. That wakes everybody.' }, // three or four players: why the whole party is back
   first_song: { who: 'house', tag: 'card', text: "A line of a song. It feels like there should be more." },
   first_cylinder: { who: 'house', tag: 'card', text: 'A wax cylinder. Somebody has cut a voice into it.' },
   first_note: { who: 'house', tag: 'card', text: 'It is in your casebook now, if you need to read it again.' },

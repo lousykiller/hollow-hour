@@ -80,7 +80,7 @@ export const dollhouse = {
   },
 };
 
-export const WIND = { 0: 'nu_key_1', 1: 'nu_key_2', 2: 'nu_key_3' }, WIND_S = 4;
+export const WIND = { 0: 'nu_key_1', 1: 'nu_key_2', 2: 'nu_key_3' }, WIND_S = [4, 6, 8.5, 11]; // seconds a key takes, by party size: more hands, stiffer springs
 export const musicbox = {
   id: 'musicbox',
   init(api) { api.state.puz.musicbox = { prog: [0, 0, 0], wound: 0, played: [], ok: 0, slips: 0 }; },
@@ -92,7 +92,7 @@ export const musicbox = {
   use(api, pid, pr) { if (pr === 'musicbox:play' && api.state.puz.musicbox.wound >= 3) panel(api, pid, 'musicbox'); },
   step(api, dt) {
     const z = api.state.puz.musicbox; if (!is(api, 'a3_nettle') || z.ok) return;
-    for (const i in WIND) if (z.prog[i] < 1 && holding(api, 'musicbox:wind' + i).length) { z.prog[i] = Math.min(1, z.prog[i] + dt / WIND_S); if (z.prog[i] >= 1) { const q = api.anchors[WIND[i]]; api.sfx('wound', q.x, q.y + 1, q.z); } }
+    for (const i in WIND) if (z.prog[i] < 1 && holding(api, 'musicbox:wind' + i).length) { z.prog[i] = Math.min(1, z.prog[i] + dt / WIND_S[Math.min(3, Math.max(0, api.present().length - 1))]); if (z.prog[i] >= 1) { const q = api.anchors[WIND[i]]; api.sfx('wound', q.x, q.y + 1, q.z); } }
     z.wound = z.prog.filter(v => v >= 1).length;
   },
   puz(api, pid, a) { // {k}

@@ -199,7 +199,7 @@ const list = [
   {id:'c2_17',room:'dining',x:-13,y:0,z:2.4,ry:0,type:'wp'},
   {id:'c2_18',room:'dining',x:-9.7,y:0,z:1.2,ry:0,type:'wp'},
   {id:'c2_19',room:'dining',x:-9.6,y:0,z:-3.8,ry:0,type:'wp'},
-  {id:'c2_end',room:'dining',x:-9.3,y:0,z:-6,ry:0,type:'zone'}, // the night-light by the kitchen door
+  {id:'c2_end',room:'foyer',x:2.2,y:0,z:13.8,ry:0,type:'zone'}, // the night-light by the front door
   {id:'c3_s',room:'piproom',x:-18.8,y:5,z:-4.4,ry:0,type:'zone'},
   {id:'c3_hs',room:'piproom',x:-12,y:5,z:-4,ry:90,type:'foe'},
   {id:'c3_1',room:'piproom',x:-17,y:5,z:1.6,ry:0,type:'wp'},

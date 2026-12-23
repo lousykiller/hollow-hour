@@ -1,7 +1,7 @@
 // Authored chases with a fixed route (c1 to c4). The hunter runs the route line and never shortcuts; close in, it goes for you.
 // state.chase = {id, ph:'armed'|'dread'|'run', t, leg, prog, gap, heat, pr:{pid: metres along the route}, h: hunter metres, ...}
 import { CHASES, CHASE, HUSH } from '../../shared/foes.js';
-import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, heardIn, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go, scare, sees, petFree } from './util.js'; import { taste, knownHide } from './habits.js'; import { atGap } from './hush.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
+import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, heardIn, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go, scare, sees, petFree, lostTwo } from './util.js'; import { taste, knownHide } from './habits.js'; import { atGap } from './hush.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
 
 const lines = {}; // derived from anchors, never state
 function line(api, id) {
@@ -73,9 +73,10 @@ export default {
     for (const p of list(s)) { if (c.pr[p.pid] === undefined) c.pr[p.pid] = Math.max(0, c.h); if (p.st !== 'ok') continue; const q = project(L, p, c.pr[p.pid]); if (q.off < 5) c.pr[p.pid] = q.m; }
     for (const id in c.pr) { const p = s.players[id]; let i = c.nx[id] || 1; while (p && i < L.at.length - 1 && (near(p, L.pts[i], 2.4) && c.pr[id] > L.at[i] - 4 || c.pr[id] > L.at[i] + 3)) i++; c.nx[id] = i; } // the next corner for each of them: the words, the guiding flame
     const hid = list(s).filter(p => p.st === 'hidden' && !c.out[p.pid]), run = upright(s).filter(p => !c.out[p.pid]); if (C.foe === 'arms') run.push(...hid); let lead = 0, last = 1e9; for (const p of run) { lead = Math.max(lead, c.pr[p.pid]); last = Math.min(last, c.pr[p.pid]); }
+    if (lostTwo(api, c, dt)) return;
     if (!run.length && !hid.length) { c.heat = 1; if (!list(s).some(p => p.st === 'asleep' && !c.out[p.pid])) api.wipe('chase'); return; }
     c.prog = Math.max(c.prog, lead / L.len); c.leg = pointAt(L, lead).i; if (last < 1e9) c.gap = Math.max(0, last - c.h); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);
-    C.beats.forEach((b, i) => { if ((b.t !== undefined && c.t >= b.t) || (b.p !== undefined && c.prog >= b.p)) beatKey(b, i); });
+    C.beats.forEach((b, i) => { if ((b.t !== undefined && c.t >= b.t) || (b.p !== undefined && c.prog >= b.p && (!b.dog || c.gap < 7 || c.prog > 0.9))) beatKey(b, i); }); // the small wolf steps in when she is close enough for it to matter
     for (const [d, , until] of C.lock || []) if (until < 90 && c.leg >= until - 1 && lead >= L.at[until] - 2 && s.doors[d]?.locked) { api.unlock(d); api.openDoor(d); }
     // the end
     const end = L.pts[L.pts.length - 1], there = p => near(p, end, 3.2), all = run.length && run.every(there) && (!C.carry || !s.npcs.wren || near(s.npcs.wren, end, 3.6));
@@ -84,7 +85,10 @@ export default {
     const slow = Math.max(CHASE.floor / CHASE.mid, Math.pow(CHASE.deathSlow, c.tries)) * by(s, C.pace) * (c.loose && id !== 'c1' && !(id === 'c3' && size(s) === 1) ? CHASE.stung : 1); // you got away from it once, and it did not like that
     if (c.dog && f) { stroke(api, c, f, L, dt); if (c.paused > 0) return; }
     if (c.paused > 0) { c.paused -= dt; if (f) setMode(f, C.foe === 'suet' ? 'stunned' : 'still'); if (C.foe !== 'arms') return; }
-    const pace = (c.gap > CHASE.farGap ? CHASE.far : c.gap < CHASE.closeGap ? CHASE.close : CHASE.mid) * slow;
+    // Never more than a room behind, whoever you are: out of sight it covers ground faster than you can; at your heels it is only as fast as `pace` says.
+    // While somebody has a shoulder to a door it comes on slowly, looking at them. That is the worst part, and it is what gives them the time.
+    const near1 = CHASE.close * slow, work = run.some(p => p.hold) || C.atEnd && s.flags[C.atEnd];
+    const pace = (near1 + (CHASE.far - near1) * Math.pow(clamp((c.gap - CHASE.closeGap) / (CHASE.farGap - CHASE.closeGap), 0, 1), CHASE.bend) + clamp((c.gap - CHASE.farGap) * 0.25, 0, CHASE.rush)) * (work && c.gap < CHASE.farGap ? CHASE.savour : 1);
     if (C.foe === 'arms') return front(api, c, C, L, run, pace, dt);
     if (seek(api, f, c, L, run, hid, pace, dt)) return;
     hunt(api, f, c, C, L, run, pace, dt);
@@ -130,7 +134,7 @@ function seek(api, f, c, L, run, hid, pace, dt) {
   if (!open.length || f.mode === 'grab') { c.at = 0; return false; }
   const p = open.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a), rest = run.reduce((m, q) => Math.min(m, dist(q, f)), 99); if (run.length && (dist(p, f) > 6 || Math.abs(p.y - f.y) > 2 || rest < dist(p, f) - 1)) { c.at = 0; return false; }
   trail(f, api.t); f.tgt = p.pid; c.gap = dist(p, f); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);
-  if (dist(p, f) > 1.5 || Math.abs(p.y - f.y) > 1.5) { c.at = 0; const r = go(api, f, p, pace * 0.8, dt); if (r === 'stuck') { c.lostT = (c.lostT || 0) + dt; if (c.lostT > 5) { c.lostT = 0; caught(api, f, p, f.kind); } } setMode(f, r === 'door' ? (f.kind === 'suet' ? 'bash' : 'reach') : 'chase'); }
+  if (dist(p, f) > 1.5 || Math.abs(p.y - f.y) > 1.5) { c.at = 0; const r = go(api, f, p, pace * 0.8, dt); if (r === 'stuck') { c.stuckT = (c.stuckT || 0) + dt; if (c.stuckT > 5) { c.stuckT = 0; caught(api, f, p, f.kind); } } setMode(f, r === 'door' ? (f.kind === 'suet' ? 'bash' : 'reach') : 'chase'); }
   else { if (!c.at) api.sfx(f.kind === 'hush' ? 'hush_hear' : 'suet_sniff', f.x, f.y + 1.8, f.z); c.at = (c.at || 0) + dt; turn(f, yawTo(f, p), 5, dt); setMode(f, 'listen'); const known = knownHide(s, p) > 1; if (c.at < dt * 1.5) c.hush = 1; if (!p.quiet && c.at > 0.9) c.hush = 0;
     if (heardIn(api, p) && c.at > 0.5) { c.at = 0; caught(api, f, p, f.kind); } // a breath, a gasp, a real voice
     else if (c.at > (known ? 1.4 : 3.4)) { c.at = 0; if (known || !c.hush || f.kind !== 'hush') caught(api, f, p, f.kind); else { c.fool = 6; c.back = c.h; api.sfx('hush_leave', f.x, f.y, f.z); } } }
