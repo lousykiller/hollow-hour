@@ -286,6 +286,28 @@ export function createAudio(opts = {}) {
     pend.add(pr);
     return p.dur;
   }
+  // Recorded lines: public/vo/index.json is { v, lines: { '<id>.<variant>' or '<id>.<variant>.<char>': [file, seconds] }, fx: { key: [file, seconds, volume] } }.
+  const vo = { index: null, base: opts.voBase ?? 'vo/', bufs: new Map(), now: new Map() };
+  async function loadVoices(url = vo.base + 'index.json') { try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); } catch { /* no recordings: babble */ } }
+  const voKey = l => { const t = vo.index?.lines; if (!t || !l?.id) return null; const k = `${l.id}.${l.v || 0}`; return t[`${k}.${l.char}`] ? `${k}.${l.char}` : t[k] ? k : null; };
+  function voBuf(file) {
+    let p = vo.bufs.get(file); if (p) { vo.bufs.delete(file); vo.bufs.set(file, p); return p; }
+    p = fetch(vo.base + file + '?v=' + (vo.index.v || 0)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => ac.decodeAudioData(b)).catch(() => { vo.bufs.delete(file); return null; });
+    vo.bufs.set(file, p); if (vo.bufs.size > 28) vo.bufs.delete(vo.bufs.keys().next().value); return p;
+  }
+  /** Say a recorded line. Returns its length at once, or 0 when there is no recording (use babble). */
+  function speak(l, o = {}) {
+    const k = voKey(l); if (!k) return 0; const [file, secs] = vo.index.lines[k]; if (!ac || !unlocked) return secs;
+    const who = l.char || l.who, id = ++babbleId, asked = ac.currentTime; vo.now.set(who, id);
+    voBuf(file).then(buf => {
+      if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
+      const prev = vo.now.get(who + ':v'); if (prev) prev.kill(ac.currentTime);
+      const v = playBuf(buf, { ...o, prio: 9, bus: G.voice, wet: 0.08 }); if (v) { vo.now.set(who + ':v', v); duck(0.55, secs); }
+    });
+    return secs;
+  }
+  /** Fetch the lines we will need soon, quietly, a few at a time. prefix 'a2_' loads act 2. */
+  function preloadVoices(prefix, max = 14) { if (!ac || !vo.index) return; const f = Object.entries(vo.index.lines).filter(([k]) => k.startsWith(prefix)).slice(0, max).map(e => e[1][0]); (async () => { for (const x of f) await voBuf(x); })(); }
   function duck(amount = 0.35, secs = 1.5) {
     if (!ac || !G) return;
     const p = G.duck.gain, t = ac.currentTime;
@@ -333,7 +355,7 @@ export function createAudio(opts = {}) {
   }
 
   return {
-    unlock, sfx, loop, stopLoop, music: setMusic, ambience, heartbeat, babble, note, duck, preload, pump, closeness,
+    unlock, sfx, loop, stopLoop, music: setMusic, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },
     setVolume(master, mus) {

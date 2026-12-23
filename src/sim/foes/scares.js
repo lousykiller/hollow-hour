@@ -1,0 +1,32 @@
+// Quiet authored scares between set pieces. Each fires once, never two within 50 s, never during a chase, fight or scene.
+// Personal ones (to = pid) are seen by one player only, so they shout and nobody believes them.
+import { ROOMS } from '../../shared/mapdata.js';
+import { upright, dist, near, spawn, drop, setMode, sees, roomOf, clear, size } from './util.js';
+const act = s => +(/^a(\d)/.exec(s.step || '')?.[1] ?? -1);
+const alone = (s, p) => upright(s).every(q => q.pid === p.pid || dist(q, p) > 7 || Math.abs(q.y - p.y) > 2);
+const WIN = [[-12, 1.6, 15.8, 'parlor'], [-16, 1.6, 15.8, 'parlor'], [-18.8, 1.6, -2, 'dining'], [-18.8, 1.6, -10, 'kitchen']];
+const LIST = [
+  { k: 'chairs', when: s => s.step === 'a1_cards' && s.flags.card_first, go(api, s) { const t = api.anchors.di_table, o = { x: t.x, y: t.y, z: t.z }; if (!upright(s).some(p => near(p, t, 9)) || upright(s).some(p => sees(api, p, o, 0.9, 14))) return false; s.flags.chairs_out = 1; return { k: 'chairs', ...o }; } },
+  { k: 'balcony', urgent: 1, when: s => s.step === 'a1_door' && !s.foes.hush, go(api, s) { const p = upright(s).find(q => q.room === 'foyer' && q.y < 1); if (!p) return false; const a = api.anchors.fo_hush_a, b = api.anchors.fo_hush_b; spawn(s, 'hush', 'hush', a, 'glide', { _cross: { x: b.x, z: b.z } }); api.music('silence'); return { k: 'hush_balcony', x: a.x, y: a.y, z: a.z }; } },
+  { k: 'window', when: s => act(s) >= 1 && act(s) <= 2, go(api, s) { for (const p of upright(s)) for (const [x, y, z, room] of WIN) if (p.room === room && Math.hypot(p.x - x, p.z - z) < 2.4 && alone(s, p) && sees(api, p, { x, y: p.y, z }, 0.7, 4)) return { k: 'window_face', to: p.pid, x, y, z }; return false; } },
+  { k: 'mirror', when: s => act(s) === 5, go(api, s) { const a = api.anchors.od_vanity, p = upright(s).find(q => near(q, a, 1.8) && (size(s) === 1 || alone(s, q))); return p && { k: 'mirror_late', to: p.pid, x: a.x, y: a.y + 1.4, z: a.z }; } },
+  { k: 'portrait', when: s => act(s) === 5, go(api, s) { const a = api.anchors.ga_today, seen = s.dir.seen ||= {}; for (const p of upright(s)) { const n = near(p, a, 3), q = seen[p.pid] ||= { n: 0, in: 0 }; if (n && !q.in) { q.n++; q.in = 1; if (q.n >= 2) return { k: 'portrait_shut', to: p.pid, x: a.x, y: a.y + 1.5, z: a.z }; } else if (!n) q.in = 0; } return false; } },
+  { k: 'waltz', urgent: 1, when: s => s.step === 'a5_latch', go(api, s) { const n = api.noises.find(q => q.r >= 9 && q.x > 11 && q.z < 0); if (!n) return false; if (s.boss) { s.boss.stop = 2; s.boss.stopped = 1; } return { k: 'waltz_stop', x: n.x, y: n.y, z: n.z }; } },
+  { k: 'behind', urgent: 1, when: s => s.step === 'a6_give' && s.stepT > 10, go(api, s) { const h = api.anchors.ws_hush; if (!s.foes.hush) spawn(s, 'hush', 'hush', { x: h.x, y: h.y, z: h.z + 1.2, ry: 0 }, 'still'); return { k: 'hush_behind', x: h.x, y: h.y, z: h.z }; } },
+];
+// Small personal things that can repeat, for whoever is alone.
+const SOFT = ['steps_behind', 'whisper_name', 'breath_neck', 'knock_wall', 'shadow_pass'];
+export default {
+  id: 'scares',
+  init(api) { api.state.dir = { last: -99, done: {}, soft: 40 }; },
+  step(api, dt) {
+    const s = api.state, D = s.dir ||= { last: -99, done: {}, soft: 40 }, h = s.foes.hush;
+    if (h && h._cross) { const d = dist(h, h._cross), m = 2.3 * dt; h.yaw = Math.atan2(h.x - h._cross.x, h.z - h._cross.z); if (d < 0.2) { drop(s, 'hush'); api.music('calm'); } else { h.x += (h._cross.x - h.x) / d * m; h.z += (h._cross.z - h.z) / d * m; } }
+    if (s.scene || s.chase && s.chase.ph !== 'dread' || (s.boss && s.step !== 'a5_latch')) return;
+    for (const c of LIST) { if (D.done[c.k] || !c.when(s) || (!c.urgent && api.t - D.last < 50)) continue; const e = c.go(api, s); if (!e) continue; D.done[c.k] = 1; if (!c.urgent || c.k !== 'waltz') D.last = api.t; api.emit({ t: 'scare', ...e }); return; }
+    if (act(s) < 1 || s.boss || s.arm) return; D.soft -= dt; if (D.soft > 0 || api.t - D.last < 25) return; const ps = upright(s), lone = ps.filter(p => alone(s, p)), p = (lone.length ? lone : ps)[Math.floor(api.rng() * (lone.length || ps.length))]; if (!p) return;
+    D.soft = 45 + api.rng() * 50; const a = p.yaw + Math.PI + (api.rng() - 0.5) * 1.2; api.emit({ t: 'scare', k: SOFT[Math.floor(api.rng() * SOFT.length)], to: p.pid, soft: 1, x: +(p.x - Math.sin(a) * 2).toFixed(2), y: p.y, z: +(p.z - Math.cos(a) * 2).toFixed(2) });
+  },
+  // Hiding places upstairs: the third time, somebody is already in there. It is Pip.
+  event(api, ev) { const s = api.state; if (ev.t !== 'hide') return; if (act(s) === 3 && s.players[ev.pid]?.y > 3) { const D = s.dir; D.up = (D.up || 0) + 1; if (D.up >= 3 && !D.done.wardrobe) { D.done.wardrobe = 1; const p = s.players[ev.pid]; api.emit({ t: 'scare', k: 'wardrobe_pip', to: ev.pid, x: p.x, y: p.y + 1.2, z: p.z }); } } },
+};
