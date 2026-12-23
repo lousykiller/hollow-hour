@@ -6,7 +6,7 @@
 // a few pale scratches, so a shape never quite disappears. No textures and no noise lookups: it runs on every pixel of a phone.
 export const INK_UNIFORMS = { uInk: { value: 1 }, uInkTime: { value: 0 }, uInkPx: { value: 5.5 } };
 /** Line spacing follows the drawing size, so a sharp phone screen gets the same picture as a small one. */
-export const inkScale = height => { INK_UNIFORMS.uInkPx.value = Math.max(3.6, 5.4 * height / 390); };
+export const inkScale = height => { INK_UNIFORMS.uInkPx.value = Math.max(3.6, 5.4 * (height / 390) ** 0.8); };
 export const INK_GLSL = /* glsl */`
   uniform float uInk, uInkTime, uInkPx;
   // engraved lines across direction dir, w = how much of each gap is ink. Two spacings cross-fade with distance so lines stay as dense on screen.
