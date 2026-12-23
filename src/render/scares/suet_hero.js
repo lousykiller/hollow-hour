@@ -3,6 +3,8 @@
 // Same terms as every hero in heroes.js: faces +Z, eye at the focus. It has two layouts, the cut between them falls in the catch's black frame.
 import { THREE, V, clamp, lerp, smooth, seeded, surface, blob, tube, TAU, PI, K, rig, merge, handParts, heroMaterial, heroMesh, paintMap, soft, crackLine, eyeball, once } from './kit.js';
 
+import { cleaver } from './again_props.js';
+
 const C = h => new THREE.Color(h), gs = (x, w) => Math.exp(-(x / w) * (x / w));
 const hash = (x, y, z) => { const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453; return s - Math.floor(s); };
 function noise(x, y, z) {
@@ -162,8 +164,8 @@ export function heroSuet() {
   const lamp = (r, s, cam) => { const k = Math.min(1, st.heat); uP.value.set(OV[0], OV[1] + 0.35, OV[2] + 0.62).applyMatrix4(belly.matrixWorld).applyMatrix4(cam.matrixWorldInverse).lerp(rig.uP1.value, 1 - k); uC.value.copy(rig.uC1.value).lerp(warm.setRGB(6.6 * st.heat, 3.9 * st.heat, 1.7 * st.heat), k); };
   for (const m of lit) { m.material.uniforms.uP1 = uP; m.material.uniforms.uC1 = uC; m.onBeforeRender = lamp; }
 
-  const hl = cookHand(-1), hr = cookHand(1);
-  return { group, extra: [hl, hr], hl, hr, hw: 0.62, hh: 0.62, set({ open = 0, lid = 0, look = [0, 0], mouth = false, wide = 1, calm = false }) {
+  const hl = cookHand(-1), hr = cookHand(1), cl = cleaver();
+  return { group, extra: [hl, hr, cl], hl, hr, cl, hw: 0.62, hh: 0.62, set({ open = 0, lid = 0, look = [0, 0], mouth = false, wide = 1, calm = false }) {
     const back = mouth || calm, T = rig.uT.value, fl = 1 + 0.10 * Math.sin(T * 47) + 0.06 * Math.sin(T * 83);
     belly.visible = back; if (back) { head.scale.setScalar(0.62); head.position.set(-AX * 0.62, -0.52, -0.16); head.rotation.set(0.16 * open, 0, 0.05 * open); rear.scale.setScalar(0.80); rear.rotation.x = 0.30 * open; rear.position.set(0, OV[1], -0.15); } else { rear.scale.setScalar(1); rear.rotation.x = 0; rear.position.set(0, OV[1], 0); head.scale.setScalar(1); head.position.set(0, 0, 0); head.rotation.set(0, 0, 0); }
     sock.morph(calm ? 0.55 : lid); eye.rotation.set(-look[1], look[0], 0); eye.scale.setScalar(1 + (wide - 1) * 0.4);

@@ -114,7 +114,7 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
     },
     replay: createReplay(W),
     /** build what can be built early: one thing per call, false when there is nothing left */
-    warm: (() => { const jobs = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne'].map(n => () => stage.hero(n)); return () => { const j = jobs.shift(); if (j) j(); return jobs.length > 0; }; })(),
+    warm: (() => { const jobs = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne', 'heroLocker'].map(n => () => stage.hero(n)); return () => { const j = jobs.shift(); if (j) j(); return jobs.length > 0; }; })(),
     clear(camera) { cur = null; spots = 0; turn = 0; times = {}; Object.assign(snag, { on: false, k: 0, t: 0, tear: 0, want: 0 }); while (world.length) world.pop().it.dispose(); if (camera) clean(camera); else stage.off(); },
     dispose() { api.clear(); api.replay.dispose(); for (const c of Object.values(actors)) c.dispose(); own.puffs?.dispose(); own.bits?.dispose(); stage.dispose(); },
   };

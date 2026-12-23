@@ -13,6 +13,7 @@ export { heroHush } from './sewn.js';
 export { heroNettle } from './nettle_hero.js';
 export { heroSuet } from './suet_hero.js';
 export { heroLatch } from './latch_hero.js';
+export { heroLocker } from './again_props.js';
 
 // ============================================================ THORNE: a storm lantern with a face burning in it
 function flameMap() {

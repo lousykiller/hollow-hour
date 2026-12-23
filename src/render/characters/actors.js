@@ -311,7 +311,7 @@ export function createActors(scene, opts = {}) {
   function plan(a) { const L = [...(NEXT[clamp(a, 0, 7)] || []), ...(NEXT[clamp(a + 1, 0, 7)] || [])]; warmQ = [...new Set(L)].map(k => job(k)); if (a >= 0) warmQ.push(...Array.from({ length: 7 }, () => () => { scares.warm(); })); }
   function idle(s) { if (s.chase && s.chase.ph !== 'armed' || T - warmAt < 0.6 || !warmQ.length) return; warmAt = T; Promise.resolve(warmQ.shift()()).catch(e => console.warn('actors: warm', e.message)); }
   /** for the loading screen: everything the first act can throw, a slice at a time */
-  const HEROES = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne'];
+  const HEROES = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne', 'heroLocker'];
   async function prewarm({ kinds = [...HUMANS.slice(0, 4), 'hush', 'arm', 'willow', 'roadie'], heroes = true, onProgress } = {}) {
     await loadKids({ small: render?.quality < 2, none: !!render?.light }); // the sculpted four, or the ones drawn in code if the files do not come
     const jobs = [...kinds.map(k => job(k)), ...(heroes ? [...HEROES.map(k => async () => { const h = scares.stage.hero(k), L = [h.group, ...h.extra]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }), async () => { while (scares.warm()); const L = [scares.stage.root, scares.stage.veil]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }] : []), () => { while (lodStep()); }];
