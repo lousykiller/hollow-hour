@@ -25,7 +25,7 @@ function stop(api) { petFree(api.state); const s = api.state, id = s.chase?.id |
 function fire(api, b) {
   const s = api.state, c = s.chase; if (b.scene) api.emit({ t: 'scene', k: b.scene }); if (b.lights) { c.was ||= { ...s.lights }; for (const id in s.lights) if (!b.rooms || b.rooms.includes(id)) api.light(id, b.lights); } if (b.sfx) { const f = b.at && s.foes[CHASES[c.id].foe]; api.sfx(b.sfx, f?.x, f ? f.y + 1.2 : undefined, f?.z); } if (b.flag) s.flags[b.flag] = 1;
   if (b.stop) c.paused = Math.max(c.paused, b.stop); if (b.dog) { c.paused = Math.max(c.paused, b.dog); c.dog = { t: 0 }; }
-  if (b.say) { const who = b.who === '@carrier' ? list(s).find(p => p.carry === 'wren')?.pid : b.who; if (who) api.say(b.say, { who }); }
+  if (b.say) { const who = b.who === '@carrier' ? list(s).find(p => p.carry === 'wren')?.pid : b.who; if (who) api.say(b.say, { who, now: 1 }); }
   if (b.scare) { const f = s.foes[CHASES[c.id].foe] || api.anchors[CHASES[c.id].start]; scare(api, { k: b.scare, x: f.x, y: f.y, z: f.z }); }
 }
 export function finish(api) {

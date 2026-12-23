@@ -23,7 +23,7 @@ const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight
 export function line(id, ev = {}) {
   const e = SCRIPT[id] || TEXT.get(id); const raw = e?.text ?? (ev.text || ''), v = Array.isArray(raw) ? (ev.r || 0) % raw.length : 0, text = Array.isArray(raw) ? raw[v] : raw;
   const vars = ev.vars || {}; const who = ev.who || e?.who || 'house';
-  return { id, v, who, char: ev.char, name: SPEAKERS[who] ?? '', dur: e?.dur, tag: e?.tag, text: text.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; return typeof v === 'number' ? NUM[v] ?? String(v) : v ?? ''; }), missing: !e };
+  return { id, v, who, now: ev.now, char: ev.char, name: SPEAKERS[who] ?? '', dur: e?.dur, tag: e?.tag, text: text.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; return typeof v === 'number' ? NUM[v] ?? String(v) : v ?? ''; }), missing: !e };
 }
 
 export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, transport: given, settings = {}, onStatus, onRoster, onBuild }) {

@@ -149,7 +149,11 @@ function strays(api) {
 }
 export function step(api) {
   const S = api.state;
-  if (S.puz.later.length && !S.scene) { const due = S.puz.later.filter(l => l.at <= api.t); if (due.length) { S.puz.later = S.puz.later.filter(l => l.at > api.t); for (const l of due) if (api.t - l.at < 25 && (!l.st || l.st === S.step)) api.say(l.id, l.o); } }
+  if (S.puz.later.length && !S.scene) { // each waits for the one before it, and nobody tells a story while they run for their lives
+    if (S.chase?.ph === 'run') { for (const l of S.puz.later) if (l.st !== S.step) l.at += api.dt || 0.05; }
+    S.puz.later = S.puz.later.filter(l => l.at > api.t || api.t - l.at < 25 && (!l.st || l.st === S.step)); const due = S.puz.later.filter(l => l.at <= api.t).sort((a, b) => a.at - b.at)[0];
+    if (due && api.quiet()) { S.puz.later.splice(S.puz.later.indexOf(due), 1); api.say(due.id, due.o); }
+  }
   const s = BY[S.step]; if (!s) return; strays(api); s.during?.(api);
   const b = s.back?.(api); if (b) { goto(api, b); return; }
   if (s.done(api)) { s.exit?.(api); if (S.step === s.id) { let n = s.i + 1; while (STEPS[n].side) n++; goto(api, STEPS[n].id); } return; }

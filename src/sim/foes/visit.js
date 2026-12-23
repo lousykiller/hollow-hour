@@ -27,15 +27,15 @@ export default {
     const s = api.state; let V = s.visit;
     if (s.step !== VISIT.step || s.flags.lesson_hide) { if (V) { clean(api); if (s.foes.hush?._visit) drop(s, 'hush'); s.visit = null; } return; }
     if (s.scene) return;
-    if (!V) { if (!upright(s).some(p => hall(s, p))) return; V = s.visit = { ph: 'warn', t: 0 }; s.flags.hides_lit = 1; api.music('silence'); api.say('host_coming', { who: 'voice' }); s.mood = { room: VISIT.room, cold: 1, warm: hides(api).map(a => [a.x, a.y + 1, a.z]), lit: null }; }
+    if (!V) { if (!upright(s).some(p => hall(s, p)) || !api.quiet() && s.stepT < 8) return; V = s.visit = { ph: 'warn', t: 0 }; s.flags.hides_lit = 1; api.music('silence'); api.say('host_coming', { who: 'voice', now: 1 }); s.mood = { room: VISIT.room, cold: 1, warm: hides(api).map(a => [a.x, a.y + 1, a.z]), lit: null }; }
     V.t += dt; const here = awake(s).filter(p => p.st === 'hidden' || hall(s, p)), open = here.filter(p => p.st === 'ok'); let f = s.foes.hush;
     if (V.ph !== 'gone') s.lesson = { id: 'hide', at: places(api) };
     if (f?._visit && V.ph !== 'fly') for (const p of open) if (near(p, f, 1.1) && !(V.push > s.t)) { V.push = s.t + 1.5; knock(api, p, f, 5, 2, 0.3); } // she is not for touching
     if (V.ph === 'warn') {
       const V0 = VISIT.from; for (const [at, k, x] of [[1.6, 'hush_step', -13], [2.5, 'hush_step', -11.5], [3.4, 'hush_step', -10], [4.3, 'hush_step', -8.6]]) if (V.t >= at && V.t - dt < at) api.sfx(k, x, 0, V0.z);
       if (V.t >= 4.3 && !f) f = spawn(s, 'hush', 'hush', { ...V0, ry: 270 }, 'still', { _visit: 1 });
-      if (V.t >= VISIT.hurry && !V.hurried && open.length) { V.hurried = 1; api.say('host_hurry', { who: 'voice' }); }
-      if (f && (V.t >= VISIT.latest || V.t >= VISIT.soonest && !open.length)) { next(V, 'come'); V.leg = 0; f.yaw = -Math.PI / 2; api.say('host_still', { who: 'voice' }); }
+      if (V.t >= VISIT.hurry && !V.hurried && open.length && api.quiet()) { V.hurried = 1; api.say('host_hurry', { who: 'voice' }); }
+      if (f && (V.t >= VISIT.latest || V.t >= VISIT.soonest && !open.length && api.quiet())) { next(V, 'come'); V.leg = 0; f.yaw = -Math.PI / 2; api.say('host_still', { who: 'voice', now: 1 }); }
       return;
     }
     if (V.ph === 'gone') { return this.gone(api, V); }

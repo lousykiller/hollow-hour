@@ -141,7 +141,7 @@ export function petWatch(api, id, at, f, on, B) {
 }
 export const petFree = s => { const d = s.npcs[s.flags.pet_busy]; if (d) { d.look = null; d.mode = 'idle'; } s.flags.pet_busy = 0; };
 export const later = (api, sec, id, who) => { (api.state.lines ||= []).push({ at: api.t + sec, id, who }); };
-export function stepLines(api) { const q = api.state.lines; if (!q?.length) return; for (const l of q) if (l.at <= api.t) api.say(l.id, { who: l.who }); api.state.lines = q.filter(l => l.at > api.t); }
+export function stepLines(api) { const q = api.state.lines; if (!q?.length) return; const l = q.find(l => l.at <= api.t); if (!l || !api.quiet() && api.t - l.at < 5) return; q.splice(q.indexOf(l), 1); if (api.quiet()) api.say(l.id, { who: l.who }); }
 
 // Never the same night twice. The first night gets version 0 of everything, the one built first and best; every night after that differs
 // from the night before it, scare by scare, and no two scares keep step. hush_spot opens every hunt, so it also turns within a night.
