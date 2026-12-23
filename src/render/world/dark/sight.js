@@ -30,7 +30,7 @@ function gutter() {
 
 /** plain: the low picture quality has no pen lines in the dark, so its moonlight reaches a little further instead */
 export function createSight(rooms, ids, { plain = false } = {}) {
-  const g = Array.from({ length: GLOOMS }, () => ({ x: 0, y: -99, z: 0, r: 0, want: 0 })), bulbs = [gutter(), gutter(), gutter()], torchG = gutter(), cur = { near: 1, far: 4, level: 0.5, out: 0 };
+  const g = Array.from({ length: GLOOMS }, () => ({ x: 0, y: -99, z: 0, r: 0, want: 0 })), bulbs = [gutter(), gutter(), gutter()], torchG = gutter(), cur = { near: 1, far: 4, level: 0.5, out: 0, here: 1 };
   shared.uRoomD.value[PAST_ROOM] = 0; // 1926 is never dark
   let adapt = 0, dazzle = 0, wasOn = false, trail = 0, last = null, torch = 1, cold = 0, sag = 0, chill = 0, young = 0, cloud = 1, dark = 1, modes = null;
   const api = {
@@ -47,7 +47,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
     /** 0..1: the torch loses its warmth while she hunts you, because warm light means safe */
     get cold() { return cold; },
     /** [strength, metres] of the pale lines the pen scratches into solid dark (post.js) */
-    get scratch() { return [dark * (0.85 + 0.9 * cur.level + 0.5 * young), 6 + cur.far * 1.2 + 4 * young]; },
+    get scratch() { return [cur.here * (0.85 + 0.9 * cur.level + 0.5 * young), 6 + cur.far * 1.2 + 4 * young]; },
     /** 0..1: how much of the room light on something at this spot reaches these eyes. Characters use it, so a figure in the dark is a darker shape until a beam finds it. */
     at(x, y, z, room) { const D = shared.uRoomD.value[ids.indexOf(room)] ?? 1, e = shared.uEye.value, d = Math.hypot(x - e.x, y - e.y, z - e.z), k = 1 - ease(clamp((d - cur.near) / (cur.far - cur.near))); return mix(1, k * cur.level, D); },
     update(dt, t, { view, state, me, here, camera, snap, lights, reduceFlash }) {
@@ -75,6 +75,8 @@ export function createSight(rooms, ids, { plain = false } = {}) {
       // how much of the dark each room takes
       const all = view.dark ?? (view.menu ? 0 : view.cine || view.shot ? 0.4 : 1); dark = snap ? all : dark + (all - dark) * Math.min(1, dt * 3);
       ids.forEach((id, i) => { const m = lights?.[id]; shared.uRoomD.value[i] = dark * (DEPTH[id] ?? 1) * (m === 'dawn' ? 0 : 1); });
+
+      cur.here = shared.uRoomD.value[ids.indexOf(here)] ?? dark; // no pale lines where it is morning
 
       // the dark she carries
       const she = foes.filter(f => HUNTS.test(f.kind || '')).sort((p, q) => Math.hypot(p.x - me.x, p.z - me.z) - Math.hypot(q.x - me.x, q.z - me.z))[0], ch = state.chase, run = ch?.ph === 'run', C = ch && CHASES[ch.id];

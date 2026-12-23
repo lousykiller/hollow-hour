@@ -2,12 +2,13 @@
 
 Approved (23 December 2026). Build everything to this page.
 
-The house is a puppet stage. Everyone in it is a hand-made puppet, lit like a real set and drawn like an old engraving. Creepy, handmade, a little funny, never cute and never clean plastic. Controls are Roblox-like. The look is not.
+The house is a puppet stage, and four real kids have walked onto it. Everyone the house has kept is a hand-made puppet, lit like a real set and drawn like an old engraving. Creepy, handmade, a little funny, never cute and never clean plastic. Controls are Roblox-like. The look is not.
 
 | | Do | Do not |
 |---|---|---|
 | **Shape** | Carved by hand: tapered, top-heavy, crooked. Thin legs, long necks, sagging lines | Boxes, perfect circles, even thickness, rounded toy blocks |
-| **People** | Lanky puppets. Kids: head a quarter of the height, big hands and feet, thin neck, wrists and ankles. Peg joints and seams show | Block bodies, smooth mannequins |
+| **The four friends** | Real kids, true proportions, real faces: the only real people in the building. They stand in the same light, the same dark and the same ink shadows as the set (`hhInk`) | Puppet joints or strings on them, except in the One More Minute ending |
+| **Everyone the house keeps** | Lanky puppets: residents, the Hush, the host, the Keeper. Peg joints, seams and strings show. Ghost children: head a quarter of the height, big hands and feet | Block bodies, smooth mannequins |
 | **Faces** | Carved. Sunken sockets, glass eyes with small pupils, small mouth, paint worn off the cheeks | Stickers on a ball, big shiny cartoon eyes |
 | **Monsters** | Taller and thinner than a doorway wants. One wrong thing each, tied to the broken promise, readable in silhouette | Gore, random spikes |
 | **Surface** | Brush marks, stitches, chips, cracked glaze | Flat clean colour |

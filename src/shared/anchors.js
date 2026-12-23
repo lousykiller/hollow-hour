@@ -233,6 +233,7 @@ const list = [
     .map(([id, i, j, type]) => ({ id, room: 'maze', ...MAZE.cell(i, j), y: 0, ry: 0, type })),
   { id: 'mz_sundial', room: 'maze', x: MAZE.centre.x, y: 0, z: MAZE.centre.z, ry: 0, type: 'use', h: 1.05 },
   { id: 'mz_grave_pip', room: 'maze', x: MAZE.centre.x - 2.6, y: 0, z: MAZE.centre.z - 3, ry: 180, type: 'clue' },
+  { id: 'fo_brick', room: 'foyer', x: 7, y: 5, z: 7.9, ry: 90, type: 'mark' }, // the papered-over door the Hush leaves through
   { id: 'mz_grave_biscuit', room: 'maze', x: MAZE.centre.x - 1, y: 0, z: MAZE.centre.z - 3, ry: 180, type: 'clue' },
 ];
 export const ANCHORS = Object.fromEntries(list.map(a => [a.id, a]));
