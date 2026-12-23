@@ -7,7 +7,7 @@ The house is a puppet stage, and four real kids have walked onto it. Everyone th
 | | Do | Do not |
 |---|---|---|
 | **Shape** | Carved by hand: tapered, top-heavy, crooked. Thin legs, long necks, sagging lines | Boxes, perfect circles, even thickness, rounded toy blocks |
-| **The four friends** | Real kids, true proportions, real faces: the only real people in the building. They stand in the same light, the same dark and the same ink shadows as the set (`hhInk`) | Puppet joints or strings on them, except in the One More Minute ending |
+| **The four friends** | Real kids, halfway between lifelike and cartoon: real anatomy with a bigger head, eyes, hands and feet, bold brows, painted skin, hair in sculpted locks. One strong colour each. The only real people in the building. They stand in the same light, the same dark and the same ink shadows as the set (`hhInk`) | Puppet joints or strings on them, except in the One More Minute ending |
 | **Everyone the house keeps** | Lanky puppets: residents, the Hush, the host, the Keeper. Peg joints, seams and strings show. Ghost children: head a quarter of the height, big hands and feet | Block bodies, smooth mannequins |
 | **Faces** | Carved. Sunken sockets, glass eyes with small pupils, small mouth, paint worn off the cheeks | Stickers on a ball, big shiny cartoon eyes |
 | **Monsters** | Taller and thinner than a doorway wants. One wrong thing each, tied to the broken promise, readable in silhouette | Gore, random spikes |

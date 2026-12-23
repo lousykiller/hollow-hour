@@ -10,8 +10,9 @@ const [w, h] = opt.size.split('x').map(Number); mkdirSync(dirname(out), { recurs
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] });
 const p = await b.newPage({ viewport: { width: w, height: h } }); let errs = 0;
 p.on('console', m => { if (m.type() === 'error') errs++; console.log('[' + m.type() + ']', m.text().slice(0, 400)); }); p.on('pageerror', e => { errs++; console.log('[pageerror]', e.stack?.slice(0, 600)); });
+await p.route('http://models.local/**', r => r.fulfill({ path: 'public/models/' + new URL(r.request().url()).pathname.slice(1), headers: { 'access-control-allow-origin': '*' } })); 
 await p.setContent('<!doctype html><meta charset=utf8><style>html,body{margin:0;background:#000;height:100%;overflow:hidden}canvas{display:block}</style><body></body>');
-await p.addScriptTag({ content: r.outputFiles[0].text }); await p.waitForFunction('window.READY===true', null, { timeout: 120000 });
+await p.evaluate("globalThis.HH_MODELS = 'http://models.local/'"); await p.addScriptTag({ content: r.outputFiles[0].text }); await p.waitForFunction('window.READY===true', null, { timeout: 120000 });
 const evs = opt.eval.length ? opt.eval : ['0'];
 for (let i = 0; i < evs.length; i++) { const v = await p.evaluate(evs[i]); if (v && typeof v !== 'function' && opt.eval.length) console.log('eval', i, JSON.stringify(v)?.slice(0, 600)); await p.waitForTimeout(+opt.wait); await p.screenshot({ path: evs.length > 1 ? out.replace(/\.png$/, `-${i}.png`) : out, timeout: 120000 }); }
 await b.close(); console.log('done', errs, 'errors'); process.exit(errs ? 1 : 0);

@@ -19,8 +19,8 @@ const MILO = {
     const w = sin(t * 0.8), b = sin(t * 6.4), nod = pulse(t, 11, 5, 9.6, 0.5), look = pulse(t, 7, 1, 2.6);
     P.mov('hips', w * 0.035, -0.018 - abs(w) * 0.008 - abs(b) * 0.012 * nod, 0); P.rot('hips', 0, w * 0.06, -w * 0.07); P.rot('spine', 0, 0, w * 0.1); P.rot('chest', 0, -w * 0.05, w * 0.03);
     leg(P, 'L', 0.05 + max(0, w) * 0.2, -0.12 - max(0, w) * 0.36, 0.06 + max(0, w) * 0.16, 0.05 + w * 0.05); leg(P, 'R', 0.05 + max(0, -w) * 0.2, -0.12 - max(0, -w) * 0.36, 0.06 + max(0, -w) * 0.16, 0.05 - w * 0.05);
-    arm(P, 'L', 0.3, 0.25, 0.1, 0.75, 0.1); arm(P, 'R', 0.3 + 0.35 * nod, 0.25 - 0.3 * nod, 0.1 + 0.25 * nod, 0.75 + 1.15 * nod, 0.1); // hands in the pocket, or on the beat
-    P.rot('head', abs(b) * -0.12 * nod, sin(t * 0.6) * 0.16 + 0.75 * look, sin(t * 3.2) * 0.09 * nod); fist(P, 'L', 0.4); fist(P, 'R', 0.4 + 0.5 * nod); return s.torch ? 0 : nod > 0.5 ? 'smile' : 0;
+    const pk = [-0.44, 0.8, 0.64, 1.93, -0.33, -0.6], r = s.torch ? 0 : nod; arm(P, 'L', ...pk); arm(P, 'R', ...pk.map((v, i) => lerp(v, [0.65, -0.05, 0.35, 1.9, 0.1, 0][i], r))); // both hands in the front pocket, or one on the beat
+    P.rot('head', abs(b) * -0.12 * nod, sin(t * 0.6) * 0.16 + 0.75 * look, sin(t * 3.2) * 0.09 * nod); fist(P, 'L', 0.15, 0.2, 0.5); fist(P, 'R', 0.15 + 0.75 * nod, 0.2 + 0.7 * nod, 0.5); return s.torch ? 0 : nod > 0.5 ? 'smile' : 0;
   },
   walk(P, ph) { const [s, c] = gait(P, ph, 0.62, 1.15, { kn: 0.12 }); P.mov('hips', s * 0.014, abs(c) * 0.05 - 0.032, 0); P.rot('hips', 0, s * 0.16, -s * 0.06); P.rot('chest', 0, -s * 0.24, s * 0.08); P.rot('head', abs(c) * 0.1 - 0.03, s * 0.08, -s * 0.07); for (const [S, d] of [['L', 1], ['R', -1]]) { arm(P, S, -s * d * 0.75, 0, 0.12, 0.3 + max(0, -s * d) * 0.5, sin(ph * 1 + d) * 0.25); fist(P, S, 0.35); } },
   run(P, ph, t) { const [s, c] = gait(P, ph, 1.12, 1.8, { th: 0.22 }); P.mov('hips', 0, abs(c) * 0.1 - 0.04, 0); P.rot('hips', 0, s * 0.2, 0); P.rot('spine', 0.02 + s * 0.05); P.rot('chest', 0.05, -s * 0.2, s * 0.12); P.rot('head', 0.12, sin(t * 5) * 0.25, s * 0.14); // all arms
@@ -37,8 +37,8 @@ const SAGE = {
   idle(P, t, at, s) { // still, counting something. Pushes her glasses up; checks a watch that has stopped
     const br = sin(t * 1.9), push = pulse(t, 13, 3, 4.7), watch = pulse(t, 13, 8, 10.6, 0.4); P.mov('chest', 0, br * 0.003, 0); P.rot('hips', 0, 0.1, 0); P.rot('chest', br * 0.012, -0.1 - 0.1 * watch, 0);
     leg(P, 'L', 0.02, -0.03, 0.01, 0.0); leg(P, 'R', 0.12, -0.24, 0.12, 0.05);
-    arm(P, 'L', lerp(0.22, 0.58, watch), lerp(0.5, 1.09, watch), lerp(0.04, 0.5, watch), lerp(1.0, 2.1, watch), 0.2 * watch, -0.3 * watch); fist(P, 'L', 0.9);
-    arm(P, 'R', lerp(0.02, 1.28, push), lerp(0, 0.49, push), lerp(0.05, -0.1, push), lerp(0.14, 1.81, push), 0.12 * push, -0.55 * push); fist(P, 'R', lerp(0.25, 0.08, push), 0.2, 0.6 * push);
+    arm(P, 'L', lerp(-0.15, 0.58, watch), lerp(1.09, 1.09, watch), lerp(0.5, 0.5, watch), lerp(1.63, 2.1, watch), lerp(0.74, 0.2, watch), lerp(-0.57, -0.3, watch)); fist(P, 'L', 0.95, 1.0, 0.7); // holding her cardigan shut
+    arm(P, 'R', lerp(0.02, 1.28, push), lerp(0, 0.49, push), lerp(0.05, -0.1, push), lerp(0.14, 1.81, push), 0.12 * push, -0.55 * push); fist(P, 'R', lerp(0.32, 0.08, push), lerp(0.5, 0.2, push), lerp(0.35, 0.6, push));
     P.rot('head', -0.3 * watch - 0.05 * push, sin(t * 0.43) * 0.22 * (1 - watch) - 0.35 * watch, 0.05 * sin(t * 0.3)); P.rot('specs', 0.1 * smooth(8, 3, t % 13) * 0 + 0.12 * (1 - push) * smooth(0, 3, t % 13) * (t % 13 < 4 ? 1 : 0)); return 0;
   },
   walk(P, ph) { const [s, c] = gait(P, ph, 0.56, 0.85, { kn: 0.04 }); P.mov('hips', 0, abs(c) * 0.02 - 0.014, 0); P.rot('hips', 0, s * 0.1, 0); P.rot('chest', 0, -s * 0.1, 0); arm(P, 'L', 0.2, 0.55, 0.02, 1.05); fist(P, 'L', 1.1); arm(P, 'R', s * 0.42, 0, 0.04, 0.22 + max(0, s) * 0.2); fist(P, 'R', 0.3); P.rot('coat', -0.05 - abs(s) * 0.1); }, // one hand on the strap
@@ -55,8 +55,8 @@ const DEX = {
   idle(P, t, at, s) { // folds his arms. Checks behind him when he thinks nobody is looking
     const br = sin(t * 1.7), cross = pulse(t, 12, 2.5, 9, 0.5) * (s.torch ? 0 : 1), back = pulse(t, 12, 6, 7.3, 0.18), roll = pulse(t, 12, 10, 11.6); P.mov('chest', 0, br * 0.004, 0); P.rot('chest', br * 0.02 + 0.04 * cross, 0.25 * back, 0); P.rot('hips', 0, 0, 0.03); P.mov('hips', 0.018, -0.006, 0);
     leg(P, 'L', 0.02, -0.05, 0.03, 0.13); leg(P, 'R', 0.1, -0.2, 0.1, 0.15);
-    arm(P, 'L', lerp(0.05, 0.42, cross), lerp(0, 1.1, cross), lerp(0.1, 0.14, cross), lerp(0.35, 1.66, cross)); arm(P, 'R', lerp(0.05, 0.56, cross), lerp(0, 1.1, cross), lerp(0.1, 0.14, cross), lerp(0.35, 1.56, cross)); fist(P, 'L', 0.6); fist(P, 'R', 0.6);
-    P.rot('head', 0.06 * cross, 1.15 * back + 0.1 * sin(t * 0.5) * (1 - back), 0.32 * roll * sin(t * 4)); shrug(P, 0.02 * roll); return back > 0.4 ? 'scared' : 0;
+    arm(P, 'L', lerp(-0.43, 0.42, cross), lerp(0.68, 1.1, cross), lerp(0.17, 0.14, cross), lerp(1.09, 1.66, cross), -0.37 * (1 - cross), -0.23 * (1 - cross)); arm(P, 'R', lerp(-0.43, 0.56, cross), lerp(0.68, 1.1, cross), lerp(0.17, 0.14, cross), lerp(1.09, 1.56, cross), -0.37 * (1 - cross), -0.23 * (1 - cross)); for (const S of ['L', 'R']) fist(P, S, lerp(0.25, 0.6, cross), lerp(0.4, 0.6, cross), lerp(-0.3, 0.3, cross)); // thumbs hooked in his pockets
+    P.rot('head', 0.06 * cross, 1.15 * back + 0.1 * sin(t * 0.5) * (1 - back), 0.32 * roll * sin(t * 4)); shrug(P, 0.02 * roll); return back > 0.4 ? 'scared' : s.torch ? 0 : 'smug';
   },
   walk(P, ph) { const [s, c] = gait(P, ph, 0.55, 0.9, { out: 0.12 }); P.mov('hips', s * 0.03, abs(c) * 0.03 - 0.02, 0); P.rot('hips', 0, s * 0.12, -s * 0.07); P.rot('chest', 0, -s * 0.26, s * 0.13); P.rot('head', 0, s * 0.12, -s * 0.05); for (const [S, d] of [['L', 1], ['R', -1]]) { arm(P, S, -s * d * 0.5, 0.25, 0.2, 0.5 + max(0, -s * d) * 0.25); fist(P, S, 0.8); } }, // a swagger
   run(P, ph) { const [s, c] = gait(P, ph, 1.0, 1.75, { th: 0.3, out: 0.06 }); P.mov('hips', 0, abs(c) * 0.08 - 0.05, 0); P.rot('hips', 0, s * 0.16, 0); P.rot('spine', -0.34); P.rot('chest', -0.05, -s * 0.34, s * 0.06); P.rot('head', 0.42, s * 0.1, 0); for (const [S, d] of [['L', 1], ['R', -1]]) { arm(P, S, -s * d * 1.05 + 0.1, 0.2, 0.12, 1.5); fist(P, S, 1.25); } P.mov('collar', 0, 0.02, 0); },
@@ -71,7 +71,7 @@ const IVY = {
   posture(P) { P.rot('chest', -0.03); P.rot('neck', -0.05); P.rot('head', 0.05); },
   idle(P, t, at, s) { // so still that when her head tips over, slowly, and stays there, you notice
     const br = sin(t * 1.4), tilt = pulse(t, 12, 3, 9, 1.4), sway = sin(t * 0.5); P.rot('hips', 0, 0, sway * 0.02); P.rot('chest', br * 0.014, 0, -sway * 0.02);
-    leg(P, 'L', 0.02, -0.03, 0.02, -0.03); leg(P, 'R', 0.02, -0.03, 0.02, -0.03); for (const S of ['L', 'R']) { arm(P, S, 0.05, 0, 0.03 + br * 0.006, 0.1); fist(P, S, 0.3); } P.rot('ftL', 0, 0.22, 0); P.rot('ftR', 0, -0.22, 0); // toes in
+    leg(P, 'L', 0.02, -0.03, 0.02, -0.03); leg(P, 'R', 0.02, -0.03, 0.02, -0.03); for (const S of ['L', 'R']) { arm(P, S, 0.06, 0.88, 0.31 + br * 0.006, 1.0, -0.15, S === 'L' ? -0.31 : -0.57); fist(P, S, 0.95, 1.05, 0.6); } P.rot('ftL', 0, 0.22, 0); P.rot('ftR', 0, -0.22, 0); // toes in
     P.rot('head', -0.04 * tilt, sin(t * 0.33) * 0.1 * (1 - tilt), 0.36 * tilt); return 0;
   },
   walk(P, ph) { const [s, c] = gait(P, ph, 0.4, 0.5, { kn: 0.03 }); P.mov('hips', 0, abs(c) * 0.007 - 0.005, 0); P.rot('hips', 0, s * 0.05, 0); P.rot('chest', 0, -s * 0.05, 0); for (const [S, d] of [['L', 1], ['R', -1]]) { arm(P, S, 0.05 - s * d * 0.1, 0, 0.02, 0.12); fist(P, S, 0.3); } P.rot('coat', -0.05 * abs(s)); }, // glides. Nothing above the knee moves
@@ -82,6 +82,13 @@ const IVY = {
     const j = sin(t * 41) * 0.005; arm(P, 'R', 0.37, 1.05, -0.12, 2.3, 0.21, -0.05); arm(P, 'L', 0.39, 0.9, -0.12, 2.31, 0.3, -0.24); fist(P, 'R', 0.7); fist(P, 'L', 0.7); P.rot('spine', -0.05 + j); P.rot('chest', -0.06); P.rot('neck', 0.02); P.rot('head', -0.06, sin(t * 0.7) * 0.12, j); shrug(P, 0.024); P.mov('hips', 0, -0.03, 0.01); leg(P, 'L', 0.2, -0.4, 0.2, -0.05); leg(P, 'R', 0.2, -0.4, 0.2, -0.05); P.rot('ftL', 0, 0.3, 0); P.rot('ftR', 0, -0.3, 0);
   },
 };
+/** both arms round something heavy, held against the chest: h = 1 while it is held, u = how far into the throw (0 at rest, 1 let go) */
+export function lug(P, t, ph, going, u = 0) {
+  const dip = smooth(0, 0.3, u) * smooth(0.55, 0.35, u), up = smooth(0.35, 0.7, u), end = smooth(1.6, 1, u), br = sin(t * 2.6) * 0.012; // down, up and out, and the arms stay there a moment, surprised
+  for (const [S, k] of [['L', -1], ['R', 1]]) { arm(P, S, lerp(0.12, 1.27, up) - 0.25 * dip + br, lerp(0.42, 1.1, up), lerp(0.04, 0, up), lerp(0.84, 0.13, up) + 0.25 * dip, lerp(0.15, 0, up), lerp(0.17, 0.45, up)); fist(P, S, lerp(0.35, -0.15, up), 0.35 * (1 - up), 0.15); P.mov('sh' + S, 0, -0.012 + 0.03 * up, -0.02); }
+  P.rot('spine', 0.17 - 0.42 * dip - 0.3 * up * end); P.rot('chest', 0.08, going ? sin(ph) * 0.1 : 0, going ? sin(ph) * 0.05 : 0); P.rot('head', -0.12 + 0.2 * dip, 0, 0); P.mov('hips', 0, -0.035 - 0.07 * dip, 0.03);
+  if (!going) { leg(P, 'L', 0.24 + 0.3 * dip, -0.36 - 0.5 * dip, 0.12 + 0.2 * dip, 0.1); leg(P, 'R', 0.1 + 0.3 * dip, -0.36 - 0.5 * dip, 0.26 + 0.2 * dip, 0.1); }
+}
 export const ACTORS = { milo: MILO, sage: SAGE, dex: DEX, ivy: IVY };
 // the shared poses put a hand near a face; these four have four different faces to reach. [shoulder x y out, elbow, wrist, side, how closed the hand is]
 export const REACH = {

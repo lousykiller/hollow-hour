@@ -8,6 +8,7 @@ import { createTaken, TAKERS, EYES } from '../scares/taken.js';
 import { createPuffs, createBits } from '../scares/fx.js';
 import { levels, lodStep, simplify, shadowBefore, shadowAfter } from '../scares/lod.js';
 import { createEyes } from './eyes.js';
+import { loadKids } from './kids/index.js';
 import { shared } from '../world/materials.js';
 import { createStrings, HUNG } from './strings.js';
 import { hand, ownRig } from '../scares/kit.js';
@@ -49,7 +50,7 @@ export function createActors(scene, opts = {}) {
     e = { id, kind, variant: o?.variant || 0, c, lvl: -1, seen: 0, off: 9, sp: 0, px: null, pz: 0, lit: 0.6, look: null, lookT: Math.random() * 0.25, tint: new THREE.Color(1, 1, 1), born: T }; live.set(id, e); scene.add(c.root); return e;
   }
   function gone(id) { const e = live.get(id); if (!e) return; if (e.c.taken) taken.close(e.c); if (e.c.setHat && e.hat) e.c.setHat(null); level(e, 0); e.c.dispose(); live.delete(id); }
-  function level(e, l) { if (e.lvl === l || !e.c.meshes || e.kind === 'topiary') return; let ok = true; for (const m of e.c.meshes) { if ((m.geometry.index?.count || 0) < 2400 || m.isInstancedMesh) continue; const L = levels(m.userData.full ||= m.geometry, e.c.height || 1.6); if (!L) { ok = false; continue; } m.geometry = L[l]; } for (const m of e.c.meshes) m.castShadow = l < 2 && !!m.userData.shadow && !e.dark && !e.r?.ghost; if (ok) e.lvl = l; }
+  function level(e, l) { if (e.lvl === l || !e.c.meshes || e.kind === 'topiary') return; let ok = true; for (const m of e.c.meshes) { if (m.geometry.userData.ranges) { m.userData.lvl = l; continue; } if ((m.geometry.index?.count || 0) < 2400 || m.isInstancedMesh) continue; const L = levels(m.userData.full ||= m.geometry, e.c.height || 1.6); if (!L) { ok = false; continue; } m.geometry = L[l]; } for (const m of e.c.meshes) m.castShadow = l < 2 && !!m.userData.shadow && !e.dark && !e.r?.ghost; if (ok) e.lvl = l; }
   const tris = e => { let n = 0; if (e.kind === 'topiary') return 3000; for (const m of e.c.meshes || []) if (m.visible) n += Math.min(m.geometry.index?.count || m.geometry.attributes.position.count, m.geometry.drawRange.count) / 3; return n; };
 
   // ---------------------------------------------------------------- props with no skeleton
@@ -238,15 +239,16 @@ export function createActors(scene, opts = {}) {
       if (e.group === 'p') {
         if (mine) { fadeMe(e, own ? 1 : fade); if (own) { c.yaw = base.yaw = camera.rotation.y; for (const m of c.meshes) m.castShadow = false; } }
         if (r.st === 'asleep') { taken.step(c, r.by || 'hush', d, mine && own ? { ...base, own: 1 } : base); if (mine && own) eyes.pose(c, camera, dt, { anim: 'taken_' + (r.by || 'hush'), torch: false, fear: 0.5, speed: 0, by: r.by || 'hush', t: takeT }); return; }
-        const q = playerPose(e, e.pid, r, s, d); c.update(d, { ...base, anim: q.anim, emote: q.emote, torch: q.torch, scared: q.scared, talk: says, pitch: mine && own ? 0 : r.pitch || 0, look: mine && own ? null : q.torch && !(e.dread < 9) ? null : e.look, speed: r.speed ?? e.sp });
-        if (mine && own) { if (c.taken) taken.after(c, d, base); eyes.pose(c, camera, dt, { anim: r.carry === 'roadie' || heavyOf(r) ? 'carry' : q.anim === 'idle' && r.sneak ? 'sneak' : q.anim, torch: q.torch, fear: Math.max(clamp(1.25 - e.dread / 9, 0, 1), eyes.amount * 0.8), speed: e.sp }); return; }
-        if (r.carry === 'roadie' || heavyOf(r) || Object.values(s.npcs || {}).some(n => n.on === e.pid && (n.kind || '') === 'roadie')) { cradle(e); e.arms = 1; } if (q.torch && c.anchors.torch) { const w = c.anchors.torch.getWorldPosition(new THREE.Vector3()); (view.tips ||= {})[e.pid] = { x: w.x, y: w.y, z: w.z, at: frame }; } else if (view.tips) delete view.tips[e.pid]; // where the light really leaves their hand
+        const q = playerPose(e, e.pid, r, s, d), big = heavyOf(r); if (e.big && !big && s.puz?.powers?.heavy?.[e.big]?.s === 'air') { c.heave?.(); e.threw = T; } e.big = big; c.update(d, { ...base, heavy: big ? 1 : 0, anim: q.anim, emote: q.emote, torch: q.torch, scared: q.scared, talk: says, pitch: mine && own ? 0 : r.pitch || 0, look: mine && own ? null : q.torch && !(e.dread < 9) ? null : e.look, speed: r.speed ?? e.sp });
+        if (mine && own) { if (c.taken) taken.after(c, d, base); eyes.pose(c, camera, dt, { anim: big ? 'heavy' : T - (e.threw ?? -9) < 0.5 ? 'heave' : r.carry === 'roadie' ? 'carry' : q.anim === 'idle' && r.sneak ? 'sneak' : q.anim, torch: q.torch, fear: Math.max(clamp(1.25 - e.dread / 9, 0, 1), eyes.amount * 0.8), speed: e.sp }); return; }
+        if (r.carry === 'roadie' || Object.values(s.npcs || {}).some(n => n.on === e.pid && (n.kind || '') === 'roadie')) { cradle(e); e.arms = 1; } if (q.torch && c.anchors.torch) { const w = c.anchors.torch.getWorldPosition(new THREE.Vector3()); (view.tips ||= {})[e.pid] = { x: w.x, y: w.y, z: w.z, at: frame }; } else if (view.tips) delete view.tips[e.pid]; // where the light really leaves their hand
         if (q.scared && q.anim !== 'run') shiver(e, clamp(1.4 - e.dread / 6, 0, 1)); if (c.taken) taken.after(c, d, base); return;
       }
       if (e.ride) { const R = e.ride, p = R.r; c.update(d, { ...base, x: p.x, y: p.y, z: p.z, yaw: R.c.yaw ?? (p.face ?? p.yaw), anim: 'carried', speed: R.sp, scared: true, talk: says, look: e.look }); c.phase = R.c.phase; return; }
       const m = MODE.human[r.mode] || r.anim || r.mode || 'idle', walk = e.sp > 0.3 && !['carried', 'asleep', 'held'].includes(m); c.update(d, { ...base, anim: walk ? (e.sp > 3.4 ? 'run' : 'walk') : m === 'walk' || m === 'run' ? 'idle' : m, talk: says, look: r.look || e.look, scared: e.dread < 7, torch: r.torch }); return;
     }
     const M = MODE[e.kind] || {}, mk = marks[e.pid] || {}; let mode = M[r.mode] || r.mode, look = null;
+    if (e.kind === 'host') { const n = nearest(s, r); c.update(d, { ...only(r), ...base, yaw: r.yaw ?? 0, mode: r.mode, look: n && n.d < 9 ? { x: n.p.x, y: (n.p.y || 0) + 1.5, z: n.p.z } : null, talk: talk[e.pid] > T || talk.voice > T ? 0.35 + 0.55 * Math.abs(Math.sin(T * 11) * Math.sin(T * 6.1)) : 0, calm: view.reduceFlash }); return; } // the ghost by the lamp turns by himself, slowly
     if (e.group === 'n') { // pets
       if (e.ride && e.kind === 'roadie') { const a = e.ride.c.anchors?.chest, P = e.ride; if (a && P.show) { a.getWorldPosition(v); const w = P.c.yaw; c.update(d, { ...base, x: v.x - Math.sin(w) * 0.2, y: v.y - 0.02, z: v.z - Math.cos(w) * 0.2, yaw: w, mode: 'carried', fear: r.shiver || 0, speed: 0 }); if (P.pid === pid0 && fade < 0.5) c.root.visible = false; } else c.root.visible = false; if (r.shiver > 0.3) jitter(c, r.shiver); return; }
       if ((mode === 'idle' || mode === 'sit' || !mode) && e.sp > 0.5) mode = e.sp > 2 ? 'run' : 'walk'; const n = nearest(s, r); if (r.look) look = r.look; else if (r.look === undefined && n && n.d < 5) look = { x: n.p.x, y: (n.p.y || 0) + 1.3, z: n.p.z }; // look: null = minds its own business
@@ -289,12 +291,13 @@ export function createActors(scene, opts = {}) {
     try { for (const o of objs) all.push(renderer.compileAsync(o, wc, scene)); } finally { renderer.setRenderTarget(old); }
     await Promise.race([Promise.all(all), new Promise(r => setTimeout(r, 6000))]);
   }
-  const job = (kind, variant = 0) => async () => { const key = kind + ':' + variant; if (bad.has(kind) || pool.get(key)?.length || [...live.values()].some(e => e.c.poolKey === key)) return; let c; try { c = make(kind, { variant }); } catch { bad.add(kind); return; } await compile(c.root); upload(c.root); for (const m of c.meshes) if ((m.geometry.index?.count || 0) >= 2400) levels(m.userData.full ||= m.geometry, c.height || 1.6); c.dispose(); };
+  const job = (kind, variant = 0) => async () => { const key = kind + ':' + variant; if (bad.has(kind) || pool.get(key)?.length || [...live.values()].some(e => e.c.poolKey === key)) return; let c; try { c = make(kind, { variant }); } catch { bad.add(kind); return; } await compile(c.root); upload(c.root); for (const m of c.meshes) if (!m.geometry.userData.ranges && (m.geometry.index?.count || 0) >= 2400) levels(m.userData.full ||= m.geometry, c.height || 1.6); c.dispose(); };
   function plan(a) { const L = [...(NEXT[clamp(a, 0, 7)] || []), ...(NEXT[clamp(a + 1, 0, 7)] || [])]; warmQ = [...new Set(L)].map(k => job(k)); if (a >= 0) warmQ.push(...Array.from({ length: 7 }, () => () => { scares.warm(); })); }
   function idle(s) { if (s.chase && s.chase.ph !== 'armed' || T - warmAt < 0.6 || !warmQ.length) return; warmAt = T; Promise.resolve(warmQ.shift()()).catch(e => console.warn('actors: warm', e.message)); }
   /** for the loading screen: everything the first act can throw, a slice at a time */
   const HEROES = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne'];
   async function prewarm({ kinds = [...HUMANS.slice(0, 4), 'hush', 'arm', 'willow', 'roadie'], heroes = true, onProgress } = {}) {
+    await loadKids({ small: render?.quality < 2, none: !!render?.light }); // the sculpted four, or the ones drawn in code if the files do not come
     const jobs = [...kinds.map(k => job(k)), ...(heroes ? [...HEROES.map(k => async () => { const h = scares.stage.hero(k), L = [h.group, ...h.extra]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }), async () => { while (scares.warm()); const L = [scares.stage.root, scares.stage.veil]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }] : []), () => { while (lodStep()); }];
     for (let i = 0; i < jobs.length; i++) { try { await jobs[i](); } catch (e) { console.warn('actors: prewarm', e.message); } onProgress?.((i + 1) / jobs.length); await new Promise(r => setTimeout(r, 0)); }
   }
