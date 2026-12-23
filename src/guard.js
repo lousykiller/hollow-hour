@@ -1,0 +1,23 @@
+// Did this page die on this phone last time? Phones with little memory close a heavy page without a word, reload it, and close it again.
+// So a mark is kept while the house is being built or played, and taken away when the page ends the normal way. A mark still there
+// at the start means a crash, and from then on this phone gets a lighter house: 1 = small pictures and simple light, 2 = also a smaller screen picture.
+const K = 'hh.guard', read = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } }, write = o => { try { localStorage.setItem(K, JSON.stringify(o)); } catch { /* private mode */ } };
+
+/** Old iPhones stop at iOS 16 or older, or have the small screen of an iPhone 8. */
+export function small({ ua = navigator.userAgent, w = screen.width, h = screen.height, cores = navigator.hardwareConcurrency || 4, memory = navigator.deviceMemory || 4 } = {}) {
+  const ios = /iPhone|iPod/.test(ua) && ua.match(/OS (\d+)_/); return ios ? +ios[1] <= 16 || Math.max(w, h) <= 667 : memory <= 2 || cores <= 2;
+}
+export function createGuard(now = () => Date.now()) {
+  const start = now(), was = read(), crashed = !!was.open && now() - was.open < 6 * 60e3; let on = false;
+  const n = !crashed ? 0 : now() - (was.at || 0) < 10 * 60e3 ? (was.n || 0) + 1 : 1; // crashes in a row
+  const g = { crashed, n, light: Math.max(small() ? 1 : 0, Math.min(2, (now() - (was.at || 0) < 14 * 864e5 ? was.light || 0 : 0) + (crashed ? 1 : 0))),
+    /** on while the page does something heavy */
+    busy(v) { on = v; mark(); },
+    /** the picture was lost: the graphics side ran out */
+    lost() { g.light = Math.min(2, g.light + 1); write({ light: g.light, at: now() }); on = false; } };
+  const keep = () => ({ light: crashed || was.light ? g.light : 0, at: crashed ? start : was.at || 0, n: n || was.n || 0 });
+  const mark = () => write(on && document.visibilityState !== 'hidden' ? { ...keep(), open: now() } : keep());
+  mark(); setInterval(() => { if (on) mark(); }, 20000);
+  document.addEventListener('visibilitychange', mark); addEventListener('pagehide', () => { on = false; mark(); });
+  return g;
+}

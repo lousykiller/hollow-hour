@@ -697,6 +697,11 @@ export function poseHuman(c, P, anim, t, at, s) {
       armPose(P, 'R', 1.25 + w * 0.14, 0, 0.0, 0.25 - w * 0.2, 0.35); armPose(P, 'L', 0.75, -0.3, 0.1, 0.9);
       break;
     }
+    case 'kneel': { // down on one knee to somebody small, both hands held out to theirs
+      P.mov('hips', 0, -0.29, 0.06); legPose(P, 'L', 1.5, -1.6, 0.1, 0.08); legPose(P, 'R', 0.15, -1.85, 0.9, 0.05);
+      P.rot('spine', -0.12); P.rot('chest', -0.06 + br * 0.02); P.rot('head', 0.04, 0, 0.05); armPose(P, 'R', 0.62, 0.2, 0.0, 0.75, 0.2); armPose(P, 'L', 0.72, 0.1, 0.04, 0.6, 0.15);
+      break;
+    }
     case 'dragged': { // face down, hauled backward by the right ankle, clawing at the floor
       const c1 = Math.sin(t * 9), c2 = Math.sin(t * 9 + PI), j = Math.sin(t * 31) * 0.04;
       P.mov('hips', 0, -0.43, 0.12); P.rot('hips', -1.5, 0, j); P.rot('spine', 0.16 + j, j, c1 * 0.08); P.rot('chest', 0.2, c1 * 0.14, 0);

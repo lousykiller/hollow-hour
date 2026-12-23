@@ -58,7 +58,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
     const E = face.update(d, auto, talk, ex, ey), e = face.expr, wide = e === 'scared' || e === 'scream', shut = face.blink > 0.05 ? 1 : E.lid + (e === 'asleep' || wide ? 0 : H.lid || 0), snap = ease(face.blink > 0 ? 70 : shut < lid ? 24 : 12);
     lid += (Math.min(1, shut) - lid) * snap; low += ((E.low || 0) - low) * ease(14); iris += (E.iris - iris) * ease(wide ? 18 : 5); for (let i = 0; i < 3; i++) brow[i] += (E.brow[i] - brow[i]) * ease(16);
     const jit = wide ? 0.05 * Math.sin(t * 47) : 0; for (const [s_, k] of [['L', -1], ['R', 1]]) {
-      P.rot('eye' + s_, face.ly * 0.42 + jit, -face.lx * 0.5 + k * 0.03, 0); P.scale('iris' + s_, iris); P.rot('lid' + s_, -Math.min(1, lid + (k > 0 ? H.lidUneven || 0 : 0) * (lid < 0.7 ? 1 : 0)) * 1.05, 0, e === 'sad' || wide ? k * -0.12 : e === 'grit' ? k * 0.2 : 0); P.rot('low' + s_, low * 0.42, 0, 0);
+      P.rot('eye' + s_, face.ly * 0.42 + jit, -clamp(face.lx, -0.66, 0.66) * 0.5 + k * 0.03, 0); P.scale('iris' + s_, iris); P.rot('lid' + s_, -Math.min(1, lid + (k > 0 ? H.lidUneven || 0 : 0) * (lid < 0.7 ? 1 : 0)) * 1.05, 0, e === 'sad' || wide ? k * -0.12 : e === 'grit' ? k * 0.2 : 0); P.rot('low' + s_, low * 0.42, 0, 0);
       const cock = k < 0 ? E.cock || 0 : 0, inner = brow[0] * 0.75, z = -k * inner + k * brow[1] * 0.5; P.rot('brow' + s_, 0, 0, z + (cock ? 0.1 : 0)); P.mov('brow' + s_, 0, brow[2] + cock + (talk > 0.1 ? 0.004 * face.open : 0), -Math.max(0, brow[2]) * 0.25);
     }
     suck[0].value = suck[1].value = face.jaw;

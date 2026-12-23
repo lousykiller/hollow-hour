@@ -1,9 +1,10 @@
 // COOK SUET. Blind; he only hears. Sneak past him in act 2, then fight him with his own bells: hot, plated, put away.
 import { SUET, BELL_TARGET } from '../../shared/foes.js';
-import { caseOf, released, release, list, upright, awake, near, dist, clamp, spawn, drop, dropAll, setMode, go, stepTo, tryReach, trail, caught, blow, by, yawTo, turn, wrap, hear, cast, gagged, later, canCatch } from './util.js';
+import { caseOf, released, release, list, upright, awake, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, stepTo, tryReach, trail, caught, blow, by, yawTo, turn, wrap, hear, cast, gagged, later, canCatch, knows, learn, teach } from './util.js';
 
 const HERE = o => o.x > -19.5 && o.x < -9 && o.z > -20.5 && o.z < -7 && o.y > -1.5 && o.y < 3; // the kitchen
 const PAT = ['ki_pat_1', 'ki_pat_2', 'ki_pat_3', 'ki_pat_4'];
+const lane = (p, a, b) => { const l = Math.max(0.1, dist(a, b)), dx = (b.x - a.x) / l, dz = (b.z - a.z) / l, k = clamp((p.x - a.x) * dx + (p.z - a.z) * dz, 0, l); return Math.hypot(p.x - a.x - dx * k, p.z - a.z - dz * k); }; // how far p stands from the line a to b
 function charge(api, f, to, why) { f.yaw = yawTo(f, to); f._to2 = { x: to.x, y: f.y, z: to.z }; f._why = why; f._len = Math.min(cast(api, f, 14) - 0.5, 14); f._run = 0; f.dx = -Math.sin(f.yaw); f.dz = -Math.cos(f.yaw); f.tell = 0; setMode(f, 'listen'); f._tell = SUET.tell; api.sfx('suet_roar', f.x, f.y + 2, f.z); }
 export default {
   id: 'suet',
@@ -14,6 +15,7 @@ export default {
     const calm = !!s.flags.suet_calm; if (boss && !calm && f.mode === 'sit') { s.flags.suet_hits = 2; s.flags.suet_calm = 0; f._rel = undefined; f._said = 0; setMode(f, 'idle'); f._quiet = 2; s.boss = null; } // a wrong supper: one more charge
     if (boss && !calm && s.boss?.id !== 'suet') { s.boss = { id: 'suet', ph: 1, t: 0, prog: s.flags.suet_hits || 0, goal: 3, need: SUET.need[s.flags.suet_hits || 0] || null, cold: 0 }; f._bell = s.puz.bells?.n || 0; api.music('suet'); }
     if (boss && calm && !(f.mode === 'stunned' && f.modeT < f._stun)) { if (s.boss?.id === 'suet') { s.boss = null; dropAll(s, 'cleaver_'); } if (released(s, 'suet', s.flags.soup_eaten)) { if (f.mode !== 'unmasked') setMode(f, 'unmasked'); if (release(api, f, dt, caseOf(s, 'suet') ? [[17, 'a2_suet_rest_1', 'suet'], [21.5, 'a2_suet_rest_2', 'suet']] : [[0, 'a2_suet_rest_1', 'suet'], [4.5, 'a2_suet_rest_2', 'suet']], caseOf(s, 'suet') ? 24 : 0)) s.flags.suet_rest = 1; return; } const t = api.anchors.ki_soup, q = { x: t.x - 1.6, y: 0, z: t.z - 1.2 }; if (f.mode !== 'sit') { if (go(api, f, q, 1.3, dt) !== 'there') setMode(f, 'walk'); else { f.yaw = yawTo(f, t); setMode(f, 'sit'); if (!f._said) { f._said = 1; api.say('a2_suet_sit_1', { who: 'suet' }); later(api, 2.5, 'a2_suet_sit_2', 'suet'); } } } return; }
+    if (!knows(s, 'suet')) { if (boss) learn(s, 'suet'); else return this.lesson(api, f, dt); }
     if (s.boss) s.boss.t += dt; trail(f, api.t); if (f.seat) return this.meal(api, f, dt); this.cleavers(api, dt); const ps = upright(s).filter(HERE);
     if (f.mode === 'grab') { if (f.modeT > 1.6) { setMode(f, 'idle'); f._quiet = 3; } return; }
     if (f.mode === 'stunned') { if (f.modeT > f._stun) { setMode(f, 'shrug'); if (f._warm) { f._warm = 0; } } return; }
@@ -34,6 +36,21 @@ export default {
     // walk his rounds, stopping to listen
     f._lis = (f._lis ?? by(s, SUET.listen)) - dt; if (f._lis < 0) { if (f.mode !== 'listen' && api.rng() < 0.4) api.say('a2_suet_mutter', { who: 'suet' }); setMode(f, 'listen'); if (f._lis < -SUET.listenT) f._lis = by(s, SUET.listen); return; }
     const q = api.anchors[PAT[f._pat]], r = go(api, f, q, SUET.walk, dt); setMode(f, 'walk'); if (r !== 'go') f._pat = (f._pat + (r === 'stuck' ? 2 : 1)) % 4;
+  },
+  // The lesson: he cannot see you, and he can hear a pan. One falls at the other end of the kitchen, he flattens it, and he is sorry.
+  lesson(api, f, dt) {
+    const s = api.state, ps = upright(s).filter(HERE), L = f._les ||= { ph: 0, t: 0 }; L.t += dt; const on = ph => { L.ph = ph; L.t = 0; };
+    if (L.ph === 0) { const r = go(api, f, api.anchors[PAT[f._pat]], SUET.walk * 0.8, dt); setMode(f, 'walk'); if (r !== 'go') f._pat = (f._pat + 1) % 4; if (ps.some(p => dist(p, f) < 9 && clear(api, p, f, 1.5, 1.6)) || ps.length && L.t > 40) on(1); return; }
+    if (L.ph === 1) { setMode(f, 'listen'); if (L.t < 1.5) return; // where: far from everybody, with a straight run at it
+      const spots = [...PAT, ...Object.values(BELL_TARGET)].map(id => api.anchors[id]).filter(q => dist(q, f) > 3.2 && clear(api, f, q, 0.9, 0.9)), far = q => Math.min(...ps.map(p => dist(p, q)), 20) + 3 * Math.min(...ps.map(p => lane(p, f, q)), 2); const q = spots.sort((a, b) => far(b) - far(a))[0] || { x: f.x, y: 0, z: f.z - 2 };
+      L.at = { x: q.x, y: 0, z: q.z }; api.emit({ t: 'fx', k: 'crash', x: q.x, y: 1, z: q.z, what: 'pan' }); api.sfx('pot_clang', q.x, 0.4, q.z); on(2); return; }
+    if (L.ph === 2) { turn(f, yawTo(f, L.at), 4, dt); if (L.t > 0.7) { charge(api, f, L.at, 'lesson'); on(3); } return; }
+    if (L.ph === 3) { if (f._tell > 0) { f._tell -= dt; f.tell = clamp(1 - f._tell / SUET.tell, 0, 1); if (f._tell <= 0) { f.tell = 0; setMode(f, 'charge'); } return; }
+      const m = SUET.charge * dt; f.x += f.dx * m; f.z += f.dz * m; f._run += m; for (const p of ps) if (dist(p, f) < 1.1) blow(api, p, f, 'suet', 6, 2);
+      if (f._run >= f._len || dist(f, L.at) < 0.6) { api.emit({ t: 'fx', k: 'crash', x: f.x, y: 0.6, z: f.z, what: 'pan' }); api.sfx('pot_clang', f.x, 0.3, f.z); api.sfx('suet_thud', f.x, 1, f.z); api.shake(0.45); f._stun = 1; setMode(f, 'stunned'); on(4); } return; }
+    if (L.t > 1.1 && f.mode === 'stunned') { setMode(f, 'shrug'); teach(api, 'teach_suet', 'suet', 0.3); }
+    if (L.t > 2.7 && f.mode === 'shrug') setMode(f, 'listen');
+    if (L.t > 4.2) { learn(s, 'suet'); f._les = null; f._quiet = 1.5; f._lis = SUET.listen[0]; f._path = null; }
   },
   // The first guest he finds is not hurt. He sits them down in a bib, sets out an empty bowl, and stands behind the chair, listening.
   // While he listens to one spoon, everyone else can walk straight past him. Stop eating, or get up, and he takes you.

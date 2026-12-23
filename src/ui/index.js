@@ -33,7 +33,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
   const hud = createHud({ root, settings, emit, inp, audio, act }); root.append(hud.el);
   const talk = createTalk({ root, audio, emit, settings, hud });
   let report = null;
-  const screens = createScreens({ root, emit, act, audio, settings, setSetting, toast: talk.toast, chapters, report: () => report?.() || '' });
+  const screens = createScreens({ root, emit, act, audio, settings, setSetting, toast: talk.toast, chapters, fit: () => resize(), report: () => report?.() || '' });
 
   function applySettings() {
     const c = root.classList; c.toggle('lefty', S.lefty); c.toggle('calm', S.reduceMotion); c.toggle('noflash', S.reduceFlash);

@@ -11,7 +11,7 @@ import { createFront } from '../front/index.js';
 export { CODE_LETTERS } from '../front/index.js';
 
 
-export function createScreens({ root, emit, act, audio, settings, setSetting, toast, chapters = [], report = () => '' }) {
+export function createScreens({ root, emit, act, audio, settings, setSetting, toast, chapters = [], fit, report = () => '' }) {
   const base = h('div.hh-screens'), over = h('div.hh-over', { hidden: true });
   const tapped = (fn, k = 'ui_tap') => e => { audio?.sfx?.(k); fn(e); };
   const btn = (label, fn, { cls = '', ico, sub } = {}) => h(`button.hh-btn${cls ? '.' + cls : ''}`, { onclick: tapped(fn) }, ico && icon(ico), h('span', label, sub && h('small', sub)));
@@ -95,7 +95,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
     s._back = () => d.from === 'settings' ? openOver('settings', d.d || {}) : d.from === 'pause' ? openOver('pause', d.d || {}) : closeOver(); return s;
   };
   root.append(base, over);
-  const front = createFront({ root, base, emit, audio, settings, share: d => share(d), go: (n, d) => go(n, d), openOver: (n, d) => openOver(n, d), data: () => data, chapters }); Object.assign(V, front.views);
+  const front = createFront({ root, base, emit, audio, settings, share: d => share(d), go: (n, d) => go(n, d), openOver: (n, d) => openOver(n, d), data: () => data, chapters, fit }); Object.assign(V, front.views);
   function sheet(title, cls, ...kids) {
     const el = h('div.hh-sheet', { onclick: e => { if (e.target === el) back(); } }, paper(cls, h('header', h('h2', title), h('button.hh-small.x', { 'aria-label': 'Close', onclick: tapped(() => back(), 'ui_back') }, icon('close'))), ...kids)), back = () => (el._back || closeOver)();
     return el;

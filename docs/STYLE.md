@@ -43,6 +43,9 @@ The house is a puppet stage, and four real kids have walked onto it. Everyone th
 ### The house points the way (doorlight.js, storm.js)
 
 - **Light under the doors.** A door you can open spills cool moonlight on the floor and through its keyhole. A locked door is dark. The door on the way forward is warm, brighter, and throws a long fan of light you can see from across the room. `view.way` or `state.guide.door` names it, one id or a list.
+- **Names over the doors.** Doors people have to find carry a gilt board on the side they come from (`src/shared/props/boards.js`), which reads without the flashlight. The kitchen's swing door also has a round window with stove light behind it, above the height of the chairs.
+- **One big shape per room reads in the dark.** In the hall it is the great clock: before the lamps are back its face and the case behind the pendulum hold a little old gold. Everything else may wait for the flashlight.
+- **Calm ink.** Bare walls take fewer lines than things do (`calm` in `matnames.js`), and painted pictures take almost none, so the eye goes to the objects.
 - **Feet.** Whoever stands behind a lit door blocks its light. It may be a friend. In a restless room (`state.shift` 2 or more) there are sometimes feet with nobody above them.
 - The Hush takes this light like any other, so doors stop guiding you exactly when she is near.
 - **The storm stops at the porch.** Snow falls hard everywhere outdoors, drawn as pen strokes along the way it moves. Inside 7.5 m of the front step it has stopped: large paper snowflakes hang in the air until dawn. Falling and stopped must never look alike.

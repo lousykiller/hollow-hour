@@ -35,14 +35,14 @@ export function createGlass({ calm = () => false } = {}) {
   const c = h('canvas.fr-ice'), digits = h('b', '3:07'), radio = h('div.radio', h('span', digits, h('small', 'AM')));
   const van = h('div.fr-van', roof(), h('i.pillar.l'), h('i.pillar.r'), charm(), h('div.dash', dash(), wheel(), radio, walkie())), flashEl = h('i.fr-flash'), blackEl = h('i.fr-black');
   const el = h('div.fr-glass', { 'aria-hidden': 'true' }, h('i.fr-sky'), c, van, h('i.fr-shade'), flashEl, blackEl);
-  el.hidden = true; let g = c.getContext('2d'), P = null, w = 0, hh = 0, k = 1, mode = 'off', target = 'full', ready = false, meltT = 0, acc = 0, prev = null, t = 0, tick = 9, jump = 0, size = '', held = false;
+  el.hidden = true; let g = c.getContext('2d'), P = null, w = 0, hh = 0, k = 1, mode = 'off', target = 'full', ready = false, late = 0, meltT = 0, acc = 0, prev = null, t = 0, tick = 9, jump = 0, size = '', held = false;
   function resize() {
-    const W = el.clientWidth, H = el.clientHeight, key = W + 'x' + H; if (!W || !H || key === size) return; size = key; k = Math.min(1, 1100 / Math.max(W, H)); w = c.width = Math.round(W * k); hh = c.height = Math.round(H * k); P = ice(w, hh); g = c.getContext('2d'); g.drawImage(P[target], 0, 0);
+    const W = el.clientWidth, H = el.clientHeight, key = W + 'x' + H; if (!W || !H || key === size) return; size = key; late = 0; k = Math.min(1, 1100 / Math.max(W, H)); w = c.width = Math.round(W * k); hh = c.height = Math.round(H * k); P = ice(w, hh); g = c.getContext('2d'); g.drawImage(P[target], 0, 0);
   }
   const print = (shapes, x, y, s, rot, a) => { g.save(); g.globalCompositeOperation = 'destination-out'; g.translate(x * k, y * k); g.rotate(rot); g.scale(s * k, s * k); for (const [X, Y, rx, ry, q = 0] of shapes) { g.save(); g.translate(X, Y); g.rotate(q); g.scale(rx * 1.12, ry * 1.12); const f = g.createRadialGradient(0, 0, 0.55, 0, 0, 1); f.addColorStop(0, `rgba(0,0,0,${a})`); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(-1, -1, 2, 2); g.restore(); } g.restore(); };
   return {
     el,
-    mode(m) { if (m === mode) return; mode = m; el.dataset.m = m; el.hidden = m === 'off'; target = ready && !held && m !== 'join' && m !== 'create' ? 'edge' : 'full'; if (ready && target === 'edge') meltT = 1.6; if (m !== 'off') resize(); },
+    mode(m) { if (m === mode) return; mode = m; el.dataset.m = m; el.hidden = m === 'off'; target = ready && !held && m !== 'join' && m !== 'create' ? 'edge' : 'full'; if (ready && target === 'edge') meltT = 1.6; if (m !== 'off' && (m !== 'line' || !P)) resize(); },
     /** The house is ready behind the ice: let it through. */
     melt() { if (ready) return; ready = true; setCls(el, 'ready', true); if (mode === 'title' && !held) { target = 'edge'; meltT = 2.6; } },
     wipe(x, y, first) { if (!P || mode === 'line' || mode === 'off') { prev = null; return; } g.save(); g.globalCompositeOperation = 'destination-out'; const r = 25 * k; x *= k; y *= k; if (first || !prev) prev = [x, y]; const d = Math.hypot(x - prev[0], y - prev[1]), n = Math.max(1, d / (r * 0.35) | 0); for (let i = 1; i <= n; i++) blob(g, prev[0] + (x - prev[0]) * i / n, prev[1] + (y - prev[1]) * i / n, r, 0.75); g.restore(); prev = [x, y]; },
@@ -60,7 +60,9 @@ export function createGlass({ calm = () => false } = {}) {
     get isReady() { return ready; }, resize,
     parallax(x, y) { if (!calm()) van.style.transform = `translate(${(-x * 7).toFixed(1)}px,${(-y * 4).toFixed(1)}px)`; },
     update(dt) {
-      if (mode === 'off') return; t += dt; resize();
+      if (mode === 'off') return; t += dt;
+      // a phone being turned changes size several times: stretch the old ice, and paint new ice once it lies still. Nobody sees any in the line-up
+      if (mode !== 'line' && el.clientWidth + 'x' + el.clientHeight !== size && (late += dt) > 0.35) resize();
       // the radio tries for 3:08 and never gets it
       if ((tick -= dt) < 0) { tick = 11 + (t * 5.7) % 8; jump = 0.5; } if (jump > 0) { jump -= dt; digits.textContent = jump > 0.12 ? (jump * 20 & 1 ? '3:08' : '3:0 ') : '3:07'; if (jump <= 0) digits.textContent = '3:07'; }
       if (!P || mode === 'line') return;
