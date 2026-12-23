@@ -27,7 +27,7 @@ In 1926 Pip Vane, eight, was dying of a sleeping sickness. Alistair, a clockmake
 All of this is approved: the brass hand, Gerald, Pip's death as a release, the wrong choice, time racing forward at the end, Willow and Roadie, and the haunted hedges.
 
 ## Rules of the house (the building must never break these)
-1. The clock runs on the heartbeats of children who are AWAKE at 3:07. The Voice wants visitors awake and inside. That is why he asks "are you quite awake?"
+1. The clock runs on the heartbeats of children who are AWAKE at 3:07. The Voice wants visitors awake and inside. That is why he asks "are you quite awake?" Fright keeps a child awake, so a frightened heart is worth more to him. The house learns what frightens each player and aims at it.
 2. The Hush hunts awake children to put them to sleep and carry them to the front door. Asleep, they are no use to the clock. That is why you wake tucked in, shoes side by side, bed facing the door.
 3. She can reach the front door. She can never open it. It opens only for morning.
 4. She does not enter a room where someone is asleep. Light makes her hurry, never angrier.
@@ -71,7 +71,7 @@ The dare as Wren's phone video, the walkie going wrong at the van, then the run 
 Act 4's job is to break the plan of simply leaving, and to tell players before the twist what morning means for Pip.
 
 ## Clues to the twist, in order
-Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Biscuit. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. The four clue barks play once each, in order, before act 6.
+Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Biscuit. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. The texts are warnings, and they are politely punctuated. The four clue barks play once each, in order, before act 6.
 
 ## The catch, and whose hand it is
 Every Hush catch has two parts. Her veil fills the screen from the front. Something unseen drags you backwards by the ankle. Then her hands, a hum, black, and you wake tucked in. The dragging hand is the Keeper's, brass, up through the floor. She is tearing you free. The clue is fair: she was in front of you (`clue_ankle`, once, after the second catch). In act 6, after the film, up to three of the party's own catches replay from outside with the hand in plain sight. If nobody was ever caught, use `a6_replay_none`. Boss catches are the bosses' own and do not replay.
@@ -106,6 +106,24 @@ Gerald, 14, went in on a dare in 1986. His sister Donna, ten, bet him he would n
 | One More Minute | A thumb is still on the button 20 s after LET GO | The Keeper thanks you. Everyone is seated at the long table. TIME PLAYED: ONE MINUTE. TIME PASSED: FORTY YEARS. A new kid's voice on the walkie. Then Odette brings you back to try again. Skippable the second time |
 | Morning | Gerald not found | Pip is free. The attic light goes out |
 | Everybody Home | Gerald found | Pip is free, and Donna gets her brother back |
+
+## The house notices you
+The owner asked to push the creep factor. These four ideas sit inside the rules above.
+- **He remarks on your habits** (`vn_`). Every remark must be TRUE when it plays, so the trigger is part of the line. Fond, never mocking, and only about what the player did in the game. At most one every few minutes.
+- **Only you** (`vp_`). Asides to one player that the others never hear. "There is nothing there" may only play when nothing is there. He still never lies.
+- **The texts** (`tx_wren_`). One player gets a text from Wren's number while Wren is standing beside them, although nobody has signal. Wren dropped her phone when the door shut. The Hush picked it up. She has no mouth, so she writes: full stops, no slang, and "Dear friend", like the forty letters that begin *Dear Pip*. It reads as a threat and every text is a true, kind warning. Use "Not that door" only when that door really is a mistake. At most four in a run, from act 3 to act 5, one player each. This is the scary thing helping, again. In act 6 she gives the phone back (`a6_odette_phone`).
+- **Coming back** (`vr_`). He remembers players who have finished. `vr_letgo` only for those who reached 3:08.
+
+## Strings
+Everyone bound by a promise hangs from fine threads that rise into the dark, visible in torchlight. They fall when that person is released. Suet, Nettle, Thorne, Latch, the Hush and the Keeper all have them, his running up into his own clock, because he is caught in it too. Pip has one, and it goes at dawn. Biscuit, Willow, Roadie, Gerald and the players have none: nobody bound them with a promise. The exception is One More Minute, where everyone at the table has them. The Hush's threads are a fair clue, since something that hangs from threads is not the one in charge. Pip explains it once (`pip_strings`) and nobody else ever does.
+
+## The Understudy
+A clockwork puppet, made by Alistair to keep children apart, awake and frightened. It takes the shape of whoever has wandered off. It has strings, no torch and no footsteps, and it can only repeat something that person has already said tonight.
+- **He does not lie about it.** He never calls it by a player's name or says it is one of them. What he does say is true: he counts one more than came in, and he made a great many toys.
+- **It can also be a friend shut outside the gate,** calling "We'll keep the lights on!" from a dark corridor. Players watched that gate close. This is also how it works for one player alone.
+- **How to tell:** strings, no torch, no footsteps, nothing new to say. Ask it something with a quick phrase and it repeats itself.
+- It never appears during a release, in the Den, or beside Pip's gravestone. Those moments stay honest.
+- In the workshop one sits unfinished on the bench, in a small yellow raincoat.
 
 ## Voice directions
 Lines tagged card, chalk or note are silent. Everything else can be spoken.
