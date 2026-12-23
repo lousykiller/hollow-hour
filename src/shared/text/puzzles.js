@@ -262,7 +262,7 @@ export const HINTS = {
   a2_sneak: ['He can\'t see. He can hear.', 'Push the stick gently and you make no sound. And he always answers the hatch.', 'The cellar door is in the far left corner. Don\'t step on the duck.'],
   a2_fuses: ['Three fuses, three metals, somewhere in this cellar.', 'The first letters match the slots.', 'Copper in K, glass in G, iron in U.'],
   a2_valve: ['Steam before spark.', 'The steam dies as soon as nobody is holding it.', 'One holds the valve while another throws the lever. On your own? The steam lasts 14 seconds. Run.'],
-  a2_boss: ['He cannot see a thing. He hears everything.', 'He wrote tonight\'s orders on the chalkboard.', 'Ring the stove, the dresser, then the cold room, and get clear each time.'],
+  a2_boss: ['He cannot see a thing. He hears everything.', 'He wrote tonight\'s orders on the chalkboard.', 'Ring the stove, the dresser, then the cold room, and get clear each time. If he breaks out, put him back.'],
   a2_soup: ['He only wants one thing.', 'There\'s a bowl on the little table, and more than one spoon.', 'Hold the button at the little table until the soup is gone. It goes faster with everybody.'],
   a3_dolls: ['Four papers, four dolls.', 'The watch is about the big clock.', 'Pip in Pip\'s Room, Nanny in the Nursery, Mother in her own room upstairs. The little clock face opens. Papa goes inside. Candle in a window? One of you looks, one of you goes there alone.'],
   a3_nettle: ['You played this downstairs.', 'Look up from Pip\'s pillow.', 'Someone stares at Nanny. Everyone else winds. Then moon, star, bird, star, door.'],

@@ -119,7 +119,7 @@ export function teach(api, id, who, sec = 0) { const T = api.state.taught ||= {}
 // the hand closes, the face is there, and then you are out of it and running, and whatever had you needs a moment. The next time it keeps whoever it has.
 const SMALL = 2, LOOSE = 2.4;
 export function tearLoose(api, f, p, kind) {
-  const s = api.state, C = s.chase || s.boss; if (!C || size(s) > SMALL || p.st !== 'ok' || kind === 'longhand') return false; if (C.loose && !(C.id === 'c5' && size(s) === 2 && C.loose !== p.pid && !C.loose2)) return false; if (C.loose) C.loose2 = 1; else C.loose = p.pid; // in the maze a pair has one each: there is no last door to run for
+  const s = api.state, C = s.chase || s.boss; if (!C || Math.min(C.n0 ?? 4, size(s)) > SMALL || p.st !== 'ok' || kind === 'longhand') return false; if (C.loose && !(C.id === 'c5' && size(s) === 2 && C.loose !== p.pid && !C.loose2)) return false; if (C.loose) C.loose2 = 1; else C.loose = p.pid; // in the maze a pair has one each: there is no last door to run for
   api.emit({ t: 'scare', k: 'catch_' + kind, slip: 0.62, to: p.pid, x: p.x, y: p.y, z: p.z }); p.safe = api.t + LOOSE + 0.6; const q = f && dist(f, p) > 0.05 ? f : { x: p.x + Math.sin(p.yaw) * -1, z: p.z + Math.cos(p.yaw) * -1 }; knock(api, p, q, 4.5, 2, 0.2); api.stat(p.pid, 'loose', 1);
   if (f) { f._rch = null; f._tap = null; f._gagT = LOOSE; f._wait = Math.max(f._wait || 0, LOOSE); setMode(f, 'still'); } if (s.boss?.id === 'latch') s.boss.stop = LOOSE; if (s.chase) { s.chase.paused = Math.max(s.chase.paused || 0, LOOSE); if (kind === 'arms') s.chase.h = Math.max(0, s.chase.h - 5); }
   return true;
@@ -148,7 +148,7 @@ export function release(api, f, dt, lines, secs) { if (f._rel === undefined) { f
 // Three or four of you can lose a chase too: two caught in the same one, and neither of them up again, brings everybody back to the night-light.
 // A friend who shakes one of them awake in time has saved the whole party. With two of you it is still both.
 export function lostTwo(api, c, dt) { // c.fell: 1 lying there, 2 already back in bed
-  const s = api.state; if (size(s) < 3) return false; const F = c.fell ||= {}; for (const p of list(s)) { if (p.st === 'asleep') F[p.pid] = 1; else if (p.st === 'waking' && F[p.pid]) F[p.pid] = 2; else if (F[p.pid] === 1 || p.st === 'away') delete F[p.pid]; } const n = Object.keys(F).filter(id => s.players[id] && s.players[id].st !== 'away').length; if (n < CHASE.lose) { c.lostT = 0; return false; }
+  const s = api.state; if ((c.np ?? size(s)) < 3) return false; const F = c.fell ||= {}; for (const p of list(s)) { if (p.st === 'asleep') F[p.pid] = 1; else if (p.st === 'waking' && F[p.pid]) F[p.pid] = 2; else if (F[p.pid] === 1 || p.st === 'away') delete F[p.pid]; } const n = Object.keys(F).filter(id => s.players[id] && s.players[id].st !== 'away').length; if (n < CHASE.lose) { c.lostT = 0; return false; }
   c.heat = 1; if ((c.lostT = (c.lostT || 0) + dt) < CHASE.loseT) return false; c.lostT = 0; later(api, 5, 'lost_two', 'house'); api.wipe('chase'); return true;
 }
 // Say something a little later. The queue is state, so a new host still says it.
@@ -160,7 +160,8 @@ export function petWatch(api, id, at, f, on, B) {
 }
 export const petFree = s => { const d = s.npcs[s.flags.pet_busy]; if (d) { d.look = null; d.mode = 'idle'; } s.flags.pet_busy = 0; };
 export const later = (api, sec, id, who) => { (api.state.lines ||= []).push({ at: api.t + sec, id, who }); };
-export function stepLines(api) { const q = api.state.lines; if (!q?.length) return; const l = q.find(l => l.at <= api.t); if (!l || !api.quiet() && api.t - l.at < 5) return; q.splice(q.indexOf(l), 1); if (api.quiet()) api.say(l.id, { who: l.who }); }
+export function stepLines(api) { const q = api.state.lines; if (!q?.length) return; const l = q.find(l => l.at <= api.t); if (!l || !api.quiet() && api.t - l.at < (api.state.taught?.[l.id] ? 20 : 5)) return; // a lesson waits its turn; anything else is stale after five seconds
+  q.splice(q.indexOf(l), 1); if (api.quiet()) api.say(l.id, { who: l.who }); }
 
 // Never the same night twice. The first night gets version 0 of everything, the one built first and best; every night after that differs
 // from the night before it, scare by scare, and no two scares keep step. hush_spot opens every hunt, so it also turns within a night.
