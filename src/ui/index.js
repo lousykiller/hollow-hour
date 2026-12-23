@@ -18,10 +18,11 @@ function grain() {
 }
 
 /**
- * createUI(root, {audio}) -> { input, on, update(view,dt), show(screen,data), toast, say, dispose, ... }
+ * createUI(root, {audio, chapters: [{k, act, name}]}) -> { input, on, update(view,dt), show(screen,data), toast, say, dispose, ... }
+ * With chapters, a list for testing appears on the title, in the pause menu and in Settings; it emits 'chapter' {k, solo}.
  * view: { state, me, prompts, project(x,y,z)->{x,y,behind}, input, fear, chase?, clock?, reduceMotion, reduceFlash }
  */
-export function createUI(host, { audio = null } = {}) {
+export function createUI(host, { audio = null, chapters = [] } = {}) {
   const bus = emitter(), root = h('div.hh'), pad = h('div.hh-pad'); host.append(root); root.append(pad);
   let S = loadSettings(), blocked = false, turned = false, lastSt = 'ok', dead = false;
   root.style.setProperty('--grain', grain());
@@ -32,7 +33,7 @@ export function createUI(host, { audio = null } = {}) {
   const hud = createHud({ root, settings, emit, inp, audio, act }); root.append(hud.el);
   const talk = createTalk({ root, audio, emit, settings, hud });
   let report = null;
-  const screens = createScreens({ root, emit, act, audio, settings, setSetting, toast: talk.toast, report: () => report?.() || '' });
+  const screens = createScreens({ root, emit, act, audio, settings, setSetting, toast: talk.toast, chapters, report: () => report?.() || '' });
 
   function applySettings() {
     const c = root.classList; c.toggle('lefty', S.lefty); c.toggle('calm', S.reduceMotion); c.toggle('noflash', S.reduceFlash);
@@ -65,7 +66,7 @@ export function createUI(host, { audio = null } = {}) {
   let eDown = false; const eUp = e => { if (e.code === 'KeyE') eDown = false; }; addEventListener('keyup', eUp);
 
   let party = {};   // last known {code, url, solo}, for the pause sheet and the link
-  const OVER = { pause: 1, settings: 1, leave: 1 }, NOTICE = { full: 1, noroom: 1, offline: 1, closed: 1, lost: 1 };
+  const OVER = { pause: 1, settings: 1, leave: 1, chapters: 1 }, NOTICE = { full: 1, noroom: 1, offline: 1, closed: 1, lost: 1 };
   /** Screens: title create join lobby loading hud credits. Sheets: pause settings leave wheel. Moments: card blackout wake. Trouble: connecting reconnecting hostchanged full noroom offline closed lost. */
   function show(screen, data = {}) {
     for (const k of ['code', 'url', 'solo']) if (data[k] !== undefined) party[k] = data[k];
