@@ -1,7 +1,7 @@
 // Furniture types used by several rooms: wardrobe, toyshelf, desk, chest, trunk, kidportrait, chalkwall, bowl.
 import { write, specks } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
-import { TAU, ROSE, CREAM, DUSK, GOLD, mul, grime, dot, eyes, TOYS, STILL, block, looking, visits, watchers } from './childhood_toys.js';
+import { fit, small, TAU, ROSE, CREAM, DUSK, GOLD, mul, grime, dot, eyes, TOYS, STILL, block, looking, visits, watchers } from './childhood_toys.js';
 const T = WORLD_TEXT.childhood;
 /** Paint for each room's furniture: [body, trim, inside, material]. */
 const LOOK = { nursery: [CREAM, ROSE, [0.42, 0.17, 0.18], 'lacquer'], piproom: [[0.2, 0.27, 0.5], [0.86, 0.72, 0.5], [0.07, 0.09, 0.2], 'lacquer'], den: [[1.1, 0.85, 0.65], [1.3, 1, 0.75], [0.4, 0.3, 0.25], 'wood'], other: [[0.78, 0.5, 0.38], [1.1, 0.75, 0.55], [0.3, 0.2, 0.16], 'wood'] };
@@ -58,7 +58,7 @@ export default {
     B.quad(m, [x, 0.05, z - 0.015], [-w, 0, 0], [0, h - 0.05, 0], { color: inn, cell: 0.7 }); for (let i = 0; i <= n; i++) B.bevel(m, -x, 0.05 + i * sh - 0.012, -z, x, 0.05 + i * sh + 0.012, z, 0.006, { color: c });
     const lip = Array.from({ length: 21 }, (_, i) => [x - 0.03 - i / 20 * (w - 0.06), h - 0.085 - 0.02 * Math.abs(Math.sin(i / 20 * Math.PI * Math.round(w * 5)))]); B.cut(m, [[-x + 0.03, h - 0.03], ...lip.reverse(), [x - 0.03, h - 0.03]], -z - 0.002, -z + 0.012, { color: tr });
     const seers = Object.keys(TOYS), quiet = Object.keys(STILL); let k = Math.floor(P.rnd(0, 6)), last = '';
-    for (let r = 0; r < n; r++) { const y = 0.05 + r * sh + 0.012, tall = r === n - 1 ? sh - 0.1 : sh - 0.03, slots = Math.max(3, Math.round((w - 0.1) / 0.215)); for (let i = 0; i < slots; i++) { const px = -x + 0.05 + (i + 0.5) * (w - 0.1) / slots, see = (i + r) % 2 === 0; if (see) { const kind = seers[k++ % seers.length], s = Math.min(0.98, tall / 0.44) * P.rnd(0.9, 1.02), pz = -0.02; const tint = kind === 'doll' ? P.pick([ROSE, [0.2, 0.3, 0.42], [0.72, 0.6, 0.4]]) : undefined; if (W) W.add('t' + r + i, px, y, pz, b => TOYS[kind](b, tint, P), s); else B.at({ x: px, y, z: pz, s, ry: P.rnd(-25, 25) }, () => TOYS[kind](B, tint, P)); } else { let kind = P.pick(quiet); if (kind === last) kind = quiet[(quiet.indexOf(kind) + 1) % quiet.length]; last = kind; B.at({ x: px, y, z: 0.02, s: Math.min(1, tall / 0.26), ry: kind === 'books' ? 0 : P.rnd(-30, 30) }, () => STILL[kind](B, undefined, P)); } } }
+    for (let r = 0; r < n; r++) { const y = 0.05 + r * sh + 0.012, tall = r === n - 1 ? sh - 0.1 : sh - 0.03, slots = Math.max(3, Math.round((w - 0.1) / 0.25)); for (let i = 0; i < slots; i++) { const px = -x + 0.05 + (i + 0.5) * (w - 0.1) / slots, see = (i + r) % 2 === 0; if (see) { const kind = seers[k++ % seers.length], s = Math.min(0.98, tall / 0.44) * P.rnd(0.9, 1.02), pz = -0.02; const tint = kind === 'doll' ? P.pick([ROSE, [0.2, 0.3, 0.42], [0.72, 0.6, 0.4]]) : undefined; if (W) W.add('t' + r + i, px, y, pz, b => small(() => TOYS[kind](b, tint, P)), s); else B.at({ x: px, y, z: pz, s, ry: P.rnd(-25, 25) }, () => small(() => TOYS[kind](B, tint, P))); } else { let kind = P.pick(quiet); if (kind === last) kind = quiet[(quiet.indexOf(kind) + 1) % quiet.length]; last = kind; B.at({ x: px, y, z: 0.02, s: Math.min(1, tall / 0.26), ry: kind === 'books' ? 0 : P.rnd(-30, 30) }, () => STILL[kind](B, undefined, P)); } } }
     const ty = 0.05 + n * sh + 0.013; B.at({ x: x - 0.17, y: ty, ry: 14 }, () => STILL.ark(B)); if (W) W.add('top', -x + 0.16, ty, 0, b => TOYS.owl(b), 0.9); else B.at({ x: -x + 0.16, y: ty, ry: -18 }, () => TOYS.rabbit(B));
   },
 
@@ -113,7 +113,7 @@ export default {
   /** A visitor's portrait, hung face to the wall. It turns round when nobody is watching, or when the tall lady passes. */
   kidportrait(P) {
     const { B, w, h } = P, no = /_(\d+)$/.exec(P.id), i = P.o.kid ?? (no ? (+no[1] * 5 + 1) % 7 : 1), gold = P.pick([[0.62, 0.46, 0.34], [0.42, 0.34, 0.3], [0.85, 0.72, 0.5]]);
-    const face = P.paint('kid' + i, 92, 118, (g, W, H) => kid(g, W, H, i)), tag = P.paint('kidyear' + i, 44, 18, (g, W, H) => { g.fillStyle = '#cbb98e'; g.fillRect(0, 0, W, H); write(g, T.kids[i], W / 2, 14, 11, { align: 'center' }); });
+    const face = P.paint('kid' + i, ...fit(0.84, 92, 118, (g, W, H) => kid(g, W, H, i))), tag = P.paint('kidyear' + i, 44, 18, (g, W, H) => { g.fillStyle = '#cbb98e'; g.fillRect(0, 0, W, H); write(g, T.kids[i], W / 2, 14, 11, { align: 'center' }); });
     B.tube('brass', [[0, h - 0.02, 0.028, 0.004], [0, h + 0.09, 0.028, 0.004]], 3); B.lathe('brass', 0, h + 0.09, 0.02, [[0, -0.014], [0.014, 0], [0, 0.014]], 6);
     const f = 0.055, pic = P.part('pic', [0, h / 2, 0.012], b => {
       const X = w / 2, Y = h / 2; for (const [a, c, e, g] of [[-X, Y - f, X, Y], [-X, -Y, X, -Y + f], [-X, -Y + f, -X + f, Y - f], [X - f, -Y + f, X, Y - f]]) b.bevel('wood', a, c, -0.022, e, g, 0.012, 0.012, { color: gold }); b.card('paint', face, 0, 0, -0.008, w - 2 * f + 0.01, h - 2 * f + 0.01);
@@ -133,10 +133,10 @@ export default {
   chalkwall(P) {
     const { B, w, h } = P, key = P.id; let at = -1;
     const stage = S => { const f = S.flags, act = S.state.act || 0; return (f.wren_found ? 1 : 0) + (f.nettle_rest ? 2 : 0) + (act >= 5 || f.sundial_taken ? 4 : 0) + (f.latch_rest || act >= 6 ? 8 : 0) + (f.hush_voice ? 16 : 0) + (S.puz.kind?.pip ? 32 : 0); };
-    const r = P.paint(key, 448, 252, g => chalk(g, 0));
+    const at0 = v => fit(0.84, 448, 252, g => chalk(g, v)), r = P.paint(key, ...at0(0));
     B.bevel('wood', -w / 2 - 0.03, -0.03, -0.036, w / 2 + 0.03, h + 0.03, 0.04, 0.012, { color: [0.75, 0.55, 0.42], skip: 'Z' }); B.surf('paint', (u, v) => [(0.5 - u) * w, v * h, -0.042], 1, 1, { uv: (u, v) => [r[0] + (r[2] - r[0]) * u, r[1] + (r[3] - r[1]) * v] });
     B.bevel('wood', -w / 2 - 0.03, -0.045, -0.1, w / 2 + 0.03, -0.02, -0.03, 0.008, { color: [1.2, 0.9, 0.7] }); for (const [px, q] of [[-0.7, [0.2, 0.35, 0.9]], [-0.55, [0.8, 0.2, 0.2]], [0.3, [0.25, 0.6, 0.3]], [0.42, [1, 1, 1]]]) B.at({ x: px, y: -0.008, z: -0.07, rz: 90, ry: 12 }, () => B.lathe('linen', 0, 0, 0, [[0, 0], [0.01, 0], [0.01, 0.07], [0, 0.07]], 6, { color: mul(q, 1.8) }));
-    P.when(stage, v => { if (v !== at && (at >= 0 || v)) P.repaint(key, g => chalk(g, v)); at = v; });
+    P.when(stage, v => { if (v !== at && (at >= 0 || v)) P.repaint(key, at0(v)[2]); at = v; });
   },
 
   /** Soup bowl with a blue rim, or a dog's bowl with a name on it (o.name). */
