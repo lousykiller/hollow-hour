@@ -9,7 +9,7 @@ import { BEND } from '../../style.js';
 import { shared } from '../materials.js';
 import { yearsOf } from '../timerace.js';
 
-const TAU = Math.PI * 2, TX = WORLD_TEXT.works, BONE = [0.86, 0.79, 0.66], GOLD = [1.0, 0.74, 0.42], OLD = [0.62, 0.5, 0.34], DARK = [0.33, 0.33, 0.37], TIM = [0.56, 0.42, 0.34], OX = [0.4, 0.06, 0.06], MOSS = [0.3, 0.36, 0.22];
+const TAU = Math.PI * 2, TX = WORLD_TEXT.works, BONE = [0.86, 0.79, 0.66], GOLD = [1.0, 0.74, 0.42], OLD = [0.62, 0.5, 0.34], DARK = [0.38, 0.34, 0.32], TIM = [0.56, 0.42, 0.34], OX = [0.4, 0.06, 0.06], MOSS = [0.3, 0.36, 0.22];
 const LENS = [0, 1.31, -7.02], PIC = { w: 2.52, h: 2.0, y: 1.66, z: -13.66 }; // the beam runs from the first to the second
 const film = { on: 0 }; // how bright the lamp is just now: projector writes it, beam and screen read it
 /** How fast hearts beat in here, beats a second. Never past 1.45: two soft bumps a beat stay under three a second. */
