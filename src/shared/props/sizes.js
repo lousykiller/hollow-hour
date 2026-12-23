@@ -23,7 +23,7 @@ export const SIZES = {
   projector: [0.7, 1.5, 1.0, 'see'], filmscreen: [3.2, 3.0, 0.12], tubehub: [1.7, 2.4, 0.55], clockworks: [2.6, 3.4, 1.2], coatcheck: [1.6, 2.1, 0.8, 'hide'], liftcage: [2.1, 3.0, 2.0],
   nightlight: [0.36, 0.95, 0.36, 'see'], belltower: [1.3, 2.6, 0.7, 'see'], lens: [0.6, 1.8, 0.6, 'see'], regulator: [0.9, 2.1, 0.8, 'see'], weights: [0.9, 5.0, 0.9],
   // foyer, parlor, dining
-  grandclock: [3.66, 9.2, 0.66], phonotable: [0.62, 0.8, 0.46, 'low see'], phonetable: [0.5, 0.78, 0.4, 'low see'], floorlamp: [0.44, 1.6, 0.44, 'see'], mantelclock: [0.5, 0.56, 0.26, 'ghost'], coalbox: [0.6, 0.3, 0.42, 'low see'], corbel: [0.5, 0.5, 0.42, 'ghost'], giantduck: [2.0, 2.3, 2.3, 'ghost'], familyportrait: [1.72, 1.25, 0.08, 'ghost'],
+  grandclock: [3.66, 9.2, 0.66], phonotable: [0.62, 0.8, 0.46, 'low see'], phonetable: [0.5, 0.78, 0.4, 'low see'], mantelclock: [0.5, 0.56, 0.26, 'ghost'], coalbox: [0.6, 0.3, 0.42, 'low see'], corbel: [0.5, 0.5, 0.42, 'ghost'], giantduck: [2.0, 2.3, 2.3, 'ghost'], familyportrait: [1.72, 1.25, 0.08, 'ghost'],
   // garden
   flowerbed: [2.2, 0.6, 2.2, 'low see'], pane: [0.9, 2.1, 0.5, 'see'], planter: [2.4, 0.75, 0.8, 'low see'], bigpot: [0.7, 1.4, 0.7, 'see'], potcupboard: [1.3, 2.1, 0.7, 'hide'], fernwall: [1.6, 2.4, 0.6], basinpool: [1.6, 0.6, 1.6, 'low see'],
   sundial: [0.8, 1.05, 0.8, 'see'], grave: [0.7, 0.9, 0.25, 'see'], pathlantern: [0.4, 2.4, 0.4, 'see'], statue: [0.8, 2.3, 0.8], hollowhedge: [1.3, 2.2, 0.9, 'hide'], gardenbench: [1.5, 0.85, 0.55, 'low see'],
@@ -32,6 +32,11 @@ export const SIZES = {
   // yard
   log: [5.6, 0.75, 0.8, 'low see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], topiary: [1.0, 2.0, 1.0],
   loose: [0.3, 0.3, 0.3, 'ghost'], // small or story things in the grounds, each drawn by its id
+  // small stands, papers and pet things (props/items.js)
+  floorlamp: [0.38, 1.62, 0.38, 'see'], metronome: [0.4, 0.86, 0.4, 'low see'], footstool: [0.44, 0.3, 0.34, 'low see'], wigstand: [0.3, 1.1, 0.3, 'see'], eyestand: [0.32, 0.66, 0.32, 'low see'],
+  chalkdesk: [0.62, 0.76, 0.48, 'low see'], cakestand: [0.4, 0.88, 0.4, 'low see'], glovestand: [0.36, 0.88, 0.36, 'low see'], dancestand: [0.5, 1.3, 0.36, 'see'], giltchair: [0.56, 1.15, 0.54, 'see'],
+  flyer: [0.26, 0.36, 0.02, 'ghost'], ball: [0.26, 0.26, 0.26, 'ghost'], dogbasket: [0.8, 0.3, 0.6, 'ghost'], roadiebed: [0.42, 0.4, 0.36, 'ghost'], catcushion: [0.5, 0.18, 0.5, 'ghost'], biscuitshelf: [0.52, 1.5, 0.32, 'ghost'],
+  traystand: [0.5, 0.9, 0.36, 'ghost'], dogrug: [0.8, 0.04, 0.6, 'ghost'], diary: [0.34, 0.05, 0.24, 'ghost'], slip: [0.2, 0.02, 0.14, 'ghost'], watch: [0.18, 0.16, 0.2, 'ghost'], photo: [0.24, 0.22, 0.1, 'ghost'], notebook: [0.32, 0.05, 0.22, 'ghost'], wallnote: [0.24, 0.32, 0.02, 'ghost'],
   // things on walls or ceilings, or too small to block anyone
   portrait: [0.9, 1.2, 0.06, 'ghost'], kidportrait: [0.55, 0.7, 0.06, 'ghost'], wallclock: [0.7, 1.1, 0.12, 'ghost'], chalkboard: [1.3, 0.9, 0.05, 'ghost'], bellboard: [1.8, 0.7, 0.12, 'ghost'], certificate: [0.4, 0.5, 0.03, 'ghost'], hatch: [1.1, 0.9, 0.15, 'ghost'],
   tally: [1.25, 1.02, 0.02, 'ghost'], tinytable: [0.5, 0.5, 0.6, 'ghost'], hamrail: [2.0, 0.7, 0.4, 'ghost'], jarshelf: [1.6, 0.85, 0.24, 'ghost'], bonebowl: [0.44, 0.2, 0.26, 'ghost'], nook: [0.4, 0.2, 0.3, 'ghost'], handprint: [0.17, 0.22, 0.02, 'ghost'], scratches: [0.72, 0.85, 0.02, 'ghost'],

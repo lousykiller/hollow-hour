@@ -13,6 +13,7 @@ import service from './props/service.js';    // kitchen, stairs, cellar
 import upstairs from './props/upstairs.js';  // west hall, nursery, Pip's room, east hall, Odette, the Den
 import grand from './props/grand.js';        // library, gallery, ballroom, workshop, tower
 import garden from './props/garden.js';      // glasshouse, maze
+import items from './props/items.js';        // small stands, papers and pet things, every room
 
 const T = 0.15, GAP = 0.02;
 const raw = [];
@@ -32,7 +33,7 @@ function placer(room) {
     N: (type, x, o) => put(type, x, z0 + dep(type, o), 180, o), S: (type, x, o) => put(type, x, z1 - dep(type, o), 0, o),
     W: (type, z, o) => put(type, x0 + dep(type, o), z, 270, o), E: (type, z, o) => put(type, x1 - dep(type, o), z, 90, o) };
 }
-for (const file of [front, service, upstairs, grand, garden]) for (const [room, fn] of Object.entries(file)) fn(placer(room));
+for (const file of [front, service, upstairs, grand, garden, items]) for (const [room, fn] of Object.entries(file)) fn(placer(room));
 
 const seen = new Map();
 export const FURNITURE = raw.map(p => { if (!p.id) { const n = (seen.get(p.room + p.type) || 0) + 1; seen.set(p.room + p.type, n); p.id = `${p.room}_${p.type}_${n}`; } return p; });
