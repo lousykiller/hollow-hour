@@ -136,7 +136,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
       }
       if (p.y < 0.5) { const r = roomAt(p.x, p.y + 0.5, p.z); if (r === 'yard' || r === 'maze') fx.footstep(pid, p.x, p.y, p.z, p.yaw || 0); }
     }
-    dyn.torches(local, others, dt, snap, { power: sight.torch, reach: (view.gentle ? 13 : 9.5) + 4.5 * sight.outside, fear: view.fear || 0, t: time, still: !!view.reduceMotion || !!view.shot, cold: sight.cold });
+    dyn.torches(local, others, dt, snap, { power: sight.torch * (me.lamp ?? 1), reach: (view.gentle ? 13 : 9.5) + 4.5 * sight.outside, fear: view.fear || 0, t: time, still: !!view.reduceMotion || !!view.shot, cold: sight.cold });
     sprites.begin();
     for (const t of others) { // a friend's flashlight glares only when it points at you, so it never hides their face from the side
       const ex = camera.position.x - t.x, ey = camera.position.y - t.y, ez = camera.position.z - t.z, at = Math.max(0, (ex * t.dx + ey * t.dy + ez * t.dz) / (Math.hypot(ex, ey, ez) || 1)), g = 0.12 + 0.88 * at ** 6;
@@ -161,7 +161,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     const ctx = { dt, sight, lightState: id => roomLights.state(id), glow: (x, y, z, s, r, g, b) => sprites.add(x, y, z, s, r, g, b), pointHint: (x, y, z, c, i, r) => dyn.hint(x, y, z, c, i, r), fx };
     for (const a of mansion.animated) if (visible.has(a.room)) a.fn(time, ctx);
     { const f = sight.far(here); if (f) dyn.hint(...f, true); }
-    guide.update(dt, time, { state, me, here, snap, nav: view.nav, gloom: sight.gloom, sprites, dyn, eye: camera.position, off: !!view.menu || !!view.cine || !!view.shot }); // where to go next
+    guide.update(dt, time, { state, me, pid: view.me, here, snap, nav: view.nav, gloom: sight.gloom, sprites, dyn, eye: camera.position, off: !!view.menu || !!view.cine || !!view.shot }); // where to go next
     // gold motes rise around a memory
     if (memSpot) { dyn.hint(memSpot.x, memSpot.y + 1.6, memSpot.z, 0xffc267, 6, 7); if (Math.random() < dt * 14) fx.emit(memSpot.x + (Math.random() - 0.5) * 4, memSpot.y + Math.random() * 1.2, memSpot.z + (Math.random() - 0.5) * 4, { vy: 0.35, life: 2.6, size: 0.05, grow: -0.005, alpha: 0.8, color: [1.6, 1.1, 0.4] }); }
     // props

@@ -100,6 +100,7 @@ export const SCRIPT = {
   a2_voice_cook: { who: 'voice', text: 'Cook is no trouble if you are quiet. He only wants someone to finish their supper.' },
   a2_suet_mutter: { who: 'suet', tag: 'mutter', text: ['Elbows off the table.', 'It is getting cold. It is always getting cold.', 'Who has not had pudding?', 'Eat up. Eat up. Eat up.', 'I made plenty. I always make plenty.'] },
   a2_suet_hears: { who: 'suet', text: ['Who is there? Have you EATEN?', 'I heard a tummy.', 'Little feet. In MY kitchen.'] },
+  a2_suet_bell: { who: 'suet', text: ['Coming! Coming! Sit DOWN, it is hot!', 'Who rang? Nobody ever RINGS any more.'] }, // somebody is holding the dining room bell cord
   a2_power_wren: { who: 'wren', text: 'The lights came on! Was that you? Pip is clapping.' },
   c2_suet_start: { who: 'suet', text: "Who's in my cellar? WASH YOUR HANDS.", dur: 3 },
   c2_suet_stuck: { who: 'suet', text: 'This door was BIGGER.' },
@@ -118,6 +119,8 @@ export const SCRIPT = {
   a3_voice_up: { who: 'voice', text: 'Up you go. Nanny will want to look at you.' },
   a3_wren_knock: { who: 'wren', text: 'I can hear you on the stairs. Dex walks like a wardrobe falling over.' },
   a3_doll_five: { who: 'milo', text: 'We placed four dolls. Why are there five?', dur: 4 },
+  a3_watch_hide: { who: 'party', text: "She's coming your way. Hide." }, // whoever is at the dollhouse, whispered to one friend
+  a3_watch_clear: { who: 'party', text: "She's gone past. Go. Go now." },
   a3_nettle_wake: { who: 'nettle', text: 'I never take my eyes off her.', dur: 4 },
   a3_nettle_mutter: { who: 'nettle', tag: 'mutter', text: ['I see you.', 'Sit up straight.', 'Do not look away from me.', 'I have not blinked since supper.', 'Such tired little eyes.'] },
   a3_chalk_blink: { who: 'pip', tag: 'chalk', text: 'NANNY CANT BLINK. IT HURTS.' },
@@ -169,6 +172,14 @@ export const SCRIPT = {
   a5_mirror: { who: 'house', tag: 'card', text: 'GO HOME' },
   a5_ivy_hand: { who: 'ivy', text: "Neat handwriting. You don't write that neatly when you hate someone." },
   a5_pip_morning: { who: 'pip', text: 'Papa says morning is when I go away. I think morning is just morning.', dur: 5 },
+  // Winding the house (step a5_wind): three clocks in far rooms, all ticking at once. docs/STORY.md
+  a5_wind_pip: { who: 'pip', text: 'We wound the house every Sunday. Papa liked to hear us all at once.' },
+  a5_wind_tick: { who: 'party', text: "It's ticking. The hands aren't moving. But it's ticking." }, // the first clock, once
+  a5_wind_down: { who: 'voice', text: 'There. It has stopped. Is that not better?' }, // the first time one runs down
+  a5_wind_late: { who: 'voice', text: 'One of you was late. One of them always was.' }, // two caught and the third did not, once
+  a5_wind_late_one: { who: 'voice', text: 'You cannot be in three rooms at once, dear. I have tried.' }, // the same, for one player alone
+  a5_wind_all_1: { who: 'voice', text: 'No. Not all of them. Not together.' }, // all three catch
+  a5_wind_all_2: { who: 'pip', text: "Oh. I'd forgotten that sound.", dur: 4 },
   a5_pip_chair: { who: 'pip', text: 'I sat in Mama\'s chair once. She was cross for one whole minute. Then she laughed.' },
   a5_pip_willow: { who: 'pip', text: "Willow isn't scared of the tall lady. Willow is only scared of spoons." },
   a5_latch_mutter: { who: 'latch', tag: 'mutter', text: ['Leaving so soon?', 'Your coat, sir. Your coat. Your coat.', 'One more dance before the door.', 'We have not been properly introduced.', 'Nobody has said goodnight.'] },
@@ -381,6 +392,7 @@ export const SCRIPT = {
   won_books: { who: 'house', tag: 'card', text: 'Papa, Mama, Nanny, Pip. The shelf was waiting to be asked nicely.' },
   won_clocks: { who: 'house', tag: 'card', text: 'Breakfast, lessons, tea, bed. The last whole day she had.' },
   won_latch: { who: 'house', tag: 'card', text: 'The last name on his list has a tick beside it.' },
+  won_wind: { who: 'house', tag: 'card', text: 'Three clocks, all at once. The big one was listening.' },
   won_machine: { who: 'house', tag: 'card', text: 'Three pieces of one voice, back together.' }, // the cylinders are in the great clock
   won_voice: { who: 'house', tag: 'card', text: 'Her first word in a hundred years was a name.' }, // the Hush speaks
   won_gerald: { who: 'house', tag: 'card', text: 'Forty years in the walls, and he still thinks he can win the bet.' },
@@ -507,6 +519,8 @@ export const SCRIPT = {
   tube_a5_clocks_westhall: { who: 'voice', text: 'I have mended every clock in this house. I have never been able to let one run.' },
   tube_a5_night_library: { who: 'voice', text: 'Mr. Latch keeps a guest list. He has never once got to the end of it.' },
   tube_a5_night_library_2: { who: 'voice', text: 'Soon there will be nobody left to look after you but me.' },
+  tube_a5_wind_foyer: { who: 'voice', text: 'Listen. Not one tick in the whole house. That is how I like it.' },
+  tube_a5_wind_library: { who: 'voice', text: 'The big clock never did a thing by itself. It waits for the others.' },
   tube_a6_clock_foyer: { who: 'voice', text: 'That is my workshop. It is not for guests.' }, // act 6
 
   // ---------- What each friend can do. Once a night each. docs/STORY.md, "What each friend can do" ----------

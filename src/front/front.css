@@ -84,7 +84,7 @@
 .fr-lobby .start{min-height:52px;font-size:21px!important;padding:4px 8px 2px!important;white-space:normal;min-width:0}
 .short .poster .pic{display:none}.short .poster{padding:6px 14px 7px}.short .poster .note{font-size:18px;margin-top:3px!important}.short .poster .perk{margin-top:4px!important;padding-top:4px}.short .poster .miss{margin-bottom:9px}.short .poster dl{grid-template-columns:auto 1fr;column-gap:7px;margin-top:2px}.short .fr-lobby aside{gap:6px;top:calc(var(--m-t) + 50px)}.short .fr-lobby .nick,.short .fr-lobby .start{height:48px;min-height:48px}
 
-.tight .poster .pic{display:none}.tight .poster .miss{font-size:30px;margin-bottom:8px}.tight .poster .mid dl{display:none}.tight .poster{padding:7px 14px 8px}
+.tight .poster .pic{display:none}.tight .poster .miss{font-size:30px;margin-bottom:8px}.tight .poster .mid dl{display:none}.tight .poster{padding:7px 14px 8px}.tall .tight .poster{min-height:0}
 .hh:not(.tall) .fr-title.cont .tag{display:none}
 
 /* the first touch: nothing but ice, a clock, and somebody's hand */
@@ -107,6 +107,7 @@
 .tall .fr-photo{right:calc(var(--m-r) + 10px);bottom:calc(var(--dash,31vh) - 14px);width:108px;height:82px}.tall .fr-photo .pics,.tall .fr-photo .portrait{height:49px}
 .tall .fr .keys{grid-template-columns:repeat(5,56px)}.tall .fr .keys button{height:54px}.tall .fr-join{padding-left:var(--m-l)!important;grid-template-columns:auto;justify-items:center;gap:22px}.tall .fr-create .pair{flex-direction:column}
 .tall[class] [data-m=line] .fr-shade{background:linear-gradient(rgba(3,5,11,.85),transparent 26%,transparent 52%,rgba(3,5,11,.85) 74%)}
-.tall .fr-lobby aside{left:var(--m-l);right:var(--m-r);top:auto;width:auto;max-width:420px;margin:auto}.tall .fr-lobby header{flex-wrap:wrap}.tall .poster .miss{font-size:40px}.tall .poster{min-height:204px}
+.tall .fr-lobby aside{left:var(--m-l);right:var(--m-r);top:auto;width:auto;max-width:420px;margin:auto}.tall .fr-lobby header{align-items:flex-start}.tall .fr-lobby .head{flex:1;min-width:0}.tall:not(.big) .fr-lobby header .full{display:none!important}.narrow.tall .fr-lobby .head h2{font-size:22px}.hh.narrow .tight .head h2{font-size:18px;white-space:nowrap}.tall .poster .miss{font-size:40px}.tall .poster{min-height:204px}
 .big.tall .fr-title .tag{font-size:21px}.big .fr-title .lock{width:min(520px,40vw)}.big .fr-word{font-size:26px!important}.big .fr-title .lead{font-size:38px!important}.big .fr-title .menu{gap:10px;bottom:calc(var(--m-b) + 40px)}.big .fr-lobby aside{width:360px;right:calc(var(--m-r) + 3vw);bottom:calc(var(--m-b) + 30px)}.big.tall .fr-title .lock{width:min(520px,74vw)}.big.tall .fr-lobby aside{width:auto;max-width:480px;right:var(--m-r)}
+@media (max-width:340px){.tall .tight .poster .note{display:none}}
 @media (prefers-reduced-motion:reduce){.charm,.poster,.line .gap::after{animation:none!important}}

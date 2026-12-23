@@ -53,5 +53,5 @@ export function swings(lum, fps, min = 0.05) {
 export function yearsOf(state) {
   const s = state.scene, dev = state.puz?.dev_years; if (dev !== undefined) return { p: clamp(dev), dur: 26 }; // look.mjs: setView('tower', 0, 0.2, { puz: { dev_years: 0.4 } })
   if (s && (s.k === 'years' || s.k === 'time_race')) return { p: clamp((state.t - s.t0) / (s.dur || 26)), dur: s.dur || 26 };
-  return state.flags?.morning || state.flags?.dawn && !s ? { p: 1, dur: 26 } : null;
+  return state.flags?.morning || state.flags?.dawn && (!s || s.k === 'morning') ? { p: 1, dur: 26 } : null;
 }

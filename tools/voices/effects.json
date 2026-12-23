@@ -1036,5 +1036,23 @@ false
 4,
 "Horror game sound effect, close and dry, no music, no speech. A tall old woman humming very softly and tenderly to herself through closed lips, three slow low wandering notes, breathy, unsettling.",
 false
+],
+[
+"dog_pant",
+1.8,
+"Horror game sound effect, close and dry, no music, no speech. A small stocky dog panting happily, quick light breaths, close.",
+false
+],
+[
+"dog_shake",
+1.2,
+"Horror game sound effect, close and dry, no music, no speech. A dog shaking snow off its fur, ears flapping quickly, small collar tag jingling.",
+false
+],
+[
+"snow_tunnel",
+2.4,
+"Horror game sound effect, close and dry, no music, no speech. Something small tunnelling fast toward you under deep snow, muffled digging and crunching, ending with a soft burst of snow.",
+false
 ]
 ]

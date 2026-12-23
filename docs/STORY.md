@@ -164,6 +164,14 @@ Every Hush catch has two parts. Her veil fills the screen from the front. Someth
 ## Haunted hedges (act 4)
 The hedges are part of Thorne's promise gone wrong: briars that keep people on the path by holding on to them. They whisper. They turn toward you. In places, hands of briar come through, snag an ankle or a sleeve, and hold you while Thorne gets closer. Tell first: snow slides off that stretch about a second before. A snag never kills by itself. Lit lanterns calm the hedge near them. Now and then a hedge calls ONE player in Wren's voice while Wren is standing beside them. Creepy, never bleak: the gravestone is the one quiet, sad beat, and it stays quiet.
 
+## Winding the house (act 5, step `a5_wind`)
+After Latch's goodnight. *"It is only family now,"* he says, and this is the family's job. The door in the great clock opens only while three clocks in far rooms are all ticking.
+- **Why three at once.** Every Sunday the family wound the house together, one of them at each clock, and Papa listened from the big one for the moment they all agreed. The great clock is built to wait for the others. Since that night nobody has been allowed to finish the job.
+- **They tick, but the hands stay on 3:07.** This is the first ticking anybody has heard all night, so give it silence. It must not look as if time has started: that is for the tower.
+- **What he does.** He never blocks them and never lies. He is glad when one runs down (`a5_wind_down`), and frightened when all three catch (`a5_wind_all_1`). Players should wonder why a man who loves clocks is afraid of a tick. Nobody answers that until the film.
+- **Whose clocks.** The dining room one is the mantel clock from the family portrait. The west hall one is low enough for a child.
+- **On your own** they run down slowly and it is a race between them.
+
 ## The speaking tubes
 The owner's rule: the tubes must not all say the same thing. What answers depends on **which tube it is and what the party is doing right now**. Lines are `tube_<step>_<room>`.
 - **Every answer earns the press.** It is a subtle hint, a piece of the story, or both. It is something somebody noticed or remembered. It never says the step.
