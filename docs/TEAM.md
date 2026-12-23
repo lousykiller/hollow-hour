@@ -67,7 +67,7 @@ The Glasshouse and a 39 m hedge maze (mapdata MAZE, fixed layout) north of the k
 ### Act 4, Fresh air (story thread may rewrite; the shape is fixed)
 They have Wren and try to leave. The front door is iced shut. The Voice, warm: "The garden gate, then. If you must. Do mind Thorne." In the glasshouse, turn three coloured panes so moonlight reaches the frozen moonflower; it opens and drops the garden key.
 THORNE the gardener promised: "I will see the paths clear, so no one is ever lost." He is hedge and briar in a man's coat with a lantern for a face and shears for hands. He hunts by FOOTPRINTS in the snow: tracks fade in 40 s, walking in a friend's prints leaves none, crossing your own trail confuses him. Topiary beasts move when he is near.
-Goal: relight the four path lanterns (hold 4 s each). At the centre: a sundial, two small gravestones. BISCUIT, 1931, GOOD BOY. PHILIPPA VANE, 1918 to, and nothing after. Pip: "That one's mine. Papa wouldn't let them finish it."
+Goal: relight the four path lanterns (hold 4 s each). At the centre: a sundial and one small gravestone. PHILIPPA VANE, 1918 to, and nothing after. Pip: "That one's mine. Papa wouldn't let them finish it."
 Chase c5, the big one: the lanterns go out, the hedges close, 60 to 75 s to the way out, which is lit one lantern at a time by whoever stays brave. He is put to rest when all four lanterns burn and he can see his own path home. "There. Path's clear. Mind how you go." The gate leads only back to the house. The library key hangs on the sundial.
 
 ## Rulings on the reviews

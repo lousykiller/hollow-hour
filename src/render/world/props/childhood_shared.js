@@ -141,7 +141,7 @@ export default {
 
   /** Soup bowl with a blue rim, or a dog's bowl with a name on it (o.name). */
   bowl(P) {
-    const { B, w, h } = P, r = w / 2, name = P.o.name || (P.id === 'di_bowl' ? T.bowlDog : null);
+    const { B, w, h } = P, r = w / 2, name = P.o.name;
     if (!name) { soupbowl(B, 0, 0, 0, r / 0.1, true); return; }
     B.lathe('lacquer', 0, 0, 0, [[r, 0], [r * 0.98, 0.012], [r * 0.78, h * 0.94], [r * 0.7, h]], 18, { color: [0.62, 0.1, 0.08] }); B.lathe('lacquer', 0, 0, 0, [[r * 0.7, h], [r * 0.55, h * 0.4], [0, h * 0.35]], 18, { color: [0.85, 0.8, 0.7] });
     const t = P.paint('bowl' + name, 104, 24, g => write(g, name, 52, 19, 14, { align: 'center', color: '#efe3c4', width: 2.6, wobble: 0.25 })); B.surf('decal', (u, v) => { const a = Math.PI + (0.5 - u) * 1.9, k = r * (0.965 - 0.17 * v) + 0.003; return [Math.sin(a) * k, 0.02 + v * h * 0.7, Math.cos(a) * k]; }, 10, 1, { uv: (u, v) => [t[0] + (t[2] - t[0]) * u, t[1] + (t[3] - t[1]) * v] });
