@@ -43,7 +43,7 @@ export const powers = {
     const s = api.state, p = s.players[pid], z = s.puz.powers; if (!z || s.visit || s.lesson) return;
     if (p.char === 'ivy' && !p.carry && s.chase?.id !== 'c4') for (const a of GAPS) {
       if (Math.abs(a.y - p.y) > 1.5 || Math.hypot(a.x - p.x, a.z - p.z) > POWER.gapR + 1 || Object.values(s.players).some(q => q.hide === a.id)) continue;
-      const on = through(s, a), hunted = !!s.chase || !!s.boss || danger(api, p, 14) < 14; if (on || hunted) P(api, pid, out, 'powers', 'in:' + a.id, a, 'Crawl in', { icon: 'crawl', r: POWER.gapR, h: 0.6, pri: s.chase ? 1 : 0.4 });
+      const on = through(s, a), hunted = !!s.chase || !!s.boss || danger(api, p, 14) < 14; if (on || hunted) P(api, pid, out, 'powers', 'in:' + a.id, a, 'Crawl in', { icon: 'crawl', r: POWER.gapR, h: 0.6, pri: 1 }); // 1: a speaking tube beside it asks for as much, and then the nearer one wins
     }
     if (p.char === 'dex') {
       if (!p.carry && !authored(s)) for (const id in SHOVE) if (!s.flags[id]) P(api, pid, out, 'powers', 'shove:' + id, SHOVE[id], 'Shove', { icon: 'heave', r: 1.9, h: 0.6, hold: POWER.shove, pri: 0.3 });
