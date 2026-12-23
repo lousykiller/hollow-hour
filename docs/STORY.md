@@ -164,6 +164,16 @@ Every Hush catch has two parts. Her veil fills the screen from the front. Someth
 ## Haunted hedges (act 4)
 The hedges are part of Thorne's promise gone wrong: briars that keep people on the path by holding on to them. They whisper. They turn toward you. In places, hands of briar come through, snag an ankle or a sleeve, and hold you while Thorne gets closer. Tell first: snow slides off that stretch about a second before. A snag never kills by itself. Lit lanterns calm the hedge near them. Now and then a hedge calls ONE player in Wren's voice while Wren is standing beside them. Creepy, never bleak: the gravestone is the one quiet, sad beat, and it stays quiet.
 
+## The speaking tubes
+The owner's rule: the tubes must not all say the same thing. What answers depends on **which tube it is and what the party is doing right now**. Lines are `tube_<step>_<room>`.
+- **Every answer earns the press.** It is a subtle hint, a piece of the story, or both. It is something somebody noticed or remembered. It never says the step.
+- **Two tubes, two answers.** At the same moment the foyer and the parlor say different things, so it is worth walking to another one.
+- **Nothing repeats.** A tube with nothing new to say has no button.
+- **It is his line, and it stays fair.** He answers whatever he is asked, truthfully, and gives away more about himself than he means to: the room he keeps quiet, the clocks he cannot let run, the story that always stopped before the ending.
+- **It is not always him.** Upstairs, once, somebody in the walls whispers that he listens on these. In the glasshouse, once you have been outside, his voice does not reach, and it is Pip who answers.
+- **As the acts go by he gets less charming.** Warm in act 1. By act 5 he sounds hurt, and at the great clock there is no warmth left.
+- During a chase the tube still puts you on hold.
+
 ## Pip's animals
 Three, all Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Nothing of theirs is in the first rooms, not even the family portrait. None can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
 
