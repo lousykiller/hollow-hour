@@ -4,7 +4,7 @@
 // He moves on every frame; what hangs from him swings a little behind.
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, Rig, Builder, Poser, skinned, skinnedShare, cached,
-  bodyMaterial, hookMaterial, makeCanvas, halo } from './core.js';
+  bodyMaterial, hookMaterial, makeCanvas, kept, halo } from './core.js';
 import { Character, ease, wob, twitch } from './base.js';
 import { createCleaver } from './enemies.js'; // the one he throws is the one he holds
 
@@ -348,7 +348,7 @@ function faceMap() {
   g.fillStyle = '#c9c2b4'; g.fillRect(S, 0, S, hh); for (let i = 0; i < 120; i++) { const y = R() * hh; g.strokeStyle = R() < 0.5 ? `rgba(90,82,76,${0.2 + R() * 0.4})` : `rgba(240,234,222,${0.2 + R() * 0.4})`; g.lineWidth = 1 + R() * 2; const x = S + R() * S; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (R() - 0.5) * 12, hh); g.stroke(); }
   g.fillStyle = '#b99a84'; g.fillRect(S * 2, 0, S, hh); for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(${R() < 0.5 ? '150,96,80' : '214,190,168'},${0.1 + R() * 0.15})`; g.beginPath(); g.arc(S * 2 + R() * S, R() * hh, 4 + R() * 12, 0, TAU); g.fill(); }
   g.fillStyle = '#1a0a0a'; g.fillRect(S * 3, 0, S, hh); g.restore();
-  faceTex = new THREE.CanvasTexture(c); faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = 4; return faceTex;
+  faceTex = new THREE.CanvasTexture(c); faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = 4; return kept(faceTex);
 }
 
 // ------------------------------------------------------------ fire. Parts marked FIRE burn as hard as uHeat.x says, and light the sacking and leather round the oven; uHeat.y is how far the door stands open

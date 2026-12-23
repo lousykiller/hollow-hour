@@ -4,7 +4,7 @@
 // He moves on every frame.
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, torus, Rig, Builder, Poser, skinned, skinnedShare, cached,
-  bodyMaterial, hookMaterial, makeCanvas, halo } from './core.js';
+  bodyMaterial, hookMaterial, makeCanvas, kept, halo } from './core.js';
 import { Character, ease, wob, twitch } from './base.js';
 import { attachHats } from './hats.js';
 
@@ -85,7 +85,7 @@ export function doorMap(k = 1) { // a hundred coats of paint, the last one in 19
     const [a, b2, q, e] = TEX.ticket; g.fillStyle = '#d9d0b8'; g.fillRect(a, b2, q, e); g.strokeStyle = '#2a2733'; g.lineWidth = 4; g.strokeRect(a + 12, b2 + 12, q - 24, e - 24); g.fillStyle = '#1d1b27'; g.textAlign = 'center'; g.font = '600 24px Georgia, serif'; g.fillText('COATS', a + q / 2, b2 + 44); g.font = '700 78px Georgia, serif'; g.fillText('200', a + q / 2, b2 + 118); g.beginPath(); g.arc(a + 30, b2 + e / 2, 9, 0, TAU); g.fill();
     g.strokeStyle = 'rgba(120,96,60,0.4)'; g.lineWidth = 8; g.beginPath(); g.arc(a + 210, b2 + 60, 60, 0.4, 3.4); g.stroke(); }
   { const [a, b2, q, e] = TEX.glass; g.fillStyle = '#1b1a26'; g.fillRect(a, b2, q, e); const k = g.createRadialGradient(a + q / 2, b2 + e, 6, a + q / 2, b2 + e, 150); k.addColorStop(0, 'rgba(190,120,52,0.95)'); k.addColorStop(0.6, 'rgba(92,52,34,0.6)'); k.addColorStop(1, 'rgba(20,18,30,0)'); g.fillStyle = k; g.fillRect(a, b2, q, e); }
-  const t = doorTex[k] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = doorTex[k] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return kept(t);
 }
 
 // ------------------------------------------------------------ paper and brass

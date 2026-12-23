@@ -38,12 +38,12 @@ function build() {
   return building ||= (async () => {
     await new Promise(r => setTimeout(r, 30)); // let the screen paint first
     const { getWorld } = await import('./sim/index.js');
-    guard.busy(true); render = createRender(canvas, { light: guard.light, quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
+    guard.busy(true); guard.say('building the house'); render = createRender(canvas, { light: guard.light, quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
     loadKids({ small: render.quality < 2, none: !!guard.light }); // the four, fetched while the house is being built
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'hidden') { lostHidden = true; return; } guard.lost(); again(); });
     canvas.addEventListener('webglcontextrestored', () => { if (lostHidden) again(); });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
-    boot.house = performance.now(); await render.ready; boot.light = performance.now(); await render.warm(); boot.shaders = performance.now();
+    boot.house = performance.now(); guard.say('pictures and light'); await render.ready; boot.light = performance.now(); guard.say('first drawing'); await render.warm(); boot.shaders = performance.now(); guard.say('building the people');
     actors = createActors(render, { onSfx: (k, o) => audio.sfx(k, { x: o?.x, y: o?.y, z: o?.z, lead: 0 }) }); await actors.ready; boot.people = performance.now();
     cinema = createCinema({ render, actors, audio, ui, line, send: i => game?.send(i), host: document.querySelector('.hh') || document.body }); createMenuScene(render); await breath(); render.update({ snap: true, state: {} }, 0.016); boot.first = performance.now();
     ready = true; progress = 1; ui.front.ready(await photos); if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData());
@@ -149,10 +149,11 @@ function frame(t) {
   if (render && (canvas.clientWidth !== wide || canvas.clientHeight !== tall)) { wide = canvas.clientWidth; tall = canvas.clientHeight; render.resize(); } // asked every frame: iPhones do not always say when they have been turned
   if (render && ready && !view) { view = ui.front.view(dt); if (view?.flash) render.flash(); menu = !!view; } else if (menu) { menu = false; actors.clear?.(); }
   if (render && ready && view) { const v = view.menu ? view : cinema.update(view, dt); actors.update(v, dt, render.camera, render.visibleRooms); v.fade = Math.max(v.fade || 0, actors.blackout || 0); render.update(v, dt); const b = !!actors.busy; if (b !== caught) ui.caught(caught = b); } // a cutscene swaps in its own cast and camera
+  if (ready) { const s = mode === 'play' && game?.state; guard.say(s ? `${s.step}${s.chase ? ' chase' : ''}${s.boss ? ' boss' : ''}${s.scene ? ' scene ' + s.scene.k : ''} in ${s.players[game.session.pid]?.room || '?'}` : mode); }
   ui.update(view && !view.menu ? view : {}, dt); report.frame((t - lastPic) / 1000, performance.now() - began); lastPic = t;
 }
 // Nothing about speed is ever drawn over the game. The numbers wait in Settings, behind "Copy phone report".
-const report = createReport(() => ready ? render : null, boot); let lastPic = 0; ui.setReport(report.text);
+const report = createReport(() => ready ? render : null, boot, guard); let lastPic = 0; ui.setReport(report.text);
 let wasSt = 'ok', menu = false, wide = 0, tall = 0;
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && mode === 'play') { audio.unlock?.(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
 // snagged by a hedge: any tap tears at it

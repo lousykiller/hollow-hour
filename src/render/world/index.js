@@ -26,7 +26,7 @@ const BENDS = { westhall: 0.09, easthall: 0.1, gallery: 0.09, foyer: 0.06, yard:
 /** opts: { renderer, scene, quality 0|1|2, map, syncBake, only:[rooms] (dev) } */
 export function createWorldView({ renderer, scene, quality = 2, map, syncBake = false, only = null }) {
   const { ROOMS, DOORS } = map, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const textures = createTextures({ scale: quality === 0 ? 0.5 : 1, anisotropy: aniso }), paint = createPaint({ size: quality === 0 ? 1024 : 2048, anisotropy: aniso });
+  const textures = createTextures({ renderer, scale: quality === 0 ? 0.5 : 1, anisotropy: aniso }), paint = createPaint({ size: quality === 0 ? 1024 : 2048, anisotropy: aniso });
   const matlib = createMatLib(textures, { lambert: quality === 0, paint });
   const group = new THREE.Group(); group.name = 'world'; scene.add(group);
   const mansion = buildMansion(map, matlib, paint, { only }); group.add(mansion.group);

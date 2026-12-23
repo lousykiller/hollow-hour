@@ -4,7 +4,7 @@
 // She moves on every frame: smooth, slow to start, a little too even. That is what is wrong with her.
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, Rig, Builder, Poser, skinned, skinnedShare, cached,
-  bodyMaterial, hookMaterial, makeCanvas, halo } from './core.js';
+  bodyMaterial, hookMaterial, makeCanvas, kept, halo } from './core.js';
 import { Character, ease, wob, twitch } from './base.js';
 import { attachHats } from './hats.js';
 
@@ -127,7 +127,7 @@ function faceMap() { // worn paint over the sculpture; every mark is placed in m
   line(Array.from({ length: 21 }, (_, i) => [-0.06 + i * 0.006, MY + Math.sin(i * 2.1) * 0.0006, 1 - 0.45 * Math.abs(i - 10) / 10]), 9, 'rgba(14,12,24,0.95)');
   for (let i = 0; i < 7; i++) for (const d of [-1, 1]) for (const e of [-1, 1]) { const x = -0.051 + i * 0.017 + e * 0.0062; wash(x, MY + d * 0.0118, 0.005, 0.006, '40,38,58', 0.7); wash(x, MY + d * 0.0118, 0.002, 0.0024, '8,7,14', 1, 0.6); }
   for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${R() < 0.6 ? '30,28,40' : '240,236,224'},${0.1 + R() * 0.35})`; g.beginPath(); g.arc(R() * W, R() * H, 0.4 + R() * 1.3, 0, TAU); g.fill(); }
-  faceTex = new THREE.CanvasTexture(c); faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = 4; return faceTex;
+  faceTex = new THREE.CanvasTexture(c); faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = 4; return kept(faceTex);
 }
 
 // ------------------------------------------------------------ cloth. Few, large pieces: every loose edge gets a pen line

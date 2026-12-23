@@ -48,7 +48,7 @@ export function duck(B, { s = 1, color = [1.3, 0.86, 0.1], nu = 14, eyes = true,
   });
 }
 /** Run draw() while every point it makes in B goes through f(p) -> p. */
-export function warped(B, f, draw) { const vert = B.vert; B.vert = function (b, ...a) { const i = vert.call(this, b, ...a), j = i * 3, q = f([b.pos[j], b.pos[j + 1], b.pos[j + 2]]); b.pos[j] = q[0]; b.pos[j + 1] = q[1]; b.pos[j + 2] = q[2]; return i; }; const own = Object.hasOwn(B, 'vert') && vert !== Object.getPrototypeOf(B).vert; try { return draw(); } finally { if (own) B.vert = vert; else delete B.vert; } }
+export function warped(B, f, draw) { const vert = B.vert; B.vert = function (b, ...a) { const i = vert.call(this, b, ...a), j = i * 3, q = f([b.pos.a[j], b.pos.a[j + 1], b.pos.a[j + 2]]); b.pos.a[j] = q[0]; b.pos.a[j + 1] = q[1]; b.pos.a[j + 2] = q[2]; return i; }; const own = Object.hasOwn(B, 'vert') && vert !== Object.getPrototypeOf(B).vert; try { return draw(); } finally { if (own) B.vert = vert; else delete B.vert; } }
 /** Nothing in this house was made straight. Leans, twists and pinches a whole model by hand, a little differently for each thing (the same in every room). k = how much. */
 export const crooked = (model, k = 1) => P => {
   let n = 7; for (const ch of P.type + JSON.stringify({ ...P.o, home: 0 })) n = (n * 31 + ch.charCodeAt(0)) % 99991; const r = i => { const q = Math.sin(n * 0.37 + i * 91.7) * 43758.5; const v = (q - Math.floor(q)) * 2 - 1; return Math.sign(v) * (0.45 + 0.55 * Math.abs(v)) * k; };

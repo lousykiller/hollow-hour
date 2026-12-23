@@ -8,10 +8,11 @@ export function rng(seed) { let a = seed >>> 0 || 1; return () => { a = (a + 0x6
 export const hash = s => { let h = 2166136261; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); return h >>> 0; };
 export const midiHz = m => 440 * Math.pow(2, (m - 69) / 12);
 
-let noiseData = null;
+let hiss = null;
+/** Three seconds of noise, one copy for everybody. (A copy for each of the 240 sounds made while loading came to 90 MB.) */
 export function noiseBuffer(ac) {
-  if (!noiseData) { const r = rng(7); noiseData = new Float32Array(SR * 3); for (let i = 0; i < noiseData.length; i++) noiseData[i] = r() * 2 - 1; }
-  const b = ac.createBuffer(1, noiseData.length, SR); b.getChannelData(0).set(noiseData); return b;
+  if (hiss) return hiss;
+  hiss = ac.createBuffer(1, SR * 3, SR); const r = rng(7), d = hiss.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = r() * 2 - 1; return hiss;
 }
 export function shaperCurve(k) { const c = new Float32Array(1024); for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(k * x) / Math.tanh(k); } return c; }
 

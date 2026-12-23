@@ -2,6 +2,17 @@
 import * as THREE from 'three';
 import { groupOf, idOf, bothSides } from './matnames.js';
 
+/** A list of numbers that grows. A plain array of the same numbers takes two to four times the room, and the house has millions of them. Read and write through .a */
+class Tape {
+  constructor(T, n = 96) { this.a = new T(n); this.length = 0; }
+  room(n) { const a = this.a; if (this.length + n > a.length) (this.a = new a.constructor(Math.max(this.length + n, Math.ceil(a.length * 1.6)))).set(a); return this.a; }
+  push(...v) { const a = this.room(v.length); for (let i = 0; i < v.length; i++) a[this.length++] = v[i]; return this.length; }
+  add(x) { this.room(1)[this.length++] = x; }
+  add2(x, y) { const a = this.room(2), n = this.length; a[n] = x; a[n + 1] = y; this.length = n + 2; }
+  add3(x, y, z) { const a = this.room(3), n = this.length; a[n] = x; a[n + 1] = y; a[n + 2] = z; this.length = n + 3; }
+}
+const f32 = n => new Tape(Float32Array, n);
+
 export class Builder {
   constructor(cell = 0.5) { this.cell = cell; this.buckets = new Map(); this.room = 'foyer'; this.ri = 0; this.uvScale = {}; this.m = null; this.own = -1; }
   /** Run fn with everything it draws moved by t = {x,y,z, rx,ry,rz (degrees), s (scale, number or [x,y,z])}. Nests. Textures stay glued to the object. */
@@ -16,14 +27,16 @@ export class Builder {
   setRoom(id, index) { this.room = id; this.ri = index; return this; }
   bucket(mat) {
     const k = this.room + '|' + mat; let b = this.buckets.get(k);
-    if (!b) this.buckets.set(k, b = { room: this.room, mat, pos: [], nrm: [], uv: [], col: [], ri: [], own: [], idx: [] });
+    if (!b) this.buckets.set(k, b = { room: this.room, mat, pos: f32(), nrm: f32(), uv: f32(64), col: f32(), ri: new Tape(Uint8Array, 32), own: new Tape(Int16Array, 32), idx: new Tape(Uint32Array) });
     return b;
   }
   vert(b, p, n, u, v, c) {
-    if (this.m) { const e = this.m.elements, q = this.m.nm.elements, [x, y, z] = p, [i, j, k] = n;
-      p = [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]];
-      n = norm([q[0] * i + q[3] * j + q[6] * k, q[1] * i + q[4] * j + q[7] * k, q[2] * i + q[5] * j + q[8] * k]) || n; }
-    b.own.push(this.own); b.pos.push(p[0], p[1], p[2]); b.nrm.push(n[0], n[1], n[2]); b.uv.push(u, v); b.col.push(c[0], c[1], c[2]); b.ri.push(this.ri); return b.ri.length - 1; }
+    let x = p[0], y = p[1], z = p[2], i = n[0], j = n[1], k = n[2];
+    if (this.m) {
+      const e = this.m.elements, q = this.m.nm.elements, X = x, Y = y, Z = z; x = e[0] * X + e[4] * Y + e[8] * Z + e[12]; y = e[1] * X + e[5] * Y + e[9] * Z + e[13]; z = e[2] * X + e[6] * Y + e[10] * Z + e[14];
+      const a = q[0] * i + q[3] * j + q[6] * k, h = q[1] * i + q[4] * j + q[7] * k, d = q[2] * i + q[5] * j + q[8] * k, l = Math.sqrt(a * a + h * h + d * d); if (l >= 1e-7) { i = a / l; j = h / l; k = d / l; }
+    }
+    b.own.add(this.own); b.pos.add3(x, y, z); b.nrm.add3(i, j, k); b.uv.add2(u, v); b.col.add3(c[0], c[1], c[2]); b.ri.add(this.ri); return b.ri.length - 1; }
   tileOf(mat) { return this.uvScale[mat] || 1; }
   worldUV(mat, p, n) {
     const s = 1 / this.tileOf(mat), ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
@@ -35,18 +48,16 @@ export class Builder {
   surf(mat, f, nu, nv, o = {}) {
     const b = this.bucket(mat), col = o.color || WHITE, start = b.ri.length, P = [];
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) P.push(f(i / nu, j / nv));
-    const at = (i, j) => P[j * (nu + 1) + i];
+    const at = (i, j) => P[j * (nu + 1) + i], across = (a, c, d, e) => { // which way (c - a) x (e - d) points
+      const x = c[0] - a[0], y = c[1] - a[1], z = c[2] - a[2], X = e[0] - d[0], Y = e[1] - d[1], Z = e[2] - d[2], p = y * Z - z * Y, q = z * X - x * Z, r = x * Y - y * X, l = Math.sqrt(p * p + q * q + r * r); return l < 1e-7 ? null : [p / l, q / l, r / l]; };
     for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
-      const a = at(Math.max(0, i - 1), j), c = at(Math.min(nu, i + 1), j), d = at(i, Math.max(0, j - 1)), e = at(i, Math.min(nv, j + 1));
-      let n = norm(cross(sub(c, a), sub(e, d)));
-      if (!n) { // degenerate edge (cone tips, lathe poles): take the neighbouring row
-        const jj = j === 0 ? 1 : j - 1; n = norm(cross(sub(at(Math.min(nu, i + 1), jj), at(Math.max(0, i - 1), jj)), sub(e, d))) || [0, 1, 0];
-      }
+      const d = at(i, Math.max(0, j - 1)), e = at(i, Math.min(nv, j + 1)); let n = across(at(Math.max(0, i - 1), j), at(Math.min(nu, i + 1), j), d, e);
+      if (!n) { const jj = j === 0 ? 1 : j - 1; n = across(at(Math.max(0, i - 1), jj), at(Math.min(nu, i + 1), jj), d, e) || [0, 1, 0]; } // degenerate edge (cone tips, lathe poles): take the neighbouring row
       const p = at(i, j), t = o.uv ? o.uv(i / nu, j / nv) : this.worldUV(mat, p, n);
       this.vert(b, p, n, t[0], t[1], typeof col === 'function' ? col(p) : col);
     }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
-      const a = start + j * (nu + 1) + i, c = a + 1, d = a + nu + 1, e = d + 1; b.idx.push(a, c, e, a, e, d);
+      const a = start + j * (nu + 1) + i, c = a + 1, d = a + nu + 1, e = d + 1; b.idx.add3(a, c, e); b.idx.add3(a, e, d);
     }
   }
   /** Flat quad: corner p, edge vectors eu, ev; normal = eu x ev. o: {color, cell, uvRect:[u0,v0,u1,v1]} */
@@ -90,13 +101,13 @@ export class Builder {
       const n = list.reduce((a, b) => a + b.ri.length * (bothSides(b.mat) ? 2 : 1), 0), m = list.reduce((a, b) => a + b.idx.length * (bothSides(b.mat) ? 2 : 1), 0);
       const pos = new Float32Array(n * 3), nrm = new Int8Array(n * 4), uv = new Float32Array(n * 2), col = new Uint8Array(n * 4), am = new Uint8Array(n * 4), own = new Int16Array(n), idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m);
       let v = 0, t = 0, owned = false;
-      for (const b of list) { const id = idOf(b.mat);
+      for (const b of list) { const id = idOf(b.mat), bp = b.pos.a, bn = b.nrm.a, bu = b.uv.a, bc = b.col.a, br = b.ri.a, bo = b.own.a, bi = b.idx.a;
         for (const side of bothSides(b.mat) ? [1, -1] : [1]) { const start = v;
           for (let i = 0; i < b.ri.length; i++, v++) {
-            const a = i * 3, o = v * 3, q = v * 4; pos[o] = b.pos[a]; pos[o + 1] = b.pos[a + 1]; pos[o + 2] = b.pos[a + 2]; for (let c = 0; c < 3; c++) { nrm[q + c] = Math.round(b.nrm[a + c] * 127 * side); col[q + c] = Math.min(255, Math.sqrt(Math.max(0, b.col[a + c]) / 4) * 255 + 0.5); }
-            col[q + 3] = 255; uv[v * 2] = b.uv[i * 2]; uv[v * 2 + 1] = b.uv[i * 2 + 1]; am[q] = id; am[q + 1] = b.ri[i]; own[v] = b.own[i]; if (b.own[i] !== -1) owned = true;
+            const a = i * 3, o = v * 3, q = v * 4; pos[o] = bp[a]; pos[o + 1] = bp[a + 1]; pos[o + 2] = bp[a + 2]; for (let c = 0; c < 3; c++) { nrm[q + c] = Math.round(bn[a + c] * 127 * side); col[q + c] = Math.min(255, Math.sqrt(Math.max(0, bc[a + c]) / 4) * 255 + 0.5); }
+            col[q + 3] = 255; uv[v * 2] = bu[i * 2]; uv[v * 2 + 1] = bu[i * 2 + 1]; am[q] = id; am[q + 1] = br[i]; own[v] = bo[i]; if (bo[i] !== -1) owned = true;
           }
-          for (let i = 0; i < b.idx.length; i += 3, t += 3) { idx[t] = start + b.idx[i]; idx[t + 1] = start + b.idx[i + (side > 0 ? 1 : 2)]; idx[t + 2] = start + b.idx[i + (side > 0 ? 2 : 1)]; }
+          for (let i = 0; i < b.idx.length; i += 3, t += 3) { idx[t] = start + bi[i]; idx[t + 1] = start + bi[i + (side > 0 ? 1 : 2)]; idx[t + 2] = start + bi[i + (side > 0 ? 2 : 1)]; }
         } }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
       g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(am, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox();

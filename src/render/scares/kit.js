@@ -3,9 +3,9 @@
 // Heroes are modelled facing +Z (toward the lens), face half-height = 1 unit.
 import { INK_GLSL, INK_UNIFORMS } from '../style.js';
 import * as THREE from 'three';
-import { V, clamp, lerp, smooth, seeded, surface, blob, tube, torus, sphere, gear, makeCanvas } from '../characters/core.js';
+import { V, clamp, lerp, smooth, seeded, surface, blob, tube, torus, sphere, gear, makeCanvas, kept } from '../characters/core.js';
 
-export { THREE, V, clamp, lerp, smooth, seeded, surface, blob, tube, torus, sphere, gear, makeCanvas };
+export { THREE, V, clamp, lerp, smooth, seeded, surface, blob, tube, torus, sphere, gear, makeCanvas, kept };
 export const TAU = Math.PI * 2, PI = Math.PI;
 export const K = { smooth: 0, skin: 1, china: 2, metal: 3, cloth: 4, wet: 5, bark: 6, glove: 7, hair: 8 };
 
@@ -152,7 +152,7 @@ export function headFront({ rx = 0.74, ry = 1, rz = 0.8, w = 72, h = 84, yaw = 1
 export function paintMap(size, draw) {
   const c = makeCanvas(size, size), g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, size, size);
   g.save(); g.translate(size / 2, size / 2); g.scale(size / 2.2, -size / 2.2); draw(g); g.restore();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return kept(t);
 }
 export const soft = (g, x, y, rx, ry, color, a = 1, inner = 0) => { g.save(); g.translate(x, y); g.scale(rx, ry); const q = g.createRadialGradient(0, 0, inner, 0, 0, 1); q.addColorStop(0, `rgba(${color},${a})`); q.addColorStop(0.55, `rgba(${color},${a * 0.55})`); q.addColorStop(1, `rgba(${color},0)`); g.fillStyle = q; g.beginPath(); g.arc(0, 0, 1, 0, TAU); g.fill(); g.restore(); };
 export function crackLine(g, R, x, y, a, len, w, color, depth = 0) { // wandering branching crack or vein

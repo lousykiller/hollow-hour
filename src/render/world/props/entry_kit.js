@@ -45,7 +45,7 @@ export const seeded = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
 /** Draw something, then push every point of it (and the pivots of its moving parts) through f([x,y,z]). This is how straight furniture gets crooked. */
 export function bend(P, f, draw) {
   const B = P.B, M = B.m, inv = M && M.clone().invert(), start = new Map([...B.buckets].map(([k, b]) => [k, b.ri.length])), had = new Set(Object.values(P.parts)), mul3 = (m, p) => { const e = m.elements, [x, y, z] = p; return [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]]; }; draw();
-  for (const [k, b] of B.buckets) for (let i = (start.get(k) || 0) * 3; i < b.pos.length; i += 3) { let p = [b.pos[i], b.pos[i + 1], b.pos[i + 2]]; if (inv) p = mul3(inv, p); p = f(p); if (M) p = mul3(M, p); b.pos[i] = p[0]; b.pos[i + 1] = p[1]; b.pos[i + 2] = p[2]; }
+  for (const [k, b] of B.buckets) for (let i = (start.get(k) || 0) * 3; i < b.pos.length; i += 3) { let p = [b.pos.a[i], b.pos.a[i + 1], b.pos.a[i + 2]]; if (inv) p = mul3(inv, p); p = f(p); if (M) p = mul3(M, p); b.pos.a[i] = p[0]; b.pos.a[i + 1] = p[1]; b.pos.a[i + 2] = p[2]; }
   const fresh = Object.values(P.parts).filter(n => !had.has(n)); for (const n of fresh) if (!fresh.includes(n.parent)) n.position.set(...f(n.position.toArray()));
 }
 /** A model made crooked. from: height where it starts to stretch; tall: how much; top: how much wider the top gets; foot: how pinched the feet are; lean, wob: metres sideways. */

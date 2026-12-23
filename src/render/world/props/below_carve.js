@@ -18,10 +18,10 @@ export function carve(model, k = {}) {
     const hookUp = (B, A, off) => {
       const vert = B.vert, back = A.clone().invert(), at = p => { v.set(...p).applyMatrix4(A); const w = warp([v.x, v.y, v.z]); v.set(w[0] - off[0], w[1] - off[1], w[2] - off[2]).applyMatrix4(back); return [v.x, v.y, v.z]; };
       B.vert = function (b, p, n, u, w, c) {
-        const g = GRADE[b.mat], i = vert.call(this, b, p, n, u, w, g ? [c[0] * g[0], c[1] * g[1], c[2] * g[2]] : c) * 3, P0 = [b.pos[i], b.pos[i + 1], b.pos[i + 2]], N = [b.nrm[i], b.nrm[i + 1], b.nrm[i + 2]], q = at(P0);
+        const g = GRADE[b.mat], i = vert.call(this, b, p, n, u, w, g ? [c[0] * g[0], c[1] * g[1], c[2] * g[2]] : c) * 3, P0 = [b.pos.a[i], b.pos.a[i + 1], b.pos.a[i + 2]], N = [b.nrm.a[i], b.nrm.a[i + 1], b.nrm.a[i + 2]], q = at(P0);
         const a = Math.abs(N[1]) > 0.8 ? [1, 0, 0] : [0, 1, 0], e = 0.02, t1 = [N[1] * a[2] - N[2] * a[1], N[2] * a[0] - N[0] * a[2], N[0] * a[1] - N[1] * a[0]], t2 = [N[1] * t1[2] - N[2] * t1[1], N[2] * t1[0] - N[0] * t1[2], N[0] * t1[1] - N[1] * t1[0]];
         const d = t => at([P0[0] + t[0] * e, P0[1] + t[1] * e, P0[2] + t[2] * e]).map((o, j) => o - q[j]), f = d(t1), r = d(t2), m = [f[1] * r[2] - f[2] * r[1], f[2] * r[0] - f[0] * r[2], f[0] * r[1] - f[1] * r[0]], l = Math.hypot(...m) || 1;
-        for (let j = 0; j < 3; j++) { b.pos[i + j] = q[j]; b.nrm[i + j] = m[j] / l; } return i / 3;
+        for (let j = 0; j < 3; j++) { b.pos.a[i + j] = q[j]; b.nrm.a[i + j] = m[j] / l; } return i / 3;
       };
       B.warpAt = at; return () => { if (B.vert !== vert) delete B.vert; delete B.warpAt; };
     };

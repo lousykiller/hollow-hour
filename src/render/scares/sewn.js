@@ -2,7 +2,7 @@
 // A cracked, hand-painted mask, sockets cut deep round two glass eyes, black yarn hair, and no mouth: seven small neat
 // cross-stitches where it was. She is not biting. She is trying to say something, and the thread is all that stops her.
 // Sculpted in metres from the centre of the head, then scaled so half her face is 1 unit. Same landmarks as hush.js.
-import { THREE, V, clamp, lerp, smooth, seeded, surface, blob, tube, TAU, PI, K, heroMesh, hand, once, makeCanvas } from './kit.js';
+import { THREE, V, clamp, lerp, smooth, seeded, surface, blob, tube, TAU, PI, K, heroMesh, hand, once, makeCanvas, kept } from './kit.js';
 
 const M = 1 / 0.226, RX = 0.15, RY = 0.226, RZ = 0.158, EX = 0.061, EYY = 0.016, MY = -0.128, GAP = 0.017, NS = 7, L0 = 0.0125, W0 = 0.0064, SX = i => -0.051 + i * GAP;
 const gs = (x, w) => Math.exp(-(x / w) * (x / w));
@@ -60,7 +60,7 @@ function faceMap() {
   line(Array.from({ length: 21 }, (_, i) => [-0.06 + i * 0.006, MY + Math.sin(i * 2.1) * 0.0006, 1 - 0.45 * Math.abs(i - 10) / 10]), 6, 'rgba(14,12,24,0.95)');
   for (let i = 0; i < NS; i++) for (const d of [-1, 1]) for (const e of [-1, 1]) { const x = SX(i) + e * W0; wash(x, MY + d * L0, 0.004, 0.0055, '60,34,44', 0.7); wash(x, MY + d * L0, 0.0019, 0.0023, '8,7,14', 1, 0.6); } // small, even holes. The skin round them is sore
   for (let i = 0; i < 420; i++) { g.fillStyle = `rgba(${R() < 0.6 ? '30,28,40' : '240,236,224'},${0.1 + R() * 0.35})`; g.beginPath(); g.arc(R() * W, R() * H, (0.4 + R() * 1.1) * q, 0, TAU); g.fill(); }
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return kept(t);
 }
 
 // three-ply wool: a tube whose section is three lobes, turning as it goes

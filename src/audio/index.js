@@ -301,7 +301,8 @@ export function createAudio(opts = {}) {
   // Recorded lines: public/vo/index.json is { v, lines: { '<id>.<variant>' or '<id>.<variant>.<char>': [file, seconds] }, fx: { key: [file, seconds, volume] } }.
   let lvBuf = null;
   const vo = { index: null, base: opts.voBase ?? 'vo/', bufs: new Map(), now: new Map() };
-  async function loadVoices(url = vo.base + 'index.json') { try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); if (vo.waiting && ac) preloadFx(); } catch { /* no recordings: captions only */ } }
+  async function loadVoices(url = vo.base + 'index.json') { try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); } catch { /* no recordings: captions only */ } vo.none = !vo.index; if (vo.waiting && ac) { vo.waiting = 0; warmUp(); } }
+  function warmUp() { if (offline) return; preload(); if (vo.index) preloadFx(); }
   const voKey = l => { const t = vo.index?.lines; if (!t || !l?.id) return null; const k = `${l.id}.${l.v || 0}`; return t[`${k}.${l.char}`] ? `${k}.${l.char}` : t[k] ? k : null; };
   function voBuf(file) {
     let p = vo.bufs.get(file); if (p) { vo.bufs.delete(file); vo.bufs.set(file, p); return p; }
@@ -372,13 +373,13 @@ export function createAudio(opts = {}) {
     if (wantAmb) ambience(wantAmb.room, wantAmb.state);
     if (wantMusic) setMusic(wantMusic.k, { fade: wantMusic.fade }); score.ready();
     for (const [id, e] of loops) startLoop(e, id);
-    if (!offline) preload(); if (vo.index) preloadFx(); else vo.waiting = 1;
+    if (vo.index || vo.none) warmUp(); else vo.waiting = 1;
   }
-  // background warm-up, one buffer per slice, commonest first
+  // background warm-up, one buffer per slice, commonest first. What has been recorded is not made as well (preloadFx fetches it).
   function preload() {
     const first = ['ui_tap', 'ui_open', 'ui_back', 'step_wood', 'step_snow', 'step_stone', 'step_carpet', 'torch_on', 'torch_off', 'door_open', 'door_slam', 'heartbeat', 'jump', 'land'];
     first.push(...SFX_KEYS.filter(k => SFX[k].scare)); // a scare must never be late
-    const all = [...first, ...SFX_KEYS.filter(k => !first.includes(k))];
+    const all = [...first, ...SFX_KEYS.filter(k => !first.includes(k))].filter(k => offline || !vo.index?.fx?.[k]);
     return Promise.all(all.flatMap(k => Array.from({ length: SFX[k].v }, (_, i) => getSfx(k, i).ready)));
   }
 

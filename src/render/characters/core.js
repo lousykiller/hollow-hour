@@ -14,6 +14,8 @@ export function makeCanvas(w, h) {
   const c = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(w, h);
   c.width = w; c.height = h; return c;
 }
+/** For a picture painted once and kept for the whole night (never redrawn, never disposed): the canvas goes as soon as the graphics side has its copy. 50 MB on a phone. */
+export function kept(t) { t.onUpdate = () => { t.onUpdate = null; const c = t.image; t.image = { width: c.width, height: c.height }; c.width = c.height = 0; }; return t; }
 // 4x4 atlas of near-white painted detail; multiplies the vertex colour.
 export const TILE = { plain: 0, knit: 1, weave: 2, rib: 3, denim: 4, leather: 5, skin: 6, hair: 7, rubber: 8, brushed: 9, lace: 10, stripe: 11, glaze: 12, wool: 13, fur: 14, quilt: 15 };
 let atlasTex = null;
@@ -47,7 +49,7 @@ export function atlas() {
   }
   atlasTex = new THREE.CanvasTexture(c);
   atlasTex.flipY = false; atlasTex.colorSpace = THREE.NoColorSpace; atlasTex.anisotropy = 4;
-  return atlasTex;
+  return kept(atlasTex);
 }
 
 // ---------------------------------------------------------------- material hooks

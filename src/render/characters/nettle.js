@@ -4,7 +4,7 @@
 // She moves on every frame. When she is watched nothing moves at all, not the key, not an eye.
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, Rig, Builder, Poser, skinned, skinnedShare, cached,
-  bodyMaterial, hookMaterial, makeCanvas } from './core.js';
+  bodyMaterial, hookMaterial, makeCanvas, kept } from './core.js';
 import { Character, ease, wob, twitch } from './base.js';
 import { attachHats } from './hats.js';
 
@@ -156,7 +156,7 @@ function faceMap(q = 1) { // q: how much finer than usual, for the close-up
   // a nurse's watch hangs upside down, so that only she can read it. Six minutes past three
   { const [x, y, r] = SPR.dial; g.save(); g.translate(x, y); g.scale(r, -r); g.fillStyle = '#1a1c28'; g.fillRect(-1, -1, 2, 2); g.fillStyle = '#efe8d4'; g.beginPath(); g.arc(0, 0, 0.94, 0, TAU); g.fill(); g.strokeStyle = '#1a1420'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, l = i % 3 ? 0.76 : 0.64; g.lineWidth = i % 3 ? 0.05 : 0.1; g.beginPath(); g.moveTo(Math.sin(a) * l, -Math.cos(a) * l); g.lineTo(Math.sin(a) * 0.88, -Math.cos(a) * 0.88); g.stroke(); }
     const arm = (a, l, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(-Math.sin(a) * 0.14, Math.cos(a) * 0.14); g.lineTo(Math.sin(a) * l, -Math.cos(a) * l); g.stroke(); }; arm(TAU * 3.1 / 12, 0.46, 0.13); arm(TAU * 6 / 60, 0.76, 0.08); g.strokeStyle = '#8a2430'; arm(TAU * 0.5, 0.7, 0.03); g.fillStyle = '#1a1420'; g.beginPath(); g.arc(0, 0, 0.1, 0, TAU); g.fill(); g.restore(); }
-  const t = sheets[q] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  const t = sheets[q] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return kept(t);
 }
 const nape = a => lerp(-0.052, -0.128, Math.pow(Math.sin((a - 1.62) / (TAU - 3.24) * PI), 0.7)), hind = (u, y, out) => { const p = headPoint(1.62 + u * (TAU - 3.24), y, 0); return [p[0] * 0.988 * out, p[1] + HC, p[2] * lerp(1, 1.08, smooth(0, 0.18, Math.min(u, 1 - u))) * out + HZ]; }; // combed up off the neck
 function faceGeo(D) { // everything that carries the painted sheet

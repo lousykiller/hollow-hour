@@ -256,23 +256,26 @@ export const SETS = {
   timber: [512, 1.1, 1.2, '#7a4e30'], leather: [256, 0.5, 1.6, '#c4c0ba'], iron: [256, 0.9, 1.6, '#54565e'], leaf: [512, 1.25, 2.2, '#26402a'], wicker: [128, 0.35, 2.4, '#9a7448'],
 };
 
-/** Every surface pattern, drawn into two texture arrays: colour + roughness, and bumps. One layer per name. */
-export function createTextures({ scale = 1, anisotropy = 4 } = {}) {
-  const names = Object.keys(SETS), N = Math.max(128, 512 * scale) | 0, L = names.length, sets = {}; let A = new Uint8Array(N * N * 4 * L), B = new Uint8Array(N * N * 2 * L);
+/** Every surface pattern, drawn into two texture arrays: colour + roughness, and bumps. One layer per name.
+    Each layer goes to the graphics chip as soon as it is drawn, over the same sheet of paper, so a phone never holds all 26 at once (it used to need 160 MB for this). */
+export function createTextures({ renderer, scale = 1, anisotropy = 4 }) {
+  const names = Object.keys(SETS), N = Math.max(128, 512 * scale) | 0, L = names.length, sets = {};
+  let A = new Uint8Array(N * N * 4), B = new Uint8Array(N * N * 2), H = new Float32Array(N * N), PX = new Float32Array(N * N * 5);
   names.forEach((name, layer) => { const [px, tile, ns] = SETS[name]; sets[name] = { layer, tile, ns, n: Math.min(N, Math.max(128, px * scale) | 0) }; });
-  const arr = (data, format, srgb) => { const t = new THREE.DataArrayTexture(data, N, N, L); t.format = format; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anisotropy; t.unpackAlignment = 1; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const colour = arr(A, THREE.RGBAFormat, true), normal = arr(B, THREE.RGFormat, false);
+  const arr = (format, srgb) => { const t = new THREE.DataArrayTexture(null, N, N, L); t.format = format; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anisotropy; t.unpackAlignment = 1; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const colour = arr(THREE.RGBAFormat, true), normal = arr(THREE.RGFormat, false), spot = new THREE.Vector3();
+  const send = (to, data, layer) => { const from = new THREE.DataTexture(data, N, N, to.format); to.mipmapsAutoUpdate = layer === L - 1; renderer.copyTextureToTexture(from, to, null, spot.set(0, 0, layer)); }; // the smaller copies are made once, with the last layer
   function* gen(name) {
     const s = sets[name], n = s.n, mm = name.startsWith('damask') ? damaskMask() : name === 'stars' ? starMask() : name === 'leaf' ? leafMask() : name === 'carpet' ? rugMask(false) : name === 'runner' ? rugMask(true) : null;
     const f = GEN[name](mm, mm); yield;
-    const px = new Float32Array(n * n * 5), o = [0, 0, 0, 0, 0];
-    for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) { f((x + 0.5) / n, (y + 0.5) / n, o); px.set(o, (y * n + x) * 5); } if ((y & 15) === 15) yield; }
+    const px = PX, o = [0, 0, 0, 0, 0];
+    for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) { f((x + 0.5) / n, (y + 0.5) / n, o); const q = (y * n + x) * 5; px[q] = o[0]; px[q + 1] = o[1]; px[q + 2] = o[2]; px[q + 3] = o[3]; px[q + 4] = o[4]; } if ((y & 15) === 15) yield; }
     // small patterns are enlarged smoothly to the layer size; rows run upward in the texture
-    const k = N / n, at = s.layer * N * N, H = new Float32Array(N * N), clip = v => v < 0 ? 0 : v > 255 ? 255 : v;
+    const k = N / n, clip = v => v < 0 ? 0 : v > 255 ? 255 : v;
     for (let Y = 0; Y < N; Y++) {
       const fy = (Y + 0.5) / k - 0.5, y0 = Math.floor(fy), b = fy - y0, ya = ((y0 + n) % n) * n, yb = ((y0 + 1) % n) * n, row = (N - 1 - Y) * N;
       for (let X = 0; X < N; X++) {
-        const fx = (X + 0.5) / k - 0.5, x0 = Math.floor(fx), a = fx - x0, xa = (x0 + n) % n, xb = (x0 + 1) % n, p = (ya + xa) * 5, q = (ya + xb) * 5, r = (yb + xa) * 5, t = (yb + xb) * 5, w0 = (1 - a) * (1 - b), w1 = a * (1 - b), w2 = (1 - a) * b, w3 = a * b, i = (at + row + X) * 4;
+        const fx = (X + 0.5) / k - 0.5, x0 = Math.floor(fx), a = fx - x0, xa = (x0 + n) % n, xb = (x0 + 1) % n, p = (ya + xa) * 5, q = (ya + xb) * 5, r = (yb + xa) * 5, t = (yb + xb) * 5, w0 = (1 - a) * (1 - b), w1 = a * (1 - b), w2 = (1 - a) * b, w3 = a * b, i = (row + X) * 4;
         for (let c = 0; c < 3; c++) A[i + c] = clip(px[p + c] * w0 + px[q + c] * w1 + px[r + c] * w2 + px[t + c] * w3);
         H[Y * N + X] = px[p + 3] * w0 + px[q + 3] * w1 + px[r + 3] * w2 + px[t + 3] * w3; A[i + 3] = clip((px[p + 4] * w0 + px[q + 4] * w1 + px[r + 4] * w2 + px[t + 4] * w3) * 255);
       }
@@ -281,18 +284,19 @@ export function createTextures({ scale = 1, anisotropy = 4 } = {}) {
     const g = s.ns * N / 512 * (0.5 + 0.5 / k);
     for (let y = 0; y < N; y++) {
       const up = ((y - 1 + N) % N) * N, dn = ((y + 1) % N) * N, row = y * N, out = (N - 1 - y) * N;
-      for (let x = 0; x < N; x++) { const dx = (H[row + ((x + 1) % N)] - H[row + ((x - 1 + N) % N)]) * g, dy = (H[up + x] - H[dn + x]) * g, l = 127 / Math.sqrt(dx * dx + dy * dy + 1), i = (at + out + x) * 2; B[i] = 128 - dx * l; B[i + 1] = 128 - dy * l; }
+      for (let x = 0; x < N; x++) { const dx = (H[row + ((x + 1) % N)] - H[row + ((x - 1 + N) % N)]) * g, dy = (H[up + x] - H[dn + x]) * g, l = 127 / Math.sqrt(dx * dx + dy * dy + 1), i = (out + x) * 2; B[i] = 128 - dx * l; B[i + 1] = 128 - dy * l; }
       if ((y & 63) === 63) yield;
     }
+    send(colour, A, s.layer); send(normal, B, s.layer);
   }
   async function generate(onProgress) {
     let t0 = performance.now(), worst = 0;
+    for (const t of [colour, normal]) { t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); } // room for every layer, nothing in it yet
     for (let i = 0; i < L; i++) {
       for (const _ of gen(names[i])) { const dt = performance.now() - t0; if (dt > 14) { worst = Math.max(worst, dt); await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); } }
       onProgress?.((i + 1) / L);
     }
-    for (const t of [colour, normal]) { t.onUpdate = () => { t.onUpdate = null; t.image = { ...t.image, data: null }; }; t.needsUpdate = true; } // the GPU has them now: 40 MB back
-    A = B = null; return { worstSlice: worst };
+    A = B = H = PX = null; return { worstSlice: worst };
   }
   return { sets, colour, normal, generate, bytes: () => N * N * L * 6 * 1.33, dispose() { colour.dispose(); normal.dispose(); } };
 }
