@@ -40,7 +40,7 @@ export const CHASES = {
     beats: [{ d: 0, scare: 'cook_there' }, { d: 0.9, say: 'c2_suet_start', who: 'suet' }] },
   c3: { step: 'a3_carry', foe: 'hush', hs: 'c3_hs', dread: 3, pace: [1.08, 0.66, 0.68, 0.7], start: 'c3_s', startR: 6, carry: true,
     route: ['c3_s', 'c3_1', 'c3_2', 'c3_3', 'c3_4', 'c3_5', 'c3_6', 'c3_7', 'c3_8', 'c3_9', 'c3_end'], shut: 'd_piproom', vault: 'va_chest', bars: { d_servtop: [2, 2.4, 3, 3.4] }, done: 'carry_done',
-    beats: [{ d: 0, scene: 'portraits_flip' }, { p: 0.22, say: 'c3_wren_left', who: 'wren' }, { p: 0.5, say: 'c3_wren_down', who: 'wren' }, { p: 0.55, say: 'c3_carrier', who: '@carrier' }, { p: 0.72, scare: 'hand_shoulder', stop: 2.6, flag: 'biscuit_stair' }] },
+    beats: [{ d: 0, scene: 'portraits_flip' }, { p: 0.22, say: 'c3_wren_left', who: 'wren' }, { p: 0.5, say: 'c3_wren_down', who: 'wren' }, { p: 0.55, say: 'c3_carrier', who: '@carrier' }, { p: 0.72, scare: 'hand_shoulder', stop: 2.6, flag: 'pet_stair' }] },
   c4: { step: 'a6_fold', foe: 'arms', hs: 'c4_hs', dread: 2.5, pace: [0.78, 0.76, 0.76, 0.76], head: 13, start: 'c4_s', startR: 6,
     route: ['c4_s', 'c4_1', 'c4_2', 'c4_3', 'c4_4', 'c4_5', 'c4_6', 'c4_7', 'c4_8', 'c4_9', 'c4_end'], lock: [['d_dining', 0, 99]], atEnd: 'c4_gate', gate: [2, 4, 4, 4], bars: { d_westhall: [1, 1.3, 1.8, 2.2] }, done: 'fold_done',
     gaps: [[-5.75, 5, 13.2], [-9, 5, 6], [-9, 5, -1]], beats: [{ d: 0, scare: 'brass_hand' }, { t: 0, say: 'c4_voice_count', who: 'voice' }, { end: 1, scene: 'hush_grips' }, { end: 1, say: 'c4_odette_go', who: 'odette' }] },

@@ -53,7 +53,6 @@ PUZZLE_ANCHORS.push(
   { id: 'ge_1', room: 'kitchen', x: -10, y: 0, z: -11.6, ry: 90, type: 'blank_wall', h: 1.1 },
   { id: 'ge_2', room: 'nursery', x: -22.6, y: 5, z: 2.6, ry: 270, type: 'blank_wall', h: 1.1 },
   { id: 'ge_3', room: 'library', x: 20.5, y: 0, z: 6, ry: 90, type: 'blank_wall', h: 1.1 },
-  { id: 'pa_roadie', room: 'parlor', x: -12.8, y: 0, z: 8.2, ry: 180, type: 'npc', h: 0.5 },
   // The residents' cases: their truths, the coat check, the guest book
   { id: 'ki_tray', room: 'kitchen', x: -15, y: 0, z: -19.4, ry: 0, type: 'truth', h: 0.9 },
   { id: 'nu_rocker', room: 'nursery', x: -19.2, y: 5, z: 3.9, ry: 200, type: 'truth', h: 0.6 },

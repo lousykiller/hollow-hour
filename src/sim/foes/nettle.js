@@ -7,7 +7,7 @@ export default {
     const s = api.state; let f = s.foes.nettle;
     if (s.step !== 'a3_nettle') { if (f && f.mode !== 'rest') drop(s, 'nettle'); if (s.boss?.id === 'nettle') s.boss = null; if (f && !/^a3_/.test(s.step || '')) drop(s, 'nettle'); return; }
     if (!f) f = spawn(s, 'nettle', 'nettle', api.anchors.nu_nettle, 'idle', { crack: 0, pose: 0, _wait: 5 });
-    if (s.flags.nettle_calm && !s.flags.nettle_rest) { if (s.boss?.id === 'nettle') s.boss = null; s.flags.biscuit_busy = 0; f._cy = (f._cy || 0) + dt; if (f._cy < 2.6) { setMode(f, 'curtsy'); return; } if (!released(s, 'nettle', 1)) { setMode(f, 'watched'); return; } if (f.mode !== 'rest') { setMode(f, 'rest'); f._k = caseOf(s, 'nettle') ? 1 : 0; } if (release(api, f, dt, [[f._k ? 1 : 0, 'a3_pip_blink', 'pip'], [f._k ? 5 : 2.6, 'a3_nettle_rest_1', 'nettle'], [f._k ? 8.5 : 5.6, 'a3_nettle_rest_2', 'nettle']], f._k ? 11 : 2.6)) s.flags.nettle_rest = 1; return; }
+    if (s.flags.nettle_calm && !s.flags.nettle_rest) { if (s.boss?.id === 'nettle') s.boss = null; f._cy = (f._cy || 0) + dt; if (f._cy < 2.6) { setMode(f, 'curtsy'); return; } if (!released(s, 'nettle', 1)) { setMode(f, 'watched'); return; } if (f.mode !== 'rest') { setMode(f, 'rest'); f._k = caseOf(s, 'nettle') ? 1 : 0; } if (release(api, f, dt, [[f._k ? 1 : 0, 'a3_pip_blink', 'pip'], [f._k ? 5 : 2.6, 'a3_nettle_rest_1', 'nettle'], [f._k ? 8.5 : 5.6, 'a3_nettle_rest_2', 'nettle']], f._k ? 11 : 2.6)) s.flags.nettle_rest = 1; return; }
     if (f._cy) { f._cy = 0; f._wait = 3; s.boss = null; } // a wrong gift: she is awake again, until the box plays once more
     if (s.boss?.id !== 'nettle') { s.boss = { id: 'nettle', ph: 1, t: 0, prog: 0, goal: 3, dog: 0 }; api.music('nettle'); }
     const B = s.boss, box = s.puz.musicbox || {}; B.t += dt; B.prog = box.wound || 0; if (B.prog >= 3) B.ph = 2;
@@ -18,9 +18,9 @@ export default {
     if (f._wait > 0) { f._wait -= dt; return; }
     if (gagged(api, f, dt, ['roadie'])) { f._creak = 0; setMode(f, 'watched'); return; } // a very small dog has her by the hem
     const ps = upright(s); let seen = ps.some(p => sees(api, p, f, NETTLE.view, NETTLE.viewR));
-    if (size(s) === 1) { // solo: Biscuit stares for you in short windows
-      const T = NETTLE.dogOn + NETTLE.dogOff, k = B.t % T, on = k < NETTLE.dogOn, d = s.npcs.biscuit; s.flags.biscuit_busy = 1; if (on !== !!B.dog) { B.dog = on ? 1 : 0; api.sfx(on ? 'dog_growl' : 'dog_whine', -15, 5, 11); }
-      if (d) { const a = api.anchors.nu_biscuit; d.x = a.x; d.y = a.y; d.z = a.z; d.yaw = yawTo(d, f); d.mode = on ? 'point' : 'shake'; } if (on) seen = true; }
+    if (size(s) === 1) { // solo: Roadie stares her down for you in short windows
+      const T = NETTLE.dogOn + NETTLE.dogOff, k = B.t % T, on = k < NETTLE.dogOn, d = (s.npcs.roadie ??= { kind: 'roadie', x: 0, y: 5, z: 0, yaw: 0, on: null, shiver: 0 }); if (on !== !!B.dog) { B.dog = on ? 1 : 0; api.sfx(on ? 'dog_growl' : 'dog_whine', -15, 5, 11); }
+      if (!d.on && !d.after) { const a = api.anchors.nu_roadie; d.quiet = 0; d.busy = 1; d.x = a.x; d.y = a.y; d.z = a.z; d.yaw = yawTo(d, f); d.mode = on ? 'growl' : 'shake'; } if (on) seen = true; }
     f._bl = (f._bl ?? NETTLE.blinkMin) - dt; let blink = false; // the lamps gutter: for a third of a second nobody is looking
     if (f._bl < 0) { if (f._bl > -NETTLE.blinkT) blink = true; else f._bl = NETTLE.blinkMin + api.rng() * 6 - B.prog * 1.5; if (blink && !f._bk) { f._bk = 1; api.emit({ t: 'scare', k: 'nettle_blink', x: f.x, y: f.y, z: f.z }); api.light('nursery', 'flicker'); } } else if (f._bk) { f._bk = 0; api.light('nursery', 'dim'); }
     if (seen && !blink) { if (f.mode !== 'watched') { f.pose = (f.pose + 1 + Math.floor(api.rng() * 5)) % 7; f.crack = clamp(f.crack + 0.045, 0, 1); setMode(f, 'watched'); api.sfx('nettle_stop', f.x, f.y + 1.5, f.z); const g = s.flags.gag; if (g?.k === 'dance' && api.t - g.t < 4) f.pose = 6; } f._creak = 0; return; }

@@ -6,7 +6,7 @@ export default {
   foyer({ put }) { put('ball', -2.4, 9.6, 0, { id: 'fo_ball' }); },
   parlor({ put }) {
     put('floorlamp', -14, 13.2, 0, { id: 'pa_lamp' }); put('metronome', -17.4, 5, 180, { id: 'pa_metronome' });
-    put('dogbasket', -17.9, 12.3, 300, { id: 'pa_basket' }); put('roadiebed', -13.3, 7.7, 200, { id: 'pa_roadiebed' }); put('catcushion', -11.3, 15.1, 20, { id: 'pa_catcushion' });
+    put('roadiebed', -13.3, 7.7, 200, { id: 'pa_roadiebed' }); put('catcushion', -11.3, 15.1, 20, { id: 'pa_catcushion' });
   },
   dining({ put }) { put('footstool', -9.6, -7.45, 180, { id: 'di_footstool' }); },
   kitchen({ put }) { put('biscuitshelf', -15.72, -19.66, 180, { id: 'ki_biscuitshelf' }); put('traystand', -15, -19.4, 180, { id: 'ki_traystand' }); },

@@ -7,7 +7,6 @@ import { PLAN, ITEMS } from '../../shared/text/puzzles.js';
 import { ROOMS, DOORS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
 import { guideOf } from '../../sim/features/plan.js';
-import { SEEK_S } from './lead.js';
 import { box, hatch, pen, seed, INK, FLAME } from './ink.js';
 
 // b = what the sheet covers in metres, x0 z0 x1 z1. North is up.
@@ -40,8 +39,8 @@ function sheet(s, f, sel) {
 function reach(s) {
   const seen = new Set(Object.values(s.players).map(p => p.room)), q = [...seen]; while (q.length) { const r = q.pop(); for (const d of DOORS) if (!s.doors[d.id]?.locked && (d.a === r || d.b === r)) { const o = d.a === r ? d.b : d.a; if (!seen.has(o)) { seen.add(o); q.push(o); } } } return seen;
 }
-/** May the plan show where the goal is? While the search is the puzzle, only after a good look round or a mark. */
-export const told = s => { const o = s.objective; return !!o && o.x !== undefined && (!!o.mark || guideOf(s) > 0 && !(o.find === 2 && s.t - o.t < SEEK_S)); };
+/** May the plan show where the goal is? */
+export const told = s => s.objective?.x !== undefined && (!!s.objective.mark || guideOf(s) > 0);
 /** One plain line about a room. */
 export function about(s, id, me) {
   const o = s.objective, z = s.puz.plan, who = Object.entries(s.players).filter(([k, p]) => k !== me && p.room === id && p.st !== 'away').map(([, p]) => nameOf(p)), out = [];

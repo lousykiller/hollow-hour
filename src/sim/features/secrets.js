@@ -52,7 +52,7 @@ export const KIND = {
   pip: { item: 'chalk_yellow', at: api => (api.state.flags.wren_found ? 'pr_chalk' : null), label: 'Leave the yellow chalk for Pip' },
   latch: { item: 'k_glove', at: api => (api.state.flags.latch_rest ? 'ba_door' : null), label: 'Give Mr. Latch his glove' },
   odette: { item: 'k_honey', at: api => (is(api, 'a6_fold') || act(api) === 7 ? seen(api, 'odette') ?? 'to_hush' : null), label: 'Give her the honey' },
-  biscuit: { item: 'k_tag', at: api => seen(api, 'biscuit'), label: 'Put his tag back on' },
+  roadie: { item: 'k_tag', at: api => (api.state.npcs.roadie?.quiet ? null : seen(api, 'roadie')), label: 'Put his tag back on' },
   guest: { item: 'k_guest', at: api => (api.state.flags.places_done ? 'di_seat_3' : null), label: 'Set the GUEST card' },
   thorne: { item: 'watering_can', at: () => null }, gerald: { item: 'duck', at: () => null },
 };

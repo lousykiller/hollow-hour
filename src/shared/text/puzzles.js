@@ -20,7 +20,6 @@ export const LINES = {
   note_mirror: { who: null, title: 'The bedroom mirror', text: 'Two words, only there when your light is on them: GO HOME.' },
   note_flyer: { who: null, title: 'Flyer in the van', text: 'TONY\'S PIZZA. Dial 8-4-3. "Thirty minutes or it\'s free."' },
   note_grave_pip: { who: null, title: 'A small stone', text: 'PHILIPPA VANE, 1918 to. Nothing after the word "to".' },
-  note_grave_biscuit: { who: null, title: 'A smaller stone', text: 'BISCUIT, 1931. GOOD BOY.' },
 
   note_book: { who: null, title: 'The guest book', text: 'Two columns: ARRIVED and DEPARTED. A hundred years of arrivals. Your names are the last ones, and the ink is wet.' },
   note_case_suet: { who: null, title: 'Pip\'s supper tray', text: 'Still steaming. Crayon on the back of the menu: "Not hungry, Cook. It isn\'t your cooking. P." He never turned it over.' },
@@ -74,19 +73,17 @@ export const LINES = {
   heckle_1: { who: 'portrait', text: 'Bold. Wrong, but bold.' },
   heckle_2: { who: 'portrait', text: 'My nephew guessed that. He\'s a ghost now.' },
   heckle_3: { who: 'portrait', text: 'I\'ve been dead ninety years and that hurt.' },
-  heckle_4: { who: 'portrait', text: 'You could ask the dog. The dog knows.' },
+  heckle_4: { who: 'portrait', text: 'You could ask the wallpaper. The wallpaper knows.' },
   heckle_right: { who: 'portrait', text: 'Finally. I was aging.' },
   book_joke_1: { who: null, text: '"So You\'re Dead: What Now?" Not it. Tempting, though.' },
   book_joke_2: { who: null, text: '"1,001 Soups for One." Somebody has underlined every page.' },
 
-  // Biscuit
-  dog_key: { who: null, text: 'Biscuit has the key. Biscuit knows he has the key.' },
-  dog_key_tip: { who: null, text: 'He copies everybody. You could also chase him. He would love that.' },
-  dog_drop: { who: null, text: 'Biscuit drops the key. It is extremely wet.' },
-  dog_pet: { who: null, text: 'Biscuit leans his whole weight on your leg.' },
-  dog_fed: { who: null, text: 'Biscuit has never been this happy, and he is dead.' },
-  dog_boot: { who: null, text: 'Biscuit has brought in one red boot from the snow. He is very proud of it.' },
-  dog_wait: { who: null, text: 'Biscuit tilts his head. He thinks you\'ve nearly got it.' },
+  // Pip's animals, and the hint button
+  boot_in: { who: null, text: 'There is one red boot in the dining room. It was out in the snow a minute ago.' },
+  hint_wait: { who: null, text: 'Not yet. You have nearly got it.' },
+  dog_wall: { who: null, text: 'Roadie is growling at a blank wall. The wall is trying not to giggle.' },
+  kind_roadie: { who: null, text: 'The tag clicks back on. Roadie walks in a circle so everyone can hear it.' },
+  dog_fed: { who: null, text: 'Roadie takes the biscuit under a chair, to kill it properly.' },
   bell_pip: { who: null, text: 'A bell rings behind you, all by itself. The label says PIP.' },
 
   // Gags
@@ -142,7 +139,6 @@ export const LINES = {
   g_jar_all: { who: null, text: 'You read every name. For one second, all nine of them beat.' },
   g_cushion: { who: 'latch', text: 'I beg your pardon. That was the chair.' },
   g_dance: { who: 'latch', text: 'Oh. Dancing. I shall wait. Do say when it is over.' },
-  g_petboss: { who: 'suet', text: 'No dogs in the kitchen! Has he eaten?' },
   g_flush: { who: null, text: 'The toilet flushes itself. Loudly. It has picked a side.' },
   g_toilet: { who: null, text: 'The toilet accepts your apology. It flushes anyway.' },
   g_mirror: { who: null, text: 'Your reflection does not scream. It looks embarrassed for you.' },
@@ -181,7 +177,6 @@ export const LINES = {
   kind_nettle: { who: 'nettle', text: 'My other eye. How thoughtful. I shall use it only for reading.' },
   kind_pip: { who: 'pip', text: 'YELLOW! I can do the sun now. I nearly forgot which one it was.' },
   kind_latch: { who: 'latch', text: 'A pair again. One does feel dressed.' },
-  kind_biscuit: { who: null, text: 'The tag clicks back on. Biscuit walks in a circle so everyone can hear it.' },
   kind_odette: { who: 'odette', text: 'Honey. He used to bring it up himself, you know. Before.' },
   kind_guest: { who: null, text: 'You set the GUEST card at the empty place. The candle lights by itself.' },
   kind_thorne: { who: 'thorne', text: 'You watered her. Nobody waters her but me. Well. Nobody but us.' },
@@ -198,7 +193,7 @@ export const LINES = {
   cat_crash: { who: null, text: 'Willow has no regrets.' },
   cat_saved: { who: null, text: 'Willow takes her paw off the plate. This time.' },
   cat_wall: { who: null, text: 'Willow is staring at a blank wall. She does not blink. Something behind it is trying not to giggle.' },
-  roadie_up: { who: null, text: 'Roadie weighs nothing. He is a ghost, and also a chihuahua.' },
+  roadie_up: { who: null, text: 'Roadie weighs about as much as a sandwich. He believes otherwise.' },
   roadie_down: { who: null, text: 'Roadie would like it known that he was not finished being carried.' },
   roadie_howl: { who: null, text: 'You scream. Roadie screams too. He is much better at it.' },
   roadie_shake: { who: null, text: 'Roadie is buzzing like a phone on a table. Something is close.' },
@@ -230,7 +225,7 @@ export const ITEMS = {
   doll_pip: { name: 'Pip doll', icon: 'doll' }, doll_nettle: { name: 'Nanny doll', icon: 'doll' }, doll_odette: { name: 'Mother doll', icon: 'doll' }, doll_alistair: { name: 'Father doll', icon: 'doll' },
   book_escapements: { name: 'On Escapements, by A. Vane', icon: 'book' }, book_songs: { name: 'Songs for a Small Hour, by O. Vane', icon: 'book' }, book_nurse: { name: 'The Watchful Nurse, by N. Nettle', icon: 'book' }, book_mornings: { name: 'My Book of Mornings, in crayon', icon: 'book' },
   cyl_1: { name: 'Voice cylinder: Supper', icon: 'cyl' }, cyl_2: { name: 'Voice cylinder: Lights out', icon: 'cyl' }, cyl_3: { name: 'Voice cylinder: Last dance', icon: 'cyl' }, cyl_blank: { name: 'Blank cylinder, labelled MORNING', icon: 'cyl' },
-  bones: { name: 'Ghost biscuits', icon: 'bone' }, chalk_yellow: { name: 'Yellow chalk', icon: 'chalk' }, watering_can: { name: 'Watering can', icon: 'can' }, cushion: { name: 'Suspicious cushion', icon: 'cushion' }, duck: { name: 'Rubber duck', icon: 'duck' },
+  bones: { name: 'Tin of dog biscuits', icon: 'bone' }, chalk_yellow: { name: 'Yellow chalk', icon: 'chalk' }, watering_can: { name: 'Watering can', icon: 'can' }, cushion: { name: 'Suspicious cushion', icon: 'cushion' }, duck: { name: 'Rubber duck', icon: 'duck' },
 };
 
 export const KEEPSAKES = {
@@ -245,7 +240,7 @@ export const KEEPSAKES = {
   k_dance: { name: 'Dance card', text: 'Every line reads: Pip.' },
   k_candle: { name: 'Birthday candle', text: 'The eighth. Never the ninth.' },
   k_blank: { name: 'Blank cylinder', text: 'Labelled MORNING. Nothing on it yet.' },
-  k_tag: { name: 'Dog tag', text: 'BISCUIT. If found, he was not lost.' },
+  k_tag: { name: 'Dog tag', text: 'ROADIE. On the back: IF FOUND, HE IS NOT LOST. YOU ARE.' },
 };
 
 // Three hints a puzzle: something vague, something narrower, then the answer. The answer is only ever given to somebody who asks for it.
@@ -278,7 +273,7 @@ export const HINTS = {
   a1_door: ['There is only one door left on this side of the house.', 'It is past the dining room.', 'Hold the button at the kitchen door.'],
   a3_up: ['She is singing upstairs.', 'Up the big stairs, and west.', 'The nursery is at the end of the west hall.'],
   a4_maze: ['The flower was holding something.', 'There is an iron gate behind it.', 'Take the garden key from the flower and open the gate behind it.'],
-  a4_sundial: ['The hedges lean the way he walks.', 'Biscuit knows the way.', 'The sundial is in the very middle of the maze.'],
+  a4_sundial: ['The hedges lean the way he walks.', 'All of the paths turn the same way in the end.', 'The sundial is in the very middle of the maze.'],
   a4_chase: ['He won\'t cross lantern light.', 'He put them out. Light them again.', 'Split up. Hold each lantern until it catches, and run between them.'],
   a5_open: ['The key from the sundial has a book on it.', 'The library is off the great hall.', 'Hold the button at the library door.'],
   a6_clock: ['Three wax cylinders. One machine.', 'It is behind the big clock in the hall.', 'Take the cylinders to the great clock and go inside.'],
@@ -296,7 +291,7 @@ export const HINTS = {
   a3_dolls: ['Four papers, four dolls.', 'The watch is about the big clock.', 'Pip in Pip\'s Room, Nanny in the Nursery, Mother in her own room upstairs. The little clock face opens. Papa goes inside. Candle in a window? One of you looks, one of you goes there alone.'],
   a3_nettle: ['You played this downstairs.', 'Look up from Pip\'s pillow.', 'Someone stares at Nanny. Everyone else winds. Then moon, star, bird, star, door.'],
   a4_panes: ['The moon comes in through the red glass.', 'Each glass passes the light to the next. Turn it until the beam lands.', 'Red looks at gold, gold looks at blue, blue looks at the flower.'],
-  a4_lamps: ['It was not always this dark out here.', 'There is something in every corner of the maze.', 'Light the four lanterns. With friends, light two corners at the same time. Biscuit knows the nearest dark one.'],
+  a4_lamps: ['It was not always this dark out here.', 'There is something in every corner of the maze.', 'Light the four lanterns. With friends, light two corners at the same time.'],
   a5_books: ['Read the riddle again, slowly.', 'Each line is a person. And somebody reads in bed.', 'One book is at Mama\'s bedside, upstairs. The order is Papa, Mama, Nanny, Pip.'],
   a5_clocks: ['Read the little brass plates.', 'No hands? Somebody listen in the library.', 'Eight, twelve, four, seven.'],
   a5_latch: ['Do not trust your eyes. Trust the mirrors.', 'Only one of them is really there. The light knows which.', 'The real one has no reflection. Everyone shines on him until he stops.'],
@@ -329,7 +324,7 @@ export const OBJECTIVES = {
   a0_van: 'Find Wren. Follow the path to the front door.', a0_porch: 'Everyone onto the porch, by the front door.', a0_enter: '',
   a1_plan: 'Take the floor plan, at the foot of the left stairs.', a1_plan_got: 'Open the floor plan. Tap the map button.', a1_hide: 'Wait in the front hall. Listen.',
   a1_cards_go: 'Look in the dining room, past the left stairs.', a1_cards_find: 'Search the rooms nearby. {n} place cards are missing.', a1_cards_find_last: 'Search the rooms nearby. One place card is missing.', a1_cards: 'Set the table. Everyone in their own chair.',
-  a1_piano_dog: 'Get your key back from Biscuit. He wants to play.', a1_piano_find: 'Search the parlor and dining room. Somebody tore up a song.', a1_piano_find_last: 'Search again. Half of the song is still missing.', a1_piano: 'Look around the parlor. This house misses its song.',
+  a1_piano_find: 'Search the parlor and dining room. Somebody tore up a song.', a1_piano_find_last: 'Search again. Half of the song is still missing.', a1_piano: 'Look around the parlor. This house misses its song.',
   a1_door: 'Get into the kitchen, past the dining room.', a1_hunt: 'RUN! Round to the kitchen door!', a1_hunt_door: 'Hold the key in the kitchen door!',
   a2_sneak: 'Sneak past the cook to the cellar door, far left corner.', a2_fuses: 'Search the cellar. {n} fuses are missing.', a2_fuses_last: 'Search the cellar. One fuse is still missing.', a2_fuses_set: 'Get the lights back on, down in the cellar.', a2_valve: 'Get the power on. Look around the cellar.',
   a2_chase: 'RUN! Up the cellar stairs to the kitchen!', a2_boss: 'Stop the cook. Stay out of his way.', a2_soup: 'Stay with the cook. Somebody has laid a place for you.',
@@ -342,7 +337,7 @@ export const OBJECTIVES = {
 
 // What a solved puzzle gave them. Never what it is for. The story line above it is won_<id>.
 export const GAINS = {
-  plan: { icon: 'map', got: 'You have a map. Tap its button any time.' }, cards: { icon: 'key', got: 'You have a tuning key. No, wait. Biscuit does.' }, song: { icon: 'key', got: 'You have the kitchen key.' }, kitchen: { icon: 'candle', got: 'A new night-light is burning in here.' },
+  plan: { icon: 'map', got: 'You have a map. Tap its button any time.' }, cards: { icon: 'key', got: 'You have a tuning key.' }, song: { icon: 'key', got: 'You have the kitchen key.' }, kitchen: { icon: 'candle', got: 'A new night-light is burning in here.' },
   power: { icon: 'fuse', got: 'The lights are back.' }, suet: { icon: 'key', got: 'You have the nursery key, and a wax cylinder.' }, dolls: { icon: 'note', got: 'You have found the music box.' }, nettle: { icon: 'cylinder', got: 'You have a second cylinder. Nanny has stopped watching.' },
   wren: { icon: 'star', got: 'Wren is with you.' }, flower: { icon: 'key', got: 'The flower has let go of a key.' }, thorne: { icon: 'key', got: 'You have the library key.' }, books: { icon: 'door', got: 'There is a door behind the books.' },
   clocks: { icon: 'door', got: 'The ballroom doors are open.' }, latch: { icon: 'cylinder', got: 'You have all three cylinders.' }, machine: { icon: 'door', got: 'There is a room behind the clock.' }, voice: { icon: 'note', got: 'She is on your side.' }, gerald: { icon: 'star', got: 'Gerald is coming home too.' },
@@ -369,14 +364,14 @@ export const BADGES = {
   small_wolf: ['Small Wolf', 'Let Roadie have a go at a boss.'], bedside_manner: ['Bedside Manner', 'Give all four of them what they need, first time.'],
   stayed_in_the_light: ['Stayed in the Light', 'Finish the first hunt without being caught.'], clean_plate: ['Clean Plate', 'Eat the soup.'], didnt_blink: ['Didn\'t Blink', 'Stare Nanny down.'], proper_goodnight: ['Proper Goodnight', 'Say it back.'],
   perfect_pitch: ['Perfect Pitch', 'Play the song right the first time.'], light_sleeper: ['Light Sleeper', 'Finish without falling asleep once.'], most_naps: ['Most Naps', 'Fall asleep ten times.'], carried_home: ['Carried Home', 'Carry Wren out.'],
-  good_dog: ['Good Dog', 'Feed Biscuit.'], second_helping: ['Second Helping', 'Finish the house twice.'], nobody_left_behind: ['Nobody Left Behind', 'Wake five friends.'], she_tried: ['She Tried to Tell You', 'Read the mirror before the film.'], three_oh_eight: ['3:08', 'Let go.'], good_morning: ['Good Morning', 'Clear every plate at breakfast.'],
+  good_dog: ['Good Dog', 'Feed Roadie.'], second_helping: ['Second Helping', 'Finish the house twice.'], nobody_left_behind: ['Nobody Left Behind', 'Wake five friends.'], she_tried: ['She Tried to Tell You', 'Read the mirror before the film.'], three_oh_eight: ['3:08', 'Let go.'], good_morning: ['Good Morning', 'Clear every plate at breakfast.'],
   ducks: ['All the Ducks', 'Find all eight ducks.'], found_gerald: ['Two Bits', 'Find the boy in the walls.'], one_more_minute: ['One More Minute', 'Stay.'], cat_scratch: ['The Number Was Two', 'Pet Willow a third time.'], chihuahua: ['The Beast', 'Frighten a suit of armour with a chihuahua.'], big_duck: ['What Have You Done', 'Put a duck in the dollhouse.'], pinfall: ['Pinfall', 'Knock a friend down the grand stairs.'], wrong_number: ['Wrong Number', 'Find four phone numbers.'], keeper_of_things: ['Keeper of Things', 'Find all twelve keepsakes.'],
 };
 
 // Awards at the end. Everybody gets at least one.
 export const AWARDS = {
   loudest: ['Loudest', 'Heard in three counties.'], naps: ['Most Naps', 'Tucked in more often than a toddler.'], brave: ['Bravest', 'Stood directly behind someone else.'], friend: ['Best Friend', 'Woke everybody up. Twice.'], pinfall: ['Pinfall Champion', 'The stairs have filed a complaint.'],
-  dog: ['Dog\'s Favourite', 'The dog has asked us to say this.'], brains: ['Actually Read the Notes', 'Unlike some people.'], wrong: ['Confidently Incorrect', 'So many guesses. So few of them right.'], dancer: ['Worst Dancer', 'The ghosts have asked you to stop.'], hands: ['Did All the Work', 'We saw. We all saw.'],
+  dog: ['Dog\'s Favourite', 'Roadie has asked us to say this.'], brains: ['Actually Read the Notes', 'Unlike some people.'], wrong: ['Confidently Incorrect', 'So many guesses. So few of them right.'], dancer: ['Worst Dancer', 'The ghosts have asked you to stop.'], hands: ['Did All the Work', 'We saw. We all saw.'],
   hat: ['Best Dressed', 'Wore cookware to a haunting.'], finder: ['Sticky Fingers', 'Please put things back.'], poker: ['Menace', 'Knows what they did at the dollhouse.'], phone: ['On the Phone the Whole Time', 'Rang a ghost for pizza. Rang back to check on it.'], clown: ['Class Clown', 'The house did not laugh. We did.'], gravity: ['Gravity\'s Favourite', 'Found every floor, face first.'], dogsitter: ['Emotional Support Human', 'Roadie requests the same driver.'], kind: ['Raised Right', 'Gave everything back. Even the glass eye.'], sneak: ['Quiet One', 'We forgot you were here. Sorry.'], runner: ['First Through Every Door', 'Did not hold it open.'], tourist: ['Just Happy to Be Here', 'And we were happy to have you.'],
 };
 

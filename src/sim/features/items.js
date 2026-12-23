@@ -39,7 +39,7 @@ export const items = {
 };
 
 export const NOTE_AT = { note_flyer: 'yd_flyer', note_portrait: 'pa_portrait', note_cert: 'ki_cert', note_board: 'ki_board', note_post: 'ce_post', note_diary: 'nu_diary', note_order: 'nu_order', note_watch: 'pr_watch', note_photo: 'pr_photo', note_stars: 'pr_stars',
-  note_garden: 'gh_notes', note_grave_pip: 'mz_grave_pip', note_grave_biscuit: 'mz_grave_biscuit', note_mirror: 'od_mirror', note_riddle: 'li_riddle', note_gallery: 'ga_note' };
+  note_garden: 'gh_notes', note_grave_pip: 'mz_grave_pip', note_mirror: 'od_mirror', note_riddle: 'li_riddle', note_gallery: 'ga_note' };
 export const notes = {
   id: 'notes',
   prompts(api, pid, out) { for (const id in NOTE_AT) P(api, pid, out, 'notes', id, NOTE_AT[id], id === 'note_stars' ? 'Look up' : 'Read', { icon: 'eye' }); },
