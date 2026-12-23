@@ -3,7 +3,10 @@ import { BODY } from './world.js';
 export const MOVE = { walk: 3.6, sneak: 1.6, sprint: 5.6, carry: 3.0, jump: 6.0, sprintTime: 6, refill: 8, winded: 1.5, battery: 180, recharge: 60 };
 const NOISE = { sneak: 0, walk: 5, sprint: 14, land: 10 };
 
+const FELL = -9; // the cellar floor is at -5
+
 export function createMover(char = 'milo') {
+  let safe = null, prev = null, safeT = 0;
   const m = { x: 0, y: 0, z: 0, vy: 0, ground: true, yaw: 0, pitch: 0, stam: 1, batt: 1, torch: false, sneak: false, anim: 'idle', speed: 0, noise: 0, n: 0, winded: 0, stumble: 0, step: 0, vx: 0, vz: 0 };
   const sprintTime = char === 'dex' ? 8 : MOVE.sprintTime, battery = char === 'milo' ? 252 : MOVE.battery, soft = char === 'ivy' ? 0.6 : 1;
   /** input: {mx, mz, yaw, pitch, sprint, sneak, jump, torch}; mx right, mz forward, both camera relative -1..1 */
@@ -23,6 +26,7 @@ export function createMover(char = 'milo') {
     if (v === 0 && Math.hypot(m.vx, m.vz) < 0.05) m.vx = m.vz = 0;
     const jumped = !frozen && !carrying && input.jump && m.ground && !m.stumble; if (jumped) { m.vy = MOVE.jump; m.ground = false; }
     const ox = m.x, oz = m.z; m.hit = world.moveBody(m, m.vx * dt, m.vz * dt, dt, doorsOpen);
+    if (m.ground) { if ((safeT += dt) > 0.5) { safeT = 0; prev = safe; safe = { x: m.x, y: m.y, z: m.z }; } } else if (m.y < FELL && (prev || safe)) { m.teleport(prev || safe); m.knocked = 0; prev = safe = null; } // through the floor: nobody should be able to, but if somebody is, they are put back where they last stood
     m.speed = Math.hypot(m.x - ox, m.z - oz) / Math.max(dt, 1e-4); m.jumped = jumped;
     if (m.speed > 0.4) m.face = Math.atan2(-(m.x - ox), -(m.z - oz));
     m.anim = m.knocked > 0 ? 'thrown' : !m.ground ? (m.vy > 0 ? 'jump' : 'fall') : m.stumble ? 'stumble' : m.speed < 0.3 ? 'idle' : m.sneak ? 'sneak' : m.speed > 4.4 ? 'run' : 'walk';
