@@ -4,7 +4,7 @@ export const SIZES = {
   _hearth: [2.2, 2.4, 0.75], _range: [2.6, 2.4, 0.8], _candelabra: [0.42, 1.5, 0.42, 'see'], _post: [0.4, 4.6, 0.4], _block: [1, 1, 1],
   // seating
   sofa: [2.2, 0.95, 0.9, 'low see'], wingchair: [0.85, 1.2, 0.85, 'see'], diningchair: [0.52, 1.1, 0.52, 'see'], hallchair: [0.5, 1.15, 0.5, 'see'], bench: [1.6, 0.5, 0.45, 'low see'],
-  stool: [0.42, 0.55, 0.42, 'low see'], chaise: [1.9, 0.9, 0.8, 'low see'], rocker: [0.7, 1.15, 0.9, 'see'], ballchair: [0.48, 0.95, 0.48, 'low see'], gildedbench: [1.7, 0.5, 0.5, 'low see'],
+  stool: [0.42, 0.55, 0.42, 'low see'], chaise: [1.9, 0.9, 0.8, 'low see'], rocker: [0.7, 1.15, 0.9, 'see'], ballchair: [0.48, 0.95, 0.48, 'low see'], toppledchair: [1.1, 0.5, 0.6, 'low see'], gildedbench: [1.7, 0.5, 0.5, 'low see'],
   // tables and small stands
   dintable: [1.9, 0.78, 4.6, 'low see'], console: [1.2, 0.82, 0.42, 'low see'], sidetable: [0.5, 0.68, 0.5, 'low see'], teatable: [0.9, 0.55, 0.9, 'low see'], desk: [1.3, 0.8, 0.62, 'low see'],
   stand: [0.5, 0.95, 0.5, 'see'], lectern: [0.6, 1.2, 0.5, 'see'], readtable: [2.2, 0.8, 1.0, 'low see'], island: [2.4, 0.95, 1.1, 'low see'], souptable: [1.0, 0.62, 1.0, 'low see'], caketable: [1.9, 0.85, 1.0, 'low see'],
@@ -18,7 +18,7 @@ export const SIZES = {
   bed: [1.3, 1.1, 2.1, 'hide see'], canopybed: [2.0, 2.6, 2.3, 'see'], crib: [1.4, 1.9, 0.8, 'see'], dollhouse: [1.8, 2.0, 1.1], rockinghorse: [0.5, 1.0, 1.1, 'see'], littlebed: [0.8, 0.28, 1.4, 'low see'], musicbox: [1.0, 1.0, 0.5, 'see'], eyejar: [0.46, 0.7, 0.42, 'see'], fort: [2.6, 1.9, 2.4, 'see'], pram: [0.65, 1.0, 1.0, 'see'], windtoy: [0.55, 1.1, 0.55, 'see'], wigform: [0.5, 1.5, 0.45, 'see'],
   // set pieces
   piano: [1.5, 1.05, 2.0, 'see'], gramophone: [0.6, 1.3, 0.6, 'see'], screen: [1.6, 1.8, 0.35, 'hide'], armour: [0.75, 2.0, 0.6], palm: [0.6, 2.0, 0.6, 'see'], umbrellas: [0.4, 0.8, 0.4, 'see'], coatcloset: [1.4, 2.3, 0.85, 'hide'],
-  trimirror: [2.3, 2.4, 0.5], dressform: [0.6, 1.8, 0.6, 'see'], sheeted: [0.85, 1.75, 0.85], globe: [1.5, 1.9, 1.5], bust: [0.45, 1.75, 0.45, 'see'], ropes: [2.2, 0.95, 0.12, 'see'], bandstand: [3.8, 0.3, 3.6, 'see'], fallenlight: [3.4, 2.7, 3.4, 'see'],
+  trimirror: [2.3, 2.4, 0.5], dressform: [0.6, 1.8, 0.6, 'see'], sheeted: [0.85, 1.75, 0.85], globe: [1.5, 1.9, 1.5], bust: [0.45, 1.75, 0.45, 'see'], ropes: [2.2, 0.95, 0.12, 'see'], bandstand: [3.8, 0.3, 3.6, 'see'], fallenlight: [4.8, 3.9, 4.8, 'see'],
   closet: [1.1, 2.4, 0.85], coldroom: [1.6, 2.6, 0.12, 'ghost'], furnace: [1.9, 2.7, 1.1], coalheap: [1.6, 0.8, 1.2, 'low see'], fusebox: [1.0, 1.7, 0.3, 'see'], valve: [0.9, 1.7, 0.45, 'see'], heightpost: [0.3, 3.4, 0.3], bootrack: [1.2, 0.8, 0.28, 'see'],
   projector: [0.7, 1.5, 1.0, 'see'], filmscreen: [3.2, 3.0, 0.12], tubehub: [1.7, 2.4, 0.55], clockworks: [2.6, 3.4, 1.2], geartrain: [13.4, 4.6, 0.9, 'ghost'], coatcheck: [1.6, 2.1, 0.8, 'hide'], liftcage: [2.1, 3.0, 2.0],
 
@@ -37,10 +37,10 @@ export const SIZES = {
   // childhood rooms, small things and marks
   groove: [0.9, 0.01, 2.0, 'ghost'], teaparty: [1.4, 0.5, 1.3, 'ghost'], chart: [1.1, 0.85, 0.03, 'ghost'], crack: [0.6, 0.9, 0.02, 'ghost'], floorblocks: [1.2, 0.2, 0.6, 'ghost'], bracket: [0.5, 0.3, 0.2, 'ghost'], paleframe: [0.55, 0.7, 0.01, 'ghost'], calendar: [0.4, 0.55, 0.02, 'ghost'], starsong: [1.2, 0.02, 7.0, 'ghost'], boats: [2.4, 0.2, 1.4, 'ghost'], chalkbox: [0.5, 0.1, 0.4, 'ghost'], petbeds: [1.0, 0.35, 0.7, 'ghost'], growth: [0.55, 1.7, 0.02, 'ghost'],
   // yard
-  log: [5.6, 0.75, 0.8, 'low see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], topiary: [1.0, 2.0, 1.0],
+  log: [5.6, 0.75, 0.8, 'low see'], partysign: [1.6, 1.4, 0.3, 'see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], mz_pair: [1.7, 2.8, 0.7, 'see'], topiary: [1.0, 2.0, 1.0],
   loose: [0.3, 0.3, 0.3, 'ghost'], // small or story things in the grounds, each drawn by its id
   // small stands, papers and pet things (props/items.js)
-  floorlamp: [0.38, 1.62, 0.38, 'see'], metronome: [0.4, 0.86, 0.4, 'low see'], footstool: [0.44, 0.3, 0.34, 'low see'], wigstand: [0.3, 1.1, 0.3, 'see'], eyestand: [0.32, 0.66, 0.32, 'low see'],
+  silklamp: [0.42, 1.95, 0.42, 'see'], floorlamp: [0.38, 1.62, 0.38, 'see'], metronome: [0.4, 0.86, 0.4, 'low see'], footstool: [0.44, 0.3, 0.34, 'low see'], wigstand: [0.3, 1.1, 0.3, 'see'], eyestand: [0.32, 0.66, 0.32, 'low see'],
   chalkdesk: [0.62, 0.76, 0.48, 'low see'], cakestand: [0.4, 0.88, 0.4, 'low see'], glovestand: [0.36, 0.88, 0.36, 'low see'], dancestand: [0.5, 1.3, 0.36, 'see'], giltchair: [0.56, 1.15, 0.54, 'see'],
   flyer: [0.26, 0.36, 0.02, 'ghost'], ball: [0.26, 0.26, 0.26, 'ghost'], roadiebed: [0.42, 0.4, 0.36, 'ghost'], catcushion: [0.5, 0.18, 0.5, 'ghost'], catshelf: [1.15, 0.5, 0.26, 'ghost'], tinshelf: [0.52, 1.5, 0.32, 'ghost'],
   traystand: [0.5, 0.9, 0.36, 'ghost'], diary: [0.34, 0.05, 0.24, 'ghost'], slip: [0.2, 0.02, 0.14, 'ghost'], watch: [0.18, 0.16, 0.2, 'ghost'], photo: [0.24, 0.22, 0.1, 'ghost'], notebook: [0.32, 0.05, 0.22, 'ghost'], wallnote: [0.24, 0.32, 0.02, 'ghost'],
@@ -50,6 +50,9 @@ export const SIZES = {
   steampipe: [4.6, 3.3, 0.4, 'ghost'], mist: [13, 0.5, 15, 'ghost'], rat: [0.2, 0.15, 0.3, 'ghost'], drain: [0.7, 0.02, 0.7, 'ghost'],
   tubes: [0.5, 1.3, 0.2, 'ghost'], rug: [2, 0.02, 1.4, 'ghost'], stain: [1.0, 0.01, 4.0, 'ghost'], clutter: [1, 0.3, 1, 'ghost'], chalkwall: [2.4, 1.35, 0.03, 'ghost'], bowl: [0.35, 0.12, 0.35, 'ghost'], servantbell: [0.35, 0.45, 0.25, 'ghost'], cobweb: [1, 1, 1, 'ghost'], laundry: [2.2, 1.2, 0.1, 'ghost'], mousehole: [0.25, 0.3, 0.05, 'ghost'], balloons: [1, 2, 1, 'ghost'], hangpots: [2.8, 1.0, 1.0, 'ghost'], birdcage: [0.5, 0.9, 0.5, 'ghost'], letters: [0.6, 0.05, 0.4, 'ghost'],
   // the two back stairs: all on walls, overhead or drawn, nothing to bump into
-  flightwall: [4, 1.3, 0.06, 'ghost'], stairtie: [2.2, 0.2, 0.2, 'ghost'], coatrow: [2.6, 2.6, 0.22, 'ghost'], heightchart: [0.6, 1.75, 0.06, 'ghost'], lowportrait: [0.9, 2.5, 0.3, 'ghost'], stairjars: [1.5, 1.7, 0.2, 'ghost'], bellwire: [6, 0.4, 0.2, 'ghost'],
-  bibrow: [2.2, 1.9, 0.16, 'ghost'], ratnook: [0.5, 0.36, 0.2, 'ghost'], lowmarks: [3.6, 1.6, 0.04, 'ghost'], dampcook: [2.3, 3.2, 0.06, 'ghost'], roomboard: [1.5, 0.32, 0.04, 'ghost'], stepsign: [0.62, 0.24, 0.05, 'ghost'], slate: [0.56, 0.6, 0.06, 'ghost'], coldspill: [0.2, 0.2, 0.2, 'ghost'], landingtable: [0.5, 0.95, 0.66, 'ghost'],
+  flightwall: [4, 1.3, 0.06, 'ghost'], stairtie: [2.2, 0.2, 0.2, 'ghost'], coatrow: [2.6, 2.6, 0.22, 'ghost'], heightchart: [0.6, 1.75, 0.06, 'ghost'], lowportrait: [0.9, 2.5, 0.3, 'ghost'], stairjars: [1.5, 1.7, 0.2, 'ghost'],
+  bibrow: [2.2, 1.9, 0.16, 'ghost'], ratnook: [0.5, 0.36, 0.2, 'ghost'], dampcook: [2.3, 3.2, 0.06, 'ghost'], roomboard: [1.5, 0.32, 0.04, 'ghost'], stepsign: [0.62, 0.24, 0.05, 'ghost'], slate: [0.56, 0.6, 0.06, 'ghost'], coldspill: [0.2, 0.2, 0.2, 'ghost'], landingtable: [0.5, 0.95, 0.66, 'ghost'],
+  // one big shape for each hall and stair
+  stairpaper: [4, 2.2, 0.05, 'ghost'], bellrow: [8, 0.6, 0.3, 'ghost'], sagpipes: [8, 0.6, 0.4, 'ghost'], countdown: [7, 1.2, 0.04, 'ghost'], falltub: [1.7, 1.2, 1.0, 'ghost'], rubble: [0.7, 0.3, 1.6, 'ghost'],
+  crowd: [3.62, 3.3, 2.5], sheetarch: [3.68, 4.3, 0.6, 'ghost'], slungsheet: [3.7, 1.2, 3.0, 'ghost'], pipnine: [3.4, 3.7, 0.14, 'ghost'],
 };

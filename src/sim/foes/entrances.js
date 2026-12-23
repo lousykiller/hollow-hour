@@ -52,7 +52,7 @@ export default {
     if (at(WOLF.growl)) api.sfx('growl', -9, 6.5, 15); if (at(WOLF.snarl)) { api.sfx('scare_sting_low', -9, 6.5, 15); api.shake(0.25); startled(s); }
     if (at(WOLF.out)) { s.flags.roadie_met = 1; d.vis = 1; api.sfx('tiny_bark', d.x, 5.3, d.z); }
     if (W.t > WOLF.out) { const z = L.z - 1.5, m = Math.min(Math.abs(d.z - z), 1.1 * dt), p = upright(s).sort((x, y) => dist(x, d) - dist(y, d))[0]; if (m > 1e-3) { d.z -= m; d.x += (-8.6 - d.x) * Math.min(1, dt * 2); d.yaw = 0; d.mode = 'walk'; } else { d.mode = 'sit'; if (p) d.yaw = yawTo(d, p); } }
-    if (at(WOLF.line) && SCRIPT.new_roadie) later(api, 0, 'new_roadie', 'wren');
+    if (at(WOLF.line) && SCRIPT.new_roadie) { later(api, 0, 'new_roadie', 'wren'); if (SCRIPT.new_roadie_2) later(api, 5, 'new_roadie_2', 'wren'); }
     if (W.t >= WOLF.end) { s.wolf = null; s.flags.pet_busy = 0; d.mode = 'idle'; api.music('calm'); }
   },
 };

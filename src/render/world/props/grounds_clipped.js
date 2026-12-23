@@ -1,4 +1,4 @@
-// The clipped work of the maze: flat tops, square corners and a lid of snow, cut by somebody who then stopped coming. Posts, arches, the head at the way in, and the shapes that tell one corner from another.
+// The clipped work of the maze: once flat and square, grown round at the shoulders since somebody stopped coming, with snow lying only where it could hold on. Posts, arches, the head at the way in, and the shapes that tell one corner from another.
 // Everything takes world metres, so the leaf picture runs on from one hedge to the next.
 import { MAZE } from '../../../shared/mapdata.js';
 import { TAU, clamp, mix, rng, lump, leafRects, leafCard } from './grounds_kit.js';
@@ -33,15 +33,24 @@ export const NODES = (() => {
   for (const [x0, z0, x1, z1] of MAZE.hedges) { const ax = x0 !== x1, n = Math.round((ax ? x1 - x0 : z1 - z0) / S); for (let i = 0; i < n; i++) ax ? (add(x0 + i * S, z0, 'E'), add(x0 + i * S + S, z0, 'W')) : (add(x0, z0 + i * S, 'S'), add(x0, z0 + i * S + S, 'N')); }
   for (const n of m.values()) n.turn = n.d.length === 1 || n.d.length === 2 && !(n.d.includes('E') && n.d.includes('W')) && !(n.d.includes('N') && n.d.includes('S')); return m;
 })();
+/** A rounded crown over a rectangle: like a bun, not a box. hx, hz = half sizes, h = how far it rises. from: 0 the rim .. 1 the top. */
+function crown(b, mat, x, y, z, hx, hz, h, o = {}) {
+  const e = o.out || 0, sq = q => Math.sign(q) * Math.abs(q) ** 0.62; b.surf(mat, (u, v) => { const a = u * TAU, lo = typeof o.from === 'function' ? o.from(a) : o.from || 0, t = mix(lo, 1, v) * Math.PI / 2, r = Math.cos(t) ** 0.7; return [x + sq(Math.sin(a)) * r * (hx + e), y + Math.sin(t) * h + e, z + sq(Math.cos(a)) * r * (hz + e)]; }, o.nu || 12, o.nv || 3, { color: o.color });
+}
 export const HALF = 0.44, POST = 2.74;
-export function post(b, x, z, o = {}) { const s = z === -34 ? -34.07 : z + HALF; block(b, x - HALF, 0, z - HALF, x + HALF, o.h || POST, s, { ...o, n: 2, lid: 0.13, nv: o.far ? 1 : 3 }); }
+export function post(b, x, z, o = {}) {
+  const s = z === -34 ? -34.07 : z + HALF, zc = (z - HALF + s) / 2, hz = (s - z + HALF) / 2, X = x - (o.dx || 0), Z = zc - (o.dz || 0), Y = 2.34, k = lump(x * 1.3, 2, z * 1.3); block(b, x - HALF, 0, z - HALF, x + HALF, Y, s, { ...o, lid: 0, nv: o.far ? 1 : 3 });
+  crown(b, 'snowleaf', X, Y - 0.01, Z, HALF, hz, POST - Y, { nu: o.far ? 8 : 12, nv: o.far ? 2 : 3, color: p => green(p[0] + (o.dx || 0), p[1], p[2] + (o.dz || 0)) }); crown(b, 'snow', X + 0.02, Y, Z - 0.02, HALF, hz, POST - Y, { nu: o.far ? 8 : 12, nv: o.far ? 1 : 2, out: 0.05, from: a => 0.42 + 0.2 * Math.sin(a * 2 + k * 9) + 0.1 * Math.sin(a * 3 + k * 20), color: snow(1.08) });
+}
 
-/** A clipped arch between two posts of the same line. The path under it stays 2.5 m high in the middle. */
+/** A clipped arch between two posts of the same line, humped like a cat. The path under it stays 3.08 m high in the middle: Thorne in his hat is 3.01. */
 export function arch(b, x0, z0, x1, z1, o = {}) {
-  const ax = z0 === z1, a0 = (ax ? x0 : z0) + HALF - 0.02, a1 = (ax ? x1 : z1) - HALF + 0.02, c = ax ? z0 : x0, w = 0.3, top = o.top || 3.12, n = 8, foot = u => top - 0.34 - (1.0 - 0.34) * Math.abs(2 * u - 1) ** 2.6;
-  const P = (a, d) => ax ? [a, c + d] : [c + d, a]; for (const s of [1, -1]) { const f = ax ? s > 0 : s < 0, A = P(f ? a0 : a1, s * w), B = P(f ? a1 : a0, s * w); side(b, ...A, ...B, foot, top, { ...o, nu: n, nv: 2 }); }
-  b.surf('snowleaf', (u, v) => { const [x, z] = P(mix(a0, a1, u), (ax ? 1 : -1) * mix(-w, w, v)); return [x - (o.dx || 0), foot(u), z - (o.dz || 0)]; }, n, 1, { color: [0.5, 0.64, 0.6] });
-  const [lx0, lz0] = P(a0 - 0.1, -w), [lx1, lz1] = P(a1 + 0.1, w); lid(b, Math.min(lx0, lx1), Math.min(lz0, lz1), Math.max(lx0, lx1), Math.max(lz0, lz1), top, 0.13, o);
+  const ax = z0 === z1, a0 = (ax ? x0 : z0) + HALF - 0.02, a1 = (ax ? x1 : z1) - HALF + 0.02, c = ax ? z0 : x0, w = 0.3, top = o.top || 3.42, n = 10, foot = u => top - 0.34 - (1.0 - 0.34) * Math.abs(2 * u - 1) ** 2.6, back = u => top - 0.42 + 0.44 * Math.sin(clamp(u) * Math.PI) ** 0.7, H = 0.2, ox = o.dx || 0, oz = o.dz || 0;
+  const P = (a, d) => ax ? [a, c + d] : [c + d, a]; for (const s of [1, -1]) { const f = ax ? s > 0 : s < 0, A = P(f ? a0 : a1, s * w), B = P(f ? a1 : a0, s * w); side(b, ...A, ...B, foot, back, { ...o, nu: n, nv: 2 }); }
+  b.surf('snowleaf', (u, v) => { const [x, z] = P(mix(a0, a1, u), (ax ? 1 : -1) * mix(-w, w, v)); return [x - ox, foot(u), z - oz]; }, n, 1, { color: [0.5, 0.64, 0.6] });
+  // over the top: leaves first, then two lengths of snow with a bare place between them
+  const over = (mat, u0, u1, ph, out, color, nu, nv) => b.surf(mat, (p, q) => { const along = ax ? q : p, across = ax ? p : q, u = mix(u0, u1, along), taper = out ? (1 - Math.abs(2 * along - 1) ** 3) ** 0.5 : 1, g = (2 * across - 1) * ph * (out ? taper * (0.75 + 0.5 * lump(u * 9, across > 0.5 ? 1 : 4, a0)) : 1) * Math.PI / 2, [x, z] = P(mix(a0, a1, u), Math.sin(g) * (w + out)); return [x - ox, back(u) + Math.cos(g) * H + out * (out ? taper * (1 - Math.abs(2 * across - 1) ** 4) * 1.6 : 0) + (out ? 0.01 : 0), z - oz]; }, ax ? nv : nu, ax ? nu : nv, { color });
+  over('snowleaf', 0, 1, 1, 0, p => green(p[0] + ox, p[1], p[2] + oz), n, 4); const g = 0.3 + 0.4 * lump(a0, 1, c); over('snow', -0.04, g, 0.85, 0.05, snow(1.05), 6, 4); over('snow', g + 0.12, 1.04, 0.75, 0.05, snow(1.08), 6, 4);
 }
 
 // ---- the head at the way in

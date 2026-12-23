@@ -13,7 +13,7 @@ export default {
   piproom({ put }) { put('watch', -20.2, 1.45, 0, { id: 'it_watch', y: 5.8 }); put('photo', -11.5, 0.75, 90, { id: 'it_photo', y: 5.68 }); },
   library({ put }) { put('chalkdesk', 20.14, 13.35, 90, { id: 'li_chalkdesk' }); },
   gallery({ put }) { put('wallnote', 10.84, -2.2, 90, { id: 'it_wallnote', y: 1.32 }); put('cakestand', 10.5, -17.35, 90, { id: 'ga_cakestand' }); },
-  ballroom({ put }) { put('glovestand', 12.4, -10.6, 270, { id: 'ba_glovestand' }); put('dancestand', 25, -19.4, 180, { id: 'ba_dancestand' }); put('giltchair', 26.6, -10, 90, { id: 'ba_chair' }); },
+  ballroom({ put }) { put('glovestand', 12.4, -10.6, 270, { id: 'ba_glovestand' }); put('dancestand', 25, -19.4, 180, { id: 'ba_dancestand' }); put('giltchair', 27.7, -10, 90, { id: 'ba_chair' }); },
   glasshouse({ put }) { put('notebook', -11.6, -33.4, 180, { id: 'it_notebook', y: 0.95 }); },
 };
 

@@ -299,7 +299,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Qua
 const _a = V(), _b = V(), _c = V(), _d = V(), _u = V(), _f = V(), _n = V(), _DOWN = V(0, -1, 0);
 const basis = (m, f, n) => { _n.copy(n).addScaledVector(f, -n.dot(f)); if (_n.lengthSq() < 1e-6) _n.set(f.z, 0, -f.x); _n.normalize(); _c.crossVectors(f, _n); return m.makeBasis(f, _n, _c); };
 
-const MODES = ['patrol', 'idle', 'listen', 'chase', 'reach', 'flinch', 'carry', 'still', 'sing', 'stroke', 'lunge', 'grab', 'peer', 'count'];
+const MODES = ['patrol', 'idle', 'listen', 'chase', 'reach', 'flinch', 'carry', 'still', 'sing', 'stroke', 'lunge', 'grab', 'peer', 'count', 'bar'];
 const POSE = 1 / 8, SETTLE = 1 / 12;
 
 export function createHush({ quality = 2 } = {}) {
@@ -393,6 +393,9 @@ export function createHush({ quality = 2 } = {}) {
       case 'count': // you have to give them a head start. Both hands over her eyes, no peeking, and the lips go: one, two
         w = Math.sin(t * PI * 1.4); { const d = smooth(0, 0.8, at), n = Math.pow(Math.max(0, Math.sin(at * PI * 1.4)), 3); P.mov('hips', 0, -0.98, 0.84); P.rot('hips', -0.75); P.rot('spine', -0.62 - 0.02 * n); P.rot('chest', -0.36, 0, 0.02 * w); neck(-0.12, -0.05, 0.05, 0.03 * w); hp = lerp(-0.05, -0.2, d) - 0.05 * n; hr = 0.05 * w; hy = 0; look = 0; lids = 0.05; turn = 4; roll = 0.02 * w; wantX = 0; }
         grip('R', 0.05, 0.1, 0.06, 0.02, 0.08, 0.05, 0.1, 0.35); grip('L', 0.05, 0.1, 0.06, 0.02, 0.08, 0.05, 0.1, 0.35); doR = doL = 13; k = 0.9; break;
+      case 'bar': // a door made of a mother. Back to the brass, a hand on each wall. It pulls at her; she looks at you, to see that you are going
+        w = wob(t * 7, 5, 1) * 0.03; { const d = smooth(0, 0.4, at), tug = Math.pow(Math.max(0, Math.sin(t * 2.6)), 6); P.mov('hips', w, -0.12 * d, 0.06 * tug); P.rot('hips', -0.06 * d); P.rot('spine', -0.1 * d + 0.1 * tug, 0, w); P.rot('chest', 0.06 * tug, 0, w); neck(-0.18, -0.2 + 0.1 * tug, -0.1, 0.05); hp = -0.22; hr = 0.12 + w; look = 0.7; lids = 0.6; turn = 6; wind = 0.9; roll = w; }
+        grip('R', -0.1, 0.15, 0.1, -0.15, 0.1, 0.1, -0.5, 1.3); grip('L', -0.1, 0.15, 0.1, -0.15, 0.1, 0.1, -0.5, 1.3); doR = doL = 14; k = 0.92; break;
       case 'sing': // the head comes up for the first time
         w = br; P.rot('hips', 0.02); P.rot('spine', 0.09 + br * 0.015); P.rot('chest', 0.12 + br * 0.025); neck(0.05, 0.02, 0.02, 0.03 * Math.sin(t * 0.8)); hp = 0.30 + 0.06 * br; hr = 0.10 * Math.sin(t * 0.7); look = 0.25; lids = 0.12; turn = 2; wantX = 0; roll = 0.03 * Math.sin(t * 0.8); wind = 0.35;
         grip('R', 0.2, 0.3, 0.2, 0.05, 0.2, 0.1, -0.3, 0.7); grip('L', 0.2, 0.3, 0.2, 0.05, 0.2, 0.1, -0.3, 0.7); doR = doL = 8; break;
@@ -434,6 +437,7 @@ export function createHush({ quality = 2 } = {}) {
       case 10: hand(AR, 0, 0.35 - 0.06 * w, 1.42, -0.74, -0.16 - 0.2 * w, 0.42, -0.9, -0.95, 0, 0.35, 1, -0.2, 0.3); break;
       case 12: hand(AR, 0, 0.1, 0.62, -0.62 - 0.05 * w, -0.12, -0.12, -1, -0.2, -1, 0.1, 1, 0.3, 0.2); break;
       case 13: hand(AR, 2, 0.085, -0.27, -0.2, -0.12, 1, 0.04, -0.1, 0.05, 1, 1, -0.9, -0.1); break;
+      case 14: hand(AR, 0, 0.98, 1.98 + w, -0.12, 0.35, 0.9, -0.2, 1, -0.3, -0.1, 0.4, -1, 0.3); break;
       case 11: hand(AR, 0, 0.03, 0.62 + 0.02 * w, -0.86 - 0.05 * w, -0.04, -0.72, -0.7, -0.1, -0.7, 0.7, 1, 0.3, 0.2); break;
     }
     switch (doL) {
@@ -449,6 +453,7 @@ export function createHush({ quality = 2 } = {}) {
       case 10: hand(AL, 0, 0.36 - 0.08 * w, 1.50, -0.72, -0.16 - 0.2 * w, 0.42, -0.9, -0.95, 0, 0.35, 1, -0.2, 0.3); break;
       case 12: hand(AL, 0, 0.42, 0.2, -0.62, 0.1, -0.5, -0.9, -0.1, -0.8, 0.5, 1, 0.2, 0.4); break;
       case 13: hand(AL, 2, 0.085, -0.27, -0.21, -0.1, 1, 0.04, -0.1, 0.05, 1, 1, -0.9, -0.1); break;
+      case 14: hand(AL, 0, 0.98, 2.06 - w, -0.1, 0.35, 0.9, -0.2, 1, -0.3, -0.1, 0.4, -1, 0.3); break;
       case 11: hand(AL, 0, 0.3, 0.42, -0.42, -0.35, -0.75, -0.5, -0.4, 0.2, 0.9, 1, -0.1, 0.5); break;
     }
     const kf = snap ? 1 : ease(k, h); solve(AR, kf); solve(AL, kf); skirt();

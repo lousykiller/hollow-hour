@@ -99,18 +99,6 @@ function stairjars(P) {
   if (N.length) P.update(S => { const a = P.ry * Math.PI / 180, dx = S.me.x - P.pos[0], dz = S.me.z - P.pos[2], lx = dx * Math.cos(a) - dz * Math.sin(a); const g = Math.max(-0.7, Math.min(0.7, lx * 0.4)), v = ease(P, 'g', g, S, 2.5); N.forEach((e, i) => { e.rotation.y = -v; e.position.x = (e.x0 ??= e.position.x) + v * 0.02; e.scale.y = (S.t * 0.31 + i * 0.37) % 1 > 0.965 ? 0.15 : 1; }); }); // potato eyes. Probably
 }
 
-/** The bell wire: cranks, a bell for every name, and one that keeps shivering. o.cut: the run ends torn off, its bell gagged. */
-function bellwire(P) {
-  const { B, w, d } = P, s = P.o.slope || 0, K = d / 2, up = P.o.up || 2.3, dir = P.o.flip ? -1 : 1, n = Math.max(2, Math.round(w / 1.35)), at = i => dir * (i / n - 0.5) * w, y = x => s * x + up, last = P.o.cut ? n - 1 : n, names = P.o.names || F.bells;
-  for (const q of [0, 0.045]) for (let i = 0; i < last; i++) { const a = at(i), b = at(i + 1), sag = 0.05 + q; B.tube('iron', [0, 0.25, 0.5, 0.75, 1].map(t => [a + (b - a) * t, y(a) + (y(b) - y(a)) * t - q - sag * 4 * t * (1 - t), K - 0.05, 0.0045]), 3, { color: [1.1, 0.85, 0.7] }); }
-  if (P.o.cut) { const a = at(last); B.tube('iron', [[a, y(a), K - 0.05, 0.0045], [a + dir * 0.18, y(a) - 0.16, K - 0.06, 0.0045], [a + dir * 0.2, y(a) - 0.5, K - 0.09, 0.004], [a + dir * 0.12, y(a) - 0.72, K - 0.05, 0.004], [a + dir * 0.17, y(a) - 0.78, K - 0.03, 0.002]], 3, { color: [1.1, 0.85, 0.7] }); }
-  const M = []; for (let i = 0; i <= last; i++) { const x = at(i); B.bevel('wood', x - 0.05, y(x) - 0.07, K - 0.03, x + 0.05, y(x) + 0.06, K, 0.008, { color: DARK, skip: 'Z' }); B.cut('iron', [[x - 0.035, y(x) - 0.02], [x + 0.035, y(x) - 0.045], [x + 0.01, y(x) + 0.035]], K - 0.052, K - 0.044, { color: [1.0, 0.9, 0.8] });
-    if (i === last || i >= names.length) continue; const m = x + dir * w / n * 0.5, my = y(m) + 0.02, gag = P.o.cut && i >= last - 1; B.bevel('wood', m - 0.12, my - 0.03, K - 0.025, m + 0.12, my + 0.05, K, 0.008, { color: DARK, skip: 'Z' }); B.card('paint', label(P, 'bw' + names[i], names[i], 80, 22, { bg: '#9a8a62', size: 11, width: 1.8 }), m, my + 0.012, K - 0.028, 0.22, 0.06);
-    M.push(P.part('bell' + i, [m, my - 0.03, K - 0.09], b => { b.tube('iron', [[0, 0.03, 0.08, 0.006], [0, 0.05, 0.02, 0.006], [0.02, 0.01, 0, 0.006], [0, -0.03, 0, 0.006]], 4, { color: [0.9, 0.85, 0.85] }); b.lathe('brass', 0, -0.15, 0, [[0.062, 0], [0.05, 0.02], [0.036, 0.06], [0.03, 0.1], [0.014, 0.12], [0, 0.123]], 10); b.pillow('iron', 0, -0.155, 0, 0.024, 0.03, 0.024, { e: 1, nu: 6, nv: 4, color: BLACK });
-      if (gag) { b.pillow('linen', 0, -0.11, 0, 0.17, 0.15, 0.17, { e: 0.8, nu: 10, nv: 6, color: p => shade([0.42, 0.36, 0.27], 0.8 + 0.3 * Math.sin(p[0] * 90 + p[1] * 60)) }); b.tube('leather', Array.from({ length: 9 }, (_, j) => { const a = j / 8 * TAU; return [Math.sin(a) * 0.062, -0.055, Math.cos(a) * 0.062, 0.009]; }), 4, { color: [0.3, 0.2, 0.14] }); } })); }
-  const who = P.o.ring ?? 1; P.update(S => M.forEach((m, i) => { const q = (S.t * 0.11 + i * 0.31) % 1, on = i === who ? Math.max(0, 1 - q * 5) : 0; m.rotation.z = on * 0.3 * Math.sin(S.t * 13) + 0.012 * Math.sin(S.t + i); })); // someone, somewhere, is still pulling
-}
-
 /** A row of bibs that get smaller as you go down. The last peg has a card and no bib yet. */
 function bibrow(P) {
   const { B, w, d } = P, s = P.o.slope || 0, K = d / 2, n = 5, dir = P.o.flip ? -1 : 1, M = [];
@@ -138,14 +126,7 @@ function ratnook(P) {
   P.update(S => { const n = S.near(1.7), a = ease(P, 'a', n ? 1 : 0, S, n ? 14 : 0.9), peek = n ? 0.12 * Math.max(0, Math.sin(S.t * 0.9)) : 0; rat.position.y = -0.02 - 0.1 * (a - peek); rat.rotation.z = (1 - a) * 0.05 * Math.sin(S.t * 0.8); rat.position.z = K - 0.024 + 0.012 * a; S.glow(P.pos[0], P.pos[1] + 0.03, P.pos[2], 0.4, 0.22, 0.12, 0.04); }); // he ducks behind the ledge, then one look
 }
 
-/** Four fingers down the plaster, again and again, each lower than the last. At the bottom, what did it. */
-function lowmarks(P) {
-  const { B, w, d } = P, s = P.o.slope || 0, K = d / 2, dir = P.o.flip ? -1 : 1, art = v => P.paint('b_claw' + v, 88, 176, (g, W, H) => { g.lineCap = 'round'; for (let i = 0; i < 4; i++) { const x = 14 + i * 19 + 3 * wob(i, v), y0 = 16 + Math.abs(i - 1.4) * 9, L = H - 30 - Math.abs(wob(i, v + 3)) * 46; const path = () => { g.beginPath(); g.moveTo(x, y0); g.bezierCurveTo(x + 5 * wob(i, v + 1), H * 0.4, x - 6 + 8 * wob(i, v + 2), H * 0.6, x + 7 * wob(i, v + 4), L); g.stroke(); }; g.strokeStyle = '#120c0a'; g.lineWidth = 8.5; path(); g.strokeStyle = '#a8926c'; g.lineWidth = 3.4; g.translate(1.6, 1); path(); g.translate(-1.6, -1); g.fillStyle = '#7d6b50'; for (let k = 0; k < 4; k++) g.fillRect(x - 6 + 12 * Math.abs(wob(k, i + v)), y0 + (L - y0) * (0.2 + k * 0.22), 3, 3); } });
-  const ups = [1.62, 1.5, 1.34, 1.12, 0.84, 0.56, 0.3], n = ups.length; ups.forEach((u, i) => { const x = dir * (i - (n - 1) / 2) * (w / n), k = 1 - i * 0.085; B.at({ x, y: s * x + u, z: K - (u < 1.32 && u > 1.0 ? 0.066 : 0.02) , rz: dir * (-14 - i * 5) }, () => B.card('decal', art(i % 3), 0, 0, 0, 0.27 * k, 0.54 * k)); });
-  const x = dir * 3 * (w / n) + dir * 0.17; B.at({ x, y: s * x + 0.22, z: K - 0.02, rx: 58, rz: 12 }, () => { B.pillow('iron', 0, 0.02, 0, 0.034, 0.05, 0.014, { e: 1, nu: 7, nv: 4, color: [1.5, 1.5, 1.6] }); B.tube('iron', [[0, 0.03, 0, 0.005], [0, 0.17, 0.0, 0.006]], 5, { color: [1.5, 1.5, 1.6] }); }); // a teaspoon, still stuck in the wall
-}
-
-/** Damp has come through over the cellar arch in the shape of a very large cook, bending to look under it. Two nails make the eyes. */
+/** Damp has come through behind the little supper in the shape of a very large cook, bending to see whether it has been eaten. Two nails make the eyes. */
 function dampcook(P) {
   const { B, w, h, d } = P, K = d / 2, art = P.paint('b_damp', 208, 288, (g, W, H) => {
     const body = () => { g.beginPath(); g.moveTo(78, 74); g.bezierCurveTo(40, 84, 14, 120, 12, 176); g.bezierCurveTo(10, 220, 6, 250, 14, 284); g.lineTo(32, 284); g.bezierCurveTo(30, 250, 34, 214, 50, 186); g.bezierCurveTo(60, 206, 76, 214, 104, 214); g.bezierCurveTo(134, 214, 150, 204, 160, 184); g.bezierCurveTo(176, 212, 180, 250, 178, 284); g.lineTo(196, 284); g.bezierCurveTo(204, 244, 200, 216, 198, 176); g.bezierCurveTo(194, 118, 172, 84, 132, 74); g.closePath(); }, head = () => { g.beginPath(); g.ellipse(105, 62, 25, 27, 0, 0, 7); }, pot = () => { g.beginPath(); g.moveTo(68, 52); g.lineTo(74, 10); g.quadraticCurveTo(105, 2, 138, 9); g.lineTo(144, 51); g.quadraticCurveTo(105, 62, 68, 52); g.closePath(); g.rect(142, 24, 26, 7); };
@@ -193,4 +174,4 @@ function stain(P) {
 /** Supper for one very small person, laid on the landing where it can stand level, with the chair pushed to the wall. */
 function landingtable(P) { tinyTable(P, P.B, { turn: 12, dim: 1 }); P.B.card('paint', label(P, 'st_sit', F.sit, 96, 40, { bg: '#94845c', size: 13, width: 2.1 }), 0.02, 0.86, P.d / 2 - 0.02, 0.34, 0.14); }
 
-export default { flightwall, stairtie, coatrow, heightchart, lowportrait, stairjars, bellwire, bibrow, ratnook, lowmarks, dampcook, stepsign, roomboard, slate, coldspill, stain, landingtable };
+export default { flightwall, stairtie, coatrow, heightchart, lowportrait, stairjars, bibrow, ratnook, dampcook, stepsign, roomboard, slate, coldspill, stain, landingtable };
