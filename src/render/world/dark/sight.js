@@ -12,8 +12,8 @@ import { CHASES } from '../../../shared/foes.js';
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, ease = v => v * v * (3 - 2 * v);
 //             near  far  level   metres and strength of moonlight for your eyes
 const EYES = { torch: [0.8, 4.2, 0.4], fresh: [0.6, 2.8, 0.36], open: [1.2, 5.5, 0.58] }, OUTSIDE = { torch: [2, 12, 0.2], fresh: [2, 10, 0.2], open: [3, 16, 0.36] };
-/** rooms that never go fully dark: the last fight and the way in need their shapes */
-const DEPTH = { tower: 0.35, yard: 1, glasshouse: 0.8 };
+/** rooms that never go fully dark: the last fight and the way in need their shapes, and hedges have to read as hedges across a court */
+const DEPTH = { tower: 0.35, yard: 1, glasshouse: 0.8, maze: 0.78 };
 /** Before the power is back every long dark room keeps one far light to walk toward: [x, y, z, colour, strength, metres]. Cold is the moon, red is the furnace, warm is what you came for. */
 const FAR = { foyer: [0, 8.1, 2.2, 0x9dbcff, 7, 5.5], westhall: [-9, 6.6, -7.4, 0x7ea6ff, 7, 5.5], servstair: [-8.25, 8.2, -10.2, 0x7ea6ff, 6, 6], cellarstair: [-20.5, -3.6, -9.2, 0xff5a2a, 5, 5], cellar: [-14, -3.4, 6.2, 0xffb35c, 6, 5] };
 const HUNTS = /^(hush|understudy)/;

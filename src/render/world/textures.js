@@ -88,6 +88,24 @@ function rugMask(runner) {
     }
   });
 }
+/** Sprigs, darkest at the back. Everything is drawn nine times over so the edges meet. */
+function leafMask() {
+  return mask(512, (g, n) => {
+    const grey = v => `rgb(${v},${v},${v})`; let k = 0; const R = () => rnd(k++ * 7 + 3, 77);
+    const leaf = (l, w, v) => { // along +x from the stalk: ink line, two halves, a rib and a few strokes on the shaded half
+      const half = s => { g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(l * 0.25, s * w, l * 0.7, s * w * 0.9, l, 0); g.closePath(); };
+      g.strokeStyle = grey(0); g.lineWidth = 6; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(l * 0.25, w, l * 0.7, w * 0.9, l, 0); g.bezierCurveTo(l * 0.7, -w * 0.9, l * 0.25, -w, 0, 0); g.stroke();
+      g.fillStyle = grey(v); half(-1); g.fill(); g.fillStyle = grey(v * 0.62 | 0); half(1); g.fill(); g.strokeStyle = grey(v * 0.2 | 0); g.lineWidth = 1.8; g.beginPath(); g.moveTo(0, 0); g.lineTo(l * 0.93, 0); for (let i = 1; i < 4; i++) { const x = l * (0.18 + i * 0.17); g.moveTo(x, w * 0.1); g.lineTo(x + l * 0.1, w * 0.52); } g.stroke();
+    };
+    // twelve sprigs, each drawn once and then stamped, darker ones first
+    const kinds = Array.from({ length: 12 }, (_, q) => { const c = document.createElement('canvas'); c.width = c.height = 128; const G = c.getContext('2d'), keep = g; g = G; G.lineCap = 'round'; const m = 6 + q % 3, a = R() * 6.28; for (const [n1, l, turn, v] of [[m, 1, 0, 150], [m - 2, 0.62, 0.45, 255]]) for (let i = 0; i < n1; i++) { const b = a + turn + i / n1 * 6.28 + (R() - 0.5) * 0.5; G.save(); G.translate(64, 64); G.rotate(b); G.translate(3, 0); leaf(l * (42 + 14 * R()), l * 13, v * (0.8 + 0.2 * R()) | 0); G.restore(); } g = keep; return c; });
+    for (let q = 0; q < 250; q++) {
+      const x = R() * n, y = R() * n, a = (R() - 0.5) * 0.9, s = 0.62 + R() * 0.32, c = kinds[Math.floor(R() * 12) % 12];
+      for (const ox of [-n, 0, n]) for (const oy of [-n, 0, n]) { const X = x + ox, Y = y + oy; if (X < -50 || X > n + 50 || Y < -50 || Y > n + 50) continue; g.save(); g.translate(X, Y); g.rotate(a); g.scale(s, s); g.drawImage(c, -64, -64); g.restore(); }
+      if (q % 60 === 59) { g.fillStyle = 'rgba(0,0,0,.36)'; g.fillRect(0, 0, n, n); } // each layer sinks into ink before the next is laid on it
+    }
+  });
+}
 
 // ---- per-pixel generators: (u, v, out[r,g,b,height,rough]) ----
 function wood(o, u, v, base, seed, rough) {
@@ -197,11 +215,9 @@ const GEN = {
     const n = fbm(u, v, 14, 181), f = fbm(u, v, 70, 183), rust = step(0.56, 0.8, fbm(u, v, 5, 185)) * step(0.35, 0.7, f);
     set(o, [92, 94, 102], 0.66 + n * 0.5, 0.5 + f * 0.3, 0.5 + f * 0.15); blend(o, [104, 54, 32], rust * 0.7); o[4] += rust * 0.35;
   },
-  leaf: () => (u, v, o) => { // a mass of small dark leaves, seen as hedge or ivy
-    let best = 9, bi = 0, bx = 0, by = 0; const N = 13, x = u * N, y = v * N, ix = Math.floor(x), iy = Math.floor(y);
-    for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) { const cx = ((ix + i) % N + N) % N, cy = ((iy + j) % N + N) % N, px = ix + i + 0.2 + rnd(cx, cy + 40) * 0.6, py = iy + j + 0.2 + rnd(cx + 90, cy) * 0.6, a = rnd(cx + 7, cy + 11) * 6.28, dx = x - px, dy = y - py, lx = dx * Math.cos(a) + dy * Math.sin(a), ly = -dx * Math.sin(a) + dy * Math.cos(a), d = Math.hypot(lx, ly * 2.1) + rnd(cx, cy) * 0.35; if (d < best) { best = d; bi = rnd(cx + 3, cy + 5); bx = lx; by = ly; } }
-    const e = clamp(1.05 - best), rib = 1 - step(0, 0.05, Math.abs(by)); set(o, bi > 0.82 ? [74, 78, 44] : [44, 74, 48], (0.35 + bi * 0.6) * (0.35 + e * 0.85) + rib * 0.1 * e, e * 0.9 + (1 - Math.abs(by) * 3) * 0.08, 0.62 + (1 - e) * 0.3);
-    if (best > 0.92) blend(o, [10, 14, 12], clamp((best - 0.92) * 5));
+  leaf: m => (u, v, o) => { // clipped box and yew: sprigs of pointed leaves, each with an ink line round it and solid ink between the sprigs
+    const t = m(u, v), tone = t * (0.86 + 0.28 * vn(u, v, 5, 5, 191)), lit = step(0.35, 0.85, tone);
+    o[0] = 4 + 62 * tone + 26 * lit; o[1] = 7 + 80 * tone + 22 * lit; o[2] = 9 + 62 * tone + 4 * lit; o[3] = t; o[4] = 0.94 - t * 0.3;
   },
   wicker: () => (u, v, o) => {
     const N = 10, x = u * N, y = v * N * 2, ix = Math.floor(x), iy = Math.floor(y), over = (ix + iy) & 1, fx = x - ix, fy = y - iy, h = over ? Math.sin(fx * 3.1416) * (0.4 + 0.6 * Math.sin(fy * 3.1416)) : Math.sin(fy * 3.1416) * 0.55;
@@ -237,7 +253,7 @@ export const SETS = {
   tile: [512, 1.8, 2.4, '#848a7e'], flag: [512, 2.6, 4.0, '#54504e'], brick: [512, 1.8, 3.5, '#6e4236'], carpet: [512, 1, 1.0, '#6a1a22'],
   runner: [512, 2.4, 1.0, '#6a1a22'], brass: [256, 0.8, 0.7, '#b48a44'], copper: [256, 0.8, 2.0, '#a45c3c'], velvet: [256, 0.6, 0.8, '#c8c8c8'],
   linen: [256, 0.5, 1.6, '#bcb29c'], parchment: [256, 1, 1.0, '#c4aa7a'], porcelain: [256, 1, 0.8, '#e4e0d8'], snow: [512, 4, 2.6, '#c8d4ee'], soot: [256, 1.2, 3, '#242020'],
-  timber: [512, 1.1, 1.2, '#7a4e30'], leather: [256, 0.5, 1.6, '#c4c0ba'], iron: [256, 0.9, 1.6, '#54565e'], leaf: [512, 0.95, 3.4, '#26402a'], wicker: [128, 0.35, 2.4, '#9a7448'],
+  timber: [512, 1.1, 1.2, '#7a4e30'], leather: [256, 0.5, 1.6, '#c4c0ba'], iron: [256, 0.9, 1.6, '#54565e'], leaf: [512, 1.25, 2.2, '#26402a'], wicker: [128, 0.35, 2.4, '#9a7448'],
 };
 
 /** Every surface pattern, drawn into two texture arrays: colour + roughness, and bumps. One layer per name. */
@@ -247,7 +263,7 @@ export function createTextures({ scale = 1, anisotropy = 4 } = {}) {
   const arr = (data, format, srgb) => { const t = new THREE.DataArrayTexture(data, N, N, L); t.format = format; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anisotropy; t.unpackAlignment = 1; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
   const colour = arr(A, THREE.RGBAFormat, true), normal = arr(B, THREE.RGFormat, false);
   function* gen(name) {
-    const s = sets[name], n = s.n, mm = name.startsWith('damask') ? damaskMask() : name === 'stars' ? starMask() : name === 'carpet' ? rugMask(false) : name === 'runner' ? rugMask(true) : null;
+    const s = sets[name], n = s.n, mm = name.startsWith('damask') ? damaskMask() : name === 'stars' ? starMask() : name === 'leaf' ? leafMask() : name === 'carpet' ? rugMask(false) : name === 'runner' ? rugMask(true) : null;
     const f = GEN[name](mm, mm); yield;
     const px = new Float32Array(n * n * 5), o = [0, 0, 0, 0, 0];
     for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) { f((x + 0.5) / n, (y + 0.5) / n, o); px.set(o, (y * n + x) * 5); } if ((y & 15) === 15) yield; }
