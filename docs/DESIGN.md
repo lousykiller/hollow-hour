@@ -20,11 +20,12 @@ The Hush hunts you all game. She is tall, veiled, mouthless, and every time she 
 Fair clues planted: caught players wake nearer the exit; the Hush never enters while someone is asleep; she turns children's portraits to the wall; her handwriting on the mirror "GO HOME"; the kind voice always sends you deeper; Pip draws the "bad man" with clock hands.
 
 ## Cast
-Playable (each has a small perk, pick at lobby, duplicates allowed with alternate colours):
-- MILO REYES, 15. Mustard hoodie, headphones. Jokes when scared. Perk: big battery (flashlight lasts 40% longer).
-- SAGE OKAFOR, 16. Green cardigan, round glasses, notebook. Perk: clue sense (interactables glint from further away).
-- DEX MARLOW, 16. Red varsity jacket. Acts brave. Perk: longer sprint.
-- IVY CHEN, 15. Purple oversized jumper, paint on hands. Quiet, notices things. Perk: soft feet (makes 40% less noise).
+Playable (each has one power nobody else has, never the only way to finish; rules in src/shared/powers.js and docs/STORY.md. Pick at lobby, duplicates allowed with alternate colours):
+- MILO REYES, 15. Mustard hoodie, headphones. Jokes when scared. Power: finds the way. His flashlight shows small bare footprints that walk ahead of him to the next room.
+- SAGE OKAFOR, 16. Green cardigan, round glasses, notebook. Power: reads clues. Unread notes and loose things flash for her from across the room, and she pencils one observation on every clue, never the answer.
+- DEX MARLOW, 16. Red varsity jacket. Acts brave. Power: strong. Lifts and throws heavy things (the crash draws hunters), counts as two on a door, wakes friends fast, shoves the trunk in Odette's room aside.
+- IVY CHEN, 15. Purple oversized jumper, paint on hands. Quiet, notices things. Power: fits anywhere. Crawls into gaps nobody else fits, some with a second way out. Nothing can catch her inside.
+Each also keeps a small edge: Milo's battery lasts longer, Sage sees glints from further away, Dex sprints longer, Ivy makes less noise.
 They bark contextual one-liners, reacting to each other (who is present is taken into account).
 - WREN CALLOWAY, 13. The fifth friend, Dex's step-sister, yellow raincoat, one red welly. Went in on a dare the other four made. Guilt drives the group. Talks on the walkie-talkie from minute one. Rescued in act 3, follows and helps, taken in act 5, saved at the end.
 - PIP VANE, 8, a small warm glowing ghost in a nightgown. Speaks through chalk drawings, then in person. She is not a prisoner's bait. She is tired. She wants it to be morning.
