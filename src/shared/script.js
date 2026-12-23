@@ -1,40 +1,47 @@
 // Every spoken or shown story line in the game. Pure data, no imports. Owned by the story thread.
 // Canon and rules for each voice: docs/STORY.md. Checked by tests/shared/script.mjs.
 //
-//   id: { who, text: 'line' | ['variant', ...], dur?: seconds, tag?: 'bark' | 'chalk' | 'card' | 'mutter' }
+// Written to be SPOKEN. Lines tagged card, chalk or note are read on screen and must never be voiced. Nothing else has
+// variables in it, so every other line can be recorded as it stands. Voice directions are in docs/STORY.md.
+//
+//   id: { who, text: 'line' | ['variant', ...], dur?: seconds, tag?: 'bark' | 'chalk' | 'card' | 'mutter' | 'note' | 'mimic' }
 //
 // An array is a set of VARIANTS (pick one). Lines that follow each other are separate ids ending _1, _2, _3.
-// {n} is a number word, {name} a player's name, {hat} a worn item. Pass them as vars.
 // Barks: bark_<moment>_<speaker>. Say one at a time, by a player who is present and awake.
+// Friends (milo, sage, dex, ivy) speak only if that character is in the party, so nothing the player MUST know may
+// depend on them. who 'party' means any present player: pass the real pid as who.
 // Puzzle clues, hints, keepsakes, gags and awards live in shared/text/puzzles.js.
 
 export const SPEAKERS = {
   voice: 'The Voice', wren: 'Wren', pip: 'Pip', suet: 'Mr. Suet', nettle: 'Nanny Nettle', thorne: 'Thorne',
   latch: 'Mr. Latch', odette: 'Odette', keeper: 'The Keeper',
+  gerald: 'Gerald', donna: 'Donna', stranger: 'Somebody', hedge: '', party: 'A friend',
   milo: 'Milo', sage: 'Sage', dex: 'Dex', ivy: 'Ivy', house: '',
   song: 'A woman singing', // Odette before the reveal. Her name must not show before act 6.
 };
 
 export const SCRIPT = {
   // ---------- Title: Wren's 9 second phone video ----------
-  title_dare_1: { who: 'dex', text: 'Five bucks says you will not touch the door.' },
+  title_dare_1: { who: 'dex', text: "Five bucks says you won't touch the door." },
   title_dare_2: { who: 'wren', text: 'Five bucks says I go IN.' },
   title_dare_3: { who: 'milo', text: 'Bring us back a ghost!' },
   title_dare_4: { who: 'wren', text: 'You guys are coming too, right? Guys?' },
 
   // ---------- Act 0, The Gate ----------
-  a0_wren_in_1: { who: 'wren', text: 'Okay, I am in. The door was already open, so you owe me five bucks and an apology.' },
+  a0_wren_in_1: { who: 'wren', text: "Okay, I'm in. The door was already open, so you owe me five bucks and an apology." },
   a0_wren_in_2: { who: 'wren', text: "Also there's music? It's kind of pretty." },
   a0_wren_shut: { who: 'wren', text: "Dex. The door just shut. I didn't shut it.", dur: 4 },
   a0_dex_going: { who: 'dex', text: "Wren, stay where you are. We're coming in." },
-  a0_wren_cold: { who: 'wren', text: 'Hurry up. Not because I am scared. Because it is cold. And because I am scared.' },
+  a0_wren_cold: { who: 'wren', text: "Hurry up. Not because I'm scared. Because it's cold. And because I'm scared." },
   a0_snow: { who: 'house', text: 'The snow has stopped falling. It has not landed.', tag: 'card' },
   a0_title: { who: 'house', text: '3:07', dur: 4, tag: 'card' },
 
   // ---------- Act 1, Goodnight ----------
   a1_voice_hello_1: { who: 'voice', text: 'Guests! At this hour. How lovely.' },
-  a1_voice_hello_2: { who: 'voice', text: '{n} of you? Do stay in the light.' },
-  a1_voice_solo: { who: 'voice', text: 'Just the one of you? How brave. Do stay in the light.' },
+  a1_voice_count_2: { who: 'voice', text: 'Two of you? Do stay in the light.' }, // by party size, so it can be voiced
+  a1_voice_count_3: { who: 'voice', text: 'Three of you? Do stay in the light.' },
+  a1_voice_count_4: { who: 'voice', text: 'Four of you? Do stay in the light.' },
+  a1_voice_count_1: { who: 'voice', text: 'Just the one of you? How brave. Do stay in the light.' },
   a1_voice_wren: { who: 'voice', text: 'Your friend is quite safe. She is upstairs, with the children.' },
   a1_sage_children: { who: 'sage', text: 'Did he say children? Plural?' },
   a1_voice_table: { who: 'voice', text: 'The table is laid all wrong. I cannot bear it. Would you?' },
@@ -47,6 +54,9 @@ export const SCRIPT = {
   c1_voice_run: { who: 'voice', text: 'Run, children! Not the front door. Never the front door.' },
   c1_safe: { who: 'voice', text: 'Safe in the kitchen. Do keep your voices down. Cook is a light sleeper.' },
 
+  pet_chalk_willow: { who: 'pip', tag: 'chalk', text: 'WILLOW LOOKS AT WALLS. PAPA SAYS NOTHING IS IN THEM.' },
+  pet_chalk_roadie: { who: 'pip', tag: 'chalk', text: 'ROADIE IS A WOLF. DO NOT TELL HIM.' },
+
   // ---------- Act 2, Supper ----------
   a2_voice_cook: { who: 'voice', text: 'Cook is no trouble if you are quiet. He only wants someone to finish their supper.' },
   a2_suet_mutter: { who: 'suet', tag: 'mutter', text: ['Elbows off the table.', 'It is getting cold. It is always getting cold.', 'Who has not had pudding?', 'Eat up. Eat up. Eat up.', 'I made plenty. I always make plenty.'] },
@@ -57,6 +67,7 @@ export const SCRIPT = {
   a2_suet_stove: { who: 'suet', text: 'HOT! Hot, hot, hot.' },
   a2_suet_dresser: { who: 'suet', text: 'Not the good plates!' },
   a2_suet_cold: { who: 'suet', text: 'Who left this open? Everything will spoil.' },
+  a2_suet_wrong: { who: 'suet', text: ['THAT is not how we serve a plate!', 'Cold before hot? COLD before HOT?', 'Wrong bell! Were you raised in a barn?'] },
   a2_suet_sit_1: { who: 'suet', text: 'You sat down.' },
   a2_suet_sit_2: { who: 'suet', text: 'Nobody has sat down in such a long time.', dur: 4 },
   a2_suet_rest_1: { who: 'suet', text: 'Clean plate. Good.', dur: 4 },
@@ -83,7 +94,7 @@ export const SCRIPT = {
   a3_wren_stay: { who: 'wren', text: "I'm not leaving without her. Not up for a vote." },
   c3_wren_left: { who: 'wren', text: 'Left. LEFT. Your other left.' },
   c3_wren_down: { who: 'wren', text: 'Put me down and go.' },
-  c3_carrier: { who: 'house', text: 'Not happening.' }, // spoken by whoever carries her: pass who
+  c3_carrier: { who: 'party', text: 'Not happening.' }, // whoever carries her
   c3_wren_dog: { who: 'wren', text: 'She stopped. For the dog. She could have had us, and she stopped for the dog.' },
 
   // ---------- Act 4, Fresh Air ----------
@@ -96,6 +107,13 @@ export const SCRIPT = {
   a4_thorne_mutter: { who: 'thorne', tag: 'mutter', text: ['Keep to the path.', 'Somebody has walked on my snow.', 'Small boots. Lost boots.', 'I will clear it. I will clear it all.', 'This way was open yesterday.'] },
   a4_thorne_track: { who: 'thorne', text: ['There you are. Wandering.', 'Fresh prints.', 'Stand still and be found.'] },
   a4_thorne_confused: { who: 'thorne', text: ['Round and round. Who walks like that?', 'You have met yourself. How did you manage it?'] },
+  // Haunted hedges. 'mimic' lines go to ONE player and show the label of the person being copied, who is standing right there.
+  a4_hedge_whisper: { who: 'hedge', tag: 'mutter', text: ['stay', 'lost, lost, lost', 'this way', 'we were children too tall to find', 'wipe your feet', 'he will not see you here'] },
+  a4_hedge_mimic: { who: 'wren', tag: 'mimic', text: ['Hey. Over here.', "I'm stuck. Come and get me. Just you.", 'I found the way out! Quick, before the others hear.'] },
+  a4_wren_mimic: { who: 'wren', text: "I didn't say anything. I've been standing NEXT to you." },
+  a4_snag: { who: 'party', tag: 'bark', text: ['It has my foot! The BUSH has my FOOT!', 'Get it off, get it off, get it OFF!', "I'm being mugged by a hedge!"] },
+  a4_snag_free: { who: 'party', tag: 'bark', text: ['Never speak of this.', 'Okay. We walk in the middle now.', "I felt fingers. Leaves don't have fingers."] },
+  a4_wren_hedge: { who: 'wren', text: "Stay by the lit lanterns. They don't like it when we can see them." },
   a4_grave_dog: { who: 'house', tag: 'card', text: 'BISCUIT. 1931. GOOD BOY.' },
   a4_grave_dog_bark: { who: 'milo', text: 'Biscuit? Buddy? Did you know about this?' },
   a4_grave_pip: { who: 'house', tag: 'card', text: 'PHILIPPA VANE. 1918 to', dur: 5 },
@@ -105,17 +123,19 @@ export const SCRIPT = {
   c5_wren_lamp: { who: 'wren', text: 'He slows down by the lit ones! Somebody light the next one!' },
   a4_thorne_rest_1: { who: 'thorne', text: 'All four. Well, look at that.', dur: 4 },
   a4_thorne_rest_2: { who: 'thorne', text: "There. Path's clear. Mind how you go.", dur: 5 },
-  a4_gate_back: { who: 'sage', text: 'We went out the gate. Why are we back in the house?', dur: 4 },
+  a4_gate_back: { who: 'wren', text: 'We went out the gate. Why are we back in the house?', dur: 4 },
 
   // ---------- Act 5, The Last Dance ----------
   a5_voice_back: { who: 'voice', text: 'There you are. I counted, and counted. I do not like an empty house.' },
   a5_voice_further: { who: 'voice', text: 'You have been so helpful. Further in, now. Mr. Latch will see you settled.' },
   a5_voice_odette: { who: 'voice', text: 'Not that room. There is nothing in that room.' },
   a5_mirror: { who: 'house', tag: 'card', text: 'GO HOME' },
-  a5_ivy_hand: { who: 'ivy', text: 'Neat handwriting. You do not write that neatly when you hate someone.' },
+  a5_ivy_hand: { who: 'ivy', text: "Neat handwriting. You don't write that neatly when you hate someone." },
   a5_pip_morning: { who: 'pip', text: 'Papa says morning is when I go away. I think morning is just morning.', dur: 5 },
+  a5_pip_willow: { who: 'pip', text: "Willow isn't scared of the tall lady. Willow is only scared of spoons." },
   a5_latch_mutter: { who: 'latch', tag: 'mutter', text: ['Leaving so soon?', 'Your coat, sir. Your coat. Your coat.', 'One more dance before the door.', 'We have not been properly introduced.', 'Nobody has said goodnight.'] },
   a5_latch_pinned: { who: 'latch', text: ['How rude. One does not POINT.', 'Kindly lower the lamp.'] },
+  a5_latch_second: { who: 'latch', text: ['One lamp? How shabby. A gentleman is lit from both sides.', 'You will need a friend for that, I am afraid.'] },
   a5_latch_goodnight: { who: 'latch', text: ['Oh. Goodnight to you.', 'Goodnight. Mind the step.', 'And goodnight. Thank you for coming.'] },
   a5_latch_rest: { who: 'latch', text: 'Goodnight. I have held this door so long I forgot it opens.', dur: 6 },
   a5_cylinder: { who: 'song', text: 'One more star, then off to bed.', dur: 6 },
@@ -124,6 +144,11 @@ export const SCRIPT = {
   a6_clock_open: { who: 'voice', text: 'Come away from there. Please. That is only an old clock.', dur: 4 },
   a6_film_1: { who: 'house', tag: 'card', text: 'FOR PIP', dur: 4 },
   a6_film_2: { who: 'house', tag: 'card', text: 'SO THE NIGHT WILL KEEP YOU', dur: 5 },
+  // The party's own Hush catches, replayed from outside: her in front, his brass hand coming through the floor.
+  a6_replay_1: { who: 'wren', text: "That's us. That's tonight.", dur: 4 },
+  a6_replay_2: { who: 'wren', text: 'She was in front. So whose hand is that?', dur: 5 },
+  a6_replay_3: { who: 'wren', text: 'It was him. She was pulling us OUT.', dur: 5 },
+  a6_replay_none: { who: 'wren', text: 'She never caught any of you. She was only ever trying to.', dur: 5 },
   a6_voice_ask_1: { who: 'voice', text: 'I did ask you to stay in the light.', dur: 4 },
   a6_voice_ask_2: { who: 'voice', text: 'One more minute. It is all I have ever asked for.', dur: 5 },
   a6_wren_move: { who: 'wren', text: 'MOVE!', dur: 1.5 },
@@ -138,53 +163,194 @@ export const SCRIPT = {
   // ---------- Act 7, 3:08 ----------
   a7_keeper_start_1: { who: 'keeper', text: 'You could stay. No school. No growing old. No goodbyes.' },
   a7_keeper_start_2: { who: 'keeper', text: 'Do you know what I would give for that?' },
-  a7_wren_no: { who: 'wren', text: 'He asked me too. I said no. There is only one bathroom and it hates us.' },
+  a7_wren_no: { who: 'wren', text: "He asked me too. I said no. There's one bathroom and it hates us." },
   a7_keeper_sound: { who: 'keeper', text: ['Quiet! She is sleeping!', 'Not the bells. Not the BELLS.'] },
   a7_keeper_sight: { who: 'keeper', text: ['I see every second of you.', 'Look at me when I am speaking.'] },
   a7_keeper_light: { who: 'keeper', text: ['Put out that light!', 'No sun. Not here. Not ever.'] },
+  a7_keeper_bitten: { who: 'keeper', text: ['OW! Is that a DOG?', 'Unhand me! Unmouth me!'] },
+  a7_roadie: { who: 'wren', text: 'Did Roadie just BITE a CLOCK?' },
   a7_keeper_break: { who: 'keeper', text: 'I promised her.', dur: 5 },
   a7_odette_sing_1: { who: 'odette', text: 'Close the door and let me go.', dur: 6 },
   a7_odette_sing_2: { who: 'odette', text: "Morning's coming. I love you so.", dur: 7 },
+  // Holding the minute hand. The prompt has just changed to LET GO.
+  a7_pip_ask: { who: 'pip', text: "I'm not scared, Papa. I'm just so tired of tonight.", dur: 6 },
+  a7_odette_letgo: { who: 'odette', text: 'Together, now. Let go.', dur: 4 },
+  a7_time: { who: 'house', tag: 'card', text: '3:08', dur: 4 },
+
+  // ---------- The Years: about 25 s, a hundred years catching up. Prompt: HOLD ON ----------
+  yr_odette_hold: { who: 'odette', text: 'Hold on to each other. It only takes what it is owed.', dur: 5 },
+  yr_wren_sun: { who: 'wren', text: "That's the sun. That's the SUN. There it goes again!", dur: 4 },
+  yr_pip_nine_1: { who: 'pip', text: "I'm nine!", dur: 3 },
+  yr_pip_nine_2: { who: 'pip', text: "Mama, I'm NINE!", dur: 3 },
+  yr_gerald: { who: 'gerald', text: "Don't let go of me. Please don't let go of me.", dur: 4 },
+  yr_knock_1: { who: 'wren', text: 'Somebody is knocking. Down there, in the walls. Who is KNOCKING?', dur: 4 },
+  yr_knock_2: { who: 'wren', text: 'It stopped.', dur: 4 },
+
+  // ---------- Morning. The rush ends all at once. Nobody hurries this. ----------
   a7_pip_sleepy: { who: 'pip', text: "Papa. I'm sleepy.", dur: 5 },
   a7_keeper_long: { who: 'keeper', text: 'Was it a long night?', dur: 4 },
-  a7_pip_long: { who: 'pip', text: 'The longest. It was a good one.', dur: 5 },
-  a7_keeper_goodnight: { who: 'keeper', text: 'Then goodnight, Pip.', dur: 6 },
+  a7_pip_long: { who: 'pip', text: "The longest. I'd like it to be over now.", dur: 6 },
+  a7_keeper_sorry: { who: 'keeper', text: 'I only wanted one more minute.', dur: 5 },
+  a7_pip_minute: { who: 'pip', text: 'I know, Papa. You can put it down.', dur: 6 },
+  a7_pip_pets: { who: 'pip', text: 'Biscuit. Willow. Come on. Roadie, that means you.', dur: 5 },
+  a7_pip_wren: { who: 'pip', text: "It's so bright, Wren. You were right. It's just morning.", dur: 6 },
+  a7_keeper_goodnight: { who: 'keeper', text: 'Goodnight, Pip.', dur: 6 },
   a7_odette_morning: { who: 'odette', text: 'Good morning, Pip.', dur: 7 },
-  a7_time: { who: 'house', tag: 'card', text: '3:08', dur: 6 },
 
-  // ---------- Epilogue ----------
+  // ---------- Ending: One More Minute (somebody would not let go) ----------
+  end_stay_1: { who: 'keeper', text: 'Oh. Oh, thank you.', dur: 4 },
+  end_stay_2: { who: 'voice', text: 'There. Everyone in their place.', dur: 4 },
+  end_stay_card_1: { who: 'house', tag: 'card', text: 'TIME PLAYED: ONE MINUTE', dur: 4 },
+  end_stay_card_2: { who: 'house', tag: 'card', text: 'TIME PASSED: FORTY YEARS', dur: 5 },
+  end_stay_kid: { who: 'stranger', text: 'Okay, I am in. The door was already open.', dur: 5 },
+  end_stay_voice: { who: 'voice', text: 'Guests! How lovely.', dur: 4 },
+  end_stay_retry: { who: 'odette', text: ['No. Not like this. Again, and let go.', 'Whichever of you that was, I am very fond of you. Let GO.'] },
+  end_stay_wren: { who: 'wren', text: ['Who did that? Be honest.', 'AGAIN? Who keeps DOING that?'] },
+
+  // ---------- Epilogue, both good endings ----------
+  ep_latch_door: { who: 'latch', text: 'Good morning. Do watch the step.', dur: 5 },
   ep_wren_dare: { who: 'wren', text: 'So nobody is ever daring me to do anything again. Right?' },
   ep_dex: { who: 'dex', text: 'I owe you five bucks.' },
   ep_wren_five: { who: 'wren', text: 'You owe me SO much more than five bucks.' },
+  ep_van_pets_1: { who: 'wren', text: 'Why is there a cat on the van? And a very small, very angry dog?' },
+  ep_van_pets_2: { who: 'wren', text: "Oh no. They've picked us." },
   ep_walkie: { who: 'pip', text: 'Good morning.', dur: 5 },
+  // Morning: Gerald was not found
+  ep_window: { who: 'wren', text: "There's a light on in the attic. Did we do the attic?", dur: 5 },
+  ep_window_card: { who: 'house', tag: 'card', text: 'The attic light goes out.', dur: 5 },
+  // Everybody Home: Gerald was found. Donna is at the gate, with a thermos, as she is every year.
+  ep_donna_1: { who: 'donna', text: 'Gerald?', dur: 5 },
+  ep_donna_2: { who: 'gerald', text: 'Donna? You got tall.', dur: 5 },
+  ep_donna_3: { who: 'donna', text: "I bet you wouldn't last five minutes in there.", dur: 5 },
+  ep_donna_4: { who: 'gerald', text: 'So do I win?', dur: 4 },
+  ep_donna_5: { who: 'donna', text: 'Yeah, Ger. You win.', dur: 6 },
+  ep_donna_6: { who: 'gerald', text: 'Is that car from SPACE?', dur: 4 },
+
+  // ---------- Gerald, 14, in the walls since 1986. Optional ----------
+  ge_gate_note: { who: 'house', tag: 'note', text: 'Taped to the gate, new tape over old: STILL HERE, GER. LOVE, D.' },
+  ge_knock_first: { who: 'party', tag: 'bark', text: ['The wall knocked back.', "Ghosts don't know that knock. PEOPLE know that knock."] },
+  ge_voice_knock: { who: 'voice', text: 'Old houses knock. One does not knock back.' },
+  ge_note_1: { who: 'gerald', tag: 'note', text: 'ARE YOU REAL? CHECK ONE. YES / NO / GHOST. FROM, G.' },
+  ge_note_2: { who: 'gerald', tag: 'note', text: 'THE TALL LADY TAKES KIDS. STAY IN THE WALLS. ALSO DO YOU HAVE AA BATTERIES.' },
+  ge_note_3: { who: 'gerald', tag: 'note', text: 'OK I TRUST YOU. USE THE DUMBWAITER. DO NOT BRING THE LADY. DO BRING SNACKS.' },
+  ge_meet_1: { who: 'gerald', text: "Whoa. Okay. You're all dressed really weird. No offense." },
+  ge_meet_2: { who: 'gerald', text: "My sister dared me. She's ten. She's going to be SO smug." },
+  ge_meet_3: { who: 'gerald', text: "I've been in here, like, five hours. The soup is weirdly good." },
+  ge_year_1: { who: 'wren', text: 'Gerald. What year is it?', dur: 4 },
+  ge_year_2: { who: 'gerald', text: 'Eighty-six. Why?', dur: 4 },
+  ge_year_3: { who: 'gerald', text: 'Why are you all looking at me like that?', dur: 6 },
+  ge_bowls: { who: 'gerald', text: "I thought somebody was washing them. That's a lot of bowls, isn't it.", dur: 6 },
+  ge_join: { who: 'gerald', text: "Can I come with you? I don't think I like it in here anymore.", dur: 5 },
+  ge_chat: { who: 'gerald', tag: 'bark', text: ['What do you mean, the phone is also the camera?', "Did they make a second Ghostbusters? Don't tell me. Tell me.", 'So who won the Cold War? Was it us?', 'You can just LOOK UP any song? Any one?'] },
+  ge_film: { who: 'gerald', text: 'She was trying to help. I hid from her. The whole time, I hid from her.', dur: 6 },
+  ge_odette: { who: 'odette', text: 'You were very good at hiding. Come on, love. Home.', dur: 5 },
+
+  // ========== The cases (docs/CASES.md): every resident is a process to solve ==========
+  // Guest book. A page fills in as players learn it: _promise, _wrong, _need. Then the DEPARTED line.
+  gb_first: { who: 'party', tag: 'bark', text: ["That's my name. The ink is still wet.", 'Two columns. Arrived and departed. Nobody ever departed.'] },
+  gb_suet_promise: { who: 'house', tag: 'note', text: 'MR. SUET, COOK. "No child goes hungry in my house."' },
+  gb_suet_wrong: { who: 'house', tag: 'note', text: "Pip's last supper came back untouched." },
+  gb_suet_need: { who: 'house', tag: 'note', text: 'He needs somebody to finish the supper she could not.' },
+  gb_nettle_promise: { who: 'house', tag: 'note', text: 'NANNY NETTLE. "I will never take my eyes off her."' },
+  gb_nettle_wrong: { who: 'house', tag: 'note', text: 'She closed them once. For one minute.' },
+  gb_nettle_need: { who: 'house', tag: 'note', text: 'She needs somebody else to take the watch.' },
+  gb_thorne_promise: { who: 'house', tag: 'note', text: 'THORNE, GARDENER. "I will see the paths clear, so no one is ever lost."' },
+  gb_thorne_wrong: { who: 'house', tag: 'note', text: 'The doctor never came. He thinks the man is still out there.' },
+  gb_thorne_need: { who: 'house', tag: 'note', text: 'He needs to know that nobody was lost.' },
+  gb_latch_promise: { who: 'house', tag: 'note', text: 'MR. LATCH, BUTLER. "No guest leaves without a proper goodnight."' },
+  gb_latch_wrong: { who: 'house', tag: 'note', text: 'One guest went up without hers.' },
+  gb_latch_need: { who: 'house', tag: 'note', text: 'He needs to say one more goodnight.' },
+  gb_departed: { who: 'house', tag: 'card', text: 'DEPARTED, 3:07' },
+  gb_signout: { who: 'house', tag: 'card', text: 'DEPARTED, 7:42 IN THE MORNING' },
+
+  // Suet
+  case_suet_sit: { who: 'suet', text: ['A little one! Sit. SIT. You are skin and bone.', 'Napkin. Elbows. There we are.'] },
+  case_suet_listen: { who: 'suet', tag: 'mutter', text: ['I cannot hear you chewing.', 'Is it nice? Is it too hot?', 'All of it, now. Down to the picture on the bottom.'] },
+  case_suet_empty: { who: 'party', tag: 'bark', text: ["There's nothing IN this. Keep going, he's listening.", 'Mmm. Delicious. Somebody help me.'] },
+  case_suet_seconds: { who: 'suet', text: 'SECONDS!' },
+  case_suet_note: { who: 'pip', tag: 'note', text: "NOT HUNGRY, COOK. IT ISN'T YOUR COOKING. P." },
+  case_suet_wrong_feast: { who: 'suet', text: 'You LIKE it! There is more. There is always MORE.' },
+  case_suet_wrong_empty: { who: 'suet', text: 'You have not TOUCHED it. She never touched it.' },
+  case_suet_read: { who: 'party', text: 'It says, not hungry, Cook. It isn\'t your cooking.', dur: 6 }, // read aloud to him: he cannot see it
+  case_suet_pip: { who: 'pip', tag: 'chalk', text: 'IT WAS NEVER YOUR COOKING' }, // writes itself on the kitchen board: Pip does not speak until act 3
+  case_suet_turn: { who: 'suet', text: 'There was a note? I never turned it over.', dur: 6 },
+  // Nettle
+  case_nettle_beds: { who: 'nettle', text: 'Stand by your beds.', dur: 3 },
+  case_nettle_inspect: { who: 'nettle', text: ['Hands.', 'Teeth.', 'Shoes. Whose are THOSE?', 'Stand up straight, child.', 'You have been crying. Or you will be.'] },
+  case_nettle_count: { who: 'nettle', text: ['And one more. There is always one more.', 'All present. And you, dear, at the end.'] },
+  case_nettle_extra: { who: 'party', tag: 'bark', text: ['Who is she tucking in? That bed is empty.', 'She counted one too many. Tell me she counted wrong.'] },
+  case_nettle_book: { who: 'nettle', tag: 'note', text: 'TWO, ASLEEP. THREE, ASLEEP. SIX PAST, ONLY RESTING MY EYES.' },
+  case_nettle_wrong_dark: { who: 'nettle', text: "I can't SEE her. I can't SEE HER." },
+  case_nettle_wrong_eye: { who: 'nettle', text: 'Oh, how thoughtful. Now I can see you too.' },
+  case_nettle_watch: { who: 'nettle', text: 'You will not look away? Not for one minute?', dur: 5 },
+  case_nettle_promise: { who: 'party', text: "I've got her. I promise.", dur: 4 },
+  // Thorne
+  case_thorne_snip: { who: 'thorne', text: ['Untidy.', 'Hold still. Just a little off the edges.', 'You are growing in the wrong direction.'] },
+  case_thorne_snipped: { who: 'party', tag: 'bark', text: ['Did something just cut my HAIR?', "That's not a branch. Branches don't click."] },
+  case_thorne_topiary: { who: 'party', tag: 'bark', text: ['That bush is wearing my jacket.', "It's us. Somebody has been cutting US."] },
+  case_thorne_note: { who: 'house', tag: 'note', text: 'ROAD CLOSED AT THE VANE GATE. TURNED BACK AT TEN TO THREE. HOME SAFE.' },
+  case_thorne_note_2: { who: 'house', tag: 'note', text: 'THERE WAS NOTHING IN MY BAG THAT WOULD HAVE HELPED HER. I AM SORRY. DR. M.' },
+  case_thorne_wrong_shears: { who: 'thorne', text: 'Then who will do the paths? Who will do the PATHS?' },
+  case_thorne_wrong_lost: { who: 'thorne', text: 'Lost? Oh, good. Good. I will never let you out of my sight.' },
+  case_thorne_home_1: { who: 'thorne', text: 'Home safe?', dur: 4 },
+  case_thorne_home_2: { who: 'thorne', text: 'All this time. And he was home in bed.', dur: 6 },
+  // Latch
+  case_latch_announce: { who: 'latch', text: ['Announcing our newest guest!', 'And another! How well you all scream.'] },
+  case_latch_coat: { who: 'latch', text: ['May I take your coat? No? Then I shall take something else.', 'Your ticket. Do not lose it. One gets so thin without one.'] },
+  case_latch_shadow: { who: 'party', tag: 'bark', text: ["Where's my shadow? Guys. Where is my SHADOW?", "He hung it up. It's on a hanger. It's WAVING."] },
+  case_latch_wrongshadow: { who: 'party', tag: 'bark', text: ["This one's not mine. It's better at dancing.", 'I took the wrong one. Why is it so tall?'] },
+  case_latch_list: { who: 'house', tag: 'note', text: 'TWO HUNDRED NAMES, ALL TICKED BUT ONE. THE LAST LINE READS: MISS PIP.' },
+  case_latch_onemore: { who: 'latch', text: 'Too kind. All too kind. But there is one more guest.', dur: 5 },
+  case_latch_wrong_door: { who: 'latch', text: 'Leaving? But you have only just arrived. ANNOUNCING!' },
+  case_latch_wrong_ticket: { who: 'latch', text: 'Checking it back in? Splendid.' },
+  case_latch_pip_1: { who: 'latch', text: 'Miss Pip. I did not see you go up.', dur: 5 },
+  case_latch_pip_2: { who: 'pip', text: "That's all right, Mr. Latch. You were busy with the coats.", dur: 5 },
+  case_latch_pip_3: { who: 'latch', text: 'I was never too busy for you, miss. I only looked it. Goodnight.', dur: 6 },
+  case_latch_pip_4: { who: 'pip', text: 'Goodnight, Mr. Latch.', dur: 4 },
+  // Odette
+  case_odette_bed: { who: 'party', tag: 'bark', text: ['Somebody just sat down next to me. Nobody sat down next to me.', 'The blanket moved. It moved UP.'] },
+  case_odette_letters: { who: 'house', tag: 'note', text: 'FORTY LETTERS. EVERY ONE BEGINS: DEAR PIP. NOT ONE IS FINISHED.' },
+  // The Voice remembers
+  case_voice_suet: { who: 'voice', text: 'You were very good with the soup. I do notice these things.' },
+  case_voice_nettle: { who: 'voice', text: 'Nanny has shut her eyes. Then I shall have to watch you all myself.' },
+  case_voice_thorne: { who: 'voice', text: 'The garden has gone quiet. I did like to hear him clipping.' },
+  case_voice_latch: { who: 'voice', text: 'That was the last of the staff. It is only family now.', dur: 5 },
+  case_jars: { who: 'party', tag: 'bark', text: ['That jar has my name on it. It speeds up when I breathe.', "There's one for each of us. They're beating."] },
+
+  // Each released resident helps once in the tower
+  help_suet: { who: 'suet', text: 'ORDER UP!' },
+  help_nettle: { who: 'nettle', text: 'Eyes front, all of you. I am looking.' },
+  help_thorne: { who: 'thorne', text: 'Let me clear that for you.' },
+  help_latch: { who: 'latch', text: 'After you.' },
 
   // ---------- Waking up (say the line for the death count, plus one of wake_player) ----------
-  wake_player: { who: 'house', tag: 'bark', text: ['Who tucked me in?', 'Why are my shoes off?', "Did I die? I feel like I'd know.", "Nope. Nope. Okay. I'm up.", 'Five more minutes.', 'I live in this bed now.'] },
+  wake_player: { who: 'party', tag: 'bark', text: ['Who tucked me in?', 'Why are my shoes off?', "Did I die? I feel like I'd know.", "Nope. Nope. Okay. I'm up.", 'Five more minutes.', 'I live in this bed now.'] },
   wake_chalk_4: { who: 'pip', tag: 'chalk', text: 'AGAIN?' },
-  wake_voice_6: { who: 'voice', text: 'Do keep up. That is {n}.' },
+  wake_voice_6: { who: 'voice', text: 'I have lost count of you. I never lose count.' },
   wake_odette: { who: 'odette', text: ['Up you get. Nearly morning.', 'There. No harm done. Again.', 'I have you. Go on.'] },
 
   // ---------- Barks ----------
-  bark_enter_milo: { who: 'milo', tag: 'bark', text: ["Love the vibe. Very 'nobody has blinked since 1926'.", 'Four stars. Would not sleep here.'] },
+  bark_enter_milo: { who: 'milo', tag: 'bark', text: ["Love the vibe. Very 'nobody has blinked since 1926'.", "Four stars. Wouldn't sleep here."] },
   bark_enter_sage: { who: 'sage', tag: 'bark', text: ['Everybody stop touching things. Okay, touch that one thing.', 'Somebody dusts in here. Think about that.'] },
-  bark_enter_dex: { who: 'dex', tag: 'bark', text: ["I'm not scared. I'm walking fast on purpose.", 'Wren? Say something annoying so I know it is you.'] },
-  bark_enter_ivy: { who: 'ivy', tag: 'bark', text: ['These portraits are hung at kid height.', 'It is a sad room. It is trying not to be.'] },
-  bark_dark_milo: { who: 'milo', tag: 'bark', text: ['Dex, you first. You have the bravest jacket.', 'I can see nothing, and I would like to see less.'] },
+  bark_enter_dex: { who: 'dex', tag: 'bark', text: ["I'm not scared. I'm walking fast on purpose.", "Wren? Say something annoying so I know it's you."] },
+  bark_enter_ivy: { who: 'ivy', tag: 'bark', text: ['These portraits are hung at kid height.', "It's a sad room. It's trying not to be."] },
+  bark_dark_milo: { who: 'milo', tag: 'bark', text: ['Dex, you first. You have the bravest jacket.', "I can see nothing, and I'd like to see less."] },
   bark_dark_sage: { who: 'sage', tag: 'bark', text: ['Statistically, one of us is standing next to something.', 'Lights. Lights, please. Lights now.'] },
-  bark_dark_dex: { who: 'dex', tag: 'bark', text: ['Whoever is holding my sleeve, that is fine. Is somebody holding my sleeve?', 'For the record, that scream was the house.'] },
+  bark_dark_dex: { who: 'dex', tag: 'bark', text: ["Whoever is holding my sleeve, that's fine. Is somebody holding my sleeve?", 'For the record, that scream was the house.'] },
   bark_dark_ivy: { who: 'ivy', tag: 'bark', text: ["I'm fine. I'm just going to hold the dog for a second.", 'Listen. The dark stopped breathing.'] },
   bark_chase_milo: { who: 'milo', tag: 'bark', text: ['LEGS! USE THE LEGS!', 'I take back every joke!'] },
-  bark_chase_sage: { who: 'sage', tag: 'bark', text: ['DOOR! Shut the DOOR!', 'Do not look back! I looked back!'] },
-  bark_chase_dex: { who: 'dex', tag: 'bark', text: ['Go, go, go! I am right behind you!', 'This is why we do CARDIO!'] },
-  bark_chase_ivy: { who: 'ivy', tag: 'bark', text: ['She is right there. She is RIGHT THERE.', 'Left! Left! Left!'] },
+  bark_chase_sage: { who: 'sage', tag: 'bark', text: ['DOOR! Shut the DOOR!', "Don't look back! I looked back!"] },
+  bark_chase_dex: { who: 'dex', tag: 'bark', text: ["Go, go, go! I'm right behind you!", 'This is why we do CARDIO!'] },
+  bark_chase_ivy: { who: 'ivy', tag: 'bark', text: ["She's right there. She's RIGHT THERE.", 'Left! Left! Left!'] },
   bark_clock_sage: { who: 'sage', tag: 'bark', text: 'My phone says 3:07. It has said 3:07 for twenty minutes.' },
   // Fair-play clues to the twist. Each plays once, in this order, before act 6.
   bark_clue1_ivy: { who: 'ivy', tag: 'bark', text: "Look at her hands. That's how you reach for a toddler near a road." },
   bark_clue2_sage: { who: 'sage', tag: 'bark', text: 'Why does the scary one keep dropping us by the front door?' },
-  bark_clue3_milo: { who: 'milo', tag: 'bark', text: 'Bad guys do not usually fold your socks.' },
+  bark_clue3_milo: { who: 'milo', tag: 'bark', text: "Bad guys don't usually fold your socks." },
   bark_clue4_sage: { who: 'sage', tag: 'bark', text: 'The helpful voice has never once mentioned an exit.' },
+  clue_ankle: { who: 'party', tag: 'bark', text: 'She was in FRONT of me. So what had my ankle?' }, // once, after the second Hush catch
   bark_guilt_milo: { who: 'milo', tag: 'bark', text: 'I laughed when she went in. I keep hearing it.' },
-  bark_guilt_sage: { who: 'sage', tag: 'bark', text: 'I knew it was a bad idea. I had a whole speech. I did not give it.' },
+  bark_guilt_sage: { who: 'sage', tag: 'bark', text: "I knew it was a bad idea. I had a whole speech. I didn't give it." },
   bark_guilt_dex: { who: 'dex', tag: 'bark', text: "I dared her. That's the whole story. I dared her." },
   bark_guilt_ivy: { who: 'ivy', tag: 'bark', text: 'She looked back at us from the porch. I waved.' },
   bark_soup_milo: { who: 'milo', tag: 'bark', text: "He's making soup for ghosts. That's the nicest scary thing I've ever seen." },
