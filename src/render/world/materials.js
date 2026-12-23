@@ -87,7 +87,7 @@ vTint = HH_COLOR; vTex = uv;
   vSight = vec2(mix(1.0, max(k * max(uSee.z, 0.5), 0.10), D), min(1.0, w.y + w.z) * live);
   // before the power, a pool of moon on one big shape. Part of the room itself, so it shows from the doorway and takes no lamp away from the guiding flame. Hardly any on ceilings.
   vec3 hero = vec3(0.0); { float hi = uHeroI[ri] * D * live; if (hi > 0.001) { vec3 hd = uHero[ri].xyz - hhW.xyz, hn = normalize(mat3(modelMatrix) * hhN); float hl = max(length(hd), 0.01), hf = 1.0 - min(1.0, hl / uHero[ri].w);
-    hero = vec3(0.36, 0.60, 1.0) * hi * hf * hf * (0.3 + 0.7 * max(0.0, dot(hn, hd / hl))) * smoothstep(-0.9, -0.3, hn.y); } }
+    hero = vec3(0.17, 0.50, 1.25) * hi * hf * hf * (0.3 + 0.7 * max(0.0, dot(hn, hd / hl))) * smoothstep(-0.9, -0.3, hn.y); } }
   vBaked = (e0 * w.x * mix(moon, 1.0, warm) + e1 * w.y * pool + fill + l2 * l2 * 4.0 * w.z) * uRoomT[ri] + hero + w.w * vec3(0.30, 0.40, 0.65);
 }
 `;
