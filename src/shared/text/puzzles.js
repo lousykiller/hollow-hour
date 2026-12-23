@@ -2,20 +2,6 @@
 // Lines: who is the speaker key, or null for a caption. {name} is filled in from vars.
 import { register } from './index.js';
 export const LINES = {
-  // One line of story when a puzzle is solved. Drafts: the story thread's won_ lines in script.js win.
-  won_cards: { who: null, title: '', text: 'Four cards, four chairs. For a moment, nobody is missing.' },
-  won_song: { who: null, title: '', text: 'It was a lullaby. Upstairs, somebody stopped to listen.' },
-  won_kitchen: { who: null, title: '', text: 'She would not step into the little light.' },
-  won_suet: { who: null, title: '', text: 'No child goes hungry in his house. He can stop cooking now.' },
-  won_dolls: { who: null, title: '', text: 'Everyone back where they were at seven past three.' },
-  won_nettle: { who: null, title: '', text: 'She promised never to take her eyes off Pip. Now she can close them.' },
-  won_wren: { who: null, title: '', text: 'You came for one friend, and you got her back.' },
-  won_flower: { who: null, title: '', text: 'She only ever opens for the moon.' },
-  won_thorne: { who: null, title: '', text: 'He kept the paths clear, so nobody would be lost. You were not.' },
-  won_books: { who: null, title: '', text: 'Father, Mother, Nanny, Pip. The family, in order.' },
-  won_clocks: { who: null, title: '', text: 'Four clocks, and for once they are all right.' },
-  won_latch: { who: null, title: '', text: 'Somebody finally said it back.' },
-  won_machine: { who: null, title: '', text: 'Three promises, in their own voices.' },
   // Notes and clues, readable again in the casebook
   note_portrait: { who: null, title: 'Family portrait', text: 'Brass plaque: "Supper. Father at the head, beneath the mantel clock. Mother facing him. Pip at Mother\'s right hand. Nanny across from Pip."' },
   note_sheet: { who: null, title: 'Torn sheet music', text: 'Torn down the middle. In the margin, in pencil: "Left page first. The star comes twice."' },
@@ -356,12 +342,14 @@ export const OBJECTIVES = {
 
 // What a solved puzzle gave them, and what it opens. The story line above it is won_<id>.
 export const GAINS = {
-  cards: { icon: 'card', got: 'Supper is served.', opens: 'Something in the parlor wants to be played.' }, song: { icon: 'key', got: 'Kitchen key.', opens: 'It opens the door past the dining room.' },
-  kitchen: { icon: 'lamp', got: 'A night-light.', opens: 'You are safe beside it, and you wake up there. The cellar door is across the kitchen.' }, suet: { icon: 'key', got: 'Nursery key, and a voice cylinder.', opens: 'The back stairs go up to the children.' },
-  dolls: { icon: 'doll', got: 'The nursery music box.', opens: 'Now she knows you are here. Do not look away.' }, nettle: { icon: 'cylinder', got: 'A second voice cylinder.', opens: 'Wren is in Pip\'s room, next door.' },
-  wren: { icon: 'heart', got: 'Wren is with you.', opens: 'Try the front door.' }, flower: { icon: 'key', got: 'Garden key.', opens: 'It opens the gate to the maze.' },
-  thorne: { icon: 'key', got: 'Library key.', opens: 'The library is off the front hall.' }, books: { icon: 'door', got: 'A way through the bookcase.', opens: 'There is a gallery behind it.' },
-  clocks: { icon: 'door', got: 'The ballroom.', opens: 'Its doors are open. Somebody is dancing.' }, latch: { icon: 'cylinder', got: 'The last voice cylinder.', opens: 'All three fit the great clock in the hall.' }, machine: { icon: 'door', got: 'The room behind the clock.', opens: 'He never put it on the plan.' },
+  plan: { icon: 'map', got: 'A map.', opens: 'Tap the map button whenever you are lost.' }, cards: { icon: 'key', got: 'A tuning key, if you can catch the dog.', opens: 'The piano in the parlor needs one.' },
+  song: { icon: 'key', got: 'The kitchen key.', opens: 'It opens the door past the dining room.' }, kitchen: { icon: 'candle', got: 'You are in the kitchen, with a new night-light.', opens: 'The cellar door is in the far left corner.' },
+  power: { icon: 'fuse', got: 'The lights work.', opens: 'Now get back up the stairs.' }, suet: { icon: 'key', got: 'The nursery key, and a wax cylinder.', opens: 'The back stairs go up to the nursery.' },
+  dolls: { icon: 'note', got: 'The music box.', opens: 'It has three keys to wind. Nanny is watching.' }, nettle: { icon: 'cylinder', got: 'A second cylinder.', opens: 'Nobody is guarding the wardrobe in Pip\'s room now.' },
+  wren: { icon: 'star', got: 'Wren is with you.', opens: 'Now try the front door.' }, flower: { icon: 'key', got: 'The garden key.', opens: 'It opens the gate to the maze.' },
+  thorne: { icon: 'key', got: 'The library key is yours to use.', opens: 'The library is off the front hall.' }, books: { icon: 'door', got: 'A door behind the books.', opens: 'It leads to the gallery.' },
+  clocks: { icon: 'door', got: 'The ballroom doors.', opens: 'They are open. Somebody is dancing.' }, latch: { icon: 'cylinder', got: 'All three cylinders.', opens: 'Take them to the great clock in the front hall.' },
+  machine: { icon: 'door', got: 'The room behind the clock.', opens: 'It was never on the plan.' }, voice: { icon: 'note', got: 'She is on your side.', opens: 'The lift goes up to the clock tower.' }, gerald: { icon: 'star', got: 'Gerald is coming home too.', opens: '' },
 };
 
 // Words on the floor plan. need: what a locked door is waiting for.
@@ -369,7 +357,7 @@ export const PLAN = {
   floors: { up: 'Upstairs', ground: 'Ground floor', down: 'Cellar', out: 'Gardens' }, secret: { den: 'up', workshop: 'ground', tower: 'up' },
   here: 'You are here.', goal: 'Here: ', locked: 'Locked.', unseen: 'Nobody has been in yet.', lost: 'Something small is still lost in here.', quiet: 'You have been here.',
   need: { nursery_key: 'The cook has the key.', garden_key: 'The flower has the key.', library_key: 'The key is in the maze.', story: 'It will not open yet.' },
-  got: 'You have the floor plan. Tap the map whenever you are lost.', brought: 'Biscuit has brought you the floor plan. Tap the map whenever you are lost.', off: 'The plan does not go this high.',
+  off: 'The plan does not go this high.',
 };
 
 // The choice at the end of each resident's case.

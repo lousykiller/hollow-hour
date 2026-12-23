@@ -10,10 +10,10 @@ const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide'), far = (p, q
 export const ASK_S = 15;
 /** Should the flame show now? age = seconds since the goal changed. */
 export function wanted(g, age, asked, mark) { return g >= 3 || !!asked || !!mark || (g === 2 ? age < 12 || age > 40 : g === 1 ? age < 7 || age > 90 : false); }
-/** Where this player should be heading, or null. mem keeps their place on a chase route. */
+/** Where this player should be heading, or null. mem keeps their place on a chase route: two points ahead at most, because a route may pass its own start. */
 export function aim(s, me, asked, mem = {}) {
   const p = s.players[me], o = s.objective; if (!p || p.st !== 'ok' || !o || s.scene || s.boss) return null; const C = CHASES[s.chase?.id];
-  if (C && s.chase.ph === 'run') { if (mem.id !== s.chase.id) { mem.id = s.chase.id; mem.i = 1; } for (let j = mem.i; j < C.route.length; j++) if (far(p, ANCHORS[C.route[j]]) < 3) mem.i = Math.min(j + 1, C.route.length - 1); return ANCHORS[C.route[mem.i]]; }
+  if (C && s.chase.ph === 'run') { if (mem.id !== s.chase.id) { mem.id = s.chase.id; const D = C.route.map(r => far(p, ANCHORS[r])), m = Math.min(...D); mem.i = Math.min(D.findIndex(d => d < m + 3) + 1, C.route.length - 1); } for (let j = Math.min(mem.i + 1, C.route.length - 1); j >= mem.i; j--) if (far(p, ANCHORS[C.route[j]]) < 3) { mem.i = Math.min(j + 1, C.route.length - 1); break; } return ANCHORS[C.route[mem.i]]; }
   mem.id = null; const g = guideOf(s);
   if (o.id === 'hunted') { const taken = new Set(Object.values(s.players).map(q => q.hide)), lit = NIGHTLIGHTS.findIndex(n => n.id === s.cp); return g < 2 && (s.hunts || 0) > 3 ? null : [...NIGHTLIGHTS.filter((n, i) => i <= lit), ...HIDES.filter(a => !taken.has(a.id))].reduce((b, q) => (!b || far(p, q) < far(p, b) ? q : b), null); }
   const at = o.each ? ANCHORS[o.each[me]] : o.x === undefined ? null : o; if (!at) return null; const age = s.t - o.t;

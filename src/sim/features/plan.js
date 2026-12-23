@@ -10,7 +10,7 @@ export const plan = {
   init(api) { api.state.puz.plan = { got: api.state.settings.explore ? 1 : 0, go: 0, rooms: {} }; },
   // Taken. The host tells them why the house is the way it is while they look at it.
   give(api, pid) {
-    const S = api.state, z = S.puz.plan; if (z.got) return; z.got = 1; delete S.puz.items.floor_plan; api.broadcast({ t: 'plan', pid: pid ?? null }); if (!is(api, 'a1_plan')) return;
+    const S = api.state, z = S.puz.plan; if (z.got) return; z.got = 1; delete S.puz.items.floor_plan; api.emit({ t: 'plan', pid: pid ?? null }); if (!is(api, 'a1_plan')) return;
     S.puz.later = S.puz.later.filter(l => l.id !== 'host_plan'); const w = Math.max(1, ...S.puz.later.filter(l => l.st === 'a1_plan').map(l => l.at - api.t + 3)); sayLater(api, [w, 'host_pip_1', null, 'a1_plan'], [w + 5.5, 'host_pip_2', null, 'a1_plan']); z.go = api.t + w + 11;
   },
   done: api => { const z = api.state.puz.plan; return !!z.got && api.t > z.go; },

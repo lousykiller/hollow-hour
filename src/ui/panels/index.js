@@ -9,9 +9,10 @@ import { earn, finished } from './badges.js';
 import { createDread } from './dread.js';
 import { createLead } from './lead.js';
 import { createGain } from './gain.js';
-import { PLAN } from '../../shared/text/puzzles.js';
 // Semitones from the first note of the song (the audio engine's note 0), one per picture.
 const SEMI = { sun: -4, door: -2, moon: 0, ship: 1, star: 3, bird: 5, crown: 7 };
+
+const FIRST_ICON = { nightlight: 'candle', note: 'book', keepsake: 'star', song: 'note', cylinder: 'cylinder', case: 'sheet', breath: 'hide' };
 
 export function createPanels(root, { send, audio, ui, path } = {}) {
   if (!document.getElementById('hp-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'hp-css', textContent: CSS }));
@@ -47,7 +48,7 @@ export function createPanels(root, { send, audio, ui, path } = {}) {
     },
     event(e) {
       cur?.event?.(e);
-      if (e.t === 'plan') { mapB.classList.add('new'); ui?.toast?.(e.pid ? PLAN.got : PLAN.brought, 'map'); } else if (e.t === 'hint') lead.ask(); else if (e.t === 'gain') gain.show(e.k);
+      if (e.t === 'plan') { mapB.classList.add('new'); } else if (e.t === 'hint') lead.ask(); else if (e.t === 'gain') gain.show(e.k); else if (e.t === 'first') ui?.toast?.({ text: words('first_' + e.k), icon: FIRST_ICON[e.k], dur: 5.5 });
       if (e.t === 'puzzle' && e.open) { const { t, k: id, open: _, to, ...data } = e; open(id, data); }
       else if (e.t === 'note') { if (e.to) open('note', { id: e.id }); else ui?.toast?.('Casebook: ' + titleOf(e.id), 'sheet'); }
       else if (e.t === 'keepsake') ui?.toast?.('Found: ' + (KEEPSAKES[e.k]?.name ?? 'something odd'), 'star');
