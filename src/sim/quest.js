@@ -9,6 +9,7 @@ import { library, gallery, goodnight } from './features/act5.js';
 import { cylinders, film, gift, greatbells, letgo } from './features/act6.js';
 import { cases, phase, caseNow } from './features/cases.js';
 import { biscuit } from './features/pets.js';
+import { CHASES } from '../shared/foes.js';
 import { viaDoors, sayLater, cool, doorPos, flag, again } from './features/lib.js';
 
 const F = api => api.state.flags, P = api => Object.values(api.state.players);
@@ -86,7 +87,16 @@ export function goal(api) { const id = caseNow(api), ph = id && phase(api, id); 
 export const guideFor = act => act < 2 ? 3 : act < 4 ? 2 : act < 6 ? 1 : 0;
 export const HINT_AT = [35, 80, 130]; // seconds in a step before each hint may be asked for
 
+// Caught, and awake again at the night-light: nothing is hunting until they go back to where it began, so "RUN." would be a lie.
+// Returns the way back there, or null.
+export function wayBack(api) {
+  const S = api.state, C = CHASES[S.arm?.id];
+  if (C && C.step === S.step && S.arm.tries > 0 && !S.chase) return api.anchors[C.start];
+  if (S.step === 'a4_chase' && S.flags.c5_soft && !S.flags.thorne_calm && !P(api).some(p => p.st !== 'away' && p.room === 'maze')) return api.anchors.mz_in;   // the maze has no start line: it is on again as soon as one of them is inside
+  return null;
+}
 function setObjective(api) {
+  const back = wayBack(api); if (back) { api.state.objective = { id: api.state.step + '_back', text: OBJECTIVES[api.state.step + '_back'], x: back.x, y: back.y, z: back.z, room: back.room ?? null }; return; }
   const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = (!api.state.chase && OBJECTIVES[id + '_back']) || OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
 }
 export function goto(api, id) {
