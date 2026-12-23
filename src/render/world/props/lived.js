@@ -2,5 +2,8 @@
 import odette from './lived_odette.js';
 import pip from './lived_pip.js';
 import halls from './lived_halls.js';
+import work from './lived_work.js';
+import below from './lived_below.js';
+import rooms from './lived_rooms.js';
 import years from './lived_years.js';
-export default { ...odette, ...pip, ...halls, ...years };
+export default { ...odette, ...pip, ...halls, ...work, ...below, ...rooms, ...years };

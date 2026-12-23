@@ -45,7 +45,7 @@ export default {
   lv_knitting: P => {
     const { B } = P; for (let k = 0; k < 4; k++) B.tube('wicker', arc(14, t => [Math.sin(t * TAU) * (0.17 + k * 0.012), 0.02 + k * 0.045, Math.cos(t * TAU) * (0.15 + k * 0.012), 0.026]), 5, { color: [0.75, 0.55, 0.36] }); for (const [x, y, z, r, c] of [[-0.06, 0.19, 0.03, 0.09, [0.44, 0.36, 0.54]], [0.07, 0.2, -0.02, 0.075, BONE], [0.0, 0.2, -0.09, 0.06, ROSE]]) { B.pillow('linen', x, y, z, r * 2, r * 1.8, r * 2, { e: 1, nu: 9, nv: 6, color: p => mul(c, 0.9 + 0.35 * Math.sin((p[0] + p[1] * 1.4) * 120)) }); }
     for (const [a, b] of [[24, 14], [-32, 20]]) B.at({ x: 0.02, y: 0.2, z: 0.04, rz: a, rx: b }, () => { B.tube('bone', [[0, -0.08, 0, 0.007], [0, 0.26, 0, 0.007]], 5, { color: [1.2, 1.1, 0.9] }); B.pillow('bone', 0, 0.265, 0, 0.026, 0.026, 0.026, { e: 1, nu: 6, nv: 4, color: [0.9, 0.3, 0.25] }); });
-    B.surf('linen', (u, v) => [(u - 0.5) * 0.28, 0.27 - 0.25 * v ** 0.8 + 0.01 * Math.sin(u * 40), 0.08 + 0.3 * v], 6, 5, { color: p => mul([0.5, 0.42, 0.6], 0.9 + 0.3 * Math.sin(p[0] * 90)) });
+    B.surf('linen', (u, v) => [(0.5 - u) * 0.28, 0.27 - 0.25 * v ** 0.8 + 0.01 * Math.sin(u * 40), 0.08 + 0.3 * v], 6, 5, { color: p => mul([0.5, 0.42, 0.6], 0.9 + 0.3 * Math.sin(p[0] * 90)) });
     B.at({ x: -0.3, z: 0.1, ry: 30 }, () => B.flatCard('paint', tag(P, 'rows', T.rows, 80, 48), 0, 0.008, 0, 0.2, 0.12));
   },
   /** Six costumes that remember every part she sang. */
