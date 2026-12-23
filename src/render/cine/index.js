@@ -84,10 +84,10 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
 
   function update(view, dt) {
     const sc = view.state?.scene;
-    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.T > 3) markSeen(k); const soft = on.stage.handover && !on.cut; if (on.stage.free) { close(); audio.music(view.state.flags.music || 'explore1'); return view; } if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } if (soft) render.rig.release(render.camera, on.stage.handover); close(); audio.music(view.state.flags.music || 'explore1'); after = soft ? 0 : 1; screen.end(k === 'intro' ? line('in_goal').text : '', soft); return { ...view, snap: true }; }
+    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.T > 3) markSeen(k); if (on.T > on.c.dur - 2.5 && !on.cut) markSeen(k + ':whole'); const soft = on.stage.handover && !on.cut; if (on.stage.free) { close(); audio.music(view.state.flags.music || 'explore1'); return view; } if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } if (soft) render.rig.release(render.camera, on.stage.handover); close(); audio.music(view.state.flags.music || 'explore1'); after = soft ? 0 : 1; screen.end(k === 'intro' ? line('in_goal').text : '', soft); return { ...view, snap: true }; }
     if (!sc || !STAGES[sc.k]) { if (after > 0) { after -= dt; screen.fade(clamp(after)); } screen.idle(dt); if (view.state && !sc) ahead(view.state, dt); return view; }
     const s = on || open(view), D = sc.data || {}, first = s.wait && !D.wait; if (s.stage.free) return room(s, view, dt);
-    if (D.wait) { s.T = s.stage.shots[s.pre]?.t + 0.3 || 0; if (s.pre < s.stage.shots.length) s.pre++; /* behind the black, draw every shot once, so nothing has to be built when it is time to look */ else if ((hereT -= dt) < 0) { hereT = 1; send({ t: 'here', seen: seenIt(sc.k) ? 1 : 0 }); } }
+    if (D.wait) { s.T = s.stage.shots[s.pre]?.t + 0.3 || 0; if (s.pre < s.stage.shots.length) s.pre++; /* behind the black, draw every shot once, so nothing has to be built when it is time to look */ else if ((hereT -= dt) < 0) { hereT = 1; send({ t: 'here', seen: seenIt(sc.k) ? 1 : 0, whole: seenIt(sc.k + ':whole') ? 1 : 0 }); } }
     else { // ride our own clock, eased toward the host's
       const host = view.hostT - sc.t0; s.T = first || Math.abs(host - s.T) > 0.5 ? host : s.T + dt * (1 + clamp((Math.abs(host - s.T) > 0.1 ? host - s.T : 0) * 1.5, -0.3, 0.3)); if (first) s.last = s.T > 2 ? s.T - 0.1 : -0.001; s.wait = false;
     }

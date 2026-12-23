@@ -28,7 +28,7 @@ const gold = (dur, ...cues) => ({ dur, free: true, cues: [[0, 'music', 'theme-hu
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
-    dur: 41.8, skip: true, wait: true, // wait: hold on black until every phone has loaded
+    dur: 41.8, skip: true, wait: true, again: 25.85, /* everybody has watched it to the end before: begin at the window */ // wait: hold on black until every phone has loaded
     cues: [
       // Wren's phone, a few minutes ago. No music, only what the phone heard. Milo is still laughing while she films the door.
       [0, 'music', ''], [0.6, 'sfx', 'phone_rec'], [0.6, 'sfx', 'wind_gust'], [1.1, 'say', 'title_dare_1'], [3.25, 'say', 'title_dare_2'], [5.5, 'say', 'title_dare_3'],
