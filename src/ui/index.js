@@ -107,8 +107,10 @@ export function createUI(host, { audio = null } = {}) {
   applySettings(); resize(); sync();
   const ui = {
     input: inp.input, on: bus.on, show, event,
+    /** A catch or a jump scare has the whole picture: nothing sits on top of it. */
+    caught: on => root.classList.toggle('caught', on),
     say: (who, text, o) => talk.say(who, text, o), toast: (text, ico) => talk.toast(text, ico),
-    bubble: (pid, o) => hud.bubble(pid, o),
+    hush: () => talk.hush(), bubble: (pid, o) => hud.bubble(pid, o),
     /** A puzzle panel is open: hide the controls, keep subtitles and toasts. */
     block(on) { on = !!on; if (on !== blocked) { blocked = on; root.classList.toggle('blocked', on); sync(); } },
     nudgeHint: on => hud.nudgeHint(on),

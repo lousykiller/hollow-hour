@@ -1,6 +1,7 @@
 // Close-up kit for scares: one lit shader for every hero prop (its own lights in camera space, so nothing in the
 // mansion needs recompiling), a merger that bakes a three-pose morph into one draw, painted maps, eyes and hands.
 // Heroes are modelled facing +Z (toward the lens), face half-height = 1 unit.
+import { INK_GLSL, INK_UNIFORMS } from '../style.js';
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, blob, tube, torus, sphere, gear, makeCanvas } from '../characters/core.js';
 
@@ -19,15 +20,17 @@ export const rig = {
 const VS = /* glsl */`
 attribute vec4 aM; attribute vec3 aA; attribute vec3 aB; attribute vec3 aNA; attribute vec3 aNB;
 uniform float uM; uniform float uWob; uniform float uT;
-varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec4 vMt; varying vec3 vC; varying vec2 vU;
+varying vec3 vN; varying vec3 vNO; varying vec3 vV; varying vec3 vP; varying vec4 vMt; varying vec3 vC; varying vec2 vU;
 void main(){
   float a = min(uM * 2.0, 1.0), b = max(uM * 2.0 - 1.0, 0.0);
   vec3 p = position + aA * a + aB * b, n = normal + aNA * a + aNB * b;
   p += uWob * vec3(sin(p.y * 5.0 + uT * 9.0), sin(p.x * 4.0 - uT * 7.0), sin(p.x * 3.0 + p.y * 4.0 + uT * 11.0));
-  vP = position; vMt = aM; vC = color; vU = uv; vN = normalMatrix * n;
+  vP = position; vMt = aM; vC = color; vU = uv; vN = normalMatrix * n; vNO = n;
   vec4 mv = modelViewMatrix * vec4(p, 1.0); vV = mv.xyz; gl_Position = projectionMatrix * mv;
 }`;
 const FS = /* glsl */`
+${INK_GLSL}
+uniform float uInkAmt; varying vec3 vNO;
 uniform vec3 uP0, uC0, uP1, uC1, uAmb, uRimC, uGlow; uniform float uGain, uFlat, uFar, uT, uAlpha, uEmit, uBump; uniform sampler2D uMap; uniform float uHas;
 varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec4 vMt; varying vec3 vC; varying vec2 vU;
 float h1(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -58,11 +61,13 @@ void main(){
   for (int i = 0; i < 2; i++) { vec3 lp = i == 0 ? uP0 : uP1, lc = i == 0 ? uC0 : uC1; vec3 L = lp - vV; float d2 = dot(L, L); L *= inversesqrt(d2); float at = 1.0 / (0.35 + d2 * 9.0);
     float nl = dot(n, L); vec3 w = mix(vec3(max(nl, 0.0)), max(vec3(nl) * vec3(0.75, 0.88, 0.95) + vec3(0.25, 0.10, 0.05), 0.0), skin);
     lit += lc * w * at; spec += lc * at * sp * pow(max(dot(n, normalize(L + v)), 0.0), ex) * step(0.0, nl); }
+  spec *= k < 0.5 ? 1.0 : metal > 0.5 ? 0.6 : 0.3; // only glass and wet things shine
   vec3 c = alb * lit * (1.0 - metal * 0.45) + spec * mix(vec3(1.0), alb * 2.4, metal);
   if (metal > 0.05) { vec3 r = reflect(-v, n); float e = smoothstep(-0.2, 0.9, r.y) * 0.5 + pow(max(0.0, sin(r.x * 4.0 + 1.0) * sin(r.y * 5.0)), 3.0); c += alb * e * metal * (uC0 * 0.10 + uC1 * 0.10 + uAmb); }
   c += uRimC * pow(1.0 - ndv, 3.2) * (0.35 + 0.65 * smooth_(n.y)) * (1.0 - 0.5 * metal);
   c += alb * uFlat;
   c *= uGain * exp(-max(0.0, -vV.z - 0.55) * uFar);
+  c = mix(c, hhInk(c, alb, vP * 0.6, normalize(vNO), ndv, 0.0), uInkAmt * (1.0 - smoothstep(0.3, 1.0, vMt.x)));
   c += mix(vC, alb, uHas) * vMt.x * uEmit + uGlow;
   gl_FragColor = vec4(c, a);
 }`;
@@ -71,7 +76,7 @@ export function heroMaterial(o = {}) {
   if (!blank) { blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true; }
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, vertexColors: true, side: THREE.DoubleSide,
     transparent: !!o.transparent, depthWrite: o.depthWrite ?? !o.transparent, blending: o.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    uniforms: { ...rig, uM: { value: 0 }, uWob: { value: 0 }, uAlpha: { value: o.alpha ?? 1 }, uEmit: { value: 1 }, uBump: { value: o.bump ?? 1 }, uGlow: { value: new THREE.Color(0) }, uMap: { value: o.map || blank }, uHas: { value: o.map ? 1 : 0 } } });
+    uniforms: { ...rig, ...INK_UNIFORMS, uInkAmt: { value: o.ink ?? 0.6 }, uM: { value: 0 }, uWob: { value: 0 }, uAlpha: { value: o.alpha ?? 1 }, uEmit: { value: 1 }, uBump: { value: o.bump ?? 1 }, uGlow: { value: new THREE.Color(0) }, uMap: { value: o.map || blank }, uHas: { value: o.map ? 1 : 0 } } });
   return m;
 }
 
@@ -111,6 +116,12 @@ export function merge(parts) {
 export function heroMesh(parts, matOpts, order = 1001) {
   const m = new THREE.Mesh(merge(parts), matOpts?.isMaterial ? matOpts : heroMaterial(matOpts)); m.frustumCulled = false; m.renderOrder = order; m.castShadow = false;
   m.morph = v => { m.material.uniforms.uM.value = clamp(v, 0, 1); }; return m;
+}
+
+/** Gives a hero object its own copy of the light rig, so it can stand in the room while the shared rig belongs to the lens. */
+export function ownRig(obj) {
+  const r = {}; for (const [k, u] of Object.entries(rig)) r[k] = { value: u.value?.clone ? u.value.clone() : u.value };
+  obj.traverse(o => { if (o.isMesh && o.material.uniforms?.uP0) { o.material = o.material.clone(); Object.assign(o.material.uniforms, r); o.renderOrder = 0; } }); r.uFar.value = 0; return r;
 }
 
 // ---------------------------------------------------------------- sculpting
@@ -174,6 +185,7 @@ const HAND = {
   glove: { palm: [0.2, 0.25, 0.1], len: [0.24, 0.19, 0.16], r: 0.056, joint: 1.1, tip: 0.5, color: '#ebe6ee', k: K.glove, rough: 0.8, arm: [0.12, 0.15], sp: 0.115, splay: 0.2, cuff: '#0e0a18' },
   cook:  { palm: [0.3, 0.3, 0.15], len: [0.23, 0.18, 0.15], r: 0.094, joint: 1.12, tip: 0.75, color: '#c08468', k: K.skin, rough: 0.55, nail: '#6a4a34', arm: [0.2, 0.26], sp: 0.165, splay: 0.12 },
   brass: { palm: [0.23, 0.26, 0.1], len: [0.30, 0.23, 0.26], r: 0.058, joint: 1.0, tip: 0.03, color: '#a9782e', k: K.metal, rough: 0.3, metal: 0.9, ball: '#5a3a14', arm: [0.1, 0.13], sp: 0.13, splay: 0.2, gears: 1 },
+  kid:   { palm: [0.17, 0.21, 0.08], len: [0.21, 0.16, 0.13], r: 0.05, joint: 1.06, tip: 0.62, color: '#d9a37e', k: K.skin, rough: 0.6, nail: '#f0c9b4', arm: [0.09, 0.12], sp: 0.105, splay: 0.16 },
   briar: { palm: [0.17, 0.24, 0.09], len: [0.32, 0.27, 0.27], r: 0.044, joint: 1.35, tip: 0.05, color: '#4a3826', k: K.bark, rough: 0.9, arm: [0.09, 0.12], sp: 0.115, splay: 0.24, thorn: 1 },
 };
 export function handParts(style, { arm = 1.6 } = {}) {
@@ -213,6 +225,6 @@ export function handParts(style, { arm = 1.6 } = {}) {
 const cache = new Map();
 export const once = (k, f) => { let v = cache.get(k); if (!v) cache.set(k, v = f()); return v; };
 export function hand(style, side = 1, opts) {
-  const geo = once('hand:' + style, () => { const q = merge(handParts(style, opts)); q.translate(0, -HAND[style].palm[1] * 1.45, 0); return q; }), m = new THREE.Mesh(geo, heroMaterial()), g = new THREE.Group();
+  const geo = once('hand:' + style + (opts?.arm ?? ''), () => { const q = merge(handParts(style, opts)); q.translate(0, -HAND[style].palm[1] * 1.45, 0); return q; }), m = new THREE.Mesh(geo, heroMaterial()), g = new THREE.Group();
   m.frustumCulled = false; m.renderOrder = 1001; m.scale.x = side; g.add(m); g.curl = v => { m.material.uniforms.uM.value = clamp(v, 0, 1); }; g.mat = m.material; g.mesh = m; return g;
 }

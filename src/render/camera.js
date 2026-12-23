@@ -37,6 +37,14 @@ export function createRig(mapdata, mansion) {
   let dist = 3.2, side = 0.45, sy = null, shakeA = 0, t = 0, px = 0, pz = 0;
   return {
     free, fade: 1, firstPerson: false,
+    /** A cutscene owns the camera: view.shot is { pos:[x,y,z], look:[x,y,z], fov, roll? }. */
+    film(camera, shot, me, dt, { reduceMotion = false } = {}) {
+      t += dt; shakeA *= Math.exp(-dt * 3.5); const k = reduceMotion ? 0 : shakeA, [x, y, z] = shot.pos, dx = shot.look[0] - x, dy = shot.look[1] - y, dz = shot.look[2] - z;
+      const yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(dy, Math.hypot(dx, dz)); sy = null; this.firstPerson = false; this.fade = 1;
+      camera.position.set(x + Math.sin(t * 47) * 0.03 * k, y + Math.sin(t * 61) * 0.03 * k, z); camera.rotation.set(pitch + Math.sin(t * 39) * 0.012 * k, yaw + Math.sin(t * 31) * 0.009 * k, (shot.roll || 0) + Math.sin(t * 27) * 0.012 * k, 'YXZ');
+      if (camera.fov !== shot.fov) { camera.fov = shot.fov; camera.updateProjectionMatrix(); }
+      return { yaw: me.torch ? me.yaw : yaw, pitch: me.torch ? me.pitch : pitch, forward: [dx, dy, dz] }; // the first flashlight follows `me`
+    },
     shake(a) { shakeA = Math.min(1.5, shakeA + a); },
     update(camera, p, input, dt, { reduceMotion = false, snap = false } = {}) {
       t += dt;

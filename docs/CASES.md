@@ -101,7 +101,7 @@ Her case is solved in reverse. Players think they are working out how to beat he
 About 2 to 4 minutes a wing. A first full run becomes 55 to 75 minutes, which suits the checkpoints and the save.
 
 ## Build table (for the puzzles and monsters threads)
-State: `puz.case[id] = { truth, replay, wrong, done }`. The choice is a panel everyone sees and any present player picks.
+State: `puz.case[id] = { truth, replay, wrong, done }`. The choice is a vote: everybody within 8 m sees the panel, most votes win, and a tie gets ten more seconds before the house picks. Nobody elsewhere can block it.
 
 | id | Truth object, and where | Replay plays at | Options (right one in bold) | A wrong pick | Why it is fair |
 |---|---|---|---|---|---|

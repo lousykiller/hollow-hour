@@ -258,3 +258,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#07080c;overscroll-beh
 .lefty .hh-stick:not(.on){left:calc(100% - var(--m-r) - 66px)}.lefty .hh-stickhome{left:auto;right:var(--m-r)}
 .lefty .hh-strip{left:auto;right:var(--m-r)}.lefty .hh-strip .row{flex-direction:row-reverse;text-align:right}
 @media (prefers-reduced-motion:reduce){.hh-in,.hh-sheet{animation:none}}
+
+.caught>*:not(.hh-black):not(.hh-cine):not(.hh-live){visibility:hidden!important}.caught>*:not(.hh-black):not(.hh-cine):not(.hh-live) *{visibility:inherit!important}
+.jump.nudge{animation:beat .6s ease-in-out infinite alternate}
+.hh-fps{position:fixed;left:50%;top:0;transform:translateX(-50%);z-index:99;padding:3px 10px 5px;background:#000c;color:#9f9;font:700 14px/1.3 monospace;white-space:pre;pointer-events:none;text-align:left}

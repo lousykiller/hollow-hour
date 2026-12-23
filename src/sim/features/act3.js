@@ -1,5 +1,5 @@
 // Lights out: the dollhouse, the music box, the wardrobe fort.
-import { P, key, panel, nearP, SONG, flag, holding, is, fling } from './lib.js';
+import { P, key, panel, nearP, SONG, flag, holding, is, fling, cool, danger } from './lib.js';
 import { KEYS, playSong, songProgress, nextNote } from './act1.js';
 
 export const DOLLS = { pip: 'piproom', nettle: 'nursery', odette: 'odette', alistair: 'clock' };
@@ -24,7 +24,8 @@ export const dollhouse = {
     z.falls++; api.say('dolls_wrong'); for (const d of v) { api.give('doll_' + d); z.dolls[d] = null; }
   },
   poke(api, pid, who) { // flick a friend's doll and the friend goes flying
-    const p = api.state.players[who], z = api.state.puz.dollhouse; if (!p || p.st !== 'ok' || p.carry || api.state.chase || api.state.boss || api.t - (z.pokeT[who] ?? -99) < 8) return;
+    const p = api.state.players[who], z = api.state.puz.dollhouse; if (!p || p.st !== 'ok' || p.carry || api.state.chase || api.state.boss || api.t < (api.state.flags.quiet ?? 0) || api.t - (z.pokeT[who] ?? -99) < 8 || danger(api, p, 10) < 10) return;   // never with something hunting beside them
+    const mine = (z.finger ??= {})[pid] = (z.finger[pid] ?? []).filter(t => api.t - t < 60); if (mine.length >= 3) { if (cool(api, 'finger', 20)) api.say('g_finger', { to: pid }); return; } mine.push(api.t);
     z.pokeT[who] = api.t; fling(api, who, Math.sin(p.yaw) * -4, 4.5, Math.cos(p.yaw) * -4, 1.2, 'poke'); api.sfx('boing', p.x, p.y + 1, p.z); api.say('g_poke', { vars: { name: p.name || p.char } }); api.stat(pid, 'pokes', 1);
   },
   solve(api) {
@@ -42,7 +43,7 @@ export const musicbox = {
   init(api) { api.state.puz.musicbox = { prog: [0, 0, 0], wound: 0, played: [], ok: 0, slips: 0 }; },
   prompts(api, pid, out) {
     if (!is(api, 'a3_nettle')) return; const z = api.state.puz.musicbox; if (z.ok) return;
-    for (const i in WIND) if (z.prog[i] < 1) P(api, pid, out, 'musicbox', 'wind' + i, WIND[i], 'Wind the key', { hold: 99, icon: 'key', pri: 3 });
+    for (const i in WIND) if (z.prog[i] < 1) P(api, pid, out, 'musicbox', 'wind' + i, WIND[i], 'Wind the key', { hold: 99, icon: 'key', pri: 3, p: z.prog[i] });
     P(api, pid, out, 'musicbox', 'play', 'nu_musicbox', z.wound < 3 ? `Music box (${z.wound} of 3 wound)` : 'Play the music box', { icon: 'note', pri: 2 });
   },
   use(api, pid, pr) { if (pr === 'musicbox:play' && api.state.puz.musicbox.wound >= 3) panel(api, pid, 'musicbox'); },

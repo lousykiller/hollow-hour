@@ -16,7 +16,7 @@ export const FILM_S = 20;
 export const film = {
   id: 'film',
   init(api) { api.state.puz.film = { p: 0, run: 0 }; },
-  prompts(api, pid, out) { if (is(api, 'a6_film')) P(api, pid, out, 'film', 'crank', 'ws_projector', 'Crank the projector', { hold: 99, icon: 'turn', pri: 4 }); },
+  prompts(api, pid, out) { if (is(api, 'a6_film')) P(api, pid, out, 'film', 'crank', 'ws_projector', 'Crank the projector', { hold: 99, icon: 'turn', pri: 4, p: api.state.puz.film.p }); },
   step(api, dt) {
     const z = api.state.puz.film; if (!is(api, 'a6_film')) return; const on = holding(api, 'film:crank').length ? 1 : 0;
     if (z.run && !on && z.p < 1) { api.sfx('film_sag', 0, 1.5, -6.5); if (cool(api, 'film', 12)) api.say('film_stop'); } z.run = on;
@@ -50,7 +50,7 @@ export const greatbells = {
 
 // Hold the minute hand together, then let go together. He is holding the other side.
 // Anyone who keeps holding for STAY_S after the words change has chosen to stay: the wrong ending, and a way back from it.
-export const HOLD_S = 4, STAY_S = 20;
+export const HOLD_S = 4, STAY_S = 20, LONE_S = 15;
 export const letgo = {
   id: 'letgo',
   init(api) { api.state.puz.letgo = { phase: 'hold', t: 0, tries: 0, first: 0, goT: 0, hands: [] }; },
@@ -58,13 +58,14 @@ export const letgo = {
   prompts(api, pid, out) {
     const z = api.state.puz.letgo; if (is(api, 'end_minute')) { P(api, pid, out, 'letgo', 'again', 'to_hand', 'Try again', { hold: 1, icon: 'clock', pri: 9, r: 3.2 }); return; }
     if (!is(api, 'a7_letgo') || api.state.flags.let_go) return;
-    P(api, pid, out, 'letgo', 'hand', 'to_hand', z.phase === 'hold' ? 'Hold on' : api.t - z.goT > 5 ? 'STAY FOREVER?' : 'LET GO', { hold: 99, icon: 'clock', pri: 9, r: 3.2 });
+    P(api, pid, out, 'letgo', 'hand', 'to_hand', z.phase === 'hold' ? 'Hold on' : api.t - z.goT > 5 ? 'STAY FOREVER?' : 'LET GO', { hold: 99, icon: 'clock', pri: 9, r: 3.2, p: z.phase === 'hold' ? Math.min(1, z.t / HOLD_S) : 1 });
   },
   use(api, pid, pr) { if (pr === 'letgo:again' && is(api, 'end_minute')) { Object.assign(api.state.puz.letgo, { phase: 'hold', t: 0, first: 0, hands: [] }); api.goto('a7_letgo'); } },
   step(api, dt) {
     if (!is(api, 'a7_letgo') || api.state.flags.let_go) return; const z = api.state.puz.letgo, h = holding(api, 'letgo:hand');
     if (z.phase === 'hold') {
-      z.t = api.all('letgo', p => h.includes(p)) ? z.t + dt : Math.max(0, z.t - dt * 2);
+      const all = h.length > 0 && api.present().every(p => h.includes(p)); z.lone = h.length && !all ? (z.lone || 0) + dt : 0;   // somebody put their phone down: after LONE_S the rest go without them
+      z.t = all || z.lone > LONE_S ? z.t + dt : Math.max(0, z.t - dt * 2);
       if (z.t >= HOLD_S) { z.phase = 'go'; z.first = 0; z.goT = api.t; z.hands = h; api.emit({ t: 'letgo' }); api.sfx('hand_strain', 0, 21, -27.5); }
       return;
     }

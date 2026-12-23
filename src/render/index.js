@@ -41,8 +41,7 @@ export function createRender(canvas, opts = {}) {
     const me = players[view.me] || Object.values(players)[0] || { ...mapdata.SPAWN, st: 'ok' };
     const snap = firstFrame || !!view.snap;
     world.tick(view, dt); // doors first, so the camera knows what is open
-    const cam = rig.update(camera, me, input, dt, { reduceMotion: view.reduceMotion, snap });
-    if (view.shot) { const s = view.shot; camera.position.set(...s.pos); camera.up.set(0, 1, 0); camera.lookAt(...s.look); if (s.roll) camera.rotateZ(s.roll); if (camera.fov !== s.fov) { camera.fov = s.fov; camera.updateProjectionMatrix(); } }
+    const cam = view.shot ? rig.film(camera, view.shot, me, dt, view) : rig.update(camera, me, input, dt, { reduceMotion: view.reduceMotion, snap });
     const { here } = world.update(view, dt, camera, { cam, me, firstPerson: rig.firstPerson, free: rig.free, during: ctx => {
       for (const e of extras) if (e.room) e.obj.visible = ctx.visible.has(e.room);
       for (const h of hooks) h(view, dt, ctx);

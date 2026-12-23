@@ -10,7 +10,7 @@ export const fuses = {
   prompts(api, pid, out) {
     if (api.state.flags.power_on) return; const z = api.state.puz.fuses;
     P(api, pid, out, 'fuses', 'box', 'ce_fusebox', 'Open the fuse box', { icon: 'fuse', pri: 2 });
-    P(api, pid, out, 'fuses', 'valve', 'ce_valve', 'Hold the valve', { hold: 99, icon: 'wheel' });
+    P(api, pid, out, 'fuses', 'valve', 'ce_valve', 'Hold the valve', { hold: 99, icon: 'wheel', p: Math.min(1, z.steam / LATCH) });
     if (z.K && z.G && z.U) P(api, pid, out, 'fuses', 'lever', 'ce_fusebox', 'Throw the lever', { hold: 0.6, icon: 'bolt', pri: 5, h: 1.6 });
   },
   use(api, pid, pr) {
