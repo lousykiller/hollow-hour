@@ -61,7 +61,7 @@ export default {
   start(s, f) { if (!s.chase) { s.hunts = (s.hunts || 0) + 1; s.chase = { id: 'h' + s.hunts, leg: 0, gap: 9, heat: 0.7, t: 0 }; f._t = 0; } f._seenT = 0; },
   catch(api, f, p) { over(api.state); return caught(api, f, p, 'hush'); }, // an ordinary hunt: friends get their 20 s to wake you
   walk(api, f, to, speed, dt) { // halts at night-lights and thresholds she will not cross
-    const x = f.x, y = f.y, z = f.z, r = go(api, f, to, speed, dt), L = inLamp(s, f), now = roomOf(api, f);
+    const s = api.state, x = f.x, y = f.y, z = f.z, r = go(api, f, to, speed, dt), L = inLamp(s, f), now = roomOf(api, f);
     if ((L && !inLamp(s, { x, y, z })) || (barred(api, now) && !barred(api, roomOf(api, { x, y, z })))) { f.x = x; f.y = y; f.z = z; f._path = null; return 'halt'; } return r;
   },
   hunt(api, f, ps, best, dt, out) {

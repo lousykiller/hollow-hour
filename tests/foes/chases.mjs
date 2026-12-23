@@ -7,7 +7,7 @@ const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, med = a
 
 function trial(id, n, k, log) {
   const C = CHASES[id], g = rig(n, k), s = g.s; s.cp = { c1: 'n_foyer', c2: 'n_kitchen', c3: 'n_west', c4: 'n_workshop' }[id]; s.step = C.step;
-  for (const d of ['d_pardin', 'd_parlor', 'd_dining', 'd_nurpip', 'd_nursery', 'd_piproom', 'd_westhall', 'd_clock']) s.doors[d].open = 1; if (id === 'c1') s.doors.d_kitchen.locked = 'kitchen_key';
+  for (const d of ['d_pardin', 'd_parlor', 'd_dining', 'd_nurpip', 'd_nursery', 'd_piproom', 'd_westhall', 'd_clock']) s.doors[d].open = 1; for (const d of Object.values(s.doors)) d.locked = 0; if (id === 'c1') s.doors.d_kitchen.locked = 'kitchen_key';
   g.put(ANCHORS[C.start]); const out = { first: 0, wiped: 0, tries: 1, run: 0, total: 0, at: [], gaps: [], done: 0 }; let nc = 0, lc = null, key = 0, on = false, t = 0, t0 = null;
   const pts = C.route.map(a => ANCHORS[a]); if (id === 'c1') pts[pts.length - 1] = { ...pts[pts.length - 1], z: -6.9 }; // the key hold is worked from in front of the door
   const run = runner(g, pts, { atEnd(b, p) { on = true; if (id === 'c4' && !p.hold) g.intent(b, { t: 'hold', id: 'chase:gate', on: true }); } });
