@@ -7,6 +7,7 @@ import { buildYard } from './exterior.js';
 import { buildTower } from './tower.js';
 import { buildWorkshop } from './props/works_shop.js';
 import { buildDoor } from './doors.js';
+import { stairVault, brokenCeiling, galleryArches, cellarStep } from './halls.js';
 import { buildGlasshouse } from './glasshouse.js';
 import { buildMaze } from './maze.js';
 import { buildDen } from './den.js';
@@ -28,7 +29,7 @@ export const STYLE = {
   dining: { paper: 'damaskOx', wains: 1.45, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.11, 0.09] },
   kitchen: { paper: 'plaster', wains: 2.0, wmat: 'tile', floor: 'tile', ceil: 'plaster', paperTint: [0.9, 0.86, 0.74], curtain: [0.3, 0.22, 0.1] },
   service: { paper: 'plaster', wains: 1.1, floor: 'flag', ceil: 'plaster', paperTint: [0.62, 0.58, 0.5] },
-  servstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.6, 0.55, 0.46] }, // the panelling climbs with the steps instead: props/below_flight.js
+  servstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.4, 0.36, 0.34] }, // the panelling climbs with the steps instead: props/below_flight.js
   cellarstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.5, 0.48, 0.44] },
   cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.8, 0.8, 0.84] },
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
@@ -54,7 +55,8 @@ export const WIN = {
   easthall: { S: [[9, 1.8, 0.7, 3.5, 1]], N: [[9, 1.8, 0.7, 3.5, 1]] },
   odette: { S: [[14, 1.5, 0.7, 3.5, 1], [20, 1.5, 0.7, 3.5, 1]], E: [[3.5, 1.4, 0.7, 3.4, 1], [12.5, 1.4, 0.7, 3.4, 1]], N: [[17, 2.2, 0.7, 3.6, 1]] },
   library: { S: [[11, 1.6, 0.8, 3.6], [17, 1.6, 0.8, 3.6]] },
-  gallery: { N: [[9, 2.0, 0.8, 3.7, 1]], W: [[-17.2, 1.6, 0.8, 3.6, 1]] },
+  servstair: { N: [[-8.25, 1.3, 5.5, 7.9, 1]] },
+  gallery: { W: [[-17.2, 1.6, 0.8, 3.6, 1]] },
   ballroom: { N: [[13.6, 2.2, 0.5, 6.8, 1], [18, 2.2, 0.5, 6.8, 1], [22.4, 2.2, 0.5, 6.8, 1], [26.6, 2.2, 0.5, 6.8, 1]], E: [[-16.2, 2.2, 0.5, 6.8, 1], [-10, 2.2, 0.5, 6.8, 1], [-3.8, 2.2, 0.5, 6.8, 1]] },
   cellar: { W: [[-4, 1.0, 3.2, 3.8], [4, 1.0, 3.2, 3.8]] },
 };
@@ -358,7 +360,7 @@ function dress(C, id, r, st, shell) {
   const S = side => shells[side].F;
   const at = (side, world) => side === 'N' || side === 'S' ? sOf(S(side), world, S(side).o[2]) : sOf(S(side), S(side).o[0], world);
   const sc = (side, w, y = 2.15, o) => sconce(C, S(side), at(side, w), y, o);
-  if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : id === 'piproom' ? { color: [0.35, 0.4, 0.62] } : id === 'nursery' ? { color: [0.7, 0.64, 0.58] } : {});
+  if (id === 'westhall') brokenCeiling(C, r, [0.75, 0.72, 0.68]); else if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : id === 'piproom' ? { color: [0.35, 0.4, 0.62] } : id === 'nursery' ? { color: [0.7, 0.64, 0.58] } : {});
   switch (id) {
     case 'foyer': {
       grandStairs(C); balcony(C); grandClock(C, S('N'));
@@ -406,7 +408,7 @@ function dress(C, id, r, st, shell) {
       }
       for (const [z, y, rr] of [[-7.4, -1.6, 0.09], [-7.55, -2.0, 0.05], [7.5, -1.5, 0.12]]) B.tube('copper', [[x0 + 0.3, y, z, rr], [x1 - 0.3, y, z, rr]], 7);
       for (const x of [-17, -12]) { B.tube('copper', [[x, -1.6, -7.4, 0.07], [x, -5, -7.4, 0.07]], 7); ringTube(B, 'brass', S('N'), at('N', x), 5 - 1.7, 0.55, 0.22, 0.028, [1.1, 0.5, 0.3]); }
-      for (const [x, z] of [[-19, -3], [-13, 2], [-10.5, -5]]) bareBulb(C, x, -1.8, z, top, 1.5);
+      for (const [x, z] of [[-18.6, -5.9], [-13, 2.4], [-10.5, -5.4], [-17.2, 2.3], [-14.2, -1.4], [-18.4, 6.2], [-10.8, 5.6]]) bareBulb(C, x, -1.9, z, top, 1.7);
       sc('E', 0, 2.2); sc('W', 0, 2.2);
       C.cold(id);
       break;
@@ -459,7 +461,7 @@ function dress(C, id, r, st, shell) {
       break;
     }
     case 'gallery': {
-      beams(C, r, 0, 8, 0.14, 0.14);
+      galleryArches(C, r);
       rug(C, cx - 0.8, z0 + 0.7, cx + 0.8, z1 - 0.7, 0, 'runner');
       for (const z of [-7.85, -13.2]) sc('E', z, 2.35);
       for (const z of [-5.75, -11.45, -14.9]) sc('W', z, 2.35);
@@ -544,11 +546,11 @@ function stairwell(C, id, r, shell) {
     sconce(C, shell.shells.W.F, sOf(shell.shells.W.F, r.b[0], -20), 2.3); sconce(C, shell.shells.E.F, sOf(shell.shells.E.F, r.b[2], -13), 5.2);
     bareBulb(C, cx, 7.6, -13, r.y + r.h, 1.2, true);
   } else {
-    ceiling(C, r, 'plaster', { color: [0.4, 0.38, 0.35] });
+    stairVault(C, r);
     B.quad('flag', [a, -5, -8 - T], [b - a, 0, 0], [0, 0, -(0.5 - T)]);
     const F = shell.shells.E.F, W = shell.shells.W.F;
-    sconce(C, W, sOf(W, r.b[0], -18.6), 7.2); sconce(C, F, sOf(F, r.b[2], -12), 4.4);
-    bareBulb(C, cx, 0.6, -11, r.y + r.h, 1.3, true);
+    sconce(C, W, sOf(W, r.b[0], -18.6), 7.2); sconce(C, F, sOf(F, r.b[2], -12.6), 4.35);
+    bareBulb(C, cx, cellarStep(-12.5) + 2.8, -12.5, cellarStep(-12.5) + 3.33, 1.3, true); // over everyone's head, never on the line you walk
     C.cold(id);
   }
 }

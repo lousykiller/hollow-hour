@@ -20,7 +20,8 @@ export default {
     put('laundry', -8.25, -14.7, 0, { y: 4.35, kind: 'gown', w: 2.18, h: 1.3 }); put('laundry', -8.25, -11.7, 0, { y: 6.0, w: 2.18 });
     const Wa = (type, z, d, o = {}) => put(type, -9.35 + d / 2, z, 270, { ...o, d, y: up(z) + (o.up0 || 0), slope: US }), Ea = (type, z, d, o = {}) => put(type, -7.15 - d / 2, z, 90, { ...o, d, y: up(z) + (o.up0 || 0), slope: -US, flip: 1 });
     Wa('flightwall', -13.75, 0.06, { w: 8.5 }); Ea('flightwall', -13.75, 0.06, { w: 8.5 }); put('flightwall', -7.18, -19.92, 90, { y: 0, w: 3.84 });
-    Wa('coatrow', -15.5, 0.22, { w: 2.7 }); Wa('stairjars', -12.4, 0.2, { w: 1.7 }); Ea('heightchart', -16.5, 0.06, { up0: 1.0 }); Ea('lowportrait', -14.3, 0.3, { awake: 1, id: 'ss_founder' }); Ea('bellwire', -13.6, 0.2, { w: 7.6, ring: 3, up: 2.75 });
+    Wa('coatrow', -15.5, 0.22, { w: 2.7 }); Wa('stairjars', -12.4, 0.2, { w: 1.7 }); Ea('heightchart', -16.4, 0.06, { up0: 0.95, w: 0.78, h: 2.0 }); Ea('lowportrait', -14.3, 0.3, { awake: 1, id: 'ss_founder' }); Ea('bellrow', -13.9, 0.3, { w: 7.8, up: 2.62 });
+    Wa('stairpaper', -13.75, 0.05, { w: 8.5 }); Ea('stairpaper', -13.75, 0.05, { w: 8.5 }); put('stairpaper', -7.175, -19.92, 90, { y: 0, w: 3.84 });
     Ea('slate', -11.4, 0.06, { up0: 1.75, w: 0.66, h: 0.62, text: 'rules' }); put('flightwall', -9.32, -18.05, 270, { y: 0, w: 0.12 });
     [[-16.6, 3.5, 'keys', 4], [-12.9, 3.3, 'shoes', 3]].forEach(([z, h, hang, n]) => put('stairtie', -8.25, z, 0, { y: up(z) + h, w: 2.2, hang, n })); put('coldspill', -8.25, -16, 0, { y: 4, i: 0.7, r: 5 }); put('coldspill', -8.25, -11, 0, { y: 6.6, i: 0.6, r: 4.5 });
   },
@@ -31,13 +32,13 @@ export default {
     const W = (type, z, d, o = {}) => put(type, -21.85 + d / 2, z, 270, { ...o, d, y: down(z) + (o.up0 || 0), slope: -DS }), E = (type, z, d, o = {}) => put(type, -19.15 - d / 2, z, 90, { ...o, d, y: down(z) + (o.up0 || 0), slope: DS, flip: 1 });
     const paint = [0.34, 0.2, 0.17]; W('flightwall', -13, 0.06, { w: 9, paint }); E('flightwall', -13, 0.06, { w: 9, paint }); put('flightwall', -21.82, -18.68, 270, { y: 0, w: 2.34, paint }); put('flightwall', -20.5, -19.82, 180, { y: 0, w: 2.7, paint });
     put('stepsign', -21.82, -17.95, 270, { y: 1.62, text: 'stepsDown' }); W('bibrow', -15.6, 0.16, { w: 2.3 }); W('ratnook', -13.0, 0.2, { up0: 1.7, id: 'cs_rat', awake: 1 }); W('stairjars', -11.2, 0.2, { w: 1.7, set: 'downJars' });
-    E('bellwire', -14.6, 0.2, { w: 5.6, cut: 1, names: ['SOUP', 'MORE SOUP', 'HELP', 'NEVER MIND'], ring: 2, up: 2.25 }); E('lowmarks', -12.4, 0.04, { w: 5.4 }); E('stepsign', -8.95, 0.05, { up0: 1.5, w: 0.46, h: 0.26, text: 'stepsUp', chalk: 1 });
-    [[-16.4, 3.35, 'spoons', 5], [-14.2, 3.15, 'shoes', 3], [-12.0, 2.95, 'hooks', 4], [-9.9, 2.8, 'hooks', 5]].forEach(([z, h, hang, n]) => put('stairtie', -20.5, z, 0, { y: down(z) + h, w: 2.7, hang, n }));
-    E('slate', -16.6, 0.06, { up0: 1.72, text: 'supper' }); put('flightwall', -19.18, -17.8, 90, { y: 0, w: 0.6, paint }); put('dampcook', -20.5, -8.18, 0, { y: -2.75, w: 2.5, h: 3.45 }); put('coldspill', -20.5, -16.6, 0, { y: 3, i: 0.7, r: 5 }); put('coldspill', -20.5, -12.6, 0, { y: 0.6, i: 0.5, r: 5 });
+    E('countdown', -13.2, 0.04, { w: 8.4 }); W('sagpipes', -13.0, 0.4, { w: 9 }); E('stepsign', -8.95, 0.05, { up0: 1.5, w: 0.46, h: 0.26, text: 'stepsUp', chalk: 1 });
+    [[-14.6, 2.86, 'keys', 7], [-10.4, 2.84, 'hooks', 4]].forEach(([z, h, hang, n]) => put('stairtie', -20.5, z, 0, { y: down(z) + h, w: 2.7, hang, n }));
+    put('slate', -21.82, -18.95, 270, { y: 1.72, text: 'supper' }); put('flightwall', -19.18, -17.8, 90, { y: 0, w: 0.6, paint }); put('dampcook', -20.5, -19.82, 180, { y: 0.9, w: 2.0, h: 2.45 }); put('coldspill', -20.5, -16.6, 0, { y: 3, i: 0.7, r: 5 }); put('coldspill', -20.5, -12.6, 0, { y: 0.6, i: 0.5, r: 5 });
   },
   cellar({ put, N, S, W, E }) {
-    put('winerack', -16.2, 4.5, 0, { id: 'ce_rack_1', gap: [-4.6, 1.4], candle: 3.9 }); put('winerack', -13.8, 0.5, 0, { id: 'ce_rack_2', candle: -4.6 }); put('winerack', -16.2, -3.5, 0, { id: 'ce_rack_3', candle: 1.2 });
-    N('furnace', -13.4, { id: 'ce_furnace' }); N('coalheap', -11.2, { d: 1.0 }); S('fusebox', -14, { id: 'ce_fusebox' }); E('valve', 2.5, { id: 'ce_valve' }); put('steampipe', -8.35, 5.35, 90);
+    put('winerack', -16.2, 4.5, 0, { id: 'ce_rack_1', gap: [-4.6, 1.4], candle: 3.9 }); put('winerack', -13.8, 0.5, 0, { id: 'ce_rack_2', candle: -4.6 }); put('winerack', -14.75, -3.5, 0, { id: 'ce_rack_3', w: 8.6, candle: 1.2 }); // the furnace stands where its last two bays were
+    put('furnace', -20.45, -3.5, 0, { id: 'ce_furnace', col: [[0, 0, 2.8, 1.1]] }); /* square in front of the stairs: its face is the first thing you see */ N('coalheap', -12.6, { w: 2.9, h: 1.25, d: 1.15 }); S('fusebox', -14, { id: 'ce_fusebox' }); E('valve', 2.5, { id: 'ce_valve' }); put('steampipe', -8.35, 5.35, 90);
     put('hidebarrel', -21.35, 2.2, 270, { id: 'ce_hide', w: 0.95, d: 0.95 }); put('crate', -15, -1.5, 90, { id: 'va_crate' }); S('preserves', -17.4); S('barrel', -19.4);
     E('heightpost', -2.2, { id: 'ce_heights' }); put('nook', -8.3, -3.4, 90, { y: -4.42 }); put('_candelabra', -18.9, -7.55); S('_candelabra', -10.4);
     put('tinytable', -21.35, 6.1, 270, { sign: true }); put('tinytable', -15.6, 0.5, 200, { y: -2.9 }); // the end of the maze, and the top of a wine rack

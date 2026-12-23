@@ -43,14 +43,18 @@ export const WORLD_TEXT = {
     butler: 'I did not see this.', kids: ['Tom', 'Bea', 'Wilf', 'Ada', 'Pip'], mouse: 'M. OUSE', tube: 'SPEAK UP',
     flight: { // the two back stairs
       coats: ['SUET', 'LATCH', 'THORNE', 'NETTLE', 'NEW BOY'], kids: [['Edie', 1.17], ['Tom', 1.28], ['Bea', 1.4], ['Wilf', 1.52], ['Gerald', 1.66]], tall: 'NANNY', nanny: [['1926', 1.8], ['1931', 1.98], ['1944', 2.14], ['1959', 2.34], ['1986', 2.6]], over: '1998',
-      moved: 'Moved, at the request\nof the family below.', mouse: 'THE FOUNDER', rat: 'M. OUSE, JNR', bells: ['NURSERY', 'MRS. VANE', 'PIP', 'NOBODY', 'TOWER', 'CELLAR'], downBells: ['SOUP', 'MORE SOUP', 'HELP', 'NEVER MIND'],
+      moved: 'Moved, at the request\nof the family below.', mouse: 'THE FOUNDER', rat: 'M. OUSE, JNR',
       upJars: ['BUTTONS', 'CANDLE\nENDS', 'KEYS TO\nNOTHING', 'MILK\nTEETH', 'DUST\n(BEST)', 'LAST\nSUMMER'], downJars: ['BROTH', 'BROTH 2', 'STARES', 'DO NOT\nWAKE', 'HUNGRY', 'LOOSE'],
+      // the servants' bells on their springs: [name, room]. One rings when somebody is in its room; the last has no room, and never quite hangs still
+      springs: [['KITCHEN', 'kitchen'], ['PARLOR', 'parlor'], ['LIBRARY', 'library'], ['NURSERY', 'nursery'], ['MRS. VANE', 'odette'], ['BALLROOM', 'ballroom'], ['PIP', 'piproom'], ['NOBODY', '']],
+      count: ['5', '4', '3', '2', '1'],
       bibs: ['TOM', 'BEA', 'WILF', 'ADA', 'YOU'], boards: { kitchen: 'KITCHEN', parlor: 'PARLOR', dining: 'DINING ROOM', library: 'LIBRARY', servstair: 'BACK STAIRS', cellarstair: 'CELLAR', glasshouse: 'GLASSHOUSE', nursery: 'NURSERY', odette: 'ODETTE', westhall: 'WEST HALL', easthall: 'EAST HALL' }, stepsDown: '22 STEPS.\nMIND THE LAST.', stepsUp: '23', sit: 'SIT. EAT.\nTHEN DOWN.',
       rules: ['ON THIS STAIR', '1 WE ARE QUICK', '2 WE ARE QUIET', '3 WE DO NOT COUNT', '4 IF IT KNOCKS', '  IT IS NOT STAFF'], supper: ['FOR SUPPER', '-TOM', '-BEA', '-WILF', '-ADA', 'FOUR MORE'] },
   },
   childhood: {
     // backs of the hall portraits: every one is a visitor. The boy from 1986 was never caught, so his frame is empty.
     kids: ['1931', '1947', '1958', '1969', '1977', '1994', '1986'],
+    bath: 'BATH NIGHT', // Nanny's sign on the tub that came through the ceiling
     wc: 'ENGAGED', // the toilet door. It is not.
     beds: { spare: 'NEW', none: '' }, // name cards on the little beds; the spare one is always made up
     chart: ['HANDS', 'TEETH', 'SHOES', 'EYES SHUT'], // inspection. The last column has never had a star
@@ -70,6 +74,7 @@ export const WORLD_TEXT = {
     guest_in: 'IN', guest_out: 'OUT', coat_sign: 'COATS',
     back_name: 'PIP, 8', dear_pip: 'Dear Pip,', letter: ['Dear Pip,', 'Tonight I got as far as', 'your door again.', 'I could not say it.', 'I will try tomorrow.'], poster_a: 'THE OPERA HOUSE', poster_b: 'MADAME', poster_c: 'FAREWELL NIGHT', mirror: 'GO HOME',
     here: ['HERE', 'STILL HERE', 'HERE TOO', 'OUTSIDE', 'NOT YET'], sleep_shelf: 'SLEEPING SICKNESS', slots: ['I', 'II', 'III', 'IV'], cards: ['A - ALAS', 'B - BEDTIME', 'D - DAWN, see NEVER', 'N - NEVER'], gerald: 'behind the wall. do NOT tell the cook. G.',
+    nine: 'PIP, 9', // the biggest frame in the house, ordered in 1926. The painter is still waiting for the face
     plates: ['Breakfast, eight sharp.', 'Lessons at noon.', 'Tea at four.', 'Bed by seven.'], birthday: 'Pip, 8.', years: [1926, 1931, 1938, 1945, 1953, 1964, 1977, 1989, 2004, 2019], today: 'TONIGHT',
     banner: 'MANY HAPPY RETURNS', names: ['Mr. Ashby', 'Miss Lark', 'The Vicar', 'Dr. Finch', 'Miss Pip'], check: 'NO GUEST LEAVES WITHOUT A PROPER GOODNIGHT',
   },

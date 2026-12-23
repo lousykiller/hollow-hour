@@ -2,7 +2,7 @@
 // window.setView(roomId, yaw, pitch, {lights, torch, x, y, z, zoom, open, quality}), window.stats()
 import { createRender } from '../index.js';
 import { createActors } from '../actors.js';
-import { ROOMS, DOORS } from '../../shared/mapdata.js';
+import { ROOMS, DOORS, RAMPS } from '../../shared/mapdata.js';
 import { getWorld } from '../../sim/index.js';
 
 const canvas = document.createElement('canvas'); canvas.style.cssText = 'width:100vw;height:100vh'; document.body.appendChild(canvas);
@@ -15,7 +15,7 @@ window.setView = (room = 'foyer', yaw = 0, pitch = 0, o = {}) => {
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), back = o.back ?? 0.78;
   const x = o.x ?? Math.max(x0 + 0.7, Math.min(x1 - 0.7, cx - fx * (x1 - x0) / 2 * back));
   const z = o.z ?? Math.max(z0 + 0.7, Math.min(z1 - 0.7, cz - fz * (z1 - z0) / 2 * back));
-  const y = o.y ?? r.y;
+  const q = RAMPS.find(m => m.room === room && m.kind !== 'grand'), y = o.y ?? (q ? q.y0 + (q.y1 - q.y0) * Math.max(0, Math.min(1, (z - q.b[1]) / (q.b[3] - q.b[1]))) : r.y); // on a stair you stand on the steps
   const doors = {}; for (const d of DOORS) doors[d.id] = { open: o.open === true || (Array.isArray(o.open) && o.open.includes(d.id)) ? 1 : 0, locked: o.locked?.includes(d.id) ? 'story' : 0 };
   const lights = {}; for (const k in ROOMS) lights[k] = o.lights || 'on';
   view = { me: 'p1', snap: true, nav: o.nav ? getWorld() : undefined, way: o.way, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, puz: o.puz || {}, flags: o.flags || {}, settings: o.settings || {}, scene: o.scene, objective: o.objective, found: o.found || [], t: 0, shift: o.shift, chase: o.chase, foes: o.foes, npcs: o.npcs, players: { p1: { x, y, z, yaw, pitch, room, st: o.hide ? 'hidden' : 'ok', hide: o.hide, torch: !!o.torch, char: o.me || 'milo' }, ...o.players } }, interact: o.interact, fear: o.fear, sleep: o.sleep, windows: o.windows, cine: o.cine, gentle: o.gentle, brightness: o.brightness, reduceFlash: o.reduceFlash };
