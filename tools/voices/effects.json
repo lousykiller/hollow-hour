@@ -1054,5 +1054,191 @@ false
 2.4,
 "Horror game sound effect, close and dry, no music, no speech. Something small tunnelling fast toward you under deep snow, muffled digging and crunching, ending with a soft burst of snow.",
 false
+],
+[
+"scare_glass_fingers",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Long dry fingertips tapping one by one on a cold window pane.",
+false
+],
+[
+"scare_window_slap",
+0.8,
+"Horror game sound effect, close and dry, no music, no speech. An open palm slapping hard against a window pane from outside, glass shuddering.",
+false
+],
+[
+"scare_glass_squeak",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. A wet hand dragging slowly down a window pane, a long rising squeak.",
+false
+],
+[
+"scare_glass_hum",
+2.5,
+"Horror game sound effect, close and dry, no music, no speech. A low tremble of old window glass humming in its frame.",
+false
+],
+[
+"scare_glass_breath",
+1.8,
+"Horror game sound effect, close and dry, no music, no speech. A slow breath out onto cold glass, very close, fogging it.",
+false
+],
+[
+"scare_handle_turn",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. An old brass door handle turning very slowly by itself, dry metal creak.",
+false
+],
+[
+"scare_handle_stop",
+0.6,
+"Horror game sound effect, close and dry, no music, no speech. An old door handle stopping dead with one small hard click.",
+false
+],
+[
+"scare_eye_keyhole",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Cloth and breath brushing up against the other side of a wooden door at a keyhole.",
+false
+],
+[
+"scare_handle_back",
+0.9,
+"Horror game sound effect, close and dry, no music, no speech. An old brass door handle springing back into place with a rattle.",
+false
+],
+[
+"scare_frost_scratch",
+1.0,
+"Horror game sound effect, close and dry, no music, no speech. A fingernail making one short scratch in window frost.",
+false
+],
+[
+"scare_frost_long",
+2.4,
+"Horror game sound effect, close and dry, no music, no speech. A fingernail drawing a long slow line through window frost, thin squeaking scrape.",
+false
+],
+[
+"scare_hair_down",
+2.0,
+"Horror game sound effect, close and dry, no music, no speech. Long wet hair sliding down out of the dark, soft heavy strands brushing.",
+false
+],
+[
+"scare_drip",
+0.8,
+"Horror game sound effect, close and dry, no music, no speech. One single heavy drop of water landing on wood beside your ear.",
+false
+],
+[
+"scare_hair_up",
+1.0,
+"Horror game sound effect, close and dry, no music, no speech. Long hair whipped quickly upward out of reach, fast soft rush.",
+false
+],
+[
+"scare_china_hand",
+1.0,
+"Horror game sound effect, close and dry, no music, no speech. A small porcelain hand set down gently on wood, delicate china clink.",
+false
+],
+[
+"scare_china_squeeze",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Porcelain fingers closing tight, thin china creaking and one tiny crack.",
+false
+],
+[
+"scare_door_creak",
+2.0,
+"Horror game sound effect, close and dry, no music, no speech. An old heavy wooden door creaking slowly open a hand's width.",
+false
+],
+[
+"scare_door_shut",
+1.0,
+"Horror game sound effect, close and dry, no music, no speech. A heavy old wooden door slammed shut very close.",
+false
+],
+[
+"scare_hair_floor",
+2.2,
+"Horror game sound effect, close and dry, no music, no speech. A great length of hair dragged slowly along floorboards.",
+false
+],
+[
+"scare_hair_jerk",
+0.8,
+"Horror game sound effect, close and dry, no music, no speech. A sharp tug through long hair on floorboards, sudden whipping drag.",
+false
+],
+[
+"scare_neck_turn",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. A wooden puppet neck turning too far, slow dry clicks ending in a crack.",
+false
+],
+[
+"scare_strings_fold",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. Many puppet strings going slack at once, wooden joints folding into a heap.",
+false
+],
+[
+"scare_shadow_wall",
+1.8,
+"Horror game sound effect, close and dry, no music, no speech. A deep soft rush of air as something huge passes along a wall.",
+false
+],
+[
+"scare_brass_lower",
+1.8,
+"Horror game sound effect, close and dry, no music, no speech. A heavy brass mechanical arm lowering slowly from above, ticking ratchet.",
+false
+],
+[
+"scare_brass_open",
+1.0,
+"Horror game sound effect, close and dry, no music, no speech. Heavy brass mechanical fingers snapping open, five oiled metal clicks.",
+false
+],
+[
+"scare_brass_up",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. A heavy brass mechanical arm winding quickly up and away, fast ratchet.",
+false
+],
+[
+"scare_portrait_tick",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Painted canvas ticking quietly like a pocket watch, then stopping.",
+false
+],
+[
+"scare_mirror_someone",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. A cold glassy swell, someone stepping close behind you in a mirror.",
+false
+],
+[
+"scare_mirror_bend",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. Mirror glass bending and groaning without breaking.",
+false
+],
+[
+"scare_small_breath",
+1.2,
+"Horror game sound effect, close and dry, no music, no speech. One tiny shaky child-sized breath in, right behind you, no voice.",
+false
+],
+[
+"scare_glass_finger",
+1.0,
+"Horror game sound effect, close and dry, no music, no speech. One fingertip tapping twice on a glass pane, slow and polite.",
+false
 ]
 ]

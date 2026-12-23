@@ -2,6 +2,7 @@
 export const HUSH = {
   patrol: 1.8, search: 3.0, chase: 3.75, hurry: 4.4, sight: 12, sightTorch: 16, cone: 1.22, spotT: 1.1, reachT: 0.5, reach: 1.0,
   lose: 6, chaseMax: 21, rest: [100, 85, 75, 65], stall: 2, stallCd: 10, hurryT: 4, searchT: 10, hideLeave: 8, lightCone: 0.26, lightR: 9,
+  stay: [38, 24], loiter: 15, idle: 9, leave: 2.6, gone: 11, leaveMax: 16, cueAfter: 28, cueIn: 7, loud: 12, // she never camps: how long a visit lasts [least, plus up to], how long near one player with nothing seen or heard, and what brings her back early
 };
 export const SUET = { hatch: { x: -16.9, y: 0, z: -9.9 }, walk: 1.6, hear: 1, tell: 1.2, charge: 7.0, lane: 0.6, reach: 1.25, stun: 4, listen: [8, 7, 6, 6], listenT: 2, bellLag: [2.5, 1.2, 1.2, 1.2], throwCd: 9, throwT: 1.1, cleaver: 11, need: ['stove', 'dresser', 'cold'], seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
 export const BELL_TARGET = { stove: 'ki_stove', dresser: 'ki_dresser', cold: 'ki_cold' };
@@ -19,7 +20,7 @@ export const CHASE = { far: 5.5, mid: 4.6, close: 4.0, farGap: 14, closeGap: 3, 
 // Rooms the Hush patrols once the first hunt is over, with a flag that must be set for the room to count. She never enters `barred`.
 export const PATROL = [
   { room: 'foyer', at: [[0, 0, 5], [-3.9, 0, 3.4], [3.9, 0, 10], [0, 5, 14.5]] }, { room: 'parlor', at: [[-11.5, 0, 9], [-15, 0, 12]] }, { room: 'dining', at: [[-9, 0, 0], [-17, 0, -4]] },
-  { room: 'westhall', at: [[-9.4, 5, 13], [-9.6, 5, 1], [-9, 5, -6.5]] }, { room: 'nursery', at: [[-16, 5, 4.5]] }, { room: 'easthall', at: [[9, 5, 4], [9, 5, 12]] },
+  { room: 'westhall', at: [[-9.4, 5, 13], [-9.6, 5, 1], [-9, 5, -6.5]] }, { room: 'nursery', at: [[-16, 5, 4.5]] }, { room: 'piproom', at: [[-14, 5, -4]] }, { room: 'easthall', at: [[9, 5, 4], [9, 5, 12]] },
   { room: 'library', at: [[14, 0, 6], [10, 0, 12]] }, { room: 'gallery', at: [[9, 0, -5], [9, 0, -16]] },
 ];
 export const BARRED = ['yard', 'odette', 'workshop', 'tower', 'cellar', 'cellarstair', 'kitchen', 'glasshouse', 'maze', 'ballroom'];

@@ -70,6 +70,7 @@ export const SCRIPT = {
   host_missed: { who: 'voice', text: 'She saw you, and she let you be. She will not do that twice.' }, // after, if anybody was left in the open
   host_wall: { who: 'voice', text: ['There used to be a door there. Nobody has told her.', 'I do wish she would use the stairs.'] }, // after she goes through the wall
   host_found: { who: 'voice', text: 'Very good. Whenever you hear humming, hide, and do not make a sound.' }, // after, if everybody hid
+  host_gone: { who: 'voice', text: 'The humming has stopped. She has gone to look somewhere else. She always does.' }, // once, the first time she gives up after a hunt
   // The table puzzle, straight after a1_voice_table
   host_cards: { who: 'voice', text: 'They each had their own chair. The place cards have wandered off. Do find them.' },
   host_cards_mother: { who: 'voice', text: 'Pip knew never to sit in her mother\'s. Her mother was very particular about her space.' }, // when the first card is picked up
@@ -417,6 +418,10 @@ export const SCRIPT = {
   teach_suet: { who: 'suet', text: 'Oh. It is only a pan. Sorry, pan.' }, // he has just charged a pan that fell, and flattened it
   teach_latch: { who: 'pip', text: 'He always bows first. That is when you should move.' }, // ballroom, the safe beat before the hunt
   teach_hand: { who: 'wren', text: 'Watch the floor! When it goes dark, MOVE!' }, // tower, the first time his hand comes down
+  teach_coats: { who: 'voice', text: 'When they dance, stand quite still. If you move, they will think you said yes.' }, // the Guests, their safe first time
+  coats_joke: { who: 'party', text: "Nobody's ever asked me to dance before. That does NOT count." }, // the music has stopped and the coats have dropped
+  teach_longhand: { who: 'wren', text: "If something starts drumming under the floor, leave. And shut the door. Trust me." }, // the Long Hand, before its safe first time
+  hand_joke: { who: 'party', text: "It KNOCKED. It hasn't got a face, and it's got manners." }, // it has pulled back
   new_bell: { who: 'wren', text: "He can hear EVERYTHING! He hates noise!" }, // tower 1
   new_faces: { who: 'wren', text: "Did that one just move? I looked away for ONE second!" }, // tower 2
   new_glass: { who: 'wren', text: "He keeps slamming those shutters! What's he so scared of?" }, // tower 3, the first time the shutters close
