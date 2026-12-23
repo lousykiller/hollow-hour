@@ -45,7 +45,7 @@ function printMesh() {
         if (vP.y < 0.5) { a = max(e(p, vec2(0.5, 0.17), vec2(0.17, 0.15)), e(p, vec2(0.58, 0.38), vec2(0.12, 0.24))); a = max(a, e(p, vec2(0.5, 0.62), vec2(0.24, 0.15)));
           a = max(a, e(p, vec2(0.33, 0.87), vec2(0.085, 0.085))); a = max(a, e(p, vec2(0.47, 0.885), vec2(0.055, 0.06))); a = max(a, e(p, vec2(0.58, 0.865), vec2(0.05, 0.055))); a = max(a, e(p, vec2(0.675, 0.835), vec2(0.045, 0.05))); a = max(a, e(p, vec2(0.755, 0.79), vec2(0.04, 0.045))); }
         else { a = max(e(p, vec2(0.5, 0.33), vec2(0.23, 0.18)), max(e(p, vec2(0.2, 0.6), vec2(0.09, 0.13)), e(p, vec2(0.8, 0.6), vec2(0.09, 0.13)))); a = max(a, max(e(p, vec2(0.39, 0.77), vec2(0.09, 0.14)), e(p, vec2(0.61, 0.77), vec2(0.09, 0.14)))); }
-        float wet = 0.75 + 0.25 * sin(p.x * 31.0 + p.y * 17.0); vec3 c = vP.y < 0.5 ? vec3(0.62, 0.78, 0.92) * wet : vec3(0.02, 0.03, 0.07); gl_FragColor = vec4(c, a * vP.x); }` }), N);
+        float wet = 0.75 + 0.25 * sin(p.x * 31.0 + p.y * 17.0); vec3 c = vP.y < 0.5 ? mix(vec3(0.03, 0.05, 0.09), vec3(0.62, 0.78, 0.92) * wet, smoothstep(0.35, 0.95, a)) : vec3(0.02, 0.03, 0.07); gl_FragColor = vec4(c, a * vP.x); }` }), N);
   m.count = 0; m.frustumCulled = false; m.renderOrder = 3; m.name = 'powers:prints'; return m;
 }
 
