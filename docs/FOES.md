@@ -18,6 +18,13 @@ Sim writes `state.foes[id]`, `state.boss`, `state.chase`, `state.catches`. Every
 | arm_N | arm | rise, slam, stuck, retract | one brass arm bursting out at x,y,z toward yaw |
 | keeper | keeper | idle, slam, struck, search, dark, reach, letgo, rest | `arm` 'L' or 'R' for slam |
 | face_N | face | still, creep, grab | gear-faced things of phase 2 |
+| briar_N | briar | tell, grab, hold, retract | hand of hedge; 1 s of tell |
+| shears | shears | emerge, snip, retract | `tgt`; comes out of a hedge at somebody who stands still |
+| aid_suet, aid_nettle, aid_thorne, aid_latch | that resident | their own | `ghost:1`: a released resident helping in the tower, 7 s |
+| keeper | | | also `bound` 1 while Thorne holds his left arm |
+| nettle | | inspect, lean | the bed inspection before her fight |
+
+`player.snag` 0..1 = held by briar (frozen; a tap tears free). `player.noshadow` = Latch has their shadow. `player.trims` = times the shears got them.
 
 Humans use `player.anim`, plus these set from `player.st`: held, dragged, asleep, wakeGasp, hidden, thrown, carry (when `p.carry`). Wren is `state.npcs.wren`; when carried she has `on:pid`.
 
@@ -26,7 +33,7 @@ Humans use `player.anim`, plus these set from `player.st`: held, dragged, asleep
 - suet: `need` 'stove'|'dresser'|'cold', `cold` 0/1
 - latch: `pins` 0..3, `beams` pids on him
 - thorne: `lamps` [0..1 x4]
-- keeper: `hand` (radians, sweeping minute hand from the tower centre), `slam` {x,z,t,dur} (ring on the floor; lands when t>=dur), `lens` [0..1 x4], `shut` 0/1 (shutters closed), `jets` [{x,z,t}] (1 s tell then steam), `reg` 0..1 (regulator), `hold` 0..1, `letgo` 0/1, `held` [pid]
+- keeper: `hand` (radians, sweeping minute hand from the tower centre), `slam` {x,z,t,dur} (ring on the floor; lands when t>=dur; with `grab:1` and `pid` it is his hand reaching, follows that player until 0.65 s before it closes), `lens` [0..1 x4], `shut` 0/1 (shutters closed), `jets` [{x,z,t}] (1 s tell then steam), `reg` 0..1 (regulator), `hold` 0..1, `letgo` 0/1, `held` [pid]
 
 ## state.tracks (maze only)
 `[[x,z,t,pid,yaw], ...]` newest last, 1 m apart, fade over 40 s.
@@ -35,6 +42,24 @@ Humans use `player.anim`, plus these set from `player.st`: held, dragged, asleep
 `{id, ph:'armed'|'dread'|'run', t, leg, prog 0..1, gap, heat 0..1}`. `heat` drives music layers, heartbeat and the red edge.
 
 ## Events foes send
-- `{t:'scare', k, to?, x,y,z}`: k = catch_hush, catch_suet, catch_nettle, catch_latch, catch_thorne, catch_keeper, catch_arms, catch_face (first person, 1.5 s, that player only), hit, hush_spot, hush_balcony, fingers_door, cook_there, hand_shoulder, brass_hand, hush_behind, window_face, cold_door, wardrobe_pip, mirror_late, portrait_shut, waltz_stop, beast_turn, nettle_blink
+- `{t:'scare', k, to?, x,y,z}`: k = catch_hush, catch_suet, catch_nettle, catch_latch, catch_thorne, catch_keeper, catch_arms, catch_face (first person, 1.5 s, that player only), hit, hush_spot, hush_balcony, fingers_door, cook_there, hand_shoulder, brass_hand, hush_behind, window_face, cold_door, wardrobe_pip, mirror_late, portrait_shut, waltz_stop, beast_turn, nettle_blink, snag, snag_free, suet_seat, toy_eyes (`n` toys awake), nettle_lean (quiet), shadow_taken, snip (`n`), faces_dark (the tower lamp gutters, the faces rush)
 - `{t:'fx', k, x,y,z}`: slam_ring, door_burst, crash, steam, burst_floor, cleaver_stick, snow_puff, lens_burst
 - `{t:'knock', to, vx,vy,vz, stun}`: the client applies it to its own body
+
+## A resident from start to finish
+1. **Welcome** (once, before the fight): Suet seats one player (`foes.suet.seat`), Nettle inspects the beds (`flags.beds` = cots in use), Latch takes shadows (`foes.latch.took`), Thorne's shears and the party cut in box (`flags.topiary` 0..3). Flags `suet_met`, `nettle_met`, `latch_met`.
+2. **Fight.** Winning sets `suet_calm`, `nettle_calm`, `thorne_calm` or `latch_pinned`. The resident stands still, harmless, and waits.
+3. **Truth and choice** belong to sim/features/cases.js (`puz.case[id]`). A wrong pick deletes the calm flag: only the last stage is fought again (under 45 s).
+4. **Release** starts when `puz.case[id].done` is set. Foes play it, then set `suet_rest`, `nettle_rest`, `thorne_rest` or `latch_rest`. cases.js speaks the case lines, foes speak the `aN_*_rest_*` lines after them.
+5. **Favour.** Each resident with `done` helps once against the Keeper (`flags.aided`).
+
+## Chases
+Ids: c1 to c4 (set pieces), c5 (Thorne's last run; for one or two players Wren keeps one lantern lit and lights another as he keeps catching them, `flags.c5_wren`, never the last one), h1, h2... (roaming hunts). `chase.bars` lists doors jammed as `locked: 'stuck'` until somebody shoulders them (`chase:bar:<door>`). Tuning is in src/shared/foes.js; arrays are by party size.
+
+## Testing
+- `settings.nofoes` in createSim: an empty house, for puzzle tests.
+- `node tests/foes/chases.mjs [seeds] [c1..c4] [-v players]`
+- `node tests/foes/fights.mjs [seeds] [meal|suet|nettle|latch|thorne|keeper|hush|case_*] [-v players]`
+- `tests/foes/brains.js`: how an average player fights each boss, `FIGHTS[step](g)` returns `(b, p) => input`.
+
+What to aim for: a chase catches somebody in roughly half of all runs; hardly anybody needs more than three tries; every fight is won by average players in 1 to 4 minutes.

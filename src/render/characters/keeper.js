@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, torus, sphere, Rig, Builder, Poser, skinned, skinnedShare, cached,
   bodyMaterial, decalMaterial, halo, makeCanvas } from './core.js';
 import { Character } from './base.js';
+import { createBriarWrap } from './extras.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const col = (h) => new THREE.Color(h);
@@ -820,7 +821,9 @@ function createKeeper(o = {}) {
 
   const _z = V(0, 0, 1), dialAxis = V(0, 0, -1).applyAxisAngle(V(0, 1, 0), DIAL_TILT);
   const gearAxes = GEARS.map(g => axisOf(g[5]));
+  let wrap = null; // Thorne's briar, when he holds the left arm for you
   c.after = (mode, at, s, dt) => {
+    if (s.bound && !wrap) { wrap = createBriarWrap(2.5, 0.5); rig.by.elL.add(wrap.mesh); wrap.mesh.position.set(0, 0.15, 0); c.materials.push(wrap.material); } wrap?.setGrow(s.bound ? 1 : 0, dt);
     const t = c.time, prog = clamp(s.prog ?? 0, 0, 1), ease = (v, to, r) => v + (to - v) * Math.min(1, dt * r);
     // machinery
     gearSpd = ease(gearSpd, mode === 'rest' || mode === 'letgo' ? (mode === 'letgo' ? 0.15 : 0) : mode === 'struck' ? 0 : mode === 'search' || mode === 'dark' ? 0.6 : mode === 'slam' ? 1.9 : 1, mode === 'rest' ? 0.9 : 3);

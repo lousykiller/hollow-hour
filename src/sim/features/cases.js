@@ -15,6 +15,7 @@ export const caseNow = api => CASE_IDS.find(id => CASE[id].steps.includes(api.st
 const calm = (api, id) => !!api.state.flags[CASE[id].calm];
 const quiet = api => api.state.chase?.ph !== 'run' && !api.state.scene;
 const where = (api, id) => { const f = api.state.foes[id], a = api.anchors[CASE[id].who]; return f && calm(api, id) && f.vis !== 0 && f.x !== undefined ? { x: f.x, y: f.y, z: f.z, h: 1.3 } : a; };
+const at = q => ({ x: q.x, y: q.y ?? 0, z: q.z });
 const canTake = (api, id) => { const c = CASE[id]; return !Z(api, id).truth && !Z(api, id).done && (c.from ? !!c.from(api) : c.steps.includes(api.state.step)); };
 const canReplay = (api, id) => Z(api, id).truth && !Z(api, id).replay && quiet(api) && (calm(api, id) || !api.state.boss);
 const canChoose = (api, id) => { const z = Z(api, id); return calm(api, id) && z.truth && z.replay && !z.ready && !z.done && (id !== 'latch' || !!api.state.flags.goodnights); };
@@ -79,10 +80,10 @@ export const cases = {
     const c = CASE[id], z = Z(api, id), ph = phase(api, id);
     if (ph === 'truth') return [{ go: c.truth, hold: 'cases:truth', secs: 1 }];
     if (ph === 'replay') return [{ go: c.spot, use: 'cases:replay' }];
-    if (ph === 'choose' || ph === 'choose2') return [{ go: c.who, puz: 'cases', a: { pick: c.right } }];
+    if (ph === 'choose' || ph === 'choose2') return [{ go: at(where(api, id)), puz: 'cases', a: { pick: c.right } }];
     if (ph === 'release' && id === 'suet') return [{ go: 'ki_soup', hold: 'soup:eat', secs: 4 }];
     if (ph === 'release' && id === 'nettle') return [{ go: 'nu_rocker', hold: 'cases:watch', secs: WATCH_S }];
-    if (ph === 'release' && id === 'latch') { const n = api.state.npcs.pip; return z.hand || !n ? [{ go: 'ba_latch', wait: z.hand ? 0 : 1 }] : [{ go: { x: n.x, y: n.y, z: n.z }, use: 'cases:hand' }]; }
+    if (ph === 'release' && id === 'latch') { const n = api.state.npcs.pip; return z.hand || !n ? [{ go: at(where(api, id)), wait: 1, who: z.hand ? 'all' : undefined }] : [{ go: { x: n.x, y: n.y, z: n.z }, use: 'cases:hand' }]; }
     return [{ go: c.who, wait: 1 }];
   },
 };
