@@ -20,9 +20,9 @@ const race = S => yearsOf(S.state);
 export default {
   /** No model of its own, except the great hand he sweeps round the floor. Runs the light, sky, snow, ivy and The Years while the tower is in view. */
   towerlife(P) {
-    P.part('sweep', [0, 0.6, 0], b => { b.at({ rx: -90 }, () => { clockHand(b, 'brass', 5.55, 0.2, -0.05, 0.05, { tail: 1.5, color: [0.9, 0.68, 0.4] }); b.cut('glowA', [[-0.035, 0.6], [0.035, 0.6], [0.02, 4.4], [-0.02, 4.4]], 0.052, 0.056, { back: false, sides: false, color: [1.5, 0.5, 0.12] }); }); b.lathe('iron', 0, -0.58, 0, [[0.34, 0], [0.16, 0.12], [0.13, 0.5], [0.24, 0.55], [0.2, 0.68], [0, 0.7]], 12, { color: DARK }); }, { hidden: true });
+    P.part('sweep', [0, 0.6, 0], b => { b.at({ rx: -90 }, () => { clockHand(b, 'brass', 5.55, 0.3, -0.07, 0.07, { tail: 1.5, color: [1.1, 0.8, 0.45] }); for (const q of [-1, 1]) b.cut('glowA', [[q * 0.17, 0.6], [q * 0.25, 0.62], [q * 0.15, 3.4], [q * 0.12, 3.4]], -0.074, 0.074, { color: [2.2, 0.62, 0.12] }); b.cut('glowA', [[-0.05, 4.6], [0.05, 4.6], [0, 5.5]], 0.072, 0.078, { back: false, sides: false, color: [2.2, 0.62, 0.12] }); }); b.lathe('iron', 0, -0.58, 0, [[0.34, 0], [0.16, 0.12], [0.13, 0.5], [0.24, 0.55], [0.2, 0.68], [0, 0.7]], 12, { color: DARK }); }, { hidden: true });
     const sw = P.parts.sweep;
-    P.update(S => { towerFrame(S); const b = S.state.boss, on = b?.id === 'keeper' && typeof b.hand === 'number'; sw.visible = on; if (on) { const d = Math.atan2(Math.sin(b.hand - sw.rotation.y), Math.cos(b.hand - sw.rotation.y)); sw.rotation.y += Math.abs(d) > 1 || S.snap ? d : d * Math.min(1, S.dt * 12); } });
+    P.update(S => { towerFrame(S); const b = S.state.boss, on = b?.id === 'keeper' && typeof b.hand === 'number'; sw.visible = on; if (on) { const d = Math.atan2(Math.sin(b.hand - sw.rotation.y), Math.cos(b.hand - sw.rotation.y)); sw.rotation.y += Math.abs(d) > 1 || S.snap ? d : d * Math.min(1, S.dt * 12); const a = sw.rotation.y; for (let i = 1; i < 8; i++) S.glow(P.pos[0] - Math.sin(a) * i * 0.78, P.pos[1] + 0.62, P.pos[2] - Math.cos(a) * i * 0.78, 0.75, 0.42, 0.13, 0.03); S.hint(P.pos[0] - Math.sin(a) * 3.6, P.pos[1] + 1.0, P.pos[2] - Math.cos(a) * 3.6, 0xff8030, 3.5, 5); } });
   },
 
   /** A bell big enough to climb into, hung in a timber frame, with its sign burning over it so it can be found from across the floor. */
