@@ -5,9 +5,10 @@ import { createSim } from '../../src/sim/index.js'; import { WAIT_REST, WAIT_FIR
 let n = 0, bad = 0; const ok = (v, what) => { n++; if (!v) { bad++; console.log('FAIL', what); } };
 const score = JSON.parse(readFileSync('public/music/index.json', 'utf8'));
 const sounds = { ...SFX, ...INTENSE, ...COMEDY, ...CINE }, vo = existsSync('public/vo/index.json') ? JSON.parse(readFileSync('public/vo/index.json', 'utf8')).lines : {};
-for (const [k, s] of Object.entries(SCENES)) {
+for (const [k, s] of Object.entries(SCENES)) for (const way of s.cues.some(q => q[3]?.if) ? ['shut', 'ger', 'noger'] : [null]) { // a cue with an `if` belongs to one telling of the scene; each is checked on its own
   let end = 0, who = null, last = -1;
   for (const [t, kind, key, o = {}] of s.cues) {
+    if (o.if && o.if !== way) continue;
     ok(t >= last - 0.001 || kind !== 'say', `${k}: ${key} is out of order`); if (kind === 'say') last = t; ok(t < s.dur, `${k}: ${key} comes after the end`);
     if (kind === 'sfx') ok(sounds[key], `${k}: no sound ${key}`); if (kind === 'music' && key) ok(score.tracks[key] || TRACKS[key], `${k}: no music ${key}`); if (kind === 'cue') ok(score.sounds[key], `${k}: no sound ${key}`);
     if (kind !== 'say') continue; const l = SCRIPT[key]; ok(l, `${k}: no words for ${key}`); if (!l) continue;

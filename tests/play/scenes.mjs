@@ -12,6 +12,8 @@ const BEFORE = {
   replay_suet: gold('suet', 'a2_soup', 'ki_soup', 'suet_calm', -1.4, 0.6, 1.0), replay_nettle: gold('nettle', 'a3_nettle', 'nu_rocker', 'nettle_calm', 2.2, 0.4, 2.2),
   replay_thorne: gold('thorne', 'a4_chase', 'mz_sundial', 'thorne_calm', 0.6, 2.0, 0.4), replay_latch: gold('latch', 'a5_latch', 'ba_door', 'latch_pinned', 0.2, 2.6, 0),
   wren_found: "a => { a.goto('a3_wren'); a.at('pr_wardrobe', 2.0, 0, Math.PI / 2); setTimeout(() => a.use('wren:open'), 2500); }",
+  years: a => { a.goto('a7_letgo'); a.at('to_hand', 0, 3); a.api.state.flags.dawn = 1; a.api.scene('years'); }, morning: a => { a.goto('a7_letgo'); a.at('to_hand', 0, 3); a.api.state.flags.dawn = 1; a.api.scene('morning'); },
+  minute: a => { a.goto('a7_letgo'); a.at('to_hand', 0, 3); a.goto('end_minute'); },
   title: a => { a.goto('a0_enter'); a.place('sp_foyer'); },
   power: a => { a.lights(); const z = a.api.state.puz.fuses; z.K = 'copper'; z.G = 'glass'; z.U = 'iron'; a.goto('a2_valve'); a.at('ce_fusebox', 0, -1.6); a.api.state.flags.power_on = 1; a.api.lightsAll('on'); },
 };
@@ -27,7 +29,7 @@ for (const k of (process.argv[2] || 'power').split(',')) {
     const at = () => p.evaluate(() => { const q = Object.values(__hh.game.state.players)[0]; return [q.x, q.z, q.st]; }), a = await at(); await p.keyboard.down('KeyS'); await p.waitForTimeout(700); await p.keyboard.up('KeyS'); await p.waitForTimeout(200); const b = await at(); console.log(k, 'walked', Math.hypot(b[0] - a[0], b[1] - a[1]).toFixed(2), 'm while it played', b[2]); if (Math.hypot(b[0] - a[0], b[1] - a[1]) < 0.15 || b[2] !== 'ok') errs.push(k + ' froze the player');
   }
   await p.waitForFunction(t => !__hh.game.state.scene || __hh.game.state.t - __hh.game.state.scene.t0 > t, d - 1.2, { timeout: 90000 }); await p.screenshot({ path: `.shots/scene-${k}-a.png` });
-  await p.waitForFunction('!__hh.game.state.scene', null, { timeout: 90000 }); for (const n of [0, 1, 2, 3]) { await p.screenshot({ path: `.shots/scene-${k}-${'bcde'[n]}.png` }); await p.waitForTimeout(250); }
+  await p.waitForFunction(k => __hh.game.state.scene?.k !== k, k, { timeout: 90000 }); for (const n of [0, 1, 2, 3]) { await p.screenshot({ path: `.shots/scene-${k}-${'bcde'[n]}.png` }); await p.waitForTimeout(250); }
   console.log(k, 'done', await p.evaluate(() => { const S = __hh.game.state, m = Object.values(S.players)[0]; return [S.step, m.st, m.room, S.chase?.id, S.chase?.ph, __hh.audio.score?.stats().want].join(' '); }));
 }
 for (const e of await p.evaluate('__hh.game.sim.errors')) errs.push('sim: ' + e);
