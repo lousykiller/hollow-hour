@@ -2,7 +2,7 @@
 import { write, specks } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 export { write, specks };
-export const T = WORLD_TEXT.items, TAU = Math.PI * 2, GOLD = [1.25, 1.05, 0.7], INK = '#2a1c14';
+export const T = WORLD_TEXT.items, TAU = Math.PI * 2, /* gold is kept for time and memories; other metal is dull, keys are bone */ GOLD = [1.25, 1.05, 0.7], DULL = [0.62, 0.6, 0.56], BONE = [1.32, 1.22, 1.0], INK = '#2a1c14';
 export const arc = (n, a0, a1, f) => Array.from({ length: n + 1 }, (_, i) => f(a0 + (a1 - a0) * i / n, i / n));
 /** Closed or open ring of tube. plane 'xy' stands up, 'xz' lies flat. */
 export function ring(B, mat, cx, cy, cz, r, t, o = {}) { const a0 = o.a0 ?? 0, a1 = o.a1 ?? TAU, k = o.k || 1; B.tube(mat, arc(o.n || 14, a0, a1, a => o.plane === 'xz' ? [cx + Math.sin(a) * r, cy, cz + Math.cos(a) * r * k, t] : o.plane === 'yz' ? [cx, cy + Math.cos(a) * r * k, cz + Math.sin(a) * r, t] : [cx + Math.sin(a) * r, cy + Math.cos(a) * r * k, cz, t]), o.seg || 5, { color: o.color }); }
@@ -32,15 +32,30 @@ export function mark(g, k, x, y, s, color = INK, fill = true) {
 }
 /** A tent card or any stiff paper standing in an A. face = rect for the front, or null for plain. */
 export function tent(P, face, w, h, lean = 16) { const { B } = P; B.at({ y: h, rx: lean }, () => { B.card('paint', face, 0, -h / 2, -0.004, w, h); B.box('parchment', -w / 2, -h, -0.003, w / 2, 0, 0.001, { color: [1.15, 1.08, 0.9] }); }); B.at({ y: h, rx: -lean }, () => B.box('parchment', -w / 2, -h, -0.001, w / 2, 0, 0.003, { color: [0.95, 0.86, 0.68] })); }
-/** The rubber duck. s = scale. Returns nothing; the head top is at (0, 0.205, -0.052) times s. */
-export function duck(B, { s = 1, color = [1.35, 0.95, 0.12], nu = 14, eyes = true, beak = [1.5, 0.5, 0.08] } = {}) {
+/** The rubber duck: hollow-eyed, slack-beaked, trying its best. s = scale. Returns nothing; the head top is at (0, 0.205, -0.052) times s. */
+export function duck(B, { s = 1, color = [1.3, 0.86, 0.1], nu = 14, eyes = true, beak = [1.45, 0.42, 0.07] } = {}) {
   B.at({ s }, () => {
-    const c = p => { const k = 0.72 + 0.34 * Math.min(1, p[1] / 0.09); return color.map(q => q * k); };
-    B.pillow('lacquer', 0, 0.058, 0.012, 0.15, 0.116, 0.2, { e: 0.86, nu, nv: Math.round(nu * 0.6), color: c, f: p => { const t = Math.max(0, (p[2] - 0.045) / 0.067); return [p[0] * (1 - 0.55 * t * t), Math.max(0, p[1]) + t * t * 0.05, p[2] + 0.012 * t]; } });
-    ball(B, 'lacquer', 0, 0.15, -0.052, 0.056, color, { nu, nv: Math.round(nu * 0.6) });
-    for (const k of [-1, 1]) { B.pillow('lacquer', k * 0.07, 0.072, 0.026, 0.03, 0.062, 0.115, { e: 0.9, nu: Math.max(8, nu - 4), nv: 6, color: color.map(q => q * 0.92), f: p => { const t = Math.max(0, (p[2] - 0.03) / 0.055); return [p[0], p[1] + t * t * 0.022, p[2]]; } }); if (eyes) { ball(B, 'lacquer', k * 0.027, 0.166, -0.098, 0.0115, [0.04, 0.03, 0.05], { nu: 8, nv: 5, rz: 0.008 }); ball(B, 'glowA', k * 0.03, 0.17, -0.1052, 0.003, [0.9, 0.9, 0.95], { nu: 5, nv: 3 }); } }
-    B.pillow('lacquer', 0, 0.144, -0.112, 0.056, 0.015, 0.046, { e: 0.8, nu: 10, nv: 5, color: beak, f: p => [p[0], p[1] + Math.max(0, -0.115 - p[2]) * 0.35, p[2]] }); B.pillow('lacquer', 0, 0.134, -0.107, 0.044, 0.01, 0.034, { e: 0.8, nu: 8, nv: 4, color: beak.map(q => q * 0.75) });
+    const c = p => { const k = 0.62 + 0.44 * Math.min(1, p[1] / 0.09); return color.map(q => q * k); };
+    B.pillow('lacquer', 0, 0.058, 0.012, 0.158, 0.116, 0.2, { e: 0.86, nu, nv: Math.round(nu * 0.6), color: c, f: p => { const t = Math.max(0, (p[2] - 0.035) / 0.077), w = 1 - 0.72 * t * t, sag = 1 + 0.12 * Math.max(0, 1 - p[1] / 0.05); return [p[0] * w * sag + 0.012 * t * t, Math.max(0, p[1]) + t * t * 0.085, p[2] + 0.012 * t]; } });
+    B.pillow('lacquer', 0, 0.15, -0.052, 0.118, 0.112, 0.112, { e: 1, nu, nv: Math.round(nu * 0.7), color, f: p => { let k = 0; for (const q of [-1, 1]) { const d = Math.hypot(p[0] - q * 0.027, p[1] - 0.163); k = Math.max(k, p[2] < -0.06 ? Math.exp(-d * d * 3800) : 0); } const j = Math.max(0, 0.15 - p[1]) / 0.056; return [p[0] * (1 - 0.1 * j), p[1], p[2] + (eyes ? k * 0.009 : 0)]; } });
+    for (const k of [-1, 1]) {
+      B.pillow('lacquer', k * 0.072, 0.07, 0.03, 0.03, 0.066, 0.125, { e: 0.9, nu: Math.max(8, nu - 4), nv: 6, color: color.map(q => q * 0.84), f: p => { const t = Math.max(0, (p[2] - 0.03) / 0.06); return [p[0] * (1 + 0.16 * t), p[1] + t * t * 0.036, p[2]]; } });
+      if (eyes) { const r = k > 0 ? 0.0205 : 0.018; // sockets, one bigger than the other, with a pinprick of somebody inside
+        B.pillow('soot', k * 0.0265, 0.163, -0.0925, r * 2, r * 2.25, 0.021, { e: 1, nu: 10, nv: 7, color: [0.12, 0.1, 0.14] }); B.at({ x: k * 0.0265, y: 0.163, z: -0.0935 }, () => ring(B, 'lacquer', 0, 0, 0, r * 1.02, 0.0032, { k: 1.12, n: 12, seg: 4, color: color.map(q => q * 0.6) }));
+        ball(B, 'glowA', k * 0.0265 - 0.003, 0.1615 + k * 0.0015, -0.1037, 0.0043, [0.95, 0.95, 0.85], { nu: 6, nv: 4 }); }
+    }
+    B.pillow('lacquer', 0, 0.137, -0.117, 0.064, 0.017, 0.062, { e: 0.8, nu: 10, nv: 5, color: beak, f: p => [p[0], p[1] + Math.max(0, -0.12 - p[2]) * 0.45 - 0.006 * (p[0] / 0.03) ** 2, p[2]] }); B.pillow('lacquer', 0.002, 0.122, -0.108, 0.046, 0.011, 0.042, { e: 0.8, nu: 8, nv: 4, color: beak.map(q => q * 0.6), f: p => [p[0], p[1] - Math.max(0, -0.108 - p[2]) * 0.35, p[2]] });
   });
 }
+/** Run draw() while every point it makes in B goes through f(p) -> p. */
+export function warped(B, f, draw) { const vert = B.vert; B.vert = function (b, ...a) { const i = vert.call(this, b, ...a), j = i * 3, q = f([b.pos[j], b.pos[j + 1], b.pos[j + 2]]); b.pos[j] = q[0]; b.pos[j + 1] = q[1]; b.pos[j + 2] = q[2]; return i; }; const own = Object.hasOwn(B, 'vert') && vert !== Object.getPrototypeOf(B).vert; try { return draw(); } finally { if (own) B.vert = vert; else delete B.vert; } }
+/** Nothing in this house was made straight. Leans, twists and pinches a whole model by hand, a little differently for each thing (the same in every room). k = how much. */
+export const crooked = (model, k = 1) => P => {
+  let n = 7; for (const ch of P.type + JSON.stringify({ ...P.o, home: 0 })) n = (n * 31 + ch.charCodeAt(0)) % 99991; const r = i => { const q = Math.sin(n * 0.37 + i * 91.7) * 43758.5; const v = (q - Math.floor(q)) * 2 - 1; return Math.sign(v) * (0.45 + 0.55 * Math.abs(v)) * k; };
+  const H = Math.max(P.h, 0.12), W = Math.max(P.w, P.d, 0.1), lx = r(1) * 0.075 * H, lz = r(2) * 0.04 * H, tw = r(3) * 0.13, ta = r(4) * 0.09, sl = r(5) * 0.055, m = 0.006 * W * k, f1 = 9 / W, f2 = 7 / H;
+  const o = [0, 0, 0], f = p => { const y = p[1] - o[1], t = Math.max(0, Math.min(1.3, y / H)), a = tw * t, w = 1 + ta * (t - 0.4), x0 = (p[0] - o[0]) * w, z0 = (p[2] - o[2]) * w, x = x0 * Math.cos(a) + z0 * Math.sin(a), z = z0 * Math.cos(a) - x0 * Math.sin(a), g = Math.min(1, t * 6); return [o[0] + x + lx * t * t + g * m * Math.sin(y * f2 + z * f1 + n), o[1] + y + sl * x * t, o[2] + z + lz * t * t + g * m * Math.sin(y * f2 * 1.3 + x * f1 + n * 2)]; };
+  const part = P.part; P.part = (name, at, fn, opt) => part.call(P, name, at, (b, node) => warped(b, p => { const q = f([p[0] + at[0], p[1] + at[1], p[2] + at[2]]); return [q[0] - at[0], q[1] - at[1], q[2] - at[2]]; }, () => fn(b, node)), opt);
+  try { warped(P.B, f, () => model(P)); } finally { P.part = part; }
+};
 /** Cone or flared cup with an inside, open at the top: [[r,y],...] outside bottom to top, wall t thick. */
 export function cup(B, mat, x, y, z, prof, t, seg, o = {}) { B.lathe(mat, x, y, z, prof, seg, o); const n = prof.length - 1; B.lathe(mat, x, y, z, [prof[n], [prof[n][0] - t, prof[n][1]]], seg, { color: o.rim || o.color }); B.lathe(mat, x, y, z, [...prof].reverse().map(([r, h]) => [Math.max(0, r - t), h + (h === prof[0][1] ? t : 0)]).concat([[0, prof[0][1] + t]]), seg, { color: o.inside || o.color }); }
