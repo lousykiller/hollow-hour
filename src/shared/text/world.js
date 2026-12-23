@@ -13,7 +13,7 @@ export const WORLD_TEXT = {
     blocksFirst: 'ABC', blocksAfter: 'I SEE YOU',
     // Pip's chalk wall. Four chalks: blue, red, green, white. No yellow.
     chalk: { title: 'MY HOUSE. BY PIP', papa: 'PAPA', mama: 'MAMA', nanny: 'NANNY', me: 'ME', sunBlue: 'SUN (BLUE ONE)', sunRed: 'SUN (TOO HOT)', sunGreen: 'SUN. SORRY', sunWhite: 'SUN (COLD)', wren: 'WREN. COAT IS YELLOW. PRETEND', shut: 'SHE CAN BLINK NOW', stone: 'MY STONE. NOT DONE', dance: 'EVERYBODY BUT ME', sing: 'SHE GOT IT BACK', thanks: 'YELLOW!' },
-    fort: 'NO GROWN UPS', toybox: 'PIP', calendar: 'DECEMBER', medicine: ['SLEEP', 'WAKE', 'MORE'], photo: 'A.V.',
+    fort: 'NO GROWN UPS', toybox: 'PIP', calendar: 'DECEMBER', pets: ['BISCUIT', 'WILLOW', 'ROADIE'], medicine: ['SLEEP', 'WAKE', 'MORE'], photo: 'A.V.',
     den: { rules: 'CLUBHOUSE RULES\n1. NO TALL LADIES\n2. KNOCK RIGHT\n3. BRING SNACKS\n4. NO CRYING\n   (ONLY AT NIGHT)', tally: 'TIMES I CHECKED MY WATCH', tallySmall: 'IT IS PROBABLY JUST BROKEN',
       map: { title: 'THE HOUSE. BY GERALD. TOP SECRET', soup: 'SOUP', cook: 'POT HEAD GUY. NICE?', lady: 'TALL LADY WALKS HERE. DO NOT', doll: 'DOLL LADY. SO MANY EYES', me: 'ME', ball: 'GHOST DISCO', tick: 'TICKING. WEIRD', cold: 'COLD', out: 'DOOR (STUCK)', maze: 'HA HA NO' },
       posters: [['THE WALL', 'KNOCKERS', 'LIVE. IN HERE. TONIGHT'], ['KARATE', 'LIBRARIAN 3', 'THIS TIME ITS OVERDUE'], ['GHOST', 'DEFENSE LEAGUE', 'MEMBERS: ME']],

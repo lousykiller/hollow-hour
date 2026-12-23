@@ -20,7 +20,7 @@ export default {
     put('fort', -21.25, -6.4, 270, { id: 'pr_fort', col: [[0, 1.1, 2.4, 0.15], [-1.2, 0, 0.15, 2.2], [1.2, 0, 0.15, 2.2]] }); W('wardrobe', -3.4, { id: 'pr_wardrobe' });
     put('bed', -21.75, -0.95, 270, { id: 'pr_hide' }); W('sidetable', 0.05, { id: 'pr_bedside' }); S('desk', -20.2, { id: 'pr_desk' }); put('calendar', -20.2, 1.82, 0, { id: 'pr_calendar', y: 6.15 });
     put('chalkwall', -13.4, -8.8, 180, { id: 'pr_chalk' }); N('toyshelf', -19.2, { w: 0.9, h: 0.8, id: 'pr_shelf' }); S('chest', -13.6, { w: 1.0, id: 'pr_toybox' }); put('_candelabra', -11.5, 1.45); N('sidetable', -11.6, { id: 'pr_corner' });
-    put('starsong', -19.6, -2.9, 270, { id: 'pr_song', y: 9.37 }); put('boats', -16.6, -7.6, 0, { id: 'pr_boats' }); put('chalkbox', -17.4, -6.8, 0, { id: 'pr_chalks' }); put('petbeds', -11.65, -0.6, 90, { id: 'pr_pets' });
+    put('starsong', -19.6, -2.9, 0, { id: 'pr_song', y: 9.37 }); put('boats', -16.6, -7.6, 0, { id: 'pr_boats' }); put('chalkbox', -17.4, -6.8, 0, { id: 'pr_chalks' }); put('petbeds', -11.65, -0.6, 90, { id: 'pr_pets' });
   },
   easthall({ put, N, S, W, E }) {
     W('sheeted', 2.6); W('sheeted', 5.4, { h: 1.3 }); W('sheeted', 8.6); W('sheeted', 11.2, { h: 1.9 }); E('sheeted', 2.2, { h: 1.5 }); E('console', 5.2, { d: 0.36 });
