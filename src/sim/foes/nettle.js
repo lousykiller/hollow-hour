@@ -20,6 +20,7 @@ export default {
     if (!knows(s, 'nettle')) return this.lesson(api, f, dt);
     if (f.mode === 'grab') { if (f.modeT > 1.6) { const h = api.anchors.nu_nettle; Object.assign(f, { x: h.x, y: h.y, z: h.z, _path: null, _wait: 4 }); setMode(f, 'watched'); } return; }
     if (f._wait > 0) { f._wait -= dt; return; }
+    if (f._spin > 0) { lamps(api, f); f._spin -= dt; turn(f, f._sy, 8, dt); setMode(f, 'watched'); if (f._spin <= 0) f._bl = Math.min(f._bl ?? 9, 1.4); return; } // turned to the wall by somebody brave (hit.js). She does not care for it
     const ps = upright(s); let seen = ps.some(p => sees(api, p, f, NETTLE.view, NETTLE.viewR));
     if ((B.n0 ?? size(s)) === 1 && petWatch(api, 'roadie', NETTLE.pet, f, B.t % (NETTLE.petOn + NETTLE.petOff) < NETTLE.petOn, B)) seen = true; // alone: Roadie holds her for you, for as long as he dares
     if (size(s) > 1 && (f._wd ??= B.prog) !== B.prog) { if (B.prog > f._wd) { f._bl = Math.min(f._bl ?? 9, 0.9); f._long = 1; } f._wd = B.prog; } // a key clicks home, and the lamps go out for longer than a blink

@@ -53,6 +53,14 @@ export const BOSSES = {
     if (!b.to || (b.dw = (b.dw || 0) - STEP) < 0) { const w = q => hyp(q[0] - b.m.x, q[2] - b.m.z) - hyp(q[0] - f.x, q[2] - f.z), c = seen ? S.filter(q => hyp(q[0] - f.x, q[2] - f.z) > 9 && hyp(q[0] - b.m.x, q[2] - b.m.z) > 4).sort((x, y) => w(x) - w(y)).slice(0, 3) : S, q = c[Math.floor(g.R() * c.length)] || S[0]; b.to = { x: q[0], y: q[1], z: q[2] }; b.dw = 9; }
     const w = g.walk(b, b.to, { sprint: seen }); if (!w.mz && seen) b.to = null; return w; } },
 };
+// Hitting back: an average player sees the big button most of the time, a moment late, and walks over to the cook when he is sitting there seeing stars.
+const HITS = globalThis.process?.env?.NOHIT !== '1';
+for (const F of Object.values(BOSSES)) { const play = F.brain; F.brain = (g, b, p) => {
+  const h = HITS && g.s.boss?.hit; if (!h) { b.hk = null; return play(g, b, p); }
+  const key = h.k + (h.to || ''); if (b.hk !== key) { b.hk = key; b.ht = g.R() < 0.35 + b.skill * 0.5 ? 0.25 + g.R() * 0.6 * (1.4 - b.skill) : 99; }
+  const o = (b.ht -= STEP) <= 0 && g.prompts(b).find(q => q.id === 'hit:' + h.k); if (o) { b.ht = 99; g.intent(b, { t: 'use', id: o.id }); }
+  if (h.k === 'bonk' && b.ht < 9 && b.i === (g.s.boss.prog + 1) % g.bots.length && D(g.s.foes.suet, b.m) < 6 && D(g.s.foes.suet, b.m) > 1.8) return g.walk(b, g.s.foes.suet, { stop: 1.5, sneak: false });
+  return play(g, b, p); }; }
 export const FIGHTS = Object.fromEntries(Object.entries({
   a2_sneak: 'meal', a2_boss: 'suet', a3_nettle: 'nettle', a4_lamps: 'thorne', a4_sundial: 'thorne', a4_chase: 'thorne', a5_latch: 'latch', a7_p1: 'keeper', a7_p2: 'keeper', a7_p3: 'keeper',
 }).map(([step, id]) => [step, g => (b, p) => BOSSES[id].brain(g, b, p)]));

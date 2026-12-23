@@ -129,6 +129,20 @@ What to aim for: a chase catches somebody in roughly half of all runs; hardly an
 - **Nettle, with friends**: once a fight she blinks to a wound key nobody is looking at and starts to undo it (`NETTLE.thief`). Look at her and she stops. She never does it once somebody has had the music box open (`puz.musicbox.open`). The further her face has come open (`crack`), the paler it glows. Winding a key takes longer with more players (`WIND_S` in features/act3.js).
 - **The Keeper** stoops (`low`) in his first rounds, so his face is in the picture on an upright phone.
 
+## Hitting back
+- `sim/foes/hit.js`. Every boss leaves one opening and anybody can use it. `state.boss.hit` = `{k, f?, x?, z?, to?}` while it is there: `f` is the foe it is aimed at, `to` the only player who may use it. The prompt has the icon `hit`, so it is the big thumb button and nothing else is drawn. It buys seconds (`HIT` in shared/foes.js) and never a stage of the fight. Dex's lasts 1.6 times as long.
+
+| Boss | `k` | When | What it does |
+|---|---|---|---|
+| Suet | `bonk` | he has charged into something and sits dazed | a pan on the head: 1.5 s longer, and one charge fewer in his rage |
+| Nettle | `spin` | somebody is looking at her, and you are within 1.8 m | she faces the wall for 3.6 s, then the lamps go out sooner |
+| Thorne | `snow` | he is after you and within 8.5 m | snow in the lamp: he loses you. Every 14 s, in c5 every 20 s |
+| Latch | `bow` | he is bowing to you, before he lunges | manners hold him for 2.4 s. Once in each round |
+| Keeper | `kick`, `push` | his hand is stuck in the floor (rounds 1 and 3); a clock face stands still beside you (round 2) | he stops for 2 s, or the sweep does for 3; the face is down for 8 s |
+
+- **What it looks like**: `render/scares/blows.js` draws `{t:'hit', k, pid}` and every `{t:'fx', k:'crash'|'lens_burst'|'slam_ring'|'cleaver_stick'|'burst_floor'}`: china, sparks, ice, snow, dust, and the pan.
+- Tests: `node tests/foes/hits.mjs [-v]`, and by touch in the built game `node tests/play/hits.mjs`.
+
 ## Coming and going
 - **Who is running** (`crew` in chase.js): `state.chase.np` counts the ones who were there at the start. Pace, stuck doors, the gate and the two-down rule go by it. Somebody who joins halfway, or comes back after the line dropped and finds the hunter already past, is in `chase.out`: nobody hunts them, and they are brought along at the end. When somebody leaves, the hunter pauses for 2.5 s and a small party gets its tear-loose back.
 - **Standing still**: when everybody else is at the end and the hunter is more than 3 m past somebody for 4 s, that one is brought along too, so a phone on the sofa cannot keep a chase from ending. Not whoever carries Wren.
