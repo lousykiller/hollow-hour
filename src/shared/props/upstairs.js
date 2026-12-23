@@ -3,7 +3,7 @@ export default {
   westhall({ put, N, S, W, E }) {
     W('wardrobe', 15.1, { id: 'wh_hide', w: 1.2 }); E('closet', -1.5, { id: 'wh_toilet' }); put('nightlight', -7.5, 11.5, 90, { id: 'n_west' }); put('palm', -7.42, 15.6, 0, { w: 0.44, d: 0.44, h: 1.9 });
     E('console', 6.35, { w: 1.0, d: 0.36 }); E('wigform', 7.4, { id: 'wh_wig' }); put('tubes', -10.75, 6, 270, { id: 'wh_tubes', y: 5.62 }); W('bench', 3, { w: 1.3, d: 0.42 }); E('sidetable', -4, { id: 'wh_table' }); W('pram', -7.4, { id: 'wh_pram' });
-    E('bracket', -7.8, { id: 'wh_bracket', y: 6.0 });
+    put('loose', -10.62, 3.3, 270, { id: 'wh_doll', y: 5.5 }); E('bracket', -7.8, { id: 'wh_bracket', y: 6.0 });
     for (const [z, kid] of [[12.9, 0], [11.9, 3], [5.0, 1], [4.1, 4], [1.2, 2], [0.2, 5], [-0.8, 0]]) put('kidportrait', -10.8, z, 270, { y: 6.3, kid }); for (const z of [3.05, 2.15, -1.8]) put('paleframe', -10.84, z, 270, { y: 6.3 });
     put('kidportrait', -7.2, 4, 90, { id: 'wh_portrait', y: 6.3, kid: 6 }); for (const [z, kid] of [[10.4, 4], [8.9, 1], [3, 5], [0.6, 2], [-5.2, 3], [-6.3, 0]]) put('kidportrait', -7.2, z, 90, { y: 6.3, kid }); for (const z of [9.65, -0.3]) put('paleframe', -7.16, z, 90, { y: 6.3 });
   },
@@ -14,7 +14,7 @@ export default {
     N('desk', -12.7, { id: 'nu_desk', w: 1.1, d: 0.5 }); N('toyshelf', -20.9); S('toyshelf', -12.3, { w: 1.1, h: 1.0 }); put('_candelabra', -11.5, 14.2);
     N('eyejar', -15.55, { id: 'nu_eyes' }); put('groove', -18.05, 2.95, 311, { id: 'nu_groove', d: 2.3 }); put('teaparty', -22.05, 15.0, 0, { id: 'nu_tea' }); put('crack', -22.84, 2.7, 270, { id: 'nu_crack', y: 6.13 }); put('floorblocks', -14.2, 7.3, 0, { id: 'nu_blocks' });
     [-19.4, -17.6, -15.8, -14, -12.4].forEach((x, i) => put('littlebed', x, 11.7, 0, { id: 'nu_bed_' + (i + 1), i })); // the inspection row: she walks along z 10.45, keep z 9.8 to 11 clear
-    put('chart', -11.17, 5.6, 90, { id: 'nu_chart', y: 6.35 });
+    put('loose', -12.3, 15.62, 0, { id: 'nu_puppet', y: 6.0 }); put('chart', -11.17, 5.6, 90, { id: 'nu_chart', y: 6.35 });
   },
   piproom({ put, N, S, W, E }) {
     put('fort', -21.25, -6.4, 270, { id: 'pr_fort', col: [[0, 1.1, 2.4, 0.15], [-1.2, 0, 0.15, 2.2], [1.2, 0, 0.15, 2.2]] }); W('wardrobe', -3.4, { id: 'pr_wardrobe' });
@@ -33,7 +33,7 @@ export default {
   odette({ put, N, S, W, E }) {
     E('_hearth', 8); put('_candelabra', 22.5, 1.0); put('pearlrug', 17, 8, 0, { id: 'od_rug' });
     N('canopybed', 20.7, { id: 'od_bed' }); N('sidetable', 19.25, { id: 'od_bedside' }); N('trimirror', 13.3, { id: 'od_mirror' }); N('frozencurtain', 17, { id: 'od_window' });
-    S('vanity', 17, { id: 'od_vanity' }); put('stool', 17, 14.6, 0); S('sidetable', 12.0, { id: 'od_tray' }); S('honeytray', 12.0, { id: 'od_honeytray', y: 5.685, d: 0.36 }); put('dressform', 21.7, 14.6, 45, { id: 'od_gown' }); put('chaise', 18.8, 9.6, 60);
+    S('vanity', 17, { id: 'od_vanity' }); put('stool', 17, 14.6, 0); S('sidetable', 12.0, { id: 'od_tray' }); S('honeytray', 12.0, { id: 'od_honeytray', y: 5.685, d: 0.36 }); put('dressform', 21.7, 14.6, 45, { id: 'od_gown' }); put('chaise', 18.8, 9.6, 60); put('loose', 18.8, 9.6, 60, { id: 'od_laid', y: 5.46 });
     W('desk', 3.6, { id: 'od_desk' }); W('letterheap', 3.6, { id: 'od_letters', y: 5.8, d: 0.5 }); W('trunk', 12.2); put('birdcage', 21.9, 11.2, 0, { y: 7.2, id: 'od_cage' });
     S('bouquets', 15.3, { id: 'od_flowers_1' }); S('bouquets', 18.75, { id: 'od_flowers_2' }); put('showbill', 11.2, 5.9, 270, { id: 'od_poster', y: 6.0 }); put('cobweb', 11.85, 15.15, 270, { y: 8.2, w: 1.4, d: 1.4, h: 1.2 });
   },
@@ -41,6 +41,6 @@ export default {
     put('dumbwaiter', -13.32, 5, 90, { id: 'de_dumb', y: 10.35 }); put('nest', -19.35, 6.6, 270, { id: 'de_bed' }); put('tallywall', -16.5, 4.18, 180, { id: 'de_wall', y: 10.4 });
     put('milkcrate', -15, 13.45, 0, { id: 'de_radio' }); put('milkcrate', -14.4, 13.4, 20); put('milkcrate', -19.6, 8.3, 10, { id: 'de_crate' }); W('bowlstack', 11.3, { id: 'de_bowls' });
     put('bike', -13.7, 8.6, 90, { id: 'de_bike' }); put('comics', -17.4, 8.4, 25, { id: 'de_comics' }); put('drawnmap', -17.9, 13.8, 0, { id: 'de_map', y: 10.7 }); put('backpack', -18.7, 5.0, 200, { id: 'de_pack' }); put('stringlights', -17, 9, 0, { id: 'de_lights', y: 12.3 });
-    E('trunk', 11.6, { id: 'de_trunk', w: 1.0 }); put('poster', -20.83, 9.75, 270, { id: 'de_poster_1', y: 10.45, n: 0 }); put('poster', -19.55, 13.83, 0, { id: 'de_poster_2', y: 10.6, n: 1 }); put('poster', -13.17, 9.75, 90, { id: 'de_poster_3', y: 10.45, n: 2 }); put('keepout', -18.75, 4.18, 180, { id: 'de_rules', y: 10.85 }); put('growth', -14.35, 4.18, 180, { id: 'de_growth', y: 10.05 });
+    put('loose', -13.7, 6.3, 90, { id: 'de_supper' }); E('trunk', 11.6, { id: 'de_trunk', w: 1.0 }); put('poster', -20.83, 9.75, 270, { id: 'de_poster_1', y: 10.45, n: 0 }); put('poster', -19.55, 13.83, 0, { id: 'de_poster_2', y: 10.6, n: 1 }); put('poster', -13.17, 9.75, 90, { id: 'de_poster_3', y: 10.45, n: 2 }); put('keepout', -18.75, 4.18, 180, { id: 'de_rules', y: 10.85 }); put('growth', -14.35, 4.18, 180, { id: 'de_growth', y: 10.05 });
   },
 };

@@ -1,7 +1,7 @@
 // Shared pieces the grand wing owns and other rooms borrow: dust sheets, wall clocks, lecterns, reading tables, the coat check, balloons, cobwebs.
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { TAU, clamp, mix, smooth, write, specks, watched, whenAway, facing, draped, openBook, pile, coat, frame, BOOKS } from './grand_kit.js';
-const T = WORLD_TEXT.grand, SHEET = [0.62, 0.63, 0.68];
+const T = WORLD_TEXT.grand, SHEET = [0.44, 0.45, 0.5];
 
 /** Roman dial, used by every hanging clock. */
 export const dial = P => P.paint('g_dial', 160, 160, (g, W) => {
@@ -70,7 +70,7 @@ export default {
     for (const s of [-1, 1]) { B.lathe('wood', s * (w / 2 - 0.3), 0.06, 0, [[0.1, 0], [0.13, 0.06], [0.06, 0.16], [0.12, 0.34], [0.07, 0.5], [0.11, h - 0.23]], 10, { color: c }); B.bevel('wood', s * (w / 2 - 0.3) - 0.06, 0, -d / 2 + 0.1, s * (w / 2 - 0.3) + 0.06, 0.08, d / 2 - 0.1, 0.02, { color: c }); } B.bevel('wood', -w / 2 + 0.3, 0.16, -0.035, w / 2 - 0.3, 0.23, 0.035, 0.01, { color: c });
     for (const s of [-1, 1]) { const x = s * w * 0.27, z = 0.05; // the lamps
       B.lathe('brass', x, h, z, [[0.1, 0], [0.1, 0.015], [0.03, 0.035], [0.014, 0.07], [0.014, 0.3]], 12); B.tube('brass', [[x, h + 0.3, z, 0.012], [x, h + 0.37, z, 0.012]], 5);
-      const sh = (r, y, k) => B.surf('glowB', (u, v) => [x + (u - 0.5) * 0.36, y + Math.sin(v * Math.PI) * r, z + (0.5 - v) * 0.17], 6, 6, { color: p => { const e = 1 - Math.abs(p[0] - x) * 2.2; return [0.05 * k * e, 0.5 * k * e, 0.2 * k * e]; } }); sh(0.085, h + 0.33, 1);
+      const sh = (r, y, k) => B.surf('glowB', (u, v) => [x + (u - 0.5) * 0.36, y + Math.sin(v * Math.PI) * r, z + (0.5 - v) * 0.17], 6, 6, { color: p => { const e = 1 - Math.abs(p[0] - x) * 2.2; return [0.02 * k * e, 0.2 * k * e, 0.09 * k * e]; } }); sh(0.085, h + 0.33, 1);
       B.surf('glowB', (u, v) => [x + (0.5 - u) * 0.34, h + 0.333, z + (0.5 - v) * 0.15], 1, 1, { color: [1.9, 1.5, 0.7] });
       for (const e of [-1, 1]) B.at({ x: x + e * 0.18, y: h + 0.33, z, ry: 90 }, () => B.cut('brass', Array.from({ length: 9 }, (_, i) => [Math.cos(i / 8 * Math.PI) * 0.09, Math.sin(i / 8 * Math.PI) * 0.09]), -0.004, 0.004, {}));
       P.halo(x, h + 0.33, z, 0.9, 'base', 0.25); P.lamp(x, h + 0.55, z - 0.1, [0.75, 0.95, 0.5], 0.85, 4.5, 0); }

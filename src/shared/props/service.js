@@ -10,7 +10,7 @@ export default {
     put('servantbell', -18.7, -11.5, 270, { id: 'ki_bell_1', y: 1.72, ...BELL }); put('servantbell', -9.8, -14.7, 90, { id: 'ki_bell_2', y: 1.72, ...BELL }); put('servantbell', -13.42, -19.7, 180, { id: 'ki_bell_3', y: 1.72, ...BELL });
     put('bellboard', -16.05, -8.21, 0, { id: 'ki_bellboard', y: 2.35 }); put('chalkboard', -12.25, -8.18, 0, { id: 'ki_chalkboard', y: 1.1, w: 1.45, h: 1.0 }); put('certificate', -16.9, -8.19, 0, { id: 'ki_cert', y: 1.35 });
     put('dumbwaiter', -18.68, -10.2, 270, { id: 'ki_dumb', y: 0.35 }); put('tally', -18.82, -8.95, 270, { y: 0.92 }); put('sacks', -18.35, -8.65, 270); put('barrel', -10.08, -11.2, 0); put('bonebowl', -15.88, -19.71, 180, { y: 0.88 });
-    put('stain', -16.6, -17.4, 60, { id: 'ki_drag' }); put('handprint', -18.82, -17.95, 270, { y: 0.9 });
+    put('loose', -16.1, -8.36, 0, { id: 'ki_places' }); put('stain', -16.6, -17.4, 60, { id: 'ki_drag' }); put('handprint', -18.82, -17.95, 270, { y: 0.9 });
   },
   servstair({ put, E, W }) {
     put('liftcage', -8.25, -20.95, 180, { id: 'ss_lift', col: [[-1.03, 0, 0.05, 2.0], [1.03, 0, 0.05, 2.0]] }); E('bootrack', -18.85, { w: 0.9 }); put('mousehole', -7.18, -19.75, 90); put('scratches', -7.17, -18.85, 90, { y: 0.98 });
@@ -27,6 +27,6 @@ export default {
     put('hidebarrel', -21.35, 2.2, 270, { id: 'ce_hide', w: 0.95, d: 0.95 }); put('crate', -15, -1.5, 90, { id: 'va_crate' }); S('preserves', -17.4); S('barrel', -19.4);
     E('heightpost', -2.2, { id: 'ce_heights' }); put('nook', -8.3, -3.4, 90, { y: -4.42 }); put('_candelabra', -18.9, -7.55); S('_candelabra', -10.4);
     put('tinytable', -21.35, 6.1, 270, { sign: true }); put('tinytable', -15.6, 0.5, 200, { y: -2.9 }); // the end of the maze, and the top of a wine rack
-    put('mist', -15, 0); put('rat', -15.5, -5.6, 0, { run: 7 }); put('drain', -11.9, -5.6);
+    put('loose', -11.9, -5.75, 0, { id: 'ce_prints' }); put('mist', -15, 0); put('rat', -15.5, -5.6, 0, { run: 7 }); put('drain', -11.9, -5.6);
   },
 };
