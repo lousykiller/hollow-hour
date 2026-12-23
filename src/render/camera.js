@@ -34,7 +34,7 @@ export function createRig(mapdata, mansion) {
     for (let t = 0.06; t <= max + 1e-6; t += 0.07) { if (!free(a[0] + dir[0] * t, a[1] + dir[1] * t, a[2] + dir[2] * t)) break; good = t; }
     return good;
   }
-  let look = 0, lean = 0, at = null, fpK = 0, step = 0, dist = 3.2, side = 0.45, sy = null, shakeA = 0, t = 0, px = 0, pz = 0;
+  let look = 0, lean = 0, at = null, fpK = 0, step = 0, dist = 3.2, side = 0.45, sy = null, shakeA = 0, t = 0, px = 0, pz = 0, from = null, relT = 0, relD = 1;
   return {
     free, fade: 1, firstPerson: false,
     /** A cutscene owns the camera: view.shot is { pos:[x,y,z], look:[x,y,z], fov, roll? }. */
@@ -45,6 +45,8 @@ export function createRig(mapdata, mansion) {
       if (camera.fov !== shot.fov) { camera.fov = shot.fov; camera.updateProjectionMatrix(); }
       return { yaw: me.torch ? me.yaw : yaw, pitch: me.torch ? me.pitch : pitch, forward: [dx, dy, dz] }; // the first flashlight follows `me`
     },
+    /** The scene is over: drift from the last shot into the player's own view instead of cutting. */
+    release(camera, secs = 1.1) { from = { p: camera.position.clone(), q: camera.quaternion.clone(), f: camera.fov }; relT = relD = secs; },
     shake(a) { shakeA = Math.min(1.5, shakeA + a); },
     update(camera, p, input, dt, { reduceMotion = false, snap = false, gentle = false, focus = null, hurry = false } = {}) {
       t += dt;
@@ -82,7 +84,9 @@ export function createRig(mapdata, mansion) {
       camera.rotation.set(pitch + Math.sin(t * 39) * 0.012 * k, yaw + Math.sin(t * 31) * 0.009 * k, Math.sin(t * 27) * 0.012 * k, 'YXZ');
       fpK += ((fp ? 1 : 0) - fpK) * (snap ? 1 : 1 - Math.exp(-dt * 10)); if (Math.abs((fp ? 1 : 0) - fpK) < 0.01) fpK = fp ? 1 : 0;
       const fov = camera.aspect < 1 ? 78 + 6 * fpK : 62 + 13 * fpK;
-      if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
+      let f = fov;
+      if (relT > 0 && from) { const u = 1 - (relT -= dt) / relD, k = u >= 1 ? 1 : u * u * (3 - 2 * u); f = from.f + (fov - from.f) * k; camera.position.lerpVectors(from.p, camera.position, k); camera.quaternion.slerpQuaternions(from.q, camera.quaternion.clone(), k); if (k < 0.995) { const far = Math.hypot(camera.position.x - p.x, camera.position.y - (sy ?? p.y) - 1.5, camera.position.z - p.z); this.fade = Math.max(this.fade, Math.min(1, Math.max(0, (far - 1.1) / 0.8))); if (far > 1.1) this.firstPerson = false; } }
+      if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); }
       return { yaw, pitch, forward: [fx, fy, fz] };
     },
   };

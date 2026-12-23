@@ -21,7 +21,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
   const word = (label, fn, { cls = '', sub, ico } = {}) => h(`button.fr-word${cls ? '.' + cls : ''}`, { onclick: tapped(fn) }, ico && icon(ico), h('span', label, sub && h('small', sub)));
   const back = (fn, label = 'Back') => h('button.fr-back', { 'aria-label': label, onclick: tapped(fn, 'ui_back') }, icon('back'));
   const plate = code => h('div.fr-plate', { 'aria-label': 'Party code ' + (code || '').split('').join(' ') }, ...(code || '    ').slice(0, 4).split('').map(x => h('b', x)));
-  let mode = null, live = null, mark = null, blackT = 0, shots = {}, covered = false;
+  let mode = null, live = null, mark = null, touch, awake = false; const touched = new Promise(r => { touch = r; }); let blackT = 0, shots = {}, covered = false;
   const photo = id => shots[id] ? h('img', { src: shots[id], alt: '', draggable: 'false' }) : portrait(id);
 
   // ---- what the house does while you wait
@@ -35,13 +35,31 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
     else if (k === 'dog') { sfx('bark', { vol: 0.35 }); setTimeout(() => { if (mode === 'title') { glass.paw(); sfx('whine', { vol: 0.5 }); } }, 2400); }
   }
 
+  // ---- before anything else: a small hand on the outside of the iced glass. Put yours on it. (Phones allow no sound until somebody touches the page.)
+  function rouse() { if (!awake) { awake = true; touch(); } }
+  function gate(el) {
+    const rest = [...el.children]; let gone = false; rest.forEach(e => { e.inert = true; }); el.classList.add('asleep'); glass.hold(true);
+    const wake = e => {
+      if (gone) return; gone = true; audio?.unlock?.(); const r = root.getBoundingClientRect(), W = r.width, H = r.height; glass.hold(false); glass.hand(W / 2, H * 0.4, 1.7); if (e.clientX) glass.hand(e.clientX - r.left, e.clientY - r.top);
+      sfx('heartbeat', { vol: 0.9 }); navigator.vibrate?.(40); b.classList.add('off');
+      // and something answers, all over the glass
+      if (!gentle()) [[0.22, 0.3], [0.8, 0.24], [0.68, 0.56]].forEach(([x, y], i) => setTimeout(() => { if (mode !== 'title') return; glass.hand(W * x, H * y, 1.15, i % 2 ? 0.5 : -0.4); sfx('door_pound', { vol: 0.45 + i * 0.12 }); if (!calm()) glass.jolt(); if (!settings().reduceFlash) glass.flash(0.1 + i * 0.05); }, 420 + i * 170));
+      setTimeout(() => { rest.forEach(x => { x.inert = false; }); el.classList.remove('asleep'); mark?.stare(2); b.remove(); }, gentle() ? 500 : 1000); rouse();
+    };
+    const b = h('button.fr-wake', { 'aria-label': 'Put your hand on the glass to begin', onpointerup: wake, onclick: wake }, h('p', 'Put your hand on mine.'), h('small', 'Sound on. Headphones are worse.')); return b;
+  }
+
   const V = {
     title(d) {
       const more = d.canContinue ? word('Continue', () => emit('continue'), { sub: d.continueText }) : null; mark = logo(); const snapshot = polaroid(() => sfx('ui_open'));
       const el = h('div.fr.fr-title', h('div.lock', mark, h('p.tag', 'It has been 3:07 AM for a hundred years.')),
         h('nav.menu', word('Play with friends', () => emit('create'), { cls: 'lead' }), h('div.pair', word('Join code', () => go('join', {})), word('Play solo', () => emit('solo'))), more),
         h('button.fr-back.gear', { 'aria-label': 'Settings', onclick: tapped(() => openOver('settings', {})) }, icon('gear')), snapshot);
-      setCls(el, 'cont', !!more); el._photos = () => snapshot._show(shots); el._photos(); el._tick = dt => { mark.tick(dt); snapshot._tick(dt); }; return el;
+      if (d.gate && !awake) el.append(gate(el)); else rouse();
+      // upright, the dashboard is as tall as the menu, and the tower clock hangs in the gap under the logo
+      const lock = el.firstChild, menu = lock.nextSibling; let was = '';
+      el._place = () => { const W = root.clientWidth, H = root.clientHeight, foot = lock.offsetTop + lock.offsetHeight, top = menu.offsetTop, key = [W, H, foot, top].join(); if (key === was) return; was = key; const dash = Math.round((H - top + 24) / 0.9); root.style.setProperty('--dash', dash + 'px'); stage.sky(W < H ? [foot + 12 + H * 0.042, Math.max(foot + H * 0.2, H - dash * 0.9 - 58)] : null); };
+      setCls(el, 'cont', !!more); el._photos = () => snapshot._show(shots); el._photos(); el._tick = dt => { el._place(); mark.tick(dt); snapshot._tick(dt); }; return el;
     },
     join(d) {
       let code = cleanCode(d.code); const cells = [0, 1, 2, 3].map(() => h('b')), msg = h('p.msg', { role: 'status' });
@@ -104,7 +122,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
   for (const k of ['pointerup', 'pointercancel', 'pointerleave']) base.addEventListener(k, e => { held = false; if (e.pointerType !== 'mouse' && mode) { stage.pointer(0, 0); glass.parallax(0, 0); } });
 
   return {
-    views: V, glass, stage, get shots() { return shots; },
+    views: V, glass, stage, /** settles at the first touch, when sound is allowed */ touched, get shots() { return shots; },
     /** screens.go tells us which page is up; null means the game (or nothing) is. */
     shown(name, el) {
       const was = mode; mode = MODES[name] || null; if ((was === 'join' || was === 'create') && mode) stage.unwatched(); live = mode ? el : null; root.classList.toggle('front', !!mode); if (name !== 'title') mark = null;

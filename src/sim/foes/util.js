@@ -23,6 +23,8 @@ export const roomOf = (api, o) => api.world.roomAt(o.x, o.y + 0.3, o.z);
 // Doors: what a foe may walk through (it opens anything not locked), and what light and sight pass through right now.
 export const passable = s => id => !s.doors[id]?.locked; // foes deal with any door that is not locked
 export const clear = (api, a, b, ha = 1.6, hb = 1.2) => api.world.ray(a.x, a.y + ha, a.z, b.x, b.y + hb, b.z, api.state, { low: false }) >= 0.99;
+/** did this hidden player make any sound this tick: out of breath, or (voice mode) a real one */
+export const heardIn = (api, p) => api.noises.some(n => n.pid === p.pid && n.r > 0);
 export const canCatch = (api, p) => (p.st === 'ok' || p.st === 'hidden') && !(p.safe > api.t);
 
 export function setMode(f, mode) { if (f.mode !== mode) { f.mode = mode; f.modeT = 0; } }
@@ -112,9 +114,9 @@ export function caught(api, f, p, kind) {
   api.down(p.pid, kind);
 }
 // A blow throws you; the second one inside 14 s puts you down.
-export function blow(api, p, from, kind, power = 7, soft = 0) { // soft: it hurts and throws, but never finishes anyone
-  const s = api.state, h = (s.hurt ||= {})[p.pid] ||= { n: 0, t: -99 }; if (p.st !== 'ok' || p.safe > api.t || api.t - h.t < 1.3) return false;
-  h.n = api.t - h.t > 14 || soft ? 1 : h.n + 1; h.t = api.t; if (h.n >= 2) { h.n = 0; caught(api, null, p, kind); return true; }
+export function blow(api, p, from, kind, power = 7, soft = 0) { // soft 1: it hurts but never finishes anyone; soft 2: it only throws
+  const s = api.state, h = (s.hurt ||= {})[p.pid] ||= { n: 0, t: -99 }; if (p.st !== 'ok' || p.safe > api.t || api.t - Math.max(h.t, h.s || -99) < 1.3) return false;
+  if (soft > 1) h.s = api.t; else { h.n = api.t - h.t > 14 || soft ? 1 : h.n + 1; h.t = api.t; } if (h.n >= 2) { h.n = 0; caught(api, null, p, kind); return true; }
   api.emit({ t: 'scare', k: 'hit', to: p.pid, x: from.x, y: from.y ?? p.y, z: from.z }); knock(api, p, from, power, 4, 0.8); return true;
 }
 // The cases (docs/CASES.md). After the last boss stage a resident waits, harmless, until the party has chosen what they need.

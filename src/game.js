@@ -24,7 +24,7 @@ export function line(id, ev = {}) {
 
 export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, transport: given, settings = {}, onStatus, onRoster }) {
   let mover = createMover(me.char); const world = getWorld(), interp = createInterp();
-  let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, lastSt = null, charNow = me.char, hitT = {}, others = {}, voAct = null, stuckT = 0;
+  let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, charNow = me.char, hitT = {}, others = {}, voAct = null, stuckT = 0;
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
   const session = createSession({ transport, me, create: create || solo,
     createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: { lobby: 1, ...settings } }); game.sim = sim; return sim; },
@@ -37,7 +37,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
 
   function onEvent(e) {
     switch (e.t) {
-      case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; if (l.who === 'wren' && state && !state.flags.wren_found && state.act < 4 && !/mimic/.test(e.id)) l.radio = 1; ui.say(l); break; }
+      case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; if (l.who === 'wren' && state && !state.flags.wren_found && state.act < 4 && !/mimic/.test(e.id)) l.radio = 1; if (e.us) l.at = { x: e.x, y: e.y, z: e.z }; ui.say(l); break; }
       case 'sfx': audio.sfx(e.k, { x: e.x, y: e.y, z: e.z, vol: e.vol, rate: e.rate, occluded: behind(e) }); break;
       case 'shake': render.shake(e.a); break;
       case 'scare': { if (!e.soft) voice.scare(); const soft = e.soft || actors.isSoft?.(e.k), own = actors.ownsSound?.(e.k), lead = gentle() || soft ? 0 : e.lead; // the house goes quiet, then the picture and the hit land together
@@ -46,6 +46,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
       case 'knock': mover.knock(e); break;
       case 'flash': render.flash(); break;
       case 'toast': { const l = line(e.id, e); ui.toast({ text: l.text, icon: e.icon }); break; }
+      case 'text': { const l = line(e.id, e); ui.event({ t: 'text', name: SPEAKERS[e.from] || 'Wren', text: l.text }); navigator.vibrate?.([60, 90, 60]); break; }
       case 'got': audio.sfx('pickup'); break;
       case 'checkpoint': audio.sfx('hint'); break;
       case 'badge': { const l = line('badge_' + e.k); audio.sfx('badge'); ui.event({ ...e, text: l.missing ? undefined : l.text }); break; }
@@ -78,9 +79,8 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     V.players[session.pid] = { ...p, x: mover.x, y: mover.y, z: mover.z, yaw: mover.yaw, face: mover.face ?? mover.yaw, pitch: mover.pitch, anim: p.st === 'ok' ? mover.anim : p.anim, speed: mover.speed, torch: p.st === 'ok' && mover.torch ? 1 : 0, stam: mover.stam, batt: mover.batt };
     sounds(V, p, dt);
     if (session.isHost && (saveT += dt) > 5 && !state.lobby) { saveT = 0; try { localStorage.setItem(SAVE, JSON.stringify({ at: Date.now(), room, solo, char: me.char, pid: session.pid, state })); } catch { /* full or private */ } }
-    if (p.st !== lastSt) { if (p.st === 'waking') audio.sfx('blanket'); lastSt = p.st; }
     return { stuck: stuckT > 1.6, state: V, me: session.pid, prompts, held: heldId, hostT: state.t, input: inp, fear, isHost: session.isHost, roster: session.roster, status: session.status, room,
-      sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, gentle: gentle() };
+      sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, brightness: ui.settings?.brightness, gentle: gentle() };
   }
 
   // your own heart, in your hand: lub-dub on phones that can buzz, faster and harder as it gets close

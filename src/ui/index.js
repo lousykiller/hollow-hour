@@ -87,7 +87,8 @@ export function createUI(host, { audio = null } = {}) {
   function event(ev) {
     switch (ev?.t) {
       case 'say': if (ev.k && ev.pid) hud.bubble(ev.pid, { say: ev.k }); else talk.say(ev); return true;
-      case 'chat': hud.bubble(ev.pid ?? ev.who, { say: ev.k }); return true;
+      case 'text': talk.text(ev); return true;
+      case 'chat': hud.bubble(ev.pid ?? ev.who, { say: ev.k, at: ev.us ? { x: ev.x, y: ev.y, z: ev.z } : null }); return true;
       case 'emote': hud.bubble(ev.pid ?? ev.who, { emote: ev.k }); return true;
       case 'toast': talk.toast(ev); return true;
       case 'badge': talk.toast({ badge: true, text: ev.text || ev.name || String(ev.k).replace(/_/g, ' '), icon: ev.icon }); return true;
