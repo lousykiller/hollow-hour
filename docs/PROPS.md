@@ -45,3 +45,6 @@ The world never decides anything: it shows `state`. Decorative life (a rocking c
 `node tools/look.mjs .shots/a.png --rooms kitchen "near('ki_stove')" "near('ki_stove',{side:-60,torch:true,lights:'dim'})" "setView('kitchen',0.5,-0.05)"` then read the PNGs. `near(id,{dist,side,up,at,torch,lights,puz,flags,players})`. `W=800 python3 tools/sheet.py .shots/s.png 2 a.png b.png` makes a contact sheet. Look at every model you make from two sides, in `dim` with the torch and in `on`, and fix what is ugly. Then look at the room from its doors.
 
 Before you hand over: `node tests/world/props.mjs`, `node tests/shared/map.mjs`, `node tools/build.mjs`, and zero console errors.
+
+## A second night
+`S.state.settings.last = { home, chars }` exists on every night after the host's first. `lastParty(S)` in `props/entry_again.js` gives the characters (`[]` on a first night). So far: the photograph in the foyer (`fo_again`; on a first night only a pale patch and a nail), last night's coats still on the hooks, and your own old footprints in the drive, with the tall ones that walked you out and went back in. Set it in the room viewer with `settings: { again: 1, last: { home: 1, chars: ['dex', 'ivy'] } }`.

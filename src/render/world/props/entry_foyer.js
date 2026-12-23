@@ -2,6 +2,7 @@
 import { write } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { TAU, GOLD, OLD, WALNUT, MAHOG, EBONY, mul, clamp, looks, bearing, arc, turn, shiftAt, crooked } from './entry_kit.js';
+import { lastParty } from './entry_again.js';
 
 const T = WORLD_TEXT.entry, INKY = [0.03, 0.03, 0.04];
 /** One small coat hanging from a rail, drawn round its own hook. */
@@ -88,7 +89,7 @@ function coathooks(P) {
   B.surf('lacquer', (u, v) => { const a = -u * TAU, r = v * (0.2 + 0.05 * Math.sin(a * 3)); return [X(1) + Math.sin(a) * r * 1.3, 0.004, -0.12 + Math.cos(a) * r * 0.7]; }, 14, 1, { color: [0.05, 0.06, 0.09] });
   const slots = [2, 3, 4, 0], kids = slots.map((at, i) => { const out = {}; for (const [who, [c, sh]] of Object.entries(KID)) out[who] = P.part('c' + i + who, [X(at), Y + 0.02, D - 0.12], b => { coat(b, 0.26, 0.6 + (i % 2) * 0.06, c, { trim: mul(c, 0.45), button: 'wood' }); b.at({ y: -Y - 0.02 }, () => { for (const s of [-1, 1]) shoe(b, s * 0.05, sh, 0.0); }); }, { hidden: true, ry: (i * 37) % 14 - 7 }); return out; });
   const last = P.part('last', [X(5), Y + 0.02, D - 0.12], b => coat(b, 0.24, 0.62, [0.75, 0.72, 0.68], { trim: [0.42, 0.06, 0.07], double: true }), { hidden: true }); // one more. Nobody brought it.
-  let n = 0; const show = S => { const ps = Object.keys(S.state.players || {}).sort().slice(0, 4); kids.forEach((k, i) => { const who = i < n && ps[i] ? S.state.players[ps[i]].char || 'milo' : ''; for (const c in k) k[c].visible = c === who; }); last.visible = n > ps.length; };
+  let n = 0; const show = S => { const ps = Object.keys(S.state.players || {}).sort().slice(0, 4), old = lastParty(S); /* last night's coats never left */ kids.forEach((k, i) => { const who = i < n && ps[i] ? S.state.players[ps[i]].char || 'milo' : old[i] || ''; for (const c in k) k[c].visible = c === who; }); last.visible = n > ps.length; };
   P.shift(v => { n = v; }, { y: 0.8, r: 1.4 }); P.when(S => n + '/' + Object.values(S.state.players || {}).map(p => p.char).join(), () => { dirty = 1; }); let dirty = 0;
   P.update(S => { if (dirty) { dirty = 0; show(S); } for (const k of kids) for (const c in k) if (k[c].visible) k[c].rotation.z = 0.012 * Math.sin(S.t * 0.9 + k[c].position.x * 7); });
 }
