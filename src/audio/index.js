@@ -2,12 +2,13 @@
 import { render, release, cached, noiseBuffer, rng, shaperCurve, stats as synthStats } from './synth.js';
 import { SFX as BASE } from './sfx.js';
 import { INTENSE } from './sfx_intense.js';
+import { COMEDY } from './sfx_comedy.js';
 import { INST, instBuffer } from './inst.js';
 import { TRACKS } from './music.js';
 import { ROOM_AMB, AMB_SFX } from './ambience.js';
 import { VOICES, plan, build } from './babble.js';
 
-export const SFX = { ...BASE, ...INTENSE };
+export const SFX = { ...COMEDY, ...BASE, ...INTENSE };
 SFX.sting_big = { ...SFX.sting_big, scare: true };
 export const SFX_KEYS = Object.keys(SFX), MUSIC_KEYS = Object.keys(TRACKS), VOICE_KEYS = Object.keys(VOICES), ROOM_KEYS = Object.keys(ROOM_AMB);
 const MAX_VOICES = 24;

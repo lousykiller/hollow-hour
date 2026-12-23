@@ -15,34 +15,48 @@ API = 'https://api.elevenlabs.io/v1/'; RAW = os.environ.get('VO_RAW', os.path.ex
 light = lambda secs=.4, wet=.06, dark=5500: (lambda x: room(x, secs, wet, dark))
 
 # who: (voice description, a line to audition with, delivery tag for eleven_v3, stability, effects)
-KID = 'Natural, unpolished, real teenager talking to friends, not an announcer. Close microphone, clean studio recording. '
+# ElevenLabs does not design children's voices, so the teenagers are played by young adults, as in most animation. Pip is played by a
+# grown woman who does children's roles (Rama's call).
+KID = 'An adult voice actor in their early twenties, natural and unpolished, chatting with friends, not an announcer. Close microphone, clean studio recording. '
+# Lighter than cast.py: these voices act, so the effects only place them in the house. Every word must be easy to follow.
+def e_tube(x): y = band(drive(x, 1.4), 220, 5200); return room(mix((x, .35, 0), (y, .7, 0), (ring(y, [(410, 1), (820, .7), (1240, .5)], .016), .16, 0)), .5, .1, 3000)
+def e_keeper(x): lo = body(x, .93, -1.5); return room(mix((x, .45, 0), (lo, .75, 0), (body(x, .75, -8), .28, .01), (ticks(len(x) + SR // 2, 116, .035, 1900), 1, 0)), 2.2, .16, 2600)
+def e_suet(x): y = body(x, .94, -1); return room(mix((y, .9, 0), (ring(y, [(148, 1), (392, .9), (705, .6), (1130, .45)], .045), .28, .004)), .7, .12, 2600)
+def e_nettle(x):
+    tk = np.zeros(len(x) + SR // 3); r = np.random.default_rng(8); t = np.arange(int(.05 * SR)) / SR
+    for _ in range(int(len(x) / SR * 2)): i = r.integers(0, len(x)); tk[i:i + len(t)] += r.uniform(.02, .06) * np.sin(2 * np.pi * r.choice([2900, 3700, 5200]) * t) * np.exp(-t * 170)
+    return room(mix((x, 1, 0), (whisper(x), .16, 0), (tk, 1, 0)), .6, .1, 7000)
+def e_latch(x): return room(mix((x, 1, 0), (whisper(x), .14, 0), (body(x, 1.04), .2, .045)), .35, .05, 6000)
+def e_thorne(x): n = len(x) + SR // 2; wind = band(np.random.default_rng(1).standard_normal(n) * .012, 250, 900, 2); return room(mix((x, 1, 0), (body(x, .92), .25, 0), (whisper(x), .15, 0), (wind, 1, 0)), 1.1, .1, 4000)
+def e_far(x): return room(x, 1.5, .11, 6500)
 C = {
- 'voice':  ('A warm, refined English gentleman in his late sixties. Rich, amused, velvety low tenor, 1920s manners, the host of the best party in town who is delighted you came. Close to the microphone, unhurried, kind. Perfect audio quality.', '[warmly]', .5, K.tube),
- 'keeper': ('A colossal, ancient English man. Very deep chest voice, slow, grinding, heavy with grief and rage held down, like a cathedral clock that learned to speak. Every word weighs a ton. Perfect audio quality.', '[coldly]', .5, K.keeper),
- 'suet':   ('A gigantic cook from the north of England, fifties. Huge wet booming baritone, thick throat, heavy breathing through the mouth, hurt feelings under the shouting. Perfect audio quality.', '[booming, breathing heavily]', 0, K.suet),
- 'nettle': ('A prim Edwardian English nanny, thin and high, porcelain-perfect diction, whispering sweetly with no warmth at all. Tight, bright, unblinking, never seems to breathe in. Very creepy. Perfect audio quality.', '[whispers sweetly]', .5, K.nettle),
- 'latch':  ('An immaculate English butler, fifties. Soft, close, nasal murmur right behind your ear, clipped consonants, faintly offended, too calm. Perfect audio quality.', '[murmurs]', .5, K.latch),
- 'thorne': ('A very old Yorkshire gardener left out in the frost for a century. Slow, dry, cracked, rasping whisper of a voice, like roots and dead leaves, but a kind man underneath. Perfect audio quality.', '[hoarse, slowly]', .5, K.thorne),
- 'odette': ('A gentle English mother in her thirties. Low, husky, exhausted, tender voice, barely above a whisper, as if using it for the first time in a hundred years. Perfect audio quality.', '[softly, tired]', .5, K.odette),
- 'pip':    ('A small eight-year-old English girl, 1920s. Plain, serious, matter-of-fact, clear light voice. Not cute, not spooky, just honest. Perfect audio quality.', '', .5, lambda x: room(mix((x, 1, 0), (whisper(x), .12, .09)), 1.5, .2, 7000)),
- 'wren':   (KID + 'American girl, 13. Quick, dry, bright, slightly raspy, sarcastic, talks fast when she is scared.', '[quick, whispering a little]', 0, lambda x: walk(x)),
- 'milo':   (KID + 'American boy, 15. Voice still cracking, cheerful, rambling, nervous jokes, talks to fill silence.', '[nervous, joking]', 0, light()),
- 'sage':   (KID + 'American girl, 16. Precise, smart, cool alto, deadpan, crisp consonants even when panicking.', '[deadpan]', .5, light()),
- 'dex':    (KID + 'American boy, 16. Loud, confident, athletic, low young voice, big energy, gets quiet when it matters.', '[loud, confident]', 0, light()),
- 'ivy':    (KID + 'American girl, 15. Soft, dreamy, breathy, slow, says strange true things without any weight.', '[quietly]', .5, light()),
- 'gerald': ('American boy, 14, from 1986. Fast, friendly, nasal, mall-arcade enthusiasm, voice cracks, says whoa a lot. Perfect audio quality.', '[excited]', 0, light(.7, .1)),
+ 'voice':  ('A warm, refined English gentleman in his late sixties. Rich, amused, velvety low tenor, 1920s manners, the host of the best party in town who is delighted you came. Close to the microphone, unhurried, kind. Perfect audio quality.', '[warmly]', .5, e_tube),
+ 'keeper': ('A colossal, ancient English man. Very deep chest voice, slow, grinding, heavy with grief and rage held down, like a cathedral clock that learned to speak. Every word weighs a ton. Perfect audio quality.', '[coldly]', .5, e_keeper),
+ 'suet':   ('A gigantic cook from the north of England, fifties. Huge wet booming baritone, thick throat, heavy breathing through the mouth, hurt feelings under the shouting. Perfect audio quality.', '[booming, breathing heavily]', 0, e_suet),
+ 'nettle': ('A prim Edwardian English nanny, thin and high, porcelain-perfect diction, whispering sweetly with no warmth at all. Tight, bright, unblinking, never seems to breathe in. Very creepy. Perfect audio quality.', '[whispers sweetly]', .5, e_nettle),
+ 'latch':  ('An immaculate English butler, fifties. Soft, close, nasal murmur right behind your ear, clipped consonants, faintly offended, too calm. Perfect audio quality.', '[murmurs]', .5, e_latch),
+ 'thorne': ('A very old Yorkshire gardener left out in the frost for a century. Slow, dry, cracked, rasping whisper of a voice, like roots and dead leaves, but a kind man underneath. Perfect audio quality.', '[hoarse, slowly]', .5, e_thorne),
+ 'odette': ('A gentle English mother in her thirties. Low, husky, exhausted, tender voice, barely above a whisper, as if using it for the first time in a hundred years. Perfect audio quality.', '[softly, tired]', .5, e_far),
+ 'pip':    ('An adult woman, a professional English animation voice actress in her thirties, performing the role of a little girl in a cartoon film. Small, clear, high, light voice. Plain, serious and matter-of-fact, never cute, never spooky. Perfect audio quality.', '', .5, e_far),
+ 'pip_b':  ('From the voice library.', '', .5, e_far),
+ 'wren':   (KID + 'American woman, 21. Light, quick, dry, bright, slightly raspy, sarcastic, talks fast when nervous.', '[quick, whispering a little]', 0, lambda x: walk(x)),
+ 'milo':   (KID + 'American man, 21. Light tenor, cheerful, rambling, nervous jokes, talks to fill silence.', '[nervous, joking]', 0, light()),
+ 'sage':   (KID + 'American woman, 22. Precise, smart, cool alto, deadpan, crisp consonants even when alarmed.', '[deadpan]', .5, light()),
+ 'dex':    (KID + 'American man, 22. Loud, confident, athletic, low easygoing voice, big energy.', '[loud, confident]', 0, light()),
+ 'ivy':    (KID + 'American woman, 21. Soft, dreamy, airy, slow, says strange true things without any weight.', '[quietly]', .5, light()),
+ 'gerald': ('American man, 21, Californian. Fast, friendly, nasal light tenor, laid-back 1980s movie enthusiasm, says whoa a lot. Perfect audio quality.', '[excited]', 0, light(.7, .1)),
  'donna':  ('American woman, 50, Midwestern. Warm, steady, worn voice on the phone late at night, trying very hard not to cry. Perfect audio quality.', '[voice breaking slightly]', .5, lambda x: band(drive(x, 1.6), 330, 3300)),
 }
 def walk(x): # Wren on the walkie, without the pitch shift the free voice needed
     y = band(drive(x, 2.6), 420, 3200); n = len(y); clk = band(np.random.default_rng(9).standard_normal(int(.07 * SR)) * .16, 900, 3600, 2)
     return mix((clk, 1, 0), (y + band(np.random.default_rng(1).standard_normal(n) * .012, 700, 3500, 2), 1, .09), (clk, .8, .10 + n / SR))
-hedge = lambda x: swell(mix((whisper(x), 1, .1), (whisper(body(x, .85)), .8, 0), (whisper(body(x, 1.15)), .6, .27)), 1.1, .6)
+hedge = lambda x: swell(mix((x, .7, 0), (whisper(x), .6, 0), (whisper(body(x, .85)), .25, .12), (whisper(body(x, 1.15)), .2, .22)), 1, .35)
 # a role that borrows somebody else's voice: (whose, tag, stability, effects)
-ALIAS = {'song': ('odette', '[singing softly, unaccompanied lullaby]', .5, K.odette), 'hedge': ('nettle', '[whispers]', .5, hedge), 'walls': ('odette', '[whispers]', .5, K.walls),
- 'stranger': ('gerald', '[whispers, unsure]', .5, light()), 'keeper_soft': ('voice', '[broken, very quiet]', .5, K.keeper_soft), 'suet_free': ('suet', '[tired, gentle]', .5, light(.6, .1))}
+ALIAS = {'song': ('odette', '[singing softly, unaccompanied lullaby]', .5, e_far), 'hedge': ('nettle', '[whispers]', .5, hedge), 'walls': ('odette', '[whispers]', .5, lambda x: swell(mix((x, .8, 0), (whisper(x), .5, .02), (whisper(body(x, .85)), .25, .16)), 1, .35)),
+ 'stranger': ('gerald', '[whispers, unsure]', .5, light()), 'keeper_soft': ('voice', '[broken, very quiet]', .5, e_far), 'suet_free': ('suet', '[tired, gentle]', .5, light(.6, .1))}
 AUDITION = "Do come in. It has been such a very long night, and I had almost given up on company. Stand where I can see you. No, a little closer. There. Now tell me, are you quite awake?"
 KIDSAY = "Okay, so, nobody panic, but the door we came in through? It's not there anymore. I'm serious. Look at it. That's a wall. That is just a wall now. Why is nobody else freaking out about this?"
-AUD = {'suet': "Who is in my cellar? WASH YOUR HANDS! Nobody leaves my table hungry. Nobody! I made this for you. I stood here all night and I made this, and you have not touched one bite.", 'pip': "Papa said the clock would fix it. I had my supper, and then I had it again, and then I had it again. Nanny doesn't blink now. You can sit down if you like. I'm not tired. I'm only a little tired."}
+AUD = {'pip': "Papa said the clock would fix it. I had my supper, and then I had it again, and then I had it again. Nanny does not blink now. You can sit down if you like. The dog is called Biscuit.", 'suet': "Who is in my cellar? WASH YOUR HANDS! Nobody leaves my table hungry. Nobody! I made this for you. I stood here all night and I made this, and you have not touched one bite."}
 
 def call(path, body=None, tries=4):
     for i in range(tries):

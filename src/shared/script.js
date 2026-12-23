@@ -27,6 +27,21 @@ export const SCRIPT = {
   title_dare_3: { who: 'milo', text: 'Bring us back a ghost!' },
   title_dare_4: { who: 'wren', text: 'You guys are coming too, right? Guys?' },
 
+  // ---------- Intro cutscene. All four friends are here; anyone nobody plays is shut outside the gate ----------
+  in_van_1: { who: 'sage', text: "The van's dead. No signal. Nobody's coming till morning." },
+  in_van_2: { who: 'milo', text: "That's the Vane house. My brother says nobody ever comes out. He also says he met Bigfoot." },
+  in_dex_laugh: { who: 'dex', text: "She's fine. She's doing a bit." },
+  in_sage_wrong: { who: 'sage', text: "Dex. That's not a bit." },
+  in_ivy_window: { who: 'ivy', text: "There's somebody in the window. That's not Wren." },
+  in_dex_sister: { who: 'dex', text: "That's my sister in there." }, // the first time he drops the "step"
+  in_gate: { who: 'party', text: "Go! Get her! We'll keep the lights on!" }, // whoever is shut out. A promise, kept in ep_lights
+  in_cap_wren: { who: 'house', tag: 'card', text: "WREN, 13. Dex's stepsister. Went in." },
+  in_cap_dex: { who: 'house', tag: 'card', text: 'DEX, 16. Made the dare.' },
+  in_cap_milo: { who: 'house', tag: 'card', text: 'MILO, 15. Laughed.' },
+  in_cap_sage: { who: 'house', tag: 'card', text: 'SAGE, 16. Had a speech ready.' },
+  in_cap_ivy: { who: 'house', tag: 'card', text: 'IVY, 15. Waved.' },
+  in_goal: { who: 'house', tag: 'card', text: 'FIND WREN. BRING HER HOME.', dur: 4 },
+
   // ---------- Act 0, The Gate ----------
   a0_wren_in_1: { who: 'wren', text: "Okay, I'm in. The door was already open, so you owe me five bucks and an apology." },
   a0_wren_in_2: { who: 'wren', text: "Also there's music? It's kind of pretty." },
@@ -89,7 +104,7 @@ export const SCRIPT = {
   a3_wren_found_1: { who: 'wren', text: 'Took you long enough. No hugging.' },
   a3_wren_found_2: { who: 'wren', text: 'Okay. One.', dur: 4 },
   a3_wren_pip: { who: 'wren', text: "This is Pip. She's eight. She's been eight for a while." },
-  a3_dex_sorry: { who: 'dex', text: 'I should have gone in with you.' },
+  a3_dex_sorry: { who: 'party', text: 'I should have gone in with you.' }, // Dex if he is in the party, otherwise any friend
   a3_wren_sorry: { who: 'wren', text: 'Yeah. You should have. Help me up, my ankle is wrecked.' },
   a3_wren_stay: { who: 'wren', text: "I'm not leaving without her. Not up for a vote." },
   c3_wren_left: { who: 'wren', text: 'Left. LEFT. Your other left.' },
@@ -212,6 +227,9 @@ export const SCRIPT = {
   ep_wren_dare: { who: 'wren', text: 'So nobody is ever daring me to do anything again. Right?' },
   ep_dex: { who: 'dex', text: 'I owe you five bucks.' },
   ep_wren_five: { who: 'wren', text: 'You owe me SO much more than five bucks.' },
+  // Only if a friend was shut outside the gate
+  ep_lights_1: { who: 'wren', text: 'You kept the lights on.', dur: 4 },
+  ep_lights_2: { who: 'party', text: 'Said we would.', dur: 4 },
   ep_van_pets_1: { who: 'wren', text: 'Why is there a cat on the van? And a very small, very angry dog?' },
   ep_van_pets_2: { who: 'wren', text: "Oh no. They've picked us." },
   ep_walkie: { who: 'pip', text: 'Good morning.', dur: 5 },

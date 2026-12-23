@@ -1,5 +1,6 @@
 // Engraver's icons on a 24 grid. S = stroked paths, F = filled.
 import { svg } from './dom.js';
+import { GLYPHS } from './panels/glyphs.js';
 const I = {
   menu: 'M4 6.5h16M4 12h16M4 17.5h16',
   up: 'M5 14l7-7 7 7M5 19.5l7-7 7 7',
@@ -63,6 +64,7 @@ const I = {
   dot: '|c12 12 4',
 };
 I.use = I.hand; I.hold = I.hand; I.look = I.eye; I.clue = I.find; I.pickup = I.hand; I.pet = I.paw; I.read = I.sheet; I.crank = I.gear; I.dog = I.paw; I.badge = I.seal; I.hint = I.paw; I.save = I.candle; I.light = I.torch;
+Object.assign(I, GLYPHS);
 
 export function icon(name, cls = '') {
   const [d, ...dots] = (I[name] || I.dot).split('|');

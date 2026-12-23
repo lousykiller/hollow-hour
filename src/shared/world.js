@@ -4,7 +4,7 @@ import * as MAP from './mapdata.js';
 
 export const BODY = { r: 0.35, h: 1.7, step: 0.3 };
 const WALL = 0.15, CELL = 2, NAV = 0.4, EPS = 1e-4;
-const openNone = () => false;
+const openNone = () => false, openAll = () => true;
 /** doorsOpen may be a function, an {id:true} map, or the state itself. */
 export function doorTest(d) {
   if (!d) return openNone; if (typeof d === 'function') return d; if (!d.doors) return id => !!d[id];
@@ -153,7 +153,10 @@ export function buildWorld(map = MAP, COLLIDERS = []) {
       }
     }
     const near = (i, j, y) => { const c = cols.get(ck(i, j)); if (!c) return null; let b = null, bd = 0.42; for (const n of c) { const d = Math.abs(n.y - y); if (d < bd) { bd = d; b = n; } } return b; };
-    const nearest = p => { const ci = Math.round(p.x / NAV), cj = Math.round(p.z / NAV); let b = null, bd = 1e9; for (let R = 0; R <= 5 && !b; R++) for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) { if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== R) continue; for (const n of cols.get(ck(i, j)) || NONE) { const d = Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * 3; if (Math.abs(n.y - p.y) < 1.2 && d < bd) { bd = d; b = n; } } } return b; };
+    // The nearest node on this side of the wall. A point inside furniture sees nothing, so it settles for the plain nearest one.
+    const nearest = p => { const ci = Math.round(p.x / NAV), cj = Math.round(p.z / NAV); let first = null, last = 5; for (let R = 0; R <= last; R++) { const c = []; for (let i = ci - R; i <= ci + R; i++) for (let j = cj - R; j <= cj + R; j++) { if (Math.max(Math.abs(i - ci), Math.abs(j - cj)) !== R) continue; for (const n of cols.get(ck(i, j)) || NONE) if (Math.abs(n.y - p.y) < 1.2) c.push([Math.hypot(n.x - p.x, n.z - p.z) + Math.abs(n.y - p.y) * 3, n]); } c.sort((a, b) => a[0] - b[0]); if (!first && c.length) { first = c[0][1]; last = Math.min(5, R + 1); } for (const [, n] of c.slice(0, 6)) if (R === 0 || n.door || ray(p.x, p.y + 1, p.z, n.x, n.y + 1, n.z, openAll) > 0.98) return n; } return first; };
+    // Pockets behind furniture that no path leaves: a body can squeeze in and out, but nobody should ever be sent there or lost there.
+    const mark = new Int32Array(nodes.length).fill(-1); for (const s of nodes) { if (mark[s.id] >= 0) continue; const isle = [s]; mark[s.id] = s.id; for (let k = 0; k < isle.length; k++) for (const [di, dj] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const m = near(isle[k].i + di, isle[k].j + dj, isle[k].y); if (m && mark[m.id] < 0) { mark[m.id] = s.id; isle.push(m); } } if (isle.length < 60) for (const n of isle) { const c = cols.get(ck(n.i, n.j)); c.splice(c.indexOf(n), 1); } }
     return { nodes, near, nearest };
   }
   const getNav = () => nav || (nav = buildNav());
