@@ -31,7 +31,7 @@ export const STYLE = {
   dining: { paper: 'damaskOx', wains: 1.45, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.11, 0.09] },
   kitchen: { paper: 'plaster', wains: 2.0, wmat: 'tile', floor: 'tile', ceil: 'plaster', paperTint: [0.94, 0.89, 0.8], soil: kitchenSoil, curtain: [0.3, 0.22, 0.1] },
   service: { paper: 'plaster', wains: 1.1, floor: 'flag', ceil: 'plaster', paperTint: [0.62, 0.58, 0.5] },
-  servstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.4, 0.36, 0.34] }, // the panelling climbs with the steps instead: props/below_flight.js
+  servstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.25, 0.22, 0.22] }, // the panelling climbs with the steps instead: props/below_flight.js
   cellarstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.5, 0.48, 0.44] },
   cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.5, 0.5, 0.58], paperTile: 0.95 },
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
@@ -533,7 +533,8 @@ function stairwell(C, id, r, shell) {
     B.box('panel', a, 4.7, -9.5, b, 5, -9.15, { skip: 'YZxX' });
     ceiling(C, r, 'plaster'); beams(C, r, 0, 5, 0.2, 0.18);
     sconce(C, shell.shells.W.F, sOf(shell.shells.W.F, r.b[0], -20), 2.3); sconce(C, shell.shells.E.F, sOf(shell.shells.E.F, r.b[2], -13), 5.2);
-    bareBulb(C, cx, 7.6, -13, r.y + r.h, 1.2, true);
+    bareBulb(C, cx, 7.6, -13, r.y + r.h, 1.0, true);
+    bareBulb(C, cx, 3.62, -16.95, 4.34, 1.5, true); // the staff's own lamp, on the first tie beam: the lower half of the climb is warm, the upper half is not
   } else {
     stairVault(C, r);
     B.quad('flag', [a, -5, -8 - T], [b - a, 0, 0], [0, 0, -(0.5 - T)]);
