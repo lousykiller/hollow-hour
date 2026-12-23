@@ -44,8 +44,8 @@ const SAGE = {
   run(P, ph) { const [s, c] = gait(P, ph, 1.05, 2.0, { th: 0.34 }); P.mov('hips', 0, abs(c) * 0.075 - 0.03, 0); P.rot('hips', 0, s * 0.12, 0); P.rot('spine', -0.2); P.rot('chest', 0, -s * 0.2, 0); P.rot('head', 0.12); for (const [S, d] of [['L', 1], ['R', -1]]) { arm(P, S, -s * d * 1.15, 0, 0.04, 1.62); fist(P, S, 0.05, 0.05, 0.1); } P.rot('coat', -0.5 - abs(c) * 0.12); P.rot('specs', 0.12 * abs(c), 0, 0.1 * s); }, // knees up, hands like blades: she looked up how
   wary(P, ph, t) { const n = Math.floor(t * 1.4) % 4; P.rot('head', 0.04, [-0.55, 0, 0.55, 0][n], 0); P.rot('chest', 0, [-0.12, 0, 0.12, 0][n], 0); P.rot('spine', 0.05); arm(P, 'R', 0.6 - 0.4 * abs(sin(ph)), 0.2, 0.08, 0.95); fist(P, 'R', n * 0.2, 1.0); shrug(P, 0.018); }, // left, ahead, right, ahead. Counting doors
   flinch(P, k) { P.rot('spine', 0.12 * k); P.rot('head', 0.12 * k, 0.25 * k, 0); shrug(P, 0.035 * k); P.mov('hips', 0, 0.012 * k, 0.05 * k); P.rot('specs', 0.3 * k, 0, 0.12 * k); arm(P, 'L', 0.3 * k, 0, 0.4 * k, -0.2 * k); }, // stiff as a ruler; only the glasses jump
-  scared(P, t) { // flat against a wall that is not there; glasses crooked, one hand out to stop everybody
-    const j = sin(t * 38) * 0.012; arm(P, 'R', 1.22 + j, 0.57, -0.12, 2.05, -0.19, 0.13); fist(P, 'R', 0.35, 0.8, 0.4); arm(P, 'L', 0.75 - j, -0.2, 0.42, 0.55, 0.9); fist(P, 'L', -0.1, 0.05, -0.2);
+  scared(P, t) { // flat against a wall that is not there; glasses crooked, a fist at her throat, one hand out to stop everybody
+    const j = sin(t * 38) * 0.012; arm(P, 'R', 0.07 + j, 1.07, 0.03, 2.31, 0.39, -0.7); fist(P, 'R', 1.1, 1.1, 0.4); arm(P, 'L', 0.75 - j, -0.2, 0.42, 0.55, 0.9); fist(P, 'L', -0.1, 0.05, -0.2);
     P.rot('spine', 0.16 + j); P.rot('chest', 0.06, 0.14, 0); P.rot('head', -0.12, sin(t * 1.7) * 0.4, j * 2); shrug(P, 0.03); P.mov('hips', j * 0.3, -0.02, 0.05); leg(P, 'L', 0.16, -0.3, 0.14, 0); leg(P, 'R', -0.06, -0.16, 0.22, 0.02); P.rot('specs', 0.1, 0, 0.17);
   },
 };
@@ -54,7 +54,7 @@ const DEX = {
   idle(P, t, at, s) { // folds his arms. Checks behind him when he thinks nobody is looking
     const br = sin(t * 1.7), cross = pulse(t, 12, 2.5, 9, 0.5) * (s.torch ? 0 : 1), back = pulse(t, 12, 6, 7.3, 0.18), roll = pulse(t, 12, 10, 11.6); P.mov('chest', 0, br * 0.004, 0); P.rot('chest', br * 0.02 + 0.04 * cross, 0.25 * back, 0); P.rot('hips', 0, 0, 0.03); P.mov('hips', 0.018, -0.006, 0);
     leg(P, 'L', 0.02, -0.05, 0.03, 0.13); leg(P, 'R', 0.1, -0.2, 0.1, 0.15);
-    arm(P, 'L', lerp(0.05, 0.72, cross), lerp(0, 1.02, cross), lerp(0.1, 0.12, cross), lerp(0.35, 1.72, cross)); arm(P, 'R', lerp(0.05, 0.86, cross), lerp(0, 1.02, cross), lerp(0.1, 0.12, cross), lerp(0.35, 1.62, cross)); fist(P, 'L', 0.6); fist(P, 'R', 0.6);
+    arm(P, 'L', lerp(0.05, 0.42, cross), lerp(0, 1.1, cross), lerp(0.1, 0.14, cross), lerp(0.35, 1.66, cross)); arm(P, 'R', lerp(0.05, 0.56, cross), lerp(0, 1.1, cross), lerp(0.1, 0.14, cross), lerp(0.35, 1.56, cross)); fist(P, 'L', 0.6); fist(P, 'R', 0.6);
     P.rot('head', 0.06 * cross, 1.15 * back + 0.1 * sin(t * 0.5) * (1 - back), 0.32 * roll * sin(t * 4)); shrug(P, 0.02 * roll); return back > 0.4 ? 'scared' : 0;
   },
   walk(P, ph) { const [s, c] = gait(P, ph, 0.55, 0.9, { out: 0.12 }); P.mov('hips', s * 0.03, abs(c) * 0.03 - 0.02, 0); P.rot('hips', 0, s * 0.12, -s * 0.07); P.rot('chest', 0, -s * 0.26, s * 0.13); P.rot('head', 0, s * 0.12, -s * 0.05); for (const [S, d] of [['L', 1], ['R', -1]]) { arm(P, S, -s * d * 0.5, 0.25, 0.2, 0.5 + max(0, -s * d) * 0.25); fist(P, S, 0.8); } }, // a swagger
@@ -62,7 +62,7 @@ const DEX = {
   wary(P, ph, t) { P.rot('spine', 0.1); P.rot('chest', 0.12); P.rot('head', -0.08, sin(t * 3.1) * 0.5, 0); shrug(P, 0.02); for (const [S, k] of [['L', -1], ['R', 1]]) { arm(P, S, 0.12, -0.15, 0.36, 0.3 + 0.08 * k * sin(ph)); fist(P, S, 0.7); } P.mov('collar', 0, 0.02, 0); }, // twice the size, for the benefit of whatever is watching
   flinch(P, k) { P.rot('chest', 0.24 * k); shrug(P, 0.06 * k); P.mov('head', 0, -0.03 * k, 0); P.mov('hips', 0, -0.05 * k, 0.09 * k); for (const S of ['L', 'R']) { arm(P, S, 0.25 * k, -0.2 * k, 0.75 * k, 0.3 * k); fist(P, S, -0.2 * k); } leg(P, 'L', 0.35 * k, -0.4 * k); }, // squares up first, thinks second
   scared(P, t) { // the tortoise. All that shows is hair and eyes
-    const j = sin(t * 36) * 0.014; P.mov('head', 0, -0.088, 0.012); P.mov('neck', 0, -0.03, 0); P.mov('collar', 0, -0.012, 0); P.scale('collar', 1.6); shrug(P, 0.065); arm(P, 'R', 0.16 + j, 1.15, -0.1, 1.65, 0.65, -0.68); arm(P, 'L', -0.36 - j, 0.68, 0, 2.27, 0.24, -0.68); fist(P, 'R', 1.2); fist(P, 'L', 1.2);
+    const j = sin(t * 36) * 0.014; P.mov('head', 0, -0.088, 0.012); P.mov('neck', 0, -0.03, 0); P.mov('collar', 0, -0.055, 0); P.scale('collar', 1.55); shrug(P, 0.065); arm(P, 'R', 0.16 + j, 1.15, -0.1, 1.65, 0.65, -0.68); arm(P, 'L', -0.36 - j, 0.68, 0, 2.27, 0.24, -0.68); fist(P, 'R', 1.2); fist(P, 'L', 1.2);
     P.rot('spine', -0.12 + j); P.rot('chest', -0.12); P.rot('head', 0.1, sin(t * 2.1) * 0.42, j); P.mov('hips', j * 0.4, -0.075, 0.03); leg(P, 'L', 0.42, -0.72, 0.3, -0.03); leg(P, 'R', 0.3, -0.62, 0.32, -0.03);
   },
 };

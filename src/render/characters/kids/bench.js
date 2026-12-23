@@ -1,6 +1,6 @@
 // The bench the four kids are made on: skeleton, carved head with a jaw that drops, jointed hands, shoes, cloth and the flashlight.
 import * as THREE from 'three';
-import { V, clamp, lerp, smooth, surface, loft, blob, tube, torus } from '../core.js';
+import { V, clamp, lerp, smooth, surface, loft, blob, tube, torus, fine } from '../core.js';
 
 export const PI = Math.PI, TAU = PI * 2;
 export const shade = (c, k) => new THREE.Color(c).multiplyScalar(k);
@@ -59,8 +59,9 @@ export function sculpt(K) {
   const jaw = (x, y, z) => { const d = smooth(H.mouthY + 0.004, H.mouthY - 0.026, y) * smooth(0.075, -0.06, z); return [-x * 0.16 * d, -H.drop * d, 0.01 * d]; };
   return { front, skull, jaw, W, eyeZ: front(H.ex, H.ey) + H.er * 0.6 };
 }
-export function head(b, K, S, q, { extraPaint = null, ears = true } = {}) {
-  const { M, H } = K, C = M.hc, n = Math.round(36 * q), m = Math.round(27 * q), col = new THREE.Color(K.skin), red = new THREE.Color(K.blush), bare = new THREE.Color(K.under);
+export const head = (...a) => fine(() => carveHead(...a)); // eyes sit in sockets, so the face may not get coarser than they are
+function carveHead(b, K, S, q, { extraPaint = null, ears = true } = {}) {
+  const { M, H } = K, C = M.hc, n = Math.round(36 * Math.max(q, 0.85)), m = Math.round(27 * Math.max(q, 0.85)), col = new THREE.Color(K.skin), red = new THREE.Color(K.blush), bare = new THREE.Color(K.under);
   const jaw = (x, y, z) => S.jaw(x, y - C, z), skin = { bone: 'head', color: K.skin, tile: 'skin', rough: 0.55 };
   // more points at the front, where the face is
   b.add(surface(n, m, (u, v) => { const s = u * TAU - PI; return S.skull(s - 0.34 * Math.sin(s), (0.5 - v) * PI); }, { flip: true, uvScale: [5, 4] }), { ...skin, morph: jaw, paint: (x, y0, z, c) => {
@@ -147,7 +148,8 @@ export function trunk(b, K, rings, { color, tile = 'knit', q = 1, fold = 0.03, f
   const lo = rings[0][0], hi = rings[rings.length - 1][0];
   b.add(loft(rings.map(([y, rx, rz, z = 0]) => ({ y, rx, rz, z, e })), { seg: Math.round(seg * q), sub: 2, capA, capB: false, uvd, fold: (a, y) => 1 + fold * Math.sin(a * folds + y * 26) * smooth(lerp(lo, hi, 0.75), lerp(lo, hi, 0.15), y) }), { color, tile, rough, skin: skin || torsoSkin(K.M), paint: paint || ((x, y, z, c) => c.multiplyScalar(0.74 + 0.3 * smooth(lo, lerp(lo, hi, 0.8), y))) });
 }
-export function leg(b, k, K, q, { r = [0.075, 0.056, 0.048, 0.046], color = K.pants, tile = 'denim', cuff = 0.03, stripe = null, seg = 12 } = {}) {
+export const leg = (...a) => (a[4]?.stripe ? fine(() => makeLeg(...a)) : makeLeg(...a));
+function makeLeg(b, k, K, q, { r = [0.075, 0.056, 0.048, 0.046], color = K.pants, tile = 'denim', cuff = 0.03, stripe = null, seg = 12 } = {}) {
   const { M } = K, s = k < 0 ? 'L' : 'R', X = y => legX(M, y, k), top = M.hip + 0.03, mid = (M.hip + M.knee) / 2, low = M.ank + 0.035, calf = lerp(M.knee, low, 0.45);
   b.add(loft([[top, r[0] * 0.9], [M.hip - 0.05, r[0]], [mid, lerp(r[0], r[1], 0.6)], [M.knee + 0.03, r[1]], [M.knee - 0.03, r[1] * 0.95], [calf, r[2]], [low + 0.03, r[3]], [low, r[3] * 1.08]].map(([y, w]) => ({ y, x: X(y), rx: w * 0.92, rz: w })), { seg: Math.round(seg * q), sub: stripe ? 3 : 2, fold: (a, y) => 1 + 0.09 * Math.sin(y * 130 + a * 1.5) * (wrinkle(y, low + 0.04, 0.045) + 0.8 * wrinkle(y, M.knee, 0.045)) * (stripe ? 0.3 : 1) }),
     { color, tile, skin: joint('th' + s, 'kn' + s, M.knee, 0.045), paint: (x, y, z, c) => { if (stripe) { if (Math.sin(y * TAU / 0.052) > 0) c.set(stripe); c.multiplyScalar(0.85); } else c.multiplyScalar(0.84 + 0.3 * wrinkle(y, mid, 0.1) * (z < 0 ? 1 : 0.2)); } });

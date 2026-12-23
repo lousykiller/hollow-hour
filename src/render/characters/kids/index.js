@@ -1,7 +1,7 @@
 // Milo, Sage, Dex and Ivy: the four you can be. Same update() and anchors as every other person in the house, so catches, replays, cutscenes and
 // the menu need to know nothing about how they are made. Moved in stop motion, twelve poses a second; the body still travels smoothly.
 import * as THREE from 'three';
-import { clamp, smooth, Rig, Builder, Poser, skinned, cached, bodyMaterial } from '../core.js';
+import { clamp, smooth, Rig, Builder, Poser, skinned, cached, bodyMaterial, tess } from '../core.js';
 import { Character } from '../base.js';
 import { attachHats } from '../hats.js';
 import { KIDS, KID_KINDS } from './look.js';
@@ -23,7 +23,8 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
   const { K: K0, S, D } = shapeOf(kind), q = [0.62, 0.8, 1][quality] ?? 1, K = variant ? { ...K0, top: '#' + new THREE.Color(K0.top).offsetHSL([0, 0.52, 0.3, 0.74][variant % 4], 0, 0).getHexString() } : K0, { M, H } = K, A = ACTORS[kind];
   const rig = new Rig(D), c = new Character(M.height); c.kind = kind; c.variant = variant; c.phase = 0; c.age = 0;
   const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, rim: K.rim, rimAmt: 0.75, softSkin: 1, suck: true, lined: true }));
-  c.body.add(skinned(cached(`k:${kind}:${variant}:${quality}`, () => { const b = new Builder(D); BUILD[kind](b, K, S, q); return b.build(); }), rig, mat));
+  const make = (key, q, k = 1) => cached(`k:${kind}:${variant}:${key}`, () => { const b = new Builder(D); tess(k, () => BUILD[kind](b, K, S, q)); return b.build(); }), geo = make(quality, q);
+  geo.userData.lower ||= [() => make('mid', 0.62, 0.55), () => make('far', 0.62, 0.36)]; c.body.add(skinned(geo, rig, mat)); // scares/lod.js swaps these in with distance: 20k triangles close up, about 7k across a room, 5k beyond
   const B = rig.by, dy = M.hc - M.head, face = new KidFace(K, cached('kface' + kind, () => mouthPatch(K, S))); face.mesh.position.set(0, dy, 0); B.head.add(face.mesh); c.faces.push(face); c.use(face.material);
   c.anchor('head', B.head, 0, dy, 0); c.anchor('face', B.head, 0, dy, -H.rz); c.anchor('neck', B.neck, 0, 0.02, 0); c.anchor('chest', B.chest); c.anchor('ankle', B.ftR, 0, 0.02, 0); c.anchor('ankleL', B.ftL, 0, 0.02, 0);
   c.anchor('hand', B.haR, 0, -0.06 * M.hand, -0.01); c.anchor('torch', B.torch, AX[0] * 0.14, AX[1] * 0.14, AX[2] * 0.14); for (const s of ['L', 'R']) { c.anchor('wrist' + s, B['ha' + s]); c.anchor('elbow' + s, B['el' + s]); }
