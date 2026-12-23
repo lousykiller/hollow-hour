@@ -56,7 +56,24 @@ Humans use `player.anim`, plus these set from `player.st`: held, dragged, asleep
 ## Chases
 Ids: c1 to c4 (set pieces), c5 (Thorne's last run; for one or two players Wren keeps one lantern lit and lights another as he keeps catching them, `flags.c5_wren`, never the last one), h1, h2... (roaming hunts). `chase.bars` lists doors jammed as `locked: 'stuck'` until somebody shoulders them (`chase:bar:<door>`). Tuning is in src/shared/foes.js; arrays are by party size.
 
+## Hiding, breath and being learned
+- **Hiding in a chase** does not end it. She comes to the place, listens 3.4 s, then opens it. Any noise from inside gives you away: `api.noises` entries with that player's pid. `p.quiet` (breath held) for the whole listen in a place she does not know fools her for 6 s. A place used before gets 1.4 s. Roaming: after the chase she looks in the last place that player hid; the third use of the same place is opened.
+- **`state.habits`**: per player who opens doors first, who lags, looks behind, hides and where, keeps the light on. `habits.js` exports `taste(...)` so foes pick the player whose habit suits them, `knownHide`, `lastHide`. The Voice remarks on it (`vn_*`) only when it is true.
+- **Soft blows**: `blow(..., soft)`: 1 hurts but never finishes anybody, 2 only throws.
+- A chase beat may carry `lights: 'off'`; the room lights come back when the chase stops.
+
+## The false friend (understudy.js)
+`state.foes.understudy {kind, who, only:[pids], mode: stand|walk|beckon|hoist}`: a copy of a player who wandered off. Only the pids in `only` may be shown it, or hear it: its `say`, `chat` and line events carry `to`, `us: 1` and a position. Act 3 on, two players or more, three a night at most. Touched, stared at with a light, or when the real one returns, it is yanked up by its strings: scare `understudy_up`, sfx `strings_up`.
+
+## The quiet hand (director.js)
+- `state.shift[room]` goes up by one when a known room has stood empty for 22 s, at most once in 40 s, six times a room. The renderer shows the next version once its own player looks away (STYLE.md). Never a collider.
+- `{t:'text', id:'tx_wren_N', to, from:'wren'}` with sfx `phone_buzz`: Wren's lost phone writes to one player. Four a night at most, one each, acts 3 to 5, and only when it is true.
+
+## Strings (render/characters/strings.js)
+Everybody bound by a promise hangs from threads seen only in torchlight; the table `HUNG` says who and where. When `*_rest` is set they fall. Players, Gerald and the pets have none.
+
 ## Testing
+- `node tests/foes/habits.mjs`, `hiding.mjs`, `understudy.mjs`, `director.mjs`: a few seconds each
 - `settings.nofoes` in createSim: an empty house, for puzzle tests.
 - `node tests/foes/chases.mjs [seeds] [c1..c4] [-v players]`
 - `node tests/foes/fights.mjs [seeds] [meal|suet|nettle|latch|thorne|keeper|hush|case_*] [-v players]`

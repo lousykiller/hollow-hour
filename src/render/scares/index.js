@@ -3,17 +3,18 @@ import { THREE, clamp, rig } from './kit.js';
 import { createStage, key } from './stage.js';
 import { CATCHES, gentleCatch } from './catches.js';
 import { CAM, WORLD, QUIET, SOFT, snagFrame, TOYS } from './moments.js';
+import { HUSH } from './hush4.js';
 import { createPuffs, createBits } from './fx.js';
 import { createReplay } from './replay.js';
 import { createCharacter } from '../characters/index.js';
 import { haloTexture } from '../characters/core.js';
 
 export { SOFT };
-const DEFS = { ...CAM, ...CATCHES }, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const DEFS = { ...CAM, ...CATCHES }, defOf = (k, o) => k === 'catch_hush' ? HUSH[(((o.v ?? o.seed ?? 0) % 4) + 4) % 4] : DEFS[k], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** ctx (all optional): renderer, view() -> last view, foe(id) -> live foe record, make(kind, opts) -> character, puffs, bits, waltz(on), flash(), mark(id, {look, face, freeze}) */
 export function createScares(scene, { onSfx, ctx = {} } = {}) {
-  const stage = createStage(scene), extras = {}, actors = {}; let cur = null, me = null, last = 0, spots = 0; const place = o => { if (o.k === 'toy_eyes' && !o.placed) [o.x, o.y, o.z] = TOYS[((o.n || 1) - 1) % TOYS.length]; return o; }; // the event says who, not which toy
+  const stage = createStage(scene), extras = {}, actors = {}; let cur = null, me = null, last = 0, spots = 0, turn = 0; const place = o => { if (o.k === 'toy_eyes' && !o.placed) [o.x, o.y, o.z] = TOYS[((o.n || 1) - 1) % TOYS.length]; return o; }; // the event says who, not which toy
   const own = { puffs: ctx.puffs ? null : createPuffs(scene), bits: ctx.bits ? null : createBits(scene, 60) };
   stage.extra = (id, make) => { const o = extras[id] ||= make(); o.rotation.order = 'ZYX'; return o; };
   stage.actor = kind => { // a whole character standing on the stage in front of the lens
@@ -35,7 +36,7 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
   function draw(def, t, o, camera) {
     if (o.x !== undefined) { e.setFromQuaternion(camera.quaternion); o = { ...o, rel: wrap(Math.atan2(camera.position.x - o.x, camera.position.z - o.z) - e.y) }; }
     if (!def.keep) { const p = o.at || me; if (p) eye.set(p.x, p.y + 1.5, p.z); else eye.copy(camera.position); }
-    stage.camera = camera; stage.begin(camera, { ...o, t, keepRig: def.keep && W.rigged }); camera.fov = baseFov(camera);
+    stage.third = !!me && Math.hypot(camera.position.x - me.x, camera.position.z - me.z) > 0.9; stage.look0 = { x: e.setFromQuaternion(camera.quaternion).x, y: e.y }; stage.foe = ctx.foe; stage.camera = camera; stage.begin(camera, { ...o, t, keepRig: def.keep && W.rigged }); camera.fov = baseFov(camera);
     if (o.gentle && CATCHES[o.k]) gentleCatch(def, t, stage); else def.frame(t, stage, o);
     if (def.hero && t > 0.125 && !o.gentle) { // stop motion: the camera and the light run on, the monster holds each pose for an eighth of a second
       const beats = def.sfx || [], q = beats.reduce((m, [at]) => at <= t && at > m ? at : m, Math.floor(t * 8) / 8), keep = { ...stage.view }, un = Object.entries(stage.veil.material.uniforms).map(([n, u]) => [u, u.value?.clone?.() ?? u.value]).concat(Object.values(rig).map(u => [u, u.value?.clone?.() ?? u.value]));
@@ -55,10 +56,10 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
 
   // ---------------------------------------------------------------- the room
   const W = { scene, eye: new THREE.Vector3(0, 1.5, 0), get renderer() { return ctx.renderer; },
-    foe: id => ctx.foe?.(id) || null, foes: k => ctx.foes?.(k) || [], puffs: ctx.puffs || own.puffs, bits: ctx.bits || own.bits, busy: () => !!cur && !cur.def.keep, hero: n => stage.hero(n),
+    foe: id => ctx.foe?.(id) || null, film: () => ctx.film?.(), foes: k => ctx.foes?.(k) || [], puffs: ctx.puffs || own.puffs, bits: ctx.bits || own.bits, busy: () => !!cur && !cur.def.keep, hero: n => stage.hero(n),
     make(kind, { variant = 0, scene: into = scene } = {}) { const c = ctx.make?.(kind, { variant }) || createCharacter(kind, { variant, quality: ctx.quality?.() ?? 2 }); into.add(c.root); c.root.visible = true; const d = c.dispose.bind(c); c.dispose = () => { c.root.removeFromParent(); d(); }; return c; },
     yawTo: o => Math.atan2(o.x - W.eye.x, o.z - W.eye.z), flash: () => { if (!W.o?.reduceFlash && !W.o?.gentle) ctx.flash?.(); }, waltz: on => ctx.waltz?.(on),
-    look: (id, v) => ctx.mark?.(id, 'look', v), face: (id, v) => ctx.mark?.(id, 'face', v), freeze: (id, v) => ctx.mark?.(id, 'freeze', v),
+    look: (id, v) => ctx.mark?.(id, 'look', v), light: (id, v) => ctx.mark?.(id, 'lit', v), face: (id, v) => ctx.mark?.(id, 'face', v), freeze: (id, v) => ctx.mark?.(id, 'freeze', v),
     meNow: () => me, meChar: () => me && { kind: me.char || 'milo', variant: me.variant || 0 }, wear: () => me?.wear,
     disc(r, color) { const m = new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2), new THREE.MeshBasicMaterial({ map: haloTexture(), color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); m.renderOrder = 3; return m; },
     /** a pane that shows its own little scene: a mirror, or (paint) a portrait */
@@ -85,7 +86,8 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
       const amt = typeof o.k === 'number' ? o.k : o.amount ?? 1; o = place({ ...o, k }); if (k === 'hush_spot') o.again ??= spots++ > 0;
       if (k === 'snag' && !o.release) { if (!snag.on) Object.assign(snag, { t: 0, tear: 0, k: 0 }); snag.on = true; snag.want = amt; snag.o = o; return true; }
       if (k === 'snag_free' || k === 'snag') { if (snag.on) { snag.on = false; sfx('scare_briar_tear', o); } return true; }
-      startWorld(k, o); const def = DEFS[k]; if (!def) return !!WORLD[k] || QUIET.has(k);
+      if (k === 'catch_hush') { o.v ??= o.seed ?? turn; turn = (o.v + 1) % 4; }
+      startWorld(k, o); const def = defOf(k, o); if (!def) return !!WORLD[k] || QUIET.has(k);
       const pri = d => d.hero ? 4 : d.pri || 0; if (cur && pri(cur.def) > pri(def)) return true; // never step on a catch
       cur = { k, def, o, t: 0, fired: 0 }; return true;
     },
@@ -106,12 +108,12 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
     at(k, t, o = {}, camera) {
       o = place({ ...o, k }); if (k === 'snag') { stage.camera = camera; stage.begin(camera, { ...o, t }); snagFrame(stage, t, o.amount ?? 1, o.tear || 0, o.jolt || 0); apply(camera, true, stage.amt); return; }
       while (world.length) world.pop().it.dispose(); W.eye.copy(camera.position); startWorld(k, o); const n = Math.max(1, Math.ceil(t * 30)); for (let i = 0; i <= n && world.length; i++) { own.puffs?.begin(); stepWorld(t / n, camera); own.puffs?.end(); own.bits?.update(t / n); }
-      if (DEFS[k] && t <= DEFS[k].dur) draw(DEFS[k], t, o, camera); else clean(camera);
+      const def = defOf(k, o); if (def && t <= def.dur) draw(def, t, o, camera); else clean(camera);
     },
     replay: createReplay(W),
     /** build what can be built early: one thing per call, false when there is nothing left */
     warm: (() => { const jobs = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne'].map(n => () => stage.hero(n)); return () => { const j = jobs.shift(); if (j) j(); return jobs.length > 0; }; })(),
-    clear(camera) { cur = null; spots = 0; Object.assign(snag, { on: false, k: 0, t: 0, tear: 0, want: 0 }); while (world.length) world.pop().it.dispose(); if (camera) clean(camera); else stage.off(); },
+    clear(camera) { cur = null; spots = 0; turn = 0; Object.assign(snag, { on: false, k: 0, t: 0, tear: 0, want: 0 }); while (world.length) world.pop().it.dispose(); if (camera) clean(camera); else stage.off(); },
     dispose() { api.clear(); api.replay.dispose(); for (const c of Object.values(actors)) c.dispose(); own.puffs?.dispose(); own.bits?.dispose(); stage.dispose(); },
   };
   return api;

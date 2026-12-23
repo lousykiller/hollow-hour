@@ -1,5 +1,5 @@
 // NANNY NETTLE. A jointed china nursemaid who closed her eyes for one minute, at 3:06, and has pinned them open ever since.
-// Her skirt is a hand bell, her cap a folded paper bird, and somebody else's key turns in her back. The buttons down her front are glass
+// Her skirt is a hand bell, her cap a paper bird in starched linen, and somebody else's key turns in her back. The buttons down her front are glass
 // eyes out of the nursery jar. Her face was broken once and glued badly; behind it there is no head, only the dark and more eyes.
 // Posed like stop motion: 8 poses a second, 12 for the bell. When she is watched nothing moves at all, not the key, not an eye.
 import * as THREE from 'three';
@@ -84,17 +84,18 @@ const cdf = (n, lo, hi, f) => { const M = 400, s = [0]; for (let i = 1; i <= M; 
 
 // ------------------------------------------------------------ one painted sheet: the face, glass eyes, lids, the little eyes, a watch
 const TW = 896, TH = 704, SPR = { eye: [604, 92, 88], e0: [742, 48, 44], e1: [842, 48, 44], e2: [742, 146, 44], e3: [842, 146, 44], e4: [742, 244, 44], back: [842, 244, 44], dial: [604, 276, 84], lid: [566, 440, 50], in0: [742, 350, 44], in1: [842, 350, 44], in2: [742, 446, 44], in3: [842, 446, 44] };
+const CLOTH = [514, 504, 380, 198], cloth = (u, v) => [(CLOTH[0] + clamp(u, 0.004, 0.996) * CLOTH[2]) / TW, 1 - (CLOTH[1] + (1 - clamp(v, 0.008, 0.992)) * CLOTH[3]) / TH]; // u root to tip, v hem to back edge
 const sprUV = (n, u, v) => [(SPR[n][0] + u * SPR[n][2]) / TW, 1 - (SPR[n][1] - v * SPR[n][2]) / TH]; // u, v from -1 to 1
-let faceTex = null;
-function faceMap() {
-  if (faceTex) return faceTex;
-  const W = 512, H = 704, c = makeCanvas(TW, TH), g = c.getContext('2d'), R = seeded(306), S = W / 0.36, sy = H / 0.5;
+const sheets = {};
+function faceMap(q = 1) { // q: how much finer than usual, for the close-up
+  if (sheets[q]) return sheets[q];
+  const W = 512, H = 704, c = makeCanvas(TW * q, TH * q), g = c.getContext('2d'), R = seeded(306), S = W / 0.36, sy = H / 0.5;
   const X = x => (x / 0.36 + 0.5) * W, Y = y => (0.5 - y / 0.5) * H; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.fillStyle = '#0b0b14'; g.fillRect(0, 0, TW, TH); g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
+  g.scale(q, q); g.fillStyle = '#0b0b14'; g.fillRect(0, 0, TW, TH); g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip();
   g.fillStyle = '#dcd6ca'; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 300; i++) { const x = (R() - 0.5) * 0.36, y = (R() - 0.5) * 0.5, v = R(); g.strokeStyle = v < 0.5 ? `rgba(240,236,226,${0.04 + R() * 0.12})` : `rgba(176,160,150,${0.03 + R() * 0.06})`; g.lineWidth = 6 + R() * 18; g.beginPath(); g.moveTo(X(x), Y(y)); g.quadraticCurveTo(X(x * 1.15), Y(y - 0.02), X(x), Y(y - 0.03 - R() * 0.05)); g.stroke(); }
   const wash = (x, y, rx, ry, rgb, a, hard = 0) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx * S, ry * sy); const q = g.createRadialGradient(0, 0, hard, 0, 0, 1); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
-  const line = (pts, w, style) => { g.strokeStyle = style; for (let i = 1; i < pts.length; i++) { g.lineWidth = w * (pts[i][2] ?? 1); g.beginPath(); g.moveTo(X(pts[i - 1][0]), Y(pts[i - 1][1])); g.lineTo(X(pts[i][0]), Y(pts[i][1])); g.stroke(); } };
+  const line = (pts, w, style) => { g.strokeStyle = style; if (pts[0][2] === undefined) { g.lineWidth = w; g.beginPath(); for (const p of pts) g.lineTo(X(p[0]), Y(p[1])); g.stroke(); return; } for (let i = 1; i < pts.length; i++) { g.lineWidth = w * (pts[i][2] ?? 1); g.beginPath(); g.moveTo(X(pts[i - 1][0]), Y(pts[i - 1][1])); g.lineTo(X(pts[i][0]), Y(pts[i][1])); g.stroke(); } };
   for (const d of [-1, 1]) {
     wash(d * 0.092, -0.062, 0.042, 0.034, '150,48,52', 0.6); wash(d * 0.092, -0.062, 0.03, 0.024, '150,48,52', 0.35); wash(d * 0.15, 0.0, 0.05, 0.24, '96,84,92', 0.4);
     // a hundred years without sleep
@@ -142,11 +143,22 @@ function faceMap() {
     alm(0.97, 0.66); g.fillStyle = '#4b3a48'; g.fill(); alm(0.86, 0.54); g.fillStyle = '#f4f0e4'; g.fill(); g.save(); g.clip(); g.fillStyle = 'rgba(40,24,44,0.55)'; g.fillRect(-1, -1, 2, 0.68); g.fillStyle = '#121020'; g.beginPath(); g.arc(0, 0, 0.42, 0, TAU); g.fill(); g.fillStyle = iris; g.beginPath(); g.arc(0, 0, 0.35, 0, TAU); g.fill(); g.fillStyle = '#040408'; g.beginPath(); g.arc(0, 0, 0.14, 0, TAU); g.fill(); g.fillStyle = '#fff'; g.beginPath(); g.arc(0.15, -0.15, 0.085, 0, TAU); g.fill(); g.restore(); g.restore(); });
   // the inside of a lid: pale, a painted crease, a neat row of lashes at the edge (v = -1 is the edge)
   { const [x, y, r] = SPR.lid; g.fillStyle = '#cfc4bc'; g.fillRect(x - r, y - r, 2 * r, 2 * r); const q = g.createLinearGradient(0, y - r, 0, y + r); q.addColorStop(0, 'rgba(110,70,98,0.75)'); q.addColorStop(0.5, 'rgba(150,104,120,0.4)'); q.addColorStop(1, 'rgba(120,76,96,0.35)'); g.fillStyle = q; g.fillRect(x - r, y - r, 2 * r, 2 * r); g.fillStyle = '#141020'; g.fillRect(x - r, y + r * 0.8, 2 * r, r * 0.22); }
+  // the cap: one square of linen, starched until it cracks. Left to right is root to tip, bottom to top is hem, ridge, back edge. Ironed in four once, and it shows
+  { const [x, y, w, h] = CLOTH, P = (u, v) => [x + u * w, y + (1 - v) * h]; g.save(); g.beginPath(); g.rect(x, y, w, h); g.clip(); g.fillStyle = '#cbc5b8'; g.fillRect(x, y, w, h);
+    for (let i = 0; i < 26; i++) { const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, i % 2 ? 'rgba(236,231,219,0.32)' : 'rgba(142,128,118,0.22)'); q.addColorStop(1, 'rgba(160,150,140,0)'); g.save(); g.translate(...P(R(), R())); g.scale(30 + R() * 50, 8 + R() * 16); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); }
+    g.lineWidth = 1; for (const [st, dv] of [['rgba(120,108,100,0.12)', 0], ['rgba(246,242,232,0.15)', 1.6]]) { g.strokeStyle = st; g.beginPath(); for (let i = 3; i < w; i += 4) { g.moveTo(x + i + dv, y); g.lineTo(x + i + dv + 2, y + h); } for (let i = 3; i < h; i += 4) { g.moveTo(x, y + i + dv); g.lineTo(x + w, y + i + dv); } g.stroke(); }
+    const run = (f, lw, style, dash = []) => { g.strokeStyle = style; g.lineWidth = lw; g.setLineDash(dash); g.beginPath(); for (let i = 0; i <= 24; i++) g.lineTo(...P(...f(i / 24))); g.stroke(); g.setLineDash([]); };
+    for (const [f, k] of [[t => [t, 0.255 + 0.012 * Math.sin(t * 9)], 1], [t => [0.5 + 0.02 * Math.sin(t * 7), t], 1], [t => [0.02 + t * 0.4, 0.46 + 0.16 * t], 0.5]]) { run(t => { const p = f(t); return [p[0] + 0.012, p[1] - 0.03]; }, 9, `rgba(92,78,84,${0.17 * k})`); run(f, 2, `rgba(66,56,64,${0.62 * k})`); run(t => { const p = f(t); return [p[0] - 0.005, p[1] + 0.012]; }, 2, `rgba(255,252,242,${0.85 * k})`); } // creases from the linen press
+    for (let i = 0; i < 64; i++) { const u = 0.02 + i * 0.0147 + R() * 0.008, l = 0.03 + 0.085 * hash(i >> 2, 4, 1) * (0.6 + 0.4 * R()); if (hash(i >> 2, 7, 1) < 0.75) run(t => [u - 0.022 * t, 0.43 - 0.02 * t - t * l], 1.1, 'rgba(38,34,46,0.4)'); } // ink, under the fold
+    const hem = (q, a, b, d) => run(q, a, b, d); for (const v of [0.075, 0.925]) { hem(t => [t, v + (v < 0.5 ? -0.004 : 0.004)], 5, 'rgba(110,98,96,0.3)'); hem(t => [t * 0.95, v], 2.6, '#454a68', [7, 5]); } hem(t => [0.945, lerp(0.075, 0.925, t)], 2.6, '#454a68', [7, 5]);
+    g.strokeStyle = '#8c2a32'; g.lineWidth = 2.2; g.beginPath(); for (let i = 0; i < 3; i++) { const [a, b] = P(0.79 + i * 0.036, 0.15); g.moveTo(a - 4, b - 4); g.lineTo(a + 4, b + 4); g.moveTo(a + 4, b - 4); g.lineTo(a - 4, b + 4); } g.stroke(); // a laundry mark
+    g.restore(); }
   // a nurse's watch hangs upside down, so that only she can read it. Six minutes past three
   { const [x, y, r] = SPR.dial; g.save(); g.translate(x, y); g.scale(r, -r); g.fillStyle = '#1a1c28'; g.fillRect(-1, -1, 2, 2); g.fillStyle = '#efe8d4'; g.beginPath(); g.arc(0, 0, 0.94, 0, TAU); g.fill(); g.strokeStyle = '#1a1420'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, l = i % 3 ? 0.76 : 0.64; g.lineWidth = i % 3 ? 0.05 : 0.1; g.beginPath(); g.moveTo(Math.sin(a) * l, -Math.cos(a) * l); g.lineTo(Math.sin(a) * 0.88, -Math.cos(a) * 0.88); g.stroke(); }
     const arm = (a, l, w) => { g.lineWidth = w; g.beginPath(); g.moveTo(-Math.sin(a) * 0.14, Math.cos(a) * 0.14); g.lineTo(Math.sin(a) * l, -Math.cos(a) * l); g.stroke(); }; arm(TAU * 3.1 / 12, 0.46, 0.13); arm(TAU * 6 / 60, 0.76, 0.08); g.strokeStyle = '#8a2430'; arm(TAU * 0.5, 0.7, 0.03); g.fillStyle = '#1a1420'; g.beginPath(); g.arc(0, 0, 0.1, 0, TAU); g.fill(); g.restore(); }
-  faceTex = new THREE.CanvasTexture(c); faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = 4; return faceTex;
+  const t = sheets[q] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
+const nape = a => lerp(-0.052, -0.128, Math.pow(Math.sin((a - 1.62) / (TAU - 3.24) * PI), 0.7)), hind = (u, y, out) => { const p = headPoint(1.62 + u * (TAU - 3.24), y, 0); return [p[0] * 0.988 * out, p[1] + HC, p[2] * lerp(1, 1.08, smooth(0, 0.18, Math.min(u, 1 - u))) * out + HZ]; }; // combed up off the neck
 function faceGeo(D) { // everything that carries the painted sheet
   const b = new Builder(NET_RIG), N = (n, m = 3) => Math.max(m, Math.round(n * D)), nu = N(14), nv = N(34);
   const Yr = cdf(nv, -0.1985, 0.188, y => 1 + 1.5 * gs(y - EY[1], 0.055) + 0.7 * gs(y + 0.05, 0.02) + 0.6 * gs(y + 0.16, 0.02));
@@ -164,7 +176,33 @@ function faceGeo(D) { // everything that carries the painted sheet
   ROWS.forEach(([y, n], j) => { for (let i = 0; i < n; i++) { const x = (i - (n - 1) / 2) * 0.044 + (j % 2 ? 0.004 : -0.003); small('in' + j, x, y + 0.006 * (hash(i, j, 1) - 0.5), 0.0205 + 0.0035 * hash(i, j, 2), 'in' + ((i * 2 + j * 3) % 4)); } });
   small('inC', 0.015, -0.167, 0.0175, 'in0', -0.090); // one of them has found the hole in the chin
   { const h = surface(N(14, 9), 2, (u, v) => { const a = u * TAU, r = v * 0.032; return [-0.092 + Math.cos(a) * r, 1.288 + Math.sin(a) * r, -0.128]; }, { flip: true }), q = h.attributes.uv, p = h.attributes.position; for (let i = 0; i < q.count; i++) q.setXY(i, ...sprUV('dial', (p.getX(i) + 0.092) / 0.032 * 0.98, (p.getY(i) - 1.288) / 0.032 * 0.98)); h.computeVertexNormals(); b.add(h, { bone: 'wt', color: '#ffffff' }); }
+  { const h = surface(N(14), 3, (u, v) => hind(u, lerp(-0.1985, nape(1.62 + u * (TAU - 3.24)) + 0.001, v), 1), { closed: false }), P = h.attributes.position, q = h.attributes.uv; // her neck, the same china as her cheeks
+    for (let i = 0; i < q.count; i++) { const y = P.getY(i) - HC; q.setXY(i, ((q.getX(i) < 0.5 ? 1 : -1) * RX * girth(y) * taperX(y) * 0.985 / 0.36 + 0.5) * 512 / TW, y / 0.5 + 0.5); } b.add(h, { bone: 'head', color: '#ffffff' }); }
+  cap(b, N);
   return b.build();
+}
+// The cap: a paper bird in starched linen. The wings are one sheet each, bowed over the wire at the ridge and let down in front; the tips droop
+const WING = [ // hem, flap, ridge, trough, back edge; each from the root to the tip
+  [[-0.004, 0.166, -0.200], [0.140, 0.186, -0.266], [0.282, 0.206, -0.226], [0.414, 0.206, -0.052]],
+  [[-0.006, 0.250, -0.208], [0.146, 0.286, -0.262], [0.290, 0.284, -0.214], [0.420, 0.216, -0.038]],
+  [[-0.006, 0.330, -0.176], [0.146, 0.410, -0.214], [0.290, 0.368, -0.158], [0.425, 0.226, -0.012]],
+  [[0.000, 0.282, 0.000], [0.150, 0.345, -0.010], [0.290, 0.324, 0.004], [0.426, 0.224, 0.016]],
+  [[0.000, 0.340, 0.170], [0.138, 0.392, 0.190], [0.274, 0.350, 0.146], [0.420, 0.214, 0.040]]];
+const cat = (a, b, c, d, t) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t);
+const along = (P, t) => { const n = P.length - 1, i = Math.min(n - 1, Math.floor(clamp(t, 0, 1) * n)), f = clamp(t, 0, 1) * n - i, at = j => j < 0 ? P[0].map((q, k) => 2 * q - P[1][k]) : j > n ? P[n].map((q, k) => 2 * q - P[n - 1][k]) : P[j], [a, b, c, d] = [at(i - 1), at(i), at(i + 1), at(i + 2)]; return b.map((_, k) => cat(a[k], b[k], c[k], d[k], f)); };
+const wingAt = (u, v) => along(WING.map(r => along(r, u)), v); // metres, y from the middle of the head, right-hand wing
+const crownAt = (a, v) => { const y = 0.176 - 0.045 * (1 - Math.cos(a)) * 0.5, p = headPoint(a, y, 0), bk = smooth(0.4, -1, Math.cos(a)), e = Math.pow(v, 0.8), pl = 1 + 0.035 * Math.sin(a * 9) * Math.sin(v * PI), q = Math.sin(v * PI) * 0.028; // gathered into the band, pinched up into a tail behind
+  return [lerp(p[0] * 1.165, Math.sin(a) * 0.012, e * e) * pl + Math.sin(a) * q, lerp(y, 0.292 + 0.03 * bk, e) , lerp(p[2] * 1.165, -Math.cos(a) * lerp(0.1, 0.2, bk), e * e) * pl - Math.cos(a) * q + HZ]; };
+const bandAt = (u, v) => { const a = lerp(-2.0, 2.0, u), p = headPoint(a, lerp(0.118, 0.182, v) - 0.045 * (1 - Math.cos(a)) * 0.5, 0), s = 1.14 + 0.03 * v + 0.012 * Math.sin(v * PI); return [p[0] * s, p[1], p[2] * s + HZ - 0.004]; };
+const HEM = Array.from({ length: 22 }, (_, i) => i < 9 ? [i / 9, 0] : i < 13 ? [1, (i - 9) / 4] : [1 - (i - 13) / 8, 1]); // round the edge of a wing
+function cap(b, N) {
+  const put = (g, bone, uv) => { const q = g.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, ...cloth(...uv(q.getX(i), q.getY(i)))); b.add(g, { bone, color: '#ffffff' }); }, up = p => [p[0], p[1] + HC, p[2]];
+  put(surface(N(22), 2, (u, v) => up(bandAt(u, v)), { closed: false }), 'cap', (u, v) => [u * 0.9, v * 0.24]);
+  put(surface(N(18), N(4), (u, v) => up(crownAt(u * TAU, v)), {}), 'cap', (u, v) => [0.55 + 0.35 * Math.abs(u * 2 - 1), 0.55 + v * 0.3]);
+  for (const [S, k] of [['L', -1], ['R', 1]]) {
+    put(surface(N(11), N(9), (u, v) => { const p = wingAt(k > 0 ? u : 1 - u, v); return up([p[0] * k, p[1], p[2]]); }, { closed: false }), 'wg' + S, (u, v) => [k > 0 ? u : 1 - u, v]);
+    put(pipe(HEM.map(([u, v]) => { const p = wingAt(u, v); return up([p[0] * k, p[1], p[2]]); }), 0.0052, { seg: N(22), sides: 3 }), 'wg' + S, (u, v) => [0.1 + (v % 1) * 0.8, 0.02 + u * 0.01]);
+  }
 }
 function ball(b, bone, x, y, z, r, spr, n, m, reach, dir = 1) { // a half sphere of glass, painted from the middle outwards
   const g = surface(n, m, (u, v) => { const a = u * TAU, t = v * reach; return [x + Math.cos(a) * Math.sin(t) * r, y + Math.sin(a) * Math.sin(t) * r, z - dir * Math.cos(t) * r * (dir > 0 ? 1 : 0.4)]; }, { flip: dir > 0 }), q = g.attributes.uv;
@@ -192,10 +230,10 @@ function nettleGeo(D) {
   const worn = (k = 0.3) => (x, y, z, c) => c.multiplyScalar(1 - k + 2 * k * noise(x * 34, y * 22, z * 34) * 0.9);
 
   // ---- the bell
-  sheet(b, N(36), N(11), (u, v) => { const a = u * TAU, i = v * (BELL.length - 1), j = Math.min(BELL.length - 2, i | 0), y = lerp(BELL[j][0], BELL[j + 1][0], i - j), r = 1 - 0.022 * Math.pow(Math.abs(Math.sin(a * 5)), 6) * smooth(1.05, 0.9, y); const p = onBell(a, y); return [p[0] * r, y, p[2] * r]; },
+  sheet(b, N(34), N(10), (u, v) => { const a = u * TAU, i = v * (BELL.length - 1), j = Math.min(BELL.length - 2, i | 0), y = lerp(BELL[j][0], BELL[j + 1][0], i - j), r = 1 - 0.022 * Math.pow(Math.abs(Math.sin(a * 5)), 6) * smooth(1.05, 0.9, y); const p = onBell(a, y); return [p[0] * r, y, p[2] * r]; },
     { color: NAVY, bone: 'sk', uvs: [26, 12], morph: pool(0), paint: (x, y, z, c) => { c.multiplyScalar(0.72 + 0.5 * noise(x * 9, y * 5, z * 9)); } });
-  sheet(b, N(26), N(5), (u, v) => { const y = lerp(0.95, 0.128, v); return onBell(u * TAU, y, -0.034); }, { color: OX, bone: 'sk', uvs: [16, 8], morph: pool(-0.16), paint: (x, y, z, c) => c.multiplyScalar(0.12 + 0.95 * smooth(0.75, 0.14, y)) }, false); // lined with the one good piece of silk she owned
-  b.add(ring(0.128, -0.002, 0.0135, N(32)), { color: LINEN, tile: 'rib', bone: 'sk', morph: pool(0.004), paint: worn(0.2) }); b.add(ring(0.235, 0.004, 0.006, N(26)), { color: '#8d8f9b', bone: 'sk', morph: pool(0.004) }); b.add(ring(1.022, 0.003, 0.0065, N(16)), { color: '#8d8f9b', bone: 'sk', morph: pool(0.004) });
+  sheet(b, N(22), N(4), (u, v) => { const y = lerp(0.95, 0.128, v); return onBell(u * TAU, y, -0.034); }, { color: OX, bone: 'sk', uvs: [16, 8], morph: pool(-0.16), paint: (x, y, z, c) => c.multiplyScalar(0.12 + 0.95 * smooth(0.75, 0.14, y)) }, false); // lined with the one good piece of silk she owned
+  b.add(ring(0.128, -0.002, 0.0135, N(28)), { color: LINEN, tile: 'rib', bone: 'sk', morph: pool(0.004), paint: worn(0.2) }); b.add(ring(0.235, 0.004, 0.006, N(20)), { color: '#8d8f9b', bone: 'sk', morph: pool(0.004) }); b.add(ring(1.022, 0.003, 0.0065, N(16)), { color: '#8d8f9b', bone: 'sk', morph: pool(0.004) });
   // the apron: two starched panels, held apart by the buttons
   for (const k of [-1, 1]) sheet(b, N(9), N(10), (u, v) => { const y = lerp(1.072, 0.315, v), w = lerp(0.52, 1.12, smooth(0, 0.35, v)), q = 0.034 / bellR(y); return onBell(k * lerp(q, w, u), y + 0.07 * Math.pow(smooth(0.55, 1, u), 2) * smooth(0.8, 1, v), 0.012 + 0.006 * Math.sin(u * 9) * v); },
     { color: LINEN, bone: 'sk', uvs: [5, 8], morph: pool(0.02), paint: (x, y, z, c) => { c.multiplyScalar(0.78 + 0.32 * noise(x * 12, y * 7, k)); c.lerp(col('#6f6a70'), 0.5 * smooth(0.55, 0.3, y + 0.1 * noise(x * 20, y * 6, 3))); } }, k < 0);
@@ -211,7 +249,7 @@ function nettleGeo(D) {
     folded(b, [[[k * 0.01, 1.09, 0.115], [k * 0.07, 0.94, 0.27], [k * 0.13, 0.66, 0.315], [k * 0.05, 0.70, 0.325]], [[k * 0.01, 1.09, 0.115], [k * 0.05, 0.70, 0.325], [k * 0.02, 0.90, 0.275]]], { bone: 'sk', morph: pool(0.02) });
   }
   // every button sits in a worn buttonhole
-  BTN.forEach(([y, bone, r], i) => b.add(new THREE.TorusGeometry(r * 1.03, r * 0.19, 4, N(12, 7)), { bone, color: i % 2 ? '#4d4a56' : '#7d7466', metal: 0.5, rough: 0.45, p: [0, y, btnZ(i) + 0.007], r: [y > 1.09 ? 0 : 0.1, 0, 0] }));
+  BTN.forEach(([y, bone, r], i) => b.add(new THREE.TorusGeometry(r * 1.03, r * 0.19, 3, N(11, 7)), { bone, color: i % 2 ? '#4d4a56' : '#7d7466', metal: 0.5, rough: 0.45, p: [0, y, btnZ(i) + 0.007], r: [y > 1.09 ? 0 : 0.1, 0, 0] }));
   // the watch: a scrap of ribbon, a tin case, stopped
   b.add(pipe([[-0.112, 1.362, -0.112], [-0.072, 1.362, -0.114]], 0.006, { seg: 1, sides: 5 }), { bone: 'chest', color: '#9aa0ae', metal: 0.8, rough: 0.3 });
   folded(b, [[[-0.104, 1.36, -0.116], [-0.08, 1.36, -0.116], [-0.084, 1.318, -0.12], [-0.1, 1.318, -0.12]]], { bone: 'wt', color: OX }); b.add(blob(0.037, 0.037, 0.009, { w: N(14, 8), h: 4 }), { bone: 'wt', color: '#9aa0ae', tile: 'brushed', metal: 0.8, rough: 0.3, p: [-0.092, 1.288, -0.118] });
@@ -224,28 +262,18 @@ function nettleGeo(D) {
   b.add(pipe([[0, 1.46, 0.01], [0, 1.56, 0.01]], 0.011, { seg: 1, sides: 5 }), { bone: 'neck', color: DARK }); b.add(pipe([[0, 1.56, 0.01], [0, 1.65, 0.01]], 0.011, { seg: 1, sides: 5 }), { bone: 'nk2', color: DARK });
 
   // ---- the back of the head, its painted hair and a tight bun; the inside of the face; and what is in there
-  b.add(surface(N(14), N(9), (u, v) => { const p = headPoint(1.62 + u * (TAU - 3.24), lerp(-0.196, 0.2, v), 0); return [p[0] * 0.985, p[1] + HC, p[2] * 1.08 + HZ]; }, { closed: false, uvScale: [6, 5] }), { bone: 'head', color: '#1a1e36', tile: 'hair', rough: 0.35, paint: (x, y, z, c) => { if (y < HC - 0.12 + 0.02 * Math.sin(x * 60)) c.set(CHINA).multiplyScalar(0.8); } });
+  b.add(surface(N(14), N(7), (u, v) => hind(u, lerp(nape(1.62 + u * (TAU - 3.24)), 0.2, v), 1.012 + 0.02 * smooth(0, 0.12, v)), { closed: false, uvScale: [6, 5] }), { bone: 'head', color: '#1a1e36', tile: 'hair', rough: 0.35 });
   b.add(blob(0.062, 0.056, 0.05, { w: N(12, 7), h: N(7, 5), deform: ([x, y, z]) => { const s = 1 + 0.07 * Math.sin(Math.atan2(y, x) * 2 + Math.hypot(x, y) * 160); return [x * s, y * s, z]; } }), { bone: 'head', color: '#1a1e36', tile: 'hair', rough: 0.35, p: [0, HC - 0.06, 0.178] });
-  b.add(blob(CORE[0], CORE[1], CORE[2], { w: N(14, 9), h: N(10, 7) }), { bone: 'head', color: '#040409', rough: 1, p: [0, HC, CORE[3] + HZ] });
+  b.add(blob(CORE[0], CORE[1], CORE[2], { w: N(12, 9), h: N(8, 6) }), { bone: 'head', color: '#040409', rough: 1, p: [0, HC, CORE[3] + HZ] });
   for (const [S, k] of [['L', -1], ['R', 1]]) {
     const n = N(22, 12), yy = v => lerp(-0.1985, 0.188, v), inn = (a, y) => { const p = headPoint(a, y, 0); return [p[0] * 0.94, y * 0.985 + HC, p[2] * 0.93 + HZ]; };
     sheet(b, 1, n, (u, v) => { const y = yy(v), a = edgeA(y, k), p = headPoint(a, y); return u < 0.5 ? [p[0], y + HC, p[2] + HZ] : inn(a + k * 0.015, y); }, { bone: 'hd' + S, color: BISQUE, tile: 'plain' }, k > 0); // the thickness of the china, unglazed
     sheet(b, N(6, 4), N(12, 7), (u, v) => { const y = yy(v); return inn(lerp(edgeA(y, k) + k * 0.015, k * 1.7, u), y); }, { bone: 'hd' + S, color: '#5a4a4c', tile: 'plain', paint: worn(0.3) }, k > 0);
-    b.add(pipe([[k * 0.112, HC + 0.13, -0.055], [k * 0.160, HC + 0.055, -0.025], [k * 0.166, HC - 0.03, 0.012], [k * 0.138, HC - 0.10, 0.052]], [0.012, 0.027, 0.028, 0.006], { seg: N(8, 5), sides: N(6, 4), flat: 1.5, normal: [0.2 * k, 0, 1] }), { bone: 'hd' + S, color: '#1a1e36', tile: 'hair', rough: 0.35 }); // hair looped over the ears: she hears well enough
+    b.add(pipe([[k * 0.112, HC + 0.13, -0.055], [k * 0.157, HC + 0.062, -0.024], [k * 0.163, HC - 0.010, 0.008], [k * 0.148, HC - 0.068, 0.040], [k * 0.112, HC - 0.098, 0.088]], [0.012, 0.026, 0.031, 0.024, 0.005], { seg: N(9, 5), sides: N(6, 4), flat: 1.55, normal: [0.2 * k, 0, 1] }), { bone: 'hd' + S, color: '#1a1e36', tile: 'hair', rough: 0.35 }); // hair looped over the ears: she hears well enough
     // dress pins. Four above, two below, each through the edge of the lid
     const c = [k * EY[0], HC + EY[1], EY[2] + HZ], pin = (az, el, len, lift, red) => { const s = Math.sign(el), r = ER * 1.13, p = [c[0] + Math.sin(az) * Math.cos(el) * r, c[1] + Math.sin(el) * r, c[2] - Math.cos(az) * Math.cos(el) * r], q = [p[0] + Math.sin(az) * len * 0.75, p[1] + s * len, p[2] - lift];
       b.add(pipe([p, q], [0.0011, 0.0017], { seg: 1, sides: 3 }), { bone: 'pn' + S, color: '#c9ced8', metal: 0.8, rough: 0.25, emit: 0.15 }); b.add(blob(0.0056, 0.0056, 0.0056, { w: 5, h: 3 }), { bone: 'pn' + S, color: red ? '#a02a34' : '#f0ece2', rough: 0.2, emit: 0.12, p: q }); };
     [[-0.95, 0.62], [-0.32, 0.80], [0.32, 0.80], [0.95, 0.62]].forEach(([az, el], i) => pin(az, el, 0.034 + 0.006 * hash(i, k, 1), 0.020, i === (k > 0 ? 2 : 0))); pin(-0.42, -0.66, 0.022, 0.012); pin(0.42, -0.66, 0.022, 0.012);
-  }
-
-  // ---- the cap: folded from one square, like a paper bird. Beak over the forehead, wings out, tail behind
-  const hp = (x, y, z) => [x, HC + y, z];
-  sheet(b, N(22), 2, (u, v) => { const a = lerp(-2.0, 2.0, u), y = lerp(0.118, 0.182, v) - 0.045 * (1 - Math.cos(a)) * 0.5, p = headPoint(a, y, 0), s = 1.14 + 0.03 * v; return [p[0] * s, y + HC, p[2] * s + HZ - 0.004]; }, { color: LINEN, bone: 'cap', uvs: [8, 1], paint: worn(0.1) }, false);
-  for (const [S, k] of [['L', -1], ['R', 1]]) {
-    const B0 = hp(0, 0.165, -0.185), Bk = hp(0, 0.215, -0.262), B1 = hp(k * 0.085, 0.165, -0.135), B2 = hp(k * 0.148, 0.135, -0.02), B3 = hp(k * 0.115, 0.10, 0.12), K = hp(0, 0.08, 0.175), F = hp(0, 0.292, -0.10), Rg = hp(k * 0.012, 0.300, 0.02), T = hp(0, 0.345, 0.215);
-    folded(b, [[B0, Bk, B1], [Bk, F, B1], [B1, F, Rg, B2], [B2, Rg, B3], [Rg, T, B3], [B3, T, K]], { bone: 'cap', paint: worn(0.08) });
-    const r1 = hp(k * -0.01, 0.335, -0.175), r2 = hp(k * -0.01, 0.285, 0.01), r3 = hp(k * -0.01, 0.335, 0.18), m1 = hp(k * 0.215, 0.405, -0.205), m2 = hp(k * 0.245, 0.335, 0), m3 = hp(k * 0.205, 0.395, 0.18), t = hp(k * 0.565, 0.235, 0.03), d0 = hp(k * 0.02, 0.165, -0.215), d1 = hp(k * 0.245, 0.205, -0.262), n1 = hp(k * 0.40, 0.335, -0.125), n2 = hp(k * 0.415, 0.352, 0.10), d2 = hp(k * 0.415, 0.200, -0.165);
-    folded(b, [[r1, m1, m2, r2], [r2, m2, m3, r3], [m1, n1, m2], [m2, n1, n2], [m2, n2, m3], [n1, t, n2], [r1, d0, d1, m1], [m1, d1, n1], [n1, d1, d2], [n1, d2, t]], { bone: 'wg' + S, paint: (x, y, z, c) => { c.multiplyScalar(0.92 + 0.16 * noise(x * 14, y * 14, z * 14)); } });
   }
 
   // ---- the key: iron, much too big, made for a clock or a gate
@@ -292,12 +320,13 @@ const MODES = ['idle', 'watched', 'frozen', 'inspect', 'lean', 'scuttle', 'curts
 const LAID = [0.185, 0.27, 0.355, 0.44].map(r => [r, (poolY(r / 0.94, 0) + 0.010 - REST.y) / REST.sq]); // where the skirt buttons lie when it does
 const POSE = 1 / 8, SETTLE = 1 / 12;
 
+export const HEAD = { HC, RX, RY, HZ, EY, ER, HINGE, ROWS, CORE, TW, coreZ, headPoint, faceZ, zig, edgeA, cdf, girth, taperX, nape, hind, hash, noise, sprUV, cloth, faceMap, pipe, wingAt, crownAt, bandAt, HEM }; // for the close-up in scares/
 export function createNettle({ quality = 2 } = {}) {
   const c = new Character(2.12), D = [0.5, 0.78, 1][clamp(quality | 0, 0, 2)]; c.kind = 'nettle';
   const rig = new Rig(NET_RIG), B = rig.by, bones = rig.bones, ix = rig.index, P = new Poser(rig, 14);
   const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, suck: true, rim: 0x9fb4e6, rimAmt: 0.24 }));
   const mesh = skinned(cached('nettle:' + D, () => nettleGeo(D)), rig, mat); c.body.add(mesh);
-  const fm = c.use(hookMaterial(new THREE.MeshStandardMaterial({ map: faceMap(), emissive: 0xfff4e6, emissiveMap: faceMap(), emissiveIntensity: 0.17, roughness: 0.5, metalness: 0 }), { softSkin: 0.7, softAll: 1, rim: 0x9fb4e6, rimAmt: 0.03 }));
+  const fm = c.use(hookMaterial(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: faceMap(), emissive: 0xfff4e6, emissiveMap: faceMap(), emissiveIntensity: 0.17, roughness: 0.5, metalness: 0 }), { softSkin: 0.7, softAll: 1, rim: 0x9fb4e6, rimAmt: 0.03 }));
   const face = skinnedShare(cached('nettleface:' + D, () => faceGeo(D)), mesh, fm); face.castShadow = true; c.body.add(face);
   const hb = B.head, dy = HC - rig.rest.head.y, dz = HZ - rig.rest.head.z;
   c.anchor('head', hb, 0, dy, dz); c.anchor('face', hb, 0, dy, dz - 0.21); c.anchor('eyes', hb, 0, dy + EY[1], dz - 0.15); c.anchor('handL', B.haL, 0, -0.1, 0); c.anchor('handR', B.haR, 0, -0.1, 0); c.anchor('chest', B.chest, 0, 0.1, -0.1); c.anchor('key', B.key, 0, 0, 0.17); c.anchor('watch', B.wt, 0, -0.07, -0.02);

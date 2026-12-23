@@ -19,12 +19,12 @@ function noise(x, y, z) {
 const table = (T, y, c) => { let i = 0; while (i < T.length - 2 && y < T[i + 1][0]) i++; const a = T[i], b = T[i + 1]; return lerp(a[c], b[c], clamp((a[0] - y) / (a[0] - b[0]), 0, 1)); }; // rows run from high to low
 
 // ------------------------------------------------------------ rig. He faces -Z; R (+X) is his right hand. The coat hangs on the left arm.
-const HC = 2.30, DY = 2.275, DW = 0.103, DH = 0.185, ZF = -0.092;    // centre of the head; the door: middle, half width, half height, front
+export const HC = 2.30, DY = 2.275, DW = 0.103, DH = 0.185, ZF = -0.092;    // centre of the head; the door: middle, half width, half height, front
 const SH = [0.185, 1.865], EL = [0.215, 1.345], WR = [0.225, 0.865]; // shoulder, elbow, wrist
 const HX = 0.225, KN = 0.742, FM = 0.594, FT = 0.462, TIP = 0.335;   // hand x, knuckle, middle and end joints, fingertip
 const HP = [0.066, 1.235], KE = [0.075, 0.655], AN = [0.08, 0.095];  // hip, knee, ankle
 const PIN = [0.04, 1.345, 0.045], FEATHER = [1.27, 1.18, 0.98, 0.74]; // where the tails are pinned, and how long the four strips of each are
-const EYE = [0.046, 0.072], SLOT = -0.087;                           // the keyhole and the letterbox, measured on the door
+export const EYE = [0.046, 0.072], SLOT = -0.087;                           // the keyhole and the letterbox, measured on the door
 function latchRig() {
   const d = [['root', null, 0, 0, 0], ['hips', 'root', 0, 1.3, 0, 'YXZ'], ['spine', 'hips', 0, 1.42, 0, 'YXZ'], ['chest', 'spine', 0, 1.62, 0, 'YXZ'], ['neck', 'chest', 0, 1.92, 0.005, 'YXZ'], ['head', 'neck', 0, 2.05, 0.01, 'YXZ'],
     ['door', 'head', -DW, DY, ZF], ['flap', 'door', 0, DY + SLOT + 0.014, ZF - 0.012], ['lid', 'door', EYE[0], DY + EYE[1] + 0.036, ZF - 0.012], ['knock', 'door', 0, DY - 0.004, ZF - 0.018], ['rack', 'head', 0, DY + 0.125, -0.03], ['eyes', 'head', 0, DY - 0.022, 0.06],
@@ -43,14 +43,14 @@ function featherAt(k, i, v) { const a = LEAN(i), l = FEATHER[i] * v; return [k *
 const LATCH_RIG = latchRig();
 
 // ------------------------------------------------------------ the door. x, y in metres from its middle; it has never hung quite straight
-const dw = (x, y, z = 0) => [x * (1 + 0.11 * y / DH) + 0.006 * Math.sin(y * 11 + 0.6), DY + y + x * 0.035, ZF + z];
+export const dw = (x, y, z = 0) => [x * (1 + 0.11 * y / DH) + 0.006 * Math.sin(y * 11 + 0.6), DY + y + x * 0.035, ZF + z];
 const brow = (x, y) => (y < 0.12 || y > 0.16 ? 0 : x > 0 ? 0.012 * Math.sin(clamp((x - 0.012) / 0.072, 0, 1) * PI) + 0.004 : -0.022 * clamp((-x - 0.012) / 0.072, 0, 1)); // one panel lifted, one lowered: faintly offended
-const TEX = { W: 768, H: 1024, front: [0, 0, 370, 660], back: [384, 0, 370, 660], paint: [0, 680, 240, 330], tiles: [256, 680, 200, 330], ticket: [480, 680, 280, 150], glass: [480, 850, 280, 160] };
-const texUV = (r, s, t) => [(r[0] + clamp(s, 0.004, 0.996) * r[2]) / TEX.W, 1 - (r[1] + (1 - clamp(t, 0.004, 0.996)) * r[3]) / TEX.H];
-let doorTex = null;
-function doorMap() { // a hundred coats of paint, the last one in 1926
-  if (doorTex) return doorTex;
-  const c = makeCanvas(TEX.W, TEX.H), g = c.getContext('2d'), R = seeded(200); g.lineCap = g.lineJoin = 'round'; g.fillStyle = '#fff'; g.fillRect(0, 0, TEX.W, TEX.H);
+export const TEX = { W: 768, H: 1024, front: [0, 0, 370, 660], back: [384, 0, 370, 660], paint: [0, 680, 240, 330], tiles: [256, 680, 200, 330], ticket: [480, 680, 280, 150], glass: [480, 850, 280, 160] };
+export const texUV = (r, s, t) => [(r[0] + clamp(s, 0.004, 0.996) * r[2]) / TEX.W, 1 - (r[1] + (1 - clamp(t, 0.004, 0.996)) * r[3]) / TEX.H];
+const doorTex = {};
+export function doorMap(k = 1) { // a hundred coats of paint, the last one in 1926. k: how much finer, for when he is ten centimetres away
+  if (doorTex[k]) return doorTex[k];
+  const c = makeCanvas(TEX.W * k, TEX.H * k), g = c.getContext('2d'), R = seeded(200); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; g.fillStyle = '#fff'; g.fillRect(0, 0, TEX.W, TEX.H);
   const [x0, y0, w, h] = TEX.front, S = w / (DW * 2), X = x => x0 + (DW - x) * S, Y = y => y0 + (DH - y) / (DH * 2) * h;
   const poly = (p, f, dx = 0, dy = 0) => { g.fillStyle = f; g.beginPath(); p.forEach((q, i) => i ? g.lineTo(X(q[0]) + dx, Y(q[1]) + dy) : g.moveTo(X(q[0]) + dx, Y(q[1]) + dy)); g.closePath(); g.fill(); };
   const line = (p, lw, style) => { g.strokeStyle = style; for (let i = 1; i < p.length; i++) { g.lineWidth = lw * (p[i][2] ?? 1); g.beginPath(); g.moveTo(X(p[i - 1][0]), Y(p[i - 1][1])); g.lineTo(X(p[i][0]), Y(p[i][1])); g.stroke(); } };
@@ -85,7 +85,7 @@ function doorMap() { // a hundred coats of paint, the last one in 1926
     const [a, b2, q, e] = TEX.ticket; g.fillStyle = '#d9d0b8'; g.fillRect(a, b2, q, e); g.strokeStyle = '#2a2733'; g.lineWidth = 4; g.strokeRect(a + 12, b2 + 12, q - 24, e - 24); g.fillStyle = '#1d1b27'; g.textAlign = 'center'; g.font = '600 24px Georgia, serif'; g.fillText('COATS', a + q / 2, b2 + 44); g.font = '700 78px Georgia, serif'; g.fillText('200', a + q / 2, b2 + 118); g.beginPath(); g.arc(a + 30, b2 + e / 2, 9, 0, TAU); g.fill();
     g.strokeStyle = 'rgba(120,96,60,0.4)'; g.lineWidth = 8; g.beginPath(); g.arc(a + 210, b2 + 60, 60, 0.4, 3.4); g.stroke(); }
   { const [a, b2, q, e] = TEX.glass; g.fillStyle = '#1b1a26'; g.fillRect(a, b2, q, e); const k = g.createRadialGradient(a + q / 2, b2 + e, 6, a + q / 2, b2 + e, 150); k.addColorStop(0, 'rgba(190,120,52,0.95)'); k.addColorStop(0.6, 'rgba(92,52,34,0.6)'); k.addColorStop(1, 'rgba(20,18,30,0)'); g.fillStyle = k; g.fillRect(a, b2, q, e); }
-  doorTex = new THREE.CanvasTexture(c); doorTex.colorSpace = THREE.SRGBColorSpace; doorTex.anisotropy = 4; return doorTex;
+  const t = doorTex[k] = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
 }
 
 // ------------------------------------------------------------ paper and brass
@@ -108,6 +108,7 @@ function pin(b, bone, p, ax, r, N) {
   if (N(10) > 6) for (const d of [-1, 1]) rod(b, [at(0, 0, -0.012), at(d * r * 0.5, d * r * 0.4, -0.026), at(d * r * 2.1, d * r * 1.4, -0.024)], [r * 0.34, r * 0.34, r * 0.08], o, 2, 3);
 }
 
+const BACKW = [[1.945, 0.085], [1.925, 0.15], [1.905, 0.198], [1.87, 0.186], [1.78, 0.150], [1.66, 0.118], [1.54, 0.088], [1.44, 0.074], [1.36, 0.088], [1.28, 0.110], [1.2, 0.121]]; // half the width of the coat, going down
 function latchGeo(D) {
   const b = new Builder(LATCH_RIG), R = seeded(41), N = (n, m = 3) => Math.max(m, Math.round(n * D));
   const trunk = (x, y) => y > 1.6 ? ['chest', 'chest', 0] : y > 1.46 ? ['spine', 'chest', smooth(1.46, 1.6, y)] : ['hips', 'spine', smooth(1.33, 1.46, y)];
@@ -128,8 +129,7 @@ function latchGeo(D) {
     b.add(grid([0, 0.5, 1], [0, 0.5, 1], (u, v) => [k * lerp(0.004, 0.058, u), 1.925 + 0.062 * v - 0.030 * u * v + 0.012 * u, -0.050 + 0.052 * u * u - 0.022 * v * (1 - u)], k > 0), { bone: 'neck', color: BONE, tile: 'skin', emit: -1.4 });
   }
   card(b, 6, N(12, 7), (u, v) => { const y = lerp(1.945, 1.2, v), c = table(FR, y, 2) * 0.985; return [u * c, y, 0.022 * (1 - u * u) + 0.006]; }, 0.003, [0, 0, -1], { color: INK, skin: trunk, paint: fibre(0.25), sheet: 1 });
-  rod(b, [[0, 1.93, 0.032], [0.003, 1.7, 0.034], [0, 1.42, 0.034]], 0.0022, { color: SATIN, skin: trunk }, N(8, 4), 3); // back seam
-  for (const k of [-1, 1]) pin(b, 'hips', [k * 0.036, 1.372, 0.026], [0, 0, 1], 0.012, N);
+  coatBack(b, trunk, N);
   // shirt and waistcoat: bone card, pleated, with three studs
   card(b, 6, N(9, 6), (u, v) => { const y = lerp(1.94, 1.29, v); return [u * (lerp(0.055, 0.098, smooth(1.94, 1.84, y)) * lerp(1, 0.42, smooth(1.8, 1.42, y))), y - (v > 0.99 ? 0.02 * (1 - 2 * Math.abs(Math.abs(u) - 0.4)) : 0), chestZ(y) + 0.010 - 0.006 * (1 - u * u)]; }, 0.003, [0, 0, -1], { color: BONE, tile: 'rib', us: [2, 1], skin: trunk, emit: -1.5, sheet: 1, paint: (x, y, z, c) => c.multiplyScalar(0.86 + 0.2 * noise(x * 30, y * 20, 4)) });
   for (const y of [1.81, 1.71, 1.61]) pin(b, y > 1.6 ? 'chest' : 'spine', [0.002, y, chestZ(y) + 0.012], [0, 0, -1], 0.0095, N);
@@ -170,11 +170,27 @@ function latchGeo(D) {
     // the rod nobody is holding: it goes up a little way and then it is only lines
     const x = k * WR[0], y0 = 0.885; rod(b, [[x, y0 - 0.03, 0.026], [x, y0 + 0.40, 0.026], [x, y0 + 0.80, 0.026]], [0.0066, 0.0056, 0.0036], { bone: 'rod' + S, color: ROD, tile: 'brushed', paint: fibre(0.3) }, 3, 4);
     for (const [a, c] of [[0.84, 0.95], [1.0, 1.07], [1.13, 1.165], [1.24, 1.255]]) rod(b, [[x, y0 + a, 0.026], [x, y0 + c, 0.026]], [0.0034, 0.0012], { bone: 'rod' + S, color: ROD }, 1, 3);
+    b.add(loft([{ y: y0 - 0.045, rx: 0.0095 }, { y: y0 - 0.040, rx: 0.0125 }, { y: y0 + 0.030, rx: 0.0110 }, { y: y0 + 0.034, rx: 0.0145 }, { y: y0 + 0.044, rx: 0.0125 }], { seg: N(8, 5) }), { bone: 'rod' + S, color: BRASS, metal: 0.8, rough: 0.35, p: [x, 0, 0.026] }); // its socket
     for (const q of [-0.008, 0, 0.008]) b.add(torus(0.021, 0.0035, N(9, 6), 3), { bone: 'ha' + S, color: '#b9b0a0', tile: 'brushed', p: [x, y0 + q, 0.004], r: [PI / 2 + q * 14, 0, 0], s: [1, 1.35, 1] });
     for (const d of [-1, 1]) rod(b, [[x, y0, 0.032], [x + d * 0.012, y0 - 0.03, 0.040], [x + d * 0.010, y0 - 0.075 - d * 0.012, 0.034]], [0.0026, 0.0022, 0.0008], { bone: 'ha' + S, color: '#b9b0a0' }, 3, 3);
   }
   childCoat(b, N); headIron(b, N); furniture(b, N, R);
   return b.build();
+}
+function coatBack(b, trunk, N) { // for the people who only ever see him leave
+  const bz = (x, y) => 0.029 + 0.022 * (1 - (x / (table(BACKW, y, 1) * 0.985)) ** 2), seam = { color: '#4b5070', tile: 'glaze', rough: 0.4, skin: trunk }, metal = { color: BRASS, metal: 0.8, rough: 0.35, paint: (x, y, z, c) => c.multiplyScalar(0.55 + 0.7 * noise(x * 60, y * 60, 2)) };
+  rod(b, [[0, 1.70, 0.054], [0.002, 1.55, 0.054], [0, 1.41, 0.054]], 0.0024, seam, N(5, 3), 3);
+  for (const k of [-1, 1]) rod(b, [[k * 0.150, 1.80, bz(0.15, 1.80)], [k * 0.112, 1.72, bz(0.112, 1.72)], [k * 0.066, 1.58, bz(0.066, 1.58)], [k * 0.046, 1.41, bz(0.046, 1.41)]], 0.0024, seam, N(8, 4), 3);
+  // his back is hung on a hinge as well: a long strap each side, and a barrel down the seam
+  const L = new THREE.Shape(); L.moveTo(0.004, 0.050); L.lineTo(0.030, 0.046); L.quadraticCurveTo(0.052, 0.022, 0.098, 0.014); L.quadraticCurveTo(0.112, 0.030, 0.126, 0.004); L.quadraticCurveTo(0.112, -0.020, 0.098, -0.008); L.quadraticCurveTo(0.052, -0.016, 0.030, -0.046); L.lineTo(0.004, -0.050); L.closePath();
+  for (const k of [-1, 1]) { const g = new THREE.ExtrudeGeometry(L, { depth: 0.004, bevelEnabled: false, curveSegments: N(4, 2) }), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i); P.setXYZ(i, x * k, P.getY(i) + 1.795, bz(x, 1.795) + P.getZ(i)); } if (k < 0) { const I = g.index ? null : g.attributes.position.array; if (I) for (let i = 0; i < I.length; i += 9) for (let q = 0; q < 3; q++) { const t = I[i + 3 + q]; I[i + 3 + q] = I[i + 6 + q]; I[i + 6 + q] = t; } } g.computeVertexNormals(); b.add(g, { ...metal, bone: 'chest' });
+    for (const [x, y] of [[0.020, 0.032], [0.020, -0.032], [0.056, 0.002], [0.108, 0.004]]) b.add(blob(0.0062, 0.0062, 0.004, { w: 6, h: 3 }), { bone: 'chest', color: '#5f4720', metal: 0.7, rough: 0.5, p: [k * x, 1.795 + y, bz(x, 1.795) + 0.006] }); }
+  for (const y of [1.759, 1.795, 1.831]) rod(b, [[0, y - 0.016, 0.056], [0, y + 0.016, 0.056]], 0.0092, { ...metal, bone: 'chest' }, 1, N(8, 6)); for (const d of [-1, 1]) b.add(blob(0.008, 0.012, 0.008, { w: 7, h: 4 }), { ...metal, bone: 'chest', p: [0, 1.795 + d * 0.060, 0.056] });
+  // the half belt, and two buttons that hold his tails on
+  b.add(grid(strip(6, -1, 1), [-1, 1], (u, v) => [u * 0.082, 1.398 + v * (0.013 + 0.004 * u * u) - 0.010 * (1 - u * u), 0.056 - 0.024 * u * u]), { color: SATIN, tile: 'glaze', rough: 0.4, bone: 'hips', emit: -0.7 });
+  for (const k of [-1, 1]) { b.add(blob(0.0205, 0.0205, 0.008, { w: N(12, 7), h: N(6, 4) }), { ...metal, bone: 'hips', p: [k * 0.056, 1.394, 0.050] }); b.add(torus(0.0135, 0.0026, N(11, 7), 3), { ...metal, color: '#7d5f2c', bone: 'hips', p: [k * 0.056, 1.394, 0.0575] }); }
+  // an empty socket under the collar. There was a third rod once
+  b.add(loft([{ y: 0, rx: 0.018 }, { y: 0.010, rx: 0.0165 }, { y: 0.020, rx: 0.0130 }, { y: 0.020, rx: 0.0085 }, { y: 0.004, rx: 0.0075 }], { seg: N(9, 6), capA: false }), { ...metal, bone: 'chest', r: [PI / 2 - 0.35, 0, 0], p: [0, 1.893, 0.030] });
 }
 function limbSpats(b, S, k, N) { // bone-white spats, one button undone
   b.add(loft([{ y: 0.155, rx: 0.030, rz: 0.022, z: 0.008 }, { y: 0.11, rx: 0.031, rz: 0.026, z: 0.004 }, { y: 0.07, rx: 0.036, rz: 0.046, z: -0.010 }], { seg: N(9, 6), capA: false, capB: false }), { bone: 'ft_' + S, color: '#a9a396', tile: 'weave', emit: -0.8, p: [k * AN[0], 0, 0] });
@@ -200,14 +216,16 @@ function childCoat(b, N) { // a duffel coat for somebody about six. The top butt
   rod(b, [[X - 0.052, y0 + 0.03, 0.085], [X - 0.062, y0 + 0.05, 0.12], [X - 0.064, y0 + 0.052, 0.168]], 0.0016, { bone: 'coat', color: '#cfc6ae' }, 3, 3); // the string of the ticket
   rod(b, [[X - 0.052, y0, 0.05], [X - 0.056, y0 + 0.001, 0.2], [X - 0.056, y0, 0.36]], 0.0022, { bone: 'coat', color: '#4c463c' }, 3, 3);
 }
-function headIron(b, N) { // everything on the door that is not paint
+// a small coat with nobody in it. Or a small somebody with no colour in them
+export const kid = (s, h) => { const q = new THREE.Shape(), P = [[0.010, 0.0], [0.015, -0.012], [0.013, -0.024], [0.006, -0.030], [0.020, -0.038], [0.030, -0.075], [0.024, -0.078], [0.019, -0.058], [0.021, -0.092], [0.015, -0.094], [0.013, -0.130], [0.004, -0.130], [0.001, -0.098]]; P.forEach(([x, y], i) => i ? q.lineTo(x * s, y * h) : q.moveTo(x * s, y * h)); for (let i = P.length - 1; i >= 0; i--) q.lineTo(-P[i][0] * s, P[i][1] * h); return new THREE.ShapeGeometry(q).rotateY(PI); };
+function headIron(b, N, near = false) { // everything on the door that is not paint
   const brass = { color: BRASS, metal: 0.85, rough: 0.28, paint: (x, y, z, c) => c.multiplyScalar(0.62 + 0.6 * noise(x * 70, y * 70, z * 70)) }, flat = (s, seg, z) => new THREE.ShapeGeometry(s, seg).rotateY(PI).translate(0, 0, z);
   const place = (g, x, y) => { const p = dw(x, y); g.translate(p[0], p[1], p[2]); return g; };
   // the keyhole and its plate
   const plate = new THREE.Shape(); plate.moveTo(0, 0.052); plate.bezierCurveTo(0.022, 0.046, 0.031, 0.024, 0.021, 0.004); plate.bezierCurveTo(0.017, -0.014, 0.026, -0.024, 0.017, -0.040); plate.lineTo(0, -0.056); plate.lineTo(-0.017, -0.040); plate.bezierCurveTo(-0.026, -0.024, -0.017, -0.014, -0.021, 0.004); plate.bezierCurveTo(-0.031, 0.024, -0.022, 0.046, 0, 0.052);
   const eg = new THREE.ExtrudeGeometry(plate, { depth: 0.005, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: N(5, 3) }).translate(0, 0, -0.004); b.add(place(eg, ...EYE), { ...brass, bone: 'door' });
   const key = new THREE.Shape(); key.absarc(0, 0.010, 0.0145, -PI * 0.5 + 0.5, PI * 1.5 - 0.5, false); key.lineTo(-0.013, -0.034); key.lineTo(0.013, -0.034); key.closePath();
-  b.add(place(flat(key, N(8, 5), -0.0088), ...EYE), { bone: 'door', color: '#ffb04e', emit: 3 }); b.add(place(flat(key, 4, -0.0094).scale(0.5, 0.62, 1), EYE[0], EYE[1] - 0.001), { bone: 'door', color: '#fff0c4', emit: 4 });
+  if (!near) b.add(place(flat(key, N(8, 5), -0.0088), ...EYE), { bone: 'door', color: '#ffb04e', emit: 3 }); if (!near) b.add(place(flat(key, 4, -0.0094).scale(0.5, 0.62, 1), EYE[0], EYE[1] - 0.001), { bone: 'door', color: '#fff0c4', emit: 4 });
   // its cover, swung aside: an eyebrow, or an eyelid
   const cov = new THREE.Shape(); cov.moveTo(0, 0.012); cov.bezierCurveTo(0.012, 0.012, 0.013, 0.0, 0.013, -0.006); cov.bezierCurveTo(0.024, -0.030, 0.024, -0.066, 0, -0.074); cov.bezierCurveTo(-0.024, -0.066, -0.024, -0.030, -0.013, -0.006); cov.bezierCurveTo(-0.013, 0.0, -0.012, 0.012, 0, 0.012);
   b.add(place(new THREE.ExtrudeGeometry(cov, { depth: 0.003, bevelEnabled: true, bevelThickness: 0.002, bevelSize: 0.002, bevelSegments: 1, curveSegments: N(5, 3) }).translate(0, 0, -0.0145), EYE[0], EYE[1] + 0.036), { ...brass, color: '#8f6c36', bone: 'lid' }); b.add(place(blob(0.006, 0.006, 0.004, { w: 6, h: 4 }).translate(0, 0, -0.018), EYE[0], EYE[1] + 0.036), { ...brass, bone: 'lid' });
@@ -226,11 +244,11 @@ function headIron(b, N) { // everything on the door that is not paint
   const FW = 0.030, path = [], ar = DW + 0.004, ac = DH + 0.004; for (const y of strip(5, -DH - 0.008, DH + 0.004)) path.push([DW + 0.004, y, 1, 0]); for (let i = 1; i < 12; i++) { const a = i / 12 * PI; path.push([Math.cos(a) * ar, ac + Math.sin(a) * ar * 1.02, Math.cos(a), Math.sin(a)]); } for (const y of strip(5, DH + 0.004, -DH - 0.008)) path.push([-DW - 0.004, y, -1, 0]);
   const prof = [[0, 0.03], [0, -0.012], [0.35, -0.020], [0.7, -0.012], [1, -0.008], [1.0, 0.035]]; // across the moulding: how far out, how deep
   b.add(surface(prof.length - 1, path.length - 1, (u, v) => { const p = path[Math.round(v * (path.length - 1))], q = prof[Math.round(u * (prof.length - 1))], o = q[0] * FW; return dw(p[0] + p[2] * o, p[1] + p[3] * o, q[1]); }, { closed: false, flip: true, uvScale: [1, 9] }), { bone: 'head', color: '#191b28', tile: 'brushed', rough: 0.35, emit: -0.4 });
+  if (near) return; // the close-up has a hall of its own
   // the back of the head: hair, combed flat with ink
   { const g = surface(N(26, 12), N(11, 7), (u, v) => { const a = lerp(-PI / 2, PI / 2, u), e = lerp(-1.15, PI / 2, v), c = Math.pow(Math.cos(e), 0.62), y = Math.sin(e) * (e > 0 ? 0.315 : 0.24), rib = 1 + 0.030 * Math.sin(a * 13 + e * 2.2) - 0.05 * Math.exp(-(((a - 0.35) / 0.09) ** 2)) * smooth(-0.6, 0.3, e); return [Math.sin(a) * 0.137 * c * rib + 0.004, DY + 0.008 + y, -0.066 + Math.cos(a) * (0.205 - 0.03 * smooth(0, -0.2, y)) * c * rib]; }, { closed: false, flip: true, uvScale: [5, 2] }); b.add(g, { bone: 'head', color: '#171926', tile: 'hair', rough: 0.72, emit: -0.4, paint: (x, y, z, c) => c.multiplyScalar(0.7 + 0.9 * noise(x * 60, y * 5, z * 60)) }); }
   // what is hanging in the hall, and who is standing at the end of it
   rod(b, [[-0.092, DY + 0.128, -0.045], [0, DY + 0.124, -0.045], [0.092, DY + 0.128, -0.045]], 0.0036, { ...brass, bone: 'head' }, 2, 4);
-  const kid = (s, h) => { const q = new THREE.Shape(), P = [[0.010, 0.0], [0.015, -0.012], [0.013, -0.024], [0.006, -0.030], [0.020, -0.038], [0.030, -0.075], [0.024, -0.078], [0.019, -0.058], [0.021, -0.092], [0.015, -0.094], [0.013, -0.130], [0.004, -0.130], [0.001, -0.098]]; P.forEach(([x, y], i) => i ? q.lineTo(x * s, y * h) : q.moveTo(x * s, y * h)); for (let i = P.length - 1; i >= 0; i--) q.lineTo(-P[i][0] * s, P[i][1] * h); return new THREE.ShapeGeometry(q).rotateY(PI); };
   [[-0.078, -0.052, 1.0, 1.30, 0.25], [0.079, -0.048, 0.95, 1.05, -0.2], [-0.044, -0.034, 0.9, 0.92, -0.15], [0.049, -0.030, 0.85, 0.80, 0.2]].forEach(([x, z, s, h, r]) => { rod(b, [[x, DY + 0.126, -0.045], [x, DY + 0.112, z]], 0.0018, { ...brass, bone: 'rack' }, 1, 3); b.add(kid(s, h), { bone: 'rack', color: '#04040a', rough: 1, p: [x, DY + 0.113, z], r: [0, r, 0] }); });
   for (const k of [-1, 1]) b.add(blob(0.0040, 0.0088, 0.003, { w: 7, h: 5 }), { bone: 'eyes', color: '#ffa648', emit: 2.0, p: [k * 0.0115, DY - 0.020 + k * 0.0014, 0.058], r: [0, 0, k * 0.10] });
 }
@@ -244,7 +262,7 @@ function furniture(b, N, R) {
 }
 
 // ------------------------------------------------------------ everything that is painted: door, frame, fanlight, step, hall, ticket
-function doorGeo(D) {
+function doorGeo(D, near = false) {
   const b = new Builder(LATCH_RIG), N = (n, m = 3) => Math.max(m, Math.round(n * D)), uv = (g, r, f) => { const P = g.attributes.position, U = g.attributes.uv; for (let i = 0; i < P.count; i++) U.setXY(i, ...texUV(r, ...f(P.getX(i), P.getY(i), P.getZ(i), U.getX(i), U.getY(i)))); return g; };
   const xs = [-DW, -0.084, -0.077, -0.048, -0.019, -0.012, 0.012, 0.019, 0.048, 0.077, 0.084, DW], ys = [-DH, -0.170, -0.163, -0.129, -0.122, -0.035, -0.028, 0.03, 0.09, 0.148, 0.155, DH];
   const inX = x => Math.abs(x) > 0.018 && Math.abs(x) < 0.078, inY = y => (y > -0.164 && y < -0.128) || (y > -0.029 && y < 0.149);
@@ -262,6 +280,7 @@ function doorGeo(D) {
   paint(tube(strip(8, 0, 1).map(t => dw(Math.cos(t * PI) * 0.034, ac + Math.sin(t * PI) * 0.034, 0.002)), 0.0042, { seg: N(8, 5), sides: 4 }), { color: '#b9b1a0' });
   // the step. Do mind it
   paint(blob(0.150, 0.018, 0.056, { e1: 4, e2: 5, w: N(18, 10), h: 6, deform: p => [p[0], p[1] - (p[1] > 0 ? 0.007 * Math.exp(-((p[0] / 0.06) ** 2)) : 0), p[2]] }), { color: '#9a9486', k: 5, p: dw(0, -DH - 0.020, -0.004) });
+  if (near) return b.build();
   // the hall: it is a good deal longer than his head
   { const F = [0.105, 0.190, ZF + 0.026], B = [0.036, 0.062, 0.075], cy = 0.01, at = (sx, sy, t) => [sx * lerp(F[0], B[0], t), DY + cy * t + sy * lerp(F[1], B[1], t), lerp(F[2], B[2], t)], dim = (c, t) => c.multiplyScalar(lerp(0.42, 0.02, Math.sqrt(t)));
     for (const [sx, sy] of [[-1, 0], [1, 0], [0, 1], [0, -1]]) { const g = surface(4, 5, (u, v) => { const q = u * 2 - 1, t = v; return sx ? at(sx, q, t) : at(q, sy, t); }, { closed: false, flip: sx + sy > 0 }); uv(g, sy < 0 ? TEX.tiles : TEX.paint, (x, y, z, u, v) => [u, 1 - Math.sqrt(v)]); b.add(g, { bone: 'head', color: sy < 0 ? '#b0a898' : sy > 0 ? '#1a1a28' : '#3a2c58', paint: (x, y, z, c) => dim(c, clamp((z - F[2]) / (B[2] - F[2]), 0, 1)) }); }
@@ -270,6 +289,9 @@ function doorGeo(D) {
     const X = -0.22, y0 = 1.105 + 0.052, z0 = 0.168, g = grid([-1, 0, 1], [0, 1], (u, v) => [X - 0.066 - 0.004 * (1 - u * u), y0 + u * 0.040, z0 + v * 0.045]); let i = 0; uv(g, TEX.ticket, () => { const u = i % 3, v = i / 3 | 0; i++; return [u / 2, 1 - v]; }); b.add(g, { bone: 'coat' }); }
   return b.build();
 }
+
+/** The head alone, finely cut, for the close-up: what is painted and what is not. skinIndex.x says which part a point belongs to: see partOf. */
+export function latchHead(D = 2) { const b = new Builder(LATCH_RIG); headIron(b, (n, m = 3) => Math.max(m, Math.round(n * D)), true); return { iron: b.build(), paint: doorGeo(D, true), partOf: b.index }; }
 
 // ------------------------------------------------------------ paper held to a lamp: the card glows, the pins stay black, and you can see what he keeps folded inside
 function paper(mat) {
@@ -299,7 +321,7 @@ const MODES = ['waltz', 'idle', 'split', 'pinned', 'burning', 'bow', 'sit', 'lun
 const POSE = 1 / 8, SETTLE = 1 / 12;
 
 export function createLatch({ quality = 2, variant = 0 } = {}) {
-  const c = new Character(2.4), D = [0.4, 0.68, 0.88][clamp(quality | 0, 0, 2)]; c.kind = 'latch'; c.phase = 0; c.speed = 0;
+  const c = new Character(2.4), D = [0.4, 0.62, 0.81][clamp(quality | 0, 0, 2)]; c.kind = 'latch'; c.phase = 0; c.speed = 0;
   const rig = new Rig(LATCH_RIG), B = rig.by, bones = rig.bones, ix = rig.index, P = new Poser(rig, 13);
   const mat = paper(c.use(bodyMaterial({ side: THREE.DoubleSide, flow: true, wave: 0.05, rim: 0xa9a4e8, rimAmt: 0.34, softSkin: 0.9 }))), U = mat.userData.u;
   const mesh = skinned(cached('latch:' + D, () => latchGeo(D)), rig, mat); c.body.add(mesh);

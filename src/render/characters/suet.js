@@ -262,7 +262,17 @@ function suetGeo(D) {
     cl(blob(0.047, 0.010, 0.050, { w: N(9, 6), h: 3 }).translate(0, 0.106, 0.012), { bone: 'ft' + S, color: SOOT });
     for (const [z0, y1] of [[-0.075, 0.13], [-0.025, 0.155]]) cl(pipe([[0.072, 0.05, z0], [0.055, 0.115, z0 + 0.01], [0, y1 - 0.012, z0 + 0.03], [-0.055, 0.115, z0 + 0.01], [-0.072, 0.05, z0]], 0.0075, { seg: N(6, 4), sides: 3 }), { bone: 'ft' + S, color: '#b9a985' }); for (const d of [-1, 1]) cl(pipe([[0, 0.143, -0.05], [d * 0.045, 0.165, -0.075], [d * 0.060, 0.125, -0.085], [d * 0.072, 0.075, -0.10]], [0.007, 0.007, 0.006, 0.003], { seg: N(5, 3), sides: 3 }), { bone: 'ft' + S, color: '#b9a985' }); // tied on with parcel string
   }
-  return lean(b.build());
+  return wholeFace(lean(b.build()));
+}
+// The far versions weld together any points that share a small cell and a bone. The torn hole, the plate and the grate are his face at a distance, so
+// their points each carry a different bone in a slot with no weight (the real one moves along), and nothing of them is ever welded.
+function wholeFace(g) {
+  const P = g.attributes.position.array, B = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, S = g.attributes.aSurf, pot = SUET_RIG.findIndex(d => d[0] === 'pot'), door = SUET_RIG.findIndex(d => d[0] === 'door'), n = SUET_RIG.length, seen = {}, cell = (i) => Math.round(P[i] / 0.0834);
+  for (let i = 0; i < P.length / 3; i++) {
+    const b = B[i * 4], y = P[i * 3 + 1] - PY, z = P[i * 3 + 2] - PZ, a = Math.atan2(P[i * 3], -z);
+    if (W[i * 4] < 0.99 || !(b === pot && z < 0 && y > 0.06 && y < 0.45 && a > -0.75 && a < 0.6 || b === door && S && S.getX(i) > 3)) continue;
+    B[i * 4 + 2] = b; W[i * 4 + 2] = 1; W[i * 4] = W[i * 4 + 1] = 0; const q = cell(i * 3) + ',' + cell(i * 3 + 1) + ',' + cell(i * 3 + 2); B[i * 4] = (seen[q] = (seen[q] ?? -1) + 1) % n;
+  } return g;
 }
 const OVEN_I = OVEN_M.clone().invert();
 
