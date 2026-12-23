@@ -6,13 +6,15 @@ import { createRender } from './render/index.js';
 import { createActors } from './render/actors.js';
 import { createMenuScene } from './front/scene.js';
 import { createCinema } from './render/cine/index.js';
+import { thrifty } from './audio/score.js';
+import { createGuard } from './guard.js';
 import { createMic } from './audio/mic.js';
 import { createReport } from './ui/report.js';
 import { createPanels } from './ui/panels/index.js';
 import { memory } from './ui/panels/badges.js';
 import { CHAPTERS, chapterState } from './sim/chapters.js';
 import { ACTS } from './ui/text.js';
-import { createGame, BUILD, line, loadSave, clearSave } from './game.js';
+import { createGame, BUILD, line, loadCrash, loadSave, clearSave } from './game.js';
 import { genRoomCode, normalizeRoomCode } from './net/code.js';
 import { OnlineTransport } from './net/transport.js';
 
@@ -21,6 +23,7 @@ const audio = createAudio(), ui = createUI(document.getElementById('ui'), { audi
 audio.loadVoices();
 const testBrokers = location.hostname === '127.0.0.1' && q.get('brokers')?.split(','); // tests only
 const QUALITY = { auto: 'auto', low: 0, medium: 1, high: 2 };
+const guard = createGuard(); if (guard.light) thrifty();
 let render = null, actors = null, cinema = null, panels = null, game = null, ready = false, mode = 'title', last = 0, room = null, solo = false, scene = null, lastAct = null, me = loadMe(), started = false, credits = null, wasChase = 0, lock = null;
 
 function loadMe() { try { const m = JSON.parse(localStorage.getItem('hh.me')); if (m?.char) return m; } catch { /* first visit */ } return { char: ['milo', 'sage', 'dex', 'ivy'][Math.floor(Math.random() * 4)], name: '' }; }
@@ -34,7 +37,9 @@ function build() {
   return building ||= (async () => {
     await new Promise(r => setTimeout(r, 30)); // let the screen paint first
     const { getWorld } = await import('./sim/index.js');
-    render = createRender(canvas, { quality: q.has('q') ? +q.get('q') : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
+    guard.busy(true); render = createRender(canvas, { light: guard.light, quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'hidden') { lostHidden = true; return; } guard.lost(); again(); });
+    canvas.addEventListener('webglcontextrestored', () => { if (lostHidden) again(); });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
     boot.house = performance.now(); await render.ready; boot.light = performance.now(); await render.warm(); boot.shaders = performance.now();
     actors = createActors(render, { onSfx: (k, o) => audio.sfx(k, { x: o?.x, y: o?.y, z: o?.z, lead: 0 }) }); await actors.ready; boot.people = performance.now();
@@ -46,7 +51,7 @@ function build() {
 function leave() { mic.stop(); ui.listening(false); game?.leave(); game = null; panels?.close(); actors?.clear?.(); cinema?.close(); cinema?.screen.clear(); mode = 'title'; room = null; started = false; scene = null; lastAct = null; credits = null; ui.block(false); lock?.release?.().catch(() => {}); lock = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
 // Phones allow no sound before a touch, so the first title waits for one (front/index.js), and the music gets going before the heavy building starts.
 async function warm() { await ui.front.touched; for (let i = 0; i < 40 && (i < 5 || audio.stats().unlocked && !audio.score.playing()); i++) await new Promise(r => setTimeout(r, 100)); build().catch(() => {}); }
-function title() { leave(); const s = loadSave(); audio.music('title'); ui.show('title', { gate: !q.has('q') || q.has('gate'), canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
+function title() { leave(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); const s = loadSave(); audio.music('title'); ui.show('title', { gate: !q.has('q') || q.has('gate'), canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
 const lobbyData = () => ({ code: room, solo, status: game?.session.status, isHost: !!game?.session.isHost, roster: (game?.session.roster || []).map(e => { const p = game.state?.players[e.pid]; return { ...e, char: p?.char || e.char, name: p?.name || e.name, me: e.pid === game.session.pid, host: e.pid === game.state?.host || e.host }; }), char: me.char, busy: !ready, chapter: testing() });
 const testing = () => { const c = CHAPTERS.find(c => c.k === (game?.state?.settings?.chapter ?? chapter)); return c ? ACTS[c.act][0] : null; }; // a chapter from the test list, on every phone in the party
 const url = () => location.origin + location.pathname + '#' + room;
@@ -58,13 +63,15 @@ function sameBuild(b) {
   if (b === BUILD || b === gone || q.get('b') === b || !/^[a-z0-9]{6,12}$/.test(b)) return;
   saveMe(); const to = new URLSearchParams(location.search); to.set('b', b); const code = room; game?.leave(); location.replace(location.pathname + '?' + to + '#' + code);
 }
-function home() { if (!q.has('b')) return title(); leave(); q.delete('b'); location.replace(location.pathname + (q.size ? '?' + q : '')); } // back to the newest version
+function home() { if (!q.has('b')) return title(); leave(); q.delete('b'); const rest = q.toString(); location.replace(location.pathname + (rest ? '?' + rest : '')); } // back to the newest version
 
+let lostHidden = false;
+function again() { game?.leave(); location.reload(); } // the picture is gone for good: open the page again, in the same party
 let chapter = null;
 function start({ create = false, code = null, isSolo = false, resume = null, jump = null, from = null }) {
   leave(); solo = isSolo; room = isSolo ? null : code || genRoomCode(); mode = 'lobby'; chapter = jump; if (jump && jump !== 'a0') lastAct = -1; if (resume?.char) me.char = resume.char;
-  if (!isSolo) history.replaceState(null, '', location.pathname + location.search + '#' + room);
-  build().catch(() => {});
+  history.replaceState(null, '', location.pathname + location.search + (isSolo ? '' : '#' + room));
+  if (!code) build().catch(() => {}); // a friend joins first and builds after: a phone busy with the house hears nobody
   const R = { update() {}, shake: a => render?.shake(a), flash: () => render?.flash(), playScare: (k, o) => render?.playScare(k, o), snap: () => { snap = true; } };
   const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => { actors?.event?.(e, s); render?.world?.event?.(e, s); }, hazards: (s, m) => actors?.hazards?.(s, m), isSoft: k => actors?.isSoft?.(k), ownsSound: k => actors?.ownsSound?.(k) };
   const P = { open: id => panels?.open(id), isOpen: () => panels?.isOpen?.(), event: (e, s) => panels?.event?.(e, s) };
@@ -72,14 +79,22 @@ function start({ create = false, code = null, isSolo = false, resume = null, jum
   if (isSolo) ui.show('lobby', lobbyData()); else if (create) ui.show('create', { code: room, url: url(), chapter: testing() }); else ui.show('connecting', { code: room });
 }
 
+// The page died while somebody was playing: put them back where they were, not at the menu. In a party the others may still be there, so the room is asked first. A place that kills the page every time is left alone.
+let carried = false;
+function carryOn(code = null) {
+  const s = guard.crashed && guard.n < 4 && !carried && loadCrash(); if (!s || code && s.room !== code) return false;
+  carried = true; start({ create: true, isSolo: !!s.solo, code: s.room, resume: s, jump: s.state.settings?.chapter || null }); setTimeout(() => ui.toast('This phone had to close the game. You are back where you were.', 'candle'), 1500); return true;
+}
 let was = null, snap = false, caught = false;
 const v3 = new Vector3();
 function project(x, y, z) { const c = render.camera; v3.set(x, y, z).applyMatrix4(c.matrixWorldInverse); const behind = v3.z > -0.05; v3.applyMatrix4(c.projectionMatrix); return { x: (v3.x + 1) / 2 * canvas.clientWidth, y: (1 - v3.y) / 2 * canvas.clientHeight, behind }; }
 function status(s) {
+  if (s === 'noroom' && carryOn(room)) return;
   if (s === 'noroom') { ui.show('noroom', { code: room }); game?.leave(); game = null; mode = 'title'; }
   else if (s === 'full') { ui.show('full', { code: room }); game = null; mode = 'title'; }
   else if (s === 'migrating') { if (mode === 'play') ui.show('reconnecting'); }
   else if (s === 'client' || s === 'host') {
+    build().catch(() => {});
     if (was === 'migrating' && mode === 'play') { const h = game?.session.roster.find(e => e.host || e.id === game.state?.hostId); ui.show('hostchanged', h && h.pid !== game.session.pid ? { name: h.name } : {}); }
     if (mode === 'lobby' && s === 'client') ui.show('lobby', lobbyData());
   }
@@ -129,20 +144,20 @@ function frame(t) {
       }
     }
   }
+  if (render && (canvas.clientWidth !== wide || canvas.clientHeight !== tall)) { wide = canvas.clientWidth; tall = canvas.clientHeight; render.resize(); } // asked every frame: iPhones do not always say when they have been turned
   if (render && ready && !view) { view = ui.front.view(dt); if (view?.flash) render.flash(); menu = !!view; } else if (menu) { menu = false; actors.clear?.(); }
   if (render && ready && view) { const v = view.menu ? view : cinema.update(view, dt); actors.update(v, dt, render.camera, render.visibleRooms); v.fade = Math.max(v.fade || 0, actors.blackout || 0); render.update(v, dt); const b = !!actors.busy; if (b !== caught) ui.caught(caught = b); } // a cutscene swaps in its own cast and camera
   ui.update(view && !view.menu ? view : {}, dt); report.frame((t - lastPic) / 1000, performance.now() - began); lastPic = t;
 }
 // Nothing about speed is ever drawn over the game. The numbers wait in Settings, behind "Copy phone report".
 const report = createReport(() => ready ? render : null, boot); let lastPic = 0; ui.setReport(report.text);
-let wasSt = 'ok', menu = false;
+let wasSt = 'ok', menu = false, wide = 0, tall = 0;
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && mode === 'play') { audio.unlock?.(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
 // snagged by a hedge: any tap tears at it
 document.addEventListener('pointerdown', () => { if (mode === 'play' && game?.state?.players[game.session.pid]?.snag > 0) { const p = game.prompts.find(r => /tear/i.test(r.label)); if (p) game.press(p.id); } }, true);
-addEventListener('resize', () => render?.resize());
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, x => x.preventDefault());
 
 const invited = normalizeRoomCode(location.hash.slice(1));
-if (invited) start({ code: invited }); else { title(); warm(); }
+if (invited) start({ code: invited }); else if (!carryOn()) { title(); warm(); }
 requestAnimationFrame(frame);
-window.__hh = { build: BUILD, get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };
+window.__hh = { build: BUILD, guard, get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };

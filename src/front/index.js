@@ -14,7 +14,7 @@ export const CODE_LETTERS = 'BCDFGHJKMNPRSTVWXZ';
 export const cleanCode = s => String(s ?? '').toUpperCase().replace(/[^A-Z]/g, '').split('').filter(c => CODE_LETTERS.includes(c)).join('').slice(0, 4);
 const MODES = { title: 'title', join: 'join', create: 'create', lobby: 'line', loading: 'loading' };
 
-export function createFront({ root, base, emit, audio, settings, share, go, openOver, data, chapters = [] }) {
+export function createFront({ root, base, emit, audio, settings, share, go, openOver, data, chapters = [], fit = () => {} }) {
   const sfx = (k, o) => audio?.sfx?.(k, o), gentle = () => settings().scares === 'gentle', calm = () => !!settings().reduceMotion;
   const glass = createGlass({ calm }), stage = createStage({ gentle, still: calm, noflash: () => !!settings().reduceFlash, onBeat, seed: 1 + (Date.now() % 9973) });
   root.insertBefore(glass.el, base);
@@ -106,7 +106,15 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
         st.replaceChildren(h('i.lamp', { 'data-s': x.status === 'connecting' || x.status === 'migrating' ? 'wait' : x.status === 'offline' ? 'off' : 'on' }), (x.chapter ? `Testing ${x.chapter}. ` : '') + (x.statusText || (x.solo ? 'Just you and the house.' : x.status && x.status !== 'host' ? NET[x.status] || '' : list.length > 1 ? `${list.length} of 4 are here.` : 'Waiting for your friends.')));
       };
       // the buttons sit on the real people
-      let key = '', size = ''; const head = el.querySelector('header'), aside = el.querySelector('aside'); el._place = () => { const W = root.clientWidth, H = root.clientHeight; if (W + ',' + H !== size) { size = W + ',' + H; setCls(el, 'tight', false); if (W > H && aside.offsetTop + poster.offsetTop < (d.solo ? 4 : head.offsetTop + head.offsetHeight + 2)) setCls(el, 'tight', true); const a = aside.getBoundingClientRect(), o = root.getBoundingClientRect(), hd = head.getBoundingClientRect(); stage.room(W > H ? [hd.left - o.left - 4, a.left - o.left - 10, H - Math.max(64, o.bottom - a.bottom + 54)] : [hd.left - o.left, hd.right - o.left, Math.min(H * 0.55, aside.offsetTop + poster.offsetTop - 58)]); } const spots = stage.spots(W, H), k = W + ',' + H + JSON.stringify(spots); if (k === key) return; key = k; for (const id in C) { const s = spots[id], e = C[id].el.style; e.left = s.x + 'px'; e.top = s.y + 'px'; e.width = s.w + 'px'; e.height = s.h + 'px'; } };
+      let key = '', size = '', top = 0; const head = el.querySelector('header'), aside = el.querySelector('aside');
+      el._place = () => {
+        const W = root.clientWidth, H = root.clientHeight, o = root.getBoundingClientRect(), a = aside.getBoundingClientRect(), hd = head.getBoundingClientRect(), flat = W > H, was = [W, H, hd.left, hd.right, hd.bottom, a.left, a.bottom].map(Math.round).join(); let y = aside.offsetTop + poster.offsetTop;
+        // measured again whenever anything has moved: iPhones report the notch a moment after the turn. A longer poster may lift people, a shorter one never drops them
+        if (was !== size || (!flat && y < top - 3)) {
+          if (was !== size) { setCls(el, 'tight', false); y = aside.offsetTop + poster.offsetTop; if (y < (flat ? (d.solo ? 4 : head.offsetTop + head.offsetHeight + 2) : head.offsetTop + head.offsetHeight + 235)) { setCls(el, 'tight', true); y = aside.offsetTop + poster.offsetTop; } }
+          if (size && was !== size) stage.cut(); size = was; top = y; stage.room(flat ? [hd.left - o.left - 4, a.left - o.left - 10, H - Math.max(64, o.bottom - a.bottom + 54), hd.bottom - o.top + 30] : [hd.left - o.left, hd.right - o.left, Math.min(H * 0.55, y - 58), hd.bottom - o.top + 48]);
+        }
+        const spots = stage.spots(W, H), k = W + ',' + H + JSON.stringify(spots); if (k === key) return; key = k; for (const id in C) { const s = spots[id], e = C[id].el.style; e.left = s.x + 'px'; e.top = s.y + 'px'; e.width = s.w + 'px'; e.height = s.h + 'px'; } };
       el._photos = () => { const k = up; up = null; pin(k); }; el._tick = el._place; el._set(d); return el;
     },
     loading(d) {
@@ -124,6 +132,9 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
   base.addEventListener('pointermove', e => { if (!mode) return; const [x, y, w, hh] = at(e), nx = clamp(x / w * 2 - 1, -1, 1), ny = clamp(y / hh * 2 - 1, -1, 1); stage.pointer(nx, ny); glass.parallax(nx, ny); mark?.look(nx, ny); if (held && !e.target.closest?.('button')) glass.wipe(x, y); });
   for (const k of ['pointerup', 'pointercancel', 'pointerleave']) base.addEventListener(k, e => { held = false; if (e.pointerType !== 'mouse' && mode) { stage.pointer(0, 0); glass.parallax(0, 0); } });
 
+  // The phone was turned: page, people and camera all change in this one frame. Letting the camera glide there left everybody off the screen
+  let had = ''; const picture = dt => { const w = root.clientWidth || 844, hh = root.clientHeight || 390, k = w + 'x' + hh; if (k !== had) { had = k; fit(); live?._place?.(); stage.cut(); } return stage.view(dt, { w, h: hh }); };
+
   return {
     views: V, glass, stage, /** settles at the first touch, when sound is allowed */ touched, get shots() { return shots; },
     /** screens.go tells us which page is up; null means the game (or nothing) is. */
@@ -136,7 +147,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
     /** The house is built: the ice may melt. */
     ready(photos) { shots = photos || {}; setFaces(shots.faces); live?._photos?.(); glass.melt(); },
     /** The picture behind the page, or null when no page needs one. */
-    view(dt) { return mode && mode !== 'loading' && glass.isReady ? stage.view(dt, { w: root.clientWidth || 844, h: root.clientHeight || 390 }) : null; },
+    view(dt) { return mode && mode !== 'loading' && glass.isReady ? picture(dt) : null; },
     update(dt) { if (!mode) return; const o = !!root.querySelector('.hh-over:not([hidden])'); if (covered && !o) stage.unwatched(); covered = o; glass.update(dt); if (blackT > 0 && (blackT -= dt) <= 0 && mode === 'line') glass.black(false); },
   };
 }

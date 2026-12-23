@@ -42,7 +42,7 @@ export default {
     W('lv_gap', -6.55, { id: 'gap_westhall' });
     E('lv_abacus', 1.8, { id: 'lv_abacus' }); put('lv_shoesout', -10.6, 10.55, 270, { id: 'lv_shoes_1', n: 0 }); put('lv_shoesout', -10.6, -1.85, 270, { id: 'lv_shoes_2', n: 1 }); put('roadiebed', -10.62, -2.72, 286, { id: 'wh_roadiebed' }) /* he guards Pip's door */; put('lv_shoesout', -10.6, -5.5, 270, { id: 'lv_shoes_3', n: 2 });
     put('lv_cal', -10.5, 7.2, 262, { id: 'lv_cal' }); put('lv_sampler', -10.62, 2.75, 98, { id: 'lv_sampler', y: 5.5 }); W('lv_nighties', -8.35, { id: 'lv_nighties' });
-    E('lv_peel', -7.0, { y: 6.35, w: 0.8, h: 1.5 }); put('lv_plaster', -9.6, -6.4, 70, { id: 'lv_wh_plaster', w: 1.2, d: 1.0 });
+    W('lv_peel', 13.6, { y: 6.35, w: 1.0, h: 1.9 }); E('lv_peel', -7.0, { y: 6.35, w: 0.8, h: 1.5 }); put('lv_plaster', -9.6, -6.4, 70, { id: 'lv_wh_plaster', w: 1.2, d: 1.0 });
   },
   easthall({ put, N, S, W, E }) {
     put('lv_scarf', 9, 8, 0, { id: 'lv_scarf_hall', part: 'hall' }); S('lv_tourtrunks', 10.3, { id: 'lv_tourtrunks' });

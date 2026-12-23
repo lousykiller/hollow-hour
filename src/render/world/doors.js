@@ -22,7 +22,7 @@ function panelLeaf(B, w, h, kind, mirrored) {
     for (const y of [0.35, h - 0.5]) for (const sg of [-1, 1]) B.box('soot', 0, y, sg > 0 ? th : -th - 0.014, w * 0.8, y + 0.09, sg > 0 ? th + 0.014 : -th, { color: [1.3, 1.3, 1.4] });
   } else {
     B.box('panel', 0.005, 0.005, -th, w - 0.005, h - 0.005, th, { color: [1.05, 0.9, 0.8] });
-    const rows = [[0.22, h * 0.3], [h * 0.36, h * 0.72], [h * 0.78, h - 0.16]];
+    const rows = [[0.22, h * 0.3], [h * 0.36, h * (kind === 'swing' ? 0.62 : 0.72)], [h * 0.78, h - 0.16]];
     for (const [y0, y1] of rows) for (const sg of [-1, 1]) {
       if (kind === 'swing' && y0 > h * 0.75) continue;
       const face = (i, t, col) => B.box('panel', 0.13 + i, y0 + i, sg > 0 ? th : -th - t, w - 0.13 - i, y1 - i, sg > 0 ? th + t : -th, { color: col, skip: sg > 0 ? 'z' : 'Z' });
@@ -37,8 +37,11 @@ function panelLeaf(B, w, h, kind, mirrored) {
     B.tube('brass', [[kx, 1.06, sg * th, 0.014], [kx, 1.06, sg * (th + 0.05), 0.016], [kx, 1.06, sg * (th + 0.07), 0.045], [kx, 1.06, sg * (th + 0.1), 0.028]], 7);
     B.box('brass', 0.08, 0.04, z0, w - 0.08, 0.17, z1, { color: [0.8, 0.7, 0.5] });
     if (kind === 'swing') {
-      const cy = h * 0.82; B.tube('brass', Array.from({ length: 17 }, (_, i) => { const a = i / 16 * Math.PI * 2; return [w / 2 + Math.cos(a) * 0.2, cy + Math.sin(a) * 0.2, sg * (th + 0.01), 0.03]; }), 5);
-      B.surf('glowA', (u, v) => { const a = -u * sg * Math.PI * 2, r = 0.19 * (1 - v); return [w / 2 + Math.cos(a) * r, cy + Math.sin(a) * r, sg * (th + 0.006)]; }, 16, 1, { color: [0.03, 0.06, 0.12] });
+      const cy = h * 0.775; B.tube('brass', Array.from({ length: 17 }, (_, i) => { const a = i / 16 * Math.PI * 2; return [w / 2 + Math.cos(a) * 0.29, cy + Math.sin(a) * 0.29, sg * (th + 0.01), 0.036]; }), 5);
+      B.surf('glowA', (u, v) => { const a = u * sg * Math.PI * 2, r = 0.285 * (1 - v); return [w / 2 + Math.cos(a) * r, cy + Math.sin(a) * r, sg * (th + 0.006)]; }, 18, 4, { color: ([x, y]) => { const k = Math.max(0, 1 - Math.hypot(x - w / 2, y - cy + 0.1) / 0.42); return [0.25 + 1.2 * k, 0.08 + 0.68 * k * k, 0.03 + 0.18 * k * k * k]; } });
+      // the stove is lit on the other side: a warm round window, high enough to see over the chairs, with the ladles hanging against it
+      const zz = sg * (th + 0.012), bit = (x0, y0, x1, y1) => B.box('soot', w / 2 + x0, cy + y0, zz - 0.003, w / 2 + x1, cy + y1, zz + 0.003, { color: [0.3, 0.2, 0.2] });
+      bit(-0.012, -0.28, 0.012, 0.28); bit(-0.28, 0.02, 0.28, 0.044); for (const [x, l, r] of [[-0.15, 0.15, 0.04], [0.1, 0.1, 0.055], [0.19, 0.17, 0.03]]) { bit(x - 0.005, 0.02 - l, x + 0.005, 0.02); B.surf('soot', (u, v) => { const a = u * sg * Math.PI * 2, q = r * (1 - v); return [w / 2 + x + Math.cos(a) * q, cy + 0.02 - l + Math.sin(a) * q * 0.8, zz + sg * 0.004]; }, 9, 1, { color: [0.3, 0.2, 0.2] }); }
     }
     if (kind === 'clock') {
       const cy = h * 0.66; B.tube('brass', Array.from({ length: 25 }, (_, i) => { const a = i / 24 * Math.PI * 2; return [w / 2 + Math.cos(a) * 0.55, cy + Math.sin(a) * 0.55, sg * (th + 0.035), 0.03]; }), 5);
