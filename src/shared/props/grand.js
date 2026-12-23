@@ -8,10 +8,13 @@ export default {
     put('stack', 17.4, 12.6, 0, { id: 'li_stack_1' }); put('stack', 11.6, 12.0, 0, { id: 'li_stack_2' }); put('stack', 17.2, 3.4, 0, { id: 'li_stack_3' });
     put('wingchair', 18.4, 6.75, 215); put('wingchair', 18.4, 9.3, 325); put('sidetable', 17.6, 8, 0, { id: 'li_side' }); put('readtable', 10.6, 5.2, 0, { id: 'li_table' }); put('loose', 10.6, 5.22, 0, { id: 'li_spell', y: 0.803 }); put('hallchair', 10.6, 6.15, 0);
     put('catalogue', 7.8, 8.2, 270, { id: 'li_catalogue' }); put('screen', 19.7, 14.9, 45, { id: 'li_hide' });
-    put('riddleshelf', 11.6, 0.62, 180, { id: 'li_shelf' }); put('ladder', 14.95, 0.98, 180, { id: 'li_ladder' }); put('coatstand', 16.75, 15.35, 0, { id: 'li_coats' });
+    put('riddleshelf', 11.6, 0.62, 180, { id: 'li_shelf' }); put('ladder', 14.95, 1.84, 180, { id: 'li_ladder' }); put('coatstand', 16.75, 15.35, 0, { id: 'li_coats' });
     for (const [n, x, z, ry] of [[1, 20.36, 3, 90], [2, 20.36, 12, 90], [3, 14, 15.38, 0], [4, 7.64, 10, 270], [5, 14, 0.64, 180]]) put('bookledge', x, z, ry, { id: 'li_ledge_' + n, y: 1.13, spot: 'li_book_' + n }); put('bookledge', 17.6, 8, 0, { id: 'li_ledge_6', y: 0.68, spot: 'li_book_6', bare: 1 });
     put('blankwall', 20.44, 6, 90, { id: 'li_blank' }); put('tubes', 7.62, 6, 270, { id: 'li_tubes' });
     for (const [x, z, n] of [[13.3, 0.85, 9], [7.85, 9.25, 8], [18.85, 12.95, 6], [15.35, 15.2, 8], [20.2, 10.35, 7]]) put('bookpile', x, z, 0, { n }); put('cobweb', 20.0, 15.0, 0, { y: 3.85, w: 1.4, d: 1.4, h: 0.7 }); put('cobweb', 19.95, 0.95, 90, { y: 3.85, w: 1.4, d: 1.4, h: 0.7 });
+    // the upper storey: walks in front of the top shelves, 2.1 m clear underneath. They stop short of both doors, the uncle, the windows and the hearth
+    const walk = (id, x, z, ry, w, o) => put('bookwalk', x, z, ry, { id: 'li_walk_' + id, y: 2.5, w, contact: 0, ...o });
+    walk('n', 16.55, 0.95, 180, 7.9, { ends: 'r', open: { l: 0.9 }, lamps: [2.2, -1.9] }); walk('e', 20.05, 3.92, 90, 5.05, { ends: 'l', reader: 1.25, awake: 1 }); walk('se', 20.05, 12.55, 90, 5.85, { ends: 'r', lamps: [0], step: 0.25 }); walk('w', 7.95, 9.4, 270, 12.2, { ends: 'l', lamps: [-3, 2.6], step: 0.27 });
   },
   gallery({ put, N, S, W, E }) {
     [-2.6, -8.5, -12.5, -19].forEach((z, i) => { put('wallclock', 7.25, z, 270, { id: 'ga_clock_' + (i + 1), y: 1.0 }); put('portrait', 7.2, z, 270, { id: 'ga_painting_' + (i + 1), y: 2.35 }); });
@@ -23,7 +26,7 @@ export default {
   },
   ballroom({ put, N, S, W, E }) {
     for (const [x, z] of [[12.3, -18.9], [12.0, -1.0], [28.3, -13.1]]) put('_candelabra', x, z);
-    put('fallenlight', 24.6, -9.6, 20, { id: 'ba_fallen' }); put('bandstand', 27.5, -15.3, 90, { id: 'ba_band', w: 3.8, d: 2.6 });
+    put('fallenlight', 24.0, -10, 0, { id: 'ba_fallen', col: [[0, 0, 3.1, 2.0], [0, 0, 2.0, 3.1]] }); put('bandstand', 27.5, -15.3, 90, { id: 'ba_band', w: 3.8, d: 2.6 });
     // the coat check by the north windows: four hands that hold shadows (puz.coat.hooks) and one that holds the guest list
     [22.2, 23.2, 24.6, 25.6].forEach((x, i) => put('coathand', x, -19.02, 180, { id: 'ba_hand_' + (i + 1), hook: i })); put('coathand', 23.9, -19.08, 180, { id: 'ba_hand_list', list: 1 });
     S('caketable', 24.4, { id: 'ba_cake' }); E('coatcheck', -1.1, { id: 'ba_hide' }); put('stand', 20, -18.3, 180, { id: 'ba_tray' }); N('lastdoor', 20, { id: 'ba_door' });
@@ -34,7 +37,7 @@ export default {
   workshop({ put, N, S, W, E }) {
     for (const [x, z] of [[-6.4, -13.3], [6.4, -13.3], [-6.4, -0.7]]) put('_candelabra', x, z);
     put('projector', 0, -6.5, 0, { id: 'ws_projector' }); N('filmscreen', 0, { id: 'ws_screen' }); put('nightlight', 6, -1.2, 0, { id: 'n_workshop' });
-    E('workbench', -4.6, { id: 'ws_bench' }); W('cylrack', -5, { id: 'ws_blank' }); W('tubehub', -9.6, { id: 'ws_tubes' }); E('jars', -11.8, { id: 'ws_jars' }); N('clockworks', -4.2, { id: 'ws_clockworks', w: 3.3, h: 3.7, d: 0.95 }); N('clockworks', 4.1, { id: 'ws_clockworks_2', w: 3.1, h: 3.4, d: 0.95, mirror: 1 }); S('greatworks', 0, { id: 'ws_great' });
+    E('workbench', -4.6, { id: 'ws_bench' }); W('cylrack', -5, { id: 'ws_blank' }); W('tubehub', -9.6, { id: 'ws_tubes' }); E('jars', -11.8, { id: 'ws_jars' }); N('clockworks', -4.2, { id: 'ws_clockworks', w: 3.3, h: 3.7, d: 0.95, hub: 2.05, bare: 1 }); N('clockworks', 4.2, { id: 'ws_clockworks_2', w: 3.3, h: 3.4, d: 0.95, hub: 1.9, mirror: 1 }); put('geartrain', 0, -13.1, 180, { id: 'ws_train', awake: 1 }); // the wheels you see first S('greatworks', 0, { id: 'ws_great' });
     put('stool', 4.9, -4.6, 90); put('loose', 4.9, -4.6, 60, { id: 'ws_hand', y: 0.55 }); W('trunk', -2.4); S('desk', -4.2, { id: 'ws_desk' });
   },
   tower({ put }) {
