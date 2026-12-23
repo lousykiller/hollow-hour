@@ -476,6 +476,39 @@ export const SCRIPT = {
   wake_voice_6: { who: 'voice', text: 'I have lost count of you. I never lose count.' },
   wake_odette: { who: 'odette', text: ['Up you get. Nearly morning.', 'There. No harm done. Again.', 'I have you. Go on.'] },
 
+  // ---------- Speaking tubes: tube_<step>_<room>, then _2 on the next press. Never heard twice. Something noticed or
+  // remembered that belongs to the job in hand, never the step itself. docs/STORY.md, "The speaking tubes" ----------
+  tube_a1_cards_foyer: { who: 'voice', text: 'Somebody in that family always sat where they could hear the clock.' },
+  tube_a1_cards_foyer_2: { who: 'voice', text: 'It was the last supper they had all together. Nobody knew it, of course. One never does.' },
+  tube_a1_cards_parlor: { who: 'voice', text: 'Do mind the painting in there. It is the only one with everybody in it.' },
+  tube_a1_piano_parlor: { who: 'voice', text: 'That is a very quiet room. I have gone to a great deal of trouble to keep it quiet.' },
+  tube_a1_piano_foyer: { who: 'voice', text: 'There was a song, every night at bedtime. Then one night there was not.' },
+  tube_a1_door_foyer: { who: 'voice', text: 'Cook has had supper ready since 1926. He does so hate to be kept waiting.' },
+  tube_a1_door_parlor: { who: 'voice', text: 'The kitchen door sticks. It only ever sticks when one is in a hurry.' }, // and it will
+  tube_a2_sneak_foyer: { who: 'voice', text: "Cook's eyes are not what they were. His ears are better than ever." },
+  tube_a2_sneak_parlor: { who: 'voice', text: 'He promised that no child would go hungry here. He has been very thorough.' },
+  tube_a2_fuses_foyer: { who: 'voice', text: 'I labelled that fuse box myself. Labels are only dull if you do not read them.' },
+  tube_a2_fuses_parlor: { who: 'voice', text: 'Pip was never allowed in the cellar. So of course she knew every inch of it.' },
+  tube_a3_dolls_westhall: { who: 'voice', text: 'That tube is low on the wall because it was hers. She used to tell it her dreams.' },
+  tube_a3_dolls_westhall_2: { who: 'stranger', text: "Don't use these! He listens on these! Hang up. Hang UP." }, // Gerald, from inside the walls. Not if he has been found
+  tube_a3_dolls_foyer: { who: 'voice', text: 'The little house upstairs is exact. Everybody in it has one place they would rather be.' },
+  tube_a3_nettle_westhall: { who: 'voice', text: 'Nanny is very polite. She never moves while somebody is looking at her.' },
+  tube_a3_nettle_westhall_2: { who: 'voice', text: 'She sat up with Pip every night. One night she was afraid to blink.' },
+  tube_a3_wren_westhall: { who: 'voice', text: 'Your friend is with the children. I did tell you so.' },
+  tube_a4_ice_foyer: { who: 'voice', text: 'By all means, try the front door. I always find that it settles people.' },
+  tube_a4_panes_glasshouse: { who: 'voice', text: "Pip's mother chose the colours of that glass. She had an order for everything." },
+  tube_a4_panes_glasshouse_2: { who: 'voice', text: 'This is the last of my tubes. After this there is only weather.' },
+  tube_a4_lamps_glasshouse: { who: 'pip', text: "Papa can't hear this one. Thorne used to light the whole garden, so I'd never get lost." }, // the Voice does not reach past the glass, so somebody else answers
+  tube_a4_lamps_glasshouse_2: { who: 'pip', text: "I'm not allowed out there. What does the snow feel like?" },
+  tube_a5_open_foyer: { who: 'voice', text: 'Something in your pocket is rattling. I wondered when you would find that.' }, // the library key
+  tube_a5_books_library: { who: 'voice', text: 'Somebody always took a book up to bed with them. I never did get it back.' },
+  tube_a5_books_foyer: { who: 'voice', text: 'There was a story in that room every evening. We always stopped before the ending.' }, // "we" is a fair clue to who he is
+  tube_a5_clocks_library: { who: 'voice', text: 'That is the best room in the house for listening. It always was.' },
+  tube_a5_clocks_westhall: { who: 'voice', text: 'I have mended every clock in this house. I have never been able to let one run.' },
+  tube_a5_night_library: { who: 'voice', text: 'Mr. Latch keeps a guest list. He has never once got to the end of it.' },
+  tube_a5_night_library_2: { who: 'voice', text: 'Soon there will be nobody left to look after you but me.' },
+  tube_a6_clock_foyer: { who: 'voice', text: 'That is my workshop. It is not for guests.' }, // act 6
+
   // ---------- What each friend can do. Once a night each. docs/STORY.md, "What each friend can do" ----------
   pw_ivy: { who: 'ivy', text: "I'd fit in there. I really wish I hadn't noticed that." }, // first time near a gap
   pw_dex: { who: 'dex', text: "Oh, I can lift that. Nobody talk to me. I'm having a moment." }, // first time near a heavy thing
