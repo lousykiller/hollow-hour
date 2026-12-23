@@ -4,12 +4,13 @@
 //   warn: the hall goes cold, the hiding places stay warm, her feet stop behind the dining room door
 //   come: the door opens, she stands in it, then walks to the middle
 //   look: one long look for everybody, straight at them. Whoever is standing in the open is last, and gets the longest
-//   near: she goes to somebody, slowly. She stops. She has heard something else
+//   near: she goes to every hiding place with somebody in it, one after another, stops an arm's length and a half from the door, and listens.
+//         Whoever is standing in the open is last. Then her head comes up: she has heard something else
 //   fly:  up, over their heads, through the paper where a door used to be
 //   gone: two seconds of nothing, then the host dares to speak
-import { list, upright, awake, dist, near, clamp, spawn, drop, setMode, turn, yawTo, knock } from './util.js';
+import { list, upright, awake, dist, near, clamp, spawn, drop, setMode, turn, yawTo, knock, go } from './util.js';
 export const VISIT = { step: 'a1_hide', room: 'foyer', mid: { x: 0, y: 0, z: 8 }, door: 'd_dining', from: { x: -8.2, y: 0, z: 2 }, way: [[-5.8, 2.2], [-2.2, 4.6], [0, 8]],
-  hurry: 8.2, soonest: 6.6, latest: 15, hold: 1.3, walk: 1.55, look: 1.35, stare: 2.4, near: 1.7, listen: 0.95, fly: 0.85, brick: { x: 7, y: 5, z: 7.9 } };
+  hurry: 8.2, soonest: 6.6, latest: 15, hold: 1.3, walk: 1.55, look: 1.35, stare: 2.4, glide: 2, close: 3.1, at: 1.25, longest: 6, listen: 0.95, fly: 0.85, brick: { x: 7, y: 5, z: 7.9 } };
 const hall = (s, p) => p.room === VISIT.room && p.y < 2.5;
 const hides = api => Object.values(api.anchors).filter(a => a.type === 'hide' && !a.small && a.room === VISIT.room);
 
@@ -56,9 +57,13 @@ export default {
       V.lt += dt; setMode(f, bare || V.lt > 0.7 ? 'still' : 'listen'); turn(f, yawTo(f, o), 2.6, dt); if (V.lt > (bare ? VISIT.stare : VISIT.look)) { if (q.p && s.players[q.p].st === 'ok') (V.saw ||= {})[q.p] = 1; V.lt = 0; V.i++; if (s.mood.cold > 1) s.mood = { ...s.mood, cold: 1 }; }
       return;
     }
-    if (V.ph === 'near') { // two slow metres toward somebody. Then her head comes up
-      const o = spot(V.last) || VISIT.mid, d = dist(f, o); f.tgt = V.last?.p || null; if (V.t < VISIT.near) { setMode(f, 'glide'); turn(f, yawTo(f, o), 2, dt); const m = d > 2.6 ? Math.sin(V.t / VISIT.near * Math.PI) * 1.9 * dt : 0; if (m) { f.x -= Math.sin(f.yaw) * m; f.z -= Math.cos(f.yaw) * m; } return; }
-      const B = this.brick(api); f.tgt = null; setMode(f, 'still'); turn(f, yawTo(f, B), 7, dt); if (!V.heard) { V.heard = 1; s.mood = { ...s.mood, lit: [f.x, 0, f.z] }; } if (V.t < VISIT.near + VISIT.listen) return;
+    if (V.ph === 'near') { // right up to each of them, slowly. Then her head comes up
+      if (!V.calls) { const left = here.filter(p => p.st === 'hidden'), L = V.calls = []; let q = f; while (left.length) { left.sort((a, b) => dist(a, q) - dist(b, q)); q = left.shift(); L.push(q.pid); } const o = V.last && s.players[V.last.p]; if (o?.st === 'ok') L.push(o.pid); V.c = 0; V.ct = 0; V.wait = 0; V.v = 0; }
+      const o = s.players[V.calls[V.c]]; if (V.c < V.calls.length) {
+        if (!o || o.st === 'away' || !here.includes(o)) { V.c++; V.ct = 0; V.wait = 0; return; } const d = dist(f, o); f.tgt = o.pid; V.ct += dt;
+        if (!V.wait && d > VISIT.close && V.ct < VISIT.longest) { V.v = Math.min(VISIT.glide, V.v + 3 * dt, 0.35 + (d - VISIT.close) * 1.8); if (go(api, f, o, V.v, dt) !== 'stuck') { setMode(f, 'glide'); return; } }
+        V.v = 0; if (!V.wait) { api.sfx('hush_hear', f.x, 2, f.z); setMode(f, 'listen'); } V.wait += dt; turn(f, yawTo(f, o), 2.6, dt); if (V.wait > 0.55) setMode(f, 'still'); if (V.wait > VISIT.at) { V.c++; V.ct = 0; V.wait = 0; V.t = 0; } return; }
+      const B = this.brick(api); f.tgt = null; setMode(f, 'still'); turn(f, yawTo(f, B), 7, dt); if (!V.heard) { V.heard = 1; s.mood = { ...s.mood, lit: [f.x, 0, f.z] }; } if ((V.up = (V.up || 0) + dt) < VISIT.listen) return;
       next(V, 'fly'); V.a = [f.x, f.y, f.z]; setMode(f, 'fly'); api.sfx('scare_hush', f.x, 2, f.z); api.shake(0.35); return;
     }
     if (V.ph === 'fly') { // slow for a blink, then faster than anything that size should be
