@@ -89,9 +89,9 @@ function hangpots(P) {
     const [x, z] = ring(a, k), c = tone[i % 4], len = 0.16 + P.rnd(0, 0.16);
     N.push(P.part('p' + i, [x, y - 0.01, z], b => { hook(b, 0, 0.03, 0.02, 0.8);
       b.at({ y: -0.07, ry: P.rnd(-40, 40) + (z > 0 ? 180 : 0) }, () => {
-        if (kind === 'pan') hungPan(b, 0, 0, 0, r, len, { color: c, seg: 11 });
+        if (kind === 'pan') hungPan(b, 0, 0, 0, r, len, { color: c, seg: 9 });
         else if (kind === 'ladle') { b.tube('brass', [[0, 0, 0, 0.007], [0, -0.3, 0, 0.009]], 4, { color: c }); b.lathe('brass', 0, -0.36, -0.03, [[0, 0], [0.045, 0.012], [0.055, 0.05], [0.046, 0.05], [0, 0.02]], 8, { color: c }); }
-        else { b.tube('iron', [[-r, -0.2, 0, 0.007], [-r * 0.6, -0.05, 0, 0.007], [0, 0, 0, 0.008], [r * 0.6, -0.05, 0, 0.007], [r, -0.2, 0, 0.007]], 4); pot(b, 0, -0.2 - r * 1.1, 0, r, r * 1.15, { color: c, seg: 11, mat: kind === 'sieve' ? 'iron' : 'copper' }); }
+        else { b.tube('iron', [[-r, -0.2, 0, 0.007], [-r * 0.6, -0.05, 0, 0.007], [0, 0, 0, 0.008], [r * 0.6, -0.05, 0, 0.007], [r, -0.2, 0, 0.007]], 4); pot(b, 0, -0.2 - r * 1.1, 0, r, r * 1.15, { color: c, seg: 9, mat: kind === 'sieve' ? 'iron' : 'copper' }); }
       }); }, { ry: 0 }));
   });
   const [tx, tz] = ring(0); hook(B, tx, y, -tz, 1.2); B.at({ x: 0, y: y - 0.21, z: -tz - 0.03, rz: 4 }, () => { B.tube('linen', [[0, 0.1, 0.01, 0.002], [0, 0.04, 0, 0.002]], 3); B.card('paint', label(P, 'inuse', T.inuse, 72, 40), 0, 0, 0, 0.19, 0.105); B.card('paint', label(P, 'inuse', T.inuse, 72, 40), 0, 0, 0.002, 0.19, 0.105, { flip: true }); });
