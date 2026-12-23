@@ -3,15 +3,16 @@ import { createSim, getWorld, getPrompts, STEP } from '../../src/sim/index.js'; 
 export { STEP, ANCHORS, getWorld };
 export const W = getWorld();
 const CH = ['milo', 'sage', 'dex', 'ivy'];
-export function rig(n, seed = 1, skill = 0.6) {
-  let sim = createSim({ seed }), s = sim.state; sim.strict = true; const ev = []; let r = (seed * 7919) >>> 0; const R = () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  for (const id in s.doors) if (!s.doors[id].locked) s.doors[id].open = 0; const bots = [];
-  for (let i = 0; i < n; i++) { sim.addPlayer('p' + i, { slot: i, char: CH[i] }); bots.push({ pid: 'p' + i, i, m: createMover(CH[i]), think: 0, wait: 0, path: null, skill, torch: true, mem: {}, out: {} }); }
+/** given: { sim, ids, chars } joins a simulation that already runs (the real game) instead of making one; then the game drains the events and passes them to hear(). */
+export function rig(n, seed = 1, skill = 0.6, given = null) {
+  let sim = given?.sim || createSim({ seed }), s = sim.state; if (!given) sim.strict = true; const ev = []; let r = (seed * 7919) >>> 0; const R = () => { r = (r + 0x6D2B79F5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), 1 | t); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  if (!given) for (const id in s.doors) if (!s.doors[id].locked) s.doors[id].open = 0; const bots = [];
+  for (let i = 0; i < n; i++) { const pid = given?.ids[i] || 'p' + i, char = given?.chars[i] || CH[i]; if (!given) sim.addPlayer(pid, { slot: i, char }); bots.push({ pid, i, m: createMover(char), think: 0, wait: 0, path: null, skill, torch: true, mem: {}, out: {} }); }
   const g = { get sim() { return sim; }, get s() { return s; },
     // the host's phone dies: another phone carries on from the state it had
     swap(clean = q => q) { sim = createSim({ state: clean(JSON.parse(JSON.stringify(s))) }); sim.strict = true; s = sim.state; },
     bots, R, ev, log: [], put(at, spread = 0.7) { bots.forEach((b, i) => sim.api.tp(b.pid, at.x + (i % 2 ? spread : 0), at.y, at.z + (i > 1 ? spread : 0), 0)); g.flush(); },
-    flush() { for (const e of sim.drain()) { e.at = s.t; ev.push(e); for (const b of bots) { if (e.to !== b.pid) continue; if (e.t === 'tp') { b.m.teleport(e); b.path = null; } else if (e.t === 'knock') b.m.knock(e); else if (e.t === 'stumble') b.m.stumble = 0.8; } } },
+    flush() { g.hear(sim.drain()); }, hear(list) { for (const e of list) { if (!given) { e.at = s.t; ev.push(e); } for (const b of bots) { if (e.to !== b.pid) continue; if (e.t === 'tp') { b.m.teleport(e); b.path = null; } else if (e.t === 'knock') b.m.knock(e); else if (e.t === 'stumble') b.m.stumble = 0.8; } } },
     intent(b, i) { sim.intent(b.pid, i); }, me: b => s.players[b.pid], prompts: b => getPrompts(s, W, b.pid), dist: (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
     // walk toward a point along a real path, opening doors on the way. Returns input.
     walk(b, to, o = {}) {
@@ -21,10 +22,11 @@ export function rig(n, seed = 1, skill = 0.6) {
       return { mx: 0, mz: 1, yaw: Math.atan2(-(q.x - m.x), -(q.z - m.z)), sprint: !!o.sprint, sneak: !!o.sneak, jump: !!o.jump };
     },
     face: (b, at) => Math.atan2(b.m.x - at.x, b.m.z - at.z),
-    step(brain) {
+    /** every bot thinks and walks one step; the simulation itself is not advanced */
+    move(brain) {
       for (const b of bots) { const p = g.me(b); if (!p || p.st === 'away') continue; let inp = p.st === 'ok' ? brain(b, p) || {} : {}; if (b.wait > 0) { b.wait -= STEP; inp = { ...inp, mz: 0, mx: 0 }; } if (inp.yaw === undefined) inp.yaw = b.m.yaw; inp.torch = b.torch;
-        const open = id => !!s.doors[id]?.open; b.m.update(inp, STEP, W, open, { frozen: p.st !== 'ok', carrying: p.carry === 'wren', arena: !!s.boss, slow: p.snag > 0 ? 0 : 1 }); sim.pose(b.pid, b.m.pose()); p.seen = s.t; }
-      sim.step(STEP); g.flush(); },
+        const open = id => !!s.doors[id]?.open; b.m.update(inp, STEP, W, open, { frozen: p.st !== 'ok', carrying: p.carry === 'wren', arena: !!s.boss, slow: p.snag > 0 ? 0 : 1 }); sim.pose(b.pid, b.m.pose()); p.seen = s.t; } },
+    step(brain) { g.move(brain); sim.step(STEP); g.flush(); },
   };
   return g;
 }

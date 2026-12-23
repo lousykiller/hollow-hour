@@ -70,14 +70,14 @@ function home() { if (!q.has('b')) return title(); leave(); q.delete('b'); const
 let lostHidden = false;
 function again() { game?.leave(); location.reload(); } // the picture is gone for good: open the page again, in the same party
 let chapter = null;
-function start({ create = false, code = null, isSolo = false, resume = null, jump = null, from = null }) {
+function start({ create = false, code = null, isSolo = false, resume = null, jump = null, from = null, bots = 0 }) {
   leave(); solo = isSolo; room = isSolo ? null : code || genRoomCode(); mode = 'lobby'; chapter = jump; if (jump && jump !== 'a0') lastAct = -1; if (resume?.char) me.char = resume.char;
   history.replaceState(null, '', location.pathname + location.search + (isSolo ? '' : '#' + room));
   if (!code) build().catch(() => {}); // a friend joins first and builds after: a phone busy with the house hears nobody
   const R = { update() {}, shake: a => render?.shake(a), flash: () => render?.flash(), playScare: (k, o) => render?.playScare(k, o), snap: () => { snap = true; } };
   const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => { actors?.event?.(e, s); render?.world?.event?.(e, s); }, hazards: (s, m) => actors?.hazards?.(s, m), isSoft: k => actors?.isSoft?.(k), ownsSound: k => actors?.ownsSound?.(k) };
   const P = { open: id => panels?.open(id), isOpen: () => panels?.isOpen?.(), event: (e, s) => panels?.event?.(e, s) };
-  const g = game = createGame({ settings: q.has('explore') ? { explore: 1 } : { ...memory(), ...(jump ? { chapter: jump } : {}) }, render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, onBuild: sameBuild, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state || from, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
+  const g = game = createGame({ settings: q.has('explore') ? { explore: 1 } : { ...memory(), ...(jump ? { chapter: jump } : {}), ...(bots ? { bots } : {}) }, render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, onBuild: sameBuild, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state || from, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
   if (isSolo) ui.show('lobby', lobbyData()); else if (create) ui.show('create', { code: room, url: url(), chapter: testing() }); else ui.show('connecting', { code: room });
 }
 
@@ -108,7 +108,7 @@ ui.on('join', ({ code }) => start({ code: normalizeRoomCode(code) }));
 ui.on('solo', () => start({ isSolo: true }));
 ui.on('continue', () => { const s = loadSave(); if (s) start({ create: true, isSolo: !!s.solo, code: s.room, resume: s }); });
 ui.on('pick', ({ char, name }) => { me = { char, name }; saveMe(); game?.send({ t: 'char', k: char, name }); setTimeout(() => { if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData()); }, 120); });
-ui.on('chapter', async ({ k, solo }) => { try { const from = await chapterState(k, memory()); start({ create: true, isSolo: solo, jump: k, from }); } catch (e) { console.error(e); ui.toast('That chapter would not open. Try it once more.', 'warn'); } });
+ui.on('chapter', async ({ k, solo, bots = 0 }) => { try { const from = await chapterState(k, memory()); if (from) from.settings.bots = bots; start({ create: true, isSolo: solo, jump: k, from, bots }); } catch (e) { console.error(e); ui.toast('That chapter would not open. Try it once more.', 'warn'); } });
 ui.on('start', () => { if (solo && !chapter) clearSave(); game?.send({ t: 'ready', on: true }); game?.send({ t: 'start' }); game?.session.flush(); });
 ui.on('leave', home); ui.on('title', home); ui.on('again', () => { if (!chapter) clearSave(); home(); }); ui.on('retry', () => { const c = room || normalizeRoomCode(location.hash.slice(1)); c ? start({ code: c }) : title(); });
 ui.on('use', ({ id }) => game?.press(id)); ui.on('hold', ({ id, on }) => on ? game?.press(id) : game?.release(id));

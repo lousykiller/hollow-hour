@@ -4,7 +4,7 @@ import { createVoice } from './audio/voice.js';
 import { createSession } from './net/session.js';
 import { OnlineTransport } from './net/transport.js';
 import { createInterp } from './net/interp.js';
-import { createSim, getWorld, getPrompts } from './sim/index.js';
+import { createSim, getWorld, getPrompts } from './sim/index.js'; import { withBots } from '../tests/play/crew_web.js';
 import { createMover } from './shared/mover.js';
 import { ANCHORS } from './shared/anchors.js';
 import { SCRIPT, SPEAKERS } from './shared/script.js';
@@ -31,7 +31,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
   let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, charNow = me.char, hitT = {}, others = {}, voAct = null, stuckT = 0;
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
   const session = createSession({ transport, me, create: create || solo,
-    createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: { lobby: 1, ...settings } }); game.sim = sim; return sim; },
+    createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: { lobby: 1, ...settings } }); game.sim = withBots(sim); return sim; },
     onState: s => { state = s; if (s.t !== lastHeard) { lastHeard = s.t; interp.pushState(s, performance.now()); } }, onEvent: e => onEvent(e), onRoster, onStatus, build: BUILD, onBuild,
     silence: s => s?.lobby || (s?.stepT ?? 99) < 25 ? 12000 : 4000 }); // phones stall while the house loads: be patient then
   const mine = () => state?.players[session.pid];

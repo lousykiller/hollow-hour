@@ -88,10 +88,10 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
     s._back = () => d.from === 'settings' ? openOver('settings', d.d || {}) : closeOver(); return s;
   };
   V.chapters = d => {
-    const inGame = !name, who = h('div.seg', { role: 'radiogroup', 'aria-label': 'Who is playing' }), pick = v => { alone = v; [...who.children].forEach((b, i) => { b.classList.toggle('on', !i === v); b.setAttribute('aria-checked', !i === v); }); };
-    who.append(...[['Alone', true], ['With friends', false]].map(([t, v]) => h('button', { role: 'radio', onclick: tapped(() => pick(v)) }, t))); pick(alone);
+    const inGame = !name, who = h('div.seg', { role: 'radiogroup', 'aria-label': 'Who is playing' }), pick = v => { alone = v; [...who.children].forEach((b, i) => { const on = [true, 'bots', false][i] === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); };
+    who.append(...[['Alone', true], ['With bots', 'bots'], ['With friends', false]].map(([t, v]) => h('button', { role: 'radio', onclick: tapped(() => pick(v)) }, t))); pick(alone);
     const s = sheet('Jump to a chapter', '.chapters', h('p.warn', icon('warn'), h('span', 'For testing. This spoils the story.', inGame && ' It also leaves the game you are in.')), who,
-      h('div.list', { 'data-scroll': true }, ...chapters.map(c => h('button.chapter', { onclick: tapped(() => { closeOver(); emit('chapter', { k: c.k, solo: alone }); }, 'door_creak') }, h('i', { 'aria-hidden': 'true' }, String(c.act)), h('span', h('small', c.note ? ORDINAL[c.act] : PLACES[c.act] || ''), h('b', c.name || ACTS[c.act]?.[0] || c.k), c.note && h('small', c.note))))));
+      h('div.list', { 'data-scroll': true }, ...chapters.map(c => h('button.chapter', { onclick: tapped(() => { closeOver(); emit('chapter', { k: c.k, solo: !!alone, bots: alone === 'bots' ? 3 : 0 }); }, 'door_creak') }, h('i', { 'aria-hidden': 'true' }, String(c.act)), h('span', h('small', c.note ? ORDINAL[c.act] : PLACES[c.act] || ''), h('b', c.name || ACTS[c.act]?.[0] || c.k), c.note && h('small', c.note))))));
     s._back = () => d.from === 'settings' ? openOver('settings', d.d || {}) : d.from === 'pause' ? openOver('pause', d.d || {}) : closeOver(); return s;
   };
   root.append(base, over);

@@ -36,9 +36,9 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   }
 
   // ---- toasts
-  const toasts = h('div.hh-toasts'), tl = [];
+  const toasts = h('div.hh-toasts'), tl = [], held = []; // held: what came while a title card was up
   function toast(a, ico) {
-    const t = typeof a === 'object' && a ? a : { text: a, icon: ico }; if (!t.text) return;
+    const t = typeof a === 'object' && a ? a : { text: a, icon: ico }; if (!t.text) return; if (cardT > 0 || outT > 0) { held.push(t); return; } // after the title card
     const e = h(`div.hh-toast${t.badge ? '.badge' : ''}`, { 'data-solid': true, role: 'status' }, t.badge ? h('i.wax', icon(t.icon || 'seal')) : icon(t.icon || 'seal'), h('span', t.badge && h('small', 'New badge'), String(t.text).slice(0, 120)));
     toasts.append(e); tl.push({ el: e, t: 0, dur: t.dur || (t.badge ? 4.5 : 3.4) }); while (tl.length > 2) tl.shift().el.remove(); hud.relayout();
   }
@@ -49,11 +49,11 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   function text({ name = 'Wren', text: t, dur = 6.5 }) { if (!t) return; setText(phone.querySelector('b'), name); setText(phone.querySelector('p'), t); phone.classList.remove('on'); void phone.offsetWidth; phone.classList.add('on'); phT = dur; live.textContent = name + ' texted: ' + t; }
 
   // ---- title cards
-  const card = h('div.hh-card', { role: 'status' }); let cardT = 0;
+  const card = h('div.hh-card', { role: 'status' }); let cardT = 0, outT = 0; // outT: it is fading
   function titleCard({ act, title, sub, kicker, dur = 4.2 } = {}) {
     const a = ACTS[act] || []; const t = title || a[0] || 'The Hollow Hour';
     card.replaceChildren(h('i.rule'), h('small', kicker ?? (act !== undefined ? ORDINAL[act] : '')), h('h1', t), h('p', sub ?? a[1] ?? ''), h('i.rule'));
-    card.classList.remove('on'); void card.offsetWidth; card.classList.add('on'); cardT = dur; if (cur) { cur = null; q = q.filter(l => l.tag !== 'bark'); setCls(line, 'on', false); } // the card has the stage: what was being said stops being written
+    card.classList.remove('on'); void card.offsetWidth; card.classList.add('on'); cardT = dur; outT = 0; setCls(root, 'carded', true); if (cur) { cur = null; q = q.filter(l => l.tag !== 'bark'); setCls(line, 'on', false); } // the card has the stage: what was being said stops being written
   }
 
   // ---- blackout and waking
@@ -85,7 +85,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
     get black() { return bMode; },
     update(dt) {
       updateSubs(dt); updateToasts(dt); if (phT > 0 && (phT -= dt) <= 0) phone.classList.remove('on');
-      if (cardT > 0) { cardT -= dt; if (cardT <= 0) card.classList.remove('on'); }
+      if (cardT > 0) { cardT -= dt; if (cardT <= 0) { card.classList.remove('on'); outT = 0.6; } } else if (outT > 0) { if ((outT -= dt) <= 0) setCls(root, 'carded', false); } else if (held.length && tl.length < 2) toast(held.shift());
       if (bMode === 'wake') { bT += dt; if (bT > 4.4) endBlack(); }
     },
   };
