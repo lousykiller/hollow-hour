@@ -7,4 +7,6 @@ import loft from './grand_loft.js';
 import gallery from './grand_gallery.js';
 import ballroom from './grand_ballroom.js';
 import wreck from './grand_wreck.js';
-export default { ...shared, ...upstairs, ...odette, ...library, ...loft, ...gallery, ...ballroom, ...wreck };
+import floor from './grand_floor.js';
+import swanbed from './grand_swanbed.js';
+export default { ...shared, ...upstairs, ...odette, ...library, ...loft, ...gallery, ...ballroom, ...wreck, ...floor, ...swanbed };

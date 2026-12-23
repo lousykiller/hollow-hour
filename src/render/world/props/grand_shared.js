@@ -1,6 +1,6 @@
 // Shared pieces the grand wing owns and other rooms borrow: dust sheets, wall clocks, lecterns, reading tables, the coat check, balloons, cobwebs.
 import { WORLD_TEXT } from '../../../shared/text/world.js';
-import { TAU, clamp, mix, smooth, write, specks, watched, whenAway, facing, draped, openBook, pile, coat, frame, BOOKS } from './grand_kit.js';
+import { TAU, clamp, mix, smooth, write, specks, watched, whenAway, facing, draped, openBook, pile, coat, frame, paper, BOOKS } from './grand_kit.js';
 const T = WORLD_TEXT.grand, SHEET = [0.44, 0.45, 0.5];
 
 /** Roman dial, used by every hanging clock. */
@@ -10,6 +10,8 @@ export const dial = P => P.paint('g_dial', 160, 160, (g, W) => {
   for (let i = 0; i < 60; i++) { const a = i / 60 * TAU; g.lineWidth = i % 5 ? 1 : 3; g.beginPath(); g.moveTo(c + Math.cos(a) * c * 0.88, c + Math.sin(a) * c * 0.88); g.lineTo(c + Math.cos(a) * c * 0.95, c + Math.sin(a) * c * 0.95); g.stroke(); }
   ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'].forEach((n, i) => { g.save(); g.translate(c, c); g.rotate(i * TAU / 12); write(g, n, 0, -c * 0.62, 17, { align: 'center', wobble: 0.1, width: 2.5, color: '#23150d' }); g.restore(); });
 });
+/** One page of music. */
+export const musicSheet = P => P.paint('g_music', 96, 64, (g, a, b) => { paper(g, a, b, '#c9bd9c', 6); g.strokeStyle = 'rgba(30,18,20,.7)'; g.lineWidth = 0.5; for (let s = 0; s < 4; s++) { for (let l = 0; l < 4; l++) { g.beginPath(); g.moveTo(5, 9 + s * 14 + l * 2.4); g.lineTo(a - 5, 9 + s * 14 + l * 2.4); g.stroke(); } for (let i = 0; i < 8; i++) { const x = 11 + i * 11, y = 10 + s * 14 + (i * 5 + s * 3) % 8; g.fillStyle = '#1a1014'; g.beginPath(); g.ellipse(x, y, 1.9, 1.3, -0.4, 0, 7); g.fill(); g.fillRect(x + 1.3, y - 6, 0.7, 6); } } });
 export const CLOCK_ID = /^ga_clock_(\d)$/;
 
 export default {
