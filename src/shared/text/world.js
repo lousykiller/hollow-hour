@@ -63,6 +63,8 @@ export const WORLD_TEXT = {
     jars: ['Pip', 'Edith 1931', 'Tom 1938', 'Wilf 1944', 'Rosa 1952', 'Alan 1959', 'June 1967', 'Dev 1974', 'Gerald 1986', 'Mina 1998', 'Cal 2009', 'Wren'], jarNote: 'Awake',
     cylinders: ['HUMMING', 'SCALES', 'LAUGHING', 'FIRST WORDS', 'SNEEZE', 'TEA, 4 PM', 'ODETTE'], shoes: 'For Pip, size eight. So you need never be tired.', plan: ['HOLD THE HAND', 'one more minute', '3:07'], film: 'FOR PIP', calendar: 'TOMORROW',
   },
+  // What the books on the reading table spell each time the house shifts. Same nine books every time, until three more turn up.
+  unseen: { shelf: ['DO NIGHT GO', 'GOOD THING', 'GOOD NIGHT', 'GOOD NIGHT PIP'] },
   grounds: {
     tree: 'O.V.', mailbox: 'VANE', invite: 'TO OUR GUESTS\nTONIGHT', sledge: 'PIP', statue: ['BACK SOON'], gate_note: 'STILL HERE,\nGER.\nLOVE, D.',
     grave_pip: ['PHILIPPA', 'VANE', '1918 TO'], grave_dog: ['BISCUIT', '1931', 'GOOD BOY'], sundial: 'I ONLY COUNT THE SUNNY HOURS', donna_plate: 'GER 86',

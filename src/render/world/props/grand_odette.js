@@ -34,7 +34,7 @@ export default {
       b.lathe('linen', 0, 0, 0, [[0.12, H * 0.93], [0.055, H * 0.955], [0.045, H * 0.985], [0.05, H * 0.99], [0, H * 0.995]], 14, { color: [0.8, 0.72, 0.6] }); b.lathe('wood', 0, H * 0.99, 0, [[0.03, 0], [0.036, 0.012], [0, 0.03]], 8);
       b.tube('lacquer', Array.from({ length: 23 }, (_, i) => { const a = i / 22 * TAU; return [Math.sin(a) * 0.15, H * 0.905 - 0.035 * (1 - Math.cos(a - Math.PI)) * 0.8 + 0.01, Math.cos(a) * 0.095 - 0.015, 0.012]; }), 5, { color: PEARL }); // pearls
       for (const s of [-1, 1]) b.surf('velvet', (u, v) => { const a = u * TAU; return [s * (0.17 + 0.085 * v) + Math.sin(a) * 0.055 * Math.sin((0.15 + v * 0.75) * Math.PI), H * 0.885 - v * 0.05 + Math.cos(a) * 0.07 * Math.sin((0.15 + v * 0.75) * Math.PI), Math.cos(a + 1.57) * 0.0 + Math.sin(a + 1.57) * 0.06 * Math.sin((0.15 + v * 0.75) * Math.PI)]; }, 12, 5, { color: [0.42, 0.32, 0.6] });
-      petal(b, 0.09, H * 0.8, -0.12, 0.05, WILT[0]); b.surf('velvet', (u, v) => [(u - 0.5) * 0.34, H * 0.6 - v * 0.4 - 0.02 * Math.sin(u * 9), 0.13 + 0.15 * v + 0.02 * Math.sin(u * 20)], 12, 6, { color: [0.5, 0.42, 0.66] }); });
+      petal(b, 0.09, H * 0.8, -0.12, 0.05, WILT[0]); b.surf('velvet', (u, v) => [(u - 0.5) * (0.1 + 0.26 * v ** 0.7), H * 0.61 - v * (0.36 + 0.1 * Math.abs(u - 0.5) * 2) - 0.02 * Math.sin(u * 9), 0.13 + 0.15 * v + 0.02 * Math.sin(u * 20)], 12, 6, { color: [0.5, 0.42, 0.66] }); });
     P.update(S => { g.position.y = 0; }); let q = 0; whenAway(P, 1.6, (n, S) => { const m = S.near(9); q = m && n % 3 !== 0 ? facing(P, m) : 0; g.rotation.y = q; });
   },
 
