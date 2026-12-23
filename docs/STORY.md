@@ -116,6 +116,8 @@ The host teaches rules that suit him. Wren and Pip notice things that set people
 | Nettle | A sound behind you. You look. She is closer | `new_blink` |
 | Thorne | Through a gap in the hedge, he walks along old footprints one by one, past somebody standing off the trail, and stops where they stop | `new_tracks` |
 | Latch | He bows to a dancer across the floor. A breath later the dancer is gone | `teach_latch` |
+| The Guests | The coats in a hall get up and waltz past, and drop when the music stops | `teach_coats` |
+| The Long Hand | It comes out, feels about, and knocks on the door they have just shut | `teach_longhand` |
 | The Keeper | His hand comes down where its shadow has been growing | `teach_hand` |
 
 Thorne does not hunt light. Lit lanterns slow and calm him, because they mean nobody is lost.
@@ -160,6 +162,23 @@ Tucked in after every catch. She stops when the piano plays. She hurries in ligh
 
 ## The catch, and whose hand it is
 Every Hush catch has two parts. Her veil fills the screen from the front. Something unseen drags you backwards by the ankle. Then her hands, a hum, black, and you wake tucked in. The dragging hand is the Keeper's, brass, up through the floor. She is tearing you free. The clue is fair: she was in front of you (`clue_ankle`, once, after the second catch). In act 6, after the film, up to three of the party's own catches replay from outside with the hand in plain sight. If nobody was ever caught, use `a6_replay_none`. Boss catches are the bosses' own and do not replay.
+
+## Two more things that hunt
+The owner asked for other bad guys who set off different situations, so that it is not always the Hush. Both have one safe first time, like everything else that can catch you.
+
+**The Guests (acts 2 to 5).** The night of the party the storm came in and everybody wanted their coat at once. Some ran for their cars without one. Latch still ticked their names. The coats never got their last dance, so when dance music plays near a hall with grown-up coats in it they get up and waltz, empty.
+- **How not to be caught:** stand still until the music stops (`teach_coats`). Move near them and one bows, takes you for a partner and spins you round, and the noise brings the Hush when it ends.
+- **Never to Odette's song.** When the lullaby plays, on the piano or the music box, every coat hangs still and faces the music. It is the same clue as the Hush stopping for it.
+- **Never the children's coats in the foyer.** Those hang still all night. That is the point of them.
+- They foreshadow Latch, who bows before he lunges too. When he is released they go home: the hooks are empty.
+
+**The Long Hand (acts 3 to 5).** Fingers drum under the floorboards, faster and faster. An arm with too many joints comes out of a fireplace or a floor grate and feels its way round the room on its fingertips.
+- **How not to be caught:** leave and shut the door (`teach_longhand`). It pats the door, knocks three times, politely, and pulls back.
+- **It is the Keeper's, and it wears a white glove.** Do not show brass. The brass hand belongs to the reveal in act 6. A white glove makes everybody suspect Latch, which is fair, because nobody says so. Each time it comes the glove is more worn. In act 5 one fingertip is through, and something underneath catches the light.
+- **It drums. It never ticks.** The first ticking of the night belongs to `a5_wind`.
+- **When it gets you** it drags you toward the grate, and it is the Hush who arrives and takes you off it. You wake tucked in, as always. It looks as if they are working together. In act 6 the replays show that she was saving you.
+- **What brings it:** staying shut in the same hiding place long after the Hush has gone, or hanging about in a room with nothing left to do. Never while the party is working on that room's puzzle, or stuck. Thinking is not a crime.
+- Three knocks, always. Gerald knocks twice, and players must be able to tell.
 
 ## Haunted hedges (act 4)
 The hedges are part of Thorne's promise gone wrong: briars that keep people on the path by holding on to them. They whisper. They turn toward you. In places, hands of briar come through, snag an ankle or a sleeve, and hold you while Thorne gets closer. Tell first: snow slides off that stretch about a second before. A snag never kills by itself. Lit lanterns calm the hedge near them. Now and then a hedge calls ONE player in Wren's voice while Wren is standing beside them. Creepy, never bleak: the gravestone is the one quiet, sad beat, and it stays quiet.
