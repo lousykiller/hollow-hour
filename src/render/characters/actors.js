@@ -47,7 +47,7 @@ export function createActors(scene, opts = {}) {
     e = { id, kind, variant: o?.variant || 0, c, lvl: -1, seen: 0, off: 9, sp: 0, px: null, pz: 0, lit: 0.6, look: null, lookT: Math.random() * 0.25, tint: new THREE.Color(1, 1, 1), born: T }; live.set(id, e); scene.add(c.root); return e;
   }
   function gone(id) { const e = live.get(id); if (!e) return; if (e.c.taken) taken.close(e.c); if (e.c.setHat && e.hat) e.c.setHat(null); level(e, 0); e.c.dispose(); live.delete(id); }
-  function level(e, l) { if (e.lvl === l || !e.c.meshes || e.kind === 'topiary') return; let ok = true; for (const m of e.c.meshes) { if ((m.geometry.index?.count || 0) < 2400 || m.isInstancedMesh) continue; const L = levels(m.userData.full ||= m.geometry, e.c.height || 1.6); if (!L) { ok = false; continue; } m.geometry = L[l]; } for (const m of e.c.meshes) m.castShadow = l < 2 && !!m.userData.shadow && !e.dark && !e.r?.ghost; if (ok) e.lvl = l; }
+  function level(e, l) { if (e.lvl === l || !e.c.meshes || e.kind === 'topiary') return; let ok = true; for (const m of e.c.meshes) { if (m.geometry.userData.ranges) { m.userData.lvl = l; continue; } if ((m.geometry.index?.count || 0) < 2400 || m.isInstancedMesh) continue; const L = levels(m.userData.full ||= m.geometry, e.c.height || 1.6); if (!L) { ok = false; continue; } m.geometry = L[l]; } for (const m of e.c.meshes) m.castShadow = l < 2 && !!m.userData.shadow && !e.dark && !e.r?.ghost; if (ok) e.lvl = l; }
   const tris = e => { let n = 0; if (e.kind === 'topiary') return 3000; for (const m of e.c.meshes || []) if (m.visible) n += Math.min(m.geometry.index?.count || m.geometry.attributes.position.count, m.geometry.drawRange.count) / 3; return n; };
 
   // ---------------------------------------------------------------- props with no skeleton
@@ -288,7 +288,7 @@ export function createActors(scene, opts = {}) {
     try { for (const o of objs) all.push(renderer.compileAsync(o, wc, scene)); } finally { renderer.setRenderTarget(old); }
     await Promise.race([Promise.all(all), new Promise(r => setTimeout(r, 6000))]);
   }
-  const job = (kind, variant = 0) => async () => { const key = kind + ':' + variant; if (bad.has(kind) || pool.get(key)?.length || [...live.values()].some(e => e.c.poolKey === key)) return; let c; try { c = make(kind, { variant }); } catch { bad.add(kind); return; } await compile(c.root); upload(c.root); for (const m of c.meshes) if ((m.geometry.index?.count || 0) >= 2400) levels(m.userData.full ||= m.geometry, c.height || 1.6); c.dispose(); };
+  const job = (kind, variant = 0) => async () => { const key = kind + ':' + variant; if (bad.has(kind) || pool.get(key)?.length || [...live.values()].some(e => e.c.poolKey === key)) return; let c; try { c = make(kind, { variant }); } catch { bad.add(kind); return; } await compile(c.root); upload(c.root); for (const m of c.meshes) if (!m.geometry.userData.ranges && (m.geometry.index?.count || 0) >= 2400) levels(m.userData.full ||= m.geometry, c.height || 1.6); c.dispose(); };
   function plan(a) { const L = [...(NEXT[clamp(a, 0, 7)] || []), ...(NEXT[clamp(a + 1, 0, 7)] || [])]; warmQ = [...new Set(L)].map(k => job(k)); if (a >= 0) warmQ.push(...Array.from({ length: 7 }, () => () => { scares.warm(); })); }
   function idle(s) { if (s.chase && s.chase.ph !== 'armed' || T - warmAt < 0.6 || !warmQ.length) return; warmAt = T; Promise.resolve(warmQ.shift()()).catch(e => console.warn('actors: warm', e.message)); }
   /** for the loading screen: everything the first act can throw, a slice at a time */

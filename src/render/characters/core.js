@@ -120,7 +120,9 @@ export function hookMaterial(mat, o = {}) {
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vSurf.z * 0.6;')
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n totalEmissiveRadiance += diffuseColor.rgb * vSurf.x;');
     if (F.real) fs = fs.replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vSurf.y;'); // surf.w: 0 cloth, 0.25 skin, 0.5 eye, 0.75 teeth
+    if (F.hair) fs = fs.replace('#include <normal_fragment_begin>', 'float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;'); // hair is lit as one mass, whichever way a card faces
     fs = fs.replace('#include <opaque_fragment>', `
+      ${F.hair ? 'outgoingLight -= reflectedLight.directSpecular * 0.5; // cards of hair must not flash like cards' : ''}
       { vec3 wn = inverseTransformDirection(normal, viewMatrix);
         vec3 V_ = normalize(vViewPosition);
         float ndv = clamp(dot(normal, V_), 0.0, 1.0);
@@ -135,7 +137,7 @@ export function hookMaterial(mat, o = {}) {
           ${F.real ? 'vec3 raw = outgoingLight; float lum_ = dot(raw, vec3(0.299,0.587,0.114)) / max(dot(diffuseColor.rgb, vec3(0.299,0.587,0.114)), 0.05);' : ''}
           outgoingLight = hhInk(outgoingLight*sk, diffuseColor.rgb, vObj, normalize(vObjN), ${F.hair ? '1.0' : 'ndv'}, uCrawl)/(sk > 1.0 ? sk*0.9 : 1.0);
           ${F.real ? `outgoingLight = mix(outgoingLight, raw, ${F.hair ? '0.7' : '(vSurf.w > 0.1 ? 0.8 : 0.45)'} * smoothstep(0.02, 0.2, lum_)); // real people: paint in the light, ink only where it gets dark` : ''}
-          float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = ${F.hair ? '0.25*' : ''}smoothstep(0.34, 0.20, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.07)*smoothstep(0.15,0.5,bk)${F.lined ? '*(gl_FrontFacing ? 1.0 : 0.0)' : ''};
+          float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = ${F.hair ? '0.12*' : ''}smoothstep(0.34, 0.20, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.07)*smoothstep(0.15,0.5,bk)${F.lined ? '*(gl_FrontFacing ? 1.0 : 0.0)' : ''};
           outgoingLight += uRim * rl * uRimAmt * 1.1 * (0.45 + 0.55*uLit);` : 'outgoingLight += uRim * fr * uRimAmt * (0.45 + 0.55*uLit);'}
         ${F.ghost ? `
           float fr2 = pow(1.0 - ndv, 1.6);

@@ -11,13 +11,14 @@ import { realKid, loadKid, realDefs, realM, realBody, RealFace } from './real.js
 import { ACTORS, REACH, UPRIGHT, arm, fist } from './acting.js';
 import milo from './milo.js';
 import sage from './sage.js';
-import dex, { gear as dexGear } from './dex.js';
+import dex from './dex.js';
+import { gear } from './gear.js';
 import ivy from './ivy.js';
 
 export { KIDS, KID_KINDS, loadKid, realKid };
-const BUILD = { milo, sage, dex, ivy }, GEAR = { dex: dexGear }, PI = Math.PI, TAU = PI * 2;
+const BUILD = { milo, sage, dex, ivy }, PI = Math.PI, TAU = PI * 2;
 const SHAPES = {}, shapeOf = kind => (SHAPES[kind] ||= (() => { const K = { kind, ...KIDS[kind] }, S = sculpt(K), D = defs(K, S); if (kind === 'milo') D.push(['phonesNeck', 'chest', 0, K.M.neck, 0], ['phonesEars', 'head', 0, K.M.hc, 0]); return { K, S, D }; })());
-const REAL = {}, realShape = (kind, R) => (REAL[kind] ||= (() => { const K = { kind, ...KIDS[kind], M: realM(R), real: 1 }; return { K, S: null, D: realDefs(R) }; })());
+const REAL = {}, realShape = (kind, R) => (REAL[kind] ||= (() => { const K = { kind, ...KIDS[kind], M: realM(R), real: 1 }; return { K, S: null, D: realDefs(R, kind) }; })());
 const SCREAM = new Set(['scream', 'dragged', 'thrown', 'fall']), NOLOOK = new Set(['asleep', 'ragdoll', 'dragged', 'wakeGasp', 'brace']), TORCH = new Set(['idle', 'walk', 'run', 'sneak', 'jump', 'fall', 'land']), CLAW = new Set(['scream', 'dragged', 'thrown', 'fall', 'ragdoll', 'stumble', 'held']);
 
 /** kit = { pose, autoFace, clearArm, sleepers } from humans.js: every shared animation still works here */
@@ -26,7 +27,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
   const rig = new Rig(D), c = new Character(M.height); c.kind = kind; c.variant = variant; c.phase = 0; c.age = 0;
   const body = R && realBody(R, rig, K); if (body) for (const m of Object.values(body.mats)) c.use(m);
   const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, rim: K.rim, rimAmt: 0.75, softSkin: 1, suck: true, lined: true }));
-  const make = (key, q, k = 1) => cached(`k:${kind}:${variant}:${R ? 'real' : ''}${key}`, () => { const b = new Builder(D); tess(k, () => (R ? GEAR[kind](b, K) : BUILD[kind](b, K, S, q))); return b.build(); }), geo = make(quality, q);
+  const make = (key, q, k = 1) => cached(`k:${kind}:${variant}:${R ? 'real' : ''}${key}`, () => { const b = new Builder(D); tess(k, () => (R ? gear(b, K, R) : BUILD[kind](b, K, S, q))); return b.build(); }), geo = make(quality, q);
   geo.userData.lower ||= [() => make('mid', 0.62, 0.55), () => make('far', 0.62, 0.36)]; c.body.add(skinned(geo, rig, mat)); // scares/lod.js swaps these in with distance: 20k triangles close up, about 7k across a room, 5k beyond
   if (body) for (const m of Object.values(body.meshes)) c.body.add(m);
   const B = rig.by, dy = M.hc - M.head, face = new KidFace(K, R ? new THREE.BufferGeometry() : cached('kface' + kind, () => mouthPatch(K, S))), skin = body && new RealFace(kind, body.meshes); if (!R) { face.mesh.position.set(0, dy, 0); B.head.add(face.mesh); } c.faces.push(face); c.use(face.material);
