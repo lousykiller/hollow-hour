@@ -50,6 +50,7 @@ export default {
       P.part('attic', [0, 12.4, Z + 0.06], b => { b.surf('glowA', (u, v) => [Math.cos(u * TAU) * 0.6 * v, Math.sin(u * TAU) * 0.6 * v, 0.004], 20, 2, { color: p => { const k = 1.3 - Math.hypot(p[0], p[1]) * 0.9; return [1.7 * k, 0.95 * k, 0.38 * k]; } }); });
     });
     const { figure, hand, left, right, attic } = P.parts; let end = 0;
+    P.when(S => !!S.flags.morning, m => { for (const n of [left, right]) m ? n.tint(0.35, 0.8, 1.7) : n.tint(1, 1, 1); });
     P.update(S => {
       const g = gaze(S, X, Y + 1.3, Z), d = Math.hypot(S.me.x - X, S.me.z - Z); seen = g > 0.93 && d < 27 ? seen + S.dt : 0; away = g < 0.8 ? away + S.dt : 0;
       if (seen > 0.7) shut = 1; else if (away > 16) shut = 0; if (S.flags.morning) shut = 1; if (S.cine) shut = seen = 0; // a cutscene stands its own figure here
