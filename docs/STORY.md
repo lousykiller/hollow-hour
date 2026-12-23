@@ -48,10 +48,11 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 
 | When | He says | What it teaches |
 |---|---|---|
-| The door has shut, he lights up beside the plan | `a1_voice_hello_1`, `a1_voice_count_*`, `host_name`, `host_plan` | The action button and the map |
-| The plan is taken, or 30 s have passed | `host_pip_1`, `host_pip_2`, `a1_voice_wren`, `a1_sage_children`, `a1_voice_table` | The story, then the first puzzle |
-| Early, first hand on a cupboard: Willow bursts out, yowling | `host_cat` | The small early scare. You are allowed to laugh |
-| The table is set and somebody is back in the foyer: **her first visit**, below | `a1_voice_table_done`, then the lines below | Hiding, before anything hunts you |
+| The door has shut, he lights up beside the plan, at the foot of the left stairs | `a1_voice_hello_1`, `a1_voice_count_*`, `host_name`, `host_plan` | The action button and the map |
+| The plan is taken, or 45 s have passed | `host_pip_1`, `host_pip_2` | The story |
+| Straight after: **her first visit**, below | The lines below | Hiding, before anything hunts you |
+| She has gone | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle. "She is upstairs, with the children" lands harder now |
+| Early, first hand on a cupboard, but never while she is coming: Willow bursts out, yowling | `host_cat` | The small early scare. You are allowed to laugh |
 | Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
 | Act 2 | `a2_voice_cook` only | One hint |
 | Suet is released. He gutters, and for one frame there is brass | `a2_voice_after`, `host_fade_1` | Freeing people costs him |
