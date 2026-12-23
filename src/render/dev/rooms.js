@@ -1,12 +1,13 @@
 // Room viewer, driven by tools/look.mjs or tools/page.mjs. window.near(propId, {dist, side, up, ...}) looks at one piece.
 // window.setView(roomId, yaw, pitch, {lights, torch, x, y, z, zoom, open, quality}), window.stats()
 import { createRender } from '../index.js';
+import { createActors } from '../actors.js';
 import { ROOMS, DOORS } from '../../shared/mapdata.js';
 
 const canvas = document.createElement('canvas'); canvas.style.cssText = 'width:100vw;height:100vh'; document.body.appendChild(canvas);
 const q = new URLSearchParams(location.search).get('q');
 const render = createRender(canvas, { quality: q === null ? (window.QUALITY ?? 2) : +q, only: window.ONLY });
-let view = null;
+let view = null, actors = null;
 
 window.setView = (room = 'foyer', yaw = 0, pitch = 0, o = {}) => {
   const r = ROOMS[room], [x0, z0, x1, z1] = r.b, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
@@ -16,8 +17,8 @@ window.setView = (room = 'foyer', yaw = 0, pitch = 0, o = {}) => {
   const y = o.y ?? r.y;
   const doors = {}; for (const d of DOORS) doors[d.id] = { open: o.open === true || (Array.isArray(o.open) && o.open.includes(d.id)) ? 1 : 0 };
   const lights = {}; for (const k in ROOMS) lights[k] = o.lights || 'on';
-  view = { me: 'p1', snap: true, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, puz: o.puz || {}, flags: o.flags || {}, scene: o.scene, foes: o.foes, npcs: o.npcs, players: { p1: { x, y, z, yaw, pitch, room, st: 'ok', torch: !!o.torch } } }, interact: o.interact, fear: o.fear, sleep: o.sleep };
-  for (let i = 0; i < (o.steps ?? 3); i++) { render.update(view, i ? (o.step ?? 0.4) : 0.016); view.snap = i < 1; }
+  view = { me: 'p1', snap: true, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, puz: o.puz || {}, flags: o.flags || {}, scene: o.scene, foes: o.foes, npcs: o.npcs, players: { p1: { x, y, z, yaw, pitch, room, st: 'ok', torch: !!o.torch, char: o.me || 'milo' }, ...o.players } }, interact: o.interact, fear: o.fear, sleep: o.sleep };
+  for (let i = 0; i < (o.steps ?? 3); i++) { if (o.players || o.foes || o.npcs || actors) { actors ||= createActors(render); actors.update(view, i ? (o.step ?? 0.4) : 0.016, render.camera, render.world.visible); } render.update(view, i ? (o.step ?? 0.4) : 0.016); view.snap = i < 1; }
   return window.stats();
 };
 window.near = (id, o = {}) => {
