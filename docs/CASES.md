@@ -99,3 +99,17 @@ Her case is solved in reverse. Players think they are working out how to beat he
 
 ## What it adds
 About 2 to 4 minutes a wing. A first full run becomes 55 to 75 minutes, which suits the checkpoints and the save.
+
+## Build table (for the puzzles and monsters threads)
+State: `puz.case[id] = { truth, replay, wrong, done }`. The choice is a panel everyone sees and any present player picks.
+
+| id | Truth object, and where | Replay plays at | Options (right one in bold) | A wrong pick | Why it is fair |
+|---|---|---|---|---|---|
+| suet | Pip's supper tray, kitchen cold room, after the third charge opens it | The little table | Serve his new supper / Serve an empty plate / **Serve Pip's tray and read him the note** | `case_suet_wrong_feast` or `_wrong_empty`, then one more charge | The tally says EATEN, none. The crayon note is on the tray |
+| nettle | The night book, nursery, under the rocking chair cushion | The rocking chair | Turn out the lamp / Give her the glass eye / **Take the watch** | `case_nettle_wrong_dark` or `_wrong_eye`, then one more key | The book stops the minute she closed her eyes. The groove runs from the chair to Pip's door |
+| thorne | The doctor's bag, maze, in the hedge a cell or two from the centre | The sundial | Take his shears / Tell him you are the lost ones / **Read him the doctor's note** | `case_thorne_wrong_shears` or `_wrong_lost`, then relight one lantern | The note says HOME SAFE |
+| latch | The guest list, ballroom coat check | The door he holds | Walk out through the door / Give back your ticket / **Bring him Pip** | `case_latch_wrong_door` or `_wrong_ticket`, then one more pin | One name on the list is not ticked |
+
+After two wrong picks the objective names the answer. For Latch, everyone says goodnight first (as already designed), then `case_latch_onemore`, then the panel. Picking Pip starts a walk: take her hand under the cake table and cross the floor.
+
+Keepsakes can be returned to their owners after release, never before, so the glass eye stays a wrong answer during Nettle's case. In the epilogue, ten places are laid for breakfast, and each kindness is one clean plate. That is Suet's promise kept the right way.
