@@ -2,6 +2,7 @@
 import tower from './works_tower.js';
 import shop from './works_shop.js';
 import train from './works_train.js';
+import heart from './works_heart.js';
 export default {
-  ...tower, ...shop, ...train,
+  ...tower, ...shop, ...train, ...heart,
 };

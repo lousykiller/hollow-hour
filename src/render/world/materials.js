@@ -155,7 +155,7 @@ export function makeLit(material, opts = {}) {
       { float dl = length(vLDir); if (dl > 0.05) { vec3 L = normalize((viewMatrix * vec4(vLDir, 0.0)).xyz); float a = dot(normal, L), b = dot(hhGeo, L); hhB *= clamp(1.0 + (a - b) * 1.5 * dl, 0.35, 1.9);
           vec3 H = normalize(L + normalize(vViewPosition)); float g = 1.0 - roughnessFactor; hhB += vBaked * pow(max(0.0, dot(normal, H)), mix(8.0, 90.0, g * g)) * g * g * dl * (0.5 + HH_SHEEN) * 2.2; } }
       #endif
-      irradiance += hhB * PI;` + (house ? `
+      irradiance += hhB * PI; { float hhT = max(reflectedLight.directDiffuse.r, max(reflectedLight.directDiffuse.g, reflectedLight.directDiffuse.b)); reflectedLight.directDiffuse *= 1.0 / (1.0 + 0.9 * max(0.0, hhT - 0.22)); } // a torch on linen or paper stops short of white, so its ink stays` + (house ? `
       reflectedLight.directDiffuse *= 1.0 - 0.6 * smoothstep(0.6, 0.9, -inverseTransformDirection(HH_GEO, viewMatrix).y); // a level torch cuts a far ceiling into a lone bright plate: keep it faint` : ''));
     f = f.replace('#include <opaque_fragment>', `{
         float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 4.0);
@@ -260,7 +260,7 @@ export function shaftMaterial() {
     uniforms: { ...DARK, uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime, uFlash: shared.uFlash },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: ROOM_V + `varying vec2 vUv; varying vec3 vP; varying vec3 vC;
-      void main(){ int r = HH_ROOM; vec4 w = uRoomW[r]; vC = (vec3(0.09, 0.15, 0.30) * min(1.0, w.x) * (1.0 - 0.5 * min(1.0, w.y)) * uRoomT[r] + vec3(0.55, 0.36, 0.16) * w.z) * HH_COLOR;
+      void main(){ int r = HH_ROOM; vec4 w = uRoomW[r]; vC = (vec3(0.09, 0.15, 0.30) * min(1.0, w.x) * (1.0 - 0.5 * min(1.0, w.y)) * uRoomT[r] + vec3(1.05, 0.66, 0.28) * w.z) * HH_COLOR;
         vUv = uv; vec4 p = modelMatrix * vec4(position,1.0); vP = p.xyz; vC *= mix(1.0, hhGloom(p.xyz) * uSee.w, uRoomD[r]); p.xyz += hhBend(p.xyz, uRoomB[HH_ROOM]); gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `uniform float uTime; uniform float uFlash; varying vec2 vUv; varying vec3 vP; varying vec3 vC;
       void main(){ float e = smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x) * pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.06, vUv.y);

@@ -2,22 +2,27 @@
 import { write } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import common from './common.js';
-import { small, TAU, ROSE, CREAM, DUSK, GOLD, MOSS, INK, mul, grime, dot, eyes, seam, TOYS, STILL, visits } from './childhood_toys.js';
+import { block, small, TAU, ROSE, CREAM, DUSK, GOLD, MOSS, INK, mul, grime, dot, eyes, seam, TOYS, STILL, visits } from './childhood_toys.js';
 import { paper, boat } from './childhood_shared.js';
 const T = WORLD_TEXT.childhood, BONE = [0.82, 0.74, 0.58], LIGHTS = [[1.9, 0.7, 0.2], [1.6, 0.35, 0.2], [1.7, 1.1, 0.5], [0.5, 0.9, 1.5]];
 const star = (r, k = 0.42, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = i / (n * 2) * TAU, q = i % 2 ? r * k : r; return [Math.sin(a) * q, Math.cos(a) * q]; });
 
-export default {
-  /** The blanket fort: a circus tent made of sheets, quilts, a broom and a hat stand, with fairy lights. Way in at the front (-Z). */
-  fort(P) {
-    const { B, w, d } = P, X = w / 2 - 0.08, Z = d / 2 - 0.08, rim = 1.14, top = 2.12, px = 0.06, pz = 0.05, N = 16, sq = (a, k = 1) => { const s = Math.sin(a), c = Math.cos(a), q = 1 / Math.max(Math.abs(s) ** 1.5 + Math.abs(c) ** 1.5, 0.6) ** 0.55; return [s * X * q * k, c * Z * q * k]; }, G = a => rim + 0.05 * Math.sin(a * 3 + 1) - 0.06 * Math.abs(Math.sin(a * N / 2));
+/** Cloth with a lamp behind it: brightest low down, where the lamp stands. */
+const lantern = (c, lo, hi) => p => { const t = Math.min(1, Math.max(0, (p[1] - lo) / (hi - lo))); return mul(c, 0.25 + 0.75 * (1 - t) ** 1.6); };
+/** Lit cloth has to be drawn from both sides. */
+const both = (B, mat, f, nu, nv, o) => { B.surf(mat, f, nu, nv, o); if (mat === 'glowA') B.surf(mat, (u, v) => f(1 - u, v), nu, nv, o); };
+/** The tent itself, drawn at 2.6 by 2.4 whatever size it is put up at. */
+function tent(P) {
+    const { B } = P, w = 2.6, d = 2.4, X = w / 2 - 0.08, Z = d / 2 - 0.08, rim = 1.14, top = 2.12, px = 0.06, pz = 0.05, N = 16, sq = (a, k = 1) => { const s = Math.sin(a), c = Math.cos(a), q = 1 / Math.max(Math.abs(s) ** 1.5 + Math.abs(c) ** 1.5, 0.6) ** 0.55; return [s * X * q * k, c * Z * q * k]; }, G = a => rim + 0.05 * Math.sin(a * 3 + 1) - 0.06 * Math.abs(Math.sin(a * N / 2));
     B.post('wood', px, 0, top + 0.1, pz, 0.028, 'plain', { color: [0.9, 0.62, 0.42] }); B.lathe('wicker', px, top - 0.02, pz, [[0.02, 0], [0.05, 0.08], [0.09, 0.3], [0.085, 0.31], [0, 0.3]], 9, { color: [1.1, 0.8, 0.45] }); // an upside-down broom holds the roof up
-    for (let i = 0; i < N; i++) { const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, c = i % 2 ? ROSE : BONE; B.surf('velvet', (u, v) => { const a = a0 + (a1 - a0) * u, [x, z] = sq(a), k = (1 - v) ** 1.35, sagd = 0.06 * Math.sin(v * Math.PI) * Math.sin(u * Math.PI); return [px * v + x * k, G(a) + (top - G(a)) * v - sagd - 0.12 * Math.sin(v * Math.PI), pz * v + z * k]; }, 3, 6, { color: p => mul(c, 0.62 + 0.55 * (p[1] - rim)) }); }
+    for (let i = 0; i < N; i++) { const a0 = i / N * TAU, a1 = (i + 1) / N * TAU, c = ROSE; both(B, i % 2 ? 'velvet' : 'glowA', (u, v) => { const a = a0 + (a1 - a0) * u, [x, z] = sq(a), k = (1 - v) ** 1.35, sagd = 0.06 * Math.sin(v * Math.PI) * Math.sin(u * Math.PI); return [px * v + x * k, G(a) + (top - G(a)) * v - sagd - 0.12 * Math.sin(v * Math.PI), pz * v + z * k]; }, 3, 6, { color: i % 2 ? p => mul(c, 0.62 + 0.55 * (p[1] - rim)) : lantern([1.0, 0.5, 0.19], rim, top) }); }
     // scalloped edge, hung with a pennant between each light
     for (let i = 0; i < N; i++) { const a0 = i / N * TAU, a1 = (i + 1) / N * TAU; B.surf('velvet', (u, v) => { const a = a0 + (a1 - a0) * u, [x, z] = sq(a, 1.015), l = 0.13 * Math.sin(u * Math.PI) ** 0.6; return [x, G(a) + 0.01 - v * l, z]; }, 4, 1, { color: i % 2 ? BONE : ROSE }); }
     // blankets down the sides, no two alike, leaving a gap in front
     const QUILT = [[0.18, 0.24, 0.4], [0.3, 0.32, 0.18], [0.36, 0.13, 0.13], [0.6, 0.52, 0.4], [0.14, 0.17, 0.3], [0.42, 0.33, 0.2], [0.3, 0.2, 0.32]], from = Math.PI + 0.52, span = TAU - 1.04;
-    for (let i = 0; i < 7; i++) { const a0 = from + span * i / 7 - 0.03, a1 = from + span * (i + 1) / 7 + 0.03, c = QUILT[i]; B.surf('velvet', (u, v) => { const a = a0 + (a1 - a0) * u, f = 1 + 0.035 * Math.sin(u * 19 + i) * v + 0.04 * v, [x, z] = sq(a, f * (0.985 + (i % 2) * 0.012)); return [x, (G(a) - 0.01) * (1 - v), z]; }, 11, 5, { color: p => { const q = i % 3 === 0 ? (Math.floor(p[1] * 5) + Math.floor((p[0] + p[2]) * 5)) & 1 : i % 3 === 1 ? Math.floor(p[1] * 7) & 1 : 0; return mul(c, (q ? 1.45 : 0.95) * (0.65 + 0.4 * p[1])); } }); }
+    for (let i = 0; i < 7; i++) { const a0 = from + span * i / 7 - 0.03, a1 = from + span * (i + 1) / 7 + 0.03, c = QUILT[i], lit = i % 3 === 2; both(B, lit ? 'glowA' : 'velvet', (u, v) => { const a = a0 + (a1 - a0) * u, f = 1 + 0.035 * Math.sin(u * 19 + i) * v + 0.04 * v, [x, z] = sq(a, f * (0.985 + (i % 2) * 0.012)); return [x, (G(a) - 0.01) * (1 - v), z]; }, 11, 5, { color: lit ? p => mul([0.42, 0.17, 0.055], (0.35 + 0.65 * Math.exp(-(((p[1] - 0.62) / 0.42) ** 2))) * (Math.floor(p[1] * 5.2) & 1 ? 0.72 : 1)) : p => { const q = i % 3 === 0 ? (Math.floor(p[1] * 5) + Math.floor((p[0] + p[2]) * 5)) & 1 : i % 3 === 1 ? Math.floor(p[1] * 7) & 1 : 0; return mul(c, (q ? 1.45 : 0.95) * (0.65 + 0.4 * p[1])); } }); }
+    // the lamp is on the floor, so whoever is in there making a rabbit with two hands makes a very big one
+    for (const i of [2, 5]) { const at = (U, V) => { const a = from + span * (i + U) / 7, [x, z] = sq(a, 1.075 + 0.02 * (1 - V)); return [x, G(a) * V, z]; }, e = (cu, cv, ru, rv, t = 0) => B.surf('glowA', (u, v) => { const q = -u * TAU, x = Math.cos(q) * ru * v, y = Math.sin(q) * rv * v; return at(cu + x * Math.cos(t) - y * Math.sin(t) * 0.8, cv + x * Math.sin(t) + y * Math.cos(t)); }, 12, 1, { color: [0.07, 0.03, 0.02] }); const m = i === 2 ? 1 : -1; e(0.5, 0.42, 0.17, 0.13); e(0.5 - m * 0.17, 0.37, 0.09, 0.055); e(0.5 + m * 0.02, 0.64, 0.045, 0.16, m * -0.25); e(0.5 + m * 0.13, 0.62, 0.045, 0.16, m * -0.6); e(0.52, 0.16, 0.12, 0.2); }
     for (const s of [-1, 1]) { const a = Math.PI + s * 0.56, [x, z] = sq(a, 1.01); B.surf('velvet', (u, v) => { const q = v < 0.55 ? v / 0.55 : 1 - (v - 0.55) * 0.9; return [x + s * -(0.03 + 0.15 * u * (1 - 0.8 * q)) + 0.012 * Math.sin(u * 14), G(a) * (1 - v), z - 0.03 - 0.02 * Math.sin(u * 14)]; }, 7, 8, { color: s > 0 ? BONE : ROSE }); B.tube('velvet', [[x - s * 0.1, 0.52, z - 0.06, 0.014], [x + s * 0.05, 0.5, z - 0.05, 0.014]], 5, { color: GOLD }); B.post('wood', x, 0, G(a) + 0.12, z + 0.03, 0.03, 'baluster', { color: [0.7, 0.45, 0.3] }); B.pillow('brass', x, G(a) + 0.15, z + 0.03, 0.08, 0.08, 0.08, { e: 1, nu: 8, nv: 6, color: GOLD }); }
     // the sign, and somebody who means it
     B.at({ x: 0.01, y: rim + 0.2, z: -Z - 0.05, rz: -3, rx: 6 }, () => { const r = P.paint('fortsign', 160, 60, (g, W, H) => { g.fillStyle = '#a58a5c'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(60,34,14,.25)'; for (let x = 3; x < W; x += 5) g.fillRect(x, 0, 1.4, H); g.fillStyle = '#e7d7ae'; g.fillRect(6, 7, W - 13, H - 15); write(g, T.fort, W / 2, H * 0.64, 14.5, { style: 'crayon', align: 'center', color: '#7c1a18', width: 3, wobble: 0.9 }); }); B.card('paint', r, 0, 0, 0, 0.84, 0.315, { curl: 0.02 }); for (const s of [-1, 1]) B.tube('linen', [[s * 0.36, 0.13, 0.01, 0.004], [s * 0.3, 0.34, 0.05, 0.004]], 3); });
@@ -29,7 +34,19 @@ export default {
     const cord = [], bulb = (x, y, z, c, on) => { B.lathe('brass', x, y - 0.012, z, [[0.008, 0], [0.008, 0.018]], 5); B.pillow(on ? 'glowA' : 'soot', x, y - 0.032, z, 0.03, 0.045, 0.03, { e: 1, nu: 6, nv: 5, color: on ? c : [0.4, 0.4, 0.4] }); }; for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, [x, z] = sq(a, 1.035); cord.push([x, G(a) + 0.02 - 0.035 * Math.abs(Math.sin(i * Math.PI / 3)), z, 0.0045]); } B.tube('leather', cord, 3, { color: MOSS }); for (let i = 0; i < 24; i++) bulb(cord[i * 2][0], cord[i * 2][1], cord[i * 2][2], LIGHTS[i % 4], i % 9 !== 5);
     for (let i = 0; i < 12; i++) { const t = i / 11, a = Math.PI + 0.5 - t * 1, [x, z] = sq(a, 0.9 * (1 - 0.35 * t)); bulb(x, 1.05 + 0.6 * t ** 1.4, z + 0.2 * t, LIGHTS[(i + 2) % 4], i !== 7); }
     P.halo(0, 0.95, -Z * 0.75, 2.2, 'base', 0.35); P.lamp(0, 0.72, -0.1, [1, 0.58, 0.25], 2.1, 4.2); P.lamp(0, 1.15, -Z - 0.7, [1, 0.6, 0.28], 1.5, 5.5);
-  },
+}
+/** Bunting cut from old curtains: up from the broomstick, over to a mop tied to her bedpost, and across to a nail by the window. */
+function bunting(P) {
+  const { B } = P, k = P.w / 2.6, a = P.ry * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), here = ([x, y, z]) => { const dx = x - P.pos[0], dz = z - P.pos[2]; return [dx * c - dz * s, y - P.pos[1], dx * s + dz * c]; }, from = [0.06 * k, 2.4 * k, 0.05 * k], C = [ROSE, GOLD, [0.16, 0.24, 0.42], BONE, MOSS];
+  for (const [to, sag] of (P.o.lines || [])) { const e = here(to), at = t => [0, 1, 2].map(i => from[i] + (e[i] - from[i]) * t - (i === 1 ? sag * 4 * t * (1 - t) : 0)), L = Math.hypot(e[0] - from[0], e[2] - from[2]), n = Math.round(L / 0.34), dx = (e[0] - from[0]) / L, dz = (e[2] - from[2]) / L;
+    B.tube('linen', Array.from({ length: 15 }, (_, i) => [...at(i / 14), 0.007]), 3, { color: BONE });
+    for (let i = 1; i < n; i++) { const [x, y, z] = at(i / n), h = 0.27 + 0.05 * Math.sin(i * 3), lean = 0.05 * Math.sin(i * 1.9); B.surf('velvet', (u, v) => { const q = (u - 0.5) * 0.25 * (1 - v); return [x + dx * q - dz * lean * v, y - h * v, z + dz * q + dx * lean * v]; }, 1, 1, { color: mul(C[i % 5], 1.25) }); } }
+  const M = P.o.mop && here(P.o.mop); if (M) { B.tube('wood', [[M[0], M[1] - 2.55, M[2], 0.02], [M[0] + 0.02, M[1] + 0.05, M[2], 0.017]], 6, { color: [0.9, 0.62, 0.42] }); for (let i = 0; i < 9; i++) { const q = i / 9 * TAU; B.tube('linen', [[M[0] + 0.02, M[1] + 0.06, M[2], 0.03], [M[0] + 0.02 + Math.sin(q) * 0.1, M[1] + 0.05, M[2] + Math.cos(q) * 0.1, 0.03], [M[0] + 0.02 + Math.sin(q) * 0.14, M[1] - 0.17 - 0.05 * (i % 3), M[2] + Math.cos(q) * 0.14, 0.016]], 5, { color: [1.1, 1.0, 0.85] }); } B.tube('leather', [[M[0] - 0.05, M[1] - 1.72, M[2] - 0.04, 0.02], [M[0] + 0.06, M[1] - 1.7, M[2] + 0.05, 0.02]], 4, { color: ROSE }); }
+}
+
+export default {
+  /** The blanket fort: a circus tent made of sheets, quilts, a broom and a hat stand, with fairy lights. Way in at the front (-Z). */
+  fort(P) { P.B.at({ s: P.w / 2.6 }, () => tent(P)); bunting(P); },
 
   /** Pip's bed, under the window, made for a much bigger night. Hide under it: the quilt drops when somebody does. */
   bed(P) {
@@ -88,5 +105,13 @@ export default {
     common.sidetable(P); const { B, h } = P, x = 0.1, z = 0.06; B.lathe('wood', x, h, z, [[0.085, 0], [0.09, 0.02], [0.07, 0.05], [0.075, 0.06]], 12, { color: [0.6, 0.35, 0.22] }); B.lathe('snow', x, h + 0.06, z, [[0.072, 0], [0.05, 0.014], [0, 0.018]], 10); B.bevel('lacquer', x - 0.034, h + 0.07, z - 0.02, x + 0.034, h + 0.11, z + 0.02, 0.003, { color: ROSE }); B.cut('flag', [[x - 0.04, h + 0.11], [x + 0.04, h + 0.11], [x, h + 0.135]], z - 0.024, z + 0.024, { color: INK }); B.box('lacquer', x - 0.01, h + 0.1, z - 0.026, x + 0.01, h + 0.15, z + 0.0, { color: ROSE }); B.lathe('flag', x, h + 0.15, z - 0.013, [[0.017, 0], [0, 0.03]], 4, { color: INK }); for (let i = 0; i < 4; i++) dot(B, 'glowA', x - 0.026 + i * 0.0175, h + 0.09, z - 0.021, 0.005, [1.8, 0.9, 0.3], 4);
     const flakes = Array.from({ length: 12 }, (_, i) => { const a = i * 2.4, r = 0.018 + 0.042 * ((i * 0.618) % 1); return [P.part('f' + i, [x + Math.sin(a) * r, h + 0.1, z + Math.cos(a) * r], b => b.pillow('glowA', 0, 0, 0, 0.006, 0.006, 0.006, { nu: 4, nv: 2, color: [0.5, 0.56, 0.7] })), (i * 0.37) % 1]; }); P.update(S => { for (const [n, o] of flakes) n.position.y = h + 0.185 - 0.11 * ((S.t * 0.16 + o) % 1); });
     B.surf('glass', (u, v) => { const a = u * TAU, e = -0.85 + v * 2.42; return [x + Math.sin(a) * Math.cos(e) * 0.085, h + 0.125 + Math.sin(e) * 0.085, z + Math.cos(a) * Math.cos(e) * 0.085]; }, 14, 8, { color: [0.75, 0.88, 1] }); B.at({ x: -0.13, y: h, z: 0.06, ry: 20 }, () => STILL.drum(B));
+  },
+
+  /** What she has spelled out where the door can see it, with the crown on top, because she is still the king of it. */
+  bigblocks(P) {
+    const { B } = P, s = P.o.s || 0.34, t = T.bigBlocks, row = [...t[0]]; row.forEach((c, i) => block(P, B, c, ((row.length - 1) / 2 - i) * s * 1.03, 0, 0.04 * Math.sin(i * 2.3), s, 6 * Math.sin(i * 4.1)));
+    [...t[1]].forEach((c, i) => block(P, B, c, -s * 0.9 - i * s, s, 0.02, s, -9)); block(P, B, 'O', s * 1.9, 0, -s * 1.7, s, 38); // the one that would not stay up
+    P.lamp(0.2, 1.3, -1.3, [1, 0.72, 0.42], 1.5, 3.2, 0);
+    B.at({ x: -s * 0.9, y: s * 2 + 0.005, z: 0.02, ry: 20, rz: -5 }, () => { const n = 9, r = s * 0.4, h = s * 0.62; B.surf('velvet', (u, v) => { const a = u * TAU, pt = 1 - Math.abs(((u * n) % 1) * 2 - 1); return [Math.sin(a) * r * (1 + 0.12 * v), h * (0.5 * v + 0.5 * v * pt), Math.cos(a) * r * (1 + 0.12 * v)]; }, n * 2, 1, { color: [1.25, 0.85, 0.16] }); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU; B.pillow('lacquer', Math.sin(a) * r * 1.03, h * 0.24, Math.cos(a) * r * 1.03, 0.035, 0.035, 0.035, { e: 1, nu: 6, nv: 4, color: [ROSE, INK, MOSS][i % 3].map(v => v * 2) }); } });
   },
 };

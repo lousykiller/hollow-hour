@@ -77,7 +77,7 @@ export const STILL = {
 const dotZ = (b, x, y, z, r, s) => b.at({ x, y, z, ry: s > 0 ? 180 : 0 }, () => { dot(b, 'iron', 0, 0, 0, r, [1.4, 1, 0.8], 9); dot(b, 'brass', 0, 0, -0.002, r * 0.35, GOLD, 6); });
 
 /** Alphabet blocks. word: string, one block per letter; space = gap. layout(i) -> {x,y,z,ry}. */
-const LETTERS = 'ABCDEILNOSTUY';
+const LETTERS = 'ABCDEILNOSTUY8';
 export function block(P, b, ch, x, y, z, s = 0.1, ry = 0) {
   const sheet = P.paint('blocks', LETTERS.length * 32, 32, g => [...LETTERS].forEach((c, i) => { g.fillStyle = '#d8c7a0'; g.fillRect(i * 32, 0, 32, 32); g.strokeStyle = ['#9c3b35', '#35607a', '#4f7040', '#8a5a24'][i % 4]; g.lineWidth = 3; g.strokeRect(i * 32 + 3, 3, 26, 26); write(g, c, i * 32 + 9.5, 24.5, 17, { color: ['#7c2a26', '#24506a', '#3d5e30', '#6f4517'][i % 4], width: 3.4, wobble: 0.15 }); }));
   const i = LETTERS.indexOf(ch), n = LETTERS.length, r = i < 0 ? null : [sheet[0] + (sheet[2] - sheet[0]) * i / n, sheet[1], sheet[0] + (sheet[2] - sheet[0]) * (i + 1) / n, sheet[3]];
