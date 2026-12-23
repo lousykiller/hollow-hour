@@ -194,12 +194,34 @@ for b in('hairA','hairB'): rest[b]=bind[b][1]+dh
 rest['root']=np.zeros(3); O.h['bones']=[[b,rest[b].round(5).tolist(),bind[b][1].round(5).tolist(),bind[b][0].round(5).reshape(-1).tolist()] for b in BONES]; mh=C3@np.array([0,hc[1],0])
 fz=lambda z:round(float(z-sole-drop),4); face_=Pbody[Tb].reshape(-1,3); O.h['marks']=dict(top=fz(Hz),eye=[round(float(v),4) for v in rest['eyeR']],eyeR=round(float(ER),4),height=fz(Hz+.05),front=round(float(-(-hc[1]+.1)),4))
 # ---- the same person with fewer triangles: other faces over the same points
+def pieces(Pv,u,t): # which island of the texture each corner lies on
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    _,w=np.unique(np.c_[Pv,u].round(5),axis=0,return_inverse=True); w=w.reshape(-1); e=np.concatenate([t[:,:2],t[:,1:]]); return connected_components(coo_matrix((np.ones(len(e)),(w[e[:,0]],w[e[:,1]])),shape=(w.max()+1,)*2),directed=False)[1][w]
+def resew(a,b,c_,d,Pv,wP,wi,u,sc,isl,wt): # each point of the lighter shape moves to ONE old point, whichever way its seams face, so no gap opens between neighbours, and the
+    # three corners of a triangle stay on one piece of the painted cloth, or a leather label smears over the jeans
+    has=[[] for _ in wP]; [has[w].append(i) for i,w in enumerate(wi)]; has=[np.array(h) for h in has]; near=cKDTree(wP).query(a,k=min(24,len(wP)))[1]; na=vnormals(a,c_); nw=vnormals(wP,wt); on=[set(isl[h]) for h in has]
+    _,q=cKDTree(np.c_[Pv,u*sc*3]).query(np.c_[a[c_].reshape(-1,3),b[d].reshape(-1,2)*sc*3]); q=isl[q].reshape(-1,3); face=np.where(q[:,1]==q[:,2],q[:,1],q[:,0]); cs=[{} for _ in a]
+    for vs,us,f in zip(c_,d,face):
+        for v,x in zip(vs,us): cs[v][f]=x
+    to=np.zeros(len(a),int)
+    for i,cu in enumerate(cs):
+        if cu: to[i]=min(near[i],key=lambda w:np.linalg.norm(wP[w]-a[i])+.05*(1-nw[w]@na[i])+np.mean([sc*np.linalg.norm(u[has[w]][isl[has[w]]==f]-b[x],axis=1).min() if f in on[w] else .15 for f,x in cu.items()]))
+    R=[]; lost=0
+    for vs,us,f in zip(c_,d,face):
+        r=[]; S=[on[to[v]] for v in vs]; both=S[0]&S[1]&S[2]
+        if f not in both and both: f=min(both,key=lambda k:sum(np.linalg.norm(u[has[to[v]]][isl[has[to[v]]]==k]-b[x],axis=1).min() for v,x in zip(vs,us)))
+        for v,x in zip(vs,us):
+            h=has[to[v]]; h=h[isl[h]==f]
+            if not len(h): g=np.where(isl==f)[0]; h=g[[np.linalg.norm(Pv[g]-wP[to[v]],axis=1).argmin()]]; lost+=1
+            r.append(h[np.linalg.norm(u[h]-b[x],axis=1).argmin()])
+        R.append(r)
+    print('  corners moved off their point',lost); return np.array(R)
 def fewer(sheet,q):
     R=[]
     for name,Pv,u,t,o in PART[sheet]:
         k=q[name] if name in q else q['*']
         if k==0 or len(t)<60: R.append(t+o) if k else None; continue
-        wP,wi=np.unique(Pv.round(6),axis=0,return_inverse=True); wi=wi.reshape(-1); f_=np.sort(wi[t],1); ok=(f_[:,0]!=f_[:,1])&(f_[:,1]!=f_[:,2]); _,g1=np.unique(f_,axis=0,return_index=True); g1=np.sort(g1[ok[g1]]); print('fewer',name,len(t),len(g1),k,flush=True); a,b,c_,d=decimate(wP,wi[t][g1],u,t[g1],k); sc=.12 if sheet!='cloth' else .3; tr=cKDTree(np.c_[Pv,u*sc]); _,n=tr.query(np.c_[a[c_].reshape(-1,3),b[d].reshape(-1,2)*sc]); n=n.reshape(-1,3); n=n[(n[:,0]!=n[:,1])&(n[:,1]!=n[:,2])&(n[:,0]!=n[:,2])]; R.append(n+o)
+        wP,wi=np.unique(Pv.round(6),axis=0,return_inverse=True); wi=wi.reshape(-1); f_=np.sort(wi[t],1); ok=(f_[:,0]!=f_[:,1])&(f_[:,1]!=f_[:,2]); _,g1=np.unique(f_,axis=0,return_index=True); g1=np.sort(g1[ok[g1]]); print('fewer',name,len(t),len(g1),k,flush=True); a,b,c_,d=decimate(wP,wi[t][g1],u,t[g1],k); sc=.12 if sheet!='cloth' else .3; n=resew(a,b,c_,d,Pv,wP,wi,u,sc,pieces(Pv,u,t),wi[t][g1]); n=n[(n[:,0]!=n[:,1])&(n[:,1]!=n[:,2])&(n[:,0]!=n[:,2])]; R.append(n+o)
     return np.concatenate(R)
 def wisps(k):
     T_=np.concatenate(TT); st=[abs(c)-(c<0) for c in CARD]+[len(HT)]; keep=[]; r4=np.random.default_rng(2)
@@ -208,7 +230,7 @@ def wisps(k):
             a,g,sd,fl=LOCK[i]; C_=list(range(0,sd,2))+[sd] if k>.3 or sd>3 else [0,sd//2+1,sd]; C_=C_ if k>.3 else [0,sd//2,sd] if not fl and sd>3 else [0,sd]; R_=sorted({0,g//2,g} if k<.3 else {*range(0,g,2),g}); keep.append(np.array([t for r0,r1 in zip(R_,R_[1:]) for x,y in zip(C_,C_[1:]) for t in((a+r0*(sd+1)+x,a+r0*(sd+1)+y,a+r1*(sd+1)+x),(a+r0*(sd+1)+y,a+r1*(sd+1)+y,a+r1*(sd+1)+x))])); continue
         if c<0 or r4.random()<k: keep.append(T_[st[i]:st[i+1]])
     return np.concatenate(keep)
-for sheet,(m1,m2) in dict(skin=(dict([('*',.42),('head',.40),('teeth',.35),('eye',.7)]),dict([('*',.12),('head',.13),('teeth',0),('eye',.3)])),hand=({'*':.30},{'*':.12}),cloth=({'*':.45,'legs':.30,'shoes':.35},{'*':.18,'legs':.14,'shoes':.16,'tee':.2})).items(): O.lod(sheet,[fewer(sheet,m1),fewer(sheet,m2)])
+for sheet,(m1,m2) in dict(skin=(dict([('*',.42),('head',.40),('teeth',.35),('eye',.7)]),dict([('*',.12),('head',.13),('teeth',0),('eye',.3)])),hand=({'*':.30},{'*':.12}),cloth=({'*':.45,'legs':.30,'shoes':.35},{'*':.22,'legs':.2,'shoes':.16,'tee':.2})).items(): O.lod(sheet,[fewer(sheet,m1),fewer(sheet,m2)])
 O.lod('hair',[wisps(.5),wisps(.24)])
 def clipz(): # the front of the jacket beside the zip, for things clipped to it
     j=[p for p in parts if p['name']=='jacket'][0]['P']; z=J['spine_03'][2]+.075; k=(np.abs(j[:,0]-.10)<.035)&(np.abs(j[:,2]-z)<.05)&(j[:,1]<hc[1]+.03); return [.10,fz(z),j[k][:,1].min()] if k.any() else [0,0,-.158]
