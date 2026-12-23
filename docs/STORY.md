@@ -24,7 +24,7 @@ Each of the house's people is a case to solve across their wing: signs, a creepy
 In 1926 Pip Vane, eight, was dying of a sleeping sickness. Alistair, a clockmaker, built a clock that stops the night, so the morning that would take her could never come. Odette's lullaby would have let Pip go to sleep for good, so he took her voice and used it to seal the clock. It has been 3:07 ever since.
 
 ## Decided with the owner
-All of this is approved: the brass hand, Gerald, Pip's death as a release, the wrong choice, time racing forward at the end, Willow and Roadie, and the haunted hedges.
+All of this is approved: the brass hand, Gerald, Pip's death as a release, the wrong choice, time racing forward at the end, Willow, Roadie and Benny, and the haunted hedges.
 
 ## Rules of the house (the building must never break these)
 1. The clock runs on the heartbeats of children who are AWAKE at 3:07. The Voice wants visitors awake and inside. That is why he asks "are you quite awake?" Fright keeps a child awake, so a frightened heart is worth more to him. The house learns what frightens each player and aims at it.
@@ -129,7 +129,7 @@ Thorne does not hunt light. Lit lanterns slow and calm him, because they mean no
 - **Sage Okafor, 16.** Notices the logic is off before anyone else. Had a speech ready and did not give it.
 - **Ivy Chen, 15.** Notices people. First to see that the Hush's hands are gentle.
 - **Pip Vane, 8.** Speaks in chalk, then aloud from act 3. Not bait and not creepy. She is tired, she is curious, and she wants it to be morning.
-- **Willow and Roadie.** Pip's animals. See below.
+- **Willow, Roadie and Benny.** Pip's animals. See below.
 - **Gerald, 14, and Donna, his little sister, now 50.** See below.
 
 ## The lullaby
@@ -164,24 +164,26 @@ Every Hush catch has two parts. Her veil fills the screen from the front. Someth
 The hedges are part of Thorne's promise gone wrong: briars that keep people on the path by holding on to them. They whisper. They turn toward you. In places, hands of briar come through, snag an ankle or a sleeve, and hold you while Thorne gets closer. Tell first: snow slides off that stretch about a second before. A snag never kills by itself. Lit lanterns calm the hedge near them. Now and then a hedge calls ONE player in Wren's voice while Wren is standing beside them. Creepy, never bleak: the gravestone is the one quiet, sad beat, and it stays quiet.
 
 ## Pip's animals
-Two, both the owner's family pets, and both Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Nothing of theirs is in the first rooms, not even the family portrait. Each has one home: Willow's cushion by the kitchen stove, Roadie's top hat beside Pip's door. Willow's bell is a keepsake in the cellar. Neither can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
+Three, all Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Nothing of theirs is in the first rooms, not even the family portrait. None can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
 
-They are not mascots. **No animal appears in act 1. One at a time, one per act,** and each has one job.
+They are not mascots. **No animal appears in act 1. After that, one per act,** and each has one job.
 
-| | Willow, Siamese cat | Roadie, Chihuahua |
-|---|---|---|
-| Her or his job | She sees what is hidden | He guards Pip's door, and he knows when danger is close |
-| First seen | Act 2. The kitchen door has just slammed on the first hunt. Quiet, dark, everybody breathing. On a shelf just inside the kitchen stand two china cats, with a gap between them. In the gap, two eyes open. `host_cat` | Act 3, the west hall. A terrible growl, and by the night-light the shadow of a wolf fills the whole wall. Then he steps out. `new_roadie` |
-| Acts | 2 and 5 | 3 and 4 |
-| In the story | She stares at walls with Gerald behind them. She purrs at the Hush, a fair clue | He plants himself between the party and the Hush in c3, and the Hush stops and strokes him with one finger (`c3_wren_dog`). He shivers harder the nearer danger is |
-| Both, act 7 | In the tower she stares the gear-faces still for a player on their own | He bites the Keeper's brass finger |
+| | Willow, Siamese cat | Roadie, Chihuahua | Benny, corgi |
+|---|---|---|---|
+| The job | She sees what is hidden | He guards Pip's door, and he knows when danger is close | He herds. Nobody gets left behind |
+| Acts | 2 and 5 | 3 | 4 |
+| First seen | The kitchen door has just slammed on the first hunt. Quiet, dark, everybody breathing. On a shelf just inside stand two china cats with a gap between them. In the gap, two eyes open. `host_cat` | The west hall. A terrible growl, and by the night-light the shadow of a wolf fills the whole wall. Then he steps out. `new_roadie` | The maze. Something is tunnelling under the snow, straight at you, like a shark. It stops at your feet. Two very large ears come up. `new_benny` |
+| In the story | She stares at walls with Gerald behind them. She purrs at the Hush, a fair clue | He plants himself between the party and the Hush in c3, and the Hush stops and strokes him with one finger (`c3_wren_dog`). He shivers harder the nearer danger is | When somebody is alone in the maze he goes and walks beside them until they are back with the others. Thorne promised that nobody would ever be lost. Benny is the one who managed it |
+| Act 7 | In the tower she stares the gear-faces still for a player on their own | He bites the Keeper's brass finger | He keeps nudging whoever is furthest from the hand until everyone is holding on |
+
+**No buttons.** Playtesters said there were too many things to press. No animal has a prompt, a menu or a caption. They do their jobs by themselves. Stand still beside one for a couple of seconds and it leans on you, and that is the whole of petting them.
 
 **Quiet help when a party is stuck** (the owner's idea). After about two minutes without progress, that act's animal wanders over and does something ordinary near the right spot, two to four metres off: washes, naps, sniffs about. Then it leaves.
 - It never leads, points, looks back at players, or stands on the answer. No sound, no caption, no prompt, and nobody mentions it.
 - It also settles in other places now and then when nobody is stuck, so its being there proves nothing.
 - Not again for at least two minutes. If a player ever says "the cat is showing us", it was too obvious.
 
-**At the end.** Wren is holding both of them through The Years, so time does not take them. At dawn Pip lets them off (`a7_pip_pets`): go and pick somebody. In the epilogue they are sitting on the van. "Oh no. They've picked us."
+**At the end.** Through The Years Wren is holding Willow and Roadie, with Benny sitting on her feet, so time does not take them. At dawn Pip lets them off (`a7_pip_pets`): go and pick somebody. In the epilogue they are sitting on the van. "Oh no. They've picked us."
 
 ## Gerald (optional, found by curious parties)
 Gerald, 14, went in on a dare in 1986. His sister Donna, ten, bet him he would not last five minutes. The Voice told him the tall lady takes children, so he has hidden from her inside the walls ever since, where she cannot reach. He thinks it has been about five hours. His heartbeat has kept the clock running for forty years. Suet has fed him: that is the extra plate, the rubber duck, and "Gerald?"
@@ -212,7 +214,7 @@ The owner asked to push the creep factor. These four ideas sit inside the rules 
 - **Coming back** (`vr_`). He remembers players who have finished. `vr_letgo` only for those who reached 3:08.
 
 ## Strings
-Everyone bound by a promise hangs from fine threads that rise into the dark, visible in torchlight. They fall when that person is released. Suet, Nettle, Thorne, Latch, the Hush and the Keeper all have them, his running up into his own clock, because he is caught in it too. Pip has one, and it goes at dawn. Willow, Roadie, Gerald and the players have none: nobody bound them with a promise. The exception is One More Minute, where everyone at the table has them. The Hush's threads are a fair clue, since something that hangs from threads is not the one in charge. Pip explains it once (`pip_strings`) and nobody else ever does.
+Everyone bound by a promise hangs from fine threads that rise into the dark, visible in torchlight. They fall when that person is released. Suet, Nettle, Thorne, Latch, the Hush and the Keeper all have them, his running up into his own clock, because he is caught in it too. Pip has one, and it goes at dawn. Willow, Roadie, Benny, Gerald and the players have none: nobody bound them with a promise. The exception is One More Minute, where everyone at the table has them. The Hush's threads are a fair clue, since something that hangs from threads is not the one in charge. Pip explains it once (`pip_strings`) and nobody else ever does.
 
 ## The Understudy
 A clockwork puppet, made by Alistair to keep children apart, awake and frightened. It takes the shape of whoever has wandered off. It has strings, no torch and no footsteps, and it can only repeat something that person has already said tonight.
