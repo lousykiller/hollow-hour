@@ -2,11 +2,12 @@
 // solve(api) -> [{go: anchorId|{x,y,z}, use|hold+secs|puz+a|emote|release, who:'all'?, wait?}] : what players could do right now. Used by the hint dog and by the test bots.
 import { OBJECTIVES, HINTS } from '../shared/text/puzzles.js';
 import { places, piano, kdoor } from './features/act1.js';
-import { fuses, bells, soup } from './features/act2.js';
+import { fuses, bells } from './features/act2.js';
 import { dollhouse, musicbox, wren } from './features/act3.js';
 import { frontdoor, panes, lamps } from './features/act4.js';
 import { library, gallery, goodnight } from './features/act5.js';
 import { cylinders, film, gift, greatbells, letgo } from './features/act6.js';
+import { cases, phase, caseNow } from './features/cases.js';
 import { biscuit } from './features/pets.js';
 import { viaDoors, sayLater, doorPos, flag } from './features/lib.js';
 
@@ -34,11 +35,11 @@ export const STEPS = [
   { id: 'a2_valve', done: api => F(api).power_on, back: api => { const z = api.state.puz.fuses; return !(z.K && z.G && z.U) && !F(api).power_on && 'a2_fuses'; }, solve: fuses.solve, exit: api => sayLater(api, [2, 'a2_power_wren']) },
   { id: 'a2_chase', done: api => F(api).cook_done, solve: wait('c2_end') },
   { id: 'a2_boss', done: api => F(api).suet_calm, solve: bells.solve },
-  { id: 'a2_soup', done: api => F(api).soup_eaten && F(api).suet_rest, solve: soup.solve, exit: api => sayLater(api, [1, 'a2_cylinder'], [9, 'a2_voice_after']) },
+  { id: 'a2_soup', done: api => F(api).soup_eaten && F(api).suet_rest, back: api => !F(api).suet_calm && !F(api).soup_eaten && 'a2_boss', solve: api => cases.solve(api, 'suet'), exit: api => sayLater(api, [1, 'a2_cylinder'], [9, 'a2_voice_after']) },
 
   { id: 'a3_up', lines: [[14, 'a3_voice_up'], [22, 'a3_wren_knock']], done: api => anyIn(api, 'westhall'), solve: api => viaDoors(api, 'd_serv').concat(viaDoors(api, 'd_servtop')).slice(0, 1).concat([{ go: 'wh_doll_6', who: 'all' }]).slice(0, 1), exit: api => { open(api, 'd_piproom'); api.checkpoint('n_west'); } },
   { id: 'a3_dolls', lines: [[60, 'pet_chalk_willow'], [90, 'pet_chalk_roadie']], done: api => F(api).dollhouse_done, solve: dollhouse.solve, exit: api => sayLater(api, [2.5, 'a3_doll_five']) },
-  { id: 'a3_nettle', done: api => F(api).nettle_rest, solve: musicbox.solve, exit: api => { api.badge('didnt_blink'); flag(api, 'verses', 3); sayLater(api, [2, 'a3_cylinder']); } },
+  { id: 'a3_nettle', done: api => F(api).nettle_rest, solve: api => (F(api).nettle_calm ? cases.solve(api, 'nettle') : musicbox.solve(api)), exit: api => { api.badge('didnt_blink'); flag(api, 'verses', 3); sayLater(api, [2, 'a3_cylinder']); } },
   { id: 'a3_wren', done: api => F(api).wren_found, solve: wren.solve },
   { id: 'a3_carry', done: api => F(api).carry_done, solve: wait('c3_end'), exit: api => api.badge('carried_home') },
 
@@ -47,42 +48,46 @@ export const STEPS = [
   { id: 'a4_maze', done: api => anyIn(api, 'maze'), solve: api => (api.state.puz.items.garden_key ? [{ go: 'gh_flower', use: 'items:garden_key' }] : [...viaDoors(api, 'd_maze'), { go: 'mz_in', who: 'all' }].slice(0, 1)) },
   { id: 'a4_lamps', lines: [[4, 'a4_pip_garden'], [14, 'a4_sage_quiet']], done: api => api.state.puz.lamps.lit.every(Boolean), solve: lamps.solve, exit(api) { api.state.puz.items.library_key = 'mz_sundial'; } },
   { id: 'a4_sundial', done: api => F(api).sundial_taken, solve: () => [{ go: 'mz_sundial', use: 'items:library_key' }], exit: api => lamps.out(api) },
-  { id: 'a4_chase', done: api => F(api).thorne_rest, solve: lamps.solve, exit: api => sayLater(api, [10, 'a4_gate_back']) },
+  { id: 'a4_chase', done: api => F(api).thorne_rest, solve: api => (F(api).thorne_calm ? cases.solve(api, 'thorne') : lamps.solve(api)), exit: api => sayLater(api, [10, 'a4_gate_back']) },
 
   { id: 'a5_open', lines: [[12, 'a5_voice_back']], done: api => !api.state.doors.d_library.locked && anyIn(api, 'library'), solve: api => [...viaDoors(api, 'd_library'), { go: 'li_riddle', who: 'all' }].slice(0, 1), exit: api => api.checkpoint('n_library') },
   { id: 'a5_books', lines: [[20, 'a5_voice_odette'], [70, 'a5_pip_willow']], done: api => F(api).library_done, solve: library.solve, exit: api => open(api, 'd_bookcase') },
   { id: 'a5_clocks', lines: [[8, 'a5_voice_further']], done: api => F(api).gallery_done, solve: gallery.solve, exit: api => open(api, 'd_ball1', 'd_ball2') },
   { id: 'a5_latch', lines: [[30, 'a5_pip_morning']], done: api => F(api).latch_pinned, solve: wait('ba_latch') },
-  { id: 'a5_night', done: api => F(api).goodnights && F(api).latch_rest, solve: goodnight.solve, exit(api) { api.give('cyl_3'); api.toast('cyl_3'); sayLater(api, [2, 'a5_cylinder']); } },
+  { id: 'a5_night', done: api => F(api).goodnights && F(api).latch_rest, back: api => !F(api).latch_pinned && !api.state.puz.case.latch.done && 'a5_latch', solve: api => (phase(api, 'latch') === 'goodnight' ? goodnight.solve(api) : cases.solve(api, 'latch')), exit(api) { api.give('cyl_3'); api.toast('cyl_3'); sayLater(api, [2, 'a5_cylinder']); } },
 
   { id: 'a6_clock', done: api => F(api).cylinders_in, solve: cylinders.solve, exit: api => { open(api, 'd_clock'); sayLater(api, [2, 'a6_clock_open']); } },
   { id: 'a6_film', during(api) { if (api.state.cp !== 'n_workshop' && anyIn(api, 'workshop')) api.checkpoint('n_workshop'); }, done: api => F(api).film_done && !api.state.scene, solve: film.solve },
   { id: 'a6_give', done: api => F(api).hush_voice, solve: gift.solve },
   { id: 'a6_fold', done: api => F(api).fold_done, solve: wait('c4_end'), exit(api) { for (const [id, p] of Object.entries(api.state.players)) if (p.st !== 'away') { if (p.st !== 'scene') api.setSt(id, 'ok'); const s = api.anchors['sp_tower_' + (p.slot % 4)]; api.tp(id, s.x, s.y, s.z, -Math.PI / 2); } api.state.chase = null; api.checkpoint('n_tower'); api.scene('lift', 6); } },
 
-  { id: 'a7_p1', done: api => F(api).keeper_p1, solve: api => (api.t - api.state.puz.greatbells.t > 6 ? [{ go: 'to_bell_moon', use: 'greatbells:moon' }] : [{ go: 'to_hush', wait: 1 }]) },
+  { id: 'a7_p1', done: api => F(api).keeper_p1, solve: api => (api.t - api.state.puz.greatbells.t > 6 ? [['moon', 'star', 'bird', 'door'].find(k => k !== api.state.boss?.lastBell)].map(k => ({ go: 'to_bell_' + k, use: 'greatbells:' + k })) : [{ go: 'to_hush', wait: 1 }]) },
   { id: 'a7_p2', done: api => F(api).keeper_p2, solve: wait('to_regulator') },
   { id: 'a7_p3', done: api => F(api).keeper_p3, solve: wait('to_hush') },
   { id: 'a7_p4', done: api => api.state.puz.greatbells.ok, solve: greatbells.solve },
   { id: 'a7_letgo', done: api => F(api).let_go && (F(api).keeper_rest || api.t - (F(api).let_go_t ??= api.t) > 25) && !api.state.scene, solve: letgo.solve, exit: api => { flag(api, 'dawn'); api.scene('years', 26); } }, // a hundred years of days and nights
   { id: 'end_minute', side: 1, enter: api => { api.scene('minute', 16); sayLater(api, [1, 'end_stay_1'], [5, 'end_stay_2'], [20, 'end_stay_retry'], [25, 'end_stay_wren']); }, done: () => false, solve: letgo.solve },
   { id: 'a7_dawn', enter(api) { /* the party is moved when the years stop */ }, done: api => F(api).morning && !api.state.scene && P(api).some(p => p.st === 'ok' && porch(p)), solve: api => [{ go: 'yd_porch', who: 'all' }] },
-  { id: 'end', enter(api) { api.broadcast({ t: 'end' }); const S = api.state, n = S.puz.awards.plates; flag(api, 'ending', S.flags.gerald_found ? 'home' : 'morning'); api.say(n >= 10 ? 'end_all' : n ? 'end_some' : 'end_0', { vars: { n: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] } }); if (S.flags.pizza) sayLater(api, [6, 'end_pizza']); api.emit({ t: 'end', awards: S.puz.awards }); }, done: () => false, solve: () => [] },
+  { id: 'end', enter(api) { api.broadcast({ t: 'end' }); const S = api.state, n = S.puz.awards.plates; flag(api, 'ending', S.flags.gerald_found ? 'home' : 'morning'); api.say(n >= 10 ? 'end_all' : n ? 'end_some' : 'end_0', { vars: { n: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] } }); if (S.flags.pizza) sayLater(api, [6, 'end_pizza']); api.emit({ t: 'end', awards: S.puz.awards });
+    S.flags.awards = S.puz.awards.list.map(a => ({ ...a, char: S.players[a.pid]?.char, name: S.players[a.pid]?.name, line: a.text })); S.flags.keepsakes = S.found.filter(f => f.startsWith('k_')); },
+    during(api) { if (api.state.stepT > 16 && !api.state.flags.credits) { flag(api, 'credits'); api.scene('credits', 3600); } }, done: () => false, solve: () => [] },
 ];
 const BY = Object.fromEntries(STEPS.map((s, i) => [s.id, { ...s, i }]));
+// Inside a resident's case the goal changes several times in one step, so hints and objectives follow the case.
+export function goal(api) { const id = caseNow(api), ph = id && phase(api, id); return id && !['fight', 'again', 'goodnight'].includes(ph) ? `case_${id}_${ph}` : api.state.step; }
 export const HINT_AT = [35, 80, 130]; // seconds in a step before each hint may be asked for
 
 function setObjective(api) {
-  const id = api.state.step, g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
+  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
 }
 export function goto(api, id) {
-  const s = BY[id]; if (!s) return; const S = api.state; S.step = id; S.stepT = 0; S.act = id === 'end' ? 8 : id === 'end_minute' ? 7 : +id[1]; S.puz.hint = { n: 0, shown: [] };
+  const s = BY[id]; if (!s) return; const S = api.state; S.step = id; S.stepT = 0; S.act = id === 'end' ? 8 : id === 'end_minute' ? 7 : +id[1]; S.puz.hint = { n: 0, shown: [], k: goal(api), t: 0 };
   if (s.lines) sayLater(api, ...s.lines.map(([d, k]) => [d, k, null, id])); s.enter?.(api); api.broadcast({ t: 'step', id }); setObjective(api);
 }
 export const solve = api => BY[api.state.step]?.solve(api) ?? [];
 
 export function init(api) {
-  api.state.puz.hint = { n: 0, shown: [] }; api.state.puz.later = []; api.state.puz.cool ??= {};
+  api.state.puz.hint = { n: 0, shown: [], k: 'a0_van', t: 0 }; api.state.puz.later = []; api.state.puz.cool ??= {};
   api.state.act = 0; sayLater(api, ...STEPS[0].lines);
 }
 // Someone who dropped out and came back must never be shut out of the place the party has moved on to.
@@ -96,12 +101,13 @@ export function step(api) {
   const s = BY[S.step]; if (!s) return; strays(api); s.during?.(api);
   const b = s.back?.(api); if (b) { goto(api, b); return; }
   if (s.done(api)) { s.exit?.(api); if (S.step === s.id) { let n = s.i + 1; while (STEPS[n].side) n++; goto(api, STEPS[n].id); } return; }
-  if (Math.floor(S.stepT) !== Math.floor(S.stepT - (api.dt || 0.05))) { setObjective(api); if (S.puz.hint.n === 0 && S.stepT > 180 && HINTS[S.step]) hint(api, null); } // a stuck party gets the first hint unasked
+  const k = goal(api); if (S.puz.hint.k !== k) { S.puz.hint = { n: 0, shown: [], k, t: S.stepT }; setObjective(api); }
+  if (Math.floor(S.stepT) !== Math.floor(S.stepT - (api.dt || 0.05))) { setObjective(api); if (S.puz.hint.n === 0 && S.stepT - S.puz.hint.t > 180 && HINTS[k]) hint(api, null); } // a stuck party gets the first hint unasked
 }
 // Quest hooks other features need: the hint button, and the moment the years stop.
 export function hint(api, pid) {
-  const h = api.state.puz.hint, t = HINTS[api.state.step]; if (!t) return; const may = HINT_AT.filter(v => api.state.stepT >= v).length;
-  if (pid) api.stat(pid, 'hints', 1); if (h.n >= Math.min(may, t.length)) { api.emit({ t: 'hint', n: h.n, of: t.length, text: h.shown.at(-1) ?? null, next: HINT_AT[h.n] ? Math.max(0, Math.ceil(HINT_AT[h.n] - api.state.stepT)) : 0, to: pid }); if (h.n < t.length) api.say('dog_wait', { to: pid }); return; }
+  const h = api.state.puz.hint, t = HINTS[h.k]; if (!t) return; const T = api.state.stepT - h.t, may = HINT_AT.filter(v => T >= v).length;
+  if (pid) api.stat(pid, 'hints', 1); if (h.n >= Math.min(may, t.length)) { api.emit({ t: 'hint', n: h.n, of: t.length, text: h.shown.at(-1) ?? null, next: HINT_AT[h.n] ? Math.max(0, Math.ceil(HINT_AT[h.n] - T)) : 0, to: pid }); if (h.n < t.length) api.say('dog_wait', { to: pid }); return; }
   h.shown.push(t[h.n]); h.n++; api.emit({ t: 'hint', n: h.n, of: t.length, text: h.shown.at(-1) });
 }
 export function sceneEnd(api, k) {

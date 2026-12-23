@@ -1,5 +1,6 @@
 // Supper: fuses, steam, bells, soup.
-import { P, key, panel, nearP, flag, holding, fling } from './lib.js';
+import { P, key, panel, nearP, flag, holding, fling, sayLater } from './lib.js';
+import { cases } from './cases.js';
 
 export const FUSES = { K: 'copper', G: 'glass', U: 'iron' };
 export const LATCH = 14; // seconds of steam left after a lone player lets go
@@ -60,12 +61,13 @@ export const bells = {
 
 export const soup = {
   id: 'soup',
-  prompts(api, pid, out) { if (api.state.flags.suet_calm && !api.state.flags.soup_eaten) P(api, pid, out, 'soup', 'eat', 'ki_soup', 'Sit down and eat', { hold: 4, icon: 'soup', pri: 5 }); },
+  open: api => !!(api.state.flags.suet_calm && api.state.puz.case.suet.ready && !api.state.flags.soup_eaten), // only once the right plate is in front of him
+  prompts(api, pid, out) { if (soup.open(api)) P(api, pid, out, 'soup', 'eat', 'ki_soup', "Finish Pip's supper", { hold: 4, icon: 'soup', pri: 5 }); },
   use(api, pid, pr) {
-    if (pr !== 'soup:eat' || !api.state.flags.suet_calm || api.state.flags.soup_eaten) return;
-    flag(api, 'soup_eaten'); flag(api, 'verses', 2); api.give('cyl_1'); api.give('nursery_key'); api.toast('cyl_1'); api.toast('nursery_key'); api.badge('clean_plate'); api.stat(pid, 'solves', 1);
+    if (pr !== 'soup:eat' || !soup.open(api)) return;
+    flag(api, 'soup_eaten'); flag(api, 'verses', 2); api.give('cyl_1'); api.give('nursery_key'); api.toast('cyl_1'); api.toast('nursery_key'); api.badge('clean_plate'); cases.solved(api, 'suet', pid);
+    sayLater(api, [0.3, 'case_suet_read'], [6.5, 'case_suet_pip'], [10.5, 'case_suet_turn']);
   },
-  solve: api => (api.state.flags.soup_eaten ? [{ go: 'ki_soup', wait: 1 }] : [{ go: 'ki_soup', hold: 'soup:eat', secs: 4 }]),
 };
 // The bell marked PIP rings once, alone, as the party leaves.
 export const pipbell = { id: 'pipbell', step(api) { if (api.state.flags.suet_rest && !api.state.flags.pip_rang && Object.values(api.state.players).some(p => p.room === 'servstair')) { flag(api, 'pip_rang'); api.sfx('bell_small', -15.6, 2.2, -8.4); api.say('bell_pip'); } } };

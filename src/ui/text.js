@@ -1,4 +1,5 @@
 // Every word the interface itself says. Story lines live in shared/script.js. Plain, friendly, short.
+import { ITEMS as NAMES } from '../shared/text/puzzles.js';
 export const CHARS = {
   milo: { name: 'Milo', full: 'Milo Reyes', icon: 'torch', perk: 'Big battery', perkText: 'Flashlight lasts 40% longer', bio: 'Laughs when he is scared. Laughs a lot.', colour: '#e9ae2f' },
   sage: { name: 'Sage', full: 'Sage Okafor', icon: 'find', perk: 'Clue sense', perkText: 'Spots clues from further away', bio: 'Brought a notebook. Page one says "bad idea".', colour: '#6fb088' },
@@ -62,7 +63,7 @@ export const NOTICES = {
 
 export const ITEMS = { tuning_key: 'Tuning key', kitchen_key: 'Kitchen key', nursery_key: 'Nursery key', library_key: 'Library key', garden_key: 'Garden key', place_card: 'Place card', sheet_a: 'Torn music, first half', sheet_b: 'Torn music, second half', ws_blank: 'Blank cylinder' };
 export function itemName(id) {
-  if (ITEMS[id]) return ITEMS[id];
+  if (NAMES[id]) return NAMES[id].name; if (ITEMS[id]) return ITEMS[id];
   const s = String(id).replace(/[_-]+/g, ' ').replace(/\s*\d+$/, '').trim().slice(0, 28);
   return s ? s[0].toUpperCase() + s.slice(1) : 'Something odd';
 }
