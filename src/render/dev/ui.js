@@ -1,13 +1,17 @@
 // Interface viewer: createUI over a dark room with a made-up view. window.demo(name) sets a state, window.DEMOS lists them.
 //   node tools/page.mjs src/render/dev/ui.js .shots/ui.png --size 844x390 --eval "demo('chase')"
 import css from '../../style.css' with { type: 'text' };
+import css2 from '../../front/front.css' with { type: 'text' };
+import f4 from '../../../public/fonts/anton-latin-400-normal.woff2' with { type: 'bytes' };
+import f5 from '../../../public/fonts/covered-by-your-grace-latin-400-normal.woff2' with { type: 'bytes' };
+import f6 from '../../../public/fonts/special-elite-subset-400.woff2' with { type: 'bytes' };
 import f1 from '../../../public/fonts/federo-latin-400-normal.woff2' with { type: 'bytes' };
 import f2 from '../../../public/fonts/alegreya-sans-latin-500-normal.woff2' with { type: 'bytes' };
 import f3 from '../../../public/fonts/alegreya-sans-latin-800-normal.woff2' with { type: 'bytes' };
 import { createUI } from '../../ui/index.js';
 
-for (const [fam, w, b] of [['Federo', '400', f1], ['Alegreya Sans', '500', f2], ['Alegreya Sans', '800', f3]]) { const f = new FontFace(fam, b, { weight: w }); document.fonts.add(f); f.load(); }
-document.head.append(Object.assign(document.createElement('style'), { textContent: css.replace(/@font-face\{[^}]*\}/g, '') }));
+for (const [fam, w, b] of [['Federo', '400', f1], ['Alegreya Sans', '500', f2], ['Alegreya Sans', '800', f3], ['Anton', '400', f4], ['Covered By Your Grace', '400', f5], ['Special Elite', '400', f6]]) { const f = new FontFace(fam, b, { weight: w }); document.fonts.add(f); f.load(); }
+document.head.append(Object.assign(document.createElement('style'), { textContent: (css + css2).replace(/@font-face\{[^}]*\}/g, '') }));
 const app = document.createElement('div'); app.id = 'app'; const cv = document.createElement('canvas'); cv.id = 'view'; const host = document.createElement('div'); host.id = 'ui'; app.append(cv, host); document.body.append(app);
 
 // ---- a hallway, near enough

@@ -80,9 +80,4 @@ function cabinet(P) {
   const arm = P.part('tick', [0.4, h + 0.04, -0.06], b => b.at({ ry: -14, rx: 9 }, () => { b.box('brass', -0.004, 0, -0.004, 0.004, 0.24, 0.002, { color: [1, 1, 1] }); b.cut('brass', [[-0.018, 0.13], [0.018, 0.13], [0.012, 0.165], [-0.012, 0.165]], -0.012, 0.004, { color: GOLD }); })); let ph = 0, amp = 1; P.update(S => { amp += ((S.near(3.2) ? 0 : 1) - amp) * Math.min(1, S.dt * 6); ph += S.dt * 3.1 * (amp > 0.1 ? 1 : 0); arm.rotation.z = 0.34 * Math.sin(ph) * amp + 0.34 * (1 - amp); }); // it stops when you come to look at it
 }
 
-/** Standing lamp without its shade: a bare bulb on a bent neck. */
-function floorlamp(P) {
-  const { B } = P, h = P.h; for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.4; B.tube('iron', [[0, 0.16, 0, 0.018], [Math.cos(a) * 0.1, 0.1, Math.sin(a) * 0.1, 0.016], [Math.cos(a) * 0.19, 0.012, Math.sin(a) * 0.19, 0.02]], 5, { color: [0.6, 0.55, 0.5] }); }
-  B.tube('iron', [[0, 0.12, 0, 0.02], [0.03, h * 0.35, 0.01, 0.012], [-0.03, h * 0.68, 0, 0.012], [0, h - 0.12, 0, 0.012]], 6, { color: [0.6, 0.55, 0.5] }); B.pillow('brass', 0.01, h * 0.5, 0, 0.05, 0.08, 0.05, { e: 1, nu: 7, nv: 5, color: GOLD }); B.lathe('brass', 0, h - 0.14, 0, [[0.02, 0], [0.035, 0.03], [0.026, 0.06]], 8, { color: GOLD }); B.pillow('glowE', 0, h - 0.045, 0, 0.055, 0.08, 0.055, { e: 1, nu: 8, nv: 6, color: [1.7, 1.2, 0.65] }); P.halo(0, h - 0.04, 0, 0.9, 'electric', 0.5); P.lamp(0, h + 0.1, 0, [1, 0.72, 0.42], 1.1, 4, 1);
-}
-export default { pa_piano, teatable, gramophone: crooked(gramophone, { from: 9, top: 0, foot: 0.06, lean: 0.03 }), cabinet: crooked(cabinet, { from: 9, top: 0.03, foot: 0.04, lean: 0.03, wob: 0.008 }), floorlamp };
+export default { pa_piano, teatable, gramophone: crooked(gramophone, { from: 9, top: 0, foot: 0.06, lean: 0.03 }), cabinet: crooked(cabinet, { from: 9, top: 0.03, foot: 0.04, lean: 0.03, wob: 0.008 }) };

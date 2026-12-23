@@ -1,6 +1,7 @@
 const KEY = 'hh-settings';
-export const DEFAULTS = { master: 0.9, music: 0.7, scares: 'full', reduceFlash: false, reduceMotion: false, sensitivity: 1, lefty: false, quality: 'auto', subs: 'm' };
-const OK = { scares: ['full', 'gentle'], quality: ['auto', 'low', 'medium', 'high'], subs: ['s', 'm', 'l'] };
+/** view: 'first' looks out of your own eyes, 'third' follows from behind. Change the default here. */
+export const DEFAULTS = { view: 'first', master: 0.9, music: 0.7, scares: 'full', reduceFlash: false, reduceMotion: false, sensitivity: 1, lefty: false, quality: 'auto', subs: 'm' };
+const OK = { view: ['first', 'third'], scares: ['full', 'gentle'], quality: ['auto', 'low', 'medium', 'high'], subs: ['s', 'm', 'l'] };
 export function loadSettings() {
   const s = { ...DEFAULTS };
   try { if (matchMedia('(prefers-reduced-motion: reduce)').matches) s.reduceMotion = true; } catch { /* old browser */ }

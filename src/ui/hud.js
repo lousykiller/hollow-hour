@@ -39,13 +39,14 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const stickHome = h('div.hh-stickhome', { 'data-solid': true, 'data-ghost': true });
   // ---- round buttons
   const round = (cls, name, ico, label, key, r, hands) => solid(`button.hh-round.${cls}`, { 'aria-label': name }, dial({ hands }), r && ring(), icon(ico), h('b', label), h('kbd', key));
-  const jumpB = round('jump', 'Jump', 'up', 'JUMP', 'Space'), sprintB = round('sprint', 'Sprint', 'sprint', 'SPRINT', 'Shift', true), torchB = round('torch', 'Flashlight', 'torch', 'LIGHT', 'F', true), ctxB = round('ctx', 'Brace', 'brace', 'BRACE', 'E', true);
-  const pad = h('div.hh-cluster', jumpB, sprintB, torchB, ctxB);
+  const jumpB = round('jump', 'Jump', 'up', 'JUMP', 'Space'), sprintB = round('sprint', 'Sprint', 'sprint', 'SPRINT', 'Shift', true), torchB = round('torch', 'Flashlight', 'torch', 'LIGHT', 'F', true), backB = round('back', 'Look behind you', 'back', 'BEHIND', 'Q'), ctxB = round('ctx', 'Brace', 'brace', 'BRACE', 'E', true);
+  const pad = h('div.hh-cluster', jumpB, sprintB, torchB, backB, ctxB);
   // ---- top
   const small = (cls, name, ico, fn) => solid(`button.hh-small.${cls}`, { 'aria-label': name, onpointerdown: e => e.stopPropagation(), onclick: fn }, icon(ico));
   const menuB = small('menu', 'Menu', 'menu', () => act('pause')), hintB = small('hint', 'Hint', 'paw', () => { snd('hint'); emit('hint'); hintB.classList.remove('nudge'); }), chatB = small('chat', 'Quick chat and emotes', 'chat', () => act('wheel'));
+  const viewB = small('view', 'Swap the camera', 'eye', () => { snd('ui_tap'); act('view'); });
   const clock = solid('div.hh-clock', { 'aria-label': 'Phone clock' }, h('i.cam'), h('span', h('b', '3'), h('b.colon', ':'), h('b', '07')), h('small', 'AM')), clockT = clock.children[1];
-  const topL = h('div.hh-topl', menuB, clock), topR = h('div.hh-topr', hintB, chatB);
+  const topL = h('div.hh-topl', menuB, clock), topR = h('div.hh-topr', hintB, viewB, chatB);
   const objText = h('span'), chaseBar = h('div.chasebar', h('i.line'), h('i.hand', icon('hand')), h('i.you', icon('sprint')), h('em')), objective = solid('div.hh-objective', { role: 'status' }, objText, chaseBar);
   const strip = solid('div.hh-strip');
   // ---- bottom
@@ -61,6 +62,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   let ctx = null, ctxOff = 0, vaultId = null, breathOn = false;
   inp.button(jumpB, { steer: true, press() { inp.jump(); } });
   inp.button(sprintB, { steer: true, press() { inp.sprint.press(); }, release(c, ms) { inp.sprint.release(c, ms); } });
+  inp.button(backB, { steer: false, press() { inp.input.back = true; }, release() { inp.input.back = false; } });
   inp.button(torchB, { press() { inp.toggleTorch(); } });
   const ctxDown = () => {
     if (!ctx) return; const c = ctx;
@@ -250,7 +252,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       setVar(ctxB, '--p', ctx.kind === 'brace' ? clamp(1 - strain, 0, 1).toFixed(2) : (want.p ?? 1)); setCls(ctxB, 'shake', ctx.on || ctx.mash); setCls(ctxB, 'calm', ctx.kind === 'breath');
       if (ctxOff > 0 && !ctx.held) { ctxOff -= dt; if (ctxOff <= 0) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } }
     }
-    setCls(ctxB, 'on', !!ctx); setCls(jumpB, 'vault', !!vault); setCls(jumpB, 'nudge', !!view.stuck && !vault);
+    setCls(ctxB, 'on', !!ctx); setCls(jumpB, 'vault', !!vault); setCls(backB, 'on', !ctx && (i.zoom < 0.7 || !!view.chase)); setCls(backB, 'lit', i.back); setCls(jumpB, 'nudge', !!view.stuck && !vault);
     if (vaultId !== (vault?.id ?? null)) { vaultId = vault?.id ?? null; setText(jumpB.querySelector('b'), vault ? 'VAULT' : 'JUMP'); }
 
     // top line

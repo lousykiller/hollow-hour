@@ -5,5 +5,6 @@ import portraits from './entry_portraits.js';
 import book from './entry_book.js';
 import foyer from './entry_foyer.js';
 import parlor from './entry_parlor.js';
+import dining from './entry_dining.js';
 import armour from './entry_armour.js';
-export default { ...seats, ...clock, ...shared, ...portraits, ...book, ...foyer, ...parlor, ...armour };
+export default { ...seats, ...clock, ...shared, ...portraits, ...book, ...foyer, ...parlor, ...dining, ...armour };

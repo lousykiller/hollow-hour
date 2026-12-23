@@ -24,11 +24,12 @@ export const biscuit = {
     if (is(api, 'a2_boss') && cool(api, 'petboss', 20)) { api.say('g_petboss'); gag(api, 'petdog', pid); }
   },
   hint(api) { api.state.puz.dog.lead = api.t + 30; },
-  steal(api) { const z = api.state.puz.dog, p = api.anchors.di_table; Object.assign(api.state.npcs.biscuit, { x: p.x, y: 0, z: p.z + 3.4, _p: null }); z.key = 1; z.t = api.t; z.run = 0; api.say('dog_key'); api.say('dog_key_tip'); api.sfx('bark', p.x, 0.4, p.z); },
+  steal(api) { const z = api.state.puz.dog, p = api.anchors.di_table; z.stole = 1; Object.assign(api.state.npcs.biscuit, { x: p.x, y: 0, z: p.z + 3.4, _p: null }); z.key = 1; z.t = api.t; z.run = 0; api.say('dog_key'); api.say('dog_key_tip'); api.sfx('bark', p.x, 0.4, p.z); },
   drop(api) { const z = api.state.puz.dog; z.key = 0; api.give('tuning_key'); api.toast('tuning_key'); api.say('dog_drop'); },
   step(api, dt) {
     const n = api.state.npcs.biscuit, z = api.state.puz.dog; if (!n || api.state.flags.biscuit_busy || api.state.act === 0) return;
     const [who, d] = nearest(api, n), p = who && api.state.players[who];
+    if (!z.stole && api.t > (api.state.flags.supper ?? Infinity) + 4.5) biscuit.steal(api);   // never on top of the laugh
     if (z.key) {
       n.mode = 'keyrun'; const ps = api.present();
       if ((ps.length && ps.every(q => api.state.players[q].emote === 'sit')) || api.t - z.t > 40) return biscuit.drop(api);

@@ -74,16 +74,4 @@ function phonotable(P) {
   P.update(S => { if (S.puz.cylinders?.in?.length) cyl.rotation.x = S.t * 3; });
 }
 
-/** The promised enormous duck. It squashes when somebody squeezes it, and it was not looking at you a moment ago. */
-function giantduck(P) {
-  const Y = [0.95, 0.68, 0.16], O = [0.75, 0.3, 0.08], n = P.part('duck', [0, 0, 0], b => {
-    b.surf('lacquer', (u, v) => { const a = u * TAU, q = v * Math.PI, r = Math.sin(q) ** 0.75, tail = Math.max(0, Math.cos(a)) ** 6 * Math.max(0, v - 0.5) * 1.3; return [Math.sin(a) * r * 0.96, 0.58 - Math.cos(q) * 0.58 + tail * 0.9, Math.cos(a) * r * 1.05 + tail * 0.5]; }, 22, 11, { color: p => mul(Y, 0.6 + 0.42 * clamp(p[1])) });
-    for (const s of [-1, 1]) b.at({ x: s * 0.84, y: 0.7, z: 0.16, ry: s * 8, rz: s * -14 }, () => b.pillow('lacquer', 0, 0, 0, 0.28, 0.52, 1.0, { e: 0.85, nu: 12, nv: 7, color: mul(Y, 0.8) }));
-    b.surf('lacquer', (u, v) => { const a = u * TAU, r = 0.42 - 0.2 * Math.sin(v * Math.PI) ** 0.8; return [Math.sin(a) * r, 0.95 + v * 0.62, -0.38 + Math.cos(a) * r]; }, 16, 5, { color: mul(Y, 0.85) }); for (let i = 0; i < 9; i++) b.tube('linen', [[-0.05, 0.3 + i * 0.1, -0.96 + 0.045 * (i - 3) ** 2 * 0.25, 0.008], [0.05, 0.33 + i * 0.1, -0.96 + 0.045 * (i - 3) ** 2 * 0.25, 0.008]], 3, { color: INKY });
-    P.part('dhead', [0, 1.72, -0.38], h => { h.pillow('lacquer', 0, 0, 0, 0.98, 0.98, 1.0, { e: 0.92, nu: 20, nv: 12, color: Y }); for (const s of [-1, 1]) { h.pillow('soot', s * 0.25, 0.1, -0.38, 0.32, 0.36, 0.16, { e: 1, nu: 12, nv: 6 }); h.pillow('bone', s * 0.25, 0.1, -0.42, 0.2, 0.2, 0.14, { e: 1, nu: 12, nv: 7, color: [1.4, 1.3, 1.1] }); h.pillow('leather', s * 0.24, 0.09, -0.488, 0.05, 0.05, 0.02, { e: 1, nu: 8, nv: 4, color: INKY }); }
-      h.pillow('lacquer', 0, -0.13, -0.6, 0.54, 0.11, 0.5, { e: 0.8, nu: 14, nv: 6, color: O, f: p => [p[0], p[1] + 0.5 * p[0] * p[0], p[2]] }); h.pillow('lacquer', 0, -0.25, -0.54, 0.42, 0.09, 0.38, { e: 0.8, nu: 12, nv: 5, color: mul(O, 0.7) }); });
-  }, { hidden: true }), head = P.parts.dhead;
-  let k = 9, a = 0; P.when(S => !!S.flags.big_duck, v => { n.visible = v; k = 0; }); P.when(S => S.puz.cool?.bigduck, () => { k = 0; }); P.update(S => { if (!n.visible) return; k += S.dt; const q = Math.exp(-k * 3.2) * Math.cos(k * 15) * 0.26, p = S.near(9); n.scale.set(1 + q * 0.6, 1 - q, 1 + q * 0.6); n.rotation.z = Math.sin(S.t * 0.7) * 0.012; if (p && !looks(p, P.pos[0], P.pos[2], 0.7)) a = clamp(bearing(P, p.x, p.z), -2.2, 2.2); head.rotation.y = a; });
-}
-giantduck.noContact = true;
-export default { coatcloset: crooked(coatcloset, { top: 0.05, foot: 0.02, lean: 0.05, wob: 0.006 }), luggage, umbrellas, phonotable, giantduck };
+export default { coatcloset: crooked(coatcloset, { top: 0.05, foot: 0.02, lean: 0.05, wob: 0.006 }), luggage, umbrellas, phonotable };
