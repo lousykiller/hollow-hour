@@ -80,7 +80,7 @@ vTint = HH_COLOR; vTex = uv;
   float warm = smoothstep(0.02, 0.35, (e0.r - e0.b) / max(max(e0.r, e0.b), 0.004)), live = mix(1.0, hhGloom(hhW.xyz), D);
   float k = 1.0 - smoothstep(uSee.x, uSee.y, distance(hhW.xyz, uEye)), patch_ = smoothstep(0.35, 1.2, dot(e0, LM) * w.x);
   float moon = mix(1.0, max(k * uSee.z, patch_ * uPatch) * uSee.w * (0.25 + 0.75 * live), D);
-  float pool = mix(1.0, (0.10 + 1.0 * smoothstep(0.10, 0.75, dot(e1, LM))) * hhBulb(hhW.xyz, ri) * live, D);
+  float pool = mix(1.0, (0.16 + 0.94 * smoothstep(0.03, 0.50, dot(e1, LM))) * hhBulb(hhW.xyz, ri) * live, D);
   vSight = mix(1.0, max(k * max(uSee.z, 0.5), 0.10), D);
   vBaked = (e0 * w.x * mix(moon, 1.0, warm) + e1 * w.y * pool + l2 * l2 * 4.0 * w.z) * uRoomT[ri] + w.w * vec3(0.30, 0.40, 0.65);
 }

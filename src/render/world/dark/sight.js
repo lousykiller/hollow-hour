@@ -15,7 +15,9 @@ const EYES = { torch: [0.8, 4.2, 0.4], fresh: [0.6, 2.8, 0.36], open: [1.2, 5.5,
 /** rooms that never go fully dark: the last fight and the way in need their shapes */
 const DEPTH = { tower: 0.35, yard: 1, glasshouse: 0.8 };
 /** Before the power is back every long dark room keeps one far light to walk toward: [x, y, z, colour, strength, metres]. Cold is the moon, red is the furnace, warm is what you came for. */
-const FAR = { foyer: [0, 8.1, 2.2, 0x9dbcff, 7, 5.5], westhall: [-9, 6.6, -7.4, 0x7ea6ff, 7, 5.5], servstair: [-8.25, 8.2, -10.2, 0x7ea6ff, 6, 6], cellarstair: [-20.5, -3.6, -9.2, 0xff5a2a, 5, 5], cellar: [-14, -3.4, 6.2, 0xffb35c, 6, 5] };
+const FAR = { foyer: [0, 8.1, 2.2, 0x9dbcff, 7, 5.5], westhall: [-9, 6.6, -7.4, 0x7ea6ff, 7, 5.5], servstair: [-8.25, 8.2, -10.2, 0x7ea6ff, 6, 6], cellarstair: [-20.5, -3.6, -9.2, 0xff5a2a, 5, 5], cellar: [-14, -3.4, 6.2, 0xffb35c, 6, 5],
+  // and every big room shows one shape before the torch finds it: pot cloud, table, piano lid, dollhouse. Always moon cold, because warm means the way in.
+  kitchen: [-14, 2.3, -12.4, 0x8fb2ff, 8, 5], dining: [-13, 2.1, -2, 0x8fb2ff, 9, 4.5], parlor: [-15.6, 2.4, 7.6, 0x8fb2ff, 8, 4.5], nursery: [-16, 7, 10.6, 0x8fb2ff, 6, 4.5] };
 const HUNTS = /^(hush|understudy)/;
 
 /** One light that dips now and then. rate = dips a minute, depth = how far down. Dips are at least half a second apart. */

@@ -31,6 +31,7 @@ export function nextDoor(me, goal, doors = {}) {
     for (const q of open) if (q.a === b.to || q.b === b.to) { const at = b.at + away(d, q) + toll(q, doors); if (!(best.get(q)?.at <= at)) best.set(q, { at, first: b.first, to: q.a === b.to ? q.b : q.a }); }
   }
 }
+const MILES = {}, milestones = (id, C) => MILES[id] ||= C.route.reduce((l, a, i) => [...l, i ? l[i - 1] + Math.hypot(A[a].x - A[C.route[i - 1]].x, A[a].y - A[C.route[i - 1]].y, A[a].z - A[C.route[i - 1]].z) : 0], []);
 const roomOf = p => Object.keys(ROOMS).find(id => { const r = ROOMS[id]; return p.x >= r.b[0] && p.x <= r.b[2] && p.z >= r.b[1] && p.z <= r.b[3] && p.y >= (r.low ?? r.y) - 0.5 && p.y < r.y + r.h; }) || null;
 const toll = (d, doors) => doors[d.id]?.locked ? 60 : 0;
 
@@ -41,7 +42,8 @@ const HIDES = { room: 'foyer', cold: 1, warm: ['fo_hide', 'fo_hide_2', 'fo_hide_
 export function signpost(state, me) {
   const ch = state.chase, C = ch && CHASES[ch.id];
   if (C && ch.ph !== 'armed') { // the first corner of the route that is still ahead
-    let i = 0, near = 1e9; C.route.forEach((id, k) => { const d = away(me, A[id]); if (d < near) { near = d; i = k; } }); while (i < C.route.length - 1 && away(me, A[C.route[i]]) < 4.5) i++;
+    // routes cross themselves (chase one starts and ends at the kitchen door), so it goes by how far this player has run, not by what is nearest
+    const at = milestones(ch.id, C), m = ch.pr?.[me.pid] ?? 0; let i = at.findIndex(v => v > m + 3.5); if (i < 0) i = C.route.length - 1;
     const a = A[C.route[i]]; return { x: a.x, y: a.y + 2, z: a.z };
   }
   const porch = { x: LANTERN[0], y: LANTERN[1], z: LANTERN[2], lamp: true, door: FRONT };
@@ -64,16 +66,19 @@ export function corner(nav, state, me, goal, keep) {
   return best && d(me, best) > 1.5 ? { ...best, door: goal.door, via: goal.x + goal.z } : goal;
 }
 
+/** A step you run through gets its light at once, also in the seconds after the chase itself has ended. */
+const HUNTS = new Set(Object.values(CHASES).map(c => c.step)), hurry = state => !!state.chase || HUNTS.has(state.step);
+
 export function createGuide() {
   let at = null, lit = 0, stepK = '', since = 0, look = 0, want = null; const warm = Array.from({ length: 6 }, () => 0); let mood = null;
   const api = {
     /** the doorway to take next, for the light under the doors */
     next: null,
-    update(dt, t, { state, me, here, snap, nav = null, gloom = () => 1, sprites, dyn, eye, off }) {
+    update(dt, t, { state, me, pid, here, snap, nav = null, gloom = () => 1, sprites, dyn, eye, off }) {
       const level = off ? 0 : guideLevel(state), k = `${state.step}|${state.objective?.id}|${state.chase?.id || ''}`; if (k !== stepK) { stepK = k; since = 0; look = 0; } since += dt;
-      if ((look -= dt) <= 0 || snap) { look = 0.3; want = level > 1 && !state.scene && !moodOf(state) && (me.st === 'ok' || me.st === undefined) ? signpost(state, { x: me.x, y: me.y, z: me.z, room: here }) : null; if (want && nav && !want.lamp && !state.chase) want = corner(nav, state, me, want, at); }
+      if ((look -= dt) <= 0 || snap) { look = 0.3; want = level > 1 && !state.scene && !moodOf(state) && (me.st === 'ok' || me.st === undefined) ? signpost(state, { x: me.x, y: me.y, z: me.z, room: here, pid }) : null; if (want && nav && !want.lamp && !state.chase) want = corner(nav, state, me, want, at); }
       api.next = want?.door ? { x: want.door.x, y: want.door.y, z: want.door.z } : null;
-      const same = at && want && Math.hypot(at.x - want.x, at.y - want.y, at.z - want.z) < 0.6, ready = same && since > (state.chase ? 0.3 : WAIT);
+      const same = at && want && Math.hypot(at.x - want.x, at.y - want.y, at.z - want.z) < 0.6, ready = same && since > (hurry(state) ? 0.3 : WAIT);
       lit += ((ready ? 1 : 0) - lit) * (snap ? 1 : Math.min(1, dt * (ready ? 2.2 : 5))); if (!same && (lit < 0.03 || snap)) { at = want && { ...want }; lit = 0; }
       if (snap && at && ready) lit = 1;
       if (at && lit > 0.02) {
