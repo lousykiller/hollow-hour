@@ -32,11 +32,11 @@ export default {
   /** Drop-case wall clock. The gallery's four follow the puzzle; every other one is stopped at 3:07. */
   wallclock(P) {
     const { B, w, h, d } = P, zb = d / 2, R = w * 0.4, cy = h - w / 2, wood = [0.75, 0.55, 0.42], m = CLOCK_ID.exec(P.id), oct = r => Array.from({ length: 8 }, (_, i) => { const a = (i + 0.5) * TAU / 8; return [Math.sin(a) * r, cy + Math.cos(a) * r]; });
-    B.cut('wood', oct(w * 0.54), zb - 0.05, zb, { color: wood, back: false }); B.cut('wood', oct(w * 0.47), zb - 0.075, zb - 0.05, { color: [1, 0.76, 0.56], back: false });
-    B.bevel('wood', -w * 0.24, 0.06, zb - 0.07, w * 0.24, cy - w * 0.4, zb, 0.01, { color: wood }); B.cut('wood', [[-w * 0.24, 0.07], [w * 0.24, 0.07], [w * 0.13, -0.02], [0, -0.05], [-w * 0.13, -0.02]], zb - 0.06, zb, { color: wood, back: false });
+    B.cut('wood', oct(w * 0.54), zb - 0.05, zb, { color: wood }); B.cut('wood', oct(w * 0.47), zb - 0.075, zb - 0.05, { color: [1, 0.76, 0.56] });
+    B.bevel('wood', -w * 0.24, 0.06, zb - 0.07, w * 0.24, cy - w * 0.4, zb, 0.01, { color: wood }); B.cut('wood', [[-w * 0.24, 0.07], [w * 0.24, 0.07], [w * 0.13, -0.02], [0, -0.05], [-w * 0.13, -0.02]], zb - 0.06, zb, { color: wood });
     B.quad('soot', [w * 0.17, 0.11, zb - 0.0715], [-w * 0.34, 0, 0], [0, cy - w * 0.4 - 0.15, 0], { color: [0.25, 0.2, 0.2] }); frame(B, 'brass', 0, (0.11 + cy - w * 0.4 - 0.04) / 2, zb - 0.07, w * 0.34, cy - w * 0.4 - 0.15, 0.015, 0.012, { prof: 'thin' });
     B.card('paint', dial(P), 0, cy, zb - 0.078, R * 2, R * 2); B.tube('brass', Array.from({ length: 21 }, (_, i) => { const a = i / 20 * TAU; return [Math.sin(a) * R, cy + Math.cos(a) * R, zb - 0.08, 0.016]; }), 5);
-    for (const k of [-1, 1]) B.cut('wood', [[k * w * 0.2, cy + w * 0.5], [k * w * 0.45, cy + w * 0.28], [k * w * 0.6, cy + w * 0.36], [k * w * 0.7, cy + w * 0.62], [k * w * 0.5, cy + w * 0.5]], zb - 0.045, zb - 0.01, { color: wood }); // ears, so that it is always listening
+    for (const k of [-1, 1]) B.cut('wood', [[k * w * 0.12, cy + w * 0.46], [k * w * 0.46, cy + w * 0.2], [k * w * 0.58, cy + w * 0.42], [k * w * 0.62, cy + w * 0.7], [k * w * 0.42, cy + w * 0.56]], zb - 0.045, zb - 0.01, { color: wood }); // ears, so that it is always listening
     const hand = (len, wd) => b => { b.cut('iron', [[-wd * 0.4, -0.05], [wd * 0.4, -0.05], [wd * 0.35, len * 0.5], [wd, len * 0.68], [0, len], [-wd, len * 0.68], [-wd * 0.35, len * 0.5]], -0.004, 0, { color: [0.35, 0.28, 0.3], sides: false }); };
     const hr = P.part('hour', [0, cy, zb - 0.092], hand(R * 0.58, 0.022)), mn = P.part('min', [0, cy, zb - 0.1], hand(R * 0.84, 0.014)); B.lathe('brass', 0, cy, zb - 0.1, [[0.018, 0], [0, 0.001]], 6);
     const bob = P.part('bob', [0, cy - w * 0.3, zb - 0.076], b => { b.tube('brass', [[0, 0, 0, 0.004], [0, -0.2, 0, 0.004]], 4); b.pillow('brass', 0, -0.22, 0, 0.09, 0.09, 0.014, { e: 1, nu: 10, nv: 6 }); });
