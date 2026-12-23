@@ -15,7 +15,7 @@ export const CLOCK_ID = /^ga_clock_(\d)$/;
 export default {
   /** Something under a dust sheet that stands too much like a person. o.like: tall child reach bow chair. Moves only while nobody looks. */
   sheeted(P) {
-    const like = P.o.like || P.pick(['tall', 'bow', 'tall']), H = P.h, ph = P.rnd(0, 6), c = p => { const k = mix(0.72, 1.04, clamp(p[1] / 0.5)) * (1 - 0.12 * Math.max(0, Math.sin(p[0] * 22 + p[1] * 3))); return SHEET.map((q, i) => q * k * (i === 2 && p[1] > 0.4 ? 1.02 : 1)); };
+    const like = P.o.like || P.pick(['tall', 'bow', 'tall']), H = P.h, ph = P.rnd(0, 6), c = p => { const a = Math.atan2(p[0], p[2]), k = mix(0.72, 1.04, clamp(p[1] / 0.5)) * (1 - 0.34 * smooth(Math.sin(a * 8 + ph + 0.9 * Math.sin(a * 2 + ph)) * 0.9 - 0.1) * clamp(1.3 - Math.max(0, p[1] - H * 0.7) * 5 / H)) * (1 - 0.3 * smooth(Math.sin(p[0] * 9 + ph) * Math.sin(p[1] * 6 + ph) * 1.6 - 0.7)); return SHEET.map((q, i) => q * k * (i === 2 && p[1] > 0.4 ? 1.02 : 1)); };
     P.B.surf('decal', (u, v) => [(u - 0.5) * 1.3, 0.013, (0.5 - v) * 1.3], 1, 1, { uv: dustUv(P), color: [0.8, 0.8, 0.8] });
     const body = P.part('body', [0, 0, 0], b => {
       if (like === 'chair') { // this one really is a chair. Probably.
@@ -100,9 +100,9 @@ export default {
 
   /** A bunch of old party balloons. The strings are pulled tight, as if small hands still hold them. */
   balloons(P) {
-    const cols = [[0.55, 0.05, 0.05], [0.62, 0.36, 0.08], [0.08, 0.14, 0.42], [0.5, 0.42, 0.34], [0.12, 0.3, 0.2]], n = 5 + Math.floor(P.rnd(0, 2)), base = P.o.y - 5 * Math.floor((P.o.y + 0.5) / 5); let calm = 0;
+    const cols = [[0.55, 0.05, 0.05], [0.62, 0.36, 0.08], [0.08, 0.14, 0.42], [0.5, 0.42, 0.34], [0.12, 0.3, 0.2]], n = 5 + Math.floor(P.rnd(0, 2)), base = P.o.y - 5 * Math.floor((P.o.y + 0.5) / 5); dot = P.paint('thread', 8, 8, (g, W, H) => { g.fillStyle = '#fff'; g.fillRect(-3, -3, W + 6, H + 6); }); let calm = 0;
     for (let i = 0; i < n; i++) { const a = i * 2.4 + P.rnd(0, 0.6), r = 0.16 + 0.12 * Math.sqrt(i), x = Math.sin(a) * r, z = Math.cos(a) * r, y = P.h * 0.45 + P.rnd(0, 0.75), s = P.rnd(0.24, 0.32), c = cols[(i + Math.floor(P.rnd(0, 5))) % 5], L = Math.min(y + base - 0.75, 1.9) + P.rnd(0, 0.18), ph = P.rnd(0, 6), flat = i === n - 1;
-      const b = P.part('b' + i, [x, y, z], b => { b.pillow('lacquer', 0, 0, 0, s, s * (flat ? 0.95 : 1.22), s, { e: 1, nu: 9, nv: 7, color: p => c.map(q => q * (0.75 + p[1] * 1.6)), f: p => [p[0] * (1 + p[1] * 0.9), p[1], p[2] * (1 + p[1] * 0.9)] }); b.lathe('lacquer', 0, -s * 0.64, 0, [[0.018, 0], [0.004, 0.03]], 5, { color: c }); b.tube('linen', [[0, -s * 0.62, 0, 0.0025], [-x * 0.4, -s * 0.6 - L * 0.5, -z * 0.4, 0.0025], [-x * 0.75, -s * 0.6 - L, -z * 0.75, 0.0025]], 3, { color: [0.8, 0.75, 0.65] }); });
+      const b = P.part('b' + i, [x, y, z], b => { b.pillow('lacquer', 0, 0, 0, s, s * (flat ? 0.95 : 1.22), s, { e: 1, nu: 9, nv: 7, color: p => c.map(q => q * (0.75 + p[1] * 1.6)), f: p => [p[0] * (1 + p[1] * 0.9), p[1], p[2] * (1 + p[1] * 0.9)] }); b.lathe('lacquer', 0, -s * 0.64, 0, [[0.018, 0], [0.004, 0.03]], 5, { color: c }); b.tube('decal', [[0, -s * 0.62, 0, 0.0025], [-x * 0.4, -s * 0.6 - L * 0.5, -z * 0.4, 0.0025], [-x * 0.75, -s * 0.6 - L, -z * 0.75, 0.0025]], 3, { uv: () => [(dot[0] + dot[2]) / 2, (dot[1] + dot[3]) / 2], color: [0.6, 0.56, 0.5] }); });
       P.update(S => { if (!i) calm = mix(calm, S.dist < 2.4 ? 1 : 0, Math.min(1, S.dt * 2)); const k = 1 - calm * 0.85; b.position.y = y + Math.sin(S.t * 0.6 + ph) * 0.05 * k - calm * 0.12; b.rotation.z = Math.sin(S.t * 0.43 + ph) * 0.09 * k; b.rotation.x = Math.sin(S.t * 0.37 + ph * 2) * 0.07 * k; }); }
   },
 

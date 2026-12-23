@@ -39,7 +39,7 @@ function pantry(P) {
 
 /** Big stone sink. One drop hangs under the tap and will not fall; come close and it climbs back in. Behind the gingham, a table for one. */
 function sink(P) {
-  const { B, w, h, d } = P, X = w / 2, F = -d / 2, K = d / 2, c = p => { const k = 0.8 + 0.25 * Math.min(1, p[1]); return [k, k * 0.97, k * 0.9]; };
+  const { B, w, h, d } = P, X = w / 2, F = -d / 2, K = d / 2, c = p => { const k = 0.4 + 0.16 * Math.min(1, p[1]); return [k, k * 0.97, k * 0.9]; };
   for (const x of [-X + 0.11, X - 0.11]) B.bevel('brick', x - 0.11, 0, F + 0.08, x + 0.11, 0.62, K, 0.015, { skip: 'yZ' }); B.box('soot', -X + 0.2, 0, K - 0.05, X - 0.2, 0.62, K - 0.04, { color: [0.5, 0.42, 0.36], skip: 'xXyYZ' });
   const t = 0.07, y0 = 0.6; B.bevel('lacquer', -X, y0, F, X, h, F + t, 0.022, { color: c }); B.bevel('lacquer', -X, y0, K - t, X, h, K, 0.022, { color: c, skip: 'Z' }); for (const s of [-1, 1]) B.bevel('lacquer', s > 0 ? X - t : -X, y0, F + 0.02, s > 0 ? X : -X + t, h, K - 0.02, 0.022, { color: c }); B.box('lacquer', -X + 0.05, y0, F + 0.05, X - 0.05, y0 + 0.06, K - 0.05, { color: [0.72, 0.68, 0.58], skip: 'xXzZ' });
   B.lathe('brass', 0.2, y0 + 0.061, 0.02, [[0.05, 0], [0.03, 0.004], [0, 0.002]], 9, { color: [0.6, 0.55, 0.5] }); // water that has been standing a long while
@@ -50,7 +50,7 @@ function sink(P) {
   for (const s of [-1, 1]) { B.lathe('brass', tx + s * 0.17, h + 0.2, K - 0.05, [[0.03, 0], [0.018, 0.02], [0.018, 0.08], [0.03, 0.09], [0, 0.1]], 7); for (const a of [0, 1]) B.at({ x: tx + s * 0.17, y: h + 0.28, z: K - 0.05, ry: 45 + a * 90 }, () => B.tube('brass', [[-0.05, 0, 0, 0.009], [0.05, 0, 0, 0.009]], 5)); }
   const drop = P.part('drop', [tx, h + 0.24, K - 0.3], b => { b.lathe('glowA', 0, 0, 0, [[0, -0.024], [0.014, -0.014], [0.012, -0.002], [0.004, 0.014], [0, 0.024]], 7, { color: [0.5, 0.72, 0.95] }); }); // hung where the clock stopped it
   // gingham: a table for one, under the sink
-  B.tube('brass', [[-X + 0.2, y0 - 0.02, F + 0.07, 0.008], [X - 0.2, y0 - 0.02, F + 0.07, 0.008]], 4); const G = p => { const a = Math.sin(p[0] * 78) > 0, q = Math.sin(p[1] * 78) > 0; return a && q ? [0.85, 0.24, 0.2] : a || q ? [1.0, 0.62, 0.56] : [1.1, 1.05, 0.95]; }, cur = (b, W) => b.surf('velvet', (u, v) => [W * u, -0.56 + 0.56 * v, Math.sin(u * 26) * 0.018 * (1.2 - v * 0.5)], 22, 8, { color: G });
+  B.tube('brass', [[-X + 0.2, y0 - 0.02, F + 0.07, 0.008], [X - 0.2, y0 - 0.02, F + 0.07, 0.008]], 4); const G = p => { const a = Math.sin(p[0] * 78) > 0, q = Math.sin(p[1] * 78) > 0; return a && q ? [0.6, 0.13, 0.11] : a || q ? [0.66, 0.34, 0.3] : [0.68, 0.64, 0.56]; }, cur = (b, W) => b.surf('velvet', (u, v) => [W * u, -0.56 + 0.56 * v, Math.sin(u * 26) * 0.018 * (1.2 - v * 0.5)], 22, 8, { color: G });
   P.part('curtain', [-X + 0.21, y0 - 0.02, F + 0.07], b => cur(b, 0.36)).scale.x = 1; const M = P.part('curtain2', [X - 0.21, y0 - 0.02, F + 0.07], b => b.at({ x: -0.8 }, () => cur(b, 0.8))); B.at({ x: 0.08, y: 0.0, z: 0.02, s: 1.02 }, () => tinyTable(P, B, { color: [0.6, 0.95, 1.15], chair: true })); P.lamp(0.05, 0.5, F + 0.12, [1, 0.72, 0.42], 0.4, 1.5, 0);
   P.update(S => { const hid = hiddenIn(S, P.id); M.scale.x = ease(P, 'c', hid ? 1.02 : 0.24, S, 7); M.rotation.x = 0.03 * Math.sin(S.t * 0.8) + (hid ? 0.02 * Math.sin(S.t * 9) : 0); const near = S.near(1.7), y = ease(P, 'y', near ? h + 0.296 : h + 0.235, S, near ? 1.6 : 0.5); drop.position.y = y; const k = Math.min(1, (h + 0.315 - y) * 22); drop.scale.set(k, k, k); });
 }

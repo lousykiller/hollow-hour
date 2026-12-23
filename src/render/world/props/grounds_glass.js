@@ -58,7 +58,7 @@ export default {
 
   /** The moonflower: a bud as big as a child, asleep until the coloured light finds her. */
   flowerbed(P) {
-    const { B } = P, R = rng(5), Q = leafRects(P), fern = frondRect(P, 'fern'), palm = frondRect(P, 'palm'), stone = p => { const a = Math.atan2(p[0], p[2]), k = 0.8 + 0.5 * lump(p[0] * 3, p[1] * 4, p[2] * 3), j = Math.abs((a / TAU * 14 + 20) % 1 - 0.5) > 0.46 ? 0.45 : 1; return [0.85 * k * j, 0.98 * k * j, 1.12 * k * j]; };
+    const { B } = P, R = rng(5), Q = leafRects(P), fern = frondRect(P, 'fern'), palm = frondRect(P, 'palm'), stone = p => { const a = Math.atan2(p[0], p[2]), k = 0.8 + 0.5 * lump(p[0] * 3, p[1] * 4, p[2] * 3), j = Math.abs((a / TAU * 14 + 20) % 1 - 0.5) > 0.46 ? 0.45 : 1; return [0.52 * k * j, 0.6 * k * j, 0.68 * k * j]; };
     B.lathe('stone', 0, 0, 0, [[1.08, 0], [1.05, 0.06], [1.0, 0.1], [1.0, 0.4], [1.08, 0.44], [1.09, 0.52], [1.04, 0.55], [0.9, 0.55], [0.88, 0.42]], 42, { color: stone }); B.lathe('soot', 0, 0.44, 0, [[0.9, 0], [0.5, 0.07], [0, 0.12]], 18, SOIL);
     for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + R(-0.1, 0.1), r = R(0.62, 0.8), k = R(0.8, 1.3); frond(B, i % 3 ? fern : palm, [Math.sin(a) * r * 0.55, 0.52, Math.cos(a) * r * 0.55], a + R(-0.3, 0.3), R(0.55, 0.82), R(0.26, 0.36), R(0.6, 0.95), R(0.55, 0.95), FROND(k)); }
     for (let i = 0; i < 13; i++) { const a = i * 2.4, r = R(0.3, 0.92), k = R(0.9, 1.5); leafCard(B, Q.leaf[i & 1], [Math.sin(a) * r, 0.58 + R(0, 0.1), Math.cos(a) * r], [Math.sin(a) * 0.5, 1, Math.cos(a) * 0.5], [0, 1, 0], R(0.3, 0.45), { spin: R() * 6, both: true, color: [k, k, k] }); }

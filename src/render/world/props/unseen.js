@@ -16,7 +16,7 @@ export function away(P, spots, r, fn) {
 /** One thing that is not there until the house has shifted n times. */
 const from = (P, n, at, r, draw, o = {}) => { const node = P.part('', at, draw, { ...o, hidden: true }); away(P, [at], r, v => { node.visible = v >= n; }); return node; };
 /** A shoe print, toe toward -Z. The colour comes from the card. */
-const shoe = P => P.paint('u_shoe', 28, 72, (g, W, H) => { g.fillStyle = '#fff'; g.beginPath(); g.ellipse(W / 2, H * 0.3, W * 0.36, H * 0.27, 0, 0, 7); g.fill(); g.beginPath(); g.ellipse(W / 2, H * 0.79, W * 0.26, H * 0.15, 0, 0, 7); g.fill(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { g.globalAlpha = 0.5; g.beginPath(); g.arc((i * 37) % W, (i * 53) % H, 1 + (i % 3), 0, 7); g.fill(); } });
+const shoe = P => P.paint('u_shoe', 28, 72, (g, W, H) => { g.fillStyle = '#fff'; for (const [y, a, b] of [[0.27, 0.34, 0.24], [0.48, 0.2, 0.16], [0.8, 0.25, 0.15]]) { g.beginPath(); g.ellipse(W / 2, H * y, W * a, H * b, 0, 0, 7); g.fill(); } g.clearRect(0, H * 0.615, W, H * 0.035); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 26; i++) { g.globalAlpha = 0.5; g.beginPath(); g.arc((i * 37) % W, (i * 53) % H, 1 + (i % 3), 0, 7); g.fill(); } });
 /** Prints on the floor: list of [x, z, yaw, side, length]. Yaw 0 walks toward -Z. */
 const prints = (P, b, list, color, y = 0.014) => { const r = shoe(P); for (const [x, z, yaw, side, L = 0.3] of list) b.at({ x: x + Math.cos(yaw) * side * L * 0.32, y, z: z - Math.sin(yaw) * side * L * 0.32, ry: yaw * 180 / Math.PI - side * 7 }, () => b.flatCard('decal', r, 0, 0, 0, L * 0.39, L, { color })); };
 /** Threads that have been let go: they lie where they fell. ends: [[x, y, z], ...] */
@@ -55,7 +55,7 @@ function ki_places(P) { // supper laid along the skirting, for whoever is small 
   for (let i = 0; i < 3; i++) from(P, i + 1, [(1 - i) * 0.42, 0, 0], 0.4, b => { bowl(b, 0, 0.004, 0, 0.085, [0.8, 0.77, 0.68], 11); spoon(b, 0.13, 0.004, 0.02, 8 - i * 9); b.flatCard('decal', P.paint('u_mat', 64, 44, (g, W, H) => { g.fillStyle = 'rgba(150,60,54,.85)'; g.fillRect(2, 2, W - 4, H - 4); g.strokeStyle = 'rgba(214,202,170,.8)'; g.lineWidth = 2; for (let x = 8; x < W; x += 10) { g.beginPath(); g.moveTo(x, 3); g.lineTo(x, H - 3); g.stroke(); } g.setLineDash([4, 3]); g.strokeRect(4, 4, W - 8, H - 8); }), 0.03, 0.006, 0, 0.36, 0.25); if (i === 2) b.lathe('leather', 0, 0.035, 0, [[0.07, 0], [0, 0.003]], 10, { color: [0.5, 0.2, 0.06] }); });
 }
 function ce_prints(P) { // out of the coal heap, one aisle further every time. They always stop with the feet together.
-  const walk = (a, z0, len, seed) => b => { const n = Math.round(len / 0.44), out = []; for (let i = 0; i <= n; i++) { const x = a - i * 0.44; out.push([x, z0 + 0.1 * Math.sin(i * 0.9 + seed), Math.PI / 2 + 0.12 * Math.cos(i * 0.9 + seed), i % 2 ? 1 : -1, 0.4]); } prints(P, b, out, [0.5, 0.5, 0.56]); }, stop = (x, z) => b => prints(P, b, [[x, z, Math.PI / 2, 1, 0.4], [x, z, Math.PI / 2, -1, 0.4]], [0.62, 0.62, 0.68]);
+  const walk = (a, z0, len, seed) => b => { const n = Math.round(len / 0.44), out = []; for (let i = 0; i <= n; i++) { const x = a - i * 0.44; out.push([x, z0 + 0.1 * Math.sin(i * 0.9 + seed), Math.PI / 2 + 0.12 * Math.cos(i * 0.9 + seed), i % 2 ? 1 : -1, 0.4]); } prints(P, b, out, [0.2, 0.2, 0.215]); }, stop = (x, z) => b => prints(P, b, [[x, z, Math.PI / 2, 1, 0.4], [x, z, Math.PI / 2, -1, 0.4]], [0.3, 0.3, 0.32]);
   const legs = [[0, 2.2], [-2.64, 2.2], [-5.28, 1.76]]; legs.forEach(([x, len], i) => { const w = P.part('', [0, 0, 0], walk(x, 0, len, i), { hidden: true }), s = P.part('', [0, 0, 0], stop(x - len - 0.44, 0), { hidden: true }); away(P, [[x - len / 2, 0, 0]], 1.5, v => { w.visible = v > i; s.visible = v === i + 1 || (i === 2 && v > 2); }); });
 }
 
@@ -63,7 +63,7 @@ function ce_prints(P) { // out of the coal heap, one aisle further every time. T
 function pramUnseen(P) { const b = P.parts.baby, y = b.position.y, z = b.position.z; P.shift(v => { b.visible = v < 3; b.position.y = y + [0, 0.1, 0.13][Math.min(2, v)]; b.position.z = z - [0, 0.02, 0.24][Math.min(2, v)]; b.rotation.x = [0, 0.1, -0.12][Math.min(2, v)]; }); } // it sits up. It leans out. It gets down
 function wh_doll(P) { const n = P.part('doll', [0, 0, 0], b => { b.at({ s: 1.05 }, () => TOYS.doll(b, [0.6, 0.55, 0.45])); }, { hidden: true, ry: -12 }), s = strings(P, [[0, 0.46, 0], [-0.1, 0.13, -0.05], [0.1, 0.13, -0.05]], 3.75); s.visible = false; P.shift(v => { n.visible = s.visible = v >= 3; }, { r: 0.6 }); }
 function nu_puppet(P) { // on top of the toy shelf. The threads have the weight of her now
-  const lift = [0, 0.035, 0.12, 0.24]; let n = 0; const d = P.part('doll', [0, 0, 0], b => { b.at({ s: 0.95 }, () => TOYS.doll(b, [0.2, 0.26, 0.4])); strings(P, [[0.012, 0.42, 0], [-0.1, 0.12, -0.05], [0.1, 0.12, -0.05]], 3.05, { r: 0.0022 }); });
+  const lift = [0, 0.035, 0.12, 0.24]; let n = 0; const d = P.part('doll', [0, 0, 0], b => { b.at({ s: 0.95 }, () => TOYS.doll(b, [0.2, 0.26, 0.4])); strings(P, [[0.012, 0.42, 0], [-0.1, 0.12, -0.05], [0.1, 0.12, -0.05]], 2.85, { r: 0.0022 }); });
   P.shift(v => { n = Math.min(3, v); d.position.y = lift[n]; d.rotation.x = n > 1 ? 0.12 : 0; }, { r: 0.7 }); P.update(S => { d.rotation.z = (S.dist < 1.6 ? 0.006 : 0.02) * n * Math.sin(S.t * 1.1); });
 }
 function bedUnseen(P) { const at = { 2: 1, 3: 2, 1: 3 }[P.o.i ?? 0], { made, used, lump } = P.parts; if (!at) return; let slept = false; P.shift(v => { slept = v >= at; }, { r: 1 }); P.update(() => { if (slept) { made.visible = lump.visible = false; used.visible = true; } }); } // one more slept in
@@ -100,8 +100,8 @@ function li_spell(P) {
 
 // ---- The party: dust on the ballroom floor, and who danced in it
 function ba_steps(P) {
-  const ring = (R, n, ph) => b => { const L = []; for (let i = 0; i < n; i++) { const a = ph + i / n * TAU * 0.86, turn = a + Math.PI / 2 + 0.5 * Math.sin(i * 2.1); L.push([Math.sin(a) * R, Math.cos(a) * R, a - Math.PI / 2 + 0.3 * Math.sin(i * 1.7), i % 2 ? 1 : -1, 0.3], [Math.sin(a) * (R - 0.42), Math.cos(a) * (R - 0.42), turn, i % 2 ? -1 : 1, 0.23]); } prints(P, b, L, [0.42, 0.46, 0.6]); };
-  from(P, 1, [0, 0, 0], 2, ring(1.5, 14, 0.4)); from(P, 2, [-1.3, 0, 3.6], 1.7, ring(1.15, 11, 2.2)); from(P, 3, [2.3, 0, 2.2], 0.5, b => prints(P, b, [[0, 0, 0.9, 1, 0.17], [0, 0, 0.9, -1, 0.17]], [0.62, 0.66, 0.8])); // small shoes, side by side. Nobody asked her to dance
+  const ring = (R, n, ph) => b => { const L = []; for (let i = 0; i < n; i++) { const a = ph + i / n * TAU * 0.86, turn = a + Math.PI / 2 + 0.5 * Math.sin(i * 2.1); L.push([Math.sin(a) * R, Math.cos(a) * R, a - Math.PI / 2 + 0.3 * Math.sin(i * 1.7), i % 2 ? 1 : -1, 0.3], [Math.sin(a) * (R - 0.42), Math.cos(a) * (R - 0.42), turn, i % 2 ? -1 : 1, 0.23]); } prints(P, b, L, [0.27, 0.27, 0.3]); };
+  from(P, 1, [0, 0, 0], 2, ring(1.5, 14, 0.4)); from(P, 2, [-1.3, 0, 3.6], 1.7, ring(1.15, 11, 2.2)); from(P, 3, [2.3, 0, 2.2], 0.5, b => prints(P, b, [[0, 0, 0.9, 1, 0.17], [0, 0, 0.9, -1, 0.17]], [0.34, 0.34, 0.37])); // small shoes, side by side. Nobody asked her to dance
 }
 
 // ---- Alistair: I will not let you go
