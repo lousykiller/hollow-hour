@@ -77,7 +77,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     if (session.isHost && (saveT += dt) > 5 && !state.lobby) { saveT = 0; try { localStorage.setItem(SAVE, JSON.stringify({ at: Date.now(), room, solo, char: me.char, pid: session.pid, state })); } catch { /* full or private */ } }
     if (p.st !== lastSt) { if (p.st === 'waking') audio.sfx('blanket'); lastSt = p.st; }
     return { stuck: stuckT > 1.6, state: V, me: session.pid, prompts, held: heldId, hostT: state.t, input: inp, fear, isHost: session.isHost, roster: session.roster, status: session.status, room,
-      sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, gentle: gentle() };
+      sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, brightness: ui.settings?.brightness, gentle: gentle() };
   }
 
   // your own heart, in your hand: lub-dub on phones that can buzz, faster and harder as it gets close

@@ -86,7 +86,7 @@ ui.on('settings', s => { if (render && QUALITY[s.quality] !== undefined && s.qua
 
 async function enter() { // the host opened the door
   mode = 'loading'; ui.show('loading', { progress }); try { await build(); } catch { return; }
-  if (mode !== 'loading') return; panels ||= createPanels(document.querySelector('.hh') || document.body, { send: i => game?.send(i), audio, ui }); ui.show('hud'); mode = 'play'; started = true; if (ui.settings.realVoice) mic.start();
+  if (mode !== 'loading') return; panels ||= createPanels(document.querySelector('.hh') || document.body, { send: i => game?.send(i), audio, ui }); ui.show('hud'); ui.input.torch = true; mode = 'play'; started = true; // the house is dark: the flashlight starts on if (ui.settings.realVoice) mic.start();
   try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not allowed */ }
 }
 
