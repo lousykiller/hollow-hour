@@ -44,7 +44,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
       const aw = (d.awards || []).slice(0, 12), mins = d.minutes ? `${Math.round(d.minutes)} minutes in the house` : null, meta = [mins, d.deaths !== undefined && `${d.deaths | 0} wake-ups`, d.keepsakes !== undefined && `${d.keepsakes | 0} of 12 keepsakes`].filter(Boolean);
       return h('div.hh-page.credits', h('header', h('div.head', h('small', '3:08 AM'), h('h2', 'Good morning'), meta.length > 0 && h('p.net', meta.join('  \u00b7  ')))),
         h('div.scroll', { 'data-scroll': true }, h('div.awards', ...aw.map(a => h('article', h('i.cameo', portrait(a.char)), h('div', h('small', nameOf(a)), h('b', String(a.title || '').slice(0, 40)), h('p', String(a.line || '').slice(0, 120)))))),
-          h('div.roll', ...(d.credits || [['The Hollow Hour', 'A small game about promises'], ['Starring', 'You, and whoever screamed loudest'], ['Fonts', 'Federo by Cyreal. Alegreya Sans by Huerta Tipografica.'], ['No animals were harmed', 'Willow has a different opinion']]).map(([a, b]) => h('p', h('small', a), h('span', b))))),
+          h('div.roll', ...(d.credits || [['The Hollow Hour', 'A small game about promises'], ['Starring', 'You, and whoever screamed loudest'], ['Fonts', 'Federo by Cyreal. Alegreya Sans by Huerta Tipografica.'], ['No pets were harmed', 'Roadie would like that in writing']]).map(([a, b]) => h('p', h('small', a), h('span', b))))),
         h('footer', btn('Play again', () => emit('again'), { cls: 'primary', ico: 'wake' }), btn('Back to the start', () => emit('title'), {})));
     },
     // ---- sheets over the game

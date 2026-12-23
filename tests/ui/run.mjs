@@ -3,6 +3,7 @@ import { build } from 'esbuild'; import { mkdirSync, rmSync } from 'node:fs'; im
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const root = fileURLToPath(new URL('../../', import.meta.url)), shots = root + '.shots/ui/', only = process.argv[2]; rmSync(shots, { recursive: true, force: true }); mkdirSync(shots, { recursive: true });
 const js = (await build({ entryPoints: [root + 'src/render/dev/ui.js'], bundle: true, format: 'iife', write: false, logLevel: 'error' })).outputFiles[0].text;
+import { createStage } from '../../src/front/stage.js';
 const T0 = Date.now(), browser = await pw.chromium.launch(), rows = [], errors = []; let fails = 0;
 // name, w, h, [left, top, right, bottom] insets
 const SIZES = [['667x320', 667, 320], ['667x375', 667, 375], ['844x390', 844, 390, [47, 0, 47, 21]], ['932x430', 932, 430, [59, 0, 59, 21]], ['390x844', 390, 844, [0, 47, 0, 34]], ['1280x800', 1280, 800], ['375x667', 375, 667], ['360x740', 360, 740], ['844x340', 844, 340, [47, 0, 47, 0]]].filter(s => !only || s[0] === only);
@@ -29,6 +30,7 @@ function audit({ name, ins }) {
     const own = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()), hitbox = e.matches('button,input'), solid = e.hasAttribute('data-solid');
     if (e.closest('.hh-sub p') && e.closest('.hh-sub p') !== e) continue;
     if (!own && !hitbox && !solid) continue;
+    const cs = getComputedStyle(e); if ((cs.userSelect || cs.webkitUserSelect) !== 'none') bad.push(`a long press selects ${tag(e)}`);
     let r = e.getBoundingClientRect(); const logo = !!e.closest('.hh-logo'); if (own && !hitbox && !solid && !logo) { const g = document.createRange(); g.selectNodeContents(e); r = g.getBoundingClientRect(); }
     if (r.width < 1 || r.height < 1) continue;
     const scroller = e.closest('[data-scroll]'); let box = { l: r.left, t: r.top, r: r.right, b: r.bottom };
@@ -61,6 +63,9 @@ const layout = SIZES.map(async ([size, w, h, ins = [0, 0, 0, 0]]) => {
   }
   fails += f; rows.push([`layout ${size}`, `${names.length - f}/${names.length}`]); await p.context().close();
 });
+
+// ---- the menu's own stage: half an hour of waiting on the title and in the line-up, and no animal ever comes by (they are a surprise for later)
+for (const m of ['title', 'line']) { const seen = new Set(), st = createStage({ seed: 5, onBeat: k => seen.add(k) }); st.set(m); for (let i = 0; i < 18000; i++) { const v = st.view(0.1); if (Object.keys(v.state.npcs).length) { fails++; console.log('FAIL a pet on the menu', m); break; } } for (const k of ['knock', 'windows', 'door', 'gate']) if (!seen.has(k)) { fails++; console.log('FAIL the menu never does', k, 'in', m); } }
 
 // ---- touch
 async function touch() {

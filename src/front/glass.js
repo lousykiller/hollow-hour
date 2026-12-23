@@ -27,11 +27,10 @@ const dash = () => svg('<svg class="top" viewBox="0 0 1000 100" preserveAspectRa
 const wheel = () => svg('<svg class="wheel" viewBox="0 0 300 150" aria-hidden="true"><path d="M14 160a136 136 0 0 1 272 0" fill="none" stroke="#04060a" stroke-width="22"/><path d="M8 160a142 142 0 0 1 284 0" fill="none" stroke="#7f9bcc" stroke-opacity=".28" stroke-width="1.4"/><path d="M150 160L70 78M150 160l80-82" stroke="#04060a" stroke-width="16"/></svg>');
 const walkie = () => svg('<svg class="walkie" viewBox="0 0 60 110" aria-hidden="true"><path d="M14 40V4a4 4 0 0 1 8 0v36z" fill="#0a0e16"/><rect x="8" y="34" width="44" height="74" rx="7" fill="#1a2233" stroke="#5d77a6" stroke-opacity=".5"/><path d="M17 74h26M17 80h26M17 86h26M17 92h26" stroke="#060910" stroke-width="3"/><rect x="16" y="42" width="20" height="14" rx="2" fill="#0a1410"/><circle class="led" cx="44" cy="48" r="3.4" fill="#ff3b2e"/><path d="M12 98l38 6" stroke="#f2c62a" stroke-width="7" opacity=".85"/></svg>');
 const charm = () => svg('<svg class="charm" viewBox="0 0 40 120" aria-hidden="true"><path d="M20 0v58" stroke="#7f8ba6" stroke-width="1.2"/><path d="M27 60a15 15 0 1 0 6 21 12 12 0 1 1-6-21z" fill="#c9b684"/><path d="M22 88v12" stroke="#7f8ba6" stroke-width="1"/><path d="M22 98l2.6 5.4 6 .8-4.400 4.100 1.100 5.900-5.300-2.900-5.300 2.900 1.100-5.900-4.400-4.100 6-.8z" fill="#c9b684"/></svg>');
-const PAW = [[0, 6, 9, 7.5], [-10, -5, 4, 5.4], [-3.6, -10.5, 4, 5.6], [3.8, -10.5, 4, 5.6], [10.2, -5, 4, 5.4]];
 const PALM = [[-7.5, 4, 8.5, 12], [7.5, 5, 7.5, 11.5], [0, -8, 15, 6], [0, 8, 8, 8]];
 const HAND = (() => { const o = [...PALM]; for (const [a, l, r] of [[-0.4, 38, 4.3], [-0.12, 45, 4.6], [0.14, 43, 4.4], [0.42, 34, 3.8]]) for (const [k, q, n] of [[0.5, 1, 5.4], [0.76, 0.96, 5], [1, 1.04, 5.6]]) o.push([Math.sin(a) * l * k * 1.05, -Math.cos(a) * l * k, r * q, n, a]); for (const [x, y, r] of [[-17.5, 1, 5.4], [-23.5, -7, 5.2]]) o.push([x, y, r, r * 1.35, -0.75]); return o; })();
 
-/** createGlass(root) -> { el, mode(k), melt(), update(dt), wipe(x,y), paw(), black(on), flash() } */
+/** createGlass(root) -> { el, mode(k), melt(), update(dt), wipe(x,y), knock(), black(on), flash() } */
 export function createGlass({ calm = () => false } = {}) {
   const c = h('canvas.fr-ice'), digits = h('b', '3:07'), radio = h('div.radio', h('span', digits, h('small', 'AM')));
   const van = h('div.fr-van', roof(), h('i.pillar.l'), h('i.pillar.r'), charm(), h('div.dash', dash(), wheel(), radio, walkie())), flashEl = h('i.fr-flash'), blackEl = h('i.fr-black');
@@ -51,7 +50,11 @@ export function createGlass({ calm = () => false } = {}) {
     /** The gate: the ice stays shut, and there is one small handprint on the far side of it. */
     hold(on) { held = on; setCls(el, 'held', on); if (!on && ready && mode === 'title') { target = 'edge'; meltT = 2.6; } },
     jolt() { van.animate?.([{ translate: '0 0' }, { translate: '5px -4px' }, { translate: '-4px 3px' }, { translate: '0 0' }], 150); },
-    paw() { if (!P) return; const W = w / k, H = hh / k, y = H * 0.74; for (const [dx, r] of [[-0.03, -0.15], [0.04, 0.12]]) print(PAW, W * (0.66 + dx), y, 1.5, r, 0.95); },
+    /** Breath on the outside of the glass, then one small hand in it, dragged away. */
+    knock() {
+      if (!P) return; const W = w / k, H = hh / k, x = W * (W < H ? 0.32 : 0.66), y = H * (W < H ? 0.56 : 0.42), r = 105 * k, f = g.createRadialGradient(x * k, y * k, 0, x * k, y * k, r); f.addColorStop(0, 'rgba(150,176,216,.8)'); f.addColorStop(0.55, 'rgba(130,156,200,.55)'); f.addColorStop(1, 'rgba(120,146,190,0)');
+      g.fillStyle = f; g.fillRect(x * k - r, y * k - r, r * 2, r * 2); for (let i = 0; i < 5; i++) print(HAND, x + i * 3, y + i * 11, 1.2, 0.2, 0.95 - i * 0.2);
+    },
     flash(a = 1) { flashEl.style.transition = 'none'; flashEl.style.opacity = a; flashEl.offsetWidth; flashEl.style.transition = 'opacity .7s'; flashEl.style.opacity = 0; },
     black(on, secs = 0.5) { blackEl.style.transitionDuration = (on ? secs : 0) + 's'; setCls(blackEl, 'on', on); },
     get isReady() { return ready; }, resize,
