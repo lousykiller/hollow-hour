@@ -68,7 +68,9 @@ export default {
       return;
     }
     // ---- running
+    c.nx ||= {};
     for (const p of list(s)) { if (c.pr[p.pid] === undefined) c.pr[p.pid] = Math.max(0, c.h); if (p.st !== 'ok') continue; const q = project(L, p, c.pr[p.pid]); if (q.off < 5) c.pr[p.pid] = q.m; }
+    for (const id in c.pr) { const p = s.players[id]; let i = c.nx[id] || 1; while (p && i < L.at.length - 1 && (near(p, L.pts[i], 2.4) && c.pr[id] > L.at[i] - 4 || c.pr[id] > L.at[i] + 3)) i++; c.nx[id] = i; } // the next corner for each of them: the words, the guiding flame
     const hid = list(s).filter(p => p.st === 'hidden' && !c.out[p.pid]), run = upright(s).filter(p => !c.out[p.pid]); if (C.foe === 'arms') run.push(...hid); let lead = 0, last = 1e9; for (const p of run) { lead = Math.max(lead, c.pr[p.pid]); last = Math.min(last, c.pr[p.pid]); }
     if (!run.length && !hid.length) { c.heat = 1; if (!list(s).some(p => p.st === 'asleep' && !c.out[p.pid])) api.wipe('chase'); return; }
     c.prog = Math.max(c.prog, lead / L.len); c.leg = pointAt(L, lead).i; if (last < 1e9) c.gap = Math.max(0, last - c.h); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);
