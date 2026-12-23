@@ -11,13 +11,13 @@ const MODES = {
 };
 
 export function createRoomLights(ids, rooms = {}) {
-  const mid = ids.map(id => { const b = rooms[id]?.b; return b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, rooms[id].y || 0] : [0, 0, 0]; }), wait = ids.map(() => 0), since = ids.map(() => 9);
+  const mid = ids.map(id => { const b = rooms[id]?.b; return b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, rooms[id].y || 0] : [0, 0, 0]; }), wait = ids.map(() => 0), since = ids.map(() => 9), gold = ids.map(() => 0);
   const cur = ids.map(() => [...MODES.dim]); let flashT = 9, nextBolt = 14, mode = ids.map(() => 'dim');
   return {
     bolt() { flashT = 0; },
     state(id) { return mode[ids.indexOf(id)]; },
     /** from: where power comes back from or fails from; a change rolls through the house instead of landing everywhere at once. */
-    update(lights, dt, t, { reduceFlash = false, snap = false, from = null } = {}) {
+    update(lights, dt, t, { reduceFlash = false, snap = false, from = null, memory = null } = {}) {
       flashT += dt; nextBolt -= dt;
       if (nextBolt <= 0) { flashT = 0; nextBolt = 18 + 25 * Math.abs(Math.sin(t * 13.7)); }
       let flash = flashT < 0.09 ? 1 : flashT < 0.16 ? 0.15 : flashT < 0.26 ? 0.75 : Math.max(0, 0.5 - (flashT - 0.26));
@@ -34,7 +34,10 @@ export function createRoomLights(ids, rooms = {}) {
         const warm = m === 'on' && since[i] < 1.5 && !reduceFlash ? (since[i] < 0.22 ? 1.5 : since[i] < 0.5 ? 0.15 : 1 + 0.35 * Math.max(0, 1.1 - since[i])) : 1; // bulbs surge, sag once, then hold
         const pulse = m === 'red' ? 0.85 + 0.15 * Math.sin(t * 2.4) : 1;
         shared.uRoomW.value[i].set(c[0] * n * pulse, c[1] * n * pulse * warm, c[2], flash * (ids[i] === 'yard' || ids[i] === 'tower' ? 0.3 : 0.05));
-        shared.uRoomT.value[i].set(c[3], c[4], c[5]);
+        // a memory of the past plays here: the room warms to old gold, then lets go
+        gold[i] += ((memory === ids[i] ? 1 : 0) - gold[i]) * (snap ? 1 : Math.min(1, dt * 1.6));
+        if (gold[i] > 0.004) { const g = gold[i], w = shared.uRoomW.value[i], breathe = 1 + 0.05 * Math.sin(t * 1.3); w.x += (1.15 * breathe - w.x) * g; w.y += (0.75 * breathe - w.y) * g; shared.uRoomT.value[i].set(c[3] + (1.5 - c[3]) * g, c[4] + (0.98 - c[4]) * g, c[5] + (0.42 - c[5]) * g); }
+        else shared.uRoomT.value[i].set(c[3], c[4], c[5]);
       }
     },
   };

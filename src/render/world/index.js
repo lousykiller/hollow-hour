@@ -91,7 +91,8 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
   function update(view, dt, camera, o) {
     const state = view.state || {}, players = state.players || {}, { me, cam } = o, snap = first || !!view.snap;
     const here = roomAt(camera.position.x, camera.position.y, camera.position.z) || me.room || 'foyer';
-    roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, snap, from: [me.x, me.z, me.y] });
+    const mem = state.scene?.k?.startsWith('replay_') ? state.scene : null, memSpot = mem && (mem.x !== undefined ? mem : mem.d || mem.data);
+    roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, snap, from: [me.x, me.z, me.y], memory: memSpot && roomAt(memSpot.x, memSpot.y + 0.5, memSpot.z) });
     const start = new Set([here]), mine = roomAt(me.x, me.y + 0.5, me.z); if (mine) start.add(mine);
     visible = cull(camera, start);
     for (const id of mansion.ids) mansion.rooms[id].visible = visible.has(id);
@@ -133,6 +134,8 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
 
     const ctx = { dt, lightState: id => roomLights.state(id), glow: (x, y, z, s, r, g, b) => sprites.add(x, y, z, s, r, g, b), pointHint: (x, y, z, c, i, r) => dyn.hint(x, y, z, c, i, r), fx };
     for (const a of mansion.animated) if (visible.has(a.room)) a.fn(time, ctx);
+    // gold motes rise around a memory
+    if (memSpot) { dyn.hint(memSpot.x, memSpot.y + 1.6, memSpot.z, 0xffc267, 6, 7); if (Math.random() < dt * 14) fx.emit(memSpot.x + (Math.random() - 0.5) * 4, memSpot.y + Math.random() * 1.2, memSpot.z + (Math.random() - 0.5) * 4, { vy: 0.35, life: 2.6, size: 0.05, grow: -0.005, alpha: 0.8, color: [1.6, 1.1, 0.4] }); }
     // props
     const S = { state, puz: state.puz || {}, flags: state.flags || {}, items: state.puz?.items || {}, t: time, dt, snap, players, me, here, reduceFlash: !!view.reduceFlash, light: ctx.lightState, glow: ctx.glow, hint: ctx.pointHint, emit: fx.emit, shared };
     for (const u of mansion.updaters) if (visible.has(u.room)) { S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }

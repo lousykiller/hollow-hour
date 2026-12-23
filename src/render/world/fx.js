@@ -90,7 +90,7 @@ export function createFx(scene, mansion) {
     get gust() { return gust; },
     update(dt, { outdoor, indoorDust, viewHeight, fov, quality, ground = 0 }) {
       outT += dt; const g = Math.sin(outT * 0.31) + Math.sin(outT * 0.53 + 1.7) * 0.7 + Math.sin(outT * 0.117 + 4) * 0.6; gust += (Math.max(0, Math.min(1, g * 0.6)) - gust) * Math.min(1, dt * 1.2);
-      uGust.value = gust; uGround.value = ground; uWind.value.x += dt * (1.5 + gust * 5); uWind.value.y += dt * (0.4 + gust * 1.2); shared.uGust && (shared.uGust.value = gust); drift.visible = outdoor && quality > 0;
+      uGust.value = gust; uGround.value = ground; uWind.value.x += dt * (1.5 + gust * 5); uWind.value.y += dt * (0.4 + gust * 1.2); shared.uGust.value = gust; drift.visible = outdoor && quality > 0;
       uScale.value = viewHeight / (2 * Math.tan(fov * Math.PI / 360));
       snow.visible = outdoor; snow.geometry.setDrawRange(0, quality > 1 ? 1600 : quality > 0 ? 1000 : 500);
       dust.visible = indoorDust && quality > 0;
