@@ -82,7 +82,7 @@ export const LINES = {
   boot_in: { who: null, text: 'There is one red boot in the dining room. It was out in the snow a minute ago.' },
   hint_wait: { who: null, text: 'Not yet. You have nearly got it.' },
   dog_wall: { who: null, text: 'Roadie is growling at a blank wall. The wall is trying not to giggle.' },
-  kind_roadie: { who: null, text: 'The tag clicks back on. Roadie walks in a circle so everyone can hear it.' },
+  kind_willow: { who: null, text: 'The bell goes back on. Willow walks away without a sound, to make a point.' },
   dog_fed: { who: null, text: 'Roadie takes the biscuit under a chair, to kill it properly.' },
   bell_pip: { who: null, text: 'A bell rings behind you, all by itself. The label says PIP.' },
 
@@ -240,7 +240,7 @@ export const KEEPSAKES = {
   k_dance: { name: 'Dance card', text: 'Every line reads: Pip.' },
   k_candle: { name: 'Birthday candle', text: 'The eighth. Never the ninth.' },
   k_blank: { name: 'Blank cylinder', text: 'Labelled MORNING. Nothing on it yet.' },
-  k_tag: { name: 'Dog tag', text: 'ROADIE. On the back: IF FOUND, HE IS NOT LOST. YOU ARE.' },
+  k_tag: { name: 'Cat bell', text: 'On a ribbon. Somebody small took it off, so that she could sneak.' },
 };
 
 // Three hints a puzzle: something vague, something narrower, then the answer. The answer is only ever given to somebody who asks for it.

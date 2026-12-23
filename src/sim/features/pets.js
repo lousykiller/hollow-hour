@@ -8,10 +8,11 @@ import { SPOTS, wallOpen } from './gerald.js';
 import { ANCHORS } from '../../shared/anchors.js';
 import { DOORS } from '../../shared/mapdata.js';
 
-const HOME = { willow: { 2: ANCHORS.cat_shelf ?? { x: -8.6, y: 1.5, z: -7.2 }, 5: { x: 15.6, y: 0, z: 13.4 } }, roadie: { 3: { x: -10.2, y: 5, z: -3.3 }, 4: { x: -12.4, y: 0, z: -22.4 } } };
+const shelf = a => ({ x: a.x, y: a.y + (a.h ?? 0), z: a.z, yaw: (a.ry ?? 0) * Math.PI / 180, room: a.room });   // Willow's gap between the china cats
+const HOME = { willow: { 2: shelf(ANCHORS.ki_catshelf ?? ANCHORS.di_shelf), 5: { x: 15.6, y: 0, z: 13.4 } }, roadie: { 3: { x: -10.2, y: 5, z: -3.3 }, 4: { x: -12.4, y: 0, z: -22.4 } } };
 export const WHO = { 2: 'willow', 3: 'roadie', 4: 'roadie', 5: 'willow' };
 const npcs = api => api.state.npcs, make = (api, kind, a, o = {}) => (npcs(api)[kind] = { kind, x: a.x, y: a.y, z: a.z, yaw: a.yaw ?? 0, mode: 'idle', ...(kind === 'roadie' ? { on: null, shiver: 0 } : {}), ...o });
-const busy = api => { const s = api.state; return !!(s.chase || s.boss || s.scene || s.lesson); }, room = (api, a) => api.world.roomAt(a.x, a.y + 0.3, a.z), players = api => Object.values(api.state.players).filter(p => p.st === 'ok');
+const busy = api => { const s = api.state; return !!(s.chase || s.boss || s.scene || s.lesson); }, room = (api, a) => a.room ?? api.world.roomAt(a.x, a.y + 0.3, a.z), players = api => Object.values(api.state.players).filter(p => p.st === 'ok');
 const unseen = (api, a, r = 6) => players(api).every(p => dist(p, a) > r && p.room !== room(api, a)), home = (api, k) => HOME[k][act(api)];
 const go = (api, k) => { delete npcs(api)[k]; };
 
@@ -37,9 +38,9 @@ export const quiet = {
     const s = api.state, z = (s.puz.quiet ??= { on: null, next: 0, stray: 300 }), v = z.on, k = WHO[act(api)];
     if (v) {
       const n = npcs(api)[v.k]; if (!n || n.on || busy(api)) { if (n && !n.on && n.quiet) go(api, v.k); z.on = null; z.next = s.t + REST_S; return; }
-      v.t += dt; if (v.ph === 'in') { n.mode = 'walk'; if (walkTo(api, n, v.to, v.k === 'willow' ? 0.8 : 1, dt)) { v.ph = 'stay'; v.t = 0; n.mode = v.do; n.yaw += 2; } else if (v.t > 40) v.ph = 'out'; }
+      v.t += dt; if (v.ph === 'in') { n.mode = 'walk'; if (walkTo(api, n, v.to, v.k === 'willow' ? 1 : 1.2, dt)) { v.ph = 'stay'; v.t = 0; n.mode = v.do; n.yaw += 2; } else if (v.t > 80) v.ph = 'out'; }
       else if (v.ph === 'stay') { n.mode = v.do; if (players(api).some(p => p.room === v.r)) v.seen += dt; if (v.seen > STAY_S || v.t > 75) { v.ph = 'out'; v.t = 0; } }
-      else { n.mode = 'walk'; if (walkTo(api, n, v.from, 1, dt) || v.t > 40) { go(api, v.k); z.on = null; z.next = s.t + REST_S; } }
+      else { n.mode = 'walk'; if (walkTo(api, n, v.from, 1.1, dt) || v.t > 60) { go(api, v.k); z.on = null; z.next = s.t + REST_S; } }
       return;
     }
     if (!k || !s.flags['met_' + k] || busy(api) || s.arm || npcs(api)[k] && (npcs(api)[k].on || !unseen(api, npcs(api)[k])) || !cool(api, 'quiet', 4)) return;
@@ -70,7 +71,7 @@ export const willow = {
     if (n?.stay) { if (nearest(api, n)[1] < 22 && !s.flags.picked_us) { flag(api, 'picked_us'); api.say('ep_van_pets_1'); sayLater(api, [5, 'ep_van_pets_2']); api.sfx('meow', n.x, n.y + 0.6, n.z); } return; }
     if (n?.quiet || act(api) === 7) return; if (WHO[act(api)] !== 'willow') { if (n && unseen(api, n)) go(api, 'willow'); return; }
     // The first meeting. The kitchen door has slammed, it is dark and quiet, and two eyes open on the shelf.
-    if (!s.flags.met_willow) { if (s.act > 2 || is(api, 'a2_sneak') && s.stepT > 9 && !busy(api)) { flag(api, 'met_willow'); if (s.act === 2) { make(api, 'willow', home(api, 'willow'), { high: 1, mode: 'stare', eyes: 1 }); sayLater(api, [2, 'host_cat', null, 'a2_sneak']); } } return; }
+    if (!s.flags.met_willow) { if (!is(api, 'a2_sneak') || is(api, 'a2_sneak') && s.stepT > 9 && !busy(api) && (nearest(api, home(api, 'willow'))[1] < 6 || s.stepT > 40)) { flag(api, 'met_willow'); if (is(api, 'a2_sneak')) { make(api, 'willow', home(api, 'willow'), { high: 1, mode: 'stare', eyes: 1 }); if (nearest(api, home(api, 'willow'))[1] < 9) sayLater(api, [2, 'host_cat', null, 'a2_sneak']); } } return; }
     if (z.paw && n) { if (api.t < z.paw) return; z.paw = 0; n.mode = 'smug'; api.sfx('plate_smash', n.x, n.y, n.z); api.noise(n.x, n.y, n.z, 16, null); api.say('cat_crash'); return; }
     if (n && !s.chase && foeNear(api, 'hush', n, 7) && nearest(api, n)[1] < 12 && cool(api, 'cat_hush', 300)) { n.mode = 'purr'; api.sfx('purr', n.x, n.y + 0.4, n.z); api.say('cat_hush'); }
     // The worst possible moment: something is hunting nearby and somebody is creeping past.
@@ -103,10 +104,10 @@ export const roadie = {
     const s = api.state; let n = npcs(api).roadie; if (n?.stay || n?.quiet) return;
     if (WHO[act(api)] === 'roadie' && !s.flags.met_roadie) {
       // The first meeting, upstairs: a terrible growl, and the shadow of a wolf all over the wall. Then he steps out.
-      if (s.act > 3) { flag(api, 'met_roadie'); return; } if (!is(api, 'a3_dolls') || busy(api) || s.stepT < 1.5 || !players(api).some(p => p.room === 'westhall')) return;
-      const h = home(api, 'roadie'); flag(api, 'met_roadie'); n = make(api, 'roadie', h, { mode: 'growl', wolf: 1, busy: 1, _wolf: api.t + 5 }); api.sfx('dog_growl', h.x, h.y + 1, h.z); return;
+      if (s.act > 3) { flag(api, 'met_roadie'); return; } if (!is(api, 'a3_dolls') || busy(api) || !(nearest(api, api.anchors.wh_wolf)[1] < 9 || s.stepT > 30 && players(api).some(p => p.room === 'westhall'))) return;
+      const h = { x: -8.3, y: 5, z: 11.6, yaw: Math.PI / 2 };   /* between the night-light and the long bare wall, wh_wolf */ flag(api, 'met_roadie'); n = make(api, 'roadie', h, { mode: 'growl', wolf: 1, busy: 1, _wolf: api.t + 5 }); api.sfx('dog_growl', h.x, h.y + 1, h.z); return;
     }
-    if (n?._wolf) { if (api.t < n._wolf) return; delete n._wolf; n.wolf = 0; n.busy = 0; n.mode = 'sit'; api.sfx('yip', n.x, n.y + 0.4, n.z); api.say('new_roadie'); return; }
+    if (n?._wolf) { if (api.t < n._wolf) return; delete n._wolf; n.wolf = 0; n.busy = 0; n.mode = 'sit'; n._idle = api.t + 8; api.sfx('yip', n.x, n.y + 0.4, n.z); api.say('new_roadie'); return; }
     // Between the party and the Hush, on the stairs. She stops.
     if (s.chase?.id === 'c3' && s.flags.pet_stair && !s.flags.pet_stood) { const f = s.foes.hush; if (f) { flag(api, 'pet_stood'); const [who] = nearest(api, f), p = who && s.players[who], d = p ? Math.max(0.1, Math.hypot(p.x - f.x, p.z - f.z)) : 1, x = p ? f.x + (p.x - f.x) / d * 1.5 : f.x, z = p ? f.z + (p.z - f.z) / d * 1.5 : f.z, g = api.world.groundAt(x, f.y + 0.6, z); make(api, 'roadie', { x, y: g > -Infinity ? g : f.y, z, yaw: Math.atan2(-(f.x - x), -(f.z - z)) }, { mode: 'growl', busy: 1 }); api.sfx('tiny_bark', x, f.y + 0.4, z); sayLater(api, [2, 'c3_wren_dog']); } return; }
     // The Keeper has a brass finger, and somebody very small has had enough of it.
