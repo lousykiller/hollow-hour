@@ -95,7 +95,7 @@ function crowd(P) {
   for (const x of [-0.9, 0.9]) P.lamp(x, 0.3, -1.75, [1, 0.72, 0.36], 1.9, 5, 0); P.lamp(0, 2.3, -2.6, [0.36, 0.5, 1], 1.7, 6, 0);
   const door = Math.atan2(-(11 - P.pos[0]), -(8 - P.pos[2])) - P.ry * Math.PI / 180, turn = v => body.forEach((m, i) => { m.rotation.y = v + 0.06 * wob(i, 8); }); turn(door);
   whenAway(P, 1.2, (n, S) => { const m = S.near(14); turn(n % 2 && m ? facing(P, m) : door); });
-  P.update(S => { const k = S.dist < 2.6 ? 0 : 1; body.forEach((m, i) => { m.scale.z = 1 + 0.008 * k * Math.sin(S.t * 1.5 + i); }); if (S.light(P.room) !== 'on') S.hint(P.pos[0], P.pos[1] + 2.2, P.pos[2] + 3.2, 0x8fb2ff, 6, 6); }); // they breathe, until you are close
+  P.update(S => { const k = S.dist < 2.6 ? 0 : 1; body.forEach((m, i) => { m.scale.z = 1 + 0.008 * k * Math.sin(S.t * 1.5 + i); }); if (S.light(P.room) !== 'on') S.hint(P.pos[0], P.pos[1] + 2.2, P.pos[2] + 3.2, 0x8fb2ff, 6, 6, true); }); // they breathe, until you are close
 }
 /** Dust sheets hung like a theatre curtain and drawn back to show them. */
 function sheetarch(P) {
@@ -126,6 +126,6 @@ function pipnine(P) {
     const q = P.paint('hb_nineplate', 120, 32, (g, W, H) => { g.fillStyle = '#b39a5c'; g.fillRect(-3, -3, W + 6, H + 6); specks(g, W, H, 20, 'rgba(30,20,10,.3)', 1, 5, 9); write(g, WORLD_TEXT.grand.nine, W / 2, 24, 20, { align: 'center', color: '#1c120c', width: 3 }); }); B.card('paint', q, 0, -ph / 2 - 0.14, z - 0.225, 0.84, 0.224); });
   P.lamp(0, h * 0.72, -1.5, [1, 0.8, 0.52], 2.4, 6.5, 0); P.lamp(0, h * 0.62, -1.7, [0.34, 0.48, 1], 1.5, 6, 0);
   P.when(S => !!S.flags.morning, m => { if (m) P.repaint('hb_nine', nine(true)); });
-  P.update(S => { if (S.light(P.room) !== 'on') S.hint(P.pos[0], P.pos[1] + 2.4, P.pos[2] + 2.4, 0x9dbcff, 7, 6.5); });
+  P.update(S => { if (S.light(P.room) !== 'on') S.hint(P.pos[0], P.pos[1] + 2.4, P.pos[2] + 2.4, 0x9dbcff, 7, 6.5, true); });
 }
 export default { stairpaper, bellrow, sagpipes, countdown, falltub, rubble, crowd, sheetarch, slungsheet, pipnine };
