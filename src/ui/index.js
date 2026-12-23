@@ -32,7 +32,8 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
   const inp = createInput({ pad, root, opts: settings, onKey, onMode: k => { root.classList.toggle('kbm', k); hud.relayout(); }, radius: () => root.clientHeight < 360 ? 50 : 54 });
   const hud = createHud({ root, settings, emit, inp, audio, act }); root.append(hud.el);
   const talk = createTalk({ root, audio, emit, settings, hud });
-  const screens = createScreens({ root, emit, act, audio, settings, setSetting, toast: talk.toast, chapters });
+  let report = null;
+  const screens = createScreens({ root, emit, act, audio, settings, setSetting, toast: talk.toast, chapters, report: () => report?.() || '' });
 
   function applySettings() {
     const c = root.classList; c.toggle('lefty', S.lefty); c.toggle('calm', S.reduceMotion); c.toggle('noflash', S.reduceFlash);
@@ -123,7 +124,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
     nudgeHint: on => hud.nudgeHint(on),
     /** The title and lobby backdrop: front.view(dt) is a picture for render, front.ready() once the house is built. */
     front: screens.front,
-    get settings() { return { ...S }; }, setSetting,
+    get settings() { return { ...S }; }, setSetting, setReport(f) { report = f; },
     get screen() { return screens.name || 'hud'; }, get sheet() { return screens.over; }, get mouse() { return inp.kbm; },
     update(view, dt = 1 / 60) {
       dt = Math.min(0.1, dt); screens.update(dt); talk.update(dt);
@@ -146,4 +147,4 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
 /* What the HUD reads, beyond TECH.md:
    prompt.icon 'brace' or 'slam' becomes the big red thumb button, 'vault' turns JUMP into VAULT, 'wake' glows. prompt.p (0..1) is shared progress; for a brace it is strain, and past 0.55 the button says MASH.
    chase.gap in metres drives the red edge. me.stam, me.batt 0..1. me.noise in metres. me.breath 0..1 while hidden. stT is state.t when the status began (time spent also works).
-   project() returns CSS px and behind:true for points behind the camera. Subtitles call audio.babble themselves; main plays every other story sound, including the gasp on 'wake'. */
+   project() returns CSS px and behind:true for points behind the camera. Subtitles call audio.speak themselves (a line with no recording is a silent caption); main plays every other story sound, including the gasp on 'wake'. */

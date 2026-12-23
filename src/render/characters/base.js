@@ -47,8 +47,11 @@ export class Character {
     for (const o of this.own) o.dispose?.();
   }
 }
-/** Stop-motion: the pose is held and only moves on `rate` times a second, while the root keeps gliding. step(dt, mode) gives the time to advance the pose by, or 0 to hold it. */
-export function stepper(rate) {
-  let acc = 0, last = null; const T = 1 / rate;
-  return (dt, mode) => { acc += dt; if (last === null || mode !== last) { const h = Math.max(1 / 60, Math.min(acc, 0.2)); last = mode; acc = 0; return h; } if (acc < T) return 0; const h = Math.min(acc, 0.2); acc %= T; return h; };
-}
+// Everybody moves on every frame (playtest, December 23: held poses read as a broken frame rate). The puppet is in the making, not in the motion.
+const noise1 = (n, a, b) => { const x = Math.sin(n * 127.1 + a * 311.7 + b * 74.7) * 43758.5453; return x - Math.floor(x); };
+/** an easing factor that was tuned for eight poses a second, for a step of h seconds */
+export const ease = (k, h) => 1 - (1 - k) ** (h * 8);
+/** 0..1, wandering smoothly: a new target for every whole number of u */
+export const wob = (u, a = 0, b = 0) => { const i = Math.floor(u), f = u - i, s = f * f * (3 - 2 * f); return noise1(i, a, b) * (1 - s) + noise1(i + 1, a, b) * s; };
+/** 0..1, almost always 0: now and then, for one whole number of u, it swells and goes again. rare = share of quiet beats */
+export const twitch = (u, rare, a = 0, b = 0) => { const i = Math.floor(u); return noise1(i, a, b) > rare ? Math.sin((u - i) * Math.PI) ** 2 : 0; };

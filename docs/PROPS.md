@@ -48,3 +48,9 @@ Before you hand over: `node tests/world/props.mjs`, `node tests/shared/map.mjs`,
 
 ## A second night
 `S.state.settings.last = { home, chars }` exists on every night after the host's first. `lastParty(S)` in `props/entry_again.js` gives the characters (`[]` on a first night). So far: the photograph in the foyer (`fo_again`; on a first night only a pale patch and a nail), last night's coats still on the hooks, and your own old footprints in the drive, with the tall ones that walked you out and went back in. Set it in the room viewer with `settings: { again: 1, last: { home: 1, chars: ['dex', 'ivy'] } }`.
+
+## Walls the Hush can use
+`wasdoor` marks where a door used to be: `fo_wall` and `eh_wall` are two sides of the same one (anchor `fo_brick`), `fo_wall_w` and `wh_wall` of the other. She may pass through a wall only there. `state.flags.wall_gone` stains the pair with `cold: 1` in her shape. Put any new one on both sides of its wall.
+
+## Mother's chair
+Once `places_done` is set, the chair where Mother's card belongs squares itself to the table, and straightens whenever it was bumped and nobody is looking. `seatOf(S, k)` in `props/entry_dining.js` says whose seat is whose tonight: the parents swap ends on a second night, and in the morning Pip has her mother's.

@@ -12,7 +12,7 @@ export default {
     put('log', 0, 31, 0, { id: 'yd_tree', w: 7.2 }); put('fountain', -8.6, 28, 270); put('mailbox', 7.6, 38, 90); put('sledge', -5.6, 21.6, 30); put('statue', 8.4, 23, 60);
     for (const s of [-1, 1]) { put('topiary', s * 6.2, 21, 0, { kind: 'spiral' }); put('topiary', s * 6.2, 25, s * 38, { kind: 'hound', toy: s > 0 }); }
     put('loose', 0, 30, 0, { id: 'yd_prints' }); put('loose', 0, 36, 0, { id: 'yd_gate' }); put('_block', 0, 36, 0, { id: 'yd_gate_shut', w: 11.4, h: 3.4, d: 0.16, see: true, on: 'gate_shut' }); put('loose', 4.2, 17, 0, { id: 'yd_watcher' }); put('loose', -2.3, 43, 0, { id: 'yd_donna' });
-    put('loose', -6, 28, 0, { id: 'yd_singers' }); put('loose', 1.55, 16.4, 0, { id: 'yd_milk' }); put('loose', 1.7, 30, 0, { id: 'yd_tracks' }); put('loose', 0, 17, 0, { id: 'yd_bays' }); put('loose', -1.8, 28, 0, { id: 'yd_again' });
+    put('loose', -6, 28, 0, { id: 'yd_singers' }); put('loose', 1.55, 16.4, 0, { id: 'yd_milk' }); put('loose', 1.7, 30, 0, { id: 'yd_tracks' }); put('loose', 0, 17, 0, { id: 'yd_bays' }); put('loose', 0, 16.6, 0, { id: 'yd_doorway' }); put('loose', -1.8, 28, 0, { id: 'yd_again' });
   },
   foyer({ put, N, S, W, E }) {
     // the stairs themselves are solid in shared/world.js
@@ -27,6 +27,7 @@ export default {
     put('portrait', -4.415, 11.6, 270, { y: 0.94, w: 0.86, h: 1.12, who: 'edith', plate: 'edith', then: ['gone'] }); put('portrait', -4.415, 10.15, 270, { y: 0.94, w: 0.86, h: 1.12, who: 'sister', plate: 'sister', then: ['sisters', 'empty', 'crowd'] });
     put('portrait', 4.415, 10.15, 90, { y: 0.94, w: 0.86, h: 1.12, who: 'lost', plate: 'lost', then: ['lost', 'empty'] }); put('stairdoor', -4.4, 8.72, 270, { id: 'fo_cupboard' });
     put('bench', 4.12, 8.6, 90); put('lastnight', 4.415, 8.72, 90, { id: 'fo_again', y: 1.1 }); put('sidetable', 4.1, 5.6, 90, { id: 'fo_sidetable' }); put('palm', 4.1, 11.6, 0);
+    put('wasdoor', 6.822, 7.9, 90, { id: 'fo_wall', y: 5, cold: 1 }); put('wasdoor', -6.822, 7.9, 270, { id: 'fo_wall_w', y: 5 }); // two doors that opened on a gallery that is gone. The Hush leaves by the east one
     S('bench', 0, { y: 5, w: 1.9 }); put('stand', 3.2, 15.4, 0, { y: 5, top: 'fern' }); put('stand', -3.2, 15.4, 0, { y: 5, top: 'globe' });
   },
   parlor({ put, N, S, W, E }) {

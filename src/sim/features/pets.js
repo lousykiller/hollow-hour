@@ -1,7 +1,7 @@
 // Pip's three pets. Biscuit leads the way (he is the hint system), Willow stares and pushes things off shelves, Roadie shivers near danger.
 // state.npcs.biscuit|willow|roadie = {kind,x,y,z,yaw,mode,...}. Keys starting with _ are bookkeeping, not drawn.
 import { P, key, walkTo, nearest, dist, nearP, flag, cool, gag, is, act, stepT, fling, pos, found, foeNear, sayLater, calm, danger } from './lib.js';
-import { solve } from '../quest.js';
+import { solve, wayBack } from '../quest.js';
 import { SPOTS, wallOpen } from './gerald.js';
 
 const npc = (kind, a) => ({ kind, x: a.x, y: a.y, z: a.z, yaw: 0, mode: 'idle' });
@@ -38,7 +38,7 @@ export const biscuit = {
     }
     if (n._pet > api.t || n._eat > api.t) return; if (!p) { n.mode = 'sleep'; return; }
     if (danger(api, n, 9) < 9) { n.mode = 'growl'; if (cool(api, 'growl', 8)) api.sfx('growl', n.x, n.y + 0.4, n.z); if (d > 3) walkTo(api, n, p, 5, dt); return; }
-    const goal = z.lead > api.t && !api.state.chase && solve(api).find(g => g.go && !g.wait); let to = null;
+    const goal = z.lead > api.t && !api.state.chase && (wayBack(api) ? { go: wayBack(api) } : solve(api).find(g => g.go && !g.wait)); let to = null;
     if (goal) { const g = pos(api, goal.go); if (dist(p, g) < 2.2) { n.mode = 'sit'; if (dist(n, g) > 1.2) walkTo(api, n, g, 5, dt); return; } if (d < 5) to = g; else { n.mode = 'wait'; n.yaw = Math.atan2(-(p.x - n.x), -(p.z - n.z)); return; } }
     if (to) { walkTo(api, n, to, 4.4, dt); n.mode = 'lead'; } else if (d > 2.6) { walkTo(api, n, p, d > 6 ? 5.4 : 3.2, dt); n.mode = d > 6 ? 'run' : 'walk'; } else n.mode = 'sit';
   },
