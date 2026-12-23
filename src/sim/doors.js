@@ -1,5 +1,6 @@
 // Doors: open, lock, slam, brace, burst.
 import { DOORS, ROOMS } from '../shared/mapdata.js';
+import { POWER } from '../shared/powers.js';
 import { hunted } from './features/lib.js';
 const SLAM = { solo: 6, base: 3, each: 2, max: 9 };
 const passive = d => d.kind === 'arch' || d.kind === 'bookcase' || d.kind === 'clock';
@@ -20,12 +21,12 @@ export function doorsApi(api) {
     },
     /** Frantic tapping while the door buckles buys up to 1.5 s more. */
     mash(id) { const s = state.doors[id]; if (s?.hp > 0 && (s.mash || 0) < 1.5) { s.hp = Math.max(0, s.hp - 0.1); s.mash = (s.mash || 0) + 0.1; } },
-    bracers: id => Object.values(state.players).filter(p => p.st === 'ok' && p.hold?.id === 'core:brace:' + id).length,
+    bracers: id => Object.values(state.players).reduce((n, p) => n + (p.st === 'ok' && p.hold?.id === 'core:brace:' + id ? p.char === 'dex' ? POWER.brace : 1 : 0), 0), // Dex counts as two
     /** A foe pounds on a closed door for dt. True when it gives way. */
     pound(id, dt) {
       const s = state.doors[id], d = D[id]; if (s.open) return true; if (s.locked) return false;
       if (s.burst && state.chase && s.burst === state.chase.id) { self.openDoor(id); return true; }      // a door braces once per chase
-      const solo = api.present().length <= 1, n = self.bracers(id), hold = s.slam === undefined ? 0.6 : solo ? SLAM.solo : Math.min(SLAM.max, SLAM.base + SLAM.each * n);
+      const solo = api.present().length <= 1, n = self.bracers(id), hold = s.slam === undefined ? 0.6 : solo ? state.players[api.present()[0]]?.char === 'dex' ? POWER.solo : SLAM.solo : Math.min(SLAM.max, SLAM.base + SLAM.each * n);
       s.max = hold; const before = Math.floor((s.hp || 0) / 0.7); s.hp = (s.hp || 0) + dt;
       if (Math.floor(s.hp / 0.7) !== before) { api.sfx(s.hp > hold * 0.6 ? 'door_buckle' : 'door_pound', ...mid(id)); api.shake(0.25); }
       if (s.hp < hold) return false;

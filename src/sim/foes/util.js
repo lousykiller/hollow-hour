@@ -1,6 +1,7 @@
 // Shared helpers for hunters. Pure over the plain-JSON state. Keys starting with _ are host bookkeeping: still JSON (a new host
 // needs them) but never drawn.
 import { DOORS, NIGHTLIGHTS } from '../../shared/mapdata.js';
+import { inGap } from '../../shared/powers.js';
 import { SCRIPT } from '../../shared/script.js';
 
 export const TAU = Math.PI * 2;
@@ -26,7 +27,7 @@ export const passable = s => id => !s.doors[id]?.locked; // foes deal with any d
 export const clear = (api, a, b, ha = 1.6, hb = 1.2) => api.world.ray(a.x, a.y + ha, a.z, b.x, b.y + hb, b.z, api.state, { low: false }) >= 0.99;
 /** did this hidden player make any sound this tick: out of breath, or (voice mode) a real one */
 export const heardIn = (api, p) => api.noises.some(n => n.pid === p.pid && n.r > 0);
-export const canCatch = (api, p) => (p.st === 'ok' || p.st === 'hidden') && !(p.safe > api.t);
+export const canCatch = (api, p) => (p.st === 'ok' || p.st === 'hidden' && !inGap(p)) && !(p.safe > api.t); // nobody is ever caught inside one of Ivy's gaps
 
 export function setMode(f, mode) { if (f.mode !== mode) { f.mode = mode; f.modeT = 0; } }
 export function spawn(s, id, kind, at, mode = 'idle', extra) { return s.foes[id] = { kind, x: at.x, y: at.y, z: at.z, yaw: (at.ry || 0) * Math.PI / 180, mode, modeT: 0, tgt: null, vis: 1, ...extra }; }
@@ -108,7 +109,7 @@ export function tryReach(api, f, ps, reach, reachT, dt) { // returns the caught 
 }
 // EVERY FOE TEACHES FIRST. Before anybody in this house can take you there is one safe beat that shows how it works (docs/FOES.md, First lessons).
 // The foe plays the beat itself at the start of its first scene and sets flags.lesson_<id>, so a chapter jump can never leave it out. Until then it can only throw you.
-const NEED = { suet: 'suet', nettle: 'nettle', thorne: 'thorne', latch: 'latch' };
+const NEED = { suet: 'suet', nettle: 'nettle', thorne: 'thorne', latch: 'latch', longhand: 'longhand' };
 export const knows = (s, id) => !!s.flags['lesson_' + id];
 export const learn = (s, id) => { s.flags['lesson_' + id] = 1; };
 /** A teaching line: once a night, and only if it has been written. */
@@ -141,7 +142,7 @@ export function petWatch(api, id, at, f, on, B) {
 }
 export const petFree = s => { const d = s.npcs[s.flags.pet_busy]; if (d) { d.look = null; d.mode = 'idle'; } s.flags.pet_busy = 0; };
 export const later = (api, sec, id, who) => { (api.state.lines ||= []).push({ at: api.t + sec, id, who }); };
-export function stepLines(api) { const q = api.state.lines; if (!q?.length) return; for (const l of q) if (l.at <= api.t) api.say(l.id, { who: l.who }); api.state.lines = q.filter(l => l.at > api.t); }
+export function stepLines(api) { const q = api.state.lines; if (!q?.length) return; const l = q.find(l => l.at <= api.t); if (!l || !api.quiet() && api.t - l.at < 5) return; q.splice(q.indexOf(l), 1); if (api.quiet()) api.say(l.id, { who: l.who }); }
 
 // Never the same night twice. The first night gets version 0 of everything, the one built first and best; every night after that differs
 // from the night before it, scare by scare, and no two scares keep step. hush_spot opens every hunt, so it also turns within a night.
