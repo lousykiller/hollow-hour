@@ -49,7 +49,7 @@ const hud = f => () => { ui.show('hud'); view.state.satchel = ITEMS.slice(0, 5);
 const chase = gap => { view.state.objective = { id: 'run', text: 'RUN. The kitchen door!' }; view.state.chase = { id: 'c1', leg: 2, gap }; view.state.players.a.stam = 0.35; view.state.players.a.noise = 14; };
 
 const D = {
-  title: () => ui.show('title'), title_continue: () => ui.show('title', { canContinue: true, continueText: 'Act Three, Lights Out' }),
+  title_gate: () => ui.show('title', { gate: true }), title: () => ui.show('title'), title_continue: () => ui.show('title', { canContinue: true, continueText: 'Act Three, Lights Out' }),
   join: () => ui.show('join', { code: 'BR' }), join_busy: () => ui.show('connecting', { code: 'BRKT' }), join_error: () => ui.show('join', { code: 'BRKT', error: 'Nobody answered at BRKT. Check the letters.' }),
   create_wait: () => ui.show('create', {}), create: () => ui.show('create', { code: 'BRKT', url: 'https://example.test/#BRKT' }),
   lobby: () => ui.show('lobby', { code: 'BRKT', isHost: true, char: 'milo', status: 'host', roster: ROSTER.slice(0, 1) }), lobby_full: () => ui.show('lobby', { code: 'BRKT', isHost: true, char: 'milo', status: 'host', roster: ROSTER }),
