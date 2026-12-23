@@ -53,3 +53,5 @@ export const crooked = (model, o = {}) => Object.assign(P => {
   const { from = P.h * 0.45, tall = 1, top = 0.1, foot = 0.08, lean = 0.05, wob = 0.012, back = 0 } = o, L = P.rnd(-1, 1) * lean, W = P.rnd(0, 6), R = P.rnd(-1, 1) * lean * 0.6;
   bend(P, ([x, y, z]) => { const t = Math.min(1.4, y / P.h), up = Math.max(0, y - from), k = t < 0.45 ? 1 - foot * (1 - t / 0.45) ** 2 : 1 + top * (t - 0.45) / 0.55, w = wob * Math.sin(y * 11 + W) * Math.min(1, y * 8); return [x * k + L * t * t + w, y < from ? y : from + up * tall + x * R * up * 2, z * (1 + (k - 1) * 0.5) + w * 0.6 + back * up * up]; }, () => model(P));
 }, model);
+/** Not while you watch, for a thing that turns up somewhere else: P.shift, but it waits until this player sees none of the spots it leaves or arrives at. spots: [[x, y, z, radius], ...] in the world. */
+export const shiftAt = (P, spots, fn) => { let last = null; P.update(S => { const n = S.shift; if (n === last || last !== null && !S.snap && !S.fresh && spots.some(q => S.sees(...q))) return; last = n; fn(n, S); }); };

@@ -245,13 +245,13 @@ function grandStairs(C) {
     }
     // stringer panelling facing the hall
     const yr = z => (z - z0) / (z1 - z0) * 5 + 0.16;
-    B.surf('panel', (u, v2) => { const z = side < 0 ? z1 - (z1 - z0) * u : z0 + (z1 - z0) * u; return [xi, yr(z) * v2, z]; }, 18, 6, { color: [0.95, 0.88, 0.82] });
-    { const F = side < 0 ? new Wall([xi + 0.02, 0, z1], [0, 0, -1], z1 - z0) : new Wall([xi - 0.02, 0, z0], [0, 0, 1], z1 - z0), gold = [0.85, 0.66, 0.38];
+    B.surf('panel', (u, v2) => { const z = side < 0 ? z1 - (z1 - z0) * u : z0 + (z1 - z0) * u; return [xi, yr(z) * v2, z]; }, 18, 6, { color: [0.62, 0.57, 0.53] });
+    { const F = side < 0 ? new Wall([xi + 0.02, 0, z1], [0, 0, -1], z1 - z0) : new Wall([xi - 0.02, 0, z0], [0, 0, 1], z1 - z0), gold = [0.42, 0.33, 0.22];
       const sz = z => side < 0 ? z1 - z : z - z0;
       for (let z = z0 + 1.8; z < z1 - 0.3; z += 1.45) {
         const h = yr(z - 0.55) - 0.45, a = sz(z) - 0.55, b = sz(z) + 0.55; if (h < 0.55) continue;
         for (const [p, q, u, v] of [[a, b, 0.3, 0.34], [a, b, h - 0.04, h], [a, a + 0.04, 0.34, h - 0.04], [b - 0.04, b, 0.34, h - 0.04]]) F.box(B, 'brass', p, q, u, v, 0, 0.035, { color: gold });
-        F.box(B, 'panel', a + 0.1, b - 0.1, 0.4, h - 0.1, 0, 0.025, { color: [1.5, 1.2, 1.0] });
+        F.box(B, 'panel', a + 0.1, b - 0.1, 0.4, h - 0.1, 0, 0.025, { color: [0.95, 0.78, 0.68] });
       }
       F.box(B, 'panel', 0.1, F.L - 0.1, 0, 0.16, 0, 0.06, { color: [1.3, 1.05, 0.9] });
       sconce(C, F, sz(8.3), 1.75, { i: 0.8, r: 4.5 }); sconce(C, F, sz(11.2), 2.6, { i: 0.8, r: 4.5 });

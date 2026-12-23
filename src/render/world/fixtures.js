@@ -58,9 +58,9 @@ export function hearth(C, F, s, H, o = {}) {
   F.box(B, up, a + 0.15, b - 0.15, oh + 0.35, H, 0, d - 0.05, { cell: 0.55 });
   F.box(B, body, a, s - op, 0, oh + 0.35, 0, d + 0.06, { cell: 0.5 }); F.box(B, body, s + op, b, 0, oh + 0.35, 0, d + 0.06, { cell: 0.5 });
   F.box(B, body, s - op, s + op, oh, oh + 0.35, 0, d + 0.06, { cell: 0.5 });
-  F.box(B, trim === 'marble' ? 'stone' : trim, a - 0.15, b + 0.15, oh + 0.35, oh + 0.45, 0, d + 0.2, { color: [1.1, 1.0, 0.9] });
+  F.box(B, trim === 'marble' ? 'stone' : trim, a - 0.15, b + 0.15, oh + 0.35, oh + 0.45, 0, d + 0.2, { color: [0.62, 0.56, 0.5] });
   F.box(B, 'stone', a - 0.1, b + 0.1, 0, 0.07, 0, d + 0.55, { color: [0.55, 0.52, 0.5] });
-  if (!o.range) for (const e of [s - op - 0.14, s + op + 0.14]) F.box(B, 'brass', e - 0.035, e + 0.035, 0.1, oh, d + 0.06, d + 0.09);
+  if (!o.range) for (const e of [s - op - 0.14, s + op + 0.14]) F.box(B, 'brass', e - 0.035, e + 0.035, 0.1, oh, d + 0.06, d + 0.09, { color: [0.4, 0.34, 0.26] });
   F.patch(B, 'soot', s - op, s + op, 0.07, oh, 0.06, { color: [0.6, 0.55, 0.5] });
   F.box(B, 'soot', s - op, s + op, 0.07, 0.1, 0, d + 0.06);
   if (!o.range) for (let k = -2; k <= 2; k++) { const [x, y, z] = F.p(s + k * op * 0.33, 0.17, 0.3 + (k & 1) * 0.06);

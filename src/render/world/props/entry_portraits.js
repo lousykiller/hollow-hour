@@ -2,10 +2,10 @@
 import { write } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { GOLD, OLD, GILT, bend, mul, clamp, looks, bearing, ringFrame } from './entry_kit.js';
-import { WHO, eyes, PW, PH, age, family, FW, FH, closedLids, blob } from './entry_sitters.js';
+import { WHO, GUESTS, eyes, PW, PH, age, family, FW, FH, closedLids, blob } from './entry_sitters.js';
 
 const NAMES = Object.keys(WHO);
-const sitter = (P, who) => P.paint('oil_' + who, PW, PH, (g, w, h) => { eyes[who] = WHO[who](g, w, h) || []; age(g, w, h, 9 + who.length); });
+const sitter = (P, who) => P.paint('oil_' + who, PW, PH, (g, w, h) => { eyes[who] = (WHO[who] || GUESTS[who])(g, w, h) || []; age(g, w, h, 9 + who.length); });
 const pupil = P => P.paint('pupil', 14, 14, g => { blob(g, '#1a0f0a', 7, 7, 6.4, 6.4); blob(g, '#4a2f1a', 7, 7.6, 4.6, 4.6); blob(g, '#050302', 7, 7, 3, 3); blob(g, '#fff6e0', 5, 4.8, 1.5, 1.5); });
 /** Pupils at pixel spots [[x, y, r], ...] on a w by h picture painted pw by ph, sliding toward whoever is near. */
 export function follow(P, pts, w, h, pw, ph, z, o = {}) {
@@ -23,8 +23,12 @@ function portrait(P) {
 }
 function sit(P) {
   const who = P.o.who || P.pick(NAMES), t = Math.min(1.1, P.w / 0.9), w = P.w - 0.2 * t, h = P.h - 0.2 * t, r = sitter(P, who), e = eyes[who];
-  P.B.at({ y: P.h / 2, z: P.d / 2, rz: P.rnd(-1.6, 1.6) }, B => { gilt(B, w, h, t, -0.03, { color: P.pick([[0.5, 0.43, 0.34], [0.3, 0.27, 0.27], [0.42, 0.3, 0.24]]) }); B.card('paint', r, 0, 0, -0.012, w, h);
-    follow(P, [e[0], e[1], e[3], e[4]].filter(Boolean).map(q => [...q, e[2]]), w, h, PW, PH, -0.0135);
+  P.B.at({ y: P.h / 2, z: P.d / 2, rz: P.rnd(-1.6, 1.6) }, B => { gilt(B, w, h, t, -0.03, { color: P.pick([[0.5, 0.43, 0.34], [0.3, 0.27, 0.27], [0.42, 0.3, 0.24]]) }); if (!P.o.then) B.card('paint', r, 0, 0, -0.012, w, h);
+    const watch = q => follow(P, [q[0], q[1], q[3], q[4]].filter(Boolean).map(p => [...p, q[2]]), w, h, PW, PH, -0.0135); if (!P.o.then) watch(e);
+    else { // o.then: who hangs here after each shift of the room. The canvas you did not watch is not the canvas you saw.
+      const all = [who, ...P.o.then], made = {}; for (const k of all) made[k] ||= P.part('sits_' + k, [0, 0, 0], b => { b.card('paint', sitter(P, k), 0, 0, -0.012, w, h); watch(eyes[k] || []); }, { hidden: k !== who }); P.shift(n => { const now = all[Math.min(n, all.length - 1)]; for (const k in made) made[k].visible = k === now; });
+    }
+    if (P.o.plate) { const s = WORLD_TEXT.entry.plates[P.o.plate], tag = P.paint('plate_' + P.o.plate, 150, 26, (g, W, H) => { g.fillStyle = '#6b5a3c'; g.fillRect(-2, -2, W + 4, H + 4); g.strokeStyle = '#2f2414'; g.lineWidth = 1.2; g.strokeRect(2.5, 2.5, W - 5, H - 5); write(g, s, W / 2, 17, 8, { align: 'center', color: '#1c130a', width: 1.4, wobble: 0.15 }); }); B.bevel('brass', -0.2, -h / 2 - 0.14 * t - 0.055, -0.014, 0.2, -h / 2 - 0.14 * t + 0.033, 0.012, 0.004, { color: OLD }); B.card('paint', tag, 0, -h / 2 - 0.14 * t - 0.011, -0.016, 0.39, 0.068); }
     if (who === 'uncle') { const lid = P.paint('uncleshut', 52, 14, closedLids), n = P.part('lids', [0, 0, -0.015], b => b.card('paint', lid, 0, (0.5 - 62 / PH) * h, 0, 52 / PW * w, 14 / PH * h)); P.update(S => { n.visible = S.dist > 7 || looks(S.me, P.pos[0], P.pos[2], 0.86); }); }
   });
 }
