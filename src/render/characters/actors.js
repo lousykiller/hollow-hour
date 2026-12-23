@@ -18,7 +18,7 @@ const PI = Math.PI, TAU = PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a
 const LIGHT = { off: 0.2, dim: 0.62, on: 1, flicker: 0.6, red: 0.7, dawn: 1.15 }, TINT = { off: 0x8fa4dc, dim: 0xc8cbe8, on: 0xfff0dc, flicker: 0xdfe4ff, red: 0xff5a48, dawn: 0xffe2c4 };
 // names the simulation uses -> names the models know
 const MODE = {
-  hush: { glide: 'patrol', walk: 'patrol' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
+  hush: { glide: 'patrol', walk: 'patrol', fly: 'lunge' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
   roadie: { held: 'carried', shake: 'shiver', on: 'carried' }, willow: { purr: 'rub', swat: 'pounce', smug: 'groom', paw: 'stretch' }, biscuit: { wait: 'lead', keyrun: 'trot', run: 'trot', eat: 'playbow', point: 'growl', shake: 'sit' },
   human: { wander: 'walk', follow: 'walk', sleep: 'asleep', cry: 'scared', talk: 'idle', still: 'idle' },
 };
@@ -210,7 +210,7 @@ export function createActors(scene, opts = {}) {
   const HARD = new Set(['cleaver', 'topiary', 'arm', 'arms', 'beast']), chase1 = (g, k, to, dt, w) => { const x = g[k] - to, tmp = (g['v' + k] + w * x) * dt, q = Math.exp(-w * dt); g['v' + k] = (g['v' + k] - w * tmp) * q; g[k] = to + (x + tmp) * q; };
   function eased(e, dt) {
     const r = e.r; if (e.group === 'p' || r.on || HARD.has(e.kind)) { e.ez = null; return r; } let g = e.ez; const yaw = r.yaw || 0, y = r.y || 0;
-    if (!g || !e.show || Math.hypot(r.x - g.x, y - g.y, r.z - g.z) > 1.5) g = e.ez = { x: r.x, y, z: r.z, a: yaw, vx: 0, vy: 0, vz: 0, va: 0 };
+    if (!g || !e.show || Math.hypot(r.x - g.x, y - g.y, r.z - g.z) > 2.5) g = e.ez = { x: r.x, y, z: r.z, a: yaw, vx: 0, vy: 0, vz: 0, va: 0 };
     else { chase1(g, 'x', r.x, dt, 24); chase1(g, 'y', y, dt, 24); chase1(g, 'z', r.z, dt, 24); const to = g.a + Math.atan2(Math.sin(yaw - g.a), Math.cos(yaw - g.a)); chase1(g, 'a', to, dt, 14); }
     return Object.assign(Object.create(null), r, { x: g.x, y: g.y, z: g.z, yaw: r.yaw === undefined ? undefined : g.a });
   }
