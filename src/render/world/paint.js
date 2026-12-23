@@ -3,18 +3,24 @@ import * as THREE from 'three';
 
 /** paint.add(key, w, h, draw) -> [u0,v0,u1,v1]. draw(g, w, h) gets a clean canvas area with (0,0) at its top left. Same key = same picture. */
 export function createPaint({ size = 2048, anisotropy = 4 } = {}) {
-  const k = size / 2048, c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), cache = new Map(), PAD = 3; let x = 0, y = 0, row = 0, full = 0;
+  const k = size / 2048, c = document.createElement('canvas'); c.width = c.height = size; const g = c.getContext('2d'), cache = new Map(), PAD = 3, COL = 4, sky = new Uint16Array(2048 / COL); let area = 0, full = 0;
   const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = anisotropy;
-  const run = (r, draw) => { g.save(); g.setTransform(k, 0, 0, k, r.x * k, r.y * k); g.clearRect(-PAD, -PAD, r.w + 2 * PAD, r.h + 2 * PAD); g.beginPath(); g.rect(-PAD, -PAD, r.w + 2 * PAD, r.h + 2 * PAD); g.clip(); draw(g, r.w, r.h); g.restore(); };
-  return { texture: tex, get used() { return (y + row) / 2048; }, get overflow() { return full; },
+  // Pictures are dropped to the lowest spot of a skyline they fit in, so little of the sheet is wasted whatever order they arrive in.
+  const place = (w, h) => {
+    const n = Math.ceil(w / COL); let best = 1e9, at = -1; if (n > sky.length) return null;
+    for (let i = 0; i + n <= sky.length; i++) { let top = 0; for (let j = i; j < i + n && top < best; j++) if (sky[j] > top) top = sky[j]; if (top < best) { best = top; at = i; } }
+    if (best + h > 2048) return null; sky.fill(best + h, at, at + n); area += w * h; return [at * COL, best];
+  };
+  const run = (r, draw) => { g.save(); g.setTransform(k * r.s, 0, 0, k * r.s, r.x * k, r.y * k); g.clearRect(-PAD, -PAD, r.w + 2 * PAD, r.h + 2 * PAD); g.beginPath(); g.rect(-PAD, -PAD, r.w + 2 * PAD, r.h + 2 * PAD); g.clip(); draw(g, r.w, r.h); g.restore(); };
+  return { texture: tex, get used() { return Math.max(...sky) / 2048; }, get filled() { return area / 2048 ** 2; }, get overflow() { return full; },
     add(key, w, h, draw) {
       let r = cache.get(key);
       if (!r) {
-        if (x + w + 2 * PAD > 2048) { x = 0; y += row; row = 0; }
-        if (y + h + 2 * PAD > 2048) { full++; console.warn('paint sheet full at', key); return [0, 0, 0.001, 0.001]; }
-        r = { x: x + PAD, y: y + PAD, w, h, draw }; x += w + 2 * PAD; row = Math.max(row, h + 2 * PAD); cache.set(key, r); run(r, draw);
+        let at = null, q = 1; for (q of [1, 0.75, 0.5]) if ((at = place(Math.ceil(w * q) + 2 * PAD, Math.ceil(h * q) + 2 * PAD))) break; // nearly full: a smaller copy beats none
+        if (!at) { cache.set(key, r = { x: 0, y: 0, w: 1, h: 1, s: 0.001, draw: () => {} }); full++; console.warn('paint sheet full at', key); }
+        else { r = { x: at[0] + PAD, y: at[1] + PAD, w, h, s: q, draw }; cache.set(key, r); run(r, draw); }
       }
-      return [r.x / 2048, 1 - (r.y + r.h) / 2048, (r.x + r.w) / 2048, 1 - r.y / 2048];
+      return [r.x / 2048, 1 - (r.y + r.h * r.s) / 2048, (r.x + r.w * r.s) / 2048, 1 - r.y / 2048];
     },
     /** Paint a picture again (a chalk wall that gains a line). Rare events only: the whole sheet is sent to the GPU. */
     redo(key, draw) { const r = cache.get(key); if (r) { run(r, draw || r.draw); tex.needsUpdate = true; } },

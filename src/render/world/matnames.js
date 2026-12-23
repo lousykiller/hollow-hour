@@ -13,7 +13,7 @@ export const DEF = {
   wicker: ['wicker', 1, 0, 0.1], bone: ['porcelain', 1, 0, 0.2],
 };
 export const MATS = Object.keys(DEF), MAT_ID = Object.fromEntries(MATS.map((m, i) => [m, i]));
-const GLOW = { glowB: 0, glowE: 1, glowA: 2 };
+const GLOW = { glowB: 0, glowE: 1, glowA: 2, glowW: 3 };
 /** Which draw a material belongs to, and its number inside that draw. */
 export const groupOf = m => m in DEF ? (DEF[m][4]?.gloss ? 'gloss' : 'solid') : m in GLOW ? 'glow' : m;
 export const idOf = m => MAT_ID[m] ?? GLOW[m] ?? 0;
