@@ -64,7 +64,8 @@ export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 
     c.danceVariant = s.dance ?? (variant + Math.floor(c.animT / 7)) % 4; c.light(s, dt);
     zz = sleepers(c, anim === 'asleep', zz, scale);
     acc += dt; if (acc < STEP && anim === was && dt > 0) return; const d = Math.min(0.1, acc); acc = 0; was = anim; // stop motion: hold every pose for a twelfth of a second
-    P.begin(); pose(c, P, anim, c.time, c.animT, s); if (h.big) P.scale('head', h.big); if (h.skirt && /walk|run|sneak/.test(anim)) for (const n of ['thL', 'thR', 'knL', 'knR']) P.t[P.i(n)] *= h.skirt; // small steps under a long hem const hi = P.i('hips'); P.t[hi + 3] *= 1.16; P.t[hi + 4] *= 1.2; P.t[hi + 5] *= 1.16; // longer legs than the first cast
+    P.begin(); pose(c, P, anim, c.time, c.animT, s); if (h.big) P.scale('head', h.big); if (h.skirt && /walk|run|sneak/.test(anim)) for (const n of ['thL', 'thR', 'knL', 'knR']) P.t[P.i(n)] *= h.skirt;
+    const hi = P.i('hips'); P.t[hi + 3] *= 1.16; P.t[hi + 4] *= 1.2; P.t[hi + 5] *= 1.16; // small steps under a long hem; longer legs than the first cast
     const up = s.torch && ['idle', 'walk', 'run', 'sneak', 'jump', 'fall', 'land'].includes(anim);
     if (up) { clearArm(P, 'R'); armPose(P, 'R', 0.4 + (s.pitch || 0) * 0.8 + (anim === 'run' ? Math.sin(c.phase) * 0.18 : 0) + (anim === 'sneak' ? 0.35 : 0), -0.05, 0.1, 1.15, 0); }
     P.scale('torch', s.torch && anim !== 'asleep' ? 1 : 0.001); const ears = (s.headphones ?? at) === 'ears'; for (const n of ['phones', 'cord']) { P.scale(n + 'Ears', ears ? 1 : 0.001); P.scale(n + 'Neck', ears ? 0.001 : 1); }
