@@ -121,7 +121,10 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     }
     dyn.torches(local, others);
     sprites.begin();
-    for (const t of others) sprites.add(t.x + t.dx * 0.15, t.y + t.dy * 0.15, t.z + t.dz * 0.15, 0.7, 0.9, 0.75, 0.5);
+    for (const t of others) { // a friend's flashlight glares only when it points at you, so it never hides their face from the side
+      const ex = camera.position.x - t.x, ey = camera.position.y - t.y, ez = camera.position.z - t.z, at = Math.max(0, (ex * t.dx + ey * t.dy + ez * t.dz) / (Math.hypot(ex, ey, ez) || 1)), g = 0.12 + 0.88 * at ** 6;
+      sprites.add(t.x + t.dx * 0.15, t.y + t.dy * 0.15, t.z + t.dz * 0.15, 0.22 + 0.4 * g, 0.9 * g, 0.75 * g, 0.5 * g);
+    }
 
     // breath in cold rooms
     if (time - lastBreath > 2.8) {
