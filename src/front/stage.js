@@ -34,7 +34,8 @@ export function createStage({ gentle = () => false, still = () => false, noflash
     windows() { act = { k: 'windows', t: 0, dur: 4.6 }; },
     lightning() { act = { k: 'lightning', t: 0, dur: 1.4 }; hush = at(stage); stage = Math.min(NEAR.length, stage + 1); },
     door() { act = { k: 'door', t: 0, dur: 5.2 }; },
-    dog() { act = { k: 'dog', t: 0, dur: 3 }; },
+    // somebody small knocks on the van. index.js puts the hand on the glass; in the line-up the headlights flinch
+    knock() { act = { k: 'knock', t: 0, dur: 3 }; if (mode === 'line') dip = 0.7; },
     // once a night, if you wait: for one flash of lightning the empty place is not empty
     wren() { act = { k: 'wren', t: 0, dur: 1.6 }; seenWren = true; },
     // everyone has chosen. Upstairs, somebody comes to the window to look
@@ -44,8 +45,8 @@ export function createStage({ gentle = () => false, still = () => false, noflash
   function beat(k) { lastBeat = k; BEATS[k](); onBeat(k, { stage }); }
   function choose() {
     if (mode === 'line' && !seenWren && t > 40) return 'wren';
-    if (stage >= NEAR.length) { stage = 0; return gentle() ? 'dog' : 'gate'; }
-    const bag = ['lightning', 'lightning', 'windows', 'door', 'dog'].filter(k => k !== lastBeat); return bag[Math.floor(rnd() * bag.length)];
+    if (stage >= NEAR.length) { stage = 0; return gentle() ? 'knock' : 'gate'; }
+    const bag = ['lightning', 'lightning', 'windows', 'door', 'knock'].filter(k => k !== lastBeat); return bag[Math.floor(rnd() * bag.length)];
   }
 
   // Two heights on the page, two things in the world: the great clock and the lit window. One tilt and one lens put both where they belong.
@@ -90,7 +91,6 @@ export function createStage({ gentle = () => false, still = () => false, noflash
       if (hush && on) foes.hush = { kind: 'hush', x: hush[0], y: 0, z: hush[2], yaw: yawTo(hush[0], hush[2], pos[0], pos[2]), anim: act.k === 'gate' && act.t > 2.6 ? 'lunge' : 'idle', st: 'idle', vis: 1, room: 'yard' };
       if (act.k === 'gate' && act.t > 2.6 && act.t - dt <= 2.6) { punch = 1; flash = true; onBeat('lunge', {}); }
     }
-    if (act?.k === 'dog') { const u = act.t / act.dur; npcs.biscuit = { kind: 'biscuit', x: lerp(4.6, -7, u), y: 0, z: 39.6, yaw: Math.PI / 2, anim: 'run', speed: 3.6, vis: 1, room: 'yard' }; }
 
     // ---- the four friends. Yours turns once so you can see the whole puppet. Leave it long enough and it is the one looking at the house
     if (mode !== 'title') for (const id of CHAR_IDS) {
