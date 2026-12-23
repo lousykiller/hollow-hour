@@ -69,7 +69,7 @@ export const willow = {
   },
   step(api) {
     const s = api.state, z = s.puz.cat; let n = npcs(api).willow;
-    if (n?.stay) { if (nearest(api, n)[1] < 22 && !s.flags.picked_us) { flag(api, 'picked_us'); api.say('ep_van_pets_1'); sayLater(api, [5, 'ep_van_pets_2']); api.sfx('meow', n.x, n.y + 0.6, n.z); } return; }
+    if (n?.stay) return; // waiting at the van: the epilogue has the words for it
     if (n?.quiet || act(api) === 7 || s.flags.pet_busy === 'willow') return; if (WHO[act(api)] !== 'willow') { if (n && unseen(api, n)) go(api, 'willow'); return; }
     if (!s.flags.willow_met) { if (s.act > 2) flag(api, 'willow_met'); return; }   // the first meeting is in foes/entrances.js. Until then there is no cat
     if (z.paw && n) { if (api.t < z.paw) return; z.paw = 0; n.mode = 'smug'; api.sfx('plate_smash', n.x, n.y, n.z); api.noise(n.x, n.y, n.z, 16, null); api.say('cat_crash'); return; }

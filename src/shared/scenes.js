@@ -25,6 +25,12 @@ const her = g => [
 ];
 /** Gold: 1926, for a few seconds, where it happened. */
 const gold = (dur, ...cues) => ({ dur, free: true, cues: [[0, 'music', 'theme-hum', { fade: 1.2, g: 0.55 }], ...cues] });
+/** The van, on an ordinary morning. t: when the walkie has gone quiet, and the two tellings part. */
+const van = (dur, ...cues) => ({ dur, skip: true, cues: [
+  [0, 'music', 'dawn', { fade: 1.5, g: 0.5 }], [5.6, 'say', 'ep_lights_1', { if: 'shut' }], [7.5, 'say', 'ep_lights_2', { if: 'shut' }],
+  [9.0, 'sfx', 'meow', { at: [3.4, 3, 41.4], vol: 0.5 }], [9.4, 'say', 'ep_van_pets_1'], [14.45, 'sfx', 'bark', { at: [2, 1.6, 41], vol: 0.35, rate: 1.5 }], [20.4, 'say', 'ep_van_pets_2'],
+  [24.3, 'sfx', 'radio_on'], [24.7, 'say', 'ep_walkie', { radio: 1 }], ...cues,
+] });
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
@@ -89,10 +95,13 @@ export const SCENES = {
     [0.8, 'say', 'end_stay_1'], [4.8, 'say', 'end_stay_2'], [9.0, 'sfx', 'clock_strike', { vol: 0.5 }], [11.3, 'sfx', 'clock_strike', { vol: 0.7, rate: 0.8 }], [14.6, 'say', 'end_stay_kid', { radio: true }], [18.4, 'say', 'end_stay_voice'], [21.0, 'sfx', 'door_slam', { at: [0, 1.5, 15] }],
   ] },
   // She asked for it to be over, and he puts it down.
-  morning: { dur: 64, skip: true, cues: [
+  morning: { dur: 65.6, skip: true, cues: [
     [0, 'music', 'dawn', { fade: 2.5, g: 0.5 }], [1.6, 'say', 'a7_pip_sleepy'], [7.6, 'say', 'a7_keeper_long'], [11.2, 'say', 'a7_pip_long'], [19.2, 'say', 'a7_keeper_sorry'], [26.2, 'say', 'a7_pip_minute'], [29.6, 'cue', 'string_fall', { vol: 0.7 }],
-    [32.2, 'say', 'a7_pip_pets'], [42.6, 'say', 'a7_pip_wren'], [52.2, 'say', 'a7_keeper_goodnight'], [56.0, 'say', 'a7_odette_morning'],
+    [32.2, 'say', 'a7_pip_pets'], [44.2, 'say', 'a7_pip_wren'], [53.8, 'say', 'a7_keeper_goodnight'], [57.6, 'say', 'a7_odette_morning'],
   ] },
+  // Two endings. Somebody has been waiting at that gate since 1986; or nobody found him, and there is one more light on.
+  home: van(57.2, [28.4, 'music', 'dawn', { fade: 1, g: 0.35 }], [29.2, 'say', 'ep_donna_1'], [31.6, 'say', 'ep_donna_2'], [36.4, 'say', 'ep_donna_3'], [40.8, 'say', 'ep_donna_4'], [43.8, 'say', 'ep_donna_5'], [47.8, 'sfx', 'cloth', { at: [-0.9, 1.2, 43.6] }], [47.6, 'music', 'dawn', { fade: 1, g: 0.75 }], [52.0, 'say', 'ep_donna_6']),
+  van: van(41.2, [27.6, 'music', '', { fade: 2 }], [29.6, 'say', 'ep_window'], [37.8, 'sfx', 'lights_pop', { at: [0, 12.4, 16], vol: 0.5 }]),
   truth: { dur: 41.2, skip: true, cues: [
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [0.7, 'sfx', 'drag'], [1.1, 'say', 'a6_replay_1'], [5.1, 'sfx', 'drag'], [5.4, 'say', 'a6_replay_2'], [10.6, 'sfx', 'drag'], [11.0, 'say', 'a6_replay_3'], ...after(16.2),
   ] },
@@ -102,6 +111,8 @@ export const SCENES = {
 };
 /** Where the intro leaves each player: far enough in that the camera behind them is inside the gate too. */
 export const START = { x: slot => (slot % 4) * 1.1 - 1.65, z: 32.7 };
+/** Where the epilogue leaves everybody: in front of the van, in the order they joined. */
+export const VAN_SPOT = [[-2.0, 40.5], [-2.75, 39.7], [-2.6, 41.4], [-3.4, 40.6]];
 /** Seconds a line is likely to take when no recording says otherwise. */
 export const sayLen = text => 0.6 + text.length / 13;
 export const cueAt = (k, id) => SCENES[k].cues.find(c => c[2] === id)?.[0];
