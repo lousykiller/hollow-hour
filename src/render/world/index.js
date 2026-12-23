@@ -160,7 +160,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     S.sees = (x, y, z, r) => openings.get(u0.room)?.intersectsSphere(_eye.set(_v3.set(x, y, z), r)) ?? frustum.intersectsSphere(_eye.set(_v3.set(x, y, z), r));
     for (const u of mansion.updaters) if (visible.has(u.room)) { u0 = u; S.fresh = !lastVisible.has(u.room); S.shift = state.shift?.[u.room] || 0; S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }
     lastVisible = visible; mansion.parts.update(visible, sprites, openings);
-    past?.update(dt, camera, me, here, snap);
+    past?.update(dt, camera, me, here, snap, players, time);
     o.during?.({ time, visible, camera, here, ...ctx });
     sprites.end();
     dyn.flush(camera.position);

@@ -39,6 +39,18 @@ function couple() {
   return mergeGeometries(out);
 }
 
+/** What the glass makes of you: a child at the ball under a bedsheet, with a ribbon at the neck. Faces +z. */
+function guest() {
+  const g = new THREE.LatheGeometry([[0.4, 0.015], [0.36, 0.16], [0.3, 0.5], [0.25, 0.8], [0.235, 1.0], [0.15, 1.1], [0.115, 1.15], [0.155, 1.23], [0.165, 1.33], [0.12, 1.44], [0, 1.49]].map(q => new THREE.Vector2(q[0], q[1])), 26), q = g.attributes.position;
+  for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getY(i), z = q.getZ(i), a = Math.atan2(x, z), k = y < 1.05 ? 1 + (0.1 * Math.sin(a * 7) + 0.05 * Math.sin(a * 11 + 1)) * (1.05 - y) : 1; q.setXYZ(i, x * k, y + (y < 0.05 ? 0.035 * Math.sin(a * 5) : 0), z * k * 0.9); }
+  g.computeVertexNormals(); const out = [], add = (m, c) => { m = m.index ? m.toNonIndexed() : m; m.deleteAttribute('uv'); const n = m.attributes.position.count, col = new Float32Array(n * 3); for (let i = 0; i < n; i++) col.set(c, i * 3); m.setAttribute('color', new THREE.BufferAttribute(col, 3)); m.setAttribute('aHead', new THREE.BufferAttribute(new Float32Array(n * 2), 2)); out.push(m); };
+  add(g, [0.86, 0.82, 0.74]);
+  for (const s of [-1, 1]) { const e = new THREE.SphereGeometry(0.032, 9, 7); e.scale(1, 1.35, 0.35); e.rotateY(s * 0.3); e.translate(s * 0.054, 1.33, 0.141); add(e, [0.008, 0.006, 0.01]); }
+  const r = new THREE.TorusGeometry(0.128, 0.017, 6, 20); r.rotateX(Math.PI / 2); r.scale(1, 1, 0.92); r.translate(0, 1.14, 0); add(r, [1, 1, 1]); for (const s of [-1, 1]) { const b = new THREE.BoxGeometry(0.035, 0.17, 0.01); b.rotateZ(s * 0.3); b.translate(s * 0.04, 1.05, 0.15); add(b, [1, 1, 1]); }
+  return mergeGeometries(out);
+}
+const RIBBON = { milo: [1.5, 1.0, 0.1], sage: [0.25, 0.75, 0.4], dex: [1.3, 0.12, 0.14], ivy: [0.7, 0.35, 1.3], extra: [0.02, 0.02, 0.03] }; // the colour each of you wears
+
 /** group: hidden unless the camera is in the ballroom. plane: z of the glass; the past lies beyond it. */
 export function createPast(group, plane) {
   const u = { uTime: shared.uTime, uStare: { value: 0 }, uGold: { value: 1 } };
@@ -61,12 +73,16 @@ export function createPast(group, plane) {
   const geo = couple(), gown = new Float32Array(N * 3), G = [[0.75, 0.2, 0.2], [0.85, 0.75, 0.5], [0.2, 0.42, 0.45], [0.8, 0.8, 0.82], [0.5, 0.25, 0.5], [0.25, 0.4, 0.25], [0.9, 0.5, 0.35], [0.3, 0.32, 0.65], [0.75, 0.62, 0.35]];
   G.slice(0, N).forEach((c, i) => gown.set(c, i * 3)); geo.setAttribute('iGown', new THREE.InstancedBufferAttribute(gown, 3));
   const mesh = new THREE.InstancedMesh(geo, mat, N); mesh.frustumCulled = false; group.add(mesh); group.visible = false;
+  // your party, as the glass sees it, and one more than there are of you
+  const G2 = guest(), tint = new Float32Array(5 * 3), GU = 5; G2.setAttribute('iGown', new THREE.InstancedBufferAttribute(tint, 3)); const party = new THREE.InstancedMesh(G2, mat, GU); party.frustumCulled = false; group.add(party);
+  const line = new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints([[-0.2, 0.95], [0.2, 0.95], [-0.07, 1.46], [0.07, 1.46]].flatMap(([x, y]) => [new THREE.Vector3(x, y, 0), new THREE.Vector3(x * 0.8, 7, -0.1)])), new THREE.LineBasicMaterial({ color: 0x8a7a5c, transparent: true, opacity: 0.55 })); line.frustumCulled = false; group.add(line);
+  const lag = new Map(), other = { x: 0, z: 0, on: 0 }, E = new THREE.Euler(), Q = new THREE.Quaternion(), P1 = new THREE.Vector3(), S1 = new THREE.Vector3();
   const S = [...Array(N)].map((_, i) => ({ a: i / N * Math.PI * 2, spin: i * 1.7, x: 20, z: 10, ry: 0, near: 0 })), M = new THREE.Matrix4(), dir = new THREE.Vector3();
   let speed = 1, atGlass = 0, crept = 0, away = 0;
   return {
     group, mesh, couples: N, set crept(v) { crept = v; atGlass = 9; },
     /** me: the player on this phone. here: room of the camera. */
-    update(dt, camera, me, here, snap) {
+    update(dt, camera, me, here, snap, players = {}, t = 0) {
       const on = here === 'ballroom' && camera.position.z < plane - 0.05; group.visible = on; if (!on) { atGlass = crept = 0; speed = 1; return; }
       camera.getWorldDirection(dir);
       const d = plane - me.z, facing = dir.z > 0.1, looking = dir.z > -0.25;
@@ -82,9 +98,22 @@ export function createPast(group, plane) {
         const inner = i % 3 === 2 ? 0.45 : 1, tx = 20 + Math.cos(c.a) * 6.2 * inner, tz = plane + 10 + Math.sin(c.a) * 6 * inner;
         const line = 13.6 + (i % 5) * 3.3 + (i >= 5 ? 1.6 : 0), k = [0, 0.4, 0.75, 1][crept];
         c.x = tx + (line - tx) * k; c.z = tz + (plane + (i >= 5 ? 1.9 : 0.75) - tz) * k; c.ry = c.spin;
+        if (d < 7) { const off = c.x - me.x, gap = 1.35 * k; if (Math.abs(off) < gap) c.x = me.x + (off < 0 ? -gap : gap); } // they leave room, so you can see who is behind you
         M.makeRotationY(c.ry); M.setPosition(c.x, 0.02 + Math.abs(Math.sin(c.spin * 1.5)) * 0.015, c.z); mesh.setMatrixAt(i, M);
       });
       mesh.instanceMatrix.needsUpdate = true;
+      let n = 0; const put = (x, z, ry, k, tilt, c) => { P1.set(x, 0.01, z); S1.setScalar(k); Q.setFromEuler(E.set(0, ry, tilt)); party.setMatrixAt(n, M.compose(P1, Q, S1)); tint.set(c, n * 3); n++; };
+      for (const [id, p] of Object.entries(players)) { // they do what you do, a moment late
+        if (n >= GU - 1 || p.x < 11 || p.x > 29 || p.z > plane || p.z < plane - 14.5 || Math.abs(p.y) > 1) continue;
+        const face = p === me ? me.yaw : p.face ?? p.yaw ?? 0; let l = lag.get(id); if (!l || snap) lag.set(id, l = { x: p.x, z: p.z, r: face, w: 0 });
+        const e = 1 - Math.exp(-dt * 5), mv = Math.hypot(p.x - l.x, p.z - l.z); l.x += (p.x - l.x) * e; l.z += (p.z - l.z) * e; l.r += (((face - l.r + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI) * e; l.w += mv * dt * 26;
+        put(l.x, 2 * plane - l.z, -l.r, 1, Math.sin(l.w) * 0.05 * Math.min(1, mv * 2), RIBBON[p.char] || RIBBON.milo);
+      }
+      // the one nobody brought: it only steps up behind you while you look away, and there is never anything there when you turn round
+      const want = d < 7 && n > 0, back = [4.6, 2.8, 1.5, 0.72][crept]; line.visible = want;
+      if (want) { if (!other.on || !looking || snap) { other.on = 1; other.x = me.x + (me.x > 20 ? -0.42 : 0.42) * (1 + (3 - crept) * 0.6); other.z = 2 * plane - me.z + back; }
+        const lean = (me.x > 20 ? -1 : 1) * 0.09 + 0.02 * Math.sin(t * 0.6); put(other.x, other.z, Math.PI, 1.3, lean, RIBBON.extra); line.position.set(other.x, 0, other.z); line.scale.setScalar(1.3); } else other.on = 0;
+      party.count = n; party.instanceMatrix.needsUpdate = true; G2.attributes.iGown.needsUpdate = true;
       const W = shared.uRoomW.value[PAST_ROOM], g = u.uGold.value; W.set(1.15 * g, 1.35 * g, 0, 0); shared.uRoomT.value[PAST_ROOM].set(1.25, 0.95, 0.62);
     },
   };
