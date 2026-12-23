@@ -1,0 +1,446 @@
+[
+[
+"bell_big",
+4,
+"Horror game sound effect, close and dry, no music, no speech. One strike of a colossal bronze tower bell, heard from right beside it, deep, long ring.",
+false
+],
+[
+"bib",
+0.8,
+"Horror game sound effect, close and dry, no music, no speech. Heavy linen napkin snapped open and tied tightly, quick cloth whip and tug.",
+false
+],
+[
+"board_snap",
+1,
+"Horror game sound effect, close and dry, no music, no speech. Thick old floorboard snapping in half, sharp dry crack with splinters.",
+false
+],
+[
+"brass_burst",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. Heavy brass machine arm bursting up through a wooden floor, splintering planks and grinding gears.",
+false
+],
+[
+"brass_hit",
+1,
+"Horror game sound effect, close and dry, no music, no speech. Person struck hard by a swinging heavy brass clock hand, dull ringing metal impact.",
+false
+],
+[
+"briar_snap",
+1,
+"Horror game sound effect, close and dry, no music, no speech. Frozen thorny vine lashing out fast and snapping shut, whip crack and dry twigs.",
+false
+],
+[
+"briar_tear",
+1.2,
+"Horror game sound effect, close and dry, no music, no speech. Tearing free of thorny branches, ripping cloth and snapping twigs.",
+false
+],
+[
+"cleaver",
+1,
+"Horror game sound effect, close and dry, no music, no speech. Large butcher's cleaver whirling through the air past your ear, heavy metallic whoosh.",
+false
+],
+[
+"crash_stove",
+2.4,
+"Horror game sound effect, close and dry, no music, no speech. Huge heavy body slamming into a cast iron stove, boom, hot steam hiss, iron lids clattering.",
+false
+],
+[
+"crash_dresser",
+2.6,
+"Horror game sound effect, close and dry, no music, no speech. Huge heavy body smashing into a tall dresser full of china, dozens of plates shattering.",
+false
+],
+[
+"crash_cold",
+2.4,
+"Horror game sound effect, close and dry, no music, no speech. Huge heavy body crashing into a walk-in cold store, hanging hooks clanging, thick door slamming shut.",
+false
+],
+[
+"gears_break",
+2.4,
+"Horror game sound effect, close and dry, no music, no speech. Giant brass clock gears jamming and breaking, teeth shearing off, springs twanging.",
+false
+],
+[
+"ghost_arrive",
+2.2,
+"Horror game sound effect, close and dry, no music, no speech. A cold ghostly presence arriving, reversed breath swelling into silence, airy and icy.",
+false
+],
+[
+"hedge_rustle",
+2,
+"Horror game sound effect, close and dry, no music, no speech. Dense frozen hedge moving by itself, icy leaves rustling as something large shifts inside.",
+false
+],
+[
+"hush_flinch",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. A tall ghost woman recoiling from light, sharp inhaled hiss, silk and air.",
+false
+],
+[
+"hush_hear",
+1.2,
+"Horror game sound effect, close and dry, no music, no speech. A ghostly woman's humming stops dead, soft neck creak as she turns to listen.",
+false
+],
+[
+"hush_leave",
+2.4,
+"Horror game sound effect, close and dry, no music, no speech. Ghostly long dress dragging away down a wooden corridor, fading, faint sad exhale.",
+false
+],
+[
+"hush_spot",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. Ghostly closed-mouth hum rising suddenly to one piercing sharp held note, unnerving.",
+false
+],
+[
+"keeper_slam",
+1.8,
+"Horror game sound effect, close and dry, no music, no speech. Gigantic brass fist slamming on a stone tower floor, enormous impact, dust and rattling gears.",
+false
+],
+[
+"keeper_windup",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. Gigantic clockwork arm winding up, fast heavy ratchet clicks rising in pitch, tension.",
+false
+],
+[
+"latch_ahem",
+1,
+"Horror game sound effect, close and dry, no music, no speech. An older man politely clearing his throat very close behind you, dry quiet room.",
+false
+],
+[
+"latch_burn",
+2,
+"Horror game sound effect, close and dry, no music, no speech. Bright light burning a shadow creature, sizzling silk, an offended breathy male gasp.",
+false
+],
+[
+"latch_swap",
+1.2,
+"Horror game sound effect, close and dry, no music, no speech. Fast ghostly swish of a tailcoat, shadow whooshing across a ballroom from left to right.",
+false
+],
+[
+"lens_burst",
+1.8,
+"Horror game sound effect, close and dry, no music, no speech. Large thick glass lens overheating and bursting, rising whine then shattering.",
+false
+],
+[
+"nettle_creak",
+1.2,
+"Horror game sound effect, close and dry, no music, no speech. Porcelain doll joints creaking very close, tight ceramic squeak.",
+false
+],
+[
+"nettle_stop",
+0.6,
+"Horror game sound effect, close and dry, no music, no speech. Fast porcelain footsteps stopping dead, one last tiny ceramic click.",
+false
+],
+[
+"ratchet_stop",
+0.7,
+"Horror game sound effect, close and dry, no music, no speech. Wind-up clockwork toy stopping abruptly, short ratchet clicks then nothing.",
+false
+],
+[
+"scare_hit",
+1.8,
+"Terrifying horror film jump scare. Single massive orchestral impact with shrieking strings.",
+false
+],
+[
+"scare_catch_hush",
+2.6,
+"Terrifying horror film jump scare. Ghost woman's piercing shriek rushing at you, then sudden muffled darkness and a soft exhale.",
+false
+],
+[
+"scare_catch_suet",
+2.4,
+"Terrifying horror film jump scare. Enormous man's roar inside a metal pot, right in your face, heavy impact, clang.",
+false
+],
+[
+"scare_catch_nettle",
+2.2,
+"Terrifying horror film jump scare. Porcelain doll face lunging, cracking ceramic, screeching violins, sudden stop.",
+false
+],
+[
+"scare_catch_latch",
+2.2,
+"Terrifying horror film jump scare. Two hands clapping on your shoulders from behind, cold gasp, stabbing strings.",
+false
+],
+[
+"scare_catch_thorne",
+2.4,
+"Terrifying horror film jump scare. Giant garden shears snapping shut, dry wooden roar, thorny branches engulfing.",
+false
+],
+[
+"scare_catch_face",
+2,
+"Terrifying horror film jump scare. Clockwork doll face snapping open, frantic ratchet and metal scream.",
+false
+],
+[
+"scare_catch_arms",
+2.2,
+"Terrifying horror film jump scare. Many brass arms grabbing at once, clanging metal, floor breaking.",
+false
+],
+[
+"scare_hush_spot",
+1.6,
+"Terrifying horror film jump scare. Bowed metal shriek swelling fast, tall figure noticing you.",
+false
+],
+[
+"scare_beast_turn",
+1.4,
+"Terrifying horror film jump scare. Something large and leafy turning its head behind you, sharp branch crack and string stab.",
+false
+],
+[
+"scare_fifth_doll",
+1.6,
+"Terrifying horror film jump scare. A music box note, then a sharp violin stab, small wooden doll dropping.",
+false
+],
+[
+"scare_nettle_blink",
+1.2,
+"Terrifying horror film jump scare. Lights cut out for an instant, rapid porcelain skittering toward you, string stab.",
+false
+],
+[
+"scare_nettle_lean",
+1.8,
+"Horror game sound effect, close and dry, no music, no speech. Porcelain face leaning in very slowly, tiny ceramic creaks, a held breath, unbearable tension.",
+false
+],
+[
+"scare_shadow_taken",
+1.8,
+"Terrifying horror film jump scare. Shadow ripped away like silk tearing, deep whoosh, cold gasp.",
+false
+],
+[
+"scare_snag",
+1.2,
+"Terrifying horror film jump scare. Thorny branch hands bursting from a hedge and grabbing an ankle, leaves exploding.",
+false
+],
+[
+"scare_snag_free",
+0.9,
+"Horror game sound effect, close and dry, no music, no speech. Tumbling free out of a bush, twigs snapping, thud in snow.",
+false
+],
+[
+"scare_snip",
+1,
+"Terrifying horror film jump scare. Huge rusty shears snipping right beside your ear, metallic scrape.",
+false
+],
+[
+"scare_suet_seat",
+1.8,
+"Terrifying horror film jump scare. Slammed down into a wooden chair, giant hands thumping the table, crockery jumping.",
+false
+],
+[
+"scare_toy_eyes",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Dozens of toy glass eyes clicking open at once in the dark, tiny clicks, uneasy string shiver.",
+false
+],
+[
+"scare_wardrobe_pip",
+1.4,
+"Terrifying horror film jump scare. Wardrobe hush, then a tiny gasp right beside you in the dark, soft string stab.",
+false
+],
+[
+"shadow_split",
+1.2,
+"Horror game sound effect, close and dry, no music, no speech. Shadow figure bursting apart into cloth and smoke, soft whoosh.",
+false
+],
+[
+"shadow_tear",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Slow heavy silk tearing with a cold wind inside it.",
+false
+],
+[
+"shears_snip",
+0.9,
+"Horror game sound effect, close and dry, no music, no speech. Large rusty garden shears opening and snapping shut, sharp metal.",
+false
+],
+[
+"steam_hiss",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. High pressure steam jet venting from a brass pipe, sharp hiss.",
+false
+],
+[
+"suet_grunt",
+1.1,
+"Horror game sound effect, close and dry, no music, no speech. Enormous man grunting inside a big metal cooking pot, wet and resonant.",
+false
+],
+[
+"suet_roar",
+2,
+"Horror game sound effect, close and dry, no music, no speech. Enormous man bellowing in rage inside a big metal cooking pot, booming, no words.",
+false
+],
+[
+"suet_sniff",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. Enormous man sniffing the air slowly, wet heavy breaths echoing in a metal pot, very close.",
+false
+],
+[
+"suet_thud",
+1,
+"Horror game sound effect, close and dry, no music, no speech. Enormous heavy body running into a stone wall, deep thud, pots rattling.",
+false
+],
+[
+"thorne_dazzled",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Old gravelly man recoiling, dry leafy groan, branches scraping, no words.",
+false
+],
+[
+"thorne_roar",
+2.2,
+"Horror game sound effect, close and dry, no music, no speech. Ancient dry wooden roar, old man's rasp mixed with splitting timber and wind, no words.",
+false
+],
+[
+"thorne_sniff",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Slow rasping sniff close to the snow, twigs creaking, frost crackle.",
+false
+],
+[
+"toy_eye",
+0.6,
+"Horror game sound effect, close and dry, no music, no speech. One small glass doll eye clicking open.",
+false
+],
+[
+"winddown",
+2,
+"Horror game sound effect, close and dry, no music, no speech. Clockwork toy winding down, music box notes slowing and sinking in pitch, then a click.",
+false
+],
+[
+"scare_hush",
+2.2,
+"Terrifying horror film jump scare. Shrieking bowed metal and breathy female scream, deep impact.",
+false
+],
+[
+"scare_suet",
+2,
+"Terrifying horror film jump scare. Booming metal pot clang, huge male bellow, crash.",
+false
+],
+[
+"scare_nettle",
+1.8,
+"Terrifying horror film jump scare. Skittering porcelain, violin shriek, ceramic smash.",
+false
+],
+[
+"scare_latch",
+1.8,
+"Terrifying horror film jump scare. Sudden silk rush, cold male breath at your ear, low piano cluster.",
+false
+],
+[
+"scare_keeper",
+2.6,
+"Terrifying horror film jump scare. Colossal clock chime and metal scream, giant gears slamming.",
+false
+],
+[
+"sting_big",
+2.2,
+"Terrifying horror film jump scare. Huge orchestral stab with dissonant brass and strings, dark tail.",
+false
+],
+[
+"house_groan",
+3.5,
+"Horror game sound effect, close and dry, no music, no speech. Old wooden mansion groaning in the night, deep slow timbers, ominous.",
+false
+],
+[
+"door_slam",
+1.2,
+"Horror game sound effect, close and dry, no music, no speech. Heavy old oak door slamming shut in a large stone hall, booming.",
+false
+],
+[
+"door_creak",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. Old heavy door opening slowly, long rusty hinge creak.",
+false
+],
+[
+"door_burst",
+1.6,
+"Horror game sound effect, close and dry, no music, no speech. Oak door bursting off its hinges, wood exploding, heavy fall.",
+false
+],
+[
+"door_pound",
+1,
+"Horror game sound effect, close and dry, no music, no speech. Giant fists pounding once on a heavy wooden door from the other side, door rattling.",
+false
+],
+[
+"body_thud",
+1,
+"Horror game sound effect, close and dry, no music, no speech. Body falling onto wooden floorboards, dull thud.",
+false
+],
+[
+"glass",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Window pane shattering inward, sharp glass on wood floor.",
+false
+],
+[
+"thunder",
+4,
+"Horror game sound effect, close and dry, no music, no speech. Close violent thunder crack rolling over a mansion at night.",
+false
+]
+]

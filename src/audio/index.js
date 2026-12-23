@@ -303,9 +303,15 @@ export function createAudio(opts = {}) {
     voBuf(file).then(buf => {
       if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
       const prev = vo.now.get(who + ':v'); if (prev) prev.kill(ac.currentTime);
-      const v = playBuf(buf, { ...o, prio: 9, bus: G.voice, wet: 0.08 }); if (v) { vo.now.set(who + ':v', v); duck(0.55, secs); }
+      const v = playBuf(buf, { ...o, prio: 9, bus: l.radio ? radio() : G.voice, wet: l.radio ? 0 : 0.08 }); if (v) { vo.now.set(who + ':v', v); duck(0.55, secs); }
     });
     return secs;
+  }
+  // the walkie-talkie: recordings are clean, so the same voice can be on the radio now and beside you later
+  function radio() {
+    if (G.radio) return G.radio; const hp = ac.createBiquadFilter(), sh = ac.createWaveShaper(), lp = ac.createBiquadFilter(), g = ac.createGain(), c = new Float32Array(1024);
+    hp.type = 'highpass'; hp.frequency.value = 480; lp.type = 'lowpass'; lp.frequency.value = 3100; for (let i = 0; i < 1024; i++) { const x = i / 511.5 - 1; c[i] = Math.tanh(3.2 * x) * 0.7; } sh.curve = c;
+    hp.connect(sh); sh.connect(lp); lp.connect(g); g.connect(G.voice); return (G.radio = hp);
   }
   /** Fetch the lines we will need soon, quietly, a few at a time. prefix 'a2_' loads act 2. */
   function preloadVoices(prefix, max = 14) { if (!ac || !vo.index) return; const f = Object.entries(vo.index.lines).filter(([k]) => k.startsWith(prefix)).slice(0, max).map(e => e[1][0]); (async () => { for (const x of f) await voBuf(x); })(); }
