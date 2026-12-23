@@ -58,11 +58,34 @@ export const SCRIPT = {
   a1_voice_count_3: { who: 'voice', text: 'Three of you? Do stay in the light.' },
   a1_voice_count_4: { who: 'voice', text: 'Four of you? Do stay in the light.' },
   a1_voice_count_1: { who: 'voice', text: 'Just the one of you? How brave. Do stay in the light.' },
+  // The host: the Voice as a kind ghost, for as long as he can keep it up. When each line plays is in docs/STORY.md.
+  host_name: { who: 'voice', text: 'I am your host. I keep the time here.' },
+  host_plan: { who: 'voice', text: 'Do take the plan. The house is larger than it looks.' },
+  host_pip_1: { who: 'voice', text: 'A hundred years ago, a little girl in this house fell very ill.' },
+  host_pip_2: { who: 'voice', text: 'Everyone who loved her made her a promise. We are keeping them still.' },
+  // The first sight of the Hush, in the foyer. She cannot catch anyone here.
+  host_coming: { who: 'voice', text: 'She is coming. Hide! In the cupboard, under a table, anywhere. Quickly!' }, // about 5 s before she comes in
+  host_hurry: { who: 'voice', text: 'Out of sight, please. Now.' }, // somebody is still standing in the open
+  host_still: { who: 'voice', text: 'Not a sound.' }, // as she comes in. Then he is silent until she has gone
+  host_missed: { who: 'voice', text: 'She saw you, and she let you be. She will not do that twice.' }, // after, if anybody was left in the open
+  host_wall: { who: 'voice', text: ['There used to be a door there. Nobody has told her.', 'I do wish she would use the stairs.'] }, // after she goes through the wall
+  host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // the cat bursts out of the hiding place
+  host_found: { who: 'voice', text: 'Very good. Whenever you hear humming, hide, and do not make a sound.' }, // after, if everybody hid
+  // The table puzzle, straight after a1_voice_table
+  host_cards: { who: 'voice', text: 'They each had their own chair. The place cards have wandered off. Do find them.' },
+  host_cards_mother: { who: 'voice', text: 'Pip knew never to sit in her mother\'s. Her mother was very particular about her space.' }, // when the first card is picked up
+  host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once
+  host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
+  host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // stuck lines: once each, instead of the first written hint
+  host_stuck_valve: { who: 'voice', text: "I do like things done in the right order. So does that old machine." },
+  host_stuck_bells: { who: 'voice', text: "Poor man. He cannot see a thing. But his hearing is marvelous." },
+  host_fade_1: { who: 'voice', text: 'Forgive me. I am not quite myself this evening.' }, // after Suet is released
+  host_fade_2: { who: 'voice', text: 'You hardly need me now, do you?' }, // after Nettle is released
   a1_voice_wren: { who: 'voice', text: 'Your friend is quite safe. She is upstairs, with the children.' },
   a1_sage_children: { who: 'sage', text: 'Did he say children? Plural?' },
   a1_voice_table: { who: 'voice', text: 'The table is laid all wrong. I cannot bear it. Would you?' },
   a1_voice_table_done: { who: 'voice', text: 'There. Everyone in their place. That is all I have ever wanted.' },
-  a1_voice_balcony_1: { who: 'voice', text: "Ah. You saw her. She takes children, I'm afraid." },
+  a1_voice_balcony_1: { who: 'voice', text: "Ah. You saw her. She takes children, I'm afraid." }, // now after her first pass through the foyer. The balcony keeps only _2
   a1_voice_balcony_2: { who: 'voice', text: 'Are you all quite awake?' },
   a1_wren_kid: { who: 'wren', text: "There's a kid up here. She doesn't talk, she draws. She drew all of you. Creepy and correct." },
   a1_piano_done: { who: 'song', text: "Hush now, moon, you've had your say.", dur: 6 },
@@ -148,6 +171,7 @@ export const SCRIPT = {
   a5_mirror: { who: 'house', tag: 'card', text: 'GO HOME' },
   a5_ivy_hand: { who: 'ivy', text: "Neat handwriting. You don't write that neatly when you hate someone." },
   a5_pip_morning: { who: 'pip', text: 'Papa says morning is when I go away. I think morning is just morning.', dur: 5 },
+  a5_pip_chair: { who: 'pip', text: 'I sat in Mama\'s chair once. She was cross for one whole minute. Then she laughed.' },
   a5_pip_willow: { who: 'pip', text: "Willow isn't scared of the tall lady. Willow is only scared of spoons." },
   a5_latch_mutter: { who: 'latch', tag: 'mutter', text: ['Leaving so soon?', 'Your coat, sir. Your coat. Your coat.', 'One more dance before the door.', 'We have not been properly introduced.', 'Nobody has said goodnight.'] },
   a5_latch_pinned: { who: 'latch', text: ['How rude. One does not POINT.', 'Kindly lower the lamp.'] },
@@ -235,6 +259,7 @@ export const SCRIPT = {
   ep_van_pets_2: { who: 'wren', text: "Oh no. They've picked us." },
   ep_walkie: { who: 'pip', text: 'Good morning.', dur: 5 },
   // Morning: Gerald was not found
+  ep_chair: { who: 'pip', tag: 'chalk', text: 'MAMA SAID I COULD' }, // under Mother's chair, in the epilogue dining room
   ep_window: { who: 'wren', text: "There's a light on in the attic. Did we do the attic?", dur: 5 },
   ep_window_card: { who: 'house', tag: 'card', text: 'The attic light goes out.', dur: 5 },
   // Everybody Home: Gerald was found. Donna is at the gate, with a thermos, as she is every year.
@@ -341,6 +366,41 @@ export const SCRIPT = {
   case_voice_latch: { who: 'voice', text: 'That was the last of the staff. It is only family now.', dur: 5 },
   case_jars: { who: 'party', tag: 'bark', text: ['That jar has my name on it. It speeds up when I breathe.', "There's one for each of us. They're beating."] },
 
+  // On screen only, never spoken. won_: the story half of the card after a solved puzzle. What was gained is in text/puzzles.js
+  won_plan: { who: 'house', tag: 'card', text: 'An old plan of the house. Somebody has crossed out some of the doors.' },
+  won_cards: { who: 'house', tag: 'card', text: 'The family is at the table again, for the first time since 1926.' },
+  won_song: { who: 'house', tag: 'card', text: 'Somebody in this house cannot bear to hear that song.' },
+  won_kitchen: { who: 'house', tag: 'card', text: 'The kitchen door holds. The humming goes away.' },
+  won_power: { who: 'house', tag: 'card', text: 'Every light in the house comes on. Cook has noticed.' },
+  won_suet: { who: 'house', tag: 'card', text: 'SERVED: thousands. EATEN: one.' }, // the tally on his wall
+  won_dolls: { who: 'house', tag: 'card', text: 'The little house remembers the last minute anybody moved.' },
+  won_nettle: { who: 'house', tag: 'card', text: 'She sat down. All over the room, the toys have closed their eyes.' },
+  won_wren: { who: 'house', tag: 'card', text: 'Two girls were hiding in there. One has been eight for a long time.' },
+  won_flower: { who: 'house', tag: 'card', text: 'It has waited years for somebody to move the glass.' },
+  won_thorne: { who: 'house', tag: 'card', text: 'The doctor got home. Nobody ever told him.' },
+  won_books: { who: 'house', tag: 'card', text: 'Papa, Mama, Nanny, Pip. The shelf was waiting to be asked nicely.' },
+  won_clocks: { who: 'house', tag: 'card', text: 'Breakfast, lessons, tea, bed. The last whole day she had.' },
+  won_latch: { who: 'house', tag: 'card', text: 'The last name on his list has a tick beside it.' },
+  won_machine: { who: 'house', tag: 'card', text: 'Three pieces of one voice, back together.' }, // the cylinders are in the great clock
+  won_voice: { who: 'house', tag: 'card', text: 'Her first word in a hundred years was a name.' }, // the Hush speaks
+  won_gerald: { who: 'house', tag: 'card', text: 'Forty years in the walls, and he still thinks he can win the bet.' },
+  // first_: the first time a small thing turns up, once a night
+  first_nightlight: { who: 'house', tag: 'card', text: 'A night-light. If you are caught, you wake up here.' },
+  first_song: { who: 'house', tag: 'card', text: "A line of a song. It feels like there should be more." },
+  first_cylinder: { who: 'house', tag: 'card', text: 'A wax cylinder. Somebody has cut a voice into it.' },
+  first_note: { who: 'house', tag: 'card', text: 'It is in your casebook now, if you need to read it again.' },
+  first_keepsake: { who: 'house', tag: 'card', text: 'Somebody left this behind. They might want it back.' },
+  first_breath: { who: 'house', tag: 'card', text: 'Hold your breath while she listens.' },
+  first_case: { who: 'house', tag: 'card', text: 'Everyone in this house is stuck keeping a promise. Find the promise.' },
+  // New ideas, spoken once, the first time they matter. After the host fades, Wren and Pip teach (docs/STORY.md, Teaching)
+  new_case: { who: 'wren', text: "He's not mean. I think he's stuck. Like, a hundred years stuck." }, // Suet has stopped charging: the first case
+  new_blink: { who: 'wren', text: "Don't take your eyes off her. She only moves when you look away." }, // Nettle, through the wardrobe door
+  new_tracks: { who: 'pip', text: "He isn't following you. He's following where you've been." }, // maze, before Thorne is close
+  new_mirror: { who: 'pip', text: "I don't like the mirrors in there. Somebody is always missing." },
+  new_goodnight: { who: 'pip', text: "Mr. Latch says goodnight to everyone. Nobody ever says it back." },
+  new_bell: { who: 'wren', text: "He can hear EVERYTHING! He hates noise!" }, // tower 1
+  new_faces: { who: 'wren', text: "Did that one just move? I looked away for ONE second!" }, // tower 2
+  new_glass: { who: 'wren', text: "He keeps slamming those shutters! What's he so scared of?" }, // tower 3, the first time the shutters close
   // Each released resident helps once in the tower
   help_suet: { who: 'suet', text: 'ORDER UP!' },
   help_nettle: { who: 'nettle', text: 'Eyes front, all of you. I am looking.' },

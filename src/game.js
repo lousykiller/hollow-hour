@@ -78,7 +78,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     for (const g of ['players', 'foes', 'npcs']) for (const [id, e] of Object.entries(state[g])) { const s = g === 'players' && id === session.pid ? null : interp.sample(g + ':' + id, now); V[g][id] = s ? { ...e, ...s } : e; }
     V.players[session.pid] = { ...p, x: mover.x, y: mover.y, z: mover.z, yaw: mover.yaw, face: mover.face ?? mover.yaw, pitch: mover.pitch, anim: p.st === 'ok' ? mover.anim : p.anim, speed: mover.speed, torch: p.st === 'ok' && mover.torch ? 1 : 0, stam: mover.stam, batt: mover.batt };
     sounds(V, p, dt);
-    if (session.isHost && (saveT += dt) > 5 && !state.lobby) { saveT = 0; try { localStorage.setItem(SAVE, JSON.stringify({ at: Date.now(), room, solo, char: me.char, pid: session.pid, state })); } catch { /* full or private */ } }
+    if (session.isHost && (saveT += dt) > 5 && !state.lobby && !state.settings.chapter) { saveT = 0; try { localStorage.setItem(SAVE, JSON.stringify({ at: Date.now(), room, solo, char: me.char, pid: session.pid, state })); } catch { /* full or private */ } }
     return { stuck: stuckT > 1.6, state: V, me: session.pid, prompts, held: heldId, hostT: state.t, input: inp, fear, isHost: session.isHost, roster: session.roster, status: session.status, room,
       sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, brightness: ui.settings?.brightness, gentle: gentle() };
   }

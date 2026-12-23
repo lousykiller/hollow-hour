@@ -27,6 +27,7 @@ export default {
     put('portrait', -4.415, 11.6, 270, { y: 0.94, w: 0.86, h: 1.12, who: 'edith', plate: 'edith', then: ['gone'] }); put('portrait', -4.415, 10.15, 270, { y: 0.94, w: 0.86, h: 1.12, who: 'sister', plate: 'sister', then: ['sisters', 'empty', 'crowd'] });
     put('portrait', 4.415, 10.15, 90, { y: 0.94, w: 0.86, h: 1.12, who: 'lost', plate: 'lost', then: ['lost', 'empty'] }); put('stairdoor', -4.4, 8.72, 270, { id: 'fo_cupboard' });
     put('bench', 4.12, 8.6, 90); put('lastnight', 4.415, 8.72, 90, { id: 'fo_again', y: 1.1 }); put('sidetable', 4.1, 5.6, 90, { id: 'fo_sidetable' });
+    put('wasdoor', 6.822, 7.9, 90, { id: 'fo_wall', y: 5, cold: 1 }); put('wasdoor', -6.822, 7.9, 270, { id: 'fo_wall_w', y: 5 }); // two doors that opened on a gallery that is gone. The Hush leaves by the east one
     S('bench', 0, { y: 5, w: 1.9 }); put('stand', 3.2, 15.4, 0, { y: 5, top: 'fern' }); put('stand', -3.2, 15.4, 0, { y: 5, top: 'globe' });
   },
   parlor({ put, N, S, W, E }) {

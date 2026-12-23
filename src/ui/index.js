@@ -18,10 +18,11 @@ function grain() {
 }
 
 /**
- * createUI(root, {audio}) -> { input, on, update(view,dt), show(screen,data), toast, say, dispose, ... }
+ * createUI(root, {audio, chapters: [{k, act, name}]}) -> { input, on, update(view,dt), show(screen,data), toast, say, dispose, ... }
+ * With chapters, a list for testing appears on the title, in the pause menu and in Settings; it emits 'chapter' {k, solo}.
  * view: { state, me, prompts, project(x,y,z)->{x,y,behind}, input, fear, chase?, clock?, reduceMotion, reduceFlash }
  */
-export function createUI(host, { audio = null } = {}) {
+export function createUI(host, { audio = null, chapters = [] } = {}) {
   const bus = emitter(), root = h('div.hh'), pad = h('div.hh-pad'); host.append(root); root.append(pad);
   let S = loadSettings(), blocked = false, turned = false, lastSt = 'ok', dead = false;
   root.style.setProperty('--grain', grain());
@@ -31,7 +32,8 @@ export function createUI(host, { audio = null } = {}) {
   const inp = createInput({ pad, root, opts: settings, onKey, onMode: k => { root.classList.toggle('kbm', k); hud.relayout(); }, radius: () => root.clientHeight < 360 ? 50 : 54 });
   const hud = createHud({ root, settings, emit, inp, audio, act }); root.append(hud.el);
   const talk = createTalk({ root, audio, emit, settings, hud });
-  const screens = createScreens({ root, emit, act, audio, settings, setSetting, toast: talk.toast });
+  let report = null;
+  const screens = createScreens({ root, emit, act, audio, settings, setSetting, toast: talk.toast, chapters, report: () => report?.() || '' });
 
   function applySettings() {
     const c = root.classList; c.toggle('lefty', S.lefty); c.toggle('calm', S.reduceMotion); c.toggle('noflash', S.reduceFlash);
@@ -64,7 +66,7 @@ export function createUI(host, { audio = null } = {}) {
   let eDown = false; const eUp = e => { if (e.code === 'KeyE') eDown = false; }; addEventListener('keyup', eUp);
 
   let party = {};   // last known {code, url, solo}, for the pause sheet and the link
-  const OVER = { pause: 1, settings: 1, leave: 1 }, NOTICE = { full: 1, noroom: 1, offline: 1, closed: 1, lost: 1 };
+  const OVER = { pause: 1, settings: 1, leave: 1, chapters: 1 }, NOTICE = { full: 1, noroom: 1, offline: 1, closed: 1, lost: 1 };
   /** Screens: title create join lobby loading hud credits. Sheets: pause settings leave wheel. Moments: card blackout wake. Trouble: connecting reconnecting hostchanged full noroom offline closed lost. */
   function show(screen, data = {}) {
     for (const k of ['code', 'url', 'solo']) if (data[k] !== undefined) party[k] = data[k];
@@ -122,7 +124,7 @@ export function createUI(host, { audio = null } = {}) {
     nudgeHint: on => hud.nudgeHint(on),
     /** The title and lobby backdrop: front.view(dt) is a picture for render, front.ready() once the house is built. */
     front: screens.front,
-    get settings() { return { ...S }; }, setSetting,
+    get settings() { return { ...S }; }, setSetting, setReport(f) { report = f; },
     get screen() { return screens.name || 'hud'; }, get sheet() { return screens.over; }, get mouse() { return inp.kbm; },
     update(view, dt = 1 / 60) {
       dt = Math.min(0.1, dt); screens.update(dt); talk.update(dt);
@@ -145,4 +147,4 @@ export function createUI(host, { audio = null } = {}) {
 /* What the HUD reads, beyond TECH.md:
    prompt.icon 'brace' or 'slam' becomes the big red thumb button, 'vault' turns JUMP into VAULT, 'wake' glows. prompt.p (0..1) is shared progress; for a brace it is strain, and past 0.55 the button says MASH.
    chase.gap in metres drives the red edge. me.stam, me.batt 0..1. me.noise in metres. me.breath 0..1 while hidden. stT is state.t when the status began (time spent also works).
-   project() returns CSS px and behind:true for points behind the camera. Subtitles call audio.babble themselves; main plays every other story sound, including the gasp on 'wake'. */
+   project() returns CSS px and behind:true for points behind the camera. Subtitles call audio.speak themselves (a line with no recording is a silent caption); main plays every other story sound, including the gasp on 'wake'. */

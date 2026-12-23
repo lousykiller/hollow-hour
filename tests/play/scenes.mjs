@@ -4,6 +4,9 @@ const require = createRequire(import.meta.url); let pw; try { pw = require('play
 const i = process.argv.indexOf('--size'), [width, height] = (i > 0 ? process.argv[i + 1] : '844x390').split('x').map(Number);
 // where the story stands just before each one
 const BEFORE = {
+  truth: a => { const s = a.api.state, me = Object.keys(s.players)[0]; a.goto('a6_film'); a.at('ws_projector', 0, 1.2); s.catches.push({ pid: me, by: 'hush', room: 'foyer', x: 1.6, y: 0, z: 10.4, t: 300 }, { pid: me, by: 'hush', room: 'parlor', x: -13.4, y: 0, z: 10.2, t: 420 }); s.flags.film_done = 1; },
+  odette: a => { const s = a.api.state; a.goto('a6_give'); a.at('ws_hush', 0, -1.6); s.flags.giver = Object.keys(s.players)[0]; s.flags.hush_voice = 1; },
+  lift: a => { a.goto('a6_fold'); a.at('ws_hush', 0, -1.6); a.api.state.flags.fold_done = 1; },
   title: a => { a.goto('a0_enter'); a.place('sp_foyer'); },
   power: a => { a.lights(); const z = a.api.state.puz.fuses; z.K = 'copper'; z.G = 'glass'; z.U = 'iron'; a.goto('a2_valve'); a.at('ce_fusebox', 0, -1.6); a.api.state.flags.power_on = 1; a.api.lightsAll('on'); },
 };

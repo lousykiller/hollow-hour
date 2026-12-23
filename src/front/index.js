@@ -13,7 +13,7 @@ export const CODE_LETTERS = 'BCDFGHJKMNPRSTVWXZ';
 export const cleanCode = s => String(s ?? '').toUpperCase().replace(/[^A-Z]/g, '').split('').filter(c => CODE_LETTERS.includes(c)).join('').slice(0, 4);
 const MODES = { title: 'title', join: 'join', create: 'create', lobby: 'line', loading: 'loading' };
 
-export function createFront({ root, base, emit, audio, settings, share, go, openOver, data }) {
+export function createFront({ root, base, emit, audio, settings, share, go, openOver, data, chapters = [] }) {
   const sfx = (k, o) => audio?.sfx?.(k, o), gentle = () => settings().scares === 'gentle', calm = () => !!settings().reduceMotion;
   const glass = createGlass({ calm }), stage = createStage({ gentle, still: calm, noflash: () => !!settings().reduceFlash, onBeat, seed: 1 + (Date.now() % 9973) });
   root.insertBefore(glass.el, base);
@@ -54,7 +54,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
       const more = d.canContinue ? word('Continue', () => emit('continue'), { sub: d.continueText }) : null; mark = logo(); const snapshot = polaroid(() => sfx('ui_open'));
       const el = h('div.fr.fr-title', h('div.lock', mark, h('p.tag', 'It has been 3:07 AM for a hundred years.')),
         h('nav.menu', word('Play with friends', () => emit('create'), { cls: 'lead' }), h('div.pair', word('Join code', () => go('join', {})), word('Play solo', () => emit('solo'))), more),
-        h('button.fr-back.gear', { 'aria-label': 'Settings', onclick: tapped(() => openOver('settings', {})) }, icon('gear')), snapshot);
+        h('button.fr-back.gear', { 'aria-label': 'Settings', onclick: tapped(() => openOver('settings', {})) }, icon('gear')), snapshot, chapters.length > 0 && h('button.fr-test', { onclick: tapped(() => openOver('chapters', {}), 'ui_open') }, h('span', 'Chapters', h('small', 'For testing'))));
       if (d.gate && !awake) el.append(gate(el)); else rouse();
       // upright, the dashboard is as tall as the menu, and the tower clock hangs in the gap under the logo
       const lock = el.firstChild, menu = lock.nextSibling; let was = '';
@@ -78,7 +78,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
     create(d) {
       const st = h('p.net'), tiles = h('div.hold'), send = word('Send the link', () => share(data()), { cls: 'solid', ico: 'share' }), next = word('Pick a character', () => go('lobby', data()), { cls: 'line' });
       const el = h('div.fr.fr-create', back(() => emit('leave')), h('section', h('h2', 'You are the host'), h('p', 'Up to three friends can join you. Send the link, or read them the code.'), tiles, st, h('div.pair', send, next)));
-      let shown; el._set = x => { if (shown !== x.code) { shown = x.code; tiles.replaceChildren(plate(x.code)); setCls(tiles, 'wait', !x.code); } send.disabled = next.disabled = !x.code; st.replaceChildren(h('i.lamp', { 'data-s': x.code ? 'on' : 'wait' }), x.statusText || (x.code ? NET.host : NET.opening)); };
+      let shown; el._set = x => { if (shown !== x.code) { shown = x.code; tiles.replaceChildren(plate(x.code)); setCls(tiles, 'wait', !x.code); } send.disabled = next.disabled = !x.code; st.replaceChildren(h('i.lamp', { 'data-s': x.code ? 'on' : 'wait' }), (x.chapter ? `Testing ${x.chapter}. ` : '') + (x.statusText || (x.code ? NET.host : NET.opening))); };
       el._set(d); return el;
     },
     lobby(d) {
@@ -100,7 +100,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
         setText(chip.querySelector('b'), x.code || '....'); setText(nickB.querySelector('b'), nm()); stage.pick(mine, el._again); el._again = false; pin(seen || mine || 'milo');
         for (const id of CHAR_IDS) { setCls(C[id].el, 'mine', mine === id); C[id].el.setAttribute('aria-pressed', mine === id); C[id].tags.replaceChildren(...list.filter(p => p.char === id && !p.me).map(p => h('i', { style: `--c:${SLOT_COLOURS[p.slot] || SLOT_COLOURS[0]}` }, nameOf(p)))); }
         const host = x.solo || x.isHost; start.disabled = !host || !mine || !!x.busy; setText(startT, x.busy && host ? 'Opening...' : !mine ? 'Pick someone' : host ? (x.solo || list.length > 1 ? 'Go inside' : 'Go in alone') : `Waiting for ${nameOf(list.find(p => p.host))}`);
-        st.replaceChildren(h('i.lamp', { 'data-s': x.status === 'connecting' || x.status === 'migrating' ? 'wait' : x.status === 'offline' ? 'off' : 'on' }), x.statusText || (x.solo ? 'Just you and the house.' : x.status && x.status !== 'host' ? NET[x.status] || '' : list.length > 1 ? `${list.length} of 4 are here.` : 'Waiting for your friends.'));
+        st.replaceChildren(h('i.lamp', { 'data-s': x.status === 'connecting' || x.status === 'migrating' ? 'wait' : x.status === 'offline' ? 'off' : 'on' }), (x.chapter ? `Testing ${x.chapter}. ` : '') + (x.statusText || (x.solo ? 'Just you and the house.' : x.status && x.status !== 'host' ? NET[x.status] || '' : list.length > 1 ? `${list.length} of 4 are here.` : 'Waiting for your friends.')));
       };
       // the buttons sit on the real people
       let key = '', size = ''; const head = el.querySelector('header'), aside = el.querySelector('aside'); el._place = () => { const W = root.clientWidth, H = root.clientHeight; if (W + ',' + H !== size) { size = W + ',' + H; setCls(el, 'tight', false); if (W > H && aside.offsetTop + poster.offsetTop < (d.solo ? 4 : head.offsetTop + head.offsetHeight + 2)) setCls(el, 'tight', true); const a = aside.getBoundingClientRect(), o = root.getBoundingClientRect(), hd = head.getBoundingClientRect(); stage.room(W > H ? [hd.left - o.left - 4, a.left - o.left - 10, H - Math.max(64, o.bottom - a.bottom + 54)] : [hd.left - o.left, hd.right - o.left, Math.min(H * 0.55, aside.offsetTop + poster.offsetTop - 58)]); } const spots = stage.spots(W, H), k = W + ',' + H + JSON.stringify(spots); if (k === key) return; key = k; for (const id in C) { const s = spots[id], e = C[id].el.style; e.left = s.x + 'px'; e.top = s.y + 'px'; e.width = s.w + 'px'; e.height = s.h + 'px'; } };
