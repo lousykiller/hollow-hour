@@ -25,7 +25,8 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
   const session = createSession({ transport, me, create: create || solo,
     createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: { lobby: 1, ...settings } }); game.sim = sim; return sim; },
-    onState: s => { state = s; if (s.t !== lastHeard) { lastHeard = s.t; interp.pushState(s, performance.now()); } }, onEvent: e => onEvent(e), onRoster, onStatus });
+    onState: s => { state = s; if (s.t !== lastHeard) { lastHeard = s.t; interp.pushState(s, performance.now()); } }, onEvent: e => onEvent(e), onRoster, onStatus,
+    silence: s => s?.lobby || (s?.stepT ?? 99) < 25 ? 12000 : 4000 }); // phones stall while the house loads: be patient then
   const mine = () => state?.players[session.pid];
   const gentle = () => ui.settings?.scares === 'gentle';
   const send = i => session.sendIntent(i);
