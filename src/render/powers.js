@@ -35,7 +35,7 @@ const geo = kind => cached('heavy:' + kind, () => { const b = new Builder([['hea
 const HIGH = { pa_portrait: 2.75 }; // where the thing itself hangs, when its button is lower
 const BIT = { bust: 0xd9d2c2, urn: 0x8f938e, pot: 0x3b3d44, weight: 0xb98a3c };
 
-const N = 40, STRIDE = 0.44, HOLD = 4.2, GONE = 1.6;
+const N = 40, STRIDE = 0.44, HOLD = 5.5, GONE = 1.6;
 function printMesh() {
   const g = new THREE.PlaneGeometry(1, 1); g.rotateX(-Math.PI / 2); const a = new THREE.InstancedBufferAttribute(new Float32Array(N * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('aP', a);
   const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4,
@@ -72,7 +72,7 @@ export function createPowers({ scene, rig, fx, renderer }) {
     const on = me.char === 'milo' && me.torch && me.st === 'ok' && nav && !view.shot && !view.cine && !state.scene && !state.lobby;
     look -= dt; if (on && look <= 0) { look = 1.1; goal = goalOf(state, me, nav); } if (!on) { goal = null; look = 0; }
     if (goal && !walk && (rest -= dt) <= 0) { // she sets off again from just in front of him
-      const L = goal.path, pts = [{ x: me.x, y: me.y, z: me.z }, ...L]; walk = { pts, i: 0, x: me.x, z: me.z, gone: 0, next: 1.1, paw: goal.paw, speed: goal.speed };
+      const L = [...goal.path]; while (L.length > 1 && Math.hypot(L[0].x - me.x, L[0].z - me.z) < 1.4) L.shift(); const pts = [{ x: me.x, y: me.y, z: me.z }, ...L]; walk = { pts, i: 0, x: me.x, z: me.z, gone: 0, next: 1.1, paw: goal.paw, speed: goal.speed };
     }
     if (walk) {
       let left = walk.speed * dt; if (walk.gone < 1.1) left = 1.2; if (!goal) walk = null;
@@ -82,12 +82,12 @@ export function createPowers({ scene, rig, fx, renderer }) {
         if (walk.gone >= walk.next) { walk.next += walk.paw ? 0.3 : STRIDE; side = -side; const yaw = Math.atan2(-dx, -dz), off = walk.paw ? 0.08 : 0.085, x = walk.x + Math.cos(yaw) * off * side, z = walk.z - Math.sin(yaw) * off * side, y = nav.groundAt(x, (q.y ?? me.y) + 0.5, z); if (Number.isFinite(y)) { if (steps.length >= N) steps.shift(); steps.push({ x, z, y: y + (RAMPS.some(r => x >= r.b[0] && x <= r.b[2] && z >= r.b[1] && z <= r.b[3] && y > r.y0 + 0.1 && y < r.y1 - 0.1) ? 0.09 : 0.012), yaw: yaw + side * -0.09, side, paw: walk.paw, t: 0, a: 0 }); } }
       }
     }
-    if (!steps.length && !prints.count) return; F.set(0, 0, -1).applyQuaternion(camera.quaternion); const attr = prints.geometry.attributes.aP; let n = 0;
+    if (!steps.length && !prints.count) return; F.set(0, 0, -1).applyQuaternion(camera.quaternion).setY(0).normalize(); const attr = prints.geometry.attributes.aP; let n = 0;
     for (let i = steps.length - 1; i >= 0; i--) { const s = steps[i]; s.t += dt; if (s.t > HOLD + GONE) steps.splice(i, 1); }
     for (const s of steps) {
-      R.set(s.x - camera.position.x, s.y - camera.position.y, s.z - camera.position.z); const d = R.length(), c = R.dot(F) / (d || 1), lit = on ? smooth(0.8, 0.93, c) * (1 - smooth(9.5, 12, d)) : 0; s.a += (lit - s.a) * Math.min(1, dt * 7);
+      R.set(s.x - camera.position.x, s.y - camera.position.y, s.z - camera.position.z); R.y = 0; const d = R.length(), c = R.dot(F) / (d || 1), lit = on ? smooth(0.72, 0.88, c) * (1 - smooth(9.5, 12, d)) : 0; s.a += (lit - s.a) * Math.min(1, dt * 7);
       const k = s.a * smooth(0, 0.18, s.t) * (1 - smooth(HOLD, HOLD + GONE, s.t)); if (k < 0.01) continue;
-      dummy.position.set(s.x, s.y, s.z); dummy.rotation.set(0, s.yaw, 0); dummy.scale.set((s.paw ? 0.13 : 0.15) * s.side, 1, s.paw ? 0.14 : 0.25); dummy.updateMatrix(); prints.setMatrixAt(n, dummy.matrix); attr.setXY(n++, k * (s.paw ? 0.8 : 0.72), s.paw ? 1 : 0);
+      dummy.position.set(s.x, s.y, s.z); dummy.rotation.set(0, s.yaw, 0); dummy.scale.set((s.paw ? 0.15 : 0.19) * s.side, 1, s.paw ? 0.16 : 0.31); dummy.updateMatrix(); prints.setMatrixAt(n, dummy.matrix); attr.setXY(n++, k * (s.paw ? 0.85 : 0.9), s.paw ? 1 : 0);
     }
     prints.count = n; if (n) { prints.instanceMatrix.needsUpdate = true; attr.needsUpdate = true; }
   }
