@@ -151,7 +151,7 @@ Every Hush catch has two parts. Her veil fills the screen from the front. Someth
 The hedges are part of Thorne's promise gone wrong: briars that keep people on the path by holding on to them. They whisper. They turn toward you. In places, hands of briar come through, snag an ankle or a sleeve, and hold you while Thorne gets closer. Tell first: snow slides off that stretch about a second before. A snag never kills by itself. Lit lanterns calm the hedge near them. Now and then a hedge calls ONE player in Wren's voice while Wren is standing beside them. Creepy, never bleak: the gravestone is the one quiet, sad beat, and it stays quiet.
 
 ## Pip's animals
-Two, both the owner's family pets, and both Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Both are in the family portrait, Willow in the corner and Roadie's ears over the edge of the table. Neither can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
+Two, both the owner's family pets, and both Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Nothing of theirs is in the first rooms, not even the family portrait. Each has one home: Willow's cushion by the kitchen stove, Roadie's top hat beside Pip's door. Willow's bell is a keepsake in the cellar. Neither can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
 
 They are not mascots. **No animal appears in act 1. One at a time, one per act,** and each has one job.
 
