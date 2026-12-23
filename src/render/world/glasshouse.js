@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Wall } from './geo.js';
 import { T, architrave } from './mansion.js';
 import { MOON } from './fixtures.js';
-import { TAU, mix, rng, lump, drift, live, icicles } from './props/grounds_kit.js';
+import { TAU, mix, rng, lump, drift, live, icicles, crookPine } from './props/grounds_kit.js';
 
 /** Barrel roof: height of the glass at x. */
 const SPRING = 3.3, RISE = 4.3;
@@ -43,7 +43,7 @@ export function buildGlasshouse(C, r) {
   B.surf('flag', (u, v) => [mix(x0, x1, u), 0, mix(z1, z0, v)], 26, 26, { color: p => { const e = Math.min(p[0] - x0, x1 - p[0], p[2] - z0, z1 - p[2]), m = Math.min(1, Math.max(0, lump(p[0] * 1.3, 2, p[2] * 1.3) * 1.5 - 0.35 - e * 0.16)), k = 1.05 + 0.4 * lump(p[0] * 2, 0, p[2] * 2); return [mix(1.05, 0.42, m) * k, mix(1.12, 0.95, m) * k, mix(1.15, 0.45, m) * k]; } });
   for (const [a, b, c] of [[1.25, 1.42, [0.9, 0.7, 0.5]], [1.42, 1.95, [0.75, 1.0, 0.98]], [1.95, 2.08, [0.9, 0.7, 0.5]]]) B.surf(a === 1.42 ? 'tile' : 'brass', (u, v) => { const g = u * TAU, q = mix(a, b, v); return [-16.2 + Math.sin(g) * q, 0.008 + (a === 1.42 ? 0 : 0.004), -27 + Math.cos(g) * q]; }, 40, 1, { color: c });
   // the house wall at the south end, door cut out
-  const S = new Wall([x1, 0, z1], [-1, 0, 0], x1 - x0), sx = s => x1 - s, ds = x1 + 17, brick = p => { const k = 0.75 + 0.5 * lump(p[0], p[1], 0); return [0.72 * k, 0.6 * k, 0.6 * k]; };
+  const S = new Wall([x1, 0, z1], [-1, 0, 0], x1 - x0), sx = s => x1 - s, ds = x1 + 17, brick = p => { const k = 0.75 + 0.5 * lump(p[0], p[1], 0); return [0.42 * k, 0.4 * k, 0.48 * k]; };
   S.patch(B, 'brick', 0, ds - 0.8, 0, s => top(sx(s)), 0, { color: brick, nu: 14, nv: 12 }); S.patch(B, 'brick', ds + 0.8, S.L, 0, s => top(sx(s)), 0, { color: brick, nu: 10, nv: 12 }); S.patch(B, 'brick', ds - 0.8, ds + 0.8, 2.6, s => top(sx(s)), 0, { color: brick, nu: 3, nv: 8 });
   for (const e of [-1, 1]) S.box(B, 'stone', ds + e * 0.8 - (e < 0 ? 0.24 : 0), ds + e * 0.8 + (e < 0 ? 0 : 0.24), 0, 2.6, 0, 0.12, { color: [0.7, 0.75, 0.85] }); S.box(B, 'stone', ds - 1.15, ds + 1.15, 2.6, 2.92, 0, 0.2, { color: [0.75, 0.8, 0.9] }); for (const e of [-0.8, 0.8]) B.quad('stone', [-17 + e, 0, e < 0 ? z1 : Z1], [0, 0, e < 0 ? T : -T], [0, 2.6, 0], { color: [0.4, 0.42, 0.5] });
   // plinths and the low sills
@@ -56,17 +56,18 @@ export function buildGlasshouse(C, r) {
   for (let i = 0; i < bays; i++) for (const [F, sg] of [[W, 1], [E, -1]]) for (let j = 0; j < 2; j++) { const s = F === W ? [i, i + 1] : [bays - 1 - i, bays - i]; if ((i * 7 + j * 3 + (sg > 0 ? 1 : 5)) % 11 === 0) continue; F.patch(B, 'glass', s[0] * F.L / bays, s[1] * F.L / bays, j ? 2.3 : ph + 0.09, j ? SPRING + 0.1 : 2.3, -0.02, { color: frost, nu: 3, nv: 3 }); }
   const gone = new Set(['1|4', '4|9', '6|5', '2|11']);
   for (let i = 0; i < bays; i++) for (let k = 0; k < nA; k++) {
-    if (gone.has(i + '|' + k)) { const x = (curve[k][0] + curve[k + 1][0]) / 2, z = (bz(i) + bz(i + 1)) / 2; if (Math.hypot(x + 16.2, z + 27) > 2.4) drift(B, x, 0, z, 1.3, 1.2, 0.12); continue; }
+    if (gone.has(i + '|' + k)) { const x = (curve[k][0] + curve[k + 1][0]) / 2, z = (bz(i) + bz(i + 1)) / 2; if (Math.hypot(x + 16.2, z + 27) > 2.4) drift(B, x, 0, z, 1.5, 1.3, 0.12, { nu: 22, color: [0.5, 0.58, 0.72] }); continue; }
     const [ax, ay] = curve[k], [qx, qy] = curve[k + 1], a = bz(i), b = bz(i + 1), sn = R(); B.surf('glass', (u, v) => [mix(ax, qx, u), mix(ay, qy, u) + 0.02, mix(b, a, 1 - v)], 2, 2, { color: frost });
     if (sn < 0.62) { const dep = R(0.35, 1), up = k < nA / 2 ? 0 : 1; B.surf('snow', (u, v) => { const t = u * dep * (0.75 + 0.4 * lump(v * 5 + i, k, 1)), w = up ? 1 - t : t, z = mix(a, b, mix(0.03, 0.97, v)); return [mix(ax, qx, w), mix(ay, qy, w) + 0.035, z]; }, 3, 5, { color: p => { const m = 0.55 + 0.3 * lump(p[0] * 3, 0, p[2] * 3); return [0.42 * m, 0.52 * m, 0.72 * m]; } }); const st = B.bucket('snow'); if (!up) { const n = st.idx.length; for (let q = n - 90; q < n; q += 3) { const w = st.idx[q + 1]; st.idx[q + 1] = st.idx[q + 2]; st.idx[q + 2] = w; } } }
   }
   // ribs, columns with leafy capitals, purlins, glazing bars
   for (let i = 0; i <= bays; i++) { const z = Math.min(z1 - 0.06, Math.max(z0 + 0.06, bz(i))), big = i % 2 === 0, rr = big ? 0.055 : 0.028;
-    B.tube('iron', curve.map(([x, y]) => [x + (cx - x) * 0.012, y - 0.03, z, rr]), big ? 6 : 4, big ? iron : fine);
+    B.tube('iron', curve.map(([x, y], q) => [x + (cx - x) * 0.012, y - 0.03, Math.min(z1 - 0.04, Math.max(z0 + 0.04, z + 0.05 * Math.sin(q * 1.3 + i * 2))), rr * (0.8 + 0.35 * Math.sin(q * 2.1 + i))]), big ? 6 : 4, big ? iron : fine);
     for (const sg of [-1, 1]) { const x = sg < 0 ? x0 + 0.07 : x1 - 0.07; B.tube('iron', [[x, big ? 0 : ph, z, rr], [x, SPRING + 0.1, z, rr]], 6, big ? iron : fine); if (!big) continue;
       B.lathe('iron', x, 0, z, [[0.12, 0], [0.12, 0.1], [0.07, 0.18]], 8, iron); B.lathe('iron', x, SPRING - 0.42, z, [[0.06, 0], [0.09, 0.05], [0.06, 0.09], [0.13, 0.36], [0.15, 0.38], [0.15, 0.42]], 8, { color: IRON.map(c => c * 1.2) });
       if (i > 0 && i < bays) { B.tube('iron', Array.from({ length: 15 }, (_, q) => { const a = q * 0.52, k = 0.34 - q * 0.021; return [x - sg * (0.52 - Math.cos(a) * k), SPRING + 0.42 + Math.sin(a) * k * 0.9, z, 0.017]; }), 4, iron); B.tube('iron', [[x, SPRING - 0.1, z, 0.022], [x - sg * 0.5, SPRING + 0.1, z, 0.022], [x - sg * 1.1, SPRING + 1.55, z, 0.022]], 4, iron); } }
     if (big && i > 0 && i < bays) B.tube('iron', [[curve[3][0], curve[3][1] - 0.05, z, 0.016], [curve[nA - 3][0], curve[nA - 3][1] - 0.05, z, 0.016]], 4, fine); }
+  for (let i = 0; i <= bays; i += 2) for (let k = 2; k < nA - 1; k += 2) { const [x, y] = curve[k], z = Math.min(z1 - 0.1, Math.max(z0 + 0.1, bz(i))), q = (cx - x) / hw; B.tube('iron', [[x, y - 0.05, z, 0.026], [x + q * 0.1, y - 0.2, z, 0.018], [x + q * 0.24, y - 0.27, z, 0.002]], 4, iron); }
   for (let k = 1; k < nA; k++) { const [x, y] = curve[k], m = k === nA / 2; B.tube('iron', [[x, y - 0.02, z0, m ? 0.075 : 0.018], [x, y - 0.02, z1, m ? 0.075 : 0.018]], m ? 6 : 3, m ? iron : fine); }
   for (const x of [x0 + 0.05, x1 - 0.05]) for (const [y, q] of [[2.3, 0.02], [SPRING + 0.08, 0.05]]) B.tube('iron', [[x, y, z0, q], [x, y, z1, q]], 5, y > 3 ? iron : fine);
   for (let i = 0; i < 4; i++) B.lathe('iron', cx, top(cx) - 0.03, mix(z1, z0, (i + 0.5) / 4), [[0, -0.34], [0.05, -0.26], [0.02, -0.18], [0.13, -0.08], [0.16, 0]], 8, iron); // pendants along the ridge
@@ -80,7 +81,7 @@ export function buildGlasshouse(C, r) {
   for (const e of [-1.18, 1.18]) { B.tube('iron', [[-14.5 + e, 0, z0 + 0.04, 0.07], [-14.5 + e, 3.05, z0 + 0.04, 0.06]], 7, iron); B.lathe('iron', -14.5 + e, 3.05, z0 + 0.04, [[0.06, 0], [0.12, 0.06], [0.1, 0.16], [0, 0.26]], 8, iron); } B.tube('iron', [[-15.68, 3.05, z0 + 0.04, 0.06], [-13.32, 3.05, z0 + 0.04, 0.06]], 6, iron); for (const e of [-1.1, 1.1]) B.quad('iron', [-14.5 + e, 0, e < 0 ? z0 : Z0], [0, 0, e < 0 ? -T : T], [0, 3, 0], { color: [0.5, 0.6, 0.65] });
   // what is outside: snow, black pines, and the top of the first hedge
   for (const [a, b] of [[-48, X0 - 0.05], [X1 + 0.05, 14]]) B.surf('snow', (u, v) => { const x = mix(a, b, u), z = mix(-19, -33.6, v); return [x, -0.05 + 0.4 * lump(x * 0.4, 0, z * 0.4) * Math.min(1, Math.abs(x - (a < -30 ? b : a)) / 3), z]; }, 8, 6);
-  for (const [x, z, h] of [[-27, -31, 5.5], [-29.5, -24, 7], [-33, -29, 8], [-26.5, -21, 4.4], [-36, -22, 9], [-6.5, -32, 5], [-3.5, -26.5, 7.5], [-1, -31, 8.5], [-7.6, -25, 4.2]]) for (let k = 0; k < 4; k++) { const y0 = h * (0.1 + k * 0.2), rr = h * (0.26 - k * 0.05); B.surf('snowleaf', (u, v) => { const a = u * TAU, q = rr * (1 - v) * (1 + 0.14 * Math.sin(a * 5 + k)); return [x + Math.sin(a) * q, y0 + h * 0.34 * v, z + Math.cos(a) * q]; }, 10, 2, { color: [0.3, 0.45, 0.5] }); }
+  [[-27, -31, 6.5], [-29.5, -24, 9], [-33, -29, 10], [-26, -21, 5.4], [-36, -22, 11], [-6.5, -32, 6], [-3.5, -26.5, 9.5], [-1, -31, 11], [-7.4, -25, 5.2], [-40, -30, 12], [3, -24, 12]].forEach(([x, z, h], i) => crookPine(B, x, -0.1, z, h, i + 3, 0.9));
   for (const [a, b] of [[X0 - 6, -16], [-13, X1 + 6]]) { B.surf('leaf', (u, v) => { const x = mix(a, b, u); return [x, v * (2.7 + 0.25 * lump(x * 3, 0, 0)), Z0 - 0.02 + 0.03 * Math.sin(x * 9 + v * 7)]; }, Math.ceil((b - a) * 2), 4, { color: p => { const k = 0.5 + 0.7 * lump(p[0] * 3, p[1] * 3, 0); return [0.5 * k, 0.75 * k, 0.65 * k]; } }); B.surf('snow', (u, v) => { const x = mix(a, b, u); return [x, 2.66 + 0.25 * lump(x * 3, 0, 0) + 0.1 * Math.sin(v * 3), Z0 + 0.02 - v * 0.03]; }, 20, 2); }
   // moonlight: the sun of this room, soft shafts through the roof, and the one that matters
   C.lamp(0, 0, 0, MOON, 0.75, 0, 0, { sun: [-0.36, 0.72, -0.59] }); for (const [x, z] of [[-19.5, -30], [-13, -28], [-16.5, -23]]) C.lamp(x, 4.6, z, [0.34, 0.5, 1.0], 1.5, 9, 0);

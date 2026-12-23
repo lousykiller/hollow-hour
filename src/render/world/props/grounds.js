@@ -1,4 +1,5 @@
-// The grounds: yard, glasshouse, maze. Models live in grounds_*.js by place; helpers in grounds_kit.js.
+// The grounds: yard, glasshouse, maze. See grounds_*.js for the pieces.
 import yard from './grounds_yard.js';
 import life from './grounds_life.js';
-export default { ...yard, ...life };
+import glass from './grounds_glass.js';
+export default { ...yard, ...life, ...glass };
