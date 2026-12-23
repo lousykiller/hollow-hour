@@ -143,7 +143,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     dyn.flush(camera.position);
     fx.sparkle(view.interact || view.prompts);
     const size = renderer.getDrawingBufferSize(_v2);
-    fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewHeight: size.y, fov: camera.fov, quality });
+    fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewHeight: size.y, fov: camera.fov, quality, ground: me.y });
     first = false;
     return { here };
   }
