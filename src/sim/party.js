@@ -28,7 +28,7 @@ export function party(n, seed, o = {}) {
   b.act = (pid, g) => {
     b.go(pid, g.go); const it = (t, x) => b.s.intent(pid, { t, ...x });
     if (g.use || g.hold) { const id = g.use || g.hold; if (!getPrompts(b.s.state, W, pid, { slack: 0.8 }).some(r => r.id === id)) throw new Error(`${b.s.state.step}: no prompt ${id}; saw ${getPrompts(b.s.state, W, pid).map(r => r.id)}`); }
-    if (g.use) it('use', { id: g.use }); else if (g.hold) { it('hold', { id: g.hold, on: true }); const p = b.s.state.players[pid]; if (g.look) p.yaw = Math.atan2(-(g.look.x - p.x), -(g.look.z - p.z)); } else if (g.puz) it('puz', { id: g.puz, a: g.a }); else if (g.emote) it('emote', { k: g.emote }); else if (g.release) it('hold', { on: false });
+    if (g.use) it('use', { id: g.use }); else if (g.hold) { it('hold', { id: g.hold, on: true }); const p = b.s.state.players[pid]; if (g.look) p.yaw = Math.atan2(-(g.look.x - p.x), -(g.look.z - p.z)); } else if (g.puz) it('puz', { id: g.puz, a: g.a }); else if (g.shine) { const p = b.s.state.players[pid], q = b.pos(g.shine); it('hold', { on: false }); p.torch = 1; p.yaw = Math.atan2(-(q.x - p.x), -(q.z - p.z)); } else if (g.emote) it('emote', { k: g.emote }); else if (g.release) it('hold', { on: false });
   };
   let last = '', t0 = 0;
   b.once = () => { // one round of everybody doing the next useful thing
