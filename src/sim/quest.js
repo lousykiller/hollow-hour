@@ -3,6 +3,7 @@
 import { OBJECTIVES, HINTS, HINTS2 } from '../shared/text/puzzles.js';
 import { places, piano, kdoor } from './features/act1.js';
 import { fuses, bells } from './features/act2.js';
+import { herCatches } from './features/scenes.js';
 import { dollhouse, musicbox, wren } from './features/act3.js';
 import { frontdoor, panes, lamps } from './features/act4.js';
 import { library, gallery, goodnight } from './features/act5.js';
@@ -64,9 +65,9 @@ export const STEPS = [
   { id: 'a5_night', done: api => F(api).goodnights && F(api).latch_rest, back: api => !F(api).latch_pinned && !api.state.puz.case.latch.done && 'a5_latch', solve: api => (phase(api, 'latch') === 'goodnight' ? goodnight.solve(api) : cases.solve(api, 'latch')), exit(api) { api.give('cyl_3'); api.toast('cyl_3'); sayLater(api, [2, 'a5_cylinder']); } },
 
   { id: 'a6_clock', done: api => F(api).cylinders_in, solve: cylinders.solve, exit: api => { open(api, 'd_clock'); sayLater(api, [2, 'a6_clock_open']); } },
-  { id: 'a6_film', during(api) { if (api.state.cp !== 'n_workshop' && anyIn(api, 'workshop')) api.checkpoint('n_workshop'); }, done: api => F(api).film_done && !api.state.scene, solve: film.solve },
-  { id: 'a6_give', done: api => F(api).hush_voice, solve: gift.solve },
-  { id: 'a6_fold', done: api => F(api).fold_done, solve: wait('c4_end'), exit(api) { for (const [id, p] of Object.entries(api.state.players)) if (p.st !== 'away') { if (p.st !== 'scene') api.setSt(id, 'ok'); const s = api.anchors['sp_tower_' + (p.slot % 4)]; api.tp(id, s.x, s.y, s.z, -Math.PI / 2); } api.state.chase = null; api.checkpoint('n_tower'); api.scene('lift', 6); } },
+  { id: 'a6_film', during(api) { if (api.state.cp !== 'n_workshop' && anyIn(api, 'workshop')) api.checkpoint('n_workshop'); }, done: api => F(api).film_done && !api.state.scene, solve: film.solve, exit(api) { const c = herCatches(api.state); api.scene(c.length ? 'truth' : 'truth_free', 0, { c }); } },
+  { id: 'a6_give', done: api => F(api).hush_voice, solve: gift.solve, exit: api => api.scene(F(api).gerald_found ? 'odette_ger' : 'odette', 0, { pid: F(api).giver }) },
+  { id: 'a6_fold', done: api => F(api).fold_done, solve: wait('c4_end'), exit(api) { for (const [id, p] of Object.entries(api.state.players)) if (p.st !== 'away') { if (p.st !== 'scene') api.setSt(id, 'ok'); const s = api.anchors['sp_tower_' + (p.slot % 4)]; api.tp(id, s.x, s.y, s.z, -Math.PI / 2); } api.state.chase = null; api.checkpoint('n_tower'); api.scene('lift'); } },
 
   { id: 'a7_p1', done: api => F(api).keeper_p1, solve: api => (api.t - api.state.puz.greatbells.t > 6 ? [['moon', 'star', 'bird', 'door'].find(k => k !== api.state.boss?.lastBell)].map(k => ({ go: 'to_bell_' + k, use: 'greatbells:' + k })) : [{ go: 'to_hush', wait: 1 }]) },
   { id: 'a7_p2', done: api => F(api).keeper_p2, solve: wait('to_regulator') },

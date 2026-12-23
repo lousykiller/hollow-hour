@@ -20,6 +20,10 @@ const CSS = `
 .hh-cine .rec .dot{position:absolute;left:calc(7% + 14px);top:calc(13% + 13px);display:flex;gap:8px;align-items:center}.hh-cine .rec .dot::before{content:"";width:11px;height:11px;border-radius:50%;background:#ff3b30;animation:hhrec 1.2s steps(2) infinite}@keyframes hhrec{50%{opacity:.15}}
 .hh-cine .rec .clk{position:absolute;right:calc(7% + 14px);top:calc(13% + 9px);font-size:21px}.hh-cine .rec .clk.new{color:#ff6a5a}
 .hh-cine .rec .bat{position:absolute;right:calc(7% + 14px);top:calc(13% + 38px);width:27px;height:13px;border:1.5px solid #fff;border-radius:3px;padding:1.5px}.hh-cine .rec .bat i{display:block;height:100%;width:22%;background:#ff3b30}
+.hh-cine .film{position:absolute;inset:0;visibility:hidden;overflow:hidden}.hh-cine .film.on{visibility:visible}
+.hh-cine .film::before{content:'';position:absolute;inset:3% 7%;border-radius:26px;box-shadow:0 0 0 60vmax #0b0705,inset 0 0 90px 30px rgba(20,8,2,.78)}
+.hh-cine .film i{position:absolute;top:0;bottom:0;width:1px;background:rgba(255,238,205,.32)}.hh-cine .film i+i{width:2px;background:rgba(20,10,4,.4)}
+.hh-cine .film b{position:absolute;width:7px;height:5px;border-radius:50% 40% 60% 50%;background:rgba(12,6,3,.75);box-shadow:120px 60px 0 -1px rgba(12,6,3,.6),-190px 130px 0 1px rgba(12,6,3,.55),260px -40px 0 -1px rgba(255,240,210,.5)}
 .hh-cine .tear{position:absolute;inset:0;visibility:hidden;background:#0a0d12}.hh-cine .tear.on{visibility:visible}.hh-cine .tear canvas{width:100%;height:100%;image-rendering:pixelated}
 .hh-cine .ttl{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;visibility:hidden;background:radial-gradient(ellipse at center,rgba(4,3,6,.55),rgba(4,3,6,0) 70%)}.hh-cine .ttl.on{visibility:visible}
 .hh-cine .ttl b{font:400 clamp(44px,15.5vmin,132px)/.98 var(--display);color:var(--chalk);letter-spacing:.05em;text-shadow:0 0 34px rgba(242,169,59,.5),0 3px 18px #000}.hh-cine .ttl b span{display:inline-block;opacity:0}
@@ -39,6 +43,7 @@ export function createCineUI(root, { onSkip } = {}) {
   const blk = h('div.blk'), wait = h('div.wait', 'Waiting for the others to arrive...'), capB = h('b'), capP = h('p'), capE = h('em'), cap = h('div.cap', capB, capP, capE);
   const clk = h('div.clk'), secs = h('span'), rec = h('div.rec', h('i.k'), h('i.k'), h('i.k'), h('i.k'), h('div.dot', secs), clk, h('div.bat', h('i')));
   const snow = document.createElement('canvas'); snow.width = 96; snow.height = 44; const tear = h('div.tear', snow);
+  const film = h('div.film', h('i'), h('i'), h('b')); // an old picture: the gate, a scratch or two, dust
   const ttl = h('div.ttl', { role: 'status' }, h('b')), goal = h('div.goal', { role: 'status' });
   let mine = false; const skip = h('button.skip', { 'aria-label': 'Hold to skip this scene' }, h('i'), h('span')), word = skip.lastChild;
   let press = 0, held = 0; const vote = on => { mine = on; onSkip?.(on); paint(); }, up = () => { clearTimeout(press); press = 0; setCls(skip, 'down', false); };
@@ -46,7 +51,7 @@ export function createCineUI(root, { onSkip } = {}) {
   for (const e of ['pointerup', 'pointercancel', 'pointerleave']) skip.addEventListener(e, ev => { const long = press && ev.type === 'pointerup' && ev.timeStamp - held >= HOLD * 1000; up(); if (long) vote(true); }); // a slow phone may hear the timer late: the finger's own clock decides
   skip.addEventListener('contextmenu', e => e.preventDefault());
   skip.addEventListener('click', e => { if (!e.detail) vote(!mine); }); // keyboard and screen readers: one press
-  const el = h('div.hh-cine', rec, tear, cap, ttl, blk, wait, goal, skip); root.insertBefore(el, root.querySelector('.hh-sub'));
+  const el = h('div.hh-cine', rec, tear, cap, ttl, film, blk, wait, goal, skip); root.insertBefore(el, root.querySelector('.hh-sub'));
   let capKey = '', titleKey = '', goalT = 0, goalMax = 0, votes = 0, voters = 1, waitT = 0, snowT = 0;
   const paint = () => { setText(word, voters > 1 ? `Hold to skip ${votes}/${voters}` : 'Hold to skip'); setCls(skip, 'mine', mine && voters > 1); };
   const opacity = (e, v) => { v = Math.round(clamp(v, 0, 1) * 100) / 100; if (e._o !== v) { e._o = v; e.style.opacity = v; e.style.visibility = v ? 'visible' : 'hidden'; } };
@@ -70,6 +75,7 @@ export function createCineUI(root, { onSkip } = {}) {
       }
       setCls(rec, 'on', !!o.rec); if (o.rec) { setCls(rec, 'up', !!o.rec.upright); const s = Math.max(0, o.rec.secs | 0); setText(secs, `REC 0:${String(s).padStart(2, '0')}`); setText(clk, o.rec.clock); setCls(clk, 'new', !!o.rec.flip); }
       setCls(tear, 'on', !!o.static); if (o.static) fuzz(dt);
+      setCls(film, 'on', !!o.film); if (o.film) { const f = Math.floor(o.film.t * 12), [a, b, d] = film.children; film.style.transform = `translateY(${o.film.calm ? 0 : ((seed(f) - 0.5) * 2.4).toFixed(1)}px)`; a.style.left = (18 + seed(f >> 3) * 64).toFixed(1) + '%'; b.style.left = (12 + seed((f >> 2) + 9) * 76).toFixed(1) + '%'; d.style.left = (15 + seed(f + 4) * 70).toFixed(0) + '%'; d.style.top = (12 + seed(f + 7) * 70).toFixed(0) + '%'; d.style.visibility = f % 3 ? 'hidden' : ''; }
       const t = o.title; setCls(ttl, 'on', !!t); if (t) setCls(ttl, 'slam', !!t.slam);
       if (t) {
         ttl.firstChild.style.opacity = 1 - clamp((t.out ?? -1) / 0.6, 0, 1);

@@ -11,12 +11,15 @@ import { clamp, pathAt, shotAt, stepAt, keyLight } from './kit.js';
 import intro from './stage/intro.js';
 import title from './stage/title.js';
 import power from './stage/power.js';
+import truth from './stage/truth.js';
+import odette from './stage/odette.js';
+import lift from './stage/lift.js';
 
-export const STAGES = { intro, title, power };
+export const STAGES = { intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift };
 const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
-export function createCinema({ render, audio, ui, line, send, host }) {
+export function createCinema({ render, actors, audio, ui, line, send, host }) {
   const screen = createCineUI(host, { onSkip: on => send({ t: 'skip', on }) });
   let on = null, after = 0, lights = [], hereT = 0;
   render.onFrame((view, dt, ctx) => { if (view.cine) for (const l of lights) ctx.pointHint(...l); });
@@ -26,10 +29,10 @@ export function createCinema({ render, audio, ui, line, send, host }) {
     screen.clear(); audio.score?.warm(SCENES[sc.k].cues.filter(c => c[1] === 'music' && c[2]).map(c => c[2]));
     const party = Object.entries(view.state.players).filter(([, p]) => p.st !== 'away').sort((a, b) => a[1].slot - b[1].slot).map(([pid, p]) => ({ pid, char: p.char, variant: p.variant || 0, slot: p.slot, name: (p.name || '').trim(), wear: p.wear, me: pid === view.me }));
     const group = new THREE.Group(); render.scene.add(group);
-    const c = { THREE, group, render, party, state: view.state, me: party.find(p => p.me), out: FRIENDS.filter(k => !party.some(p => p.char === k)), dur: SCENES[sc.k].dur, talk: {}, text: (id, ev) => line(id, ev).text, playedBy: k => party.find(p => p.char === k && p.me) || party.find(p => p.char === k),
+    const c = { k: sc.k, data: sc.data || {}, THREE, group, render, actors, party, state: view.state, me: party.find(p => p.me), out: FRIENDS.filter(k => !party.some(p => p.char === k)), dur: SCENES[sc.k].dur, talk: {}, text: (id, ev) => line(id, ev).text, playedBy: k => party.find(p => p.char === k && p.me) || party.find(p => p.char === k),
       own: [], keep(o) { this.own.push(o); return o; }, light: (x, y, z, color, power, range) => lights.push([x, y, z, color, power, range]), marks: {}, T: 0 };
     const s = { k: sc.k, c, T: 0, last: -0.001, actors: {}, heads: {}, wait: true, cut: 0 };
-    c.marks = s.heads; c.head = id => s.heads[id] || [0, 1.45, 0]; c.anchor = (id, n) => { const a = s.actors[id]; return a?.ch.root.visible ? a.ch.getAnchor(n) : null; };
+    c.marks = s.heads; c.head = id => s.heads[id] || [0, 1.45, 0]; c.anchor = (id, n) => { const a = s.actors[id]; return a?.ch.root.visible ? a.ch.getAnchor(n) : null; }; c.root = id => s.actors[id]?.ch.root;
     on = s; s.pose = {}; s.stage = make(c); const Q = render.quality;
     for (const [id, a] of Object.entries(s.stage.cast)) { const ch = createCharacter(a.kind || id, { variant: a.variant || 0, quality: Q }); if (a.wear) ch.setHat?.(a.wear); render.scene.add(ch.root); s.actors[id] = { ch, a }; }
     for (const [id] of Object.entries(s.actors)) pose(s, id, 0, 0.016);
@@ -44,17 +47,18 @@ export function createCinema({ render, audio, ui, line, send, host }) {
     const y = act.y ?? a.y ?? (Math.max(0, getWorld().groundAt(p.x, 1, p.z)) || 0), look = typeof act.look === 'string' ? s.heads[act.look] : act.look;
     const anim = act.anim || (p.speed > 3 ? 'run' : p.speed > 0.15 ? 'walk' : 'idle');
     s.pose[id] = { char: a.kind || id, x: p.x, y, z: p.z, yaw: act.yaw !== undefined ? act.yaw * Math.PI / 180 : p.yaw, pitch: act.pitch || 0, st: 'ok', torch: act.torch ? 1 : 0, beam: act.beam, room: getWorld().roomAt(p.x, y + 0.3, p.z), anim };
-    if (seen) { ch.setFace(act.face || 'auto'); ch.update(dt, { ...s.pose[id], mode: act.mode, speed: p.speed, look: look && { x: look[0], y: look[1], z: look[2] }, talk: T < (s.c.talk[id] || 0) ? 1 : 0, lit: act.lit ?? 0.9, scared: act.scared }); const w = ch.headWorld(_v); h[0] = w.x; h[1] = w.y; h[2] = w.z; } else delete s.pose[id];
+    if (seen) { ch.setFace(act.face || 'auto'); ch.update(dt, { ...s.pose[id], mode: act.mode, speed: p.speed, look: look && { x: look[0], y: look[1], z: look[2] }, talk: T < (s.c.talk[id] || 0) ? 1 : 0, lit: act.lit ?? 0.9, scared: act.scared, open: act.open, bound: act.bound }); const w = ch.headWorld(_v); h[0] = w.x; h[1] = w.y; h[2] = w.z; } else delete s.pose[id];
   }
   const _v = new THREE.Vector3();
 
   function cues(s, from, to) {
     for (const [t, kind, key, o = {}] of SCENES[s.k].cues) {
       if (t <= from || t > to) continue; if (o.if === 'shut' && !s.c.out.length) continue;
-      const late = to - t; if (late > 1 && kind !== 'music' && kind !== 'say') continue;
+      const late = to - t; if (late > 1 && kind !== 'music' && kind !== 'say' && kind !== 'loop') continue;
       if (kind === 'music') audio.music(key, { fade: o.fade, g: o.g });
       else if (kind === 'sfx') audio.sfx(key, { ...(o.at ? { x: o.at[0], y: o.at[1], z: o.at[2] } : {}), vol: o.vol, rate: o.rate });
       else if (kind === 'cue') audio.cue?.(key, { ...(o.at ? { x: o.at[0], y: o.at[1], z: o.at[2] } : {}), vol: o.vol, rate: o.rate });
+      else if (kind === 'loop') key ? audio.loop?.(key, 'cine', { vol: o.vol }) : audio.stopLoop?.('cine');
       else if (kind === 'shake') render.shake(key);
       else if (kind === 'say') {
         const who = o.who || (s.stage.speaker?.(key)), l = line(key, who ? { who, char: who } : {}), secs = audio.voiceSecs?.(l) || sayLen(l.text); if (late > secs * 0.5) continue;
