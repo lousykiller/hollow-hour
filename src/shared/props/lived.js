@@ -49,7 +49,7 @@ export default {
     E('lv_peel', 14.6, { y: 6.35, w: 1.0, h: 1.7 }); put('lv_snowin', 9, 0.6, 180, { id: 'lv_eh_snow' }); put('lv_plaster', 9.5, 5.2, 10, { id: 'lv_eh_plaster' });
   },
   workshop({ put, N, S, W, E }) { // the film is watched from z -3.5 and the way out runs down the middle, so the middle stays clear
-    put('lv_orrery', -3.9, -7.3, 200, { id: 'lv_orrery' }); put('lv_handbench', 3.9, -8.6, 90, { id: 'lv_hands' }); W('lv_drawings', -7.3, { id: 'lv_drawings', y: 0.75 }); E('lv_clockwall', -8.3, { id: 'lv_clocks_1', y: 0.95 }); W('lv_clockwall', -2.3, { id: 'lv_clocks_2', y: 1.1, w: 2.3, h: 1.95 });
+    put('lv_orrery', 3.45, -11.0, 200, { id: 'lv_orrery' }); put('lv_handbench', 3.9, -8.6, 90, { id: 'lv_hands' }); W('lv_drawings', -7.3, { id: 'lv_drawings', y: 0.75 }); E('lv_clockwall', -8.3, { id: 'lv_clocks_1', y: 0.95 }); W('lv_clockwall', -2.3, { id: 'lv_clocks_2', y: 1.1, w: 2.3, h: 1.95 });
   },
   kitchen({ put, N, S, W, E }) {
     S('lv_gap', -12.4, { id: 'gap_kitchen' }); W('lv_breadrack', -11.53, { id: 'lv_breadrack' }); /* the space on it is Benny's (anchor ki_loaf) */

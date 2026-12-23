@@ -475,7 +475,7 @@ function dress(C, id, r, st, shell) {
     }
     case 'workshop': {
       beams(C, r, 4, 1, 0.26, 0.22, [0.8, 0.65, 0.5]);
-      for (const [x, z] of [[-3.2, -5.4], [2.6, -9.6]]) bareBulb(C, x, 3.15, z, top, 3.2);
+      for (const [x, z] of [[-5.7, -3.4], [2.6, -9.6]]) bareBulb(C, x, 3.15, z, top, 3.2);
       sc('E', -9.6); sc('W', -7.3); buildWorkshop(C);
       break;
     }
