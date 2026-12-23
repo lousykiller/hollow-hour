@@ -14,6 +14,7 @@ const BEFORE = {
   wren_found: "a => { a.goto('a3_wren'); a.at('pr_wardrobe', 2.0, 0, Math.PI / 2); setTimeout(() => a.use('wren:open'), 2500); }",
   years: a => { a.goto('a7_letgo'); a.at('to_hand', 0, 3); a.api.state.flags.dawn = 1; a.api.scene('years'); }, morning: a => { a.goto('a7_letgo'); a.at('to_hand', 0, 3); a.api.state.flags.dawn = 1; a.api.scene('morning'); },
   minute: a => { a.goto('a7_letgo'); a.at('to_hand', 0, 3); a.goto('end_minute'); },
+  home: a => { const F = a.api.state.flags; F.gerald_found = F.morning = 1; a.api.state.npcs.gerald = { kind: 'gerald', x: 1, y: 0, z: 18, yaw: 0, mode: 'idle' }; a.api.lightsAll('dawn'); a.place('sp_foyer'); a.goto('end'); }, van: a => { const F = a.api.state.flags; F.morning = F.power_on = 1; delete F.gerald_found; for (const k of ['epilogue', 'credits', 'attic_out']) delete F[k]; for (const k of ['gerald', 'donna']) delete a.api.state.npcs[k]; a.api.lightsAll('dawn'); a.goto('end'); },
   title: a => { a.goto('a0_enter'); a.place('sp_foyer'); },
   power: a => { a.lights(); const z = a.api.state.puz.fuses; z.K = 'copper'; z.G = 'glass'; z.U = 'iron'; a.goto('a2_valve'); a.at('ce_fusebox', 0, -1.6); a.api.state.flags.power_on = 1; a.api.lightsAll('on'); },
 };
