@@ -44,7 +44,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 
 **What you see.** A kind old gentleman made of lamplight, gold and slightly see-through, fading out below the knee. He is always near a lamp and never follows. The glare hides his face, so nobody can quite describe him. An open pocket watch hangs in his left hand. **His right hand is always behind his back.** Nobody comments on it. It is the brass one.
 
-**What he does.** He says why and tells the story. The goal line says what and where. He never repeats the goal, and he gets one line per new thing. He speaks only in recorded lines, never in murmurs. Nobody has to stand still to listen.
+**What he does.** He says why and tells the story. The goal line says what and where. He never repeats the goal, and he gets one line per new thing. He speaks only in recorded lines, never in murmurs. Nobody has to stand still to listen. The lines he is seen saying are listed in `BEAT` in `src/sim/features/host.js`.
 
 | When | He says | What it teaches |
 |---|---|---|
@@ -57,7 +57,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
 | Act 2 | `a2_voice_cook` only | One hint |
 | Suet is released. He gutters, and for one frame there is brass | `a2_voice_after`, `host_fade_1` | Freeing people costs him |
-| Act 3 | `a3_voice_up` only, and he is only a lamp and an outline | |
+| Act 3 | `a3_voice_up` only. He is an outline at the head of the back stairs, and goes out before anybody reaches him | |
 | Nettle is released | `host_fade_2` | You can do this now |
 | Act 4, the kitchen shelf, only his voice in the tube | `host_cat`, `host_cat_2` | Willow. Almost the last kind thing he says |
 | The glasshouse | `a4_voice_last`, and his lamp goes out | The tubes end here. You are on your own |
