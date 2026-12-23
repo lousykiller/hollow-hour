@@ -56,7 +56,7 @@ export default {
   lesson(api, f, ps, dt) {
     const s = api.state, L = f._les ||= { ph: 0, t: 0 }; L.t += dt;
     if (L.ph === 0) {
-      const p = s.stepT > 9 && !s.scene && ps.find(p => p.z < -38); f.vis = 0; // after the chapter card and Pip's first line
+      const p = s.stepT > 19 && !s.scene && ps.find(p => p.z < -38); f.vis = 0; // after the chapter card and the first two lines
       if (!p) return; const way = api.world.path(p, api.anchors.mz_sundial, s), P = [{ x: p.x, z: p.z }]; if (!way?.length) return learn(s, 'thorne'), void (f.vis = 1);
       let left = 15; for (const q of way) { const a = P[P.length - 1], d = dist(a, q); if (d < 0.05) continue; const k = Math.min(1, left / d); P.push({ x: a.x + (q.x - a.x) * k, z: a.z + (q.z - a.z) * k }); left -= d * k; if (left <= 0) break; }
       const gate = api.anchors.mz_in, b = dist(gate, p) || 1, back = Math.min(3.2, b); P.unshift({ x: p.x + (gate.x - p.x) / b * back, z: p.z + (gate.z - p.z) / b * back }); P.reverse();
