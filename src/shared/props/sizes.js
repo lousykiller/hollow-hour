@@ -23,7 +23,7 @@ export const SIZES = {
   projector: [0.7, 1.5, 1.0, 'see'], filmscreen: [3.2, 3.0, 0.12], tubehub: [1.7, 2.4, 0.55], clockworks: [2.6, 3.4, 1.2], coatcheck: [1.6, 2.1, 0.8, 'hide'], liftcage: [2.1, 3.0, 2.0],
 
   // foyer, parlor, dining
-  coathooks: [1.9, 1.3, 0.24, 'ghost'], stairdoor: [0.84, 1.42, 0.09, 'ghost'],  grandclock: [3.66, 9.2, 0.66], phonotable: [0.62, 0.8, 0.46, 'low see'], phonetable: [0.5, 0.78, 0.4, 'low see'], mantelclock: [0.5, 0.56, 0.26, 'ghost'], coalbox: [0.6, 0.3, 0.42, 'low see'], corbel: [0.5, 0.5, 0.42, 'ghost'], giantduck: [2.0, 2.3, 2.3, 'ghost'], familyportrait: [1.72, 1.25, 0.08, 'ghost'],
+  lastnight: [0.8, 0.66, 0.06, 'ghost'], coathooks: [1.9, 1.3, 0.24, 'ghost'], stairdoor: [0.84, 1.42, 0.09, 'ghost'],  grandclock: [3.66, 9.2, 0.66], phonotable: [0.62, 0.8, 0.46, 'low see'], phonetable: [0.5, 0.78, 0.4, 'low see'], mantelclock: [0.5, 0.56, 0.26, 'ghost'], coalbox: [0.6, 0.3, 0.42, 'low see'], corbel: [0.5, 0.5, 0.42, 'ghost'], giantduck: [2.0, 2.3, 2.3, 'ghost'], familyportrait: [1.72, 1.25, 0.08, 'ghost'],
   // the grand wing: east hall, Odette, library, gallery, ballroom
   turnedpic: [0.6, 0.8, 0.07, 'ghost'], footprints: [1, 0.01, 1, 'ghost'], frozencurtain: [2.9, 3.3, 1.2, 'ghost'], bouquets: [0.8, 0.7, 0.6, 'ghost'], honeytray: [0.44, 0.2, 0.36, 'ghost'], showbill: [0.7, 1.05, 0.03, 'ghost'], letterheap: [1.0, 0.35, 0.7, 'ghost'], pearlrug: [6.6, 0.02, 8.0, 'ghost'],
   ladder: [0.6, 3.4, 0.95, 'see'], bookledge: [0.56, 0.06, 0.3, 'ghost'], bookpile: [0.45, 0.45, 0.4, 'low see'], riddleshelf: [1.5, 3.7, 0.26, 'ghost'], blankwall: [1.0, 2.3, 0.1, 'ghost'], coatstand: [0.6, 1.85, 0.6, 'see'],
@@ -49,4 +49,7 @@ export const SIZES = {
   tally: [1.25, 1.02, 0.02, 'ghost'], tinytable: [0.5, 0.5, 0.6, 'ghost'], hamrail: [2.0, 0.7, 0.4, 'ghost'], jarshelf: [1.6, 0.85, 0.24, 'ghost'], bonebowl: [0.44, 0.2, 0.26, 'ghost'], nook: [0.4, 0.2, 0.3, 'ghost'], handprint: [0.17, 0.22, 0.02, 'ghost'], scratches: [0.72, 0.85, 0.02, 'ghost'],
   steampipe: [4.6, 3.3, 0.4, 'ghost'], mist: [13, 0.5, 15, 'ghost'], rat: [0.2, 0.15, 0.3, 'ghost'], drain: [0.7, 0.02, 0.7, 'ghost'],
   tubes: [0.5, 1.3, 0.2, 'ghost'], rug: [2, 0.02, 1.4, 'ghost'], stain: [1.0, 0.01, 4.0, 'ghost'], clutter: [1, 0.3, 1, 'ghost'], chalkwall: [2.4, 1.35, 0.03, 'ghost'], bowl: [0.35, 0.12, 0.35, 'ghost'], servantbell: [0.35, 0.45, 0.25, 'ghost'], cobweb: [1, 1, 1, 'ghost'], laundry: [2.2, 1.2, 0.1, 'ghost'], mousehole: [0.25, 0.3, 0.05, 'ghost'], balloons: [1, 2, 1, 'ghost'], hangpots: [2.8, 1.0, 1.0, 'ghost'], birdcage: [0.5, 0.9, 0.5, 'ghost'], letters: [0.6, 0.05, 0.4, 'ghost'],
+  // the two back stairs: all on walls, overhead or drawn, nothing to bump into
+  flightwall: [4, 1.3, 0.06, 'ghost'], stairtie: [2.2, 0.2, 0.2, 'ghost'], coatrow: [2.6, 2.6, 0.22, 'ghost'], heightchart: [0.6, 1.75, 0.06, 'ghost'], lowportrait: [0.9, 2.5, 0.3, 'ghost'], stairjars: [1.5, 1.7, 0.2, 'ghost'], bellwire: [6, 0.4, 0.2, 'ghost'],
+  bibrow: [2.2, 1.9, 0.16, 'ghost'], ratnook: [0.5, 0.36, 0.2, 'ghost'], lowmarks: [3.6, 1.6, 0.04, 'ghost'], dampcook: [2.3, 3.2, 0.06, 'ghost'], stepsign: [0.62, 0.24, 0.05, 'ghost'], slate: [0.56, 0.6, 0.06, 'ghost'], coldspill: [0.2, 0.2, 0.2, 'ghost'], landingtable: [0.5, 0.95, 0.66, 'ghost'],
 };

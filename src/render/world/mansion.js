@@ -28,16 +28,18 @@ export const STYLE = {
   dining: { paper: 'damaskOx', wains: 1.45, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.11, 0.09] },
   kitchen: { paper: 'plaster', wains: 2.0, wmat: 'tile', floor: 'tile', ceil: 'plaster', paperTint: [0.9, 0.86, 0.74], curtain: [0.3, 0.22, 0.1] },
   service: { paper: 'plaster', wains: 1.1, floor: 'flag', ceil: 'plaster', paperTint: [0.62, 0.58, 0.5] },
+  servstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.6, 0.55, 0.46] }, // the panelling climbs with the steps instead: props/below_flight.js
+  cellarstair: { paper: 'plaster', wains: 0, floor: 'flag', ceil: 'plaster', paperTint: [0.5, 0.48, 0.44] },
   cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.8, 0.8, 0.84] },
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
-  nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.35, 1.1, 0.95], ceil: 'plaster', paperTint: [0.5, 0.37, 0.4], trim: [2.2, 2.05, 1.75], wainsMat: 'linen', curtain: [0.3, 0.1, 0.11] },
-  piproom: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.95, 1.0], trim: [2.4, 2.1, 2.0], wainsMat: 'linen', curtain: [0.45, 0.12, 0.16] },
+  nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.35, 1.1, 0.95], ceil: 'plaster', paperTint: [0.5, 0.37, 0.4], trim: [1.54, 1.43, 1.22], wainsMat: 'linen', curtain: [0.3, 0.1, 0.11] },
+  piproom: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.95, 1.0], trim: [1.68, 1.47, 1.40], wainsMat: 'linen', curtain: [0.45, 0.12, 0.16] },
   easthall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', paperTint: [2.6, 1.6, 0.7], trim: [0.85, 0.85, 0.95], curtain: [0.09, 0.08, 0.14] },
-  odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [7.5, 3.4, 1.7], trim: [1.7, 1.55, 1.75], wainsMat: 'linen', curtain: [0.3, 0.24, 0.36] },
+  odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [7.5, 3.4, 1.7], trim: [1.19, 1.08, 1.22], wainsMat: 'linen', curtain: [0.3, 0.24, 0.36] },
   library: { paper: 'panel', wains: 0, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.1, 0.07] },
   gallery: { paper: 'damaskGreen', wains: 0.95, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.62, 0.95], trim: [0.62, 0.58, 0.62], curtain: [0.22, 0.02, 0.05] },
-  ballroom: { paper: 'damaskBlue', wains: 1.2, floor: 'oakGloss', ceil: 'plaster', paperTint: [2.1, 2.0, 1.7], trim: [2.0, 1.85, 1.55], wainsMat: 'linen', curtain: [0.05, 0.05, 0.26] },
-  workshop: { paper: 'brick', wains: 0, floor: 'oak', ceil: 'plaster', paperTint: [0.9, 0.82, 0.78] },
+  ballroom: { paper: 'damaskBlue', wains: 1.2, floor: 'oakGloss', ceil: 'plaster', paperTint: [2.1, 2.0, 1.7], trim: [1.50, 1.39, 1.16], wainsMat: 'linen', curtain: [0.05, 0.05, 0.26] },
+  workshop: { paper: 'brick', wains: 0, floor: 'oak', ceil: 'plaster', paperTint: [0.72, 0.68, 0.68], paperTile: 0.95 },
 };
 
 // windows: side -> list of [centre world coordinate along the wall, width, y0, y1, arch]
@@ -174,7 +176,8 @@ export function shellRoom(C, id, r, st, doors) {
     const split = st.wains, pc = st.paperTint;
     // wallpaper with grime near the floor and a darker top
     const tint = p => { const h = p[1] - walls.y, g = 0.74 + 0.26 * Math.min(1, Math.max(0, (h - split) / 0.9)) - (h > walls.H - 0.8 ? (h - walls.H + 0.8) * 0.18 : 0); const c = pc || [1, 1, 1]; return [c[0] * g, c[1] * g * 0.99, c[2] * g * 0.97]; };
-    sh.band(st.paper, split, walls.H, 0, { color: tint });
+    const tile = C.B.uvScale[st.paper]; if (st.paperTile) C.B.uvScale[st.paper] = st.paperTile; // metres one repeat covers, for a room that wants its bricks brick-sized
+    sh.band(st.paper, split, walls.H, 0, { color: tint }); C.B.uvScale[st.paper] = tile;
     if (split) sh.band('panel', 0, split, -0.001, { color: [0.4, 0.35, 0.3], cell: 1.5 });
     wainscot(C, sh, F, st);
     if (id !== 'cellar') { baseboard(sh, st.wainsMat || 'panel', 0, st.trim); cornice(sh, walls.H, [0.85, 0.8, 0.72], r.h > 6 ? 1.5 : 1); }
@@ -606,6 +609,10 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
       const geo = g.geometry.clone(), p = geo.attributes.position.array, n = geo.attributes.normal.array, k = axis === 'y' ? 1 : 2;
       for (let i = 0; i < p.length / 3; i++) { p[i * 3 + k] = 2 * plane - p[i * 3 + k]; n[i * 4 + k] *= -1; }
       const ix = geo.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
+      if (slot) { // through the mirrors nobody can see what faces away from them, nor crumbs under 12 cm
+        const keep = [], P3 = i => [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]]; for (let i = 0; i < ix.length; i += 3) { const a = P3(ix[i]), b = P3(ix[i + 1]), c = P3(ix[i + 2]), u = b.map((v, q) => v - a[q]), w = c.map((v, q) => v - a[q]), nx = u[1] * w[2] - u[2] * w[1], ny = u[2] * w[0] - u[0] * w[2], nz = u[0] * w[1] - u[1] * w[0], l = Math.hypot(nx, ny, nz) || 1; if (nz / l > 0.75 || Math.max(Math.hypot(...u), Math.hypot(...w)) < 0.12) continue; keep.push(ix[i], ix[i + 1], ix[i + 2]); }
+        geo.setIndex(keep);
+      }
       if (slot) { const am = geo.attributes.aMat; if (am) for (let i = 0; i < am.count; i++) am.setY(i, slot); }
       geo.computeBoundingSphere(); geo.computeBoundingBox(); const m = addMesh(room, g.mat, geo); m.userData.bakeFrom = g.geometry;
       if (slot) { m.castShadow = false; out.past.group.add(m); }
@@ -623,11 +630,11 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
 /** A flashlight shadow does not need every triangle: floors, snow, crumbs under 3 cm and anything far overhead stay out of it. Casting triangles go to the front of the index. */
 export function thriftyShadow(m, r) {
   const g = m.geometry, ix = g.index?.array, p = g.attributes.position.array; if (!ix) return;
-  const base = r.low ?? r.y, tall = r.outdoor ? base + 4.6 : base + 9, cast = [], rest = [];
+  const base = r.low ?? r.y, tall = r.outdoor ? base + 4.6 : base + 9, tiny = r.style === 'ballroom' ? 0.13 : 0.06, cast = [], rest = [];
   for (let i = 0; i < ix.length; i += 3) {
     const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, low = Math.min(p[a + 1], p[b + 1], p[c + 1]), high = Math.max(p[a + 1], p[b + 1], p[c + 1]);
     const e = (u, v) => Math.max(Math.abs(p[u] - p[v]), Math.abs(p[u + 1] - p[v + 1]), Math.abs(p[u + 2] - p[v + 2])), flat = high - base < 0.06 || r.outdoor && high < 0.6 && high - low < 0.12 && e(a, b) > 0.6;
-    (low > tall || flat || Math.max(e(a, b), e(b, c), e(a, c)) < 0.03 ? rest : cast).push(ix[i], ix[i + 1], ix[i + 2]);
+    (low > tall || flat || Math.max(e(a, b), e(b, c), e(a, c)) < tiny ? rest : cast).push(ix[i], ix[i + 1], ix[i + 2]);
   }
   ix.set(cast); ix.set(rest, cast.length); if (!cast.length) { m.castShadow = false; return; }
   m.onBeforeShadow = () => g.setDrawRange(0, cast.length); m.onAfterShadow = () => g.setDrawRange(0, Infinity);

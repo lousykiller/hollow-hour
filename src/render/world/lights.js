@@ -125,7 +125,7 @@ export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
   const coneGeo = new THREE.ConeGeometry(Math.tan(BEAM * 0.95), 1, 24, 8, true); coneGeo.translate(0, -0.5, 0); coneGeo.rotateX(Math.PI / 2);
   const spots = [0, 1, 2, 3].map(i => {
     const s = new THREE.SpotLight(0xffe9c4, 0, 9.5, i ? BEAM : WIDE, i ? 0.18 : 0.1, 0.8); scene.add(s, s.target);
-    if (!i) { s.castShadow = true; s.shadow.mapSize.set(shadowSize, shadowSize); s.shadow.bias = -0.0008; s.shadow.normalBias = 0.03; s.shadow.camera.near = 0.15; s.shadow.camera.far = 12; s.map = tex; }
+    if (!i) { s.castShadow = true; s.shadow.mapSize.set(shadowSize, shadowSize); s.shadow.bias = -0.0008; s.shadow.normalBias = 0.03; s.shadow.camera.near = 0.15; s.shadow.camera.far = 14; s.map = tex; }
     const cone = new THREE.Mesh(coneGeo, mat); cone.visible = false; cone.renderOrder = 9; cone.frustumCulled = false; scene.add(cone);
     return { light: s, cone };
   });
@@ -155,9 +155,9 @@ export function createDynamicLights(scene, { shadowSize = 512 } = {}) {
       mat.uniforms.uI.value = 1.5 * Math.min(1.1, power);
     },
     /** request a roaming point light this frame */
-    hint(x, y, z, color, intensity, range = 6) { wants.push({ x, y, z, color, intensity, range }); },
+    hint(x, y, z, color, intensity, range = 6, last = false) { if (intensity > 0.01) wants.push({ x, y, z, color, intensity, range, last }); }, // last: only when nothing else wants a light
     flush(eye) {
-      wants.sort((a, b) => ((a.x - eye.x) ** 2 + (a.y - eye.y) ** 2 + (a.z - eye.z) ** 2) - ((b.x - eye.x) ** 2 + (b.y - eye.y) ** 2 + (b.z - eye.z) ** 2));
+      wants.sort((a, b) => (a.last ? 1 : 0) - (b.last ? 1 : 0) || ((a.x - eye.x) ** 2 + (a.y - eye.y) ** 2 + (a.z - eye.z) ** 2) - ((b.x - eye.x) ** 2 + (b.y - eye.y) ** 2 + (b.z - eye.z) ** 2));
       points.forEach((p, i) => { const w = wants[i]; if (!w) { p.intensity = 0; return; } p.position.set(w.x, w.y, w.z); p.color.set(w.color); p.intensity = w.intensity; p.distance = w.range; });
       wants = [];
     },

@@ -13,6 +13,8 @@ const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) 
 const EYES = { torch: [1.0, 5.0, 0.62], fresh: [0.7, 3.2, 0.5], open: [1.8, 7.5, 1.1] }, OUTSIDE = { torch: [4, 24, 0.38], fresh: [3, 20, 0.36], open: [6, 34, 0.7] };
 /** rooms that never go fully dark: the last fight and the way in need their shapes */
 const DEPTH = { tower: 0.35, yard: 0.75, glasshouse: 0.8 };
+/** Before the power is back every long dark room keeps one far light to walk toward: [x, y, z, colour, strength, metres]. Cold is the moon, red is the furnace, warm is what you came for. */
+const FAR = { foyer: [0, 8.1, 2.2, 0x9dbcff, 13, 6.5], westhall: [-9, 6.6, -7.4, 0x7ea6ff, 7, 5.5], servstair: [-8.25, 8.2, -10.2, 0x7ea6ff, 6, 6], cellarstair: [-20.5, -3.6, -9.2, 0xff5a2a, 5, 5], cellar: [-14, -3.4, 6.2, 0xffb35c, 6, 5] };
 const HUNTS = /^(hush|understudy)/;
 
 /** One light that dips now and then. rate = dips a minute, depth = how far down. Dips are at least half a second apart. */
@@ -34,7 +36,10 @@ export function createSight(rooms, ids, { plain = false } = {}) {
     /** strength of the player's own torch right now, dips and dazzle included */
     get torch() { return torch; },
     /** true when a room whose door is this far away is too dark to make out its furniture, so it need not be drawn */
-    black: (id, metres = 0) => metres > 12 && dark > 0.9 && !rooms[id]?.outdoor && /^(dim|off)?$/.test(modes?.[id] || ''),
+    black: (id, metres = 0) => metres > 12 && dark > 0.9 && !rooms[id]?.outdoor && api.unlit(id),
+    /** the far light of the room you are in, or null: [x, y, z, colour, strength, metres]. It dies with everything else when she is near it. */
+    far(id) { const f = FAR[id]; if (!f || !api.unlit(id)) return null; let k = dark; for (const q of g) if (q.r > 0) k *= ease(clamp((Math.hypot(f[0] - q.x, (f[1] - q.y) * 1.7, f[2] - q.z) - q.r * 0.55) / (q.r * 0.45))); return [f[0], f[1], f[2], f[3], f[4] * k * (f[3] === 0xff5a2a ? 1 : 0.4 + 0.6 * cloud), f[5]]; },
+    unlit: id => /^(dim|off)?$/.test(modes?.[id] || ''),
     get outside() { return cur.out; },
     /** [strength, metres] of the pale lines the pen scratches into solid dark (post.js) */
     get scratch() { return [dark * (0.55 + 0.9 * cur.level), 5 + cur.far * 1.1]; },
