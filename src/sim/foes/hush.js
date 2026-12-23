@@ -2,7 +2,7 @@
 // children out, so: she never steps into a night-light, never enters Odette's Room, never enters a room where someone is asleep,
 // and light makes her hurry, never angry.
 import { HUSH, PATROL, BARRED } from '../../shared/foes.js';
-import { heardIn, list, awake, upright, near, dist, clamp, clear, spawn, drop, setMode, go, tryReach, trail, caught, by, roomOf, yawTo, turn, wrap, hear, inLamp, lit, gagged, pt, canCatch, passable, yawTo as face } from './util.js'; import { knownHide, lastHide, taste } from './habits.js';
+import { heardIn, list, awake, upright, near, dist, clamp, clear, spawn, drop, setMode, go, tryReach, trail, caught, by, roomOf, yawTo, turn, wrap, hear, inLamp, lit, gagged, pt, canCatch, passable, yawTo as face, scare } from './util.js'; import { knownHide, lastHide, taste } from './habits.js';
 
 // Steps where she stays away: fights, chases, scenes, and everything from the twist on.
 const QUIET = /^(a0_|a1_cards|a1_piano|a1_door|a1_hunt|a2_chase|a2_boss|a2_soup|a3_nettle|a3_wren|a3_carry|a4_|a5_latch|a5_night|a6_|a7_)/;
@@ -38,14 +38,14 @@ export default {
     if (gagged(api, f, dt, ['lampshade', 'piano', 'toilet'])) { setMode(f, 'listen'); return; }
     // light: a two second stall, then she hurries
     f._lit = Math.max(0, (f._lit || 0) - dt); f._hur = Math.max(0, (f._hur || 0) - dt); f.hurry = f._hur > 0 ? 1 : 0;
-    if (mode === 'flinch') { if (f.modeT > HUSH.stall) { f._hur = HUSH.hurryT; f._lit = HUSH.stallCd; if (f.aware >= 1) { const c = s.players[f.tgt]; setMode(f, 'chase'); if (!s.chase && c) { api.emit({ t: 'scare', k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: c.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); f._pre = HUSH.spotT; } this.start(s, f); } else setMode(f, 'listen'); } return; }
+    if (mode === 'flinch') { if (f.modeT > HUSH.stall) { f._hur = HUSH.hurryT; f._lit = HUSH.stallCd; if (f.aware >= 1) { const c = s.players[f.tgt]; setMode(f, 'chase'); if (!s.chase && c) { scare(api, { k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: c.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); f._pre = HUSH.spotT; } this.start(s, f); } else setMode(f, 'listen'); } return; }
     if (!f._lit) { const p = ps.find(q => lit(api, q, f, HUSH.lightCone, HUSH.lightR, 1.8)); if (p) { f.tgt = p.pid; f.aware = 1; f._see = { x: p.x, y: p.y, z: p.z }; f._seenT = 0; f._rch = null; setMode(f, 'flinch'); api.sfx('hush_flinch', f.x, f.y + 2, f.z); return; } }
     // senses
     let best = null, bv = 0; for (const p of ps) { if (!canCatch(api, p)) continue; const d = dist(f, p), r = p.torch ? HUSH.sightTorch : HUSH.sight * (p.sneak ? 0.7 : 1); if (d > r || Math.abs(p.y - f.y) > 2.2) continue; if (d > 1.8 && Math.abs(wrap(yawTo(f, p) - f.yaw)) > HUSH.cone / 2 + (mode === 'chase' ? 1 : 0)) continue; if (!clear(api, f, p, 2, 1.2)) continue; const v = 1.4 - d / r + taste(s, p) * 0.12; if (v > bv) { bv = v; best = p; } }
     const heard = hear(api, f, 1), out = p => inLamp(s, p) || barred(api, roomOf(api, p));
     if ((mode === 'chase' || mode === 'reach') && mine(s)) return this.hunt(api, f, ps, best, dt, out);
     if (best) { f.tgt = best.pid; f.aware = Math.min(1, f.aware + dt * (0.5 + bv * 1.3)); f._see = { x: best.x, y: best.y, z: best.z }; turn(f, face(f, best), 3, dt);
-      if (f.aware >= 1) { setMode(f, "chase"); this.start(s, f); f._pre = HUSH.spotT; api.emit({ t: 'scare', k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: best.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); api.stat?.(best.pid, 'spotted', 1); }
+      if (f.aware >= 1) { setMode(f, "chase"); this.start(s, f); f._pre = HUSH.spotT; scare(api, { k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: best.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); api.stat?.(best.pid, 'spotted', 1); }
       else if (f.aware > 0.35) { setMode(f, 'listen'); } if (f.aware > 0.35) return; }
     else f.aware = Math.max(0, f.aware - dt * 0.25);
     if (heard && !barred(api, api.world.roomAt(heard.x, heard.y + 0.3, heard.z))) { if (!f._go || f._go.why !== 'noise' || dist(f._go, heard) > 2) { f._go = { x: heard.x, y: heard.y, z: heard.z, why: 'noise' }; setMode(f, 'listen'); f._ear = 1.1; api.sfx('hush_hear', f.x, f.y + 2, f.z); } f._srch = Math.max(f._srch || 0, 5); }
