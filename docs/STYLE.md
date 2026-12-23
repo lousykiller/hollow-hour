@@ -27,6 +27,14 @@ The house is a stop-motion stage. Everyone in it is a hand-made puppet, lit like
 4. **Time and memories** turn a room to old gold and let go. **Dawn** is the only light that comes in level through the windows.
 5. Nothing strobes: at most two dips a second, three gentle swings a second, one slow sweep with reduced flashing.
 
+## Through your own eyes
+
+The game is built for first person and for third person, one tap apart. Eye height is 1.5 m, so what matters is what is at arm's length and what the torch circle lands on: door frames, handles, the edge of a table, the ceiling when you look up.
+
+- Every room has one surprise up close, put where a torch will find it.
+- **Not while you watch.** Things in the house change only when you are not looking at them, and a change never moves a collider. The sim (or the scare director) raises `state.shift[room]` by one, at any time. Each player's own game then waits until that thing is out of their view and shows its next version. So nobody ever sees it happen, even with four players, and nothing extra goes over the network.
+- **Strings.** Everyone held by a promise hangs from fine pale threads that rise into the dark. They show only in torchlight. When the promise is let go they fall slack. Characters carry them (monsters thread); in the house they hold the sheeted figures, the dolls and the great pendulum (world thread).
+
 ## Screens: menu, HUD, puzzle panels, captions
 
 The screen is the front of the same puppet theatre: paper, card, thread and ink, never glass or plastic.

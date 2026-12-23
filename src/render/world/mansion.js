@@ -2,8 +2,10 @@
 import * as THREE from 'three';
 import { Builder, Wall } from './geo.js';
 import { UNLIT } from './matlib.js';
-import { WARM, ELEC, MOON, chandelier, sconce, hearth, curtain, windowUnit, newel } from './fixtures.js';
-import { buildYard, buildTower } from './exterior.js';
+import { WARM, ELEC, MOON, chandelier, sconce, hearth, curtain, windowUnit, baluster, newel } from './fixtures.js';
+import { buildYard } from './exterior.js';
+import { buildTower } from './tower.js';
+import { buildWorkshop } from './props/works_shop.js';
 import { buildDoor } from './doors.js';
 import { buildGlasshouse } from './glasshouse.js';
 import { buildMaze } from './maze.js';
@@ -474,11 +476,8 @@ function dress(C, id, r, st, shell) {
     }
     case 'workshop': {
       beams(C, r, 4, 1, 0.26, 0.22, [0.8, 0.65, 0.5]);
-      const gearAt = (side, w, y, R, t, col) => { const F = S(side), p = F.p(at(side, w), y, 0.14); gear(B, 'brass', p[0], p[1], p[2], R, t, 0.1, col, side === 'N' || side === 'S' ? 'z' : 'x'); };
-      gearAt('N', -3.6, 2.9, 1.15, 24, [0.8, 0.65, 0.45]); gearAt('N', -2.0, 1.95, 0.62, 14, [1, 0.6, 0.4]); gearAt('N', 3.9, 3.0, 0.85, 18, [0.7, 0.6, 0.45]); gearAt('W', -9, 3.0, 1.0, 20, [0.75, 0.55, 0.4]); gearAt('E', -5, 3.2, 0.75, 16, [0.8, 0.7, 0.5]);
-      for (let i = 0; i < 9; i++) { const s = at('W', -12.6 + i * 0.95), F = S('W'); disc(B, 'porcelain', F, s, 1.9 + (i % 3) * 0.28, 0.08 + 0.002 * (i % 2), 0.2 + (i % 2) * 0.07, [0.8, 0.75, 0.6], 0.06, 12); hands(B, 'soot', ...F.p(s, 1.9 + (i % 3) * 0.28, 0.11), 0.19, 3, 7, [0.3, 0.3, 0.3]); }
-      for (const [x, z] of [[-3, -6], [3, -9]]) bareBulb(C, x, 3.3, z, top, 1.5);
-      sc('E', -10); sc('W', -3);
+      for (const [x, z] of [[-3.2, -5.4], [2.6, -9.6]]) bareBulb(C, x, 3.15, z, top, 3.2);
+      sc('E', -9.6); sc('W', -7.3); buildWorkshop(C);
       break;
     }
   }

@@ -98,6 +98,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     const state = view.state || {}, players = state.players || {}, { me, cam } = o, snap = first || !!view.snap;
     const here = roomAt(camera.position.x, camera.position.y, camera.position.z) || me.room || 'foyer';
     const mem = state.scene?.k?.startsWith('replay_') ? state.scene : null, memSpot = mem && (mem.x !== undefined ? mem : mem.d || mem.data);
+    for (let i = 0; i < 5; i++) shared.uWin.value[i] = view.windows?.[i] ?? -1; // cutscenes: [left wing, right wing, ground floor, upstairs, clock tower], each 0 (dark) to 1 (lit)
     roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, snap, from: [me.x, me.z, me.y], memory: memSpot && roomAt(memSpot.x, memSpot.y + 0.5, memSpot.z) });
     const start = new Set([here]), mine = roomAt(me.x, me.y + 0.5, me.z); if (mine) start.add(mine);
     visible = cull(camera, start);
@@ -146,7 +147,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     // gold motes rise around a memory
     if (memSpot) { dyn.hint(memSpot.x, memSpot.y + 1.6, memSpot.z, 0xffc267, 6, 7); if (Math.random() < dt * 14) fx.emit(memSpot.x + (Math.random() - 0.5) * 4, memSpot.y + Math.random() * 1.2, memSpot.z + (Math.random() - 0.5) * 4, { vy: 0.35, life: 2.6, size: 0.05, grow: -0.005, alpha: 0.8, color: [1.6, 1.1, 0.4] }); }
     // props
-    const S = { state, puz: state.puz || {}, flags: state.flags || {}, items: state.puz?.items || {}, t: time, dt, snap, players, me, here, reduceFlash: !!view.reduceFlash, light: ctx.lightState, glow: ctx.glow, hint: ctx.pointHint, emit: fx.emit, shared };
+    const S = { state, puz: state.puz || {}, flags: state.flags || {}, items: state.puz?.items || {}, t: time, dt, snap, players, me, here, reduceFlash: !!view.reduceFlash, cine: !!view.cine, light: ctx.lightState, glow: ctx.glow, hint: ctx.pointHint, emit: fx.emit, shared };
     for (const u of mansion.updaters) if (visible.has(u.room)) { S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }
     mansion.parts.update(visible, sprites);
     past?.update(dt, camera, me, here, snap);

@@ -7,6 +7,7 @@ import { DEF, MATS } from './matnames.js';
 export const MAX_ROOMS = 24;
 const blank3d = () => { const t = new THREE.Data3DTexture(new Uint8Array([60, 66, 90, 0]), 1, 1, 1); t.needsUpdate = true; return t; };
 export const shared = {
+  uWin: { value: [-1, -1, -1, -1, -1] }, // house windows: left wing, right wing, ground floor, upstairs, clock tower; -1 = follow the power
   uRoomW: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector4(1, 0, 0, 0)) },  // candle/moon, electric, dawn, lightning
   uRoomT: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector3(1, 1, 1)) },
   uProbe0: { value: blank3d() }, uProbe1: { value: blank3d() }, uProbe2: { value: blank3d() },
@@ -171,13 +172,14 @@ export function houseMaterial(textures, { baked = true, lambert = false, gloss =
 
 // --- emissive and special materials (unlit, but they follow the room's light) ---
 const ROOM_V = `${BEND}uniform vec2 uRoomB[${MAX_ROOMS}]; uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];\n` + PACKED;
-/** Glowing surfaces, still or moving. aMat.x: 0 fire (coals until the power is back), 1 electric light, 2 always, 3 a window of the house seen from outside: moonlit pane, lit when the power is on. */
+/** Glowing surfaces, still or moving. aMat.x: 0 fire (coals until the power is back), 1 electric light, 2 always, 3 a window of the house seen from outside: moonlit pane, lit when the power is on. A cutscene can light the windows itself, one part of the house at a time (uWin, see view.windows in index.js). */
 export function glowMaterial() {
-  return new THREE.ShaderMaterial({ uniforms: { uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT },
+  return new THREE.ShaderMaterial({ uniforms: { uWin: shared.uWin, uRoomB: shared.uRoomB, uRoomW: shared.uRoomW, uRoomT: shared.uRoomT },
     vertexShader: ROOM_V + `#include <batching_pars_vertex>
-      varying vec3 vC; void main(){
+      uniform float uWin[5]; varying vec3 vC; void main(){
       #include <batching_vertex>
-      vec4 w = uRoomW[HH_ROOM]; float k = aMat.x < 0.5 ? w.x * 0.32 + w.y : aMat.x < 1.5 ? w.y + 0.012 : aMat.x < 2.5 ? 1.0 : w.y;
+      vec4 w = uRoomW[HH_ROOM]; if (aMat.x > 2.5) { float o = position.x < -9.0 ? uWin[0] : position.x > 9.0 ? uWin[1] : position.y > 11.0 ? uWin[4] : position.y > 5.0 ? uWin[3] : uWin[2]; if (o >= 0.0) w.y = o; }
+      float k = aMat.x < 0.5 ? w.x * 0.32 + w.y : aMat.x < 1.5 ? w.y + 0.012 : aMat.x < 2.5 ? 1.0 : w.y;
       vC = (HH_COLOR * k + (aMat.x > 2.5 ? vec3(0.022, 0.045, 0.105) * (1.0 - min(1.0, w.y)) * (1.0 + 0.5 * sin(position.x * 1.7 + position.y)) : vec3(0.0))) * mix(vec3(1.0), uRoomT[HH_ROOM], 0.7); vec4 p = vec4(position, 1.0);
       #ifdef USE_BATCHING_COLOR
       vC *= getBatchingColor( getIndirectIndex( gl_DrawID ) ).rgb;

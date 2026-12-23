@@ -17,7 +17,7 @@ window.setView = (room = 'foyer', yaw = 0, pitch = 0, o = {}) => {
   const y = o.y ?? r.y;
   const doors = {}; for (const d of DOORS) doors[d.id] = { open: o.open === true || (Array.isArray(o.open) && o.open.includes(d.id)) ? 1 : 0 };
   const lights = {}; for (const k in ROOMS) lights[k] = o.lights || 'on';
-  view = { me: 'p1', snap: true, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, puz: o.puz || {}, flags: o.flags || {}, scene: o.scene, foes: o.foes, npcs: o.npcs, players: { p1: { x, y, z, yaw, pitch, room, st: 'ok', torch: !!o.torch, char: o.me || 'milo' }, ...o.players } }, interact: o.interact, fear: o.fear, sleep: o.sleep };
+  view = { me: 'p1', snap: true, input: { yaw, pitch, zoom: o.zoom ?? 0 }, state: { doors, lights, puz: o.puz || {}, flags: o.flags || {}, scene: o.scene, foes: o.foes, npcs: o.npcs, players: { p1: { x, y, z, yaw, pitch, room, st: 'ok', torch: !!o.torch, char: o.me || 'milo' }, ...o.players } }, interact: o.interact, fear: o.fear, sleep: o.sleep, windows: o.windows, cine: o.cine };
   for (let i = 0; i < (o.steps ?? 3); i++) { if (o.players || o.foes || o.npcs || actors) { actors ||= createActors(render); actors.update(view, i ? (o.step ?? 0.4) : 0.016, render.camera, render.world.visible); } render.update(view, i ? (o.step ?? 0.4) : 0.016); view.snap = i < 1; }
   return window.stats();
 };
