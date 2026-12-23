@@ -67,15 +67,24 @@ function rugMask(runner) {
       for (let y = 0; y <= n; y += 64) { flower(57, y + 32, 16, 200, 120); flower(n - 57, y + 32, 16, 200, 120); }
       for (let y = 0; y <= n; y += 256) { grey(160); diamond(256, y, 120, 122); grey(70); diamond(256, y, 92, 94); grey(200); diamond(256, y, 56, 58); flower(256, y, 44, 30, 230); flower(120, y + 128, 34, 160, 220); flower(392, y + 128, 34, 160, 220); }
     } else {
-      for (const [i, v] of [[0, 120], [10, 200], [15, 40], [58, 200], [63, 120], [70, 40]]) { grey(v); g.fillRect(i, i, n - 2 * i, n - 2 * i); }
-      for (let t = 36; t < n - 20; t += 29.3) { for (const [x, y] of [[t, 37], [t, n - 37], [37, t], [n - 37, t]]) { flower(x, y, 12, 160, 120); grey(120); diamond(x + (y === 37 || y === n - 37 ? 14.6 : 0), y + (x === 37 || x === n - 37 ? 14.6 : 0), 4, 4); } }
-      // lattice of small motifs across the field
-      for (let y = 88; y < n - 70; y += 26) for (let x = 88 + ((y / 26) & 1) * 13; x < n - 70; x += 26) { grey(120); diamond(x, y, 6, 6); grey(40); diamond(x, y, 2.5, 2.5); }
-      const lobed = (r, v, k) => { grey(v); g.beginPath(); for (let i = 0; i <= 96; i++) { const a = i / 96 * Math.PI * 2, q = r * (1 + 0.09 * Math.cos(a * k)); g.lineTo(256 + Math.cos(a) * q * 0.82, 256 + Math.sin(a) * q); } g.fill(); };
-      lobed(138, 200, 16); lobed(128, 40, 16); lobed(104, 120, 8); lobed(96, 70, 8); lobed(66, 160, 12); lobed(56, 40, 12); flower(256, 256, 46, 160, 210); flower(256, 256, 20, 40, 160);
-      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; flower(256 + Math.cos(a) * 66, 256 + Math.sin(a) * 80, 13, 210, 40); }
-      for (const sy of [-1, 1]) { grey(200); diamond(256, 256 + sy * 165, 22, 30); flower(256, 256 + sy * 165, 14, 40, 160); }
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { for (const [r, v] of [[118, 200], [108, 40], [80, 120], [52, 40]]) { grey(v); g.beginPath(); g.moveTo(256 + sx * 184, 256 + sy * 184); for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI / 2, q = r * (1 + 0.08 * Math.cos(a * 16)); g.lineTo(256 + sx * (184 - Math.cos(a) * q), 256 + sy * (184 - Math.sin(a) * q)); } g.fill(); } flower(256 + sx * 162, 256 + sy * 162, 20, 160, 40); }
+      // values pick a thread: under 56 field red, under 107 navy, under 168 field, under 204 gold, above that cream
+      const F = 20, D = 80, O = 185, C = 235, M = n / 2, line = (v, w, f) => { grey(v); g.lineWidth = w; g.beginPath(); f(); g.stroke(); };
+      const ring = (rx, ry, k, amp, v, w) => { const path = () => { for (let i = 0; i <= 160; i++) { const a = i / 160 * Math.PI * 2, q = 1 + amp * Math.cos(a * k); g.lineTo(M + Math.cos(a) * rx * q, M + Math.sin(a) * ry * q); } g.closePath(); }; grey(v); g.beginPath(); path(); if (w) { g.lineWidth = w; g.stroke(); } else g.fill(); };
+      const bloom = (x, y, r, a, b) => { flower(x, y, r, a, b); grey(D); g.beginPath(); g.arc(x, y, r * 0.12, 0, 7); g.fill(); };
+      for (const [i, v] of [[0, D], [9, O], [11, D], [16, F], [54, O], [56, D], [66, O], [68, F]]) { grey(v); g.fillRect(i, i, n - 2 * i, n - 2 * i); }
+      // winding vine in the wide border
+      const N = 17, st = (n - 70) / N; for (const side of [0, 1, 2, 3]) { g.save(); g.translate(M, M); g.rotate(side * Math.PI / 2); g.translate(-M, -M);
+        line(O, 2, () => { for (let i = 0; i <= N * 8; i++) g.lineTo(35 + i * st / 8, 35 + Math.sin(i / 8 * Math.PI) * 9); });
+        for (let i = 0; i < N; i++) { const x = 35 + (i + 0.5) * st, up = i & 1 ? -1 : 1; bloom(x, 35 - up * 5, 9, i % 3 ? C : O, D); grey(D); for (const q of [-1, 1]) { g.beginPath(); g.ellipse(x + q * 9, 35 + up * 9, 5, 2.2, q * 0.6, 0, 7); g.fill(); } } g.restore(); }
+      // quiet field of sprigs
+      for (let y = 84, r = 0; y < n - 76; y += 19, r++) for (let x = 84 + (r & 1) * 11; x < n - 76; x += 22) { grey(D); for (const a of [0.6, 1.57, 2.54]) { g.beginPath(); g.ellipse(x + Math.cos(a) * 3.4, y - Math.sin(a) * 3.4, 3.4, 1.2, -a, 0, 7); g.fill(); } if ((x + r) % 3 === 0) { grey(O); g.beginPath(); g.arc(x, y - 6, 1.5, 0, 7); g.fill(); } }
+      // corner pieces echo the medallion
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const X = M + sx * (M - 68), Y = M + sy * (M - 68), arc = (r, v, w) => { grey(v); g.beginPath(); g.moveTo(X, Y); for (let i = 0; i <= 30; i++) { const a = i / 30 * Math.PI / 2, q = r * (1 + 0.05 * Math.cos(a * 12)); g.lineTo(X - sx * Math.cos(a) * q, Y - sy * Math.sin(a) * q); } g.closePath(); if (w) { g.lineWidth = w; g.stroke(); } else g.fill(); }; arc(86, D); arc(80, O, 2); arc(60, F); arc(54, O, 1.5); bloom(X - sx * 24, Y - sy * 24, 17, C, O); }
+      // medallion: lobed rings, petals, two pendants
+      for (const sy of [-1, 1]) { grey(D); diamond(M, M + sy * 142, 17, 26); line(O, 2, () => { g.moveTo(M, M + sy * 164); g.lineTo(M + 13, M + sy * 142); g.lineTo(M, M + sy * 122); g.lineTo(M - 13, M + sy * 142); g.closePath(); }); bloom(M, M + sy * 142, 8, C, O); }
+      ring(96, 118, 16, 0.035, D); ring(91, 112, 16, 0.035, O, 2.2); ring(74, 93, 8, 0.05, F); ring(70, 88, 8, 0.05, O, 1.8); ring(44, 56, 12, 0.04, D); ring(41, 52, 12, 0.04, C, 1.6);
+      for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; bloom(M + Math.cos(a) * 82, M + Math.sin(a) * 102, 7, i & 1 ? O : C, F); } for (let i = 0; i < 8; i++) { const a = (i + 0.5) / 8 * Math.PI * 2; bloom(M + Math.cos(a) * 56, M + Math.sin(a) * 71, 9, O, C); }
+      bloom(M, M, 30, O, C); bloom(M, M, 15, C, D);
     }
   });
 }
@@ -104,9 +113,9 @@ const GEN = {
     o[0] *= t * (0.5 + 0.5 * seam); o[1] *= t * (0.5 + 0.5 * seam); o[2] *= t * (0.5 + 0.5 * seam); o[3] *= seam;
     const dust = step(0.6, 0.9, fbm(u, v, 4, 11)); blend(o, [110, 92, 74], dust * 0.2); o[4] += dust * 0.3;
   },
-  damaskOx: m => damask(m, [96, 26, 32], [134, 48, 42], [176, 122, 70]),
-  damaskGreen: m => damask(m, [28, 66, 52], [48, 94, 68], [150, 138, 82]),
-  damaskBlue: m => damask(m, [44, 58, 104], [68, 88, 142], [156, 150, 160]),
+  damaskOx: m => damask(m, [78, 24, 30], [104, 38, 38], [146, 100, 62]),
+  damaskGreen: m => damask(m, [30, 56, 48], [46, 78, 62], [122, 114, 76]),
+  damaskBlue: m => damask(m, [44, 52, 82], [62, 74, 110], [128, 124, 138]),
   stars: m => (u, v, o) => {
     const s = m(u, v), stripe = Math.abs(((u * 8) % 1) - 0.5) < 0.22 ? 1.07 : 1;
     set(o, [54, 74, 116], stripe * (0.92 + fbm(u, v, 6, 2) * 0.16), 0.4 + s * 0.15, 0.85); if (s > 0.02) blend(o, [232, 204, 130], s); o[4] -= s * 0.35; stain(o, u, v, 61);
@@ -147,8 +156,8 @@ const GEN = {
     if (s < 1) blend(o, [116, 106, 94], (1 - s) * 0.85);
     const soot = step(0.5, 0.85, fbm(u, v, 3, 77)); blend(o, [34, 30, 30], soot * 0.45);
   },
-  carpet: (m, mm) => rug(mm, [104, 24, 28], [24, 28, 52], [156, 118, 70]),
-  runner: (m, mm) => rug(mm, [118, 22, 30], [30, 26, 52], [196, 156, 90]),
+  carpet: (m, mm) => rug(mm, [86, 28, 30], [28, 32, 46], [126, 98, 64]),
+  runner: (m, mm) => rug(mm, [94, 24, 30], [30, 28, 46], [140, 108, 66]),
   brass: () => (u, v, o) => {
     const br = vn(u, v, 4, 200, 83), n = fbm(u, v, 6, 85), tarn = step(0.5, 0.82, fbm(u, v, 5, 87));
     set(o, [214, 164, 78], 0.85 + br * 0.2 + n * 0.1, 0.5 + br * 0.08, 0.26 + br * 0.1); blend(o, [88, 80, 48], tarn * 0.65); o[4] += tarn * 0.35;
@@ -204,7 +213,8 @@ function damask(mm, a, b, gold) {
   return (u, v, o) => {
     const s = mm(u, v), f = fbm(u, v, 64, 3), n = fbm(u, v, 4, 5), pin = Math.abs(((u * 4) % 1) - 0.5) < 0.012 ? 1 : 0;
     set(o, a, 0.86 + f * 0.2 + n * 0.14, 0.4 + s * 0.35 + f * 0.06, 0.86);
-    if (s > 0.02) { blend(o, b, s); const g = step(0.5, 0.78, fbm(u, v, 24, 7)); blend(o, gold, s * g * 0.55); o[4] -= s * (0.32 + g * 0.2); }
+    if (s > 0.02) { blend(o, b, s); const g = step(0.5, 0.78, fbm(u, v, 24, 7)); blend(o, gold, s * g * 0.4); o[4] -= s * (0.3 + g * 0.2); }
+    const band = Math.abs(((u * 2) % 1) - 0.5) < 0.25 ? 1.06 : 0.95; o[0] *= band; o[1] *= band; o[2] *= band; // broad quiet stripes keep the pattern from floating
     if (pin) blend(o, gold, 0.25); stain(o, u, v, 19);
   };
 }
@@ -215,15 +225,15 @@ function stain(o, u, v, s) {
 function rug(mm, field, dark, gold) {
   return (u, v, o) => {
     const t = mm(u, v), pile = vn(u, v, 128, 200, 151), wear = step(0.55, 0.85, fbm(u, v, 4, 153));
-    const c = t < 0.22 ? field : t < 0.42 ? dark : t < 0.66 ? field : t < 0.8 ? gold : [170, 148, 116];
-    set(o, t > 0.42 && t < 0.56 ? dark : c, 0.78 + pile * 0.44, 0.4 + pile * 0.4 + t * 0.15, 0.97); blend(o, [120, 100, 86], wear * 0.22);
+    const c = t < 0.22 ? field : t < 0.42 ? dark : t < 0.66 ? field : t < 0.8 ? gold : [142, 124, 98];
+    set(o, t > 0.42 && t < 0.56 ? dark : c, 0.78 + pile * 0.44, 0.4 + pile * 0.4 + t * 0.15, 0.97); blend(o, [104, 88, 76], wear * 0.45);
   };
 }
 
 // name -> [pixels, metres per tile, normal strength, base colour]
 export const SETS = {
-  oak: [512, 1.5, 2.2, '#5a3a22'], panel: [512, 1.6, 2.0, '#3c2216'], damaskOx: [512, 1.2, 1.4, '#64202a'], damaskGreen: [512, 1.2, 1.4, '#224a38'],
-  damaskBlue: [512, 1.2, 1.4, '#222c52'], stars: [512, 1.6, 0.8, '#364a74'], plaster: [512, 3.0, 2.0, '#a89c8a'], marble: [512, 1.6, 1.2, '#706a68'],
+  oak: [512, 1.5, 2.2, '#5a3a22'], panel: [512, 1.6, 2.0, '#3c2216'], damaskOx: [512, 0.95, 1.4, '#64202a'], damaskGreen: [512, 0.95, 1.4, '#224a38'],
+  damaskBlue: [512, 0.95, 1.4, '#222c52'], stars: [512, 1.6, 0.8, '#364a74'], plaster: [512, 3.0, 2.0, '#a89c8a'], marble: [512, 1.6, 1.2, '#706a68'],
   tile: [512, 1.8, 2.4, '#848a7e'], flag: [512, 2.6, 4.0, '#54504e'], brick: [512, 1.8, 3.5, '#6e4236'], carpet: [512, 1, 1.0, '#6a1a22'],
   runner: [512, 2.4, 1.0, '#6a1a22'], brass: [256, 0.8, 0.7, '#b48a44'], copper: [256, 0.8, 2.0, '#a45c3c'], velvet: [256, 0.6, 0.8, '#c8c8c8'],
   linen: [256, 0.5, 1.6, '#bcb29c'], parchment: [256, 1, 1.0, '#c4aa7a'], porcelain: [256, 1, 0.8, '#e4e0d8'], snow: [512, 4, 2.6, '#c8d4ee'], soot: [256, 1.2, 3, '#242020'],
