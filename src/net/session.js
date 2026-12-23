@@ -22,7 +22,7 @@ function storedKey() {
  * createHostSim(stateOrNull) returns the sim of TECH.md. create:true for the phone that made the room.
  * transport:null is solo play. onStatus: 'connecting'|'host'|'client'|'migrating'|'full'|'noroom'|'closed'.
  */
-export function createSession({ transport = null, me, create = false, createHostSim, onState, onEvent, onRoster, onStatus,
+export function createSession({ transport = null, me, create = false, createHostSim, onState, onEvent, onRoster, onStatus, silence = () => HOST_SILENCE,
   now = () => performance.now() }) {
   const myId = transport?.id ?? 'solo';
   const key = me.key ?? (transport ? storedKey() : 'solo');
@@ -197,7 +197,7 @@ export function createSession({ transport = null, me, create = false, createHost
     const self = mine();
     if (!self || !state || transport.online === false) return false; // a phone that is offline must not fork the game
     const rank = list.filter(e => e.on && e.id !== auth.id && e.slot < self.slot && alive(e.id)).length;
-    return t - hostHeard > (hostLeft ? 0 : HOST_SILENCE) + rank * STAGGER;
+    return t - hostHeard > (hostLeft ? 0 : silence(state)) + rank * STAGGER;
   }
 
   function clientTick(t) {
@@ -272,6 +272,8 @@ export function createSession({ transport = null, me, create = false, createHost
     get status() { return status; },
     sendPose(p) { if (sim) sim.pose(mine().pid, p); else pose = p; },
     sendIntent(i) { if (sim) sim.intent(mine().pid, i); else intents.push(i); },
+    /** Host only: everyone gets the exact state now, before this phone does something slow. */
+    flush() { if (sim && transport) sendFull(null); },
     onNet: fn => out.on('net', fn),
     leave,
   };

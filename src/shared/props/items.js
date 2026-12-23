@@ -5,7 +5,7 @@ export default {
   yard({ put }) { put('flyer', 2.6, 40.62, 0, { id: 'it_flyer', y: 0.92 }); },
   foyer({ put }) { put('ball', -2.4, 9.6, 0, { id: 'fo_ball' }); },
   parlor({ put }) {
-    put('floorlamp', -14, 13.2, 0, { id: 'pa_lamp' }); put('metronome', -17.4, 5, 0, { id: 'pa_metronome' });
+    put('floorlamp', -14, 13.2, 0, { id: 'pa_lamp' }); put('metronome', -17.4, 5, 180, { id: 'pa_metronome' });
     put('dogbasket', -17.9, 12.3, 300, { id: 'pa_basket' }); put('roadiebed', -13.3, 7.7, 200, { id: 'pa_roadiebed' }); put('catcushion', -11.3, 15.1, 20, { id: 'pa_catcushion' });
   },
   dining({ put }) { put('footstool', -9.6, -7.45, 180, { id: 'di_footstool' }); put('petbowls', -9.75, 3.4, 0, { id: 'di_petbowls' }); },
@@ -45,4 +45,6 @@ for (const [h, s] of [['lampshade', [0.6, 0.4, 0.6]], ['colander', [0.62, 0.3, 0
 for (let i = 1; i <= 14; i++) add('it_dk_' + i, 'it_hidduck', ['dk_' + i, 'bench'], [0.2, 0.24, 0.24], { duck: 'dk_' + i, n: i });
 add('it_giant_duck', 'giantduck', ['fo_giant_duck'], [1.9, 2.3, 2.3], { big: 1 }); add('it_cushion', 'whoopee', ['di_seat_3', 'ba_chair'], [0.4, 0.1, 0.4], { cushion: 1 });
 HIDES.forEach((a, i) => { if (!i) return; add('it_armour_' + i, 'armour', [a], [0.75, 2.0, 0.6], { armour: i }); add('it_disguise_' + i, 'disguise', [a], [1.0, 2.1, 0.8], { armour: i, kind: ['', 'curtain', 'plant', 'coats', 'dancing'][i] }); });
+// What each resident could not let go of. Gone once somebody has taken it.
+for (const [who, at, s] of [['suet', 'ki_tray', [0.5, 0.24, 0.36]], ['nettle', 'nu_rocker', [0.22, 0.06, 0.28]], ['thorne', 'mz_bag', [0.44, 0.34, 0.24]], ['latch', 'ba_list', [0.3, 0.5, 0.04]]]) add('it_truth_' + who, 'truth_' + who, [at], s, { truth: who });
 export const ITEMS_PLACED = out;

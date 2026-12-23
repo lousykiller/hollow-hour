@@ -1,6 +1,7 @@
-// One light model for everything: baked light (vertex attributes on architecture, a 3D probe grid for
-// props, characters and doors) scaled by per-room uniforms, plus three.js dynamic lights.
+// One light model for everything. The house carries baked light on its vertices; doors, moving parts and people read the same light from a 3D probe grid.
+// Per-room uniforms scale it live (off, dim, on, flicker, red, dawn), and three.js adds the flashlights.
 import * as THREE from 'three';
+import { DEF, MATS } from './matnames.js';
 
 export const MAX_ROOMS = 24;
 const blank3d = () => { const t = new THREE.Data3DTexture(new Uint8Array([60, 66, 90, 0]), 1, 1, 1); t.needsUpdate = true; return t; };
@@ -9,123 +10,193 @@ export const shared = {
   uRoomT: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector3(1, 1, 1)) },
   uProbe0: { value: blank3d() }, uProbe1: { value: blank3d() }, uProbe2: { value: blank3d() },
   uProbeMin: { value: new THREE.Vector3() }, uProbeStep: { value: new THREE.Vector3(1, 1, 1) },
-  uTime: { value: 0 }, uFlash: { value: 0 },
+  uTime: { value: 0 }, uFlash: { value: 0 }, uGust: { value: 0 },
 };
 
+// Packed house vertices: aCol = colour as sqrt(c / 4) so it can exceed 1, aMat = (material row, room, -, -), aL0..aL2 = baked light, with the main light's direction in their fourth bytes.
+const PACKED = /* glsl */`
+attribute vec4 aCol; attribute vec4 aMat;
+#define HH_COLOR (aCol.rgb * aCol.rgb * 4.0)
+#define HH_ROOM int(aMat.y + 0.5)
+`;
 const VERT_HEAD = /* glsl */`
 uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];
-varying vec3 vBaked; varying vec3 vHW;
+varying vec3 vBaked; varying vec3 vHW; varying vec3 vLDir;
+#ifdef HH_PACKED
+${PACKED}
+varying vec3 vTint; varying vec2 vTex;
+#endif
+#ifdef HH_HOUSE
+uniform vec4 uMatA[${MATS.length}]; uniform vec4 uMatB[${MATS.length}]; flat varying vec4 vMatA; flat varying vec4 vMatB;
+#endif
 #ifdef HH_BAKED
-attribute vec3 aL0; attribute vec3 aL1; attribute vec3 aL2; attribute float aRoom;
+attribute vec4 aL0; attribute vec4 aL1; attribute vec4 aL2;
 #else
 uniform highp sampler3D uProbe0; uniform highp sampler3D uProbe1; uniform highp sampler3D uProbe2; uniform vec3 uProbeMin; uniform vec3 uProbeStep;
 #endif
 `;
 const VERT_BODY = /* glsl */`
-vec4 hhW = vec4(transformed, 1.0);
+vec4 hhW = vec4(transformed, 1.0); vec3 hhN = objectNormal;
 #ifdef USE_BATCHING
-hhW = batchingMatrix * hhW;
+hhW = batchingMatrix * hhW; hhN = mat3(batchingMatrix) * hhN;
 #endif
 #ifdef USE_INSTANCING
-hhW = instanceMatrix * hhW;
+hhW = instanceMatrix * hhW; hhN = mat3(instanceMatrix) * hhN;
 #endif
 hhW = modelMatrix * hhW; vHW = hhW.xyz;
+#ifdef HH_PACKED
+vTint = HH_COLOR; vTex = uv;
+#endif
+#ifdef HH_HOUSE
+{ int m = int(aMat.x + 0.5); vMatA = uMatA[m]; vMatB = uMatB[m]; }
+#endif
 {
   vec3 l0, l1, l2; int ri;
   #ifdef HH_BAKED
-  l0 = aL0; l1 = aL1; l2 = aL2; ri = int(aRoom + 0.5);
+  l0 = aL0.rgb; l1 = aL1.rgb; l2 = aL2.rgb; ri = HH_ROOM; vLDir = vec3(aL0.a, aL1.a, aL2.a) * 2.0 - 1.0;
   #else
-  vec3 on = objectNormal;
-  #ifdef USE_BATCHING
-  on = mat3(batchingMatrix) * on;
-  #endif
-  #ifdef USE_INSTANCING
-  on = mat3(instanceMatrix) * on;
-  #endif
-  vec3 wn = normalize(mat3(modelMatrix) * on);
+  vec3 wn = normalize(mat3(modelMatrix) * hhN);
   vec3 dims = vec3(textureSize(uProbe0, 0));
   vec3 cell = (hhW.xyz + wn * 0.4 - uProbeMin) / uProbeStep;
   vec3 tc = (cell + 0.5) / dims;
   l0 = texture(uProbe0, tc).rgb; l1 = texture(uProbe1, tc).rgb; l2 = texture(uProbe2, tc).rgb;
   ri = int(texelFetch(uProbe0, ivec3(clamp(floor(cell + 0.5), vec3(0.0), dims - 1.0)), 0).a * 255.0 + 0.5);
-  float facing = 0.78 + 0.22 * wn.y; l0 *= facing; l1 *= facing;
+  float facing = 0.78 + 0.22 * wn.y; l0 *= facing; l1 *= facing; vLDir = vec3(0.0, 0.5, 0.0);
   #endif
   vec4 w = uRoomW[ri];
   vBaked = (l0 * l0 * w.x + l1 * l1 * w.y + l2 * l2 * w.z) * 4.0 * uRoomT[ri] + w.w * vec3(0.30, 0.40, 0.65);
 }
 `;
 const FRAG_HEAD = /* glsl */`
-varying vec3 vBaked; varying vec3 vHW; uniform float uSheen; uniform float uSnow; uniform float uRim; uniform vec3 uRimColor;
+varying vec3 vBaked; varying vec3 vHW; varying vec3 vLDir; uniform vec3 uRimColor;
+#ifdef HH_PACKED
+varying vec3 vTint; varying vec2 vTex;
+#endif
+#ifdef HH_HOUSE
+uniform mediump sampler2DArray uTexA; uniform mediump sampler2DArray uTexB; flat varying vec4 vMatA; flat varying vec4 vMatB;
+#define HH_SHEEN vMatA.w
+#define HH_SNOW vMatB.x
+#define HH_RIM vMatB.y
+#define HH_VARY vMatB.z
+#else
+uniform float uSheen; uniform float uSnow; uniform float uRim;
+#define HH_SHEEN uSheen
+#define HH_SNOW uSnow
+#define HH_RIM uRim
+#define HH_VARY 0.0
+#endif
 `;
 
 /**
- * Patch a MeshStandardMaterial / MeshLambertMaterial to use the mansion light model.
- * opts: { baked:false (true only for geometry carrying aL0..aL2,aRoom), sheen:0..1, snow:0..1, wet:0..1, rim:0..1, rimColor, vary:bool }
+ * Patch a MeshStandardMaterial / MeshLambertMaterial to use the mansion light model. People and anything outside the house kit use the defaults.
+ * opts: { sheen:0..1, snow:0..1, wet:0..1, rim:0..1, rimColor }. Inside the house: { packed, house:{a,b}, baked }.
  */
 export function makeLit(material, opts = {}) {
-  const { baked = false, sheen = 0.15, snow = 0, wet = 0, rim = 0, rimColor = 0x6f8cc8, vary = baked } = opts;
+  const { baked = false, packed = false, house = null, sheen = 0.15, snow = 0, wet = 0, rim = 0, rimColor = 0x6f8cc8 } = opts;
   const u = { uSheen: { value: sheen + wet * 0.5 }, uSnow: { value: snow }, uRim: { value: rim }, uRimColor: { value: new THREE.Color(rimColor) } };
+  if (house) Object.assign(u, house);
   if (wet && material.roughness !== undefined) material.roughness *= 1 - wet * 0.6;
   material.userData.hh = u;
+  const defs = (baked ? '#define HH_BAKED\n' : '') + (packed ? '#define HH_PACKED\n' : '') + (house ? '#define HH_HOUSE\n' : '');
   material.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, shared, u);
-    sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\n' + (baked ? '#define HH_BAKED\n' : '') + VERT_HEAD)
-      .replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
-    if (baked) sh.vertexShader = sh.vertexShader.replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>');
-    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + FRAG_HEAD);
-    if (vary) f = f.replace('#include <color_fragment>', `#include <color_fragment>
-      { vec3 p = vHW; float m = sin(p.x * 0.83 + sin(p.z * 0.61 + p.y)) * sin(p.z * 0.71 + sin(p.x * 0.47 - p.y * 1.3));
-        float m2 = sin(p.x * 2.3 + p.y * 1.7) * sin(p.z * 2.1 - p.y * 2.9);
-        diffuseColor.rgb *= 0.95 + 0.14 * m + 0.05 * m2; }`);
-    if (snow) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\n' + defs + VERT_HEAD).replace('#include <project_vertex>', '#include <project_vertex>\n' + VERT_BODY);
+    let f = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + defs + FRAG_HEAD);
+    if (house) {
+      f = f.replace('#include <map_fragment>', `vec4 hhA = texture(uTexA, vec3(vTex, vMatA.x)); diffuseColor.rgb *= hhA.rgb;`)
+        .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = clamp(hhA.a * vMatA.y, 0.05, 1.0);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMatA.z;')
+        .replace('#include <normal_fragment_maps>', `vec3 hhGeo = normal;
+          #ifdef STANDARD
+          { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vTex), s1 = dFdy(vTex); vec3 q1p = cross(q1, normal), q0p = cross(normal, q0);
+            vec3 T = q1p * s0.x + q0p * s1.x, Bt = q1p * s0.y + q0p * s1.y; float det = max(dot(T, T), dot(Bt, Bt)); float k = det == 0.0 ? 0.0 : inversesqrt(det);
+            vec2 xy = texture(uTexB, vec3(vTex, vMatA.x)).xy * 2.0 - 1.0; normal = normalize(T * (xy.x * k) + Bt * (xy.y * k) + normal * sqrt(max(0.05, 1.0 - dot(xy, xy)))); }
+          #endif
+          #include <normal_fragment_maps>`);
+    }
+    if (packed) f = f.replace('#include <color_fragment>', `#include <color_fragment>
+      diffuseColor.rgb *= vTint;` + (house ? `
+      { vec3 p = vHW; float m = sin(p.x * 0.83 + sin(p.z * 0.61 + p.y)) * sin(p.z * 0.71 + sin(p.x * 0.47 - p.y * 1.3)), m2 = sin(p.x * 2.3 + p.y * 1.7) * sin(p.z * 2.1 - p.y * 2.9);
+        diffuseColor.rgb *= 1.0 + HH_VARY * (-0.05 + 0.14 * m + 0.05 * m2); }` : ''));
+    if (snow || house) f = f.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
       { vec3 wn = inverseTransformDirection(normal, viewMatrix);
-        float s = smoothstep(0.35, 0.8, wn.y + 0.18 * sin(vHW.x * 5.0) * sin(vHW.z * 4.0)) * uSnow;
+        float s = smoothstep(0.35, 0.8, wn.y + 0.18 * sin(vHW.x * 5.0) * sin(vHW.z * 4.0)) * HH_SNOW;
         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.62, 0.70, 0.86), s); }`);
+    // bumps answer to baked light: compare the bumped normal with the flat one along the main light's direction
     f = f.replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
-      irradiance += vBaked * PI;`);
+      vec3 hhB = vBaked;
+      #if defined(HH_HOUSE) && defined(HH_BAKED) && defined(STANDARD)
+      { float dl = length(vLDir); if (dl > 0.05) { vec3 L = normalize((viewMatrix * vec4(vLDir, 0.0)).xyz); float a = dot(normal, L), b = dot(hhGeo, L); hhB *= clamp(1.0 + (a - b) * 1.5 * dl, 0.35, 1.9);
+          vec3 H = normalize(L + normalize(vViewPosition)); float g = 1.0 - roughnessFactor; hhB += vBaked * pow(max(0.0, dot(normal, H)), mix(8.0, 90.0, g * g)) * g * g * dl * (0.5 + HH_SHEEN) * 2.2; } }
+      #endif
+      irradiance += hhB * PI;`);
     f = f.replace('#include <opaque_fragment>', `{
         float fr = pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 4.0);
         #ifdef STANDARD
         float gloss = 1.0 - roughnessFactor; float met = metalnessFactor;
         vec3 wr = inverseTransformDirection(reflect(-normalize(vViewPosition), normal), viewMatrix);
         float env = 0.35 + 0.65 * smoothstep(-0.3, 0.8, wr.y) + 1.6 * pow(max(0.0, sin(wr.x * 5.0 + wr.y * 3.0) * sin(wr.z * 4.0 - wr.y * 6.0)), 6.0);
-        outgoingLight += vBaked * (uSheen * gloss * gloss * (fr * 1.6 + 0.03) * env);
+        outgoingLight += vBaked * (HH_SHEEN * gloss * gloss * (fr * 1.6 + 0.03) * env);
         outgoingLight += vBaked * diffuseColor.rgb * met * gloss * env * 1.1;
         #else
-        outgoingLight += vBaked * uSheen * fr * 0.4;
+        outgoingLight += vBaked * HH_SHEEN * fr * 0.4;
         #endif
-        outgoingLight += uRimColor * uRim * fr * (0.15 + vBaked);
+        outgoingLight += uRimColor * HH_RIM * fr * (0.15 + vBaked);
       }
       #include <opaque_fragment>`);
     sh.fragmentShader = f;
   };
-  material.customProgramCacheKey = () => `hh${+baked}${+!!snow}${+vary}`;
+  material.customProgramCacheKey = () => `hh${+baked}${+packed}${+!!house}${+!!snow}`;
   return material;
 }
 
-// --- emissive / special materials (unlit, but follow room light state) ---
-const ROOM_V = /* glsl */`
-attribute float aRoom; uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];
-`;
-/** Vertex-coloured emissive. channel 'base' | 'electric' | 'always' */
-export function glowMaterial(channel = 'always', { additive = false, opacity = 1 } = {}) {
-  const sel = channel === 'base' ? 'min(1.3, w.x + w.y * 0.3)' : channel === 'electric' ? '(w.y + 0.04)' : '1.0';
-  return new THREE.ShaderMaterial({
-    uniforms: { uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uOpacity: { value: opacity } }, vertexColors: true,
-    transparent: additive || opacity < 1, depthWrite: !additive, blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    vertexShader: ROOM_V + `varying vec3 vC; void main(){ int r = int(aRoom + 0.5); vec4 w = uRoomW[r]; vC = color * ${sel} * mix(vec3(1.0), uRoomT[r], 0.7);
-      vec4 p = vec4(position, 1.0);
-      gl_Position = projectionMatrix * modelViewMatrix * p; }`,
-    fragmentShader: `varying vec3 vC; uniform float uOpacity; void main(){ gl_FragColor = vec4(vC, uOpacity); }`,
-  });
+/** The one material of the house. gloss: polished floors, slightly see-through so the mirrored lights below show. */
+export function houseMaterial(textures, { baked = true, lambert = false, gloss = false } = {}) {
+  const A = [], B = []; for (const m of MATS) { const [t, r, me, sh, x = {}] = DEF[m]; A.push(new THREE.Vector4(textures.sets[t].layer, r, me, sh)); B.push(new THREE.Vector4(x.snow || 0, x.rim || 0, x.vary ?? 1, 0)); }
+  const p = gloss ? { transparent: true, opacity: 0.86 } : {}, mat = lambert ? new THREE.MeshLambertMaterial(p) : new THREE.MeshStandardMaterial(p);
+  return makeLit(mat, { baked, packed: true, house: { uMatA: { value: A }, uMatB: { value: B }, uTexA: { value: textures.colour }, uTexB: { value: textures.normal } } });
 }
-/** Night sky with falling snow and a tree line, seen through window openings. uv: metres across/up the pane, uv2 = pane size. */
+
+// --- emissive and special materials (unlit, but they follow the room's light) ---
+const ROOM_V = `uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];\n` + PACKED;
+/** Glowing surfaces, still or moving. aMat.x: 0 follows candles, 1 follows electric light, 2 always. */
+export function glowMaterial() {
+  return new THREE.ShaderMaterial({ uniforms: { uRoomW: shared.uRoomW, uRoomT: shared.uRoomT },
+    vertexShader: ROOM_V + `#include <batching_pars_vertex>
+      varying vec3 vC; void main(){
+      #include <batching_vertex>
+      vec4 w = uRoomW[HH_ROOM]; float k = aMat.x < 0.5 ? min(1.3, w.x + w.y * 0.3) : aMat.x < 1.5 ? w.y + 0.04 : 1.0;
+      vC = HH_COLOR * k * mix(vec3(1.0), uRoomT[HH_ROOM], 0.7); vec4 p = vec4(position, 1.0);
+      #ifdef USE_BATCHING_COLOR
+      vC *= getBatchingColor( getIndirectIndex( gl_DrawID ) ).rgb;
+      #endif
+      #ifdef USE_BATCHING
+      p = batchingMatrix * p;
+      #endif
+      gl_Position = projectionMatrix * modelViewMatrix * p; }`,
+    fragmentShader: `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }` });
+}
+/** Painted pictures lit from inside: lampshades, screens, dials. */
+export function glowPaintMaterial(map) {
+  return new THREE.ShaderMaterial({ uniforms: { uMap: { value: map } },
+    vertexShader: PACKED + `#include <batching_pars_vertex>
+      varying vec3 vC; varying vec2 vU; void main(){
+      #include <batching_vertex>
+      vC = HH_COLOR; vU = uv; vec4 p = vec4(position, 1.0);
+      #ifdef USE_BATCHING_COLOR
+      vC *= getBatchingColor( getIndirectIndex( gl_DrawID ) ).rgb;
+      #endif
+      #ifdef USE_BATCHING
+      p = batchingMatrix * p;
+      #endif
+      gl_Position = projectionMatrix * modelViewMatrix * p; }`,
+    fragmentShader: `uniform sampler2D uMap; varying vec3 vC; varying vec2 vU; void main(){ vec4 t = texture2D(uMap, vU); if (t.a < 0.5) discard; gl_FragColor = vec4(t.rgb * vC, 1.0); }` });
+}
+/** Night sky with falling snow and a tree line, seen through window openings. uv: metres across/up the pane. */
 export function windowMaterial() {
   return new THREE.ShaderMaterial({
-    uniforms: { uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime, uFlash: shared.uFlash }, vertexColors: true,
+    uniforms: { uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime, uFlash: shared.uFlash },
     vertexShader: ROOM_V + `varying vec2 vUv; varying vec3 vP; varying float vDawn; varying vec3 vC;
-      void main(){ int r = int(aRoom + 0.5); vDawn = uRoomW[r].z; vC = color; vUv = uv; vec4 p = modelMatrix * vec4(position,1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+      void main(){ vDawn = uRoomW[HH_ROOM].z; vC = HH_COLOR; vUv = uv; vec4 p = modelMatrix * vec4(position,1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `uniform float uTime; uniform float uFlash; varying vec2 vUv; varying vec3 vP; varying float vDawn; varying vec3 vC;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float flakes(vec2 p, float s, float spd){ vec2 q = p * s; q.y += uTime * spd; q.x += sin(uTime * 0.6 + q.y * 0.7) * 0.4 + uTime * spd * 0.35;
@@ -149,7 +220,7 @@ export function shaftMaterial() {
     uniforms: { uRoomW: shared.uRoomW, uRoomT: shared.uRoomT, uTime: shared.uTime, uFlash: shared.uFlash },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
     vertexShader: ROOM_V + `varying vec2 vUv; varying vec3 vP; varying vec3 vC;
-      void main(){ int r = int(aRoom + 0.5); vec4 w = uRoomW[r]; vC = vec3(0.09, 0.15, 0.30) * min(1.0, w.x) * (1.0 - 0.5 * min(1.0, w.y)) * uRoomT[r] + vec3(0.55, 0.36, 0.16) * w.z;
+      void main(){ int r = HH_ROOM; vec4 w = uRoomW[r]; vC = (vec3(0.09, 0.15, 0.30) * min(1.0, w.x) * (1.0 - 0.5 * min(1.0, w.y)) * uRoomT[r] + vec3(0.55, 0.36, 0.16) * w.z) * HH_COLOR;
         vUv = uv; vec4 p = modelMatrix * vec4(position,1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `uniform float uTime; uniform float uFlash; varying vec2 vUv; varying vec3 vP; varying vec3 vC;
       void main(){ float e = smoothstep(0.0, 0.3, vUv.x) * smoothstep(1.0, 0.7, vUv.x) * pow(1.0 - vUv.y, 1.6) * smoothstep(0.0, 0.06, vUv.y);

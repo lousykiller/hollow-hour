@@ -10,6 +10,9 @@ import { buildMaze } from './maze.js';
 import { buildDen } from './den.js';
 import { buildProps } from './props/index.js';
 import { createParts } from './parts.js';
+import { runItems } from './props/items_run.js';
+import { ITEMS_PLACED } from '../../shared/props/items.js';
+import { PAST_ROOM } from './past.js';
 import { FURNITURE, COLLIDERS } from '../../shared/props.js';
 
 export const T = 0.15; // half wall thickness: every room face is inset by this
@@ -591,38 +594,36 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   // meshes
   const group = new THREE.Group(); group.name = 'mansion';
   for (const id of ids) { const g = new THREE.Group(); g.name = id; g.matrixAutoUpdate = false; out.rooms[id] = g; group.add(g); }
-  const addMesh = (room, name, geometry, extra) => {
-    const m = new THREE.Mesh(geometry, matlib.get(name)); m.matrixAutoUpdate = false; m.userData = { room, mat: name, ...extra };
-    m.receiveShadow = !UNLIT.has(name); m.castShadow = name === 'panel' || name === 'stone' || name === 'brass';
-    if (name === 'shaft') m.renderOrder = 6; if (name === 'mirror') m.renderOrder = 2;
+  const CAST = new Set(['foyer', 'tower', 'yard', 'maze', 'glasshouse']); // rooms whose own structure is worth a flashlight shadow; elsewhere only furniture casts
+  const addMesh = (room, name, geometry, prop) => {
+    const m = new THREE.Mesh(geometry, matlib.get(name)); m.matrixAutoUpdate = false; m.userData = { room, mat: name }; m.name = room + ':' + name + (prop ? ':props' : '');
+    m.receiveShadow = !UNLIT.has(name); m.castShadow = name === 'solid' && (prop || CAST.has(room)); m.renderOrder = { shaft: 6, mirror: 2, decal: 1, glass: 4 }[name] || 0;
     out.rooms[room].add(m); out.meshes.push(m); return m;
   };
-  const geos = B.geometries();
-  for (const g of geos) addMesh(g.room, g.mat, g.geometry);
-  // furniture: standing pieces merge per room and material, moving pieces go into shared batches
-  const PB = new Builder(1.2), parts = createParts(matlib), shellB = C.B; PB.uvScale = B.uvScale; C.B = PB;
-  const built = buildProps(C, FURNITURE, { parts, paint, only }); C.B = shellB; out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
-  for (const g of PB.geometries()) { const m = addMesh(g.room, g.mat, g.geometry, { prop: true }); m.castShadow = !UNLIT.has(g.mat) && !['paint', 'decal', 'glass'].includes(g.mat); if (g.mat === 'contact' || g.mat === 'decal') m.renderOrder = 1; if (g.mat === 'glass') m.renderOrder = 4; }
+  for (const g of B.geometries()) addMesh(g.room, g.mat, g.geometry);
+  // furniture: standing pieces merge per room, moving pieces and door leaves go into shared batches
+  const PB = new Builder(1.2), parts = createParts(matlib); PB.uvScale = B.uvScale; C.B = PB;
+  const built = buildProps(C, FURNITURE, { parts, paint, only }), loose = buildProps(C, ITEMS_PLACED, { parts, paint, only }); C.B = B;
+  Object.assign(built.props, loose.props); built.missing.push(...loose.missing); built.updaters.push(...loose.updaters, ...runItems(loose.props, ids)); out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
+  for (const g of PB.geometries()) addMesh(g.room, g.mat, g.geometry, true);
   // fake reflections: mirrored copies of the bright things below polished floors and behind the ballroom mirrors
-  const reflect = (room, mats, axis, plane) => {
-    for (const g of geos) {
-      if (g.room !== room || !mats.includes(g.mat)) continue;
-      const geo = g.geometry.clone(), p = geo.attributes.position, n = geo.attributes.normal, k = axis === 'y' ? 1 : 2;
-      for (let i = 0; i < p.count; i++) { p.array[i * 3 + k] = 2 * plane - p.array[i * 3 + k]; n.array[i * 3 + k] *= -1; }
+  const reflect = (room, mats, axis, plane, slot) => {
+    const whole = !mats && out.meshes.filter(m => m.userData.room === room && !m.name.endsWith(':props') && !['mirror', 'shaft'].includes(m.userData.mat) && !m.userData.bakeFrom).map(m => ({ mat: m.userData.mat, geometry: m.geometry }));
+    for (const g of whole || B.geometries(b => b.room === room && mats.includes(b.mat))) {
+      if (!whole) { const src = new THREE.Mesh(g.geometry, matlib.get(g.mat)); src.userData = { room, mat: g.mat }; out.meshes.push(src); } // baked, never drawn: the copy borrows its light
+      const geo = g.geometry.clone(), p = geo.attributes.position.array, n = geo.attributes.normal.array, k = axis === 'y' ? 1 : 2;
+      for (let i = 0; i < p.length / 3; i++) { p[i * 3 + k] = 2 * plane - p[i * 3 + k]; n[i * 4 + k] *= -1; }
       const ix = geo.index.array; for (let i = 0; i < ix.length; i += 3) { const t = ix[i + 1]; ix[i + 1] = ix[i + 2]; ix[i + 2] = t; }
-      geo.computeBoundingSphere(); geo.computeBoundingBox();
-      addMesh(room, g.mat, geo, { reflection: true, bakeFrom: g.geometry });
+      if (slot) { const am = geo.attributes.aMat; if (am) for (let i = 0; i < am.count; i++) am.setY(i, slot); }
+      geo.computeBoundingSphere(); geo.computeBoundingBox(); const m = addMesh(room, g.mat, geo); m.userData.bakeFrom = g.geometry;
+      if (slot) { m.castShadow = false; out.past.group.add(m); }
     }
   };
-  reflect('foyer', ['window', 'glowE', 'glowB'], 'y', 0);
-  reflect('ballroom', ['window', 'glowE', 'glowB'], 'y', 0);
-  reflect('ballroom', ['window', 'glowE', 'glowB', 'brass', 'linen'], 'z', -0.02 - T);
-  parts.finish(group);
+  if (!only || only.includes('foyer')) reflect('foyer', ['window', 'glowE', 'glowB'], 'y', 0);
+  if (!only || only.includes('ballroom')) { out.past = { plane: -0.02 - T, group: new THREE.Group() }; out.past.group.name = 'past'; group.add(out.past.group); reflect('ballroom', null, 'z', out.past.plane, PAST_ROOM); reflect('ballroom', ['window', 'glowE', 'glowB'], 'y', 0); }
   // doors
-  for (const d of DOORS) {
-    if (d.kind === 'arch') { out.doors[d.id] = { def: d, open: 1, group: null }; continue; }
-    const door = buildDoor(d, ROOMS, matlib); group.add(door.group); out.doors[d.id] = door;
-  }
+  for (const d of DOORS) out.doors[d.id] = d.kind === 'arch' ? { def: d, open: 1, leaf: false } : buildDoor(d, ROOMS, matlib, parts, index);
+  parts.finish(group);
   out.group = group;
   return out;
 }

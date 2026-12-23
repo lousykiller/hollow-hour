@@ -1,2 +1,51 @@
-// Placeholder. The puzzles thread owns this folder and replaces this file whole.
-export function createPanels() { return { open() {}, close() {}, isOpen: () => false, update() {}, event() {} }; }
+// Puzzle screens: one paper sheet at a time over the game. createPanels(root, {send, audio, ui}) -> { open, close, isOpen, update(view), event(ev) }.
+import { h, setCls } from '../dom.js';
+import { icon } from '../icons.js';
+import { PANELS, spotOf, titleOf } from './screens.js';
+import { KEEPSAKES } from '../../shared/text/puzzles.js';
+import { CSS } from './css.js';
+// Semitones from the first note of the song (the audio engine's note 0), one per picture.
+const SEMI = { sun: -4, door: -2, moon: 0, ship: 1, star: 3, bird: 5, crown: 7 };
+
+export function createPanels(root, { send, audio, ui } = {}) {
+  if (!document.getElementById('hp-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'hp-css', textContent: CSS }));
+  let view = null, cur = null, k = null, sig = '', openT = 0, soon = 0, seen = null;
+  const layer = h('div.hp', { hidden: true }), fade = h('div.hp-fade'), book = h('button.hh-small.hp-book', { 'aria-label': 'Casebook', 'data-solid': true, onpointerdown: e => e.stopPropagation(), onclick: () => { audio?.sfx?.('ui_open'); open('casebook'); } }, icon('book'));
+  (root.querySelector('.hh-hud') ?? root).append(book); root.append(fade, layer);
+  const state = () => view?.state, note = (n, inst, at) => audio?.note?.(0, inst, { cents: SEMI[n] * 100, ...at });
+  const ctx = { state, me: () => view?.me, sfx: s => audio?.sfx?.(s), note, send: (a, id = k) => send?.({ t: 'puz', id, a }), hint: () => send?.({ t: 'hint' }), closeSoon: (ms = 650) => { if (!soon) { const c = cur; soon = setTimeout(() => { if (cur === c) close(); }, ms); } } };
+
+  function open(id, data = {}) {
+    if (!PANELS[id] || !view || view.state.players[view.me]?.st !== 'ok' || view.state.scene) return false;
+    if (cur) drop(); k = id; clearTimeout(soon); soon = 0; cur = PANELS[id](ctx, { ...data }); openT = performance.now(); sig = '';
+    layer.replaceChildren(h(`section.hh-paper.hp-card${cur.cls ? '.' + cur.cls : ''}`, { role: 'dialog', 'aria-label': cur.title, style: cur.w ? '--w:' + cur.w : '' }, h('header', h('h2', cur.title), h('button.hh-back.hp-x', { 'aria-label': 'Close', onclick: () => { audio?.sfx?.('ui_back'); close(); } }, icon('close'))), h('div.hp-body', h('div.hp-main', cur.el), cur.side)));
+    layer.hidden = false; ui?.block?.(true); draw(); return true;
+  }
+  function drop() { cur?.off?.(); cur = null; clearTimeout(soon); soon = 0; }
+  function close() { if (!cur) return; drop(); layer.hidden = true; layer.replaceChildren(); ui?.block?.(false); }
+  function draw() { if (!cur) return; const s = JSON.stringify(cur.sig(view.state)); if (s !== sig) { sig = s; cur.draw(view.state); } }
+  layer.addEventListener('click', e => { if (e.target === layer && performance.now() - openT > 350) close(); });
+  addEventListener('keydown', e => { if (!cur || e.repeat) return; if (e.code === 'Escape' || e.code === 'KeyE' && !['piano', 'musicbox'].includes(k)) { e.stopPropagation(); close(); } else if (/^Digit\d$/.test(e.code)) cur.num?.(+e.code[5] - 1 < 0 ? 9 : +e.code[5] - 1); }, true);
+
+  return {
+    open, close, isOpen: () => !!cur,
+    update(v) {
+      view = v; const s = v.state, p = s.players[v.me], n = s.found.length; if (!p) return; if (seen === null || cur && k === 'casebook') seen = n; setCls(book, 'new', n > seen);
+      if (!cur) return; const a = cur.at && spotOf(cur.at);
+      // Never trap somebody in a menu: being caught, a scene, the start of a run, or being carried off all close it.
+      if (p.st !== 'ok' || s.scene || s.chase?.ph === 'run' || a && Math.hypot(p.x - a.x, p.z - a.z) > (cur.reach ?? 4.5)) { close(); return; } draw();
+    },
+    event(e) {
+      cur?.event?.(e);
+      if (e.t === 'puzzle' && e.open) { const { t, k: id, open: _, to, ...data } = e; open(id, data); }
+      else if (e.t === 'note') { if (e.to) open('note', { id: e.id }); else ui?.toast?.('Casebook: ' + titleOf(e.id), 'sheet'); }
+      else if (e.t === 'keepsake') ui?.toast?.('Found: ' + (KEEPSAKES[e.k]?.name ?? 'something odd'), 'star');
+      else if (e.t === 'duckfound') ui?.toast?.(e.n === e.of ? 'That is every duck. You monster.' : `Duck ${e.n} of ${e.of}`, 'duck');
+      else if (e.t === 'ticket') ui?.toast?.(`Coat check, ticket ${e.n}. He has taken your shadow.`, 'card');
+      else if (e.t === 'hint' && e.text) ui?.toast?.(e.text, 'paw');
+      else if (e.t === 'letgo') ui?.toast?.('LET GO', 'hand');
+      else if (e.t === 'note_on' && e.pid !== view?.me) note(e.k, e.i, { x: e.x, y: e.y, z: e.z });
+      else if (e.t === 'fade') { fade.classList.remove('on'); void fade.offsetWidth; fade.classList.add('on'); }
+    },
+  };
+}

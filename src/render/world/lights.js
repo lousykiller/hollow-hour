@@ -2,6 +2,7 @@
 // lights, lightning, and instanced candle flames / glow halos.
 import * as THREE from 'three';
 import { shared, MAX_ROOMS } from './materials.js';
+import { PAST_ROOM } from './past.js';
 
 //                 candle/moon, electric, dawn, tint
 const MODES = {
@@ -9,25 +10,34 @@ const MODES = {
   flicker: [0.95, 0.55, 0, 1, 0.96, 0.92], red: [0.9, 0.5, 0, 1.7, 0.22, 0.18], dawn: [0.15, 0.05, 1, 1, 1, 1],
 };
 
-export function createRoomLights(ids) {
+export function createRoomLights(ids, rooms = {}) {
+  const mid = ids.map(id => { const b = rooms[id]?.b; return b ? [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2, rooms[id].y || 0] : [0, 0, 0]; }), wait = ids.map(() => 0), since = ids.map(() => 9), gold = ids.map(() => 0);
   const cur = ids.map(() => [...MODES.dim]); let flashT = 9, nextBolt = 14, mode = ids.map(() => 'dim');
   return {
     bolt() { flashT = 0; },
     state(id) { return mode[ids.indexOf(id)]; },
-    update(lights, dt, t, { reduceFlash = false, snap = false } = {}) {
+    /** from: where power comes back from or fails from; a change rolls through the house instead of landing everywhere at once. */
+    update(lights, dt, t, { reduceFlash = false, snap = false, from = null, memory = null } = {}) {
       flashT += dt; nextBolt -= dt;
       if (nextBolt <= 0) { flashT = 0; nextBolt = 18 + 25 * Math.abs(Math.sin(t * 13.7)); }
       let flash = flashT < 0.09 ? 1 : flashT < 0.16 ? 0.15 : flashT < 0.26 ? 0.75 : Math.max(0, 0.5 - (flashT - 0.26));
       if (reduceFlash) flash *= 0.15;
       shared.uFlash.value = flash; shared.uTime.value = t;
       for (let i = 0; i < ids.length && i < MAX_ROOMS; i++) {
-        const m = lights?.[ids[i]] || 'dim', target = MODES[m] || MODES.dim, c = cur[i]; mode[i] = m;
-        const k = snap ? 1 : Math.min(1, dt * 3); for (let j = 0; j < 6; j++) c[j] += (target[j] - c[j]) * k;
+        const want = lights?.[ids[i]] || 'dim';
+        if (want !== mode[i] && !wait[i]) { const roll = from && !snap && (want === 'on' || want === 'off'); const lag = roll ? Math.min(2.2, Math.hypot(mid[i][0] - from[0], mid[i][1] - from[1], (mid[i][2] - from[2]) * 2) * 0.06) : 0; wait[i] = 0.001 + (want === 'off' && roll ? 2.2 - lag : lag); } // darkness comes from far away and reaches you last
+        if (wait[i] && ((wait[i] -= dt) <= 0 || snap)) { wait[i] = 0; mode[i] = want; since[i] = 0; } since[i] += dt;
+        const m = mode[i], target = MODES[m] || MODES.dim, c = cur[i];
+        const k = snap ? 1 : Math.min(1, dt * (m === 'on' ? 6 : 3)); for (let j = 0; j < 6; j++) c[j] += (target[j] - c[j]) * k;
         let n = 1;
-        if (m === 'flicker') { const a = Math.sin(t * 23 + i * 7) + Math.sin(t * 37.7 + i) + Math.sin(t * 11.3); n = reduceFlash ? 0.85 + 0.1 * Math.sin(t * 3) : a > 1.1 ? 0.12 : a < -1.6 ? 0.4 : 1; }
+        if (m === 'flicker') { const a = Math.sin(t * 7.1 + i * 7) + Math.sin(t * 11.7 + i) + Math.sin(t * 3.3); n = reduceFlash ? 0.85 + 0.1 * Math.sin(t * 3) : a > 1.3 ? 0.12 : a < -1.7 ? 0.45 : 1; } // never more than about two dips a second
+        const warm = m === 'on' && since[i] < 1.5 && !reduceFlash ? (since[i] < 0.22 ? 1.5 : since[i] < 0.5 ? 0.15 : 1 + 0.35 * Math.max(0, 1.1 - since[i])) : 1; // bulbs surge, sag once, then hold
         const pulse = m === 'red' ? 0.85 + 0.15 * Math.sin(t * 2.4) : 1;
-        shared.uRoomW.value[i].set(c[0] * n * pulse, c[1] * n * pulse, c[2], flash * (ids[i] === 'yard' || ids[i] === 'tower' ? 0.3 : 0.05));
-        shared.uRoomT.value[i].set(c[3], c[4], c[5]);
+        shared.uRoomW.value[i].set(c[0] * n * pulse, c[1] * n * pulse * warm, c[2], flash * (ids[i] === 'yard' || ids[i] === 'tower' ? 0.3 : 0.05));
+        // a memory of the past plays here: the room warms to old gold, then lets go
+        gold[i] += ((memory === ids[i] ? 1 : 0) - gold[i]) * (snap ? 1 : Math.min(1, dt * 1.6));
+        if (gold[i] > 0.004) { const g = gold[i], w = shared.uRoomW.value[i], breathe = 1 + 0.05 * Math.sin(t * 1.3); w.x += (1.15 * breathe - w.x) * g; w.y += (0.75 * breathe - w.y) * g; shared.uRoomT.value[i].set(c[3] + (1.5 - c[3]) * g, c[4] + (0.98 - c[4]) * g, c[5] + (0.42 - c[5]) * g); }
+        else shared.uRoomT.value[i].set(c[3], c[4], c[5]);
       }
     },
   };
@@ -68,9 +78,13 @@ export function buildSprites(mansion) {
     const list = [...mansion.flames.filter(f => f.room === id).map(f => ({ ...f, type: 0, c: [1, 1, 1] })),
       ...mansion.halos.filter(f => f.room === id).map(f => ({ ...f, type: 1, c: f.channel === 'electric' ? [f.k * 0.5, f.k * 0.33, f.k * 0.17] : [f.k * 0.52, f.k * 0.27, f.k * 0.09] }))];
     if (!list.length) continue;
-    const g = quadGeo(list.length);
-    list.forEach((f, i) => { g.attributes.iPos.setXYZ(i, f.x, f.y, f.z); g.attributes.iA.setXYZW(i, f.size * (f.type ? 1 : 1.5), f.type, CH[f.channel], mansion.index[id]); g.attributes.iC.setXYZ(i, ...f.c); });
-    const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 7; m.userData.sprites = true; mansion.rooms[id].add(m);
+    const lit = (at, room, parent) => {
+      const g = quadGeo(list.length);
+      list.forEach((f, i) => { g.attributes.iPos.setXYZ(i, f.x, f.y, at(f.z)); g.attributes.iA.setXYZW(i, f.size * (f.type ? 1 : 1.5), f.type, CH[f.channel], room); g.attributes.iC.setXYZ(i, ...f.c); });
+      const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 7; m.userData.sprites = true; parent.add(m);
+    };
+    lit(z => z, mansion.index[id], mansion.rooms[id]);
+    if (id === 'ballroom' && mansion.past) lit(z => 2 * mansion.past.plane - z, PAST_ROOM, mansion.past.group);
   }
   // dynamic halos (hazard lights, friends' torches, ghosts)
   const N = 128, g = quadGeo(N, true), mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 8; let n = 0;
@@ -87,9 +101,10 @@ export function buildSprites(mansion) {
 function cookie() {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
   g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256);
-  const gr = g.createRadialGradient(128, 128, 4, 128, 128, 127); gr.addColorStop(0, '#fff'); gr.addColorStop(0.28, '#f4efe2'); gr.addColorStop(0.36, '#b8b2a4'); gr.addColorStop(0.55, '#d8d0bc'); gr.addColorStop(0.82, '#6a6458'); gr.addColorStop(1, '#000');
+  // a warm hot spot, a soft even spill and one faint lens edge; no hard rings, they read as grooves on flat walls
+  const gr = g.createRadialGradient(130, 126, 2, 128, 128, 127); gr.addColorStop(0, '#fff'); gr.addColorStop(0.2, '#fbf5e8'); gr.addColorStop(0.45, '#d6cdb9'); gr.addColorStop(0.7, '#aaa18e'); gr.addColorStop(0.8, '#9f967f'); gr.addColorStop(0.92, '#4a4438'); gr.addColorStop(1, '#000');
   g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = 'rgba(0,0,0,0.10)'; g.lineWidth = 5; for (let i = 0; i < 9; i++) { g.beginPath(); g.arc(128 + Math.sin(i * 3) * 6, 128 + Math.cos(i * 5) * 6, 16 + i * 11, i, i + 3); g.stroke(); }
+  g.filter = 'blur(9px)'; g.fillStyle = 'rgba(0,0,0,0.13)'; for (const [x, y, w, h, a] of [[88, 96, 30, 14, 0.5], [172, 150, 24, 34, 1.1], [120, 190, 40, 12, 0.1]]) { g.beginPath(); g.ellipse(x, y, w, h, a, 0, 7); g.fill(); } g.filter = 'none'; // smudges on the glass
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 const beamMat = () => new THREE.ShaderMaterial({

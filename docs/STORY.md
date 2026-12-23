@@ -33,7 +33,7 @@ All of this is approved: the brass hand, Gerald, Pip's death as a release, the w
 4. She does not enter a room where someone is asleep. Light makes her hurry, never angrier.
 5. She hums. She has no mouth and cannot explain.
 6. The speaking tubes end at the glasshouse. Outside, nobody is guiding you, and the quiet should feel wrong.
-7. Time passes outside the grounds and not inside. Everyone's phone says 3:07.
+7. Time runs at the same speed inside and out, but in the house nobody ages and nobody feels it go. Every clock and phone says 3:07. That is why Gerald's forty years felt like five hours, and why the players walk out on the same morning they went in.
 
 ## The Voice: fair play
 Warm, funny, and always right about puzzles. Players should like him. He never lies outright. His tells: he never says "morning", never mentions an exit, counts the players, and always sends them further in. The script test enforces the first two. Odette's name never shows before act 6.
@@ -51,6 +51,9 @@ Warm, funny, and always right about puzzles. Players should like him. He never l
 ## The lullaby
 Hush now, moon, you've had your say. / Hush now, star, be on your way. / Little bird, tuck in your head. / One more star, then off to bed. / Close the door and let me go. Morning's coming. I love you so.
 Notes: moon, star, bird, star, door. Lines are earned one at a time: piano, Suet, Nettle, Latch, Odette. The last is the one Alistair cut.
+
+## The intro
+The dare as Wren's phone video, the walkie going wrong at the van, then the run for the house. The iron gate swings shut behind them. Friends nobody is playing are shut outside the bars and shout that they will keep the lights on. In the epilogue the headlights are still burning. It is the one promise in the story that is simply kept.
 
 ## The acts
 | Act | Place | What changes in the story |

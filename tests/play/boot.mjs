@@ -12,4 +12,4 @@ let fail = null; try {
   const z0 = await p.evaluate('__hh.game.mover.z'); await p.keyboard.down('KeyW'); await p.waitForTimeout(2500); await p.keyboard.up('KeyW'); const z1 = await p.evaluate('__hh.game.mover.z'); if (!(z0 - z1 > 0.5)) throw new Error(`did not walk: ${z0} to ${z1}`); console.log('walked', (z0 - z1).toFixed(1), 'm'); await shot('walk');
   for (const e of await p.evaluate('__hh.game.sim.errors')) errs.push('sim: ' + e);
 } catch (e) { fail = e.message.slice(0, 400); await shot('fail').catch(() => {}); }
-await b.close(); s.close(); for (const e of errs) console.log('ERROR', e); if (fail) console.log('FAIL', fail); console.log(fail || errs.length ? 'boot failed' : 'boot ok'); process.exit(fail || errs.length ? 1 : 0);
+await b.close(); s.close(); for (const e of new Set(errs)) console.log('ERROR', e); if (fail) console.log('FAIL', fail); console.log(fail || errs.length ? 'boot failed' : 'boot ok'); process.exit(fail || errs.length ? 1 : 0);
