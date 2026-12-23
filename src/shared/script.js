@@ -363,6 +363,7 @@ export const SCRIPT = {
   case_latch_onemore: { who: 'latch', text: 'Too kind. All too kind. But there is one more guest.', dur: 5 },
   case_latch_wrong_door: { who: 'latch', text: 'Leaving? But you have only just arrived. ANNOUNCING!' },
   case_latch_wrong_ticket: { who: 'latch', text: 'Checking it back in? Splendid.' },
+  case_latch_other: { who: 'pip', text: "Can somebody have my other hand? It's a big floor." }, // walking to him. Only when somebody else is there to take it
   case_latch_pip_1: { who: 'latch', text: 'Miss Pip. I did not see you go up.', dur: 5 },
   case_latch_pip_2: { who: 'pip', text: "That's all right, Mr. Latch. You were busy with the coats.", dur: 5 },
   case_latch_pip_3: { who: 'latch', text: 'I was never too busy for you, miss. I only looked it. Goodnight.', dur: 6 },

@@ -176,7 +176,7 @@ The owner asked for other bad guys who set off different situations, so that it 
 - **How not to be caught:** leave and shut the door (`teach_longhand`). It pats the door, knocks three times, politely, and pulls back.
 - **It is the Keeper's, and it wears a white glove.** Do not show brass. The brass hand belongs to the reveal in act 6. A white glove makes everybody suspect Latch, which is fair, because nobody says so. Each time it comes the glove is more worn. In act 5 one fingertip is through, and something underneath catches the light.
 - **It drums. It never ticks.** The first ticking of the night belongs to `a5_wind`.
-- **When it gets you** it drags you toward the grate, and it is the Hush who arrives and takes you off it. You wake tucked in, as always. It looks as if they are working together. In act 6 the replays show that she was saving you.
+- **When it gets you** it drags you toward the grate, and it is the Hush who arrives and takes you off it. You wake tucked in, as always. It looks as if they are working together. In act 6 the replays show that she was saving you. There the glove comes off in her hands, and underneath it is brass.
 - **What brings it:** staying shut in the same hiding place long after the Hush has gone, or hanging about in a room with nothing left to do. Never while the party is working on that room's puzzle, or stuck. Thinking is not a crime.
 - Three knocks, always. Gerald knocks twice, and players must be able to tell.
 
@@ -190,6 +190,7 @@ After Latch's goodnight. *"It is only family now,"* he says, and this is the fam
 - **What he does.** He never blocks them and never lies. He is glad when one runs down (`a5_wind_down`), and frightened when all three catch (`a5_wind_all_1`). Players should wonder why a man who loves clocks is afraid of a tick. Nobody answers that until the film.
 - **Whose clocks.** The dining room one is the mantel clock from the family portrait. The west hall one is low enough for a child.
 - **On your own** they run down slowly and it is a race between them.
+- **Afterwards the great pendulum swings,** and still the hands stay on 3:07. Somebody has to hold it still while the voices go in, which is what he has been doing for a hundred years. When the machine takes them it stops by itself. The house must be silent again before the tower.
 
 ## The speaking tubes
 The owner's rule: the tubes must not all say the same thing. What answers depends on **which tube it is and what the party is doing right now**. Lines are `tube_<step>_<room>`.
