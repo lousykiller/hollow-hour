@@ -136,8 +136,8 @@ export function hookMaterial(mat, o = {}) {
         ${F.ink ? `float sk = 1.0; ${F.soft ? `${F.all ? '' : F.real ? 'if (vSurf.w > 0.1)' : 'if (abs(vSurf.w - 6.0) < 0.4)'} sk = clamp(${(0.46 * F.soft).toFixed(3)} / max(dot(outgoingLight, vec3(0.299,0.587,0.114)) / max(dot(diffuseColor.rgb, vec3(0.299,0.587,0.114)), 0.05), 0.02), 1.6, 9.0);` : ''} // living faces take fewer lines, or every kid grows a beard
           ${F.real ? 'vec3 raw = outgoingLight; float lum_ = dot(raw, vec3(0.299,0.587,0.114)) / max(dot(diffuseColor.rgb, vec3(0.299,0.587,0.114)), 0.05);' : ''}
           outgoingLight = hhInk(outgoingLight*sk, diffuseColor.rgb, vObj, normalize(vObjN), ${F.hair ? '1.0' : 'ndv'}, uCrawl)/(sk > 1.0 ? sk*0.9 : 1.0);
-          ${F.real ? `outgoingLight = mix(outgoingLight, raw, ${F.hair ? '0.7' : '(vSurf.w > 0.1 ? 0.8 : 0.45)'} * smoothstep(0.02, 0.2, lum_)); // real people: paint in the light, ink only where it gets dark` : ''}
-          float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = ${F.hair ? '0.12*' : ''}smoothstep(0.34, 0.20, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.07)*smoothstep(0.15,0.5,bk)${F.lined ? '*(gl_FrontFacing ? 1.0 : 0.0)' : ''};
+          ${F.real ? `outgoingLight = mix(outgoingLight, raw, ${F.hair ? '0.7' : '(vSurf.w > 0.1 ? 0.8 : 0.45)'} * smoothstep(0.02, 0.2, lum_)); // real people: paint in the light, ink only where it gets dark${F.hair ? '' : '\n          if (vSurf.w > 0.1) outgoingLight = mix(diffuseColor.rgb * 0.5, outgoingLight, smoothstep(0.12, 0.42, vColor.r)); // the inside of a mouth is dark and warm, never blue ink'}` : ''}
+          float bk = max(dot(wn, normalize(vec3(-0.55,0.35,0.6))), 0.0), rl = ${F.hair ? '0.12*' : ''}smoothstep(0.34, 0.20, ndv + sin(vObj.y*58.0 + sin(vObj.x*41.0 + vObj.z*37.0)*1.7)*0.07)*smoothstep(0.15,0.5,bk)${F.lined ? '*(gl_FrontFacing ? 1.0 : 0.0)' : ''}${F.real && !F.hair ? '*smoothstep(0.35,0.8,vColor.r)' : ''};
           outgoingLight += uRim * rl * uRimAmt * 1.1 * (0.45 + 0.55*uLit);` : 'outgoingLight += uRim * fr * uRimAmt * (0.45 + 0.55*uLit);'}
         ${F.ghost ? `
           float fr2 = pow(1.0 - ndv, 1.6);

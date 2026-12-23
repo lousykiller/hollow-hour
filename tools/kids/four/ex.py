@@ -119,11 +119,11 @@ class Out:
         m=s.h['meshes'][name]; m['lod']=[s.put(T.reshape(-1).astype('<u2')) for T in Ts]; print(name,'tris',[len(T) for T in Ts])
     def mesh(s,name,P,N,U,T,W,col,surf,morphs=None,**kw): # everything already split per corner
         lo,hi=P.min(0),P.max(0); q=np.round((P-lo)/(hi-lo)*65535).astype('<u2'); order=np.argsort(-W,axis=1)[:,:4]; ww=np.take_along_axis(W,order,1); ww/=np.maximum(ww.sum(1,keepdims=True),1e-9); w8=np.round(ww*255).astype(int); w8[:,0]+=255-w8.sum(1)
-        m=dict(n=len(P),lo=lo.round(5).tolist(),hi=hi.round(5).tolist(),pos=s.put(q),nor=s.put(np.round(np.c_[N,np.zeros(len(N))]*127).astype('i1')),uv=s.put(np.round(np.clip(U,0,1)*65535).astype('<u2')),si=s.put(order.astype('u1')),sw=s.put(w8.astype('u1')),col=s.put(np.round(np.clip(np.c_[col,np.ones(len(col))],0,1)*255).astype('u1')),surf=s.put(np.round(np.clip(surf,0,1)*255).astype('u1')),idx=s.put(T.astype('<u2').reshape(-1)),**kw)
+        m=dict(n=len(P),lo=lo.round(5).tolist(),hi=hi.round(5).tolist(),pos=s.put(q),nor=s.put(np.round(np.c_[N,np.zeros(len(N))]*127).astype('i1')),uv=s.put(np.round(np.clip(U,0,1)*65535).astype('<u2')),si=s.put(order.astype('u1')),sw=s.put(w8.astype('u1')),col=s.put(np.round(np.clip(np.c_[col,np.ones(len(col))],0,1)*255).astype('u1')),surf=s.put(np.round(np.clip(surf,0,1)*255).astype('u1') if np.ptp(surf,axis=0).max()>0 else np.round(np.clip(surf[:1],0,1)*255).astype('u1')),idx=s.put(T.astype('<u2').reshape(-1)),**kw)
         if morphs:
             m['morph']={}
             for k,D in morphs.items():
-                a=np.abs(D).max(1)>8e-5; ix=np.nonzero(a)[0]; mx=max(np.abs(D).max(),1e-6); m['morph'][k]=[s.put(ix.astype('<u2')),s.put(np.round(D[ix]/mx*32767).astype('<i2')),float(mx)]
+                a=np.abs(D).max(1)>2.2e-4; ix=np.nonzero(a)[0]; mx=max(np.abs(D).max(),1e-6); m['morph'][k]=[s.put(ix.astype('<u2')),s.put(np.round(D[ix]/mx*32767).astype('<i2')),float(mx)]
         s.h.setdefault('meshes',{})[name]=m
     def save(s,f):
         h=json.dumps(s.h,separators=(',',':')).encode(); h+=b' '*(-len(h)%4); open(f,'wb').write(b'KID1'+struct.pack('<I',len(h))+h+bytes(s.b)); print(f,os.path.getsize(f))

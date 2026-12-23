@@ -4,7 +4,8 @@ from scipy.spatial import cKDTree
 import pickle, time, sys; t0=time.time(); globals().update({k:v for k,v in pickle.load(open(W+KID+'.pkl','rb')).items() if k!='parts'}); parts=pickle.load(open(W+KID+'parts.pkl','rb')); fr=pickle.load(open(W+KID+'fr.pkl','rb')); rng=np.random.default_rng(5); S=1024
 ix={b:i for i,b in enumerate(BONES)}; lin=lambda h:np.array([int(h[i:i+2],16)/255 for i in(1,3,5)])
 # ---------------------------------------------------------------- hair
-Hp,Ht,_=compact(Pbody,Tb); top=Hp[:,2]>Hz-.249*HS; k=top[Ht].all(1); Hp,Ht,_=compact(Hp,Ht[k]); Hn=vnormals(Hp,Ht); tree=BVHTree.FromPolygons([Vector(p) for p in Hp],[tuple(t) for t in Ht]); C0=np.array([0,hc[1]+.012*HS,Hz-.095*HS]); Tn=C.get('toon')
+Hp,Ht,_=compact(Pbody,Tb); top=Hp[:,2]>Hz-.249*HS; k=top[Ht].all(1); Hp,Ht,_=compact(Hp,Ht[k]); Hn=vnormals(Hp,Ht); C0=np.array([0,hc[1]+.012*HS,Hz-.095*HS]); tree=BVHTree.FromPolygons([Vector(p) for p in Hp],[tuple(t) for t in Ht]); mouthy=lambda q:q[2]<EC[2]-.03*HS and abs(q[0])<.052*HS and q[1]<hc[1]+.035*HS # hair must not find its way round the inside of a mouth
+Tn=C.get('toon')
 def line(az): a=abs(az); return HS*np.interp(a,[0,.45,.8,1.05,1.35,1.75,2.3,3.15],[.050,.050,.062,.050,.105,.135,.165,.172])
 def az(p): return np.arctan2(p[0],-(p[1]-C0[1]))
 def skull(p): l,n,i,d=tree.find_nearest(Vector(p)); l=np.array(l); n=np.array(n); return l,n,(np.array(p)-l)@n
@@ -26,26 +27,26 @@ def card(q,ln,w,seg,d0,field,lift,col,tone,bone=lambda t:('head','hairA',0),c=No
     CARD.append(len(HT)); l,n,_=skull(q); p=q+n*.001; d=d0(q,n); d/=np.linalg.norm(d); c=rng.integers(0,2 if Tn else 3) if c is None else c; ph=rng.random()*6.28; tr=rng.choice([-1,1])*rng.uniform(2.6,4.2); o=len(HP); tw=rng.normal(0,.35); fl=rng.random()<.5
     for i in range(seg+1):
         t=i/seg; l,n,h=skull(p); need=lift*t if t<.5 else lift*.5+ (lift*.4)*(t-.5)*2
-        if h<need: p=p+n*(need-h)
+        if h<need and not mouthy(p+n*(need-h)): p=p+n*(need-h)
         out=(p-C0); out/=np.linalg.norm(out); sd=np.cross(d,out); sd/=max(np.linalg.norm(sd),1e-6); sd=sd*np.cos(tw)+np.cross(d,sd)*np.sin(tw); ww=w*(1-.35*t*t)
         nn=np.cross(sd,d); nn=nn if nn@out>0 else -nn; nn=nn*.45+out*.75; nn/=np.linalg.norm(nn)
         cu=(np.cos(ph+t*tr*2)*np.cross(d,out)+np.sin(ph+t*tr*2)*out)*curl*min(1,t*3) if curl else 0
         for s in(-1,1):
             HP.append(p+cu+sd*s*ww/2); u=(c+(.5+.47*s*(-1 if fl else 1)))/4; HU.append((u,1-(.004+t*.74))); sn=nn+sd*s*.45; HN.append(sn/np.linalg.norm(sn)); b0,b1,k=bone(t); v=np.zeros(len(BONES)); v[ix[b0]]=1-k; v[ix[b1]]+=k; HW.append(v); HC_.append(col*(tone*(.86+.14*min(1,t*2.2))))
         if i<seg: a=o+i*2; HT.extend([(a,a+1,a+2),(a+1,a+3,a+2)])
-        d=d*.55+field(p,d,t,n)*.45; d/=np.linalg.norm(d); p=p+d*ln/seg*(1 if p[2]>stop else .12)
+        d=d*.55+field(p,d,t,n)*.45; d/=np.linalg.norm(d); q_=p+d*ln/seg*(1 if p[2]>stop else .12); p=p if mouthy(q_) else q_
 
 def lock(q,ln,w,th,seg,d0,field,lift,col,tone,bone=lambda t:('head','hairA',0),sides=6,tip=.12,flat=0,curl=0,turns=3.2,stop=-9,blunt=0): # one sculpted lock of hair: a leaf with a thick middle and a pointed end
     CARD.append(-len(HT)-1); l,n,_=skull(q); p=q-n*.004; d=d0(q,n); d/=np.linalg.norm(d); o=len(HP); LOCK[len(CARD)-1]=(o,seg,sides,flat); ph,tr=rng.random()*6.28,rng.choice([-1,1])*turns*rng.uniform(.8,1.2)
     for i in range(seg+1):
         t=i/seg; l,n,h=skull(p); need=lift*min(1,t*3)
-        if h<need and t>0: p=p+n*(need-h)
+        if h<need and t>0 and not mouthy(p+n*(need-h)): p=p+n*(need-h)
         out=(p-C0); out/=np.linalg.norm(out); sd=np.cross(d,out); sd/=max(np.linalg.norm(sd),1e-6); nn=np.cross(sd,d); nn=nn if nn@out>0 else -nn; pr=np.interp(t,[0,.12,.38,.7,.9,1],[.60,.88,1,.62,.24,tip*.2]) if not blunt else np.interp(t,[0,.2,.6,.93,1],[.6,.9,1,.92,.5]); cu=(np.cos(ph+t*tr*2)*sd+np.sin(ph+t*tr*2)*nn)*curl*min(1,t*3)
         for k in range(sides+1):
             a=2*np.pi*k/sides if not flat else np.pi/2+np.pi*k/sides; x_,y_=np.sin(a),-np.cos(a); y2=y_*(1 if y_>0 else .55); HP.append(p+cu+sd*x_*w/2*pr+nn*y2*th/2*pr); m=sd*x_*th+nn*y_*w; m=m/np.linalg.norm(m)*.8+out*.35; HN.append(m/np.linalg.norm(m)); u=k/sides; u=abs(u*2-1); u=1-u; HU.append(((2+.04+.46*(x_+1))/4,1-(.01+t*.72))); b0,b1,kk=bone(t); v=np.zeros(len(BONES)); v[ix[b0]]=1-kk; v[ix[b1]]+=kk; HW.append(v); HC_.append(col*tone*(.50+.50*min(1,t*2.0))*(.62+.38*np.clip(y_+.6,0,1)))
         if i<seg:
             for k in range(sides): a=o+i*(sides+1)+k; b=a+sides+1; HT.extend([(a,a+1,b),(a+1,b+1,b)])
-        d=d*.5+field(p,d,t,n)*.5; d/=np.linalg.norm(d); p=p+d*ln/seg*(1 if p[2]>stop else .10)
+        d=d*.5+field(p,d,t,n)*.5; d/=np.linalg.norm(d); q_=p+d*ln/seg*(1 if p[2]>stop else .10); p=p if mouthy(q_) else q_
 Y=np.array([0,1.,0]); UP=np.array([0,0,1.]); X_=np.array([1.,0,0]); istop=lambda q:q[2]>Hz-.052*HS and abs(q[0])<.068*HS
 class Z:
     def __init__(s,f,g): s.f=f; s.gap=g
@@ -98,7 +99,7 @@ elif KID=='milo': # a storm of fat curls, blown one way
 elif KID=='sage': # a cloud of small curls, tied back from her face with a green scarf
     c1,c2=lin('#38231c')**2.2,lin('#8f6049')**2.2; pick=lambda:c1+(c2-c1)*np.clip(rng.normal(.45,.22),0,1)
     def th(Pv,d): a=np.arctan2(d[:,2],-d[:,1]); back=np.clip((a-1.0)/.55,0,1); back=back*back*(3-2*back); return HS*(.010+.080*back*(1-.35*np.clip(-d[:,2],0,1))+.004*np.sin(d[:,0]*17+3)*back+.004*np.sin(d[:,2]*19)*back)
-    Pv,Tv=scalp(th); solid(Pv-(Pv-C0)*.03,Tv,c1*.85,wv(0,.35)); N_=vnormals(Pv,Tv); a_=np.linalg.norm(np.cross(Pv[Tv[:,1]]-Pv[Tv[:,0]],Pv[Tv[:,2]]-Pv[Tv[:,0]]),axis=1); Pts=[]
+    Pv,Tv=scalp(th); solid(Pv-(Pv-C0)*.065,Tv,c1*1.0,wv(0,.35)); N_=vnormals(Pv,Tv); a_=np.linalg.norm(np.cross(Pv[Tv[:,1]]-Pv[Tv[:,0]],Pv[Tv[:,2]]-Pv[Tv[:,0]]),axis=1); Pts=[]
     for i in rng.choice(len(Tv),4000,p=a_/a_.sum()):
         b=rng.dirichlet((1,1,1)); p=b@Pv[Tv[i]]
         if all(np.linalg.norm(p-o)>.0172*HS for o in Pts): Pts.append(p)
@@ -145,13 +146,13 @@ for (o,box,col,sc) in(('brow',BOX[KID],lin(BC)**2.2,1),('lash',BOX['lash'],np.ar
     v,u,t=split(P_,U_,T_,L_); u=(u-lo_)/(hi_-lo_); u=np.stack([(box[0]+u[:,0]*(box[2]-box[0]))/1024,1-(box[1]+(1-u[:,1])*(box[3]-box[1]))/1024],-1); fr_parts.append((P_[v],u,t,{k:D[v] for k,D in F['m'].items()},np.tile(col,(len(v),1)),sc))
 # ---------------------------------------------------------------- everything into the game's axes
 O=Out(); PART={};  c3=lambda A:A@C3.T
-solids=[(p['P'],p['T']) for p in parts if p['name'] not in('eye','teeth','hand')]; solids.append((HP,HT[rng.random(len(HT))<.5]))
+solids=[(p['P'],p['T']) for p in parts if p['name'] not in('eye','teeth','hand','mouth')]; solids.append((HP,HT[rng.random(len(HT))<.5]))
 def rows(sheet):
     A=dict(P=[],N=[],U=[],T=[],W=[],col=[],surf=[]); M={k:[] for k in M0}; o=0
     for p in parts:
         if (p['name'] if p['name']=='hand' else p['sheet'])!=sheet: continue # hands on their own: they have no muscles in the face
         px=p['V'].reshape(-1,2)/S; UV=np.c_[px[:,0],px[:,1]]; tri=np.arange(len(p['T'])*3).reshape(-1,3); N=vnormals(p['P'],p['T'])
-        ao=occlusion(p['P'],N,solids) if p['name'] not in('eye','teeth') else np.full(len(p['P']),.8 if p['name']=='eye' else .69); ao=np.clip(ao*1.45,0,1)**1.2
+        ao=occlusion(p['P'],N,solids if p['name']!='legs' else [(q['P'],q['T']) for q in parts if q['name'] in('legs','shoes')]) if p['name'] not in('eye','teeth','mouth') else np.full(len(p['P']),.8 if p['name']=='eye' else .69); ao=np.clip(ao*1.45,0,1)**1.2
         v,u,t=split(p['P'],UV,p['T'],tri); PART.setdefault(sheet,[]).append((p['name'],p['P'][v],u,t,o)); A['P'].append(p['P'][v]); A['N'].append(N[v]); A['U'].append(u); A['T'].append(t+o); A['W'].append(p['W'][v]); A['col'].append(np.repeat(ao[v][:,None],3,1)*p['col'][v]); s=p['surf']; A['surf'].append(np.tile([s[0],s[1],s[2],s[3]/4],(len(v),1))); o+=len(v)
         for k in M: M[k].append(p['morph'][k][v] if p['morph'] else np.zeros((len(v),3)))
         print(sheet,p['name'],len(v),len(t))
@@ -204,7 +205,7 @@ def wisps(k):
     T_=np.concatenate(TT); st=[abs(c)-(c<0) for c in CARD]+[len(HT)]; keep=[]; r4=np.random.default_rng(2)
     for i,c in enumerate(CARD):
         if i in LOCK: # the same lock with fewer rings and sides
-            a,g,sd,fl=LOCK[i]; C_=list(range(0,sd,2))+[sd] if k>.3 or sd>3 else [0,sd//2+1,sd]; C_=C_ if k>.3 or sd<4 else [0,sd//3,2*sd//3,sd]; R_=sorted({0,g//2,g} if k<.3 else {*range(0,g,2),g}); keep.append(np.array([t for r0,r1 in zip(R_,R_[1:]) for x,y in zip(C_,C_[1:]) for t in((a+r0*(sd+1)+x,a+r0*(sd+1)+y,a+r1*(sd+1)+x),(a+r0*(sd+1)+y,a+r1*(sd+1)+y,a+r1*(sd+1)+x))])); continue
+            a,g,sd,fl=LOCK[i]; C_=list(range(0,sd,2))+[sd] if k>.3 or sd>3 else [0,sd//2+1,sd]; C_=C_ if k>.3 else [0,sd//2,sd] if not fl and sd>3 else [0,sd]; R_=sorted({0,g//2,g} if k<.3 else {*range(0,g,2),g}); keep.append(np.array([t for r0,r1 in zip(R_,R_[1:]) for x,y in zip(C_,C_[1:]) for t in((a+r0*(sd+1)+x,a+r0*(sd+1)+y,a+r1*(sd+1)+x),(a+r0*(sd+1)+y,a+r1*(sd+1)+y,a+r1*(sd+1)+x))])); continue
         if c<0 or r4.random()<k: keep.append(T_[st[i]:st[i+1]])
     return np.concatenate(keep)
 for sheet,(m1,m2) in dict(skin=(dict([('*',.42),('head',.40),('teeth',.35),('eye',.7)]),dict([('*',.12),('head',.13),('teeth',0),('eye',.3)])),hand=({'*':.30},{'*':.12}),cloth=({'*':.45,'legs':.30,'shoes':.35},{'*':.18,'legs':.14,'shoes':.16,'tee':.2})).items(): O.lod(sheet,[fewer(sheet,m1),fewer(sheet,m2)])

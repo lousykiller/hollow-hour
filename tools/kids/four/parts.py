@@ -58,8 +58,33 @@ big=np.bincount(lab).argmax(); jm=np.array([np.linalg.norm(tm['jaw'][lab==c],axi
 for q,ratio,b in((0,.22,1),(1,.2,.9),(2,.16,.42)):
     m=(kind[Tt]==q).all(1); Pd,Ud,Td,Ld=decimate(Pt,Tt[m],Ut,Lt[m],ratio); ti2,bc2=closest(Pt,Tt[m],Pd); print('teeth',q,len(Td)); up2=lambda D:np.einsum('ij,ijk->ik',bc2,D[Tt[m][ti2]])
     add('skin','teeth',Pd,Ud,Td,Ld,np.repeat(headW,len(Pd),0),tex('teeth/teeth_base/teeth.png'),.16,(0,.25,0,3),{k:up2(D) for k,D in tm.items()},col=(b,b,b))
+# the dark at the back of the mouth, so a scream never shows the inside of the hair
+_b=Pt[:,1].max()+.002; _c=np.array([0,_b,Pt[:,2].mean()]); _r=(Pt[:,0].max()-Pt[:,0].min())*.62; _a=np.linspace(0,2*np.pi,12,endpoint=False); Pm=np.r_[[_c+[0,.006,0]],[_c+[_r*np.cos(a),-.010*(abs(np.cos(a))),_r*.95*np.sin(a)] for a in _a]]; Tm=np.array([(0,1+(i+1)%12,1+i) for i in range(12)])
+if vnormals(Pm,Tm)[0][1]>0: Tm=Tm[:,::-1]
+Um=np.c_[Pm[:,0]-Pm[:,0].min(),Pm[:,2]-Pm[:,2].min()]; Um=Um/Um.max(); add('skin','mouth',Pm,Um,Tm,Tm.copy(),np.repeat(headW,len(Pm),0),Image.new('RGBA',(32,32),(96,22,20,255)),.05,(0,.6,0,3),{k:np.zeros((len(Pm),3)) for k in tm},col=(.35,.35,.35))
 # ---- clothes
-hi=bpy.data.objects['JacketHi']; hi.modifiers.clear(); jw=weights(hi,BONES); PJ=np.array([v.co for v in hi.data.vertices])
+hi=bpy.data.objects['JacketHi']; hi.modifiers.clear()
+def unfold(me): # little knots where the cloth folded over itself: relax them, leave the rest alone
+    P_=np.array([v.co for v in me.vertices]); E_=np.array([e.vertices[:] for e in me.edges]); me.calc_loop_triangles(); T_=np.array([t.vertices[:] for t in me.loop_triangles]); n_=len(P_); A_=sp.coo_matrix((np.ones(2*len(E_)),(np.r_[E_[:,0],E_[:,1]],np.r_[E_[:,1],E_[:,0]])),shape=(n_,n_)).tocsr(); dg=np.asarray(A_.sum(1))
+    if KID=='milo': # heavy fleece: no small folds at all
+        for _ in range(10): P_=P_+(np.asarray(A_@P_)/dg-P_)*.5*(np.array([any(1 for g in v.groups if g.group==hi.vertex_groups['rib'].index and g.weight>.05) for v in me.vertices])==0)[:,None]
+    ec={}
+    for p in me.polygons:
+        for k in p.edge_keys: ec[k]=ec.get(k,0)+1
+    rim=np.zeros(n_,bool)
+    for k,c in ec.items():
+        if c==1: rim[list(k)]=1
+    tot=0
+    for rnd in range(8):
+        fn=np.cross(P_[T_[:,1]]-P_[T_[:,0]],P_[T_[:,2]]-P_[T_[:,0]]); fn/=np.maximum(np.linalg.norm(fn,axis=1,keepdims=True),1e-12); N_=vnormals(P_,T_)
+        for _ in range(12): N_=(N_+A_@N_/np.maximum(dg,1))/2; N_/=np.maximum(np.linalg.norm(N_,axis=1,keepdims=True),1e-9)
+        bad=np.zeros(n_); q=(fn[:,None,:]*N_[T_]).sum(-1).min(1)<(.62 if KID=='milo' else .45); bad[T_[q].reshape(-1)]=1; 
+        for _ in range(3): bad=np.maximum(bad,(A_@bad>0)*.7*bad.max()) if _<2 else (bad+np.asarray(A_@bad)/dg[:,0])/2
+        bad=np.clip(bad,0,1)*(~rim); tot=int(q.sum()); print('folded',rnd,tot)
+        if tot<12: break
+        for _ in range(14): P_=P_+(np.asarray(A_@P_)/dg-P_)*(bad*.8)[:,None]
+    me.vertices.foreach_set('co',P_.reshape(-1)); me.update()
+unfold(hi.data); jw=weights(hi,BONES); PJ=np.array([v.co for v in hi.data.vertices])
 jk=bpy.data.objects['Jacket']; Pbind=np.array([v.co for v in jk.data.vertices])
 armW=jw[:,[BONES.index(b+s) for s in'LR' for b in('sh','el','ha')]].sum(1)
 shade=None; hem=J['pelvis'][2]-K['hem']-K['skirt']; dwj=((PJ-cut*np.c_[np.sign(PJ[:,0]),np.ones((len(PJ),2))])*(ax*np.c_[np.sign(PJ[:,0]),np.ones((len(PJ),2))])).sum(1)
@@ -87,7 +112,7 @@ jl=decimate(PH,TH,UH,LH,{'dex':2300,'milo':2300,'sage':2900,'ivy':2700}[KID]/len
 # below the hips it is a skirt: it leans with both thighs, evened out so nothing tears between the legs
 def skirt(Pv,w):
     if not K['skirt']: return w
-    z0=J['pelvis'][2]-.03; k=np.clip((z0-Pv[:,2])/.16,0,1)*(armW_(w)<.3); th=[BONES.index('thL'),BONES.index('thR')]; hp=BONES.index('hips'); m=np.clip(.5+Pv[:,0]/.16,0,1); t=np.zeros_like(w); t[:,th[0]]=m*.62*k; t[:,th[1]]=(1-m)*.62*k; t[:,hp]=1-.62*k; return w*(1-np.minimum(1,k*3))[:,None]+t*np.minimum(1,k*3)[:,None]
+    z0=J['pelvis'][2]-.03; k=np.clip((z0-Pv[:,2])/.16,0,1)*(armW_(w)<.3); th=[BONES.index('thL'),BONES.index('thR')]; hp=BONES.index('hips'); m=np.clip(.5+Pv[:,0]/.13,0,1); t=np.zeros_like(w); f=.80+.12*np.clip(-Pv[:,1]/.08,-1,1); t[:,th[0]]=m*f*k; t[:,th[1]]=(1-m)*f*k; t[:,hp]=1-f*k; return w*(1-np.minimum(1,k*3))[:,None]+t*np.minimum(1,k*3)[:,None]
 armW_=lambda w:w[:,[BONES.index(b+s) for s in'LR' for b in('sh','el','ha')]].sum(1)
 add('cloth','jacket',*jl[:1],jl[1],jl[2],jl[3],skirt(jl[0],carry(PH,TH,jw,jl[0])),None,1,(0,.85,0,0)); parts[-1]['arm']=carry(PH,TH,armW[:,None],jl[0])[:,0]
 tw=weights
@@ -99,6 +124,8 @@ if 'casualsuit' in C['legs']: # a whole outfit: only its trousers
         if z.min()<J['pelvis'][2]-.12: jean|=k
 top=(hem+.05) if not (K['open'] and K['skirt']) else 9; kj=Ps[Ts][:,:,2].min(1)<top; cc=Ps[Ts].mean(1); k=jean&kj&((top<5)|(cc[:,2]<hem+.06)|((cc[:,1]<.0)&(np.abs(cc[:,0])<.125))); lg=[Ps,Us,Ts[k],Ls[k]]
 if k.sum()>1700: lg=list(decimate(Ps,lg[2],Us,lg[3],1600/k.sum()))
+if K['skirt']: # thinner thighs where a long top covers them, or knees come through it
+    q=lg[0]; k_=np.clip((q[:,2]-(hem+.015))/.07,0,1)*np.clip((J['pelvis'][2]+.05-q[:,2])/.05,0,1); sd=np.where(q[:,0]>0,1,-1); a_=J['thigh_l']; b_=J['calf_l']; t_=np.clip((a_[2]-q[:,2])/(a_[2]-b_[2]),0,1)[:,None]; c_=(a_+(b_-a_)*t_)*np.c_[sd,np.ones(len(q)),np.ones(len(q))]; lg[0]=q+np.c_[c_[:,:2]-q[:,:2],0*sd]*(.20*k_)[:,None]
 col=glob.glob(P+'*/clothes/'+C['legs']+'/*diffuse*')+[f for f in glob.glob(P+'*/clothes/'+C['legs']+'/*') if f.lower().endswith(('.png','.jpg')) and 'norm' not in f.lower()]; print('legs',len(lg[2]),col[:2]); add('cloth','legs',*lg,carry(P0,Tb,W0,lg[0]),Image.open(col[0]).convert('RGBA'),1,(0,.85,0,0))
 te=evalmesh(bpy.data.objects['W_tee'],'teeW'); Pq,Uq,Tq,Lq=arrays(te); c=Pq[Tq].mean(1); neck=(c[:,2]>NECK-.055)&(np.abs(c[:,0])<.11)
 k=((((c[:,1]<.0)&(np.abs(c[:,0])<.125))|neck)&(c[:,2]>J['pelvis'][2]-.075)) if K['open'] else neck
@@ -122,7 +149,7 @@ if KID in('milo','ivy'):
     if KID=='milo': # it lies on the hoodie, not in it
         tr=BVHTree.FromPolygons([Vector(p) for p in PH],[tuple(t) for t in TH])
         for i,p in enumerate(A):
-            if i%nv>4: l,n1,_,d=tr.find_nearest(Vector(p)); h=(Vector(p)-l).dot(n1); A[i]=np.array(p)+np.array(n1)*max(0,.007-h)
+            if i%nv>4: l,n1,_,d=tr.find_nearest(Vector(p)); h=(Vector(p)-l).dot(n1); A[i]=np.array(p)+np.array(n1)*max(0,.014-h)
     A+=0; W1=np.zeros((len(A),len(BONES))); f=np.clip((A[:,2]-NECK+.02)/.06,0,1)*(.55 if KID=='ivy' else .3); W1[:,BONES.index('neck')]=f; W1[:,BONES.index('chest')]=1-f; add('cloth','hood',A,U,T,T.copy(),W1,None,1,(0,.88,0,0)); print('hood',len(T))
 import pickle; pickle.dump(dict(parts=parts,J=J,JT=JT,EC=EC,ER=ER,Hz=Hz,hc=hc,NECK=NECK,hem=hem,cut=cut,ax=ax,shd=shd,el=el,BONES=BONES,PH=PH,UH=UH,TH=TH,LH=LH,Pbody=P0,Tb=Tb,M0=M0,W0=W0),open(W+KID+'.pkl','wb'))
 # worn alpha pieces

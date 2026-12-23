@@ -6,7 +6,14 @@ import { gear as dex } from './dex.js';
 
 const at = (R, n) => R.H.bones.find(b => b[0] === n), lift = (R, n) => { const b = at(R, n); return b[1].map((v, i) => v - b[2][i]); };
 /** how far forward the clothes are at x, y on the chest */
-function chest(R, x, y) { const P = R.geo.cloth.attributes.position, d = lift(R, 'chest'); let z = 0; for (let i = 0; i < P.count; i++) if (Math.abs(P.getX(i) - x) < 0.022 && Math.abs(P.getY(i) + d[1] - y) < 0.022) z = Math.min(z, P.getZ(i) + d[2]); return z; }
+function chest(R, x, y) {
+  const g = R.geo.cloth, P = g.attributes.position, I = g.index.array, n = g.userData.ranges ? g.userData.ranges[0][1] : I.length, d = lift(R, 'chest'), px = x - d[0], py = y - d[1]; let z = 0;
+  for (let i = 0; i < n; i += 3) {
+    const a = I[i], b = I[i + 1], c = I[i + 2], ax = P.getX(a) - px, ay = P.getY(a) - py, bx = P.getX(b) - px, by = P.getY(b) - py, cx = P.getX(c) - px, cy = P.getY(c) - py, u = bx * cy - by * cx, v = cx * ay - cy * ax, w = ax * by - ay * bx, t = u + v + w;
+    if (t && u * t >= 0 && v * t >= 0 && w * t >= 0) z = Math.min(z, (u * P.getZ(a) + v * P.getZ(b) + w * P.getZ(c)) / t + d[2]);
+  }
+  return z;
+}
 /** how far out the head is from C in a direction */
 function skull(R, C, v) { const P = R.geo.skin.attributes.position, d = lift(R, 'head'), l = Math.hypot(...v); let r = 0; for (let i = 0; i < P.count; i++) { const x = P.getX(i) + d[0] - C[0], y = P.getY(i) + d[1] - C[1], z = P.getZ(i) + d[2] - C[2], s = Math.hypot(x, y, z), k = (x * v[0] + y * v[1] + z * v[2]) / l; if (k > s * 0.985 && s < 0.2) r = Math.max(r, k); } return r || 0.09; }
 
@@ -17,7 +24,7 @@ function milo(b, K, R) {
     for (const k of [-1, 1]) { b.add(blob(0.013, 0.038, 0.033, { e1: 2.6, e2: 2.6, w: 12, h: 7 }), { ...o, color: cup, rough: 0.4, p: [k * (ex + 0.018), ey, ez] }); b.add(torus(0.026, 0.0095, 14, 6), { ...o, color: pad, tile: 'leather', p: [k * (ex + 0.004), ey, ez], r: [0, PI / 2, 0], s: [1, 1.15, 1] }); b.add(torus(0.017, 0.0028, 14, 4), { ...o, color: ring, metal: 0.7, rough: 0.4, p: [k * (ex + 0.031), ey, ez], r: [0, PI / 2, 0] }); } }
   { const y = m.neckY, o = { bone: 'phonesNeck' }, zf = chest(R, 0.07, y - 0.055) - 0.012; b.add(tube([[-0.074, y - 0.045, zf], [-0.112, y + 0.002, zf * 0.55], [-0.114, y + 0.036, 0.0], [-0.07, y + 0.058, 0.074], [0, y + 0.062, 0.096], [0.07, y + 0.058, 0.074], [0.114, y + 0.036, 0.0], [0.112, y + 0.002, zf * 0.55], [0.074, y - 0.045, zf]], 0.0062, { seg: 26, sides: 6, flat: 1.8, normal: [0, 1, 0] }), { ...o, color: metal, rough: 0.45 });
     for (const k of [-1, 1]) { const r = [0.35, k * -0.35, k * 0.25], p = [k * 0.074, y - 0.062, zf - 0.010]; b.add(blob(0.034, 0.039, 0.0125, { e1: 2.6, e2: 2.6, w: 14, h: 7 }), { ...o, color: cup, rough: 0.4, p, r }); b.add(torus(0.018, 0.0028, 14, 4), { ...o, color: ring, metal: 0.7, rough: 0.4, p: [p[0] + k * 0.004, p[1] - 0.004, p[2] - 0.0125], r }); b.add(torus(0.027, 0.0088, 14, 6), { ...o, color: pad, tile: 'leather', p: [p[0] - k * 0.003, p[1] + 0.004, p[2] + 0.011], r }); } }
-  for (const [k, l] of [[-1, 0.15], [1, 0.115]]) { const y = m.neckY - 0.052, p = []; for (let i = 0; i <= 5; i++) { const q = y - l * i / 5; p.push([k * (0.03 + 0.004 * Math.sin(i)), q, Math.min(chest(R, k * 0.032, q), chest(R, k * 0.032, q + 0.03) + 0.004) - 0.007]); } b.add(tube(p, 0.0032, { seg: 10, sides: 5 }), { bone: 'chest', color: '#e6dcc4', tile: 'weave' }); b.add(blob(0.0042, 0.011, 0.0042, { w: 6, h: 5 }), { bone: 'chest', color: '#c8bfae', metal: 0.6, rough: 0.4, p: p[5] }); }
+  for (const [k, l] of [[-1, 0.15], [1, 0.115]]) { const y = m.neckY - 0.052, p = []; for (let i = 0; i <= 8; i++) { const q = y - l * i / 8; p.push([k * (0.03 + 0.004 * Math.sin(i)), q, chest(R, k * (0.03 + 0.004 * Math.sin(i)), q) - 0.006]); } b.add(tube(p, 0.0032, { seg: 14, sides: 5 }), { bone: 'chest', color: '#e6dcc4', tile: 'weave' }); b.add(blob(0.0042, 0.011, 0.0042, { w: 6, h: 5 }), { bone: 'chest', color: '#c8bfae', metal: 0.6, rough: 0.4, p: p[8] }); }
 }
 function sage(b, K, R) {
   const m = R.H.marks, [gx0, gy, ez] = m.eye, ex = Math.abs(m.ear[0]), gx = gx0 + 0.0025, gr = 0.0275, gz = ez - 0.026, W = { bone: 'specs', color: '#cdb27a', metal: 0.7, rough: 0.28, emit: 0.1 };
