@@ -35,7 +35,7 @@ export const WORLD_TEXT = {
     cert: ['KITCHEN', 'INSPECTION', '1926', 'F', 'Cook has a pot', 'on his head.'],
     bib: 'EAT', eatup: 'EAT UP', range: 'THE INSATIABLE No. 9', cold: 'COLD ROOM', shut: 'keep it shut', note: "Not hungry, Cook.\nIt isn't your cooking.\nP.", inuse: 'IN USE',
     jars: ['PEACHES', 'PEACHES?', 'NOT PEACHES', 'BEST NOT', 'SPARE LIDS', 'TUESDAY', 'MORE SALT', 'GERALD HAD SOME', 'THE LOUD ONE', 'EYES (POTATO)', 'HUM', 'LEFTOVERS 1931'],
-    flour: ['FLOUR', 'MORE FLOUR', 'BONES (DOG)'], thanks: 'more please. G.',
+    flour: ['FLOUR', 'MORE FLOUR', 'BONES'], thanks: 'more please. G.',
     lift: 'NO CHILDREN IN THE LIFT', liftAdd: 'who says',
     feed: 'FEED ME', pantry: 'PANTRY',
     fuse: ['Copper for Kitchen.', 'Glass for Great Hall.', 'Iron for Upstairs.', 'Steam before spark.'], slots: ['K', 'G', 'U'],
@@ -95,6 +95,6 @@ export const WORLD_TEXT = {
     flyer: ["TONY'S", 'PIZZA', "30 minutes or it's free", '8-4-3'], diary: ['Seven past. Pip is in her own bed at last.', 'I sit in the nursery doorway and I will not blink.'],
     slip: 'Tray for the Mistress, her own room. Honey for the throat.', watch: 'Stopped 3:07.\nBehind the face.', photo: 'A.V. at his bench',
     notebook: ['She only opens for the moon.', 'Red looks at gold. Gold looks at blue. Blue looks at her.'], wallnote: 'Papa stopped the clocks. I remember when things were. P.',
-    morning: 'MORNING', tin: ["ROADIE'S", 'biscuits'], honey: 'HONEY', tag: 'ROADIE', dance: ['DANCES', 'Pip'], phone: 'VANE 8', willow: 'WILLOW', roadie: 'ROADIE', beware: ['BEWARE', 'of the', 'DOG'], tonight: ['Tonight', 'DANCING', 'until morning'], coat: 'I AM A\nCOAT STAND', tray: "Not hungry, Cook.\nIt isn't your\ncooking. P.", list: ['GUESTS', 'Miss Pip'], doctor: 'Home safe.',
+    morning: 'MORNING', tin: ['ROADIE', 'biscuits'], honey: 'HONEY', dance: ['DANCES', 'Pip'], phone: 'VANE 8', willow: 'WILLOW', roadie: 'ROADIE', beware: ['BEWARE', 'of the', 'DOG'], tonight: ['Tonight', 'DANCING', 'until morning'], coat: 'I AM A\nCOAT STAND', tray: "Not hungry, Cook.\nIt isn't your\ncooking. P.", list: ['GUESTS', 'Miss Pip'], doctor: 'Home safe.',
   },
 };
