@@ -11,7 +11,8 @@ let fail = null; try {
   const h = await open(0); await h.getByText('Play with friends').tap(); await W(h, '__hh.game?.session.status==="host"'); const code = await h.evaluate('location.hash'); log('room', code);
   for (let i = 1; i < N; i++) await open(i, code); for (const p of P) await W(p, `(__hh.game?.session.roster||[]).filter(e=>e.on).length===${N}`, 20000); log('all in the lobby');
   for (let i = 1; i < N; i++) { await P[i].locator('.char').nth(i).tap(); } await h.locator('.char').nth(0).tap(); await h.waitForTimeout(500); await h.screenshot({ path: '.shots/online-lobby.png' });
-  await h.locator('.start').tap(); for (const p of P) await W(p, '__hh.mode==="play"', 40000); log('everyone inside'); 
+  await h.locator('.start').tap(); for (const p of P) await W(p, '__hh.mode==="play"', 40000); log('everyone inside'); for (const p of P) await W(p, '__hh.game.state.scene?.k==="intro" && !__hh.game.state.scene.data.wait', 40000); await h.waitForTimeout(5000); const T = await Promise.all(P.map(p => p.evaluate('__hh.game.state.t - __hh.game.state.scene.t0'))); if (Math.max(...T) - Math.min(...T) > 1.5) throw new Error('phones are not in step: ' + T); await h.screenshot({ path: '.shots/online-intro.png' }); for (const p of P) await p.locator('.hh-cine .skip').tap(); for (const p of P) await W(p, '!__hh.game.state.scene', 9000); log('everyone skipped the intro'); await h.waitForTimeout(800);
+ 
   const chars = await P[N - 1].evaluate('Object.values(__hh.game.state.players).map(p=>p.char).join()'); log('characters', chars); if (new Set(chars.split(',')).size !== N) throw new Error('character picks lost: ' + chars);
   const last = P[N - 1], pid = await last.evaluate('__hh.game.session.pid'); const from = await last.evaluate('__hh.game.mover.z');
   await last.keyboard.down('KeyW'); await last.waitForTimeout(1500); await last.keyboard.up('KeyW'); await last.waitForTimeout(500);

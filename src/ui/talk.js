@@ -73,6 +73,8 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   root.append(line, toasts, wheel, card, black, live);
   return {
     say, toast, titleCard, blackout, wake, endBlack, openWheel, closeWheel, wheelOpen,
+    /** Drop what is being said, now: a cutscene was skipped. */
+    hush() { q = []; cur = null; setCls(line, 'on', false); hud.relayout(); },
     clear() { q = []; cur = null; setCls(line, 'on', false); while (tl.length) tl.pop().el.remove(); endBlack(); card.classList.remove('on'); closeWheel(); },
     get black() { return bMode; },
     update(dt) {
