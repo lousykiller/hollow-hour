@@ -359,16 +359,18 @@ function catPose(k, mode, dt, s, { B, commit, t, at, speed }) {
   };
   const loose = (amp = 1) => tail((i, u) => [[-0.5, -0.3, -0.05, 0.25, 0.4, 0.42, 0.3][i - 1] + Math.sin(t * 1.7 - i * 0.6) * 0.04 * amp, Math.sin(t * 1.3 - i * 0.55) * 0.09 * i / 3 * amp + (i > 5 ? flick * Math.sin(t * 9) * 0.35 : 0)]);
   switch (mode) {
-    case 'walk': case 'run': {
+    case 'walk': case 'run': case 'sniff': {
       const run = mode === 'run';
-      k.phase += dt * (run ? clamp(speed * 3.4, 11, 18) : clamp(speed * 4.5, 5, 10));
+      const nose = mode === 'sniff' ? 1 : 0, S = run ? 0.1 : 0.05 + 0.035 * clamp(speed, 0, 1); // paws stay where they are put: the legs go round exactly as fast as she travels
+      k.phase += dt * (run ? clamp(speed * 3.4, 11, 18) : Math.min(14, speed / S)); const go = run ? 1 : clamp(speed * 5, 0, 1);
       const ph = k.phase;
       if (run) { B.y = -0.012 + Math.sin(ph) * 0.028; B.p = Math.sin(ph + 1.2) * 0.14; B.cp = Math.sin(ph) * 0.12; B.hp = -Math.sin(ph) * 0.2; }
-      else { B.y = -0.004 + Math.abs(Math.sin(ph)) * 0.006; P.rot('chest', 0, Math.sin(ph) * 0.05, 0); P.rot('hips', 0, -Math.sin(ph) * 0.07, Math.sin(ph) * 0.05); }
+      else { B.y = -0.004 - 0.02 * nose + Math.abs(Math.sin(ph)) * 0.006 * go; B.p = -0.1 * nose; P.rot('chest', 0, Math.sin(ph) * 0.05, 0); P.rot('hips', 0, -Math.sin(ph) * 0.07, Math.sin(ph) * 0.05); }
       commit();
       const off = run ? { fl: 0, fr: 0.5, bl: PI, br: PI + 0.5 } : { fl: 0, br: PI * 0.5, fr: PI, bl: PI * 1.5 };
-      for (const n of LEGS) { const a = ph + off[n], up = Math.max(0, Math.sin(a)); leg(n, B, Math.cos(a) * (run ? 0.1 : 0.055), up * (run ? 0.075 : 0.032), up * (run ? -0.9 : -0.6)); }
-      P.rot('neck', run ? -0.35 : -0.05); head(run ? 0.3 - B.p : 0.02 + Math.sin(ph * 2) * 0.015);
+      for (const n of LEGS) { const a = ph + off[n], up = Math.max(0, Math.sin(a)); leg(n, B, Math.cos(a) * S * go, up * (run ? 0.075 : 0.032) * go, up * (run ? -0.9 : -0.6) * go); }
+      if (nose) { const sw = Math.sin(t * 1.1) * 0.45 + Math.sin(t * 0.47) * 0.25; P.rot('neck', -0.95, sw * 0.5, 0); head(0.1 + Math.sin(t * 9) * 0.03 * smooth(0.2, 0.6, Math.sin(t * 0.8)), sw * 0.4, 0); ears(-0.1); }
+      else { P.rot('neck', run ? -0.35 : -0.05 - 0.06 * Math.sin(ph * 2)); head(run ? 0.3 - B.p : 0.02 + Math.sin(ph * 2) * 0.03, Math.sin(t * 0.43) * 0.2 * (1 - go * 0.5)); }
       if (run) { ears(0.5, 0.2); tail((i) => [i === 1 ? 0.1 : Math.sin(ph - i * 0.7) * 0.1 + 0.015, Math.sin(ph * 0.5 - i * 0.5) * 0.05]); }
       else tail((i) => [[0.55, 0.4, 0.2, 0.1, 0.05, -0.15, -0.35][i - 1], Math.sin(ph * 0.5 - i * 0.6) * 0.1]);
       break;
@@ -465,14 +467,16 @@ function dogPose(k, mode, dt, s, { B, commit, t, at, speed }) {
   let eyes = 1, teeth = 0, tremble = 0.25, noBlink = false, pant = 0;
   const gait = (rate, stride, height, bound) => {
     k.phase += dt * rate; const ph = k.phase;
-    B.y += Math.abs(Math.sin(ph)) * height * 0.45; B.p += Math.sin(ph * (bound ? 1 : 2)) * (bound ? 0.14 : 0.03); commit();
+    B.y += Math.abs(Math.sin(ph)) * height * 0.45; B.p += Math.sin(ph * (bound ? 1 : 2)) * (bound ? 0.14 : 0.03 * Math.min(1, stride * 40)); commit();
     const off = bound ? { fl: 0, fr: 0.35, bl: PI, br: PI + 0.35 } : { fl: 0, br: 0.1, fr: PI, bl: PI + 0.1 };
     for (const n of LEGS) { const a = ph + off[n], up = Math.max(0, Math.sin(a)); leg(n, B, Math.cos(a) * stride, up * height, -up * 0.8); }
     ears(Math.sin(ph * 2) * 0.09);
   };
   switch (mode) {
+    case 'sniff': { // nose down, back and forth, a pause to think about it
+      const sw = Math.sin(t * 1.9) * 0.4 + Math.sin(t * 0.7) * 0.3, go = clamp(speed * 5, 0, 1); B.p = -0.2; B.y = -0.012; gait(Math.min(22, speed / 0.036), 0.036 * go, 0.022 * go, false); P.rot('neck', -0.75, sw * 0.5, 0); head(-0.1 + Math.sin(t * 13) * 0.035 * smooth(-0.2, 0.4, Math.sin(t * 1.3)), sw * 0.35, 0); tail(0.8, 0.35, 0.25, Math.sin(t * 11) * 0.3); tremble = 0; break; }
     case 'walk': // a proud little prance
-      gait(clamp(speed * 7, 11, 16), 0.03, 0.03, false); P.rot('neck', 0.14); head(-0.04); tail(1.05, 0.55, 0.4, Math.sin(k.phase * 0.5) * 0.25); pant = 0.6; tremble = 0; break;
+      gait(clamp(speed / 0.042, 4, 26), 0.042 * clamp(speed * 5, 0, 1), 0.026, false); P.rot('neck', 0.14); head(-0.04); tail(1.05, 0.55, 0.4, Math.sin(k.phase * 0.5) * 0.25); pant = 0.6; tremble = 0; break;
     case 'run': { // legs a blur
       gait(clamp(speed * 7.5, 30, 38), 0.052, 0.036, false); P.rot('neck', -0.1); ears(0.55, 0.12); tail(0.3, 0.1, 0.05, Math.sin(t * 20) * 0.2); pant = 1; tremble = 0; break;
     }
@@ -569,14 +573,14 @@ function dogPose(k, mode, dt, s, { B, commit, t, at, speed }) {
 // ---------------------------------------------------------------- public
 export function createWillow() {
   return makePet('willow', {
-    height: 0.5, rig: CAT_RIG, geo: catGeo, pose: catPose, modes: ['idle', 'walk', 'run', 'sit', 'groom', 'stare', 'rub', 'sleep', 'stretch', 'pounce'],
+    height: 0.5, rig: CAT_RIG, geo: catGeo, pose: catPose, modes: ['idle', 'walk', 'run', 'sit', 'groom', 'stare', 'rub', 'sleep', 'stretch', 'pounce', 'sniff'],
     mat: { glow: 0x2b221b, rim: 0xa8d8ff, rimAmt: 0.75 }, halo: 0x9fc8ff, haloSize: 0.95, haloAmt: 0.13,
     headUp: 0.015, petUp: 0.09, mouth: [0, -0.008, -0.055], hatY: 0.012, hatScale: 0.25,
   });
 }
 export function createRoadie() {
   return makePet('roadie', {
-    height: 0.33, rig: DOG_RIG, geo: dogGeo, pose: dogPose, modes: ['idle', 'walk', 'run', 'sit', 'bark', 'growl', 'shiver', 'charge', 'bite', 'carried', 'sleep', 'beg'],
+    height: 0.33, rig: DOG_RIG, geo: dogGeo, pose: dogPose, modes: ['idle', 'walk', 'run', 'sit', 'bark', 'growl', 'shiver', 'charge', 'bite', 'carried', 'sleep', 'beg', 'sniff'],
     mat: { glow: 0x46301c, rim: 0xb4deff, rimAmt: 0.8 }, halo: 0xffd8a8, haloSize: 0.62, haloAmt: 0.13,
     headUp: 0.01, petUp: 0.075, mouth: [0, -0.002, -0.05], hatY: 0.012, hatScale: 0.21,
   });
