@@ -44,7 +44,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 
 **What you see.** A kind old gentleman made of lamplight, gold and slightly see-through, fading out below the knee. He is always near a lamp and never follows. The glare hides his face, so nobody can quite describe him. An open pocket watch hangs in his left hand. **His right hand is always behind his back.** Nobody comments on it. It is the brass one.
 
-**What he does.** He says why and tells the story. The goal line says what and where. He never repeats the goal, and he gets one line per new thing. He speaks only in recorded lines, never in murmurs. Nobody has to stand still to listen.
+**What he does.** He says why and tells the story. The goal line says what and where. He never repeats the goal, and he gets one line per new thing. He speaks only in recorded lines, never in murmurs. Nobody has to stand still to listen. The lines he is seen saying are listed in `BEAT` in `src/sim/features/host.js`.
 
 | When | He says | What it teaches |
 |---|---|---|
@@ -57,7 +57,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
 | Act 2 | `a2_voice_cook` only | One hint |
 | Suet is released. He gutters, and for one frame there is brass | `a2_voice_after`, `host_fade_1` | Freeing people costs him |
-| Act 3 | `a3_voice_up` only, and he is only a lamp and an outline | |
+| Act 3 | `a3_voice_up` only. He is an outline at the head of the back stairs, and goes out before anybody reaches him | |
 | Nettle is released | `host_fade_2` | You can do this now |
 | Act 4, the kitchen shelf, only his voice in the tube | `host_cat`, `host_cat_2` | Willow. Almost the last kind thing he says |
 | The glasshouse | `a4_voice_last`, and his lamp goes out | The tubes end here. You are on your own |
@@ -71,7 +71,7 @@ The owner's scene. The host warns you, you hide, and she comes through the hall.
 1. Humming, far off. The host drops his manners: `host_coming`. Anybody still in the open after 6 s gets `host_hurry`. As she comes in, `host_still`, and his light goes out. From here he is silent.
 2. She walks to the middle of the hall and stops. The humming stops with her. She looks round slowly, at every hiding place in turn. Then she bends and turns up the night-light, very gently. Nobody mentions it. After the twist it is a mother on her rounds, checking who is still up.
 3. She rises, and flies out through a wall, where the paper is paler in the shape of a door.
-4. Two seconds of nothing. The host's lamp comes back: `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. For anyone in the open, she looks straight at them and lets them be. Then `host_wall`, one of the two.
+4. Two seconds of nothing. The host's lamp comes back, and he speaks: `host_wall`, one of the two, then `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. For anyone in the open, she looks straight at them and lets them be.
 
 Seen again later, this is him hiding the players from the one person trying to get them out. The balcony, before the first hunt, is now the second time they see her, and only `a1_voice_balcony_2` plays there.
 
