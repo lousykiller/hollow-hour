@@ -130,6 +130,12 @@ function dresser(P) {
   B.pillow('leather', -0.45, 0.99, F + 0.14, 0.3, 0.14, 0.17, { e: 0.8, nu: 10, nv: 5, color: p => [0.92, 0.6, 0.32] }); B.lathe('lacquer', 0.62, 0.93, F + 0.14, [[0.05, 0], [0.075, 0.06], [0.05, 0.15], [0.055, 0.2], [0.045, 0.19], [0, 0.1]], 9, { color: [0.6, 0.76, 0.95] });
 }
 
+/** Pip's supper, sent back in 1926: soup, one bite out of the bread, and a note nobody turned over. */
+export function supperTray(P, b) {
+  b.bevel('wood', -0.23, 0, -0.15, 0.23, 0.018, 0.15, 0.008, { color: [1.3, 0.8, 0.62] }); for (const s of [-1, 1]) b.box('wood', s * 0.23 - 0.01, 0.01, -0.15, s * 0.23 + 0.01, 0.045, 0.15, { color: [1.1, 0.66, 0.5] }); bowl(b, 0.05, 0.018, 0, 0.09, [1.2, 1.12, 0.95], 12); b.lathe('lacquer', 0.05, 0.06, 0, [[0.072, 0], [0, 0.004]], 12, { color: [1.3, 0.66, 0.2] }); spoon(b, -0.09, 0.018, 0.03); b.pillow('leather', 0.17, 0.04, 0.07, 0.07, 0.04, 0.06, { e: 0.7, nu: 7, nv: 4, color: [1.1, 0.75, 0.4] });
+  b.at({ x: -0.14, y: 0.02, z: 0.09, rx: -16, ry: -12 }, () => b.card('paint', P.paint('b_note', 128, 100, (g, W, H) => { g.fillStyle = '#e4d8b8'; g.fillRect(0, 0, W, H); specks(g, W, H, 18, 'rgba(120,80,30,.14)', 1, 12, 9); g.strokeStyle = 'rgba(110,80,40,.35)'; g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke(); T.note.split('\n').forEach((l, i) => write(g, l, 9, 27 + i * 21, i === 2 ? 17 : 10.5, { style: 'crayon', color: i === 2 ? '#2d4f9a' : '#b03a2c', width: 1.8, seed: 31 + i, wobble: 0.9 })); g.strokeStyle = '#d49a20'; g.lineWidth = 2.5; g.beginPath(); g.arc(104, 82, 8, 0, 7); g.stroke(); }), 0, 0.075, 0, 0.19, 0.15));
+}
+
 /** Ice room. Frost creeps out from under the door. Behind it, once it breaks: Pip's supper tray, still steaming after a hundred years. */
 function coldroom(P) {
   const { B, w, h, d } = P, X = w / 2, F = -d / 2, K = d / 2, dx = 0.52, dh = 2.02, rime = p => { const k = 0.85 + 0.5 * Math.max(0, 1 - p[1] / 0.9); return [1.05 * k, 1.12 * k, 1.3 * k]; };
@@ -139,13 +145,12 @@ function coldroom(P) {
   plaque(B, label(P, 'cold', T.cold + '\n' + T.shut, 128, 52, { bg: '#b8c4cf', color: '#1d2c44' }), 0, 2.3, F - 0.02, 0.62, 0.25, { mat: 'iron' });
   // inside: white walls, two shelves, frozen things
   B.quad('snow', [dx, 0.02, K - 0.02], [-2 * dx, 0, 0], [0, dh, 0], { color: [0.8, 0.95, 1.25] }); for (const s of [-1, 1]) B.quad('snow', [s * dx, 0, s > 0 ? F : K], [0, 0, s > 0 ? d : -d], [0, dh, 0], { color: [0.6, 0.75, 1.05] }); B.quad('snow', [-dx, 0.02, K], [2 * dx, 0, 0], [0, 0, -d], { color: [0.8, 0.9, 1.2] });
-  for (const y of [0.78, 1.42]) B.box('wood', -dx, y, F + 0.12, dx, y + 0.035, K - 0.02, { color: [0.95, 1.05, 1.2], skip: 'xXZ' });
+  for (const y of [0.85, 1.42]) B.box('wood', -dx, y, F + 0.03, dx, y + 0.035, K - 0.02, { color: [0.95, 1.05, 1.2], skip: 'xXZ' });
   for (const [x, r] of [[-0.3, 0.13], [0.28, 0.11]]) { B.pillow('leather', x, 1.62 + r * 0.4, 0.1, r * 2, r * 2.5, r * 1.8, { e: 0.9, nu: 9, nv: 6, color: p => [0.9, 0.78, 0.86] }); } for (const x of [-0.32, 0.05, 0.36]) B.bevel('lacquer', x - 0.14, 0.02, -0.02, x + 0.13, 0.3 + Math.abs(x) * 0.3, 0.24, 0.03, { color: [0.62, 0.85, 1.1] });
   for (let i = 0; i < 9; i++) { const x = -dx + 0.06 + i * 0.115, l = 0.08 + P.rnd(0, 0.2); B.lathe('porcelain', x, dh - l, F - 0.01, [[0, 0], [0.016, l * 0.7], [0.022, l]], 5, { color: [0.8, 0.98, 1.3] }); }
   // Pip's tray
-  const tray = P.part('tray', [0.0, 0.82, F + 0.3], b => {
-    b.bevel('wood', -0.23, 0, -0.15, 0.23, 0.018, 0.15, 0.008, { color: [1.3, 0.8, 0.62] }); for (const s of [-1, 1]) b.box('wood', s * 0.23 - 0.01, 0.01, -0.15, s * 0.23 + 0.01, 0.045, 0.15, { color: [1.1, 0.66, 0.5] }); bowl(b, 0.05, 0.018, 0, 0.09, [1.2, 1.12, 0.95], 12); b.lathe('lacquer', 0.05, 0.06, 0, [[0.072, 0], [0, 0.004]], 12, { color: [1.3, 0.66, 0.2] }); spoon(b, -0.09, 0.018, 0.03); b.pillow('leather', 0.17, 0.04, 0.07, 0.07, 0.04, 0.06, { e: 0.7, nu: 7, nv: 4, color: [1.1, 0.75, 0.4] });
-    b.at({ x: -0.14, y: 0.02, z: 0.09, rx: -16, ry: -12 }, () => b.card('paint', P.paint('b_note', 128, 100, (g, W, H) => { g.fillStyle = '#e4d8b8'; g.fillRect(0, 0, W, H); specks(g, W, H, 18, 'rgba(120,80,30,.14)', 1, 12, 9); g.strokeStyle = 'rgba(110,80,40,.35)'; g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke(); T.note.split('\n').forEach((l, i) => write(g, l, 9, 27 + i * 21, i === 2 ? 17 : 10.5, { style: 'crayon', color: i === 2 ? '#2d4f9a' : '#b03a2c', width: 1.8, seed: 31 + i, wobble: 0.9 })); g.strokeStyle = '#d49a20'; g.lineWidth = 2.5; g.beginPath(); g.arc(104, 82, 8, 0, 7); g.stroke(); }), 0, 0.075, 0, 0.19, 0.15));
+  const TX = 0.15, tray = P.part('tray', [TX, 0.885, F + 0.17], b => {
+    supperTray(P, b);
   });
   const shut = P.part('shut', [dx - 0.02, 0.03, F - 0.02], b => {
     const D = 2 * dx - 0.04; for (let i = 0; i < 5; i++) b.bevel('wood', -D + i * D / 5 + 0.003, 0, -0.05, -D + (i + 1) * D / 5 - 0.003, dh - 0.05, 0.03, 0.012, { color: p => { const k = (0.85 + (i % 2) * 0.14) * (1 + 0.55 * Math.max(0, 0.6 - p[1])); return [k * 0.95, k * 1.05, k * 1.28]; } });
@@ -154,8 +159,8 @@ function coldroom(P) {
   });
   const split = P.part('split', [0, 0, 0], b => {
     b.at({ x: dx - 0.02, y: 0.05, z: F - 0.02, ry: 74, rz: 5 }, () => { b.cut('wood', [[0, 0], [-0.36, 0], [-0.32, 0.5], [-0.42, 0.8], [-0.3, 1.2], [-0.4, 1.62], [-0.28, 1.97], [0, 1.97]], -0.05, 0.03, { color: [0.95, 1.05, 1.28] }); b.box('iron', -0.4, 1.59, -0.066, 0, 1.66, -0.05, { color: [0.95, 1, 1.15] }); });
-    for (const [x, z, ry, l, v] of [[-0.25, -0.95, 12, 1.5, 0.2], [0.2, -1.15, -28, 1.2, 0.19], [-0.5, -0.8, 64, 0.8, 0.16]]) b.at({ x, y: 0.0, z, ry, rx: 1.5 }, () => { b.at({ rx: -90 }, () => b.cut('wood', [[-v / 2, -l / 2], [v / 2, -l / 2 + 0.1], [v / 2, l / 2 - 0.16], [0, l / 2], [-v / 2, l / 2 - 0.09]], 0.005, 0.06, { color: [0.95, 1.05, 1.28] })); });
-    for (const [x, z, s, r] of [[-0.75, -0.7, 0.13, 20], [0.55, -0.62, 0.1, 50], [0.05, -0.55, 0.16, 75], [-0.1, -1.7, 0.09, 10], [0.7, -1.3, 0.11, 35]]) b.at({ x, y: s * 0.4, z, ry: r, rx: r }, () => b.bevel('lacquer', -s / 2, -s / 2, -s / 2, s / 2, s / 2, s / 2, s * 0.2, { color: [0.7, 0.95, 1.25] }));
+    for (const [x, z, ry, l, v] of [[-0.3, -0.62, 66, 1.3, 0.2], [0.35, -0.78, -72, 1.0, 0.19], [0.1, -0.52, 84, 0.8, 0.16]]) b.at({ x, y: 0.0, z, ry, rx: 1.5 }, () => { b.at({ rx: -90 }, () => b.cut('wood', [[-v / 2, -l / 2], [v / 2, -l / 2 + 0.1], [v / 2, l / 2 - 0.16], [0, l / 2], [-v / 2, l / 2 - 0.09]], 0.005, 0.06, { color: [0.95, 1.05, 1.28] })); });
+    for (const [x, z, s, r] of [[-0.75, -0.7, 0.13, 20], [0.55, -0.62, 0.1, 50], [0.05, -0.55, 0.16, 75], [-0.35, -0.92, 0.09, 10], [0.75, -0.95, 0.11, 35]]) b.at({ x, y: s * 0.4, z, ry: r, rx: r }, () => b.bevel('lacquer', -s / 2, -s / 2, -s / 2, s / 2, s / 2, s / 2, s * 0.2, { color: [0.7, 0.95, 1.25] }));
   }, { hidden: true });
   P.when(landed, n => { shut.visible = n < 3; split.visible = n >= 3; });
   // frost on the floor, reaching further each time you look
@@ -163,7 +168,7 @@ function coldroom(P) {
   let t = 0, t2 = 0; P.update(S => {
     const n = landed(S); creep.scale.z = 1 + 0.09 * Math.sin(S.t * 0.23) + n * 0.14; const gone = !!S.puz.case?.suet?.truth || suetDone(S); tray.visible = !gone;
     if (S.t > t) { t = S.t + (n >= 3 ? 0.22 : 0.5); S.emit(...B2w(P, (Math.random() - 0.5) * 0.9, n >= 3 ? 0.4 + Math.random() : 0.08, F - 0.1), { vx: Math.sin(P.ry * Math.PI / 180) * -0.3, vz: -Math.cos(P.ry * Math.PI / 180) * 0.3, vy: -0.03, life: 2.6, size: 0.25, grow: 0.3, alpha: 0.1, color: [0.65, 0.78, 1.0] }); }
-    if (n >= 3 && !gone) { const p = B2w(P, 0.05, 0.95, F + 0.3); S.hint(p[0], p[1] + 0.1, p[2] + 0.35, 0xffb45c, 1.6, 2.6); S.glow(p[0], p[1], p[2] + 0.1, 0.9, 0.42, 0.24, 0.08); if (S.t > t2) { t2 = S.t + 0.3; puff(S, p, { vy: 0.3, life: 1.8, size: 0.07, grow: 0.12, alpha: 0.24, color: [1.0, 0.86, 0.66] }); } }
+    if (n >= 3 && !gone) { const p = B2w(P, TX + 0.05, 1.0, F + 0.17); S.hint(p[0], p[1] + 0.15, p[2] + 0.45, 0xffb45c, 1.6, 2.6); S.glow(p[0], p[1], p[2] + 0.1, 0.9, 0.42, 0.24, 0.08); if (S.t > t2) { t2 = S.t + 0.3; puff(S, p, { vy: 0.3, life: 1.8, size: 0.07, grow: 0.12, alpha: 0.24, color: [1.0, 0.86, 0.66] }); } }
   });
 }
 export default { ki_stove, island, hangpots, dresser, coldroom };

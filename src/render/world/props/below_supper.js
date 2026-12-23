@@ -1,6 +1,6 @@
 // The kitchen's smaller things: where Suet lays supper, what he keeps count of, and the bells that call him.
 import { T, TAU, OAK, DARK, PINE, BLACK, COPPER, CREAM, FILLS, landed, suetFreed, hiddenIn, ease, mix, label, chalk, write, specks, pot, hungPan, hook, jar, bowl, spoon, bibArt, tinyTable, plaque } from './below_kit.js';
-import { B2w, puff } from './below_kitchen.js';
+import { B2w, puff, supperTray } from './below_kitchen.js';
 
 /** The little table. One spotless place for each of you, and one more. */
 function souptable(P) {
@@ -17,17 +17,18 @@ function souptable(P) {
     }));
     soups.push(P.part('soup' + i, [x * 0.325, h + 0.043, z * 0.325], b => b.lathe('lacquer', 0, 0, 0, [[0.066, 0], [0, 0.003]], 12, { color: [1.25, 0.62, 0.2] }))); steam.push([x * 0.325, h + 0.1, z * 0.325]);
   }
-  let t = 0; P.update(S => { const n = Math.min(4, Math.max(1, Object.values(S.players).filter(p => p.st !== 'away').length)), full = !S.flags.soup_eaten; sets.forEach((s, i) => { s.visible = i < n || i === 4; soups[i].visible = s.visible && full && (!!S.flags.suet_calm || i === 4); });
+  const tray = P.part('tray', [0, h + 0.012, -0.3], b => supperTray(P, b), { hidden: true }); P.when(S => !!S.puz.case?.suet?.replay, v => { tray.visible = v; }); // set down where he can hear it
+  let t = 0; P.update(S => { const n = Math.min(4, Math.max(1, Object.values(S.players).filter(p => p.st !== 'away').length)), full = !S.flags.soup_eaten; sets.forEach((s, i) => { s.visible = (i < n || i === 4) && !(i === 0 && tray.visible); soups[i].visible = s.visible && full && (!!S.flags.suet_calm || i === 4); });
     if (S.flags.suet_calm && full && S.t > t) { t = S.t + 0.35; const i = Math.floor(Math.random() * n); puff(S, B2w(P, ...steam[i]), { vy: 0.28, life: 1.6, size: 0.06, grow: 0.14, alpha: 0.2, color: [0.95, 0.85, 0.7] }); } });
 }
 /** A child's table laid for supper where no table should be. */
-function tinytable(P) { P.B.at({ s: 1.12 }, () => tinyTable(P, P.B, { turn: P.o.turn || 0 })); if (P.o.sign) { P.B.at({ x: 0.05, z: 0.5, ry: P.rnd(-8, 8), rx: 6 }, () => { P.B.bevel('wood', -0.03, 0, -0.01, 0.03, 0.75, 0.02, 0.008, { color: DARK }); P.B.bevel('wood', -0.34, 0.6, -0.03, 0.34, 0.84, -0.008, 0.01, { color: OAK }); P.B.card('decal', chalk(P, 'nothere', 192, 64, (g, W, H) => write(g, T.nothere, W / 2, 27, 21, { align: 'center', style: 'chalk', width: 2.6, maxWidth: W - 14, seed: 5, lead: 1.25 })), 0, 0.72, -0.034, 0.64, 0.21); }); } }
+function tinytable(P) { tinyTable(P, P.B, { turn: P.o.turn, stair: P.o.stair }); if (P.o.sign) { P.B.at({ x: 0.05, z: 0.5, ry: P.rnd(-8, 8), rx: 6 }, () => { P.B.bevel('wood', -0.03, 0, -0.01, 0.03, 0.75, 0.02, 0.008, { color: DARK }); P.B.bevel('wood', -0.34, 0.6, -0.03, 0.34, 0.84, -0.008, 0.01, { color: OAK }); P.B.card('decal', chalk(P, 'nothere', 192, 64, (g, W, H) => write(g, T.nothere, W / 2, 27, 21, { align: 'center', style: 'chalk', width: 2.6, maxWidth: W - 14, seed: 5, lead: 1.25 })), 0, 0.72, -0.034, 0.64, 0.21); }); } }
 
 /** Pantry. One door never quite closes, and somebody has laid a table in the bottom of it. Shuts itself round whoever hides here. */
 function pantry(P) {
   const { B, w, h, d } = P, X = w / 2, F = -d / 2, K = d / 2, c = [0.72, 0.86, 0.72], cc = p => { const k = 0.7 + 0.3 * Math.min(1, p[1] / 0.5); return [c[0] * 1.35 * k, c[1] * 1.35 * k, c[2] * 1.35 * k]; };
   for (const s of [-1, 1]) B.bevel('wood', s > 0 ? X - 0.05 : -X, 0, F + 0.03, s > 0 ? X : -X + 0.05, h - 0.08, K, 0.012, { color: cc, skip: 'yZ' }); B.box('wood', -X + 0.05, 0, K - 0.03, X - 0.05, h - 0.08, K - 0.02, { color: [0.4, 0.34, 0.28], skip: 'xXyYZ' }); B.box('wood', -X + 0.04, 0.03, F + 0.04, X - 0.04, 0.09, K, { color: DARK, skip: 'xXyZ' });
-  B.bevel('wood', -X - 0.05, h - 0.1, F - 0.02, X + 0.05, h, K, 0.025, { color: cc, skip: 'Z' }); B.bevel('wood', -X, h - 0.2, F + 0.01, X, h - 0.09, F + 0.05, 0.01, { color: cc }); plaque(B, label(P, 'pantry', 'PANTRY', 96, 26, { bg: '#d8ccaa' }), 0, h - 0.145, F, 0.36, 0.09);
+  B.bevel('wood', -X - 0.05, h - 0.1, F - 0.02, X + 0.05, h, K, 0.025, { color: cc, skip: 'Z' }); B.bevel('wood', -X, h - 0.2, F + 0.01, X, h - 0.09, F + 0.05, 0.01, { color: cc }); plaque(B, label(P, 'pantry', T.pantry, 96, 26, { bg: '#d8ccaa' }), 0, h - 0.145, F, 0.36, 0.09);
   for (const y of [1.18, 1.56]) B.box('wood', -X + 0.05, y, F + 0.12, X - 0.05, y + 0.03, K - 0.03, { color: OAK, skip: 'xXZ' });
   for (let i = 0; i < 11; i++) { const up = i > 5, x = -0.55 + (i % 6) * 0.22, r = 0.055 + P.rnd(0, 0.025), l = i % 3 === 1 ? label(P, 'jar' + (i % 12), T.jars[i % 12], 64, 40) : null; if (i === 8) B.lathe('brass', x, 1.59, 0.02, [[0.08, 0], [0.08, 0.16], [0, 0.165]], 8, { color: [0.9, 0.7, 0.7] }); else jar(B, x, up ? 1.59 : 1.21, P.rnd(-0.06, 0.04), r, r * 2.9, FILLS[i % 7], l); }
   B.at({ x: 0.26, y: 0.09, z: 0.0, s: 1.05 }, () => tinyTable(P, B, {})); P.lamp(0.25, 0.75, F + 0.2, [1, 0.7, 0.4], 0.35, 1.6, 0);

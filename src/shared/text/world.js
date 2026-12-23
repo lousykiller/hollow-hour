@@ -11,6 +11,7 @@ export const WORLD_TEXT = {
     jars: ['PEACHES', 'PEACHES?', 'NOT PEACHES', 'BEST NOT', 'SPARE LIDS', 'TUESDAY', 'MORE SALT', 'GERALD HAD SOME', 'THE LOUD ONE', 'EYES (POTATO)', 'HUM', 'LEFTOVERS 1931'],
     flour: ['FLOUR', 'MORE FLOUR', 'BONES (DOG)'], biscuit: 'BISCUIT', thanks: 'more please. G.',
     lift: 'NO CHILDREN IN THE LIFT', liftAdd: 'who says',
+    feed: 'FEED ME', pantry: 'PANTRY',
     fuse: ['Copper for Kitchen.', 'Glass for Great Hall.', 'Iron for Upstairs.', 'Steam before spark.'], slots: ['K', 'G', 'U'],
     pip8: 'Pip, 8', crate: ['THIS WAY UP', 'VANE & CO. CLOCKS'], vintage: ['1926', '1926', '1926', 'STILL 1926'], valve: 'HOLD ON', nothere: 'NOT THIS WAY EITHER',
     butler: 'I did not see this.', kids: ['Tom', 'Bea', 'Wilf', 'Ada', 'Pip'], mouse: 'M. OUSE', tube: 'SPEAK UP',

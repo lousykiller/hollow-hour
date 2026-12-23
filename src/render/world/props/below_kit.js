@@ -6,7 +6,7 @@ export const T = WORLD_TEXT.below, TAU = Math.PI * 2;
 export const OAK = [0.95, 0.76, 0.6], DARK = [0.5, 0.36, 0.3], PINE = [1.5, 1.32, 1.05], BLACK = [0.42, 0.42, 0.46], COPPER = [1.15, 0.92, 0.82], CREAM = [0.98, 0.94, 0.84], RUST = [0.95, 0.6, 0.42];
 const ORDER = ['stove', 'dresser', 'cold'];
 /** How many of Suet's charges have landed: 1 the range, 2 the dresser, 3 the cold room door. */
-export const landed = S => S.flags.suet_calm || S.flags.suet_rest || S.flags.soup_eaten ? 3 : Math.max(0, ORDER.indexOf(S.state.boss?.need ?? 'stove'));
+export const landed = S => S.flags.suet_calm || S.flags.suet_rest || S.flags.soup_eaten || S.puz.case?.suet?.wrong || S.puz.case?.suet?.truth ? 3 : S.flags.suet_hits || Math.max(0, ORDER.indexOf(S.state.boss?.need ?? 'stove'));
 export const suetFreed = S => !!(S.flags.suet_rest || S.puz.case?.suet?.done);
 export const hiddenIn = (S, id) => { for (const p of Object.values(S.players)) if (p.hide === id) return true; return false; };
 export const mix = (a, b, t) => a + (b - a) * t;
@@ -58,7 +58,7 @@ export function tinyTable(P, B, o = {}) {
   B.lathe('wood', 0, h, -0.05, [[0.2, 0], [0.225, 0.008], [0.225, 0.022], [0, 0.026]], 12, { color: c }); for (const [x, z] of [[-0.13, -0.18], [0.13, -0.18], [-0.13, 0.08], [0.13, 0.08]]) B.box('wood', x - 0.016, 0, z - 0.016, x + 0.016, h, z + 0.016, { color: c, skip: 'yY' });
   const lace = P.paint('b_doily', 64, 64, (g, W) => { g.fillStyle = '#e6dfcd'; g.beginPath(); for (let i = 0; i <= 48; i++) { const a = i / 48 * TAU, r = W * (0.45 + 0.04 * Math.cos(a * 12)); g.lineTo(W / 2 + Math.cos(a) * r, W / 2 + Math.sin(a) * r); } g.fill(); g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; g.beginPath(); g.arc(W / 2 + Math.cos(a) * W * 0.36, W / 2 + Math.sin(a) * W * 0.36, 2.6, 0, 7); g.fill(); } });
   B.flatCard('decal', lace, 0, h + 0.03, -0.05, 0.32, 0.32); bowl(B, 0, h + 0.028, -0.05, 0.08, [1.15, 1.12, 1.05]); spoon(B, -0.125, h + 0.028, -0.05);
-  if (o.chair !== false) B.at({ z: 0.24, ry: o.turn || 0 }, () => { const k = [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8]; B.bevel('wood', -0.12, 0.17, -0.11, 0.12, 0.195, 0.11, 0.008, { color: k }); for (const x of [-0.1, 0.1]) { B.box('wood', x - 0.013, 0, -0.1, x + 0.013, 0.17, -0.074, { color: k, skip: 'yY' }); B.box('wood', x - 0.013, 0, 0.074, x + 0.013, 0.46, 0.1, { color: k, skip: 'y' }); } B.box('wood', -0.09, 0.38, 0.08, 0.09, 0.44, 0.095, { color: k }); B.card('decal', bibArt(P), 0, 0.34, 0.066, 0.19, 0.22); });
+  if (o.chair !== false) B.at({ z: o.stair ? o.stair[1] - 0.03 : 0.24, y: o.stair ? o.stair[0] : 0, ry: o.turn || 0 }, () => { const k = [c[0] * 0.8, c[1] * 0.8, c[2] * 0.8]; B.bevel('wood', -0.12, 0.17, -0.11, 0.12, 0.195, 0.11, 0.008, { color: k }); for (const x of [-0.1, 0.1]) { B.box('wood', x - 0.013, 0, -0.1, x + 0.013, 0.17, -0.074, { color: k, skip: 'yY' }); B.box('wood', x - 0.013, 0, 0.074, x + 0.013, 0.46, 0.1, { color: k, skip: 'y' }); } B.box('wood', -0.09, 0.38, 0.08, 0.09, 0.44, 0.095, { color: k }); B.card('decal', bibArt(P), 0, 0.34, 0.066, 0.19, 0.22); });
 }
 /** Little wooden sign board. */
 export function plaque(B, rect, x, y, z, w, h, o = {}) { B.bevel(o.mat || 'brass', x - w / 2 - 0.012, y - h / 2 - 0.012, z, x + w / 2 + 0.012, y + h / 2 + 0.012, z + 0.018, 0.005, { color: o.color, skip: 'Z' }); B.card('paint', rect, x, y, z - 0.002, w, h); }

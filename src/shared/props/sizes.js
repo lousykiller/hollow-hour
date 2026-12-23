@@ -12,6 +12,7 @@ export const SIZES = {
   // storage
   wardrobe: [1.3, 2.2, 0.72, 'hide'], cupboard: [1.4, 2.1, 0.7, 'hide'], dresser: [2.0, 2.2, 0.55], sideboard: [2.0, 1.0, 0.55, 'see'], chinacab: [1.3, 2.1, 0.45], cabinet: [1.1, 1.25, 0.45, 'see'],
   toyshelf: [1.6, 1.4, 0.4, 'see'], chest: [1.2, 0.6, 0.65, 'low see'], trunk: [1.1, 0.65, 0.6, 'low see'], stack: [3.0, 2.4, 0.62], catalogue: [1.2, 1.25, 0.45, 'see'], jars: [1.8, 2.1, 0.4], preserves: [1.6, 1.9, 0.4], cylrack: [1.3, 1.6, 0.4],
+  pantry: [1.4, 2.1, 0.7, 'hide'], sink: [1.6, 1.0, 0.7, 'hide see'], butcher: [1.4, 0.92, 0.55, 'low see'], buckets: [0.6, 0.35, 0.4, 'low see'],
   winerack: [11.5, 2.1, 0.6], crate: [1.2, 0.8, 1.0, 'low see'], barrel: [0.75, 1.0, 0.75, 'see'], hidebarrel: [1.1, 1.5, 1.1, 'hide'], sacks: [0.9, 0.7, 0.8, 'low see'], luggage: [1.2, 0.75, 0.6, 'low see'],
   // beds and nursery
   bed: [1.3, 1.1, 2.1, 'hide see'], canopybed: [2.0, 2.6, 2.3, 'see'], crib: [1.4, 1.9, 0.8, 'see'], dollhouse: [1.8, 2.0, 1.1], rockinghorse: [0.5, 1.0, 1.1, 'see'], fort: [2.6, 1.9, 2.4, 'see'], pram: [0.65, 1.0, 1.0, 'see'], windtoy: [0.55, 1.1, 0.55, 'see'],
@@ -30,5 +31,7 @@ export const SIZES = {
   log: [5.6, 0.75, 0.8, 'low see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], topiary: [1.0, 2.0, 1.0],
   // things on walls or ceilings, or too small to block anyone
   portrait: [0.9, 1.2, 0.06, 'ghost'], kidportrait: [0.55, 0.7, 0.06, 'ghost'], wallclock: [0.7, 1.1, 0.12, 'ghost'], chalkboard: [1.3, 0.9, 0.05, 'ghost'], bellboard: [1.8, 0.7, 0.12, 'ghost'], certificate: [0.4, 0.5, 0.03, 'ghost'], hatch: [1.1, 0.9, 0.15, 'ghost'],
+  tally: [1.25, 1.02, 0.02, 'ghost'], tinytable: [0.5, 0.5, 0.6, 'ghost'], hamrail: [2.0, 0.7, 0.4, 'ghost'], jarshelf: [1.6, 0.85, 0.24, 'ghost'], bonebowl: [0.44, 0.2, 0.26, 'ghost'], nook: [0.4, 0.2, 0.3, 'ghost'], handprint: [0.17, 0.22, 0.02, 'ghost'], scratches: [0.72, 0.85, 0.02, 'ghost'],
+  steampipe: [4.6, 3.3, 0.4, 'ghost'], mist: [13, 0.5, 15, 'ghost'], rat: [0.2, 0.15, 0.3, 'ghost'], drain: [0.7, 0.02, 0.7, 'ghost'],
   tubes: [0.5, 1.3, 0.2, 'ghost'], rug: [2, 0.02, 1.4, 'ghost'], stain: [1.0, 0.01, 4.0, 'ghost'], clutter: [1, 0.3, 1, 'ghost'], chalkwall: [2.4, 1.35, 0.03, 'ghost'], bowl: [0.35, 0.12, 0.35, 'ghost'], servantbell: [0.35, 0.45, 0.25, 'ghost'], cobweb: [1, 1, 1, 'ghost'], laundry: [2.2, 1.2, 0.1, 'ghost'], mousehole: [0.25, 0.3, 0.05, 'ghost'], balloons: [1, 2, 1, 'ghost'], hangpots: [2.8, 1.0, 1.0, 'ghost'], birdcage: [0.5, 0.9, 0.5, 'ghost'], letters: [0.6, 0.05, 0.4, 'ghost'],
 };
