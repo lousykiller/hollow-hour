@@ -48,10 +48,13 @@ export function createEyes() {
   /** after c.update: o = { anim, torch, fear 0..1, speed, busy } */
   function pose(c, camera, dt, o) {
     const B = c.rig?.by; if (!B?.shL || !B.head) return; t += dt; const k = Math.min(1, dt * 11), fear = clamp(o.fear, 0, 1);
-    collar.visible = true; B.head.parent.updateWorldMatrix(true, false); collar.position.copy(B.head.position); collar.position.y -= 0.055; collar.position.z += 0.05; B.head.parent.localToWorld(collar.position); B.head.parent.getWorldQuaternion(collar.quaternion); B.head.scale.setScalar(0.0001); if (B.phonesEars) B.phonesEars.scale.setScalar(0.0001);
+    collar.visible = true; B.head.parent.updateWorldMatrix(true, false);
     camera.updateMatrixWorld(); q.setFromRotationMatrix(camera.matrixWorld); F.set(0, 0, -1).applyQuaternion(q); U.set(0, 1, 0).applyQuaternion(q); R.set(1, 0, 0).applyQuaternion(q);
     // stand a step behind your own eyes, or you look down into your collar
     const flat = Math.hypot(F.x, F.z) || 1, back = 0.13 - 0.05 * smooth(-0.35, -0.85, F.y); c.root.position.x = camera.position.x - F.x / flat * back; c.root.position.z = camera.position.z - F.z / flat * back; c.root.updateMatrixWorld(true);
+    const on = c.headless ? B.neck.parent : B.head.parent; if (c.headless) { c.headless(); on.updateWorldMatrix(true, false); const T = c.throat; collar.position.set(T[0], T[1] - (c.kind === 'dex' ? 0.035 : 0.004), T[2] - (c.kind === 'dex' ? 0.02 : 0.01)); collar.scale.set(Math.min(T[3], 0.092) / 0.066, 0.3, T[4] * (c.kind === 'dex' ? 1.4 : 1.2) / 0.06); } // a sculpted neck is long: put it away and close the collar
+    else { collar.position.copy(B.head.position); collar.position.y -= 0.055; collar.position.z -= 0.04; collar.scale.setScalar(1); }
+    on.localToWorld(collar.position); on.getWorldQuaternion(collar.quaternion); B.head.scale.setScalar(0.0001); if (B.phonesEars) B.phonesEars.scale.setScalar(0.0001);
     const base = HANDS[STANCE[o.anim]] || HANDS.low; beat += dt * (o.speed > 0.4 ? clamp(o.speed, 1, 6) * 2.6 : 1.3);
     if (last === null) last = 1;
     const F0 = F.clone(), U0 = U.clone(), R0 = R.clone(), scale = c.body.scale.y || 1;

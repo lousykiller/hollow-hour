@@ -1,6 +1,6 @@
 // Real photographs of the real puppets, taken by tools/photos.mjs and shipped as public/photos.json: one flashlight-under-the-chin face each for the
 // posters, and the group picture on the dashboard, with and without Wren. Each is a small JPEG address; nothing 3D is kept.
-const Z = 38, KIDS = ['milo', 'sage', 'wren', 'dex', 'ivy'], FACE = { milo: 1.5, sage: 1.63, dex: 1.53, ivy: 1.37, wren: 1.36 }, GLOW = { milo: 0.26, sage: 0.42, dex: 0.17, ivy: 0.26, wren: 0.36 };
+const Z = 38, KIDS = ['milo', 'sage', 'wren', 'dex', 'ivy'], FACE = { milo: 1.5, sage: 1.63, dex: 1.53, ivy: 1.37, wren: 1.36 }, GLOW = { milo: 0.5, sage: 0.8, dex: 0.42, ivy: 0.55, wren: 0.28 };
 
 export function takePhotos(render, actors, canvas) {
   const out = {}, aim = (x, y, z, X, Y, W) => ({ char: 'milo', x, y: y - 1.25, z, yaw: Math.atan2(x - X, z - W), pitch: Math.atan2(Y - y, Math.hypot(X - x, W - z)), st: 'away', room: 'yard', torch: true });
@@ -13,9 +13,9 @@ export function takePhotos(render, actors, canvas) {
   };
   try {
     for (const id of KIDS) { const y = FACE[id]; out[id] = snap({ a: who(id, -2.2, Z, { yaw: Math.PI, anim: id === 'milo' || id === 'wren' ? 'scared' : 'idle' }) }, [aim(-2.05, 0.55, Z + 1.15, -2.2, y, Z)], [-2.2, y - 0.12, Z + 2.6], [-2.2, y - 0.0, Z], id === 'wren' ? 0.74 : 0.7, 296, 344, 0.02, GLOW[id]); }
-    out.faces = {}; for (const id of KIDS) { const y = FACE[id]; out.faces[id] = snap({ a: who(id, -2.2, Z) }, [aim(-1.5, y + 0.35, Z + 1.9, -2.2, y, Z)], [-2.0, y + 0.02, Z + 2.6], [-2.2, y + 0.03, Z], id === 'wren' ? 0.64 : 0.7, 192, 192, 0.5, { sage: 0.7, wren: 0.55 }[id] || 0.32, { milo: 16, dex: 4 }[id] || 10); }
+    out.faces = {}; for (const id of KIDS) { const y = FACE[id]; out.faces[id] = snap({ a: who(id, -2.2, Z) }, [aim(-1.5, y + 0.35, Z + 1.9, -2.2, y, Z)], [-2.0, y + 0.02, Z + 2.6], [-2.2, y + 0.03, Z], id === 'wren' ? 0.64 : 0.7, 192, 192, 0.5, { sage: 1, wren: 0.4 }[id] || 0.68, { milo: 16, dex: 4 }[id] || 10); }
     const X = { milo: -3.45, sage: -2.85, wren: -2.25, dex: -1.7, ivy: -0.94 }, row = {}; for (const id of KIDS) row[id] = who(id, X[id], Z + (id === 'wren' ? 0.35 : 0), { emote: id === 'dex' || id === 'ivy' ? 'wave' : null });
-    const lamps = [aim(-3.1, 1.7, Z + 4, -2.9, 1.1, Z), aim(-1.4, 1.7, Z + 4, -1.6, 1.1, Z)], shot = r => snap(r, lamps, [-2.25, 1.35, Z + 4.6], [-2.25, 1.08, Z], 3.1, 520, 300, 0.9, 0.52);
+    const lamps = [aim(-3.1, 1.7, Z + 4, -2.9, 1.1, Z), aim(-1.4, 1.7, Z + 4, -1.6, 1.1, Z)], shot = r => snap(r, lamps, [-2.25, 1.35, Z + 4.6], [-2.25, 1.08, Z], 3.1, 520, 300, 0.9, 0.62);
     out.five = shot(row); const { wren: _, ...rest } = row; out.four = shot(rest);
   } catch (e) { console.warn('no photos', e); }
   actors.clear?.(); return out;

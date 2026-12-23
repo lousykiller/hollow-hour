@@ -102,12 +102,12 @@ elif KID=='sage': # a cloud of small curls, tied back from her face with a green
     Pv,Tv=scalp(th); solid(Pv-(Pv-C0)*.065,Tv,c1*1.0,wv(0,.35)); N_=vnormals(Pv,Tv); a_=np.linalg.norm(np.cross(Pv[Tv[:,1]]-Pv[Tv[:,0]],Pv[Tv[:,2]]-Pv[Tv[:,0]]),axis=1); Pts=[]
     for i in rng.choice(len(Tv),4000,p=a_/a_.sum()):
         b=rng.dirichlet((1,1,1)); p=b@Pv[Tv[i]]
-        if all(np.linalg.norm(p-o)>.0172*HS for o in Pts): Pts.append(p)
+        if all(np.linalg.norm(p-o)>.0176*HS for o in Pts): Pts.append(p)
     print('curls',len(Pts))
     for p in Pts: # each a plump little comma of hair
-        out=p-C0; h=np.linalg.norm(out); out/=h; big=np.clip((h/HS-.10)/.05,.45,1); u=np.cross(out,rng.normal(size=3)); u/=np.linalg.norm(u); v=np.cross(out,u); R=.0135*HS*big*rng.uniform(.85,1.2); r=.0108*HS*big; seg,sd=4,3; L=rng.uniform(3.6,4.8); c_=pick(); tn=rng.uniform(.8,1.12); o=len(HP); CARD.append(-len(HT)-1); LOCK[len(CARD)-1]=(o,seg,sd,0)
+        out=p-C0; h=np.linalg.norm(out); out/=h; big=np.clip((h/HS-.10)/.05,.45,1); u=np.cross(out,rng.normal(size=3)); u/=np.linalg.norm(u); v=np.cross(out,u); R=.0168*HS*big*rng.uniform(.85,1.2); r=.0132*HS*big; seg,sd=4,3; L=rng.uniform(3.6,4.8); c_=pick(); tn=rng.uniform(.8,1.12); o=len(HP); CARD.append(-len(HT)-1); LOCK[len(CARD)-1]=(o,seg,sd,0)
         for g in range(seg+1):
-            t=g/seg; a=t*L; cc=p+(u*np.cos(a)+v*np.sin(a))*R+out*(.004+.007*t)*HS; tg=-u*np.sin(a)+v*np.cos(a); s1=np.cross(tg,out); pr=np.interp(t,[0,.2,.7,1],[.55,1,.85,.2])
+            t=g/seg; a=t*L; cc=p+(u*np.cos(a)+v*np.sin(a))*R+out*(.008+.007*t)*HS; tg=-u*np.sin(a)+v*np.cos(a); s1=np.cross(tg,out); pr=np.interp(t,[0,.2,.7,1],[.55,1,.85,.2])
             for k in range(sd+1): b=2*np.pi*k/sd; m=s1*np.sin(b)+out*-np.cos(b); HP.append(cc+m*r*pr); nn=m*.75+out*.5; HN.append(nn/np.linalg.norm(nn)); HU.append(((2+.04+.46*(np.sin(b)+1))/4,1-(.05+t*.5))); HW.append(wv(0,.35+.25*big)); HC_.append(c_*tn*(.45+.55*np.clip(.5-np.cos(b)*.6,0,1)))
         for g in range(seg):
             for k in range(sd): a=o+g*(sd+1)+k; b=a+sd+1; HT.extend([(a,a+1,b),(a+1,b+1,b)])
@@ -118,11 +118,11 @@ else: # ivy: heavy, straight, black, over one eye
     def dn(q,n): o=q-(C0+np.array([0,.005,.09*HS])); o[2]=0; o/=max(np.linalg.norm(o),1e-6); return o*.8+n*.30-UP*.25
     def fall(p,d,t,n):
         a=np.clip((Hz-.075*HS-p[2])/(.05*HS),0,1); o=p-C0; o[2]=0; o/=np.linalg.norm(o); q=d-n*(d@n)*.6; return q*(1-a)*.8-UP*(.55+.9*a)+o*.10*(1-a)-o*.13*a
-    side=lambda q:abs(az(q))>.78
+    side=lambda q:abs(az(q))>.95
     for ly in range(3):
         for q in roots([46,42,30][ly],Z(lambda q:side(q) and q[2]>Hz-[.15,.10,.060][ly]*HS,[.017,.019,.021][ly])): z1=cutz+rng.normal(0,.004)-.012*np.cos(az(q)); lock(q,(q[2]-z1)*1.20+.02,rng.uniform(.034,.046)*HS,.009*HS,7,dn,fall,.008+.008*ly,pick(),rng.uniform(.82,1.08)*(.74+.13*ly),tall,sides=3,flat=1,stop=z1,blunt=1)
     for ly in range(2): # the fringe: brow length on her right, past the eye on her left
-        for q in roots([20,17][ly],Z(lambda q:abs(az(q))<1.0 and q[1]<C0[1]+.02 and q[2]>Hz-.07*HS,.0125)): k=np.clip((q[0]+.012)/.05,0,1); z1=brow*(1-k)+(EC[2]-.040*HS)*k+rng.normal(0,.003); lock(q,(q[2]-z1)*1.16+.012,rng.uniform(.026,.034)*HS,.008*HS,6,lambda q,n:-Y*.8+n*.45+X_*.35*(q[0]>-.02),lambda p,d,t,n:(d-n*(d@n)*.5)*.6-UP*(.5+.9*t)-Y*.45*(1-t)+X_*.16*(1-t)*(p[0]>-.02),.010+.007*ly,pick(),rng.uniform(.85,1.1)*(.82+.14*ly),lambda t:('head','hairB',.25*t),sides=3,flat=1,stop=z1,blunt=.5)
+        for q in roots([20,17][ly],Z(lambda q:abs(az(q))<1.0 and q[1]<C0[1]+.02 and q[2]>Hz-.07*HS,.0125)): k=np.clip((q[0]+.012)/.05,0,1); z1=brow*(1-k)+(EC[2]-.014*HS)*k+rng.normal(0,.003); lock(q,(q[2]-z1)*1.16+.012,rng.uniform(.026,.034)*HS,.008*HS,6,lambda q,n:-Y*.8+n*.45+X_*.35*(q[0]>-.02),lambda p,d,t,n:(d-n*(d@n)*.5)*.6-UP*(.5+.9*t)-Y*.45*(1-t)+X_*.16*(1-t)*(p[0]>-.02),.010+.007*ly,pick(),rng.uniform(.85,1.1)*(.82+.14*ly),lambda t:('head','hairB',.25*t),sides=3,flat=1,stop=z1,blunt=.5)
     for q in roots(40,Z(lambda q:side(q) and q[2]>Hz-.12*HS,.006)): z1=cutz+rng.normal(-.004,.006); card(q,(q[2]-z1)*1.2+.02,.010*HS,7,dn,fall,.024,pick(),rng.uniform(.8,1.1),tall,None,0,z1) # loose hairs
     bc=np.array([0,C0[1]+.045*HS,Hz+.024*HS]); R=.040*HS; na,nb_=12,8; Bp=[bc+R*.90*np.array([np.sin(v)*np.cos(u),np.sin(v)*np.sin(u),np.cos(v)*.9]) for v in np.linspace(.05,np.pi-.05,nb_) for u in np.linspace(0,2*np.pi,na,endpoint=False)]; Bt=[t for i in range(nb_-1) for k in range(na) for t in((i*na+k,(i+1)*na+k,i*na+(k+1)%na),(i*na+(k+1)%na,(i+1)*na+k,(i+1)*na+(k+1)%na))]; solid(np.array(Bp),np.array(Bt),c1*.6,wv(0,.3))
     for i in range(26): # the knot: fat straps wound round it
@@ -235,6 +235,9 @@ O.lod('hair',[wisps(.5),wisps(.24)])
 def clipz(): # the front of the jacket beside the zip, for things clipped to it
     j=[p for p in parts if p['name']=='jacket'][0]['P']; z=J['spine_03'][2]+.075; k=(np.abs(j[:,0]-.10)<.035)&(np.abs(j[:,2]-z)<.05)&(j[:,1]<hc[1]+.03); return [.10,fz(z),j[k][:,1].min()] if k.any() else [0,0,-.158]
 O.h['marks'].update(ear=[round(float(v),4) for v in (C3@np.array([np.abs(Pbody[Tb].reshape(-1,3)[np.abs(Pbody[Tb].reshape(-1,3)[:,2]-(EC[2]-.02))<.02][:,0]).max(),hc[1]+.01,EC[2]-.02])-np.array([0,sole+drop,0]))],neckY=fz(NECK),clip=[round(float(v),4) for v in clipz()],neckZ=0,hem=fz(hem),bun=fz(Hz+.024*HS))
+hp_=[p['P'] for p in parts if p['name']=='head'][0]; NC=[]
+for dz in(-.05,-.03,-.01,.01): q=hp_[(np.abs(hp_[:,2]-NECK-dz)<.012)]; NC.append([*(C3@(np.array([0,(q[:,1].min()+q[:,1].max())/2,NECK+dz])-J['spine_03'])).round(4).tolist(),round(float(np.abs(q[:,0]).max()),4),round(float(np.ptp(q[:,1])/2),4)] if len(q) else None)
+O.h['marks']['throat']=NC; print('throat',NC)
 O.save(W+KID+'.kid')
 import shutil; D=os.environ.get('KIDS_OUT',W+'out')+'/'; os.makedirs(D,exist_ok=True); shutil.copy(W+KID+'.kid',D+KID+'.kid')
 for a in('skin','cloth','clothn'): Image.open(W+f'{KID}-{a}.png').save(D+f'{KID}-{a}.webp',quality=86 if a!='clothn' else 88,method=6)

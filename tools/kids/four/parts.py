@@ -10,7 +10,7 @@ for v in B.data.vertices:
     if any(q.group==gi['body'] for q in v.groups): body[v.index]=True
 NECK=J['neck_01'][2]+.012; wr=J['hand_l']; el=J['lowerarm_l']; ax=(wr-el)/np.linalg.norm(wr-el); cut=wr-ax*.005
 sgn=np.where(P0[:,0]>0,1,-1); side=np.c_[sgn,np.ones(n),np.ones(n)]; dw=((P0-cut*side)*(ax*side)).sum(1)
-hk=body&(P0[:,2]>NECK-.085-.05*(P0[:,1]<-.01))&(np.abs(P0[:,0])<.12); handk=body&(np.abs(P0[:,0])>.25)&(dw>-.035)
+hk=body&(P0[:,2]>NECK-.085-.05*(P0[:,1]<-.01))&(np.abs(P0[:,0])<.12); handk=body&(np.abs(P0[:,0])>.25)&(dw>dict(ivy=.006,milo=-.006,sage=-.02,dex=-.035)[KID])
 Tb=T0[body[T0].all(1)]
 # ---- morphs, on the full body first
 ex={'blinkL':['eyeBlinkLeft'],'blinkR':['eyeBlinkRight'],'wide':['eyeWideLeft','eyeWideRight'],'squint':['eyeSquintLeft','eyeSquintRight','cheekSquintLeft','cheekSquintRight'],'browIn':['browInnerUp'],'browUpL':['browOuterUpLeft'],'browUpR':['browOuterUpRight'],'browDown':['browDownLeft','browDownRight'],'jaw':['jawOpen'],'smileL':['mouthSmileLeft'],'smileR':['mouthSmileRight'],'frown':['mouthFrownLeft','mouthFrownRight'],'stretch':['mouthStretchLeft','mouthStretchRight'],'funnel':['mouthFunnel'],'pucker':['mouthPucker'],'upper':['mouthUpperUpLeft','mouthUpperUpRight'],'lower':['mouthLowerDownLeft','mouthLowerDownRight'],'sneer':['noseSneerLeft','noseSneerRight'],'press':['mouthPressLeft','mouthPressRight'],'bite':['mouthRollLower']}
@@ -127,9 +127,11 @@ if k.sum()>1700: lg=list(decimate(Ps,lg[2],Us,lg[3],1600/k.sum()))
 if K['skirt']: # thinner thighs where a long top covers them, or knees come through it
     q=lg[0]; k_=np.clip((q[:,2]-(hem+.015))/.07,0,1)*np.clip((J['pelvis'][2]+.05-q[:,2])/.05,0,1); sd=np.where(q[:,0]>0,1,-1); a_=J['thigh_l']; b_=J['calf_l']; t_=np.clip((a_[2]-q[:,2])/(a_[2]-b_[2]),0,1)[:,None]; c_=(a_+(b_-a_)*t_)*np.c_[sd,np.ones(len(q)),np.ones(len(q))]; lg[0]=q+np.c_[c_[:,:2]-q[:,:2],0*sd]*(.20*k_)[:,None]
 col=glob.glob(P+'*/clothes/'+C['legs']+'/*diffuse*')+[f for f in glob.glob(P+'*/clothes/'+C['legs']+'/*') if f.lower().endswith(('.png','.jpg')) and 'norm' not in f.lower()]; print('legs',len(lg[2]),col[:2]); add('cloth','legs',*lg,carry(P0,Tb,W0,lg[0]),Image.open(col[0]).convert('RGBA'),1,(0,.85,0,0))
+def still(W): # the shirt under a jacket follows the chest and never the arms, or it comes through the jacket when they fold
+    W=W.copy(); q=[BONES.index(b+s) for b in('sh','el') for s in'LR']; W[:,BONES.index('chest')]+=W[:,q].sum(1); W[:,q]=0; return W
 te=evalmesh(bpy.data.objects['W_tee'],'teeW'); Pq,Uq,Tq,Lq=arrays(te); c=Pq[Tq].mean(1); neck=(c[:,2]>NECK-.055)&(np.abs(c[:,0])<.11)
-k=((((c[:,1]<.0)&(np.abs(c[:,0])<.125))|neck)&(c[:,2]>J['pelvis'][2]-.075)) if K['open'] else neck
-if KID!='ivy': tl=[Pq,Uq,Tq[k],Lq[k]]; tl=list(decimate(Pq,tl[2],Uq,tl[3],800/k.sum())) if k.sum()>900 else tl; add('cloth','tee',*tl,carry(P0,Tb,W0,tl[0]),Image.new('RGBA',(64,64),(214,208,196,255)),1,(0,.9,0,0)); print('tee',len(tl[2]))
+k=((((c[:,1]<.0)&(np.abs(c[:,0])<np.interp(c[:,2],[NECK-.30,NECK-.20],[.125,.078])))|neck)&(c[:,2]>J['pelvis'][2]-.075)) if K['open'] else neck
+if KID!='ivy': tl=[Pq,Uq,Tq[k],Lq[k]]; tl=list(decimate(Pq,tl[2],Uq,tl[3],800/k.sum())) if k.sum()>900 else tl; add('cloth','tee',*tl,still(carry(P0,Tb,W0,tl[0])),Image.new('RGBA',(64,64),(214,208,196,255)),1,(0,.9,0,0)); print('tee',len(tl[2]))
 sh=evalmesh(bpy.data.objects['W_shoes'],'shoeW'); Pq,Uq,Tq,Lq=arrays(sh); r=decimate(Pq,Tq,Uq,Lq,min(1,1300/len(Tq))); w=carry(P0,Tb,W0,r[0]); col=[f for f in glob.glob(P+'*/clothes/'+C['shoes']+'/*') if f.lower().endswith(('.png','.jpg')) and 'norm' not in f.lower()]; col=[f for f in col if 'diffuse' in f.lower()] or col; add('cloth','shoes',*r,w,Image.open(col[0]).convert('RGBA'),1,(0,.5,0,0)); print('shoes',len(r[2]),col)
 # ---- a loop of cloth round the neck: Milo's hood lying on his back, Ivy's rolled collar
 if KID in('milo','ivy'):

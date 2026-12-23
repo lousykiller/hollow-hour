@@ -78,6 +78,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
     P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim) + (lugs ? '+h' : torch ? '+t' : '') + (frightened ? '!' : ''));
     if (R) { stood += ((OFF.has(anim) ? 0 : 1) - stood) * ease(14); if (stood > 0.01) { const g = -soles(B, M.ank); B.hips.position.y += (AIRY.has(anim) ? Math.max(0, g) : clamp(g, -0.14, 0.3)) * stood; } }
   };
+  if (body) { const top = [body.meshes.skin, body.meshes.hair, body.meshes.brow].filter(Boolean), up = c.update; c.throat = R.H.marks.throat[1]; c.headless = () => { for (const m of top) m.visible = false; }; c.update = (d, s) => { for (const m of top) m.visible = true; up(d, s); }; } // through their own eyes there is no head and no neck; every update puts them back
   c.heave = () => { heaveT = 0; }; c.update(0, {}); return c;
 }
 // The shared poses were drawn on other legs, so a real kid's hips are set by their own feet: the lower sole is on the floor.

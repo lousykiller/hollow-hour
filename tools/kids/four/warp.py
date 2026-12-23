@@ -2,6 +2,18 @@ import numpy as np
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
 def warp(P,A): # A: anchors in the same units as P. Works on points and on points moved by a smile, so faces keep working
     P=np.array(P,float); t=A['t']; u=np.linalg.norm(A['eye'][0]-A['eye'][1])/.0605 # one unit = one metre of an ordinary head
+    for F in A.get('fing',[]): # fingers lie beside each other, as they do in a hand nobody is thinking about
+        F=np.array(F); D=F[:,1]-F[:,0]; ln=np.linalg.norm(D,axis=1); D/=ln[:,None]; k=np.clip(np.einsum('nfk,fk->nf',P[:,None]-F[None,:,0],D),0,ln*1.1); dist=np.linalg.norm(P[:,None]-F[None,:,0]-k[...,None]*D,axis=2); who=dist.argmin(1); hit=dist.min(1)<.022*u; P1=P.copy()
+        for f in(0,2,3):
+            m=hit&(who==f); to=D[1]+(D[f]-D[1])*.08; to/=np.linalg.norm(to); ax=np.cross(D[f],to); sn=np.linalg.norm(ax); ax/=sn; w=ss(-.004,.022,((P[m]-F[f,0])@D[f])/u); a=np.arcsin(sn)*w[:,None]; q=P[m]-F[f,0]; P1[m]=F[f,0]+q*np.cos(a)+np.cross(ax,q)*np.sin(a)+ax*(q@ax)[:,None]*(1-np.cos(a))
+        P=P1
+    if t.get('leg'): # thighs and calves to carry those shoulders, and a wider stance
+        P0=P.copy(); H_=np.array(A['hip']); K_=np.array(A['knee']); F_=np.array(A['ank'])
+        for h,kn,an in zip(H_,K_,F_):
+            sg=np.sign(h[0]); on=(P0[:,0]*sg>0)*(P0[:,2]<h[2]+.10*u)*(np.abs(P0[:,0])<abs(h[0])+.16*u)
+            def sg_(a,b): d=b-a; k=np.clip(((P0-a)@d)/(d@d),0,1); c=a+k[:,None]*d; return c,np.linalg.norm(P0-c,axis=1),k
+            c1,d1,k1=sg_(h,kn); c2,d2,k2=sg_(kn,an); near=d1<d2; c=np.where(near[:,None],c1,c2); top=1-ss(-.02,.10,(P0[:,2]-h[2])/u); am=np.where(near,1-.25*k1,(.75+.35*np.sin(np.pi*np.clip(k2*1.5,0,1)))*(1-ss(.72,.98,k2)))*top*on
+            P=P+(P0-c)*np.array([1,1,0])*((t['leg']-1)*am)[:,None]; P[:,0]+=sg*t.get('stance',0)*u*top*on*ss(0,.05,np.abs(P0[:,0])/u)
     for e in A['eye']:
         d=P-e; r=np.linalg.norm(d*[1,.8,1],axis=1)/u; k=1-ss(.013,.060,r); sg=np.sign(e[0]); P=e+d*(1+(t['eye']-1)*k)[:,None]+np.array([sg*.0040,-.0045,-.001])*u*k[:,None]
     if t.get('arm'): # bulk: thicker arms and neck, a deeper chest, shoulders further out
@@ -17,6 +29,6 @@ def warp(P,A): # A: anchors in the same units as P. Works on points and on point
     h=A['head']; q=P[:,2]-h[2]+.55*np.clip(-(P[:,1]-h[1]),-.02*u,.12*u); w=ss(-.075*u,.015*u,q)*(np.abs(P[:,0])<.2*u); P=P+(P-(h-np.array([0,0,.03*u])))*((t['head']-1)*w)[:,None]
     for h,e in zip(A['hand']+np.array([[1.,0,0],[-1.,0,0]])*t.get('out',0)*u,A['el']+np.array([[1.,0,0],[-1.,0,0]])*t.get('out',0)*u):
         a=(h-e)/np.linalg.norm(h-e); s=((P-h)@a)/u; near=(np.linalg.norm(P-h,axis=1)<.32*u)*(P[:,0]*np.sign(h[0])>abs(h[0])-.13*u); w=ss(-.05,.03,s)*near; P=P+(P-h)*((t['hand']-1)*w)[:,None]
-    for a,toe in zip(A['ank'],A['toe']): # bigger shoes, still flat on the floor
+    for a,toe in zip(np.array(A['ank'])+np.array([[1.,0,0],[-1.,0,0]])*t.get('stance',0)*u,A['toe']): # bigger shoes, still flat on the floor
         w=(1-ss(-.0,.10,(P[:,2]-a[2])/u))*(P[:,0]*a[0]>0)*(np.linalg.norm(P[:,:2]-a[:2],axis=1)<.35*u); P=P+np.c_[P[:,:2]-a[:2],0*w]*((t.get('foot',1)-1)*w)[:,None]
     return P

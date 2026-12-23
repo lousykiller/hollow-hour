@@ -9,7 +9,7 @@ def toon(b,t): # halfway to an animated film: bigger eyes, head and hands on the
         if k.value and not k.mute: cur+=(np.array([q.co for q in k.data])-base)*k.value
     gi={g.name:g.index for g in b.vertex_groups}; print('groups',[n for n in gi if 'eye' in n or 'joint' in n][:60])
     def c(n): i=gi[n]; return cur[[v.index for v in b.data.vertices if any(q.group==i for q in v.groups)]].mean(0)
-    A=dict(t=t,eye=[c('helper-l-eye'),c('helper-r-eye')],head=c('joint-head'),neck=c('joint-neck'),hand=[c('joint-l-hand'),c('joint-r-hand')],el=[c('joint-l-elbow'),c('joint-r-elbow')],sh=[c('joint-l-shoulder'),c('joint-r-shoulder')],pel=c('joint-pelvis'),ank=[c('joint-l-ankle'),c('joint-r-ankle')],toe=[c('joint-l-foot-1'),c('joint-r-foot-1')]); s=b.scale[0]; print('anchors',A,'scale',s)
+    A=dict(t=t,eye=[c('helper-l-eye'),c('helper-r-eye')],head=c('joint-head'),neck=c('joint-neck'),hand=[c('joint-l-hand'),c('joint-r-hand')],el=[c('joint-l-elbow'),c('joint-r-elbow')],sh=[c('joint-l-shoulder'),c('joint-r-shoulder')],pel=c('joint-pelvis'),ank=[c('joint-l-ankle'),c('joint-r-ankle')],toe=[c('joint-l-foot-1'),c('joint-r-foot-1')],hip=[c('joint-l-upper-leg'),c('joint-r-upper-leg')],knee=[c('joint-l-knee'),c('joint-r-knee')],fing=[[[c(f'joint-{q}-finger-{f}-{j}') for j in(1,4)] for f in(2,3,4,5)] for q in 'lr']); s=b.scale[0]; print('anchors',A,'scale',s)
     new=warp(cur,A); k=b.shape_key_add(name='toon',from_mix=False); d=new-cur
     for i,q in enumerate(k.data): q.co=Vector(base[i]+d[i])
     k.value=1; pickle.dump(dict(A=A,scale=s,cur=cur,mw=np.array(b.matrix_world)),open(W+KID+'toon.pkl','wb')); print('toon moved',np.abs(d).max())
