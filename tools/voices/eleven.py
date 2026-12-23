@@ -31,6 +31,8 @@ def e_latch(x): return room(mix((x, 1, 0), (whisper(x), .14, 0), (body(x, 1.04),
 def e_thorne(x): n = len(x) + SR // 2; wind = band(np.random.default_rng(1).standard_normal(n) * .012, 250, 900, 2); return room(mix((x, 1, 0), (body(x, .92), .25, 0), (whisper(x), .15, 0), (wind, 1, 0)), 1.1, .1, 4000)
 def e_ghost(x): # Pip, as Rama chose her: weak, wispy, higher, an echo that arrives just before she speaks
     y = body(x, 1.08, 3.2); d = band(mix((y, .72, 0), (whisper(y), .32, 0), (band(body(y, 1, 12), 2500), .05, .02)), 190); return swell(room(d, 2.4, .2, 8000), .5, .12)
+wire = lambda x: room(band(drive(x, 2), 330, 3300), .2, .04)
+tin = lambda x: room(mix((x, .7, 0), (ring(x, [(523, 1), (1180, .8), (2260, .6), (3150, .4)], .05), .3, .003)), .7, .12, 5000)
 def e_far(x): return room(x, 1.5, .11, 6500)
 C = {
  'voice':  ('A warm, refined English gentleman in his late sixties. Rich, amused, velvety low tenor, 1920s manners, the host of the best party in town who is delighted you came. Close to the microphone, unhurried, kind. Perfect audio quality.', '[warmly]', .5, e_tube),
@@ -48,6 +50,10 @@ C = {
  'ivy':    (KID + 'American woman, 21. Soft, dreamy, airy, slow, says strange true things without any weight.', '[quietly]', .5, light()),
  'gerald': ('American man, 21, Californian. Fast, friendly, nasal light tenor, laid-back 1980s movie enthusiasm, says whoa a lot. Perfect audio quality.', '[excited]', 0, light(.7, .1)),
  'donna':  ('American woman, 50, Midwestern. Warm, steady, worn voice on the phone late at night, trying very hard not to cry. Perfect audio quality.', '[voice breaking slightly]', .5, light(.3, .04)),
+ 'portrait': ('An extremely old aristocratic Englishwoman in an oil painting. Cracked, haughty, theatrical, withering, thoroughly bored of everyone. Perfect audio quality.', '[haughty]', .5, light(.8, .1)),
+ 'armour':  ('A cowardly middle-aged Englishman hiding inside a suit of armour. Trembling, breathless, well spoken, trying to sound brave. Perfect audio quality.', '[nervous]', 0, tin),
+ 'phone':   ('An American telephone switchboard operator woman from the 1930s. Bright, nasal, brisk, professional, chewing gum manners. Perfect audio quality.', '[brisk]', .5, wire),
+ 'tony':    ('A tired New York pizza shop owner, fifties, thick Brooklyn accent, gruff, kind underneath. Perfect audio quality.', '[gruff]', .5, wire),
 }
 hedge = lambda x: swell(mix((x, .7, 0), (whisper(x), .6, 0), (whisper(body(x, .85)), .25, .12), (whisper(body(x, 1.15)), .2, .22)), 1, .35)
 # a role that borrows somebody else's voice: (whose, tag, stability, effects)
@@ -70,8 +76,8 @@ voices = lambda: {v['name'][len(PRE):]: v['voice_id'] for v in json.loads(call('
 def decode(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], stdout=subprocess.PIPE, check=True).stdout, 'f4').astype('f8')
 def trim(x): i = np.flatnonzero(np.abs(x) > .012 * np.abs(x).max()); return x[max(0, i[0] - 600):i[-1] + 1800] if len(i) else x
 def role(who): return ALIAS[who] if who in ALIAS else (who, *C[who][1:])
-ACT = json.load(open(f'{HERE}/acting.json')) if os.path.exists(f'{HERE}/acting.json') else {}
-BORROW = {'a4_hedge_mimic': 'wren', 'a4_wren_mimic': 'wren'} # lines spoken in somebody else's voice
+ACT = {**json.load(open(f'{HERE}/acting.json')), **json.load(open(f'{HERE}/acting_gags.json'))}
+BORROW = {'ph_1926': 'latch', 'ph_843': 'tony', 'ph_843b': 'tony', 'a4_hedge_mimic': 'wren', 'a4_wren_mimic': 'wren'} # lines spoken in somebody else's voice
 def take(ids, who, text, seed=7, act=None, fx=None):
     whose, tag, stab, f0 = role(who); said = f'{tag} {text}'.strip()
     if act: said, stab = act if isinstance(act, list) else (act, .5)
@@ -115,7 +121,7 @@ def main():
         with ThreadPoolExecutor(3) as p: list(p.map(one, json.load(open(a[0]))))
     elif cmd == 'game': # python eleven.py game OUTDIR [id ...]   (ids limit it to those lines, for retakes and tests)
         out = a[0] if a else f'{ROOT}/public/vo'; only = set(a[1:]); os.makedirs(out, exist_ok=True); ids = voices(); idx = f'{out}/index.json'; old = json.load(open(idx)) if os.path.exists(idx) else {}
-        S = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {SCRIPT as S} from './src/shared/script.js';console.log(JSON.stringify(S))"], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout)
+        S = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {SCRIPT} from './src/shared/script.js';import {LINES} from './src/shared/text/puzzles.js';console.log(JSON.stringify({...Object.fromEntries(Object.entries(LINES).filter(([, l]) => l.who)), ...SCRIPT}))"], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout)
         jobs = [(id, v, w if l['who'] == 'party' else '', BORROW.get(id, w), t, l.get('tag')) for id, l in S.items() if l.get('tag') not in ('card', 'chalk', 'note') and l['who'] != 'house' and (not only or id in only)
                 for v, t in enumerate(l['text'] if isinstance(l['text'], list) else [l['text']]) for w in (('milo', 'sage', 'dex', 'ivy') if l['who'] == 'party' else (l['who'],))]
         def one(j):
