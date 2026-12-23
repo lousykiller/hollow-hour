@@ -28,6 +28,12 @@ export const WORLD_TEXT = {
     fuse: ['Copper for Kitchen.', 'Glass for Great Hall.', 'Iron for Upstairs.', 'Steam before spark.'], slots: ['K', 'G', 'U'],
     pip8: 'Pip, 8', crate: ['THIS WAY UP', 'VANE & CO. CLOCKS'], vintage: ['1926', '1926', '1926', 'STILL 1926'], valve: 'HOLD ON', nothere: 'NOT THIS WAY EITHER',
     butler: 'I did not see this.', kids: ['Tom', 'Bea', 'Wilf', 'Ada', 'Pip'], mouse: 'M. OUSE', tube: 'SPEAK UP',
+    flight: { // the two back stairs
+      coats: ['SUET', 'LATCH', 'THORNE', 'NETTLE', 'NEW BOY'], kids: [['Edie', 1.17], ['Tom', 1.28], ['Bea', 1.4], ['Wilf', 1.52], ['Gerald', 1.66]], tall: 'NANNY', nanny: [['1926', 1.8], ['1931', 1.98], ['1944', 2.14], ['1959', 2.34], ['1986', 2.6]], over: '1998',
+      moved: 'Moved, at the request\nof the family below.', mouse: 'THE FOUNDER', rat: 'M. OUSE, JNR', bells: ['NURSERY', 'MRS. VANE', 'PIP', 'NOBODY', 'TOWER', 'CELLAR'], downBells: ['SOUP', 'MORE SOUP', 'HELP', 'NEVER MIND'],
+      upJars: ['BUTTONS', 'CANDLE\nENDS', 'KEYS TO\nNOTHING', 'MILK\nTEETH', 'DUST\n(BEST)', 'LAST\nSUMMER'], downJars: ['BROTH', 'BROTH 2', 'STARES', 'DO NOT\nWAKE', 'HUNGRY', 'LOOSE'],
+      bibs: ['TOM', 'BEA', 'WILF', 'ADA', 'YOU'], stepsDown: '22 STEPS.\nMIND THE LAST.', stepsUp: '23', sit: 'SIT. EAT.\nTHEN DOWN.',
+      rules: ['ON THIS STAIR', '1 WE ARE QUICK', '2 WE ARE QUIET', '3 WE DO NOT COUNT', '4 IF IT KNOCKS', '  IT IS NOT STAFF'], supper: ['FOR SUPPER', '-TOM', '-BEA', '-WILF', '-ADA', 'FOUR MORE'] },
   },
   childhood: {
     // backs of the hall portraits: every one is a visitor. The boy from 1986 was never caught, so his frame is empty.
