@@ -6,7 +6,7 @@ export default {
     E('_hearth', 8); for (const [x, z] of [[8.0, 5], [8.0, 12.6], [19.9, 1.1], [16.6, 0.95]]) put('_candelabra', x, z);
     put('nightlight', 8.2, 14.6, 0, { id: 'n_library' }); put('lectern', 12, 8, 0, { id: 'li_riddle' }); put('globe', 14.6, 8, 0, { id: 'li_globe' });
     put('stack', 17.4, 12.6, 0, { id: 'li_stack_1' }); put('stack', 11.6, 12.0, 0, { id: 'li_stack_2' }); put('stack', 17.2, 3.4, 0, { id: 'li_stack_3' });
-    put('wingchair', 18.4, 6.75, 215); put('wingchair', 18.4, 9.3, 325); put('sidetable', 17.6, 8, 0, { id: 'li_side' }); put('readtable', 10.6, 5.2, 0, { id: 'li_table' }); put('hallchair', 10.6, 6.15, 0);
+    put('wingchair', 18.4, 6.75, 215); put('wingchair', 18.4, 9.3, 325); put('sidetable', 17.6, 8, 0, { id: 'li_side' }); put('readtable', 10.6, 5.2, 0, { id: 'li_table' }); put('loose', 10.6, 5.22, 0, { id: 'li_spell', y: 0.803 }); put('hallchair', 10.6, 6.15, 0);
     put('catalogue', 7.8, 8.2, 270, { id: 'li_catalogue' }); put('screen', 19.7, 14.9, 45, { id: 'li_hide' });
     put('riddleshelf', 11.6, 0.62, 180, { id: 'li_shelf' }); put('ladder', 14.95, 0.98, 180, { id: 'li_ladder' }); put('coatstand', 16.75, 15.35, 0, { id: 'li_coats' });
     for (const [n, x, z, ry] of [[1, 20.36, 3, 90], [2, 20.36, 12, 90], [3, 14, 15.38, 0], [4, 7.64, 10, 270], [5, 14, 0.64, 180]]) put('bookledge', x, z, ry, { id: 'li_ledge_' + n, y: 1.13, spot: 'li_book_' + n }); put('bookledge', 17.6, 8, 0, { id: 'li_ledge_6', y: 0.68, spot: 'li_book_6', bare: 1 });
@@ -29,13 +29,13 @@ export default {
     S('caketable', 24.4, { id: 'ba_cake' }); E('coatcheck', -1.1, { id: 'ba_hide' }); put('stand', 20, -18.3, 180, { id: 'ba_tray' }); N('lastdoor', 20, { id: 'ba_door' });
     for (const [x, guest] of [[15.45, 0], [16.2, 1], [19.75, 2], [20.5, 3]]) S('ballchair', x, { guest }); for (const x of [15.4, 16.2]) N('ballchair', x); for (const z of [-7.6, -8.5, -12.4, -13.3]) W('ballchair', z); put('ballchair', 22.7, -7.2, 160, { guest: 4 });
     S('gildedbench', 18.0); W('coatrail', -1.9, { w: 1.4 }); E('coatrail', -4.2, { w: 1.8 }); put('balloons', 22, -3.5, 0, { y: 2.4 }); put('balloons', 13.5, -7, 0, { y: 3.0 }); put('balloons', 18.2, -15.8, 0, { y: 2.1 });
-    put('partyfloor', 17, -6, 0, { id: 'ba_confetti' }); put('partyfloor', 22.5, -14.5, 40, { id: 'ba_confetti_2' }); S('garland', 24.4, { y: 3.0, d: 0.5 }); put('cobweb', 28.0, -19.0, 90, { y: 6.6, w: 2, d: 2, h: 1.6 }); put('cobweb', 12.0, -19.0, 180, { y: 6.6, w: 2, d: 2, h: 1.6 });
+    put('partyfloor', 17, -6, 0, { id: 'ba_confetti' }); put('loose', 18.6, -9.6, 0, { id: 'ba_steps' }); put('partyfloor', 22.5, -14.5, 40, { id: 'ba_confetti_2' }); S('garland', 24.4, { y: 3.0, d: 0.5 }); put('cobweb', 28.0, -19.0, 90, { y: 6.6, w: 2, d: 2, h: 1.6 }); put('cobweb', 12.0, -19.0, 180, { y: 6.6, w: 2, d: 2, h: 1.6 });
   },
   workshop({ put, N, S, W, E }) {
     for (const [x, z] of [[-6.4, -13.3], [6.4, -13.3], [-6.4, -0.7]]) put('_candelabra', x, z);
     put('projector', 0, -6.5, 0, { id: 'ws_projector' }); N('filmscreen', 0, { id: 'ws_screen' }); put('nightlight', 6, -1.2, 0, { id: 'n_workshop' });
     E('workbench', -4.6, { id: 'ws_bench' }); W('cylrack', -5, { id: 'ws_blank' }); W('tubehub', -9.6, { id: 'ws_tubes' }); E('jars', -11.8, { id: 'ws_jars' }); N('clockworks', -4.2, { id: 'ws_clockworks', w: 3.3, h: 3.7, d: 0.95 }); N('clockworks', 4.1, { id: 'ws_clockworks_2', w: 3.1, h: 3.4, d: 0.95, mirror: 1 }); S('greatworks', 0, { id: 'ws_great' });
-    put('stool', 4.9, -4.6, 90); W('trunk', -2.4); S('desk', -4.2, { id: 'ws_desk' });
+    put('stool', 4.9, -4.6, 90); put('loose', 4.9, -4.6, 60, { id: 'ws_hand', y: 0.55 }); W('trunk', -2.4); S('desk', -4.2, { id: 'ws_desk' });
   },
   tower({ put }) {
     for (const x of [-10.65, 10.65]) for (const z of [-29.65, -25.4, -12.6, -8.35]) put('_post', x, z, 0, { h: 14 });

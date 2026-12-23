@@ -32,7 +32,7 @@ export function scarf(B, line, o = {}) {
   const rib = 0.32; let i0 = 0;
   while (i0 < n - 1) { const band = Math.floor((line[i0][2] + from) / rib); let i1 = i0 + 1; while (i1 < n - 1 && Math.floor((line[i1][2] + from) / rib) === band) i1++;
     const c = WOOL[((band % 8) + 8) % 8], seg = i1 - i0;
-    B.surf('linen', (u, v) => { const i = i0 + Math.round(v * seg), [sx, sz] = side(i), p = line[i], k = (u - 0.5) * 2 * w * (1 + 0.08 * Math.sin(p[2] * 5)); return [p[0] - sx * k, 0.012 + y(p[2]) + 0.012 * (1 - Math.abs(u * 2 - 1)) + 0.006 * Math.sin(p[2] * 9), p[1] - sz * k]; }, 4, seg, { color: p => mul(c, 1.15 + 0.35 * Math.sin((p[0] + p[2]) * 60)) });
+    B.surf('linen', (u, v) => { const i = i0 + Math.round(v * seg), [sx, sz] = side(i), p = line[i], k = (0.5 - u) * 2 * w * (1 + 0.08 * Math.sin(p[2] * 5)); return [p[0] - sx * k, 0.012 + y(p[2]) + 0.012 * (1 - Math.abs(u * 2 - 1)) + 0.006 * Math.sin(p[2] * 9), p[1] - sz * k]; }, 4, seg, { color: p => mul(c, 1.15 + 0.35 * Math.sin((p[0] + p[2]) * 60)) });
     i0 = i1; }
 }
 /** Tassels at the end of a scarf. */
