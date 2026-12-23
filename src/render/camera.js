@@ -1,5 +1,7 @@
 // Third-person follow camera (Roblox feel) that never enters walls, floors or furniture.
+import * as THREE from 'three';
 import { ANCHORS } from '../shared/anchors.js';
+const _a = new THREE.Vector3(), _b = new THREE.Vector3(), _up = new THREE.Vector3(0, 1, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _r = new THREE.Quaternion();
 const T = 0.15, M = 0.16;
 
 export function createRig(mapdata, mansion) {
@@ -35,9 +37,9 @@ export function createRig(mapdata, mansion) {
     for (let t = 0.06; t <= max + 1e-6; t += 0.07) { if (!free(a[0] + dir[0] * t, a[1] + dir[1] * t, a[2] + dir[2] * t)) break; good = t; }
     return good;
   }
-  let look = 0, lean = 0, at = null, fpK = 0, step = 0, dist = 3.2, side = 0.45, sy = null, shakeA = 0, t = 0, px = 0, pz = 0, from = null, relT = 0, relD = 1;
+  let sat = 0, chair = null, look = 0, lean = 0, at = null, fpK = 0, step = 0, dist = 3.2, side = 0.45, sy = null, shakeA = 0, t = 0, px = 0, pz = 0, from = null, relT = 0, relD = 1;
   return {
-    free, fade: 1, firstPerson: false,
+    free, fade: 1, firstPerson: false, /** 0..1: how far your eyes have gone to the film. */ seat: 0,
     /** A cutscene owns the camera: view.shot is { pos:[x,y,z], look:[x,y,z], fov, roll? }. */
     film(camera, shot, me, dt, { reduceMotion = false } = {}) {
       t += dt; shakeA *= Math.exp(-dt * 3.5); const k = reduceMotion ? 0 : shakeA, [x, y, z] = shot.pos, dx = shot.look[0] - x, dy = shot.look[1] - y, dz = shot.look[2] - z;
@@ -49,7 +51,7 @@ export function createRig(mapdata, mansion) {
     /** The scene is over: drift from the last shot into the player's own view instead of cutting. */
     release(camera, secs = 1.1) { from = { p: camera.position.clone(), q: camera.quaternion.clone(), f: camera.fov }; relT = relD = secs; },
     shake(a) { shakeA = Math.min(1.5, shakeA + a); },
-    update(camera, p, input, dt, { reduceMotion = false, snap = false, gentle = false, focus = null, hurry = false } = {}) {
+    update(camera, p, input, dt, { reduceMotion = false, snap = false, gentle = false, focus = null, hurry = false, seat = null } = {}) {
       t += dt;
       // LOOK BEHIND: a fast glance over the shoulder; your feet keep going the way they were
       look += ((input.back ? 1 : 0) - look) * (snap ? 1 : 1 - Math.exp(-dt * 16)); if (look < 0.002) look = 0;
@@ -88,6 +90,10 @@ export function createRig(mapdata, mansion) {
       const fov = camera.aspect < 1 ? 78 + 6 * fpK : 62 + 13 * fpK;
       let f = fov;
       if (relT > 0 && from) { const u = 1 - (relT -= dt) / relD, k = u >= 1 ? 1 : u * u * (3 - 2 * u); f = from.f + (fov - from.f) * k; camera.position.lerpVectors(from.p, camera.position, k); camera.quaternion.slerpQuaternions(from.q, camera.quaternion.clone(), k); if (k < 0.995) { const far = Math.hypot(camera.position.x - p.x, camera.position.y - (sy ?? p.y) - 1.5, camera.position.z - p.z); this.fade = Math.max(this.fade, Math.min(1, Math.max(0, (far - 1.1) / 0.8))); if (far > 1.1) this.firstPerson = false; } }
+      // holding on to the film: your eyes go to the best seat for as long as you hold, and come back when you let go or look behind you
+      if (seat) chair = seat; sat = Math.max(0, Math.min(1, sat + (seat && !input.back ? dt / 1.5 : -dt / 0.9))); if (snap && !seat) sat = 0; this.seat = sat * sat * sat * (sat * (sat * 6 - 15) + 10);
+      if (sat > 0 && chair) { const k = this.seat, x = camera.position.x, y = camera.position.y, z = camera.position.z; _q.copy(camera.quaternion); _m.lookAt(_a.set(...chair.pos), _b.set(...chair.look), _up); _r.setFromRotationMatrix(_m); camera.quaternion.slerpQuaternions(_q, _r, k); camera.position.set(x, y, z).lerp(_a, k); f += (chair.fov - f) * k;
+        const far = Math.hypot(camera.position.x - p.x, camera.position.z - p.z); if (k > 0.3) { this.firstPerson = false; this.fade = Math.max(this.fade, Math.min(1, Math.max(0, (far - 0.5) / 0.6))); } }
       if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); }
       return { yaw, pitch, forward: [fx, fy, fz] };
     },

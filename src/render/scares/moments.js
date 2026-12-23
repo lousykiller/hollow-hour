@@ -5,6 +5,7 @@ import { THREE, clamp, lerp, smooth, PI, TAU, K, V, hand, rig, ownRig, heroMesh,
 import { key, pulse, U } from './stage.js';
 import { ROOMS, DOORS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
+import { SCREEN } from '../../shared/film.js';
 import { handprintTexture } from './fx.js';
 import { bodyMaterial } from '../characters/core.js';
 
@@ -111,8 +112,6 @@ export const CAM = {
     s.light({ p0: [0, -0.1, lerp(-0.85, -0.62, open)], c0: [2.6, 1.6, 0.75], p1: [0, 0.6, 0.1], c1: [0.14, 0.18, 0.4], amb: [0.05, 0.045, 0.06], rim: [0.5, 0.32, 0.15], gain: key(t, [0, 0.35], [0.9, 1.1], [2.8, 1], [3.4, 0.3]), far: 0.2 });
     s.room(0.02, [0.012, 0.007, 0.004]); s.black(key(t, [0, 1], [0.22, 0], [3.2, 0], [3.55, 1])); s.edge(0.6, [0, 0, 0]);
   } },
-  // You lean in to see what is on the screen. That is all. Turn your head and it lets you.
-  projector_shadow: { dur: 13, keep: true, pri: 0, soft: true, frame(t, s) { const c = s.camera.position, a = ANCHORS.ws_screen, r = Math.atan2(c.x - a.x, c.z - a.z) - s.look0.y, on = Math.max(0, 1 - Math.abs(Math.atan2(Math.sin(r), Math.cos(r))) * 1.6); s.view.fov = key(t, [1, 0], [7, -17], [11, -17], [13, 0]) * on; } },
   // You are through, and the door is shut. Your eye goes to its edge by itself.
   fingers_door: { dur: 3.2, keep: true, pri: 0, soft: true, frame(t, s, o) { const w = key(t, [0.1, 0], [0.7, 1], [2.4, 1], [3.1, 0]), r = o.rel || 0; s.view.fov = -17 * w; s.view.yaw = Math.abs(r) < 1.3 ? r * 0.7 * w : 0; s.edge(0.4 * w, [0, 0, 0.01]); } },
   // The first time anybody sees her.
@@ -328,8 +327,8 @@ export const WORLD = {
   },
   // It comes out of the picture, slowly, feeling for you.
   brass_hand(W, o) {
-    const s = o.x !== undefined && Math.hypot(o.x, o.z + 13.6) < 12 ? ANCHORS.ws_screen : nearAnchor(o, 0.6) || { ...o, ry: 0 }, wall = s === ANCHORS.ws_screen, n = facing(s.ry ?? 0), arm = W.make('arm'), pv = new THREE.Group(); W.scene.add(pv); pv.add(arm.root);
-    pv.position.set(s.x, (s.y || 0) + (wall ? 1.55 : 0), s.z).addScaledVector(n, wall ? 0.09 : 0); pv.quaternion.setFromUnitVectors(V(0, 1, 0), wall ? n : V(0, 1, 0)); arm.rig.by.boards.visible = false; let mode = 'rise', T = 0; const glow = W.disc(0.75, 0xffb060); pv.add(glow); glow.rotation.x = -PI / 2; glow.position.y = 0.01;
+    const s = o.x !== undefined && Math.hypot(o.x, o.z - SCREEN.z) < 12 ? ANCHORS.ws_screen : nearAnchor(o, 0.6) || { ...o, ry: 0 }, wall = s === ANCHORS.ws_screen, n = facing(s.ry ?? 0), arm = W.make('arm'), pv = new THREE.Group(); W.scene.add(pv); pv.add(arm.root);
+    pv.position.set(s.x, (s.y || 0) + (wall ? SCREEN.y - 0.1 : 0), s.z).addScaledVector(n, wall ? 0.09 : 0); pv.quaternion.setFromUnitVectors(V(0, 1, 0), wall ? n : V(0, 1, 0)); arm.rig.by.boards.visible = false; let mode = 'rise', T = 0; const glow = W.disc(0.75, 0xffb060); pv.add(glow); glow.rotation.x = -PI / 2; glow.position.y = 0.01;
     return { update(t, dt) { T += dt; const m = t < 2.4 ? 'rise' : t < 3.2 ? 'grab' : 'retract'; if (m !== mode) mode = m; arm.update(mode === 'rise' ? dt * 0.22 : dt, { x: 0, y: 0, z: 0, yaw: wall ? PI : W.yawTo(o), mode, lit: 0.8 }); if (wall) { const R = arm.rig.by, sw = Math.sin(t * 1.3) * 0.12, pull = smooth(2.75, 3.1, t); R.boards.scale.setScalar(0.001); if (t < 3.2) { R.sh.rotation.set(1.3 + 0.1 * Math.sin(t * 0.9) - pull * 0.1, sw, 0); R.el.rotation.x = 0.1 - 0.35 * smooth(1.6, 0, t) - pull * 0.5; R.ha.rotation.set(0.15 * Math.sin(t * 2.1), 0, sw * 1.5); } } glow.material.opacity = 0.75 * smooth(0, 0.6, t) * smooth(4, 3.5, t); return t < 4; }, dispose() { arm.dispose(); W.scene.remove(pv); } };
   },
   // Pressed to the glass for as long as the lightning lasts. The hand stays longer.
@@ -356,15 +355,15 @@ export const WORLD = {
       for (const q of feet) { const d = q.userData.d, on = t > (d < 0 ? 1.1 : 1.55) && t < 5.4; q.material.opacity = on ? 0.9 * f : 0; q.position.x = d * 0.27; } pr.material.opacity = hit * 0.75 * smooth(6.5, 4.5, t);
       for (const b of bits) { const k = (b.d + t * 0.22 * b.v) % 1, x = 0.5 + k * 3.0; W.puffs.add(B.x + n.x * (x + 0.2) + n.z * b.u * (0.5 + k), B.y + 0.1 + 0.4 * k * k * b.v, B.z + n.z * (x + 0.2) - n.x * b.u * (0.5 + k), 0.4 + k * 0.9, 0.42, 0.54, 0.76, 0.11 * f * Math.min(1, k * 5) * (1 - k)); } return t < 6.5; }, dispose() { W.scene.remove(g); g.traverse(m => { if (m.isMesh) { m.geometry.dispose(); m.material.dispose(); } }); } };
   },
-  // Act 6. Somebody turns the crank. There is a tall shadow on the screen that is not in the film, because she is standing in the light behind you.
-  projector_shadow(W, o) {
-    const a = ANCHORS.ws_screen, n = facing(a.ry), w = 2.7, h = 2.5, film = () => W.film?.() || null, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uS: { value: hushShadow() }, uA: { value: 0 }, uK: { value: 0 }, uT: { value: 0 }, uL: { value: o.light === false ? 0 : 1 } },
-      vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `uniform sampler2D uS; uniform float uA, uK, uT, uL; varying vec2 vU; float h(float n){ return fract(sin(n * 91.3) * 47453.5); }
-        void main(){ float f = floor(uT * 16.0); vec2 q = vU + vec2(0.0, 0.004 * (h(f) - 0.5)); float s = 1.0 - (1.0 - texture2D(uS, q).a) , b = max(abs(vU.x - 0.5), abs(vU.y - 0.5)), e = smoothstep(0.5, 0.485, b);
-          float scr = step(0.9975, h(floor(vU.x * 260.0) + f * 3.0)), lum = (0.62 + 0.16 * h(f + 5.0)) * (1.0 - 0.7 * dot(vU - 0.5, vU - 0.5)) + 0.25 * scr; vec3 c = vec3(1.0, 0.86, 0.62) * lum; float k = s * uK;
-          gl_FragColor = vec4(mix(c, vec3(0.012, 0.01, 0.02), k), e * uA * max(uL * 0.8, k * 0.93)); }` })); m.position.set(a.x, (a.y || 0) + 1.72, a.z).addScaledVector(n, 0.14); m.rotation.y = Math.atan2(n.x, n.z); m.renderOrder = 4; W.scene.add(m); let A = 0;
-    return { update(t, dt) { const z = film(), run = z ? (z.run ? 1 : 0) : 1; A += (run - A) * Math.min(1, dt * 6); const u = m.material.uniforms; u.uA.value = A; u.uK.value = 0.96 * smooth(0.4, 4.5, t); if (run) u.uT.value = t; return t < 60 && (!z || z.p < 1) && !(o.until && o.until()); }, dispose() { W.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } };
+  // Act 6. Somebody turns the crank. A tall shadow comes up at the edge of the sheet that is not in the film, because she is standing in the light behind you.
+  // It thins out again, and in the last scene it is back, exactly where the paper mother stands.
+  projector_shadow(W) {
+    const film = () => W.film?.() || null, w = 1.75, h = 2.42, m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uS: { value: hushShadow() }, uA: { value: 0 } },
+      vertexShader: 'varying vec2 vU; varying vec2 vP; void main(){ vU = uv; vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xy; gl_Position = projectionMatrix * viewMatrix * p; }',
+      fragmentShader: `uniform sampler2D uS; uniform float uA; varying vec2 vU; varying vec2 vP; void main(){ float s = 0.0; for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) s += texture2D(uS, vU + vec2(float(i), float(j)) * 0.008).a / 9.0; // soft at the edges: she is nearer the lamp than the paper people are
+          vec2 e = smoothstep(vec2(${(SCREEN.w / 2).toFixed(2)}, ${(SCREEN.h / 2).toFixed(2)}), vec2(${(SCREEN.w / 2 - 0.1).toFixed(2)}, ${(SCREEN.h / 2 - 0.1).toFixed(2)}), abs(vP - vec2(0.0, ${SCREEN.y}))); gl_FragColor = vec4(0.03, 0.018, 0.02, s * uA * e.x * e.y); }` })); m.renderOrder = 4; m.visible = false; W.scene.add(m); let A = 0;
+    return { update(t, dt) { const z = film(), p = z ? z.p : 0.4, run = z ? (z.run ? 1 : 0) : 1, late = smooth(0.89, 0.97, p), k = smooth(0.4, 5, t) * (1 - smooth(0.56, 0.66, p)) * 0.72 + late * 0.8; A += (run * k - A) * Math.min(1, dt * 4); m.visible = A > 0.01; m.material.uniforms.uA.value = A;
+      m.position.set(late > 0 ? -0.72 : 0.98 - 0.16 * smooth(0, 9, t) + 0.012 * Math.sin(t * 0.8), SCREEN.y - 0.1, SCREEN.z + 0.16); return t < 90 && (!z || z.p < 1); }, dispose() { W.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } };
   },
   // Your reflection is a little behind. Then it waves first.
   mirror_late(W, o) {

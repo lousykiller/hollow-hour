@@ -287,7 +287,7 @@ export const LINE_S = {
   ep_wren_five: 3.4,
   extra_plate: 3.7,
   film_breath: 4.6,
-  film_dark: 3.6,
+  film_dark: 3.3,
   film_frame_1: 4,
   film_frame_2: 4,
   film_frame_3: 4.1,

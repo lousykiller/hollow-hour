@@ -69,6 +69,6 @@ PUZZLE_ANCHORS.push(
   { id: 'od_bed', room: 'odette', x: 19.4, y: 5, z: 2.6, ry: 0, type: 'bed', h: 0.7 },
   // Act 6: something for everybody. The great pendulum, and the two sides of the sheet
   { id: 'fo_pend', room: 'foyer', x: -1.4, y: 0, z: 1.3, ry: 180, type: 'puzzle', h: 1.6 },
-  { id: 'ws_sheet_l', room: 'workshop', x: -1.95, y: 0, z: -13.0, ry: 180, type: 'puzzle', h: 1.5 },
-  { id: 'ws_sheet_r', room: 'workshop', x: 1.95, y: 0, z: -13.0, ry: 180, type: 'puzzle', h: 1.5 },
+  { id: 'ws_sheet_l', room: 'workshop', x: -2.2, y: 0, z: -11.9, ry: 180, type: 'puzzle', h: 1.5 },
+  { id: 'ws_sheet_r', room: 'workshop', x: 2.2, y: 0, z: -11.9, ry: 180, type: 'puzzle', h: 1.5 },
 );
