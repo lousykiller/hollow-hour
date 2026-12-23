@@ -20,7 +20,7 @@ export const SIZES = {
   trimirror: [2.3, 2.4, 0.5], dressform: [0.6, 1.8, 0.6, 'see'], sheeted: [0.85, 1.75, 0.85], globe: [1.5, 1.9, 1.5], bust: [0.45, 1.75, 0.45, 'see'], ropes: [2.2, 0.95, 0.12, 'see'], bandstand: [3.8, 0.3, 3.6, 'see'], fallenlight: [2.4, 1.1, 2.4, 'see'],
   closet: [1.1, 2.4, 0.85], coldroom: [1.6, 2.6, 0.12, 'ghost'], furnace: [1.9, 2.7, 1.1], coalheap: [1.6, 0.8, 1.2, 'low see'], fusebox: [1.0, 1.7, 0.3, 'see'], valve: [0.9, 1.7, 0.45, 'see'], heightpost: [0.3, 3.4, 0.3], bootrack: [1.2, 0.8, 0.28, 'see'],
   projector: [0.7, 1.5, 1.0, 'see'], filmscreen: [3.2, 3.0, 0.12], tubehub: [1.7, 2.4, 0.55], clockworks: [2.6, 3.4, 1.2], coatcheck: [1.6, 2.1, 0.8, 'hide'], liftcage: [2.1, 3.0, 2.0],
-  nightlight: [0.36, 0.95, 0.36, 'see'], belltower: [1.3, 2.6, 0.7, 'see'], lens: [0.6, 1.8, 0.6, 'see'], regulator: [0.9, 2.1, 0.8, 'see'], weights: [0.9, 5.0, 0.9],
+  nightlight: [0.36, 0.95, 0.36, 'see'], belltower: [1.75, 3.6, 0.7, 'see'], lens: [0.6, 2.0, 0.6, 'see'], regulator: [0.9, 2.1, 0.8, 'see'], weights: [0.9, 5.0, 0.9], settinghand: [4.2, 1.5, 0.5, 'see'], towerlife: [1, 1, 1, 'ghost'],
   // garden
   flowerbed: [2.2, 0.6, 2.2, 'low see'], pane: [0.9, 2.1, 0.5, 'see'], planter: [2.4, 0.75, 0.8, 'low see'], bigpot: [0.7, 1.4, 0.7, 'see'], potcupboard: [1.3, 2.1, 0.7, 'hide'], fernwall: [1.6, 2.4, 0.6], basinpool: [1.6, 0.6, 1.6, 'low see'],
   sundial: [0.8, 1.05, 0.8, 'see'], grave: [0.7, 0.9, 0.25, 'see'], pathlantern: [0.4, 2.4, 0.4, 'see'], statue: [0.8, 2.3, 0.8], hollowhedge: [1.3, 2.2, 0.9, 'hide'], gardenbench: [1.5, 0.85, 0.55, 'low see'],
