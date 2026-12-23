@@ -125,11 +125,18 @@ export const released = (s, id, old) => s.puz.case ? !!s.puz.case[id]?.done : !!
 // Play the release: lines = [[seconds, id, who]]. True once it is over.
 export function release(api, f, dt, lines, secs) { if (f._rel === undefined) { f._rel = 0; for (const [d, id, who] of lines) later(api, d, id, who); api.music('calm'); } f._rel += dt; return f._rel >= secs; }
 // Say something a little later. The queue is state, so a new host still says it.
+/** Playing alone: a pet watches with you in short spells. `flags.pet_busy` tells sim/features/pets.js to leave that one to us. If you are holding him, or sent him in to bite, he is yours. */
+export function petWatch(api, id, at, f, on, B) {
+  const s = api.state, d = s.npcs[id] ||= { kind: id, mode: 'idle' }; if (!B.petIn) { B.petIn = 1; d.on = null; d.after = null; } if (d.on || d.after) { s.flags.pet_busy = 0; return false; }
+  s.flags.pet_busy = id; Object.assign(d, { x: at[0], y: at[1], z: at[2], vis: 1, mode: id === 'roadie' ? (on ? 'growl' : 'shiver') : on ? 'stare' : 'groom' }); d.yaw = yawTo(d, f); d.look = on ? { x: f.x, y: f.y + 1.2, z: f.z } : null;
+  if (on !== !!B.pet) { B.pet = on ? 1 : 0; api.sfx(id === 'roadie' ? (on ? 'tiny_growl' : 'dog_whine') : on ? 'meow' : 'purr', at[0], at[1] + 0.3, at[2]); } return on;
+}
+export const petFree = s => { const d = s.npcs[s.flags.pet_busy]; if (d) { d.look = null; d.mode = 'idle'; } s.flags.pet_busy = 0; };
 export const later = (api, sec, id, who) => { (api.state.lines ||= []).push({ at: api.t + sec, id, who }); };
 export function stepLines(api) { const q = api.state.lines; if (!q?.length) return; for (const l of q) if (l.at <= api.t) api.say(l.id, { who: l.who }); api.state.lines = q.filter(l => l.at > api.t); }
 
 // Never the same night twice. The first night gets version 0 of everything, the one built first and best; every night after that differs
 // from the night before it, scare by scare, and no two scares keep step. hush_spot opens every hunt, so it also turns within a night.
-export const ALTS = { hush_balcony: 3, window_face: 3, cold_door: 3, hand_shoulder: 3, fingers_door: 3, hush_spot: 3, cook_there: 2, brass_hand: 2, portrait_shut: 2, mirror_late: 2, wardrobe_pip: 2 };
+export const ALTS = { coats_fall: 2, hush_balcony: 3, window_face: 3, cold_door: 3, hand_shoulder: 3, fingers_door: 3, hush_spot: 3, cook_there: 2, brass_hand: 2, portrait_shut: 2, mirror_late: 2, wardrobe_pip: 2 };
 export function version(s, k) { const n = ALTS[k]; if (!n) return 0; const night = s.settings.again | 0; let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; const N = s.alt ||= {}, turn = k === 'hush_spot' ? (N[k] = (N[k] ?? -1) + 1) : 0; return (night * (n > 2 ? 1 + h % (n - 1) : 1) + turn) % n; }
 export const scare = (api, e) => api.emit({ t: 'scare', ...e, ...(ALTS[e.k] && e.v === undefined ? { v: version(api.state, e.k) } : {}) });

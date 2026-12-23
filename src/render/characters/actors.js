@@ -18,11 +18,11 @@ const PI = Math.PI, TAU = PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a
 const LIGHT = { off: 0.2, dim: 0.62, on: 1, flicker: 0.6, red: 0.7, dawn: 1.15 }, TINT = { off: 0x8fa4dc, dim: 0xc8cbe8, on: 0xfff0dc, flicker: 0xdfe4ff, red: 0xff5a48, dawn: 0xffe2c4 };
 // names the simulation uses -> names the models know
 const MODE = {
-  hush: { glide: 'patrol', walk: 'patrol' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
+  hush: { glide: 'patrol', walk: 'patrol', fly: 'lunge' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
   roadie: { held: 'carried', shake: 'shiver', on: 'carried' }, willow: { purr: 'rub', swat: 'pounce', smug: 'groom', paw: 'stretch' },
   human: { wander: 'walk', follow: 'walk', sleep: 'asleep', cry: 'scared', talk: 'idle', still: 'idle' },
 };
-const STILL = new Set(['sleep', 'rest', 'sit', 'unmasked', 'still', 'sing', 'letgo', 'carry']), HUNT = new Set(['chase', 'charge', 'reach', 'lunge', 'scuttle', 'creep', 'track', 'slam', 'grab', 'pounce']);
+const STILL = new Set(['sleep', 'rest', 'sit', 'unmasked', 'still', 'sing', 'stroke', 'letgo', 'carry']), HUNT = new Set(['chase', 'charge', 'reach', 'lunge', 'scuttle', 'creep', 'track', 'slam', 'grab', 'pounce']);
 const TALL = { hush: 2.7, suet: 2.8, keeper: 9, thorne: 2.9, beast: 2, arm: 3, face: 1.6, latch: 2, nettle: 2, shears: 1.6, topiary: 1.4, willow: 0.5, roadie: 0.4 };
 const NEXT = [['milo', 'hush'], ['hush', 'roadie', 'willow', 'suet'], ['suet', 'gerald', 'nettle', 'pip'], ['nettle', 'wren', 'pip', 'hush', 'thorne', 'beast'], ['thorne', 'beast', 'latch', 'odette', 'shears', 'topiary'], ['latch', 'alistair', 'arm', 'hush'], ['arm', 'pip', 'alistair', 'keeper'], ['keeper', 'face', 'arm', 'hush', 'donna']];
 const roomAt = (x, y, z) => { let b = null; for (const [id, r] of Object.entries(ROOMS)) if (x >= r.b[0] && x <= r.b[2] && z >= r.b[1] && z <= r.b[3] && y >= (r.low ?? r.y) - 0.6 && y < r.y + r.h) { b = id; if (!r.outdoor) break; } return b; };
@@ -178,7 +178,7 @@ export function createActors(scene, opts = {}) {
     const add = (key, kind, r, group, id, room) => { const e = get(key, kind, r); if (!e) return; e.seen = 1; e.r = r; e.group = group; e.pid = id; e.room = room; list.push(e); };
     const roomOf = r => r.room ?? roomAt(r.x, (r.y || 0) + 0.3, r.z);
     for (const [id, p] of Object.entries(s.players || {})) if (p.st !== 'away' && p.x !== undefined) add('p:' + id, p.char || 'milo', p, 'p', id, roomOf(p));
-    for (const [id, n] of Object.entries(s.npcs || {})) if (n && n.x !== undefined && n.vis !== 0 && n.vis !== false) add('n:' + id, n.kind || id, n, 'n', id, roomOf(n));
+    for (const [id, n] of Object.entries(s.npcs || {})) if (n && n.x !== undefined && n.vis !== 0 && n.vis !== false && id !== 'biscuit') add('n:' + id, n.kind || id, n, 'n', id, roomOf(n));
     else if (n?.on && s.players?.[n.on]) add('n:' + id, n.kind || id, { ...n, ...pick(s.players[n.on]) }, 'n', id, roomOf(s.players[n.on]));
     for (const [id, f] of Object.entries(s.foes || {})) if (f && f.vis !== 0 && f.vis !== false && f.x !== undefined && f.kind !== 'arms' && (!f.only || f.only.includes(pid0))) add('f:' + id, f.who ? s.players[f.who]?.char || 'milo' : f.kind || id, f, 'f', id, roomOf(f));
     topiary(s, add); for (const [id, e] of live) if (!e.seen) gone(id);
@@ -210,7 +210,7 @@ export function createActors(scene, opts = {}) {
   const HARD = new Set(['cleaver', 'topiary', 'arm', 'arms', 'beast']), chase1 = (g, k, to, dt, w) => { const x = g[k] - to, tmp = (g['v' + k] + w * x) * dt, q = Math.exp(-w * dt); g['v' + k] = (g['v' + k] - w * tmp) * q; g[k] = to + (x + tmp) * q; };
   function eased(e, dt) {
     const r = e.r; if (e.group === 'p' || r.on || HARD.has(e.kind)) { e.ez = null; return r; } let g = e.ez; const yaw = r.yaw || 0, y = r.y || 0;
-    if (!g || !e.show || Math.hypot(r.x - g.x, y - g.y, r.z - g.z) > 1.5) g = e.ez = { x: r.x, y, z: r.z, a: yaw, vx: 0, vy: 0, vz: 0, va: 0 };
+    if (!g || !e.show || Math.hypot(r.x - g.x, y - g.y, r.z - g.z) > 2.5) g = e.ez = { x: r.x, y, z: r.z, a: yaw, vx: 0, vy: 0, vz: 0, va: 0 };
     else { chase1(g, 'x', r.x, dt, 24); chase1(g, 'y', y, dt, 24); chase1(g, 'z', r.z, dt, 24); const to = g.a + Math.atan2(Math.sin(yaw - g.a), Math.cos(yaw - g.a)); chase1(g, 'a', to, dt, 14); }
     return Object.assign(Object.create(null), r, { x: g.x, y: g.y, z: g.z, yaw: r.yaw === undefined ? undefined : g.a });
   }
@@ -247,14 +247,14 @@ export function createActors(scene, opts = {}) {
     const M = MODE[e.kind] || {}, mk = marks[e.pid] || {}; let mode = M[r.mode] || r.mode, look = null;
     if (e.group === 'n') { // pets
       if (e.ride && e.kind === 'roadie') { const a = e.ride.c.anchors?.chest, P = e.ride; if (a && P.show) { a.getWorldPosition(v); const w = P.c.yaw; c.update(d, { ...base, x: v.x - Math.sin(w) * 0.2, y: v.y - 0.02, z: v.z - Math.cos(w) * 0.2, yaw: w, mode: 'carried', fear: r.shiver || 0, speed: 0 }); if (P.pid === pid0 && fade < 0.5) c.root.visible = false; } else c.root.visible = false; if (r.shiver > 0.3) jitter(c, r.shiver); return; }
-      if ((mode === 'idle' || mode === 'sit' || !mode) && e.sp > 0.5) mode = e.sp > 2 ? 'run' : 'walk'; const n = nearest(s, r); if (n && n.d < 5) look = { x: n.p.x, y: (n.p.y || 0) + 1.3, z: n.p.z };
-      c.update(d, { ...base, ...only(r), mode, anim: mode, look, key: r.mode === 'keyrun', holding: r.mode === 'keyrun', petted: r.mode === 'pet' || r.mode === 'purr', fear: r.shiver || 0 }); if (e.kind === 'roadie' && r.shiver > 0.3) jitter(c, r.shiver); return;
+      if ((mode === 'idle' || mode === 'sit' || !mode) && e.sp > 0.5) mode = e.sp > 2 ? 'run' : 'walk'; const n = nearest(s, r); if (r.look) look = r.look; else if (r.look === undefined && n && n.d < 5) look = { x: n.p.x, y: (n.p.y || 0) + 1.3, z: n.p.z }; // look: null = minds its own business
+      c.update(d, { ...base, ...only(r), mode, anim: mode, look, key: r.mode === 'keyrun', holding: r.mode === 'keyrun', petted: r.mode === 'pet' || r.mode === 'purr' || r.mode === 'stroke', fear: r.shiver || 0 }); if (e.kind === 'roadie' && r.shiver > 0.3) jitter(c, r.shiver); return;
     }
     // foes
     const prey = r.tgt && s.players?.[r.tgt]; if (prey) look = { x: prey.x, y: (prey.y || 0) + (prey.st === 'asleep' ? 0.4 : 1.35), z: prey.z }; else if (mode !== 'rest' && mode !== 'sit') { const n = nearest(s, r); if (n && n.d < 4 && e.kind !== 'beast') look = { x: n.p.x, y: (n.p.y || 0) + 1.35, z: n.p.z }; }
     if (mk.look !== undefined && mk.look !== null) look = mk.look ? { x: eye.x, y: eye.y, z: eye.z } : null; if (mk.face !== e.mface) { e.mface = mk.face; c.setFace?.(mk.face || null); }
     if (r.anim && e.sp < 0.4 && ['walk', 'chase', 'idle', 'track', 'patrol'].includes(mode)) mode = M[r.anim] || r.anim; // a one-off gesture, only while standing
-    const dd = mk.freeze ? 0 : d; c.update(dd, { ...only(r), ...base, yaw: r.yaw ?? 0, mode, anim: mode, look, modeT: e.mt, tgt: r.tgt }); c.root.position.set(r.x, y, r.z);
+    const dd = mk.freeze ? 0 : d; c.update(dd, { ...only(r), ...base, yaw: r.yaw ?? 0, mode, anim: mode, look, modeT: e.mt, tgt: r.tgt }); c.root.position.set(r.x, y, r.z); e.tilt = (e.tilt || 0) + ((r.mode === 'fly' ? -0.75 : 0) - (e.tilt || 0)) * Math.min(1, d * 7); if (e.kind === 'hush') { c.root.rotation.order = 'YXZ'; c.root.rotation.x = e.tilt; }
     const g = s.flags?.gag, gt = g?.k === 'roadie' ? (s.t ?? 0) - g.t : 9; if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
     if (r.ghost) ghostly(c, 0xffc070, smooth(0, 0.8, e.mt) * (r.mode === 'rest' ? 1 : smooth(7, 6, T - e.born)));
   }
