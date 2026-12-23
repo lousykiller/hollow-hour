@@ -11,7 +11,7 @@ import { SCENES } from '../../shared/scenes.js';
 import { VOICE_OF } from '../../ui/text.js';
 
 const canvas = document.createElement('canvas'), root = document.createElement('div'); canvas.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh'; document.body.append(canvas, root);
-const audio = createAudio(), ui = createUI(root, { audio }), sim = createSim({ settings: {} }); ui.show('hud');
+const audio = createAudio({ voBase: 'http://vo.local/' }), ui = createUI(root, { audio }), sim = createSim({ settings: {} }); ui.show('hud');
 const render = createRender(canvas, { quality: window.QUALITY ?? 1, only: window.ONLY, world: sim.world }); let cinema, actors, key = '', state;
 window.at = (k, T, o = {}) => {
   const party = o.party || [['dex', ''], ['milo', '']], id = JSON.stringify([k, party, o.me]);
@@ -23,7 +23,7 @@ window.at = (k, T, o = {}) => {
 };
 /** The whole scene's sound as a wav, base64: the same cues, heard from the same camera. Call window.at(k, 0, o) first. */
 window.sound = async (k, o) => {
-  const SR = 44100, S = SCENES[k], c = new OfflineAudioContext(2, Math.ceil(S.dur * SR), SR), a = createAudio({ context: c, voBase: window.VO }); await a.loadVoices(); a.unlock();
+  const SR = 44100, S = SCENES[k], c = new OfflineAudioContext(2, Math.ceil(S.dur * SR), SR), a = createAudio({ context: c, voBase: 'http://vo.local/' }); await a.loadVoices(); a.unlock();
   const say = l => a.speak(l) || a.babble(VOICE_OF[l.who] || l.who, l.text, { radio: l.radio }), cues = S.cues.map(q => { window.at(k, Math.max(0.01, q[0]), { ...o, steps: 0 }); const p = render.camera.position, f = render.camera.getWorldDirection(p.clone()); return { q, ear: [p.x, p.y, p.z, Math.atan2(-f.x, -f.z)], l: q[1] === 'say' ? cinema.line(k, q[0] + 0.01) : null }; });
   await a.pump(1); const times = [...new Set(cues.map(e => Math.max(0.02, e.q[0])))];
   times.forEach((t, i) => c.suspend(t).then(async () => {
@@ -35,4 +35,4 @@ window.sound = async (k, o) => {
   let s = ''; const u = new Uint8Array(d.buffer); for (let i = 0; i < u.length; i += 32768) s += String.fromCharCode(...u.subarray(i, i + 32768)); return btoa(s);
 };
 window.render = render; window.cinema = () => cinema;
-render.ready.then(async () => { actors = createActors(render); await actors.ready; cinema = createCinema({ render, audio, ui, line, send() {}, host: root.querySelector('.hh') }); await document.fonts?.ready; window.READY = true; }).catch(e => console.error(e.stack));
+render.ready.then(async () => { actors = createActors(render); await actors.ready; await audio.loadVoices(); cinema = createCinema({ render, audio, ui, line, send() {}, host: root.querySelector('.hh') }); await document.fonts?.ready; window.READY = true; }).catch(e => console.error(e.stack));

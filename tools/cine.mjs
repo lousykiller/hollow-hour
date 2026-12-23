@@ -24,12 +24,12 @@ async function film() { // several pages draw a stretch each; the sound is rende
     const q = i ? await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +(opt.dpr || 1) }) : p; if (i) await ready(q);
     const a = Math.floor(n * i / W), z = Math.floor(n * (i + 1) / W); for (let f = a; f < z; f++) { await q.evaluate(([k, t, x]) => window.at(k, t, x), [scene, +opt.from + f / fps, { ...o, steps: f === a ? 12 : 2 }]); await q.screenshot({ path: `${tmp}/${String(f).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93 }); }
   }));
-  const vo = {}; await p.route('http://vo.local/**', r => { const f = 'public/vo/' + new URL(r.request().url()).pathname.slice(1); existsSync(f) ? r.fulfill({ body: readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); });
-  await p.evaluate(() => { window.VO = 'http://vo.local/'; }); writeFileSync(tmp + '/a.wav', Buffer.from(await p.evaluate(([k, x]) => window.sound(k, x), [scene, o]), 'base64'));
+    writeFileSync(tmp + '/a.wav', Buffer.from(await p.evaluate(([k, x]) => window.sound(k, x), [scene, o]), 'base64'));
   execSync(`ffmpeg -y -loglevel error -framerate ${fps} -i ${tmp}/%05d.jpg -ss ${opt.from} -i ${tmp}/a.wav -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium -c:a aac -b:a 160k -shortest -movflags +faststart ${JSON.stringify(out)}`); rmSync(tmp, { recursive: true });
   await b.close(); console.log(`${out}: ${n} pictures, ${errs} errors`); process.exit(errs ? 1 : 0);
 }
 async function ready(p) {
+await p.route('http://vo.local/**', r => { const f = 'public/vo/' + new URL(r.request().url()).pathname.slice(1); return existsSync(f) ? r.fulfill({ body: readFileSync(f), headers: { 'access-control-allow-origin': '*' } }) : r.abort(); }); // the recordings
 p.on('console', m => { if (m.type() === 'error') errs++; const t = m.text(); if (!/GPU stall|GL Driver/.test(t) && m.type() !== 'log') console.log('[' + m.type() + ']', t.slice(0, 500)); }); p.on('pageerror', e => { errs++; console.log('[pageerror]', e.stack?.slice(0, 700)); });
 await p.setContent('<!doctype html><meta charset=utf8><style>html,body{margin:0;background:#000;height:100%;overflow:hidden}</style><body></body>'); await p.addStyleTag({ content: css });
 await p.addScriptTag({ content: `window.QUALITY=${+opt.q};window.ONLY=${JSON.stringify(opt.rooms === 'all' ? null : opt.rooms.split(','))};` }); await p.addScriptTag({ content: js });

@@ -77,7 +77,7 @@ export default function intro(c) {
     { t: W.door, pos: [[0, 1.45, 22.2], [0, 1.42, 19.2]], look: [[0, 1.7, 16], [0.05, 1.75, 15]], fov: 58, hand: 5, ease: 'line' },
     // the dead van, the gate, the house
     { t: W.van, pos: [[-3.4, 1.0, 45.4], [-2.8, 1.35, 44.5]], look: [[0.2, 3.6, 16], [0, 4.6, 16]], fov: [56, 52], hand: 0.5, ease: 'line' },
-    { t: W.van + 2.5, pos: near('sage', [0.55, -0.02, -1.75]), look: near('sage', [0.42, -0.12, 0]), fov: [36, 33], hand: 1, key: () => [[-3.6, 2.2, 35.6], H('sage')] },
+    { t: W.van + 2.5, pos: near('sage', [0.5, -0.34, -1.85]), look: near('sage', [0.36, -0.1, 0]), fov: [38, 35], hand: 1, key: () => [[-3.6, 2.2, 35.6], H('sage')] },
     // the walkie
     { t: W.walkie, pos: [[1.5, 1.05, 35.9], [1.0, 1.08, 35.9]], look: [[-0.1, 1.2, 38.3], [-0.2, 1.22, 38.3]], fov: [50, 47], hand: 1, key: () => [[-2.6, 2.4, 35.2], [0, 1.1, 38.4]] },
     { t: W.walkie + 1.9, pos: [[0.6, 1.5, 36.4], [0.4, 1.5, 34.6]], look: [[0, 2.4, 16], [0, 1.9, 16]], fov: [30, 22], hand: 0.7 }, // where the voice is
@@ -91,7 +91,7 @@ export default function intro(c) {
     { t: TITLE - 0.3, pos: u => [mix(0.6, 0, u), mix(1.6, 9.5, u), mix(35.0, 33.2, u)], look: u => [0, mix(2.4, 5.2, u), 16], fov: [54, 48], hand: 0.5 },
   ];
   const cap = (id, t, d, sideOf) => { const p = NAMES.includes(id) ? c.playedBy(id) : null; return { id, t, d, side: sideOf, text: c.text('in_cap_' + id), you: !!p?.me, by: p && !p.me && p.name ? p.name : '' }; };
-  const caps = [cap('wren', W.self + 0.2, 2.2, 'low'), cap('milo', W.back + 0.1, 1.9, 'low'), cap('sage', W.van + 2.6, 1.9, 'right'), cap('dex', at('in_dex_laugh') - 0.1, 1.9), cap('ivy', at('in_ivy_window'), 1.75, 'right')];
+  const caps = [cap('wren', W.self + 0.2, 2.2, 'low'), cap('milo', W.back + 0.1, 1.9, 'low'), cap('sage', W.van + 2.6, W.walkie - W.van - 2.65, 'right'), cap('dex', at('in_dex_laugh') - 0.1, 1.9), cap('ivy', at('in_ivy_window'), 1.75, 'right')];
   const inPhone = T => T >= W.phone && T < W.tear + 0.5;
 
   return {
