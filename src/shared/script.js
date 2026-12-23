@@ -29,7 +29,7 @@ export const SCRIPT = {
 
   // ---------- Intro cutscene. All four friends are here; anyone nobody plays is shut outside the gate ----------
   in_van_1: { who: 'sage', text: "The van's dead. No signal. Nobody's coming till morning." },
-  in_van_2: { who: 'milo', text: "That's the Vane house. My brother says people go in and nobody ever comes out. He also says he met Bigfoot." },
+  in_van_2: { who: 'milo', text: "That's the Vane house. My brother says nobody ever comes out. He also says he met Bigfoot." },
   in_dex_laugh: { who: 'dex', text: "She's fine. She's doing a bit." },
   in_sage_wrong: { who: 'sage', text: "Dex. That's not a bit." },
   in_ivy_window: { who: 'ivy', text: "There's somebody in the window. That's not Wren." },
