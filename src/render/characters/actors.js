@@ -24,8 +24,8 @@ const MODE = {
   human: { wander: 'walk', follow: 'walk', sleep: 'asleep', cry: 'scared', talk: 'idle', still: 'idle' },
 };
 const STILL = new Set(['sleep', 'rest', 'sit', 'unmasked', 'still', 'sing', 'stroke', 'letgo', 'carry']), HUNT = new Set(['chase', 'charge', 'reach', 'lunge', 'scuttle', 'creep', 'track', 'slam', 'grab', 'pounce']);
-const TALL = { hush: 2.7, suet: 2.8, keeper: 9, thorne: 2.9, beast: 2, arm: 3, face: 1.6, latch: 2, nettle: 2, shears: 1.6, topiary: 1.4, willow: 0.5, roadie: 0.4 };
-const NEXT = [['milo', 'hush'], ['hush', 'roadie', 'willow', 'suet'], ['suet', 'gerald', 'nettle', 'pip'], ['nettle', 'wren', 'pip', 'hush', 'thorne', 'beast'], ['thorne', 'beast', 'latch', 'odette', 'shears', 'topiary'], ['latch', 'alistair', 'arm', 'hush'], ['arm', 'pip', 'alistair', 'keeper'], ['keeper', 'face', 'arm', 'hush', 'donna']];
+const TALL = { hush: 2.7, suet: 2.8, keeper: 9, thorne: 2.9, beast: 2, arm: 3, face: 1.6, latch: 2, nettle: 2, shears: 1.6, topiary: 1.4, willow: 0.5, roadie: 0.4, benny: 0.65 };
+const NEXT = [['milo', 'hush'], ['hush', 'roadie', 'willow', 'suet'], ['suet', 'gerald', 'nettle', 'pip'], ['nettle', 'wren', 'pip', 'hush', 'thorne', 'beast'], ['thorne', 'beast', 'benny', 'latch', 'odette', 'shears', 'topiary'], ['latch', 'alistair', 'arm', 'hush'], ['arm', 'pip', 'alistair', 'keeper'], ['keeper', 'face', 'arm', 'hush', 'donna']];
 const roomAt = (x, y, z) => { let b = null; for (const [id, r] of Object.entries(ROOMS)) if (x >= r.b[0] && x <= r.b[2] && z >= r.b[1] && z <= r.b[3] && y >= (r.low ?? r.y) - 0.6 && y < r.y + r.h) { b = id; if (!r.outdoor) break; } return b; };
 const now = () => performance.now();
 
@@ -113,7 +113,7 @@ export function createActors(scene, opts = {}) {
     let best = null, bw = 0.12; const go = (o, w, h) => { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz); if (d < 0.35 || d > 11 || Math.abs((o.y || 0) - y) > 3) return; const a = Math.abs(wrap(Math.atan2(-dx, -dz) - yaw)); if (a > 1.75) return; const q = w / (1 + d * 0.28) * (a > 1.2 ? 0.5 : 1) * (e.lookId === o ? 1.2 : 1); if (q > bw) { bw = q; best = { x: o.x, y: (o.y || 0) + h, z: o.z, o }; } };
     for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && !f.only) go(f, STILL.has(f.mode) ? 1.4 : 3, (TALL[f.kind] || 1.8) * 0.8);
     for (const [id, p] of Object.entries(s.players || {})) if (id !== pid && p.st !== 'away' && p.st !== 'hidden') go(p, p.emote ? 2.2 : talk[id] > T ? 1.4 : p.st === 'asleep' ? 0.9 : 0.35, p.st === 'asleep' ? 0.5 : 1.35);
-    for (const [id, p] of Object.entries(s.npcs || {})) if (p.x !== undefined && p.on !== pid && id !== e.npc && p.vis !== 0) go(p, talk[id] > T ? 2 : id === 'willow' || id === 'roadie' ? 0.8 : 1, (TALL[p.kind || id] || 1.55) * 0.82);
+    for (const [id, p] of Object.entries(s.npcs || {})) if (p.x !== undefined && p.on !== pid && id !== e.npc && p.vis !== 0) go(p, talk[id] > T ? 2 : id === 'willow' || id === 'roadie' || id === 'benny' ? 0.8 : 1, (TALL[p.kind || id] || 1.55) * 0.82);
     return best;
   }
   const dread = (x, y, z, s) => { let d = 99; for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && HUNT.has(f.mode) && Math.abs((f.y || 0) - y) < 3) d = Math.min(d, Math.hypot(f.x - x, f.z - z)); return d; };

@@ -1,6 +1,6 @@
 // MR. LATCH. Many tailcoats waltz; one of them is him. Light makes the false ones scatter and holds the real one. Two beams pin him.
 import { LATCH } from '../../shared/foes.js';
-import { gagged, caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, yawTo, turn, wrap, canCatch, size, TAU } from './util.js';
+import { gagged, caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, sees, yawTo, turn, wrap, canCatch, size, TAU, knows, learn, teach } from './util.js';
 const C = { x: 20, z: -10, y: 0 };
 // The waltz is a pure function of time and slot, so nothing about it needs to be synced or can drift.
 const orbit = (i, n, t) => { const ring = i % 2, a = i / n * TAU + t * (ring ? -0.36 : 0.3), rx = ring ? 6.6 : 3.7, rz = ring ? 7.4 : 4.2, w = 0.5 * Math.sin(t * 1.7 + i); return { x: C.x + Math.cos(a) * (rx + w), z: C.z + Math.sin(a) * (rz + w), spin: a * 2 + t * 1.5 }; };
@@ -19,9 +19,11 @@ export default {
     if (B.stop > 0) B.stop -= dt; else B.clock = (B.clock || 0) + dt * (1 + B.pins * 0.12);
     // decoys: 1..N, skipping his slot
     for (let i = 0; i < N; i++) { const id = 'dancer_' + i; if (i === f._slot) { if (s.foes[id]) delete s.foes[id]; continue; } const o = orbit(i, N, B.clock); this.drift(ps, o); const d = s.foes[id] || spawn(s, id, 'latch', { x: o.x, y: 0, z: o.z }, 'waltz', { fake: 1 });
+      if (f._les?.id === id && d.mode !== 'split') continue;
       if (d.mode === 'split') { if (d.modeT > 1.1) { d.vis = 0; if (d.modeT > 3.5) { d.vis = 1; setMode(d, 'waltz'); } } continue; } d.x = o.x; d.z = o.z; d.yaw = wrap(o.spin); setMode(d, B.shy > 0 ? 'bow' : 'waltz');
       if (ps.some(p => lit(api, p, d, LATCH.cone, LATCH.beamR))) { d._l = (d._l || 0) + dt; if (d._l > 0.35) { d._l = 0; setMode(d, 'split'); api.sfx('shadow_split', d.x, 1.4, d.z); } } else d._l = 0; }
     const beams = ps.filter(p => lit(api, p, f, LATCH.cone, LATCH.beamR)); B.beams = beams.map(p => p.pid);
+    if (!knows(s, 'latch') && f.mode !== 'burning') { if (!this.lesson(api, f, B, ps, N, dt)) { const o = orbit(f._slot, N, B.clock), d = Math.hypot(o.x - f.x, o.z - f.z), k = d > 0.01 ? Math.min(1, (d > 1 ? 4 : 9) * dt / d) : 1; f.x += (o.x - f.x) * k; f.z += (o.z - f.z) * k; f.yaw = wrap(o.spin); setMode(f, 'waltz'); } return; }
     if (f.mode === 'grab') { if (f.modeT > 1.6) this.swap(api, f, N); return; }
     if (f.mode === 'burning') { if (f.modeT > 2.4) { if (B.pins >= LATCH.pins) { s.flags.latch_pinned = 1; dropAll(s, 'dancer_'); setMode(f, 'sit'); } else { this.swap(api, f, N); B.tap = 0.6; B.mad = 1; } } return; }
     const need = Math.min(by(s, LATCH.beams), Math.max(1, ps.length));
@@ -44,6 +46,16 @@ export default {
     f._ct += dt; const near1 = ps.filter(p => !T.includes(p.pid)).sort((a, b) => dist(a, f) - dist(b, f))[0]; if (near1) turn(f, yawTo(f, near1), 5, dt); setMode(f, 'bow');
     if (near1 && f._ct > 2.4 && (dist(near1, f) < 4.5 || f._ct > 9)) { T.push(near1.pid); f._ct = 1.4; api.emit({ t: 'scare', k: 'shadow_taken', to: near1.pid, x: near1.x, y: near1.y, z: near1.z }); api.sfx('shadow_tear', near1.x, 1, near1.z); if (T.length === 1) later(api, 4, 'case_latch_shadow', near1.pid); }
     if (T.length && (!near1 && f._ct > 3.2 || f._ct > 12)) { s.flags.latch_met = 1; B.ph = 1; B.t = 0; B.tap = 7; api.music('waltz'); }
+  },
+  // The lesson: the music catches. He bows to another dancer, politely, and a breath later there is no other dancer.
+  lesson(api, f, B, ps, N, dt) {
+    const s = api.state, L = f._les ||= { t: 0 }; if (!ps.length) return false; L.t += dt; if (L.t < 3 || L.t < 9 && !ps.some(p => sees(api, p, f, 0.7, 14))) return false;
+    if (!L.id) { const p = ps.reduce((a, q) => !a || dist(q, f) < dist(a, f) ? q : a, null), o = Object.entries(s.foes).filter(([id, d]) => id.startsWith('dancer_') && d.vis && d.mode !== 'split' && dist(d, f) > 2.2 && dist(d, f) < 9).sort(([, a], [, b]) => side(a) - side(b))[0]; function side(d) { return Math.abs(wrap(yawTo(p, d) - yawTo(p, f))) + 0.1 * dist(d, f); } if (!o) return false; L.id = o[0]; L.b = 0; api.sfx('latch_ahem', f.x, 1.8, f.z); }
+    const d = s.foes[L.id]; L.b += dt; B.stop = 0.3; if (!d) { L.id = null; return false; }
+    if (L.b < 1.5) { setMode(f, 'bow'); turn(f, yawTo(f, d), 8, dt); setMode(d, 'bow'); d.yaw = yawTo(d, f); return true; }
+    if (!L.hit) { setMode(f, 'lunge'); turn(f, yawTo(f, d), 9, dt); const m = Math.min(LATCH.lunge * dt, Math.max(0, dist(f, d) - 0.7)); f.x -= Math.sin(f.yaw) * m; f.z -= Math.cos(f.yaw) * m; if (dist(f, d) < 0.95 || L.b > 3.2) { L.hit = L.b; setMode(d, 'split'); api.sfx('shadow_tear', d.x, 1, d.z); api.sfx('shadow_split', d.x, 1.4, d.z); teach(api, 'teach_latch', 'pip', 0.9); } return true; }
+    if (L.b - L.hit < 1.3) { setMode(f, 'idle'); return true; }
+    learn(s, 'latch'); f._les = null; this.swap(api, f, N); B.tap = 4; return true;
   },
   // Dancers have no shadows either. They lean toward anyone who has lost theirs.
   drift(ps, o) { const p = ps.find(q => q.noshadow); if (p) { const d = Math.hypot(p.x - o.x, p.z - o.z); if (d > 1.5) { const k = Math.min(1.8, d - 1.4) / d; o.x += (p.x - o.x) * k; o.z += (p.z - o.z) * k; } } },
