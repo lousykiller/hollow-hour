@@ -2,7 +2,7 @@
 // props, characters and doors) scaled by per-room uniforms, plus three.js dynamic lights.
 import * as THREE from 'three';
 
-export const MAX_ROOMS = 20;
+export const MAX_ROOMS = 24;
 const blank3d = () => { const t = new THREE.Data3DTexture(new Uint8Array([60, 66, 90, 0]), 1, 1, 1); t.needsUpdate = true; return t; };
 export const shared = {
   uRoomW: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector4(1, 0, 0, 0)) },  // candle/moon, electric, dawn, lightning
