@@ -73,5 +73,5 @@ export function stepPlayers(api, dt) {
 export function playerPrompts(state, world, pid, out) {
   const p = state.players[pid];
   for (const [id, q] of Object.entries(state.players)) if (id !== pid && q.st === 'asleep' && Math.hypot(q.x - p.x, q.z - p.z) < 2.4 && Math.abs(q.y - p.y) < 1.5) out.push({ id: 'core:wake:' + id, x: q.x, y: q.y + 0.7, z: q.z, r: 2.4, label: 'Wake', icon: 'wake', hold: p.char === 'dex' ? POWER.wake : POWER.wakeAll, pri: 3, pid: id });
-  for (const a of HIDES) if (Math.abs(a.y - p.y) < 1.5 && Math.hypot(a.x - p.x, a.z - p.z) < 2 && !Object.values(state.players).some(q => q.hide === a.id)) out.push({ id: 'core:hide:' + a.id, x: a.x, y: a.y + 1.1, z: a.z, r: 1.8, label: 'Hide', icon: 'hide', hold: 0, pri: state.chase ? 0 : -1 });
+  for (const a of HIDES) if ((!a.needs || state.flags[a.needs]) && Math.abs(a.y - p.y) < 1.5 && Math.hypot(a.x - p.x, a.z - p.z) < 2 && !Object.values(state.players).some(q => q.hide === a.id)) out.push({ id: 'core:hide:' + a.id, x: a.x, y: a.y + 1.1, z: a.z, r: 1.8, label: 'Hide', icon: 'hide', hold: 0, pri: state.chase ? 0 : -1 });
 }
