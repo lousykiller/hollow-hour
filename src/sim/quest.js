@@ -47,7 +47,7 @@ export const STEPS = [
   { id: 'a1_door', done: api => F(api).key_jam, solve: kdoor.solve },
   { id: 'a1_hunt', done: api => F(api).kitchen_open && (F(api).hunt1_done || !api.state.chase), solve: kdoor.solve, exit(api) { api.checkpoint('n_kitchen'); if (!P(api).some(p => p.stats.naps)) api.badge('stayed_in_the_light'); sayLater(api, [3, 'c1_safe']); } },
 
-  { id: 'a2_sneak', lines: [[17, 'a2_voice_cook'], [26, 'extra_plate'], [45, 'pet_chalk_willow']], done: api => P(api).some(p => p.st === 'ok' && (p.room === 'cellar' || (p.room === 'cellarstair' && p.y < -1))), solve: all('ce_valve') },
+  { id: 'a2_sneak', lines: [[17, 'a2_voice_cook'], [26, 'extra_plate']], done: api => P(api).some(p => p.st === 'ok' && (p.room === 'cellar' || (p.room === 'cellarstair' && p.y < -1))), solve: all('ce_valve') },
   { id: 'a2_fuses', done: api => { const z = api.state.puz.fuses; return z.K && z.G && z.U; }, solve: fuses.solve },
   { id: 'a2_valve', done: api => F(api).power_on, back: api => { const z = api.state.puz.fuses; return !(z.K && z.G && z.U) && !F(api).power_on && 'a2_fuses'; }, solve: fuses.solve, exit: api => api.scene('power') },
   { id: 'a2_chase', done: api => F(api).cook_done, solve: wait('c2_end') },

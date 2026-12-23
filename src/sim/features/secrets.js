@@ -1,5 +1,6 @@
 // The telephone, hidden ducks, and giving keepsakes back.
 import { P, key, panel, nearP, flag, act, found, is, nearest, shuffle } from './lib.js';
+import { SCRIPT } from '../../shared/script.js';
 import { KEEPSAKES } from '../../shared/text/puzzles.js';
 
 export const NUMBERS = ['843', '1926', '1931', '8', '307', '3825', '911', '411'];
@@ -15,6 +16,17 @@ export const phone = {
     if (n === '3825') { api.sfx('squeak', q.x, q.y + 1, q.z); } if (n === '307') { api.sfx('phone_ring', -9, 6, 4); api.noise(-9, 5, 4, 18, null); }   // a ring upstairs is also a decoy
     if (n === '411') for (const f of ['hint']) api.broadcast({ t: f, pid }); if (Object.keys(z.calls).length >= 4) api.badge('wrong_number', pid);
   },
+};
+
+// Speaking tubes. Somebody at the other end always knows what you are in the middle of. A line exists for a step and a room, `tube_<step>_<room>` in script.js (then _2, _3),
+// each is heard once, and a tube with nothing new to say has no button.
+const TUBES = { foyer: 'fo_tube', parlor: 'pa_tube', westhall: 'wh_tube', glasshouse: 'gh_tube', library: 'li_tube' };
+export function tubeLine(s, room) { for (const n of ['', '_2', '_3']) { const id = `tube_${s.step}_${room}${n}`; if (!SCRIPT[id]) return null; if (!s.puz.tubes?.heard[id]) return id; } return null; }
+export const tubes = {
+  id: 'tubes',
+  init(api) { api.state.puz.tubes = { heard: {}, t: -99 }; },
+  prompts(api, pid, out) { const s = api.state; if (s.chase || s.boss || s.t - (s.puz.tubes?.t ?? -99) < 7) return; for (const r in TUBES) if (tubeLine(s, r)) P(api, pid, out, 'tubes', r, TUBES[r], 'Speak into the tube', { icon: 'tube', h: 1.4, pri: 1 }); },
+  use(api, pid, pr) { const r = key('tubes', pr), s = api.state, id = r in TUBES && tubeLine(s, r); if (!id) return; const z = (s.puz.tubes ??= { heard: {}, t: -99 }); z.heard[id] = 1; z.t = s.t; api.stat(pid, 'calls', 1); api.say(id); },
 };
 
 export const ducks = {

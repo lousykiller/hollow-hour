@@ -12,6 +12,7 @@ import { SPOTS, wallOpen } from './gerald.js';
 import { ANCHORS } from '../../shared/anchors.js';
 
 export const PETS = ['benny', 'roadie', 'willow'];
+export const JOINS = { benny: 2, roadie: 3, willow: 4 }, STUCK_S = 120;
 export const NEAR = 4.5, GROWL = 14, BARK = 8, LEAD = 22;
 const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide'), HUNT = ['hush', 'suet', 'nettle', 'thorne', 'latch', 'keeper'];
 const npcs = api => api.state.npcs, up = api => Object.entries(api.state.players).filter(([, p]) => p.st === 'ok' || p.st === 'hidden');
@@ -32,12 +33,14 @@ const TRAIT = {
     if (s.t < (z.hush ?? 0) || !cool(api, 'benny', 0.5)) return false; let best = null, bd = NEAR;
     for (const [id, a] of matters(api)) { if ((z.told[id] ?? 0) > 1) continue; for (const [pid, p] of up(api)) { if (p.st !== 'ok' || p.room !== (a.room ?? p.room)) continue; const d = dist(p, a); if (d < bd) { bd = d; best = [id, pid]; } } }
     if (!best) return false; z.with = best[1]; if (dist(n, s.players[best[1]]) > 4) return false;   // he goes to them first
-    z.told[best[0]] = (z.told[best[0]] ?? 0) + 1; n._w = s.t + 3; z.hush = s.t + 14; n.mode = 'whine'; api.sfx('dog_whine', n.x, n.y + 0.4, n.z); return true;
+    z.told[best[0]] = (z.told[best[0]] ?? 0) + 1; n._w = s.t + 3; z.hush = s.t + 14; n.mode = 'whine'; face(n, s.players[z.with]); api.sfx('dog_whine', n.x, n.y + 0.4, n.z); return true;
   },
-  roadie(api, n) {
-    const s = api.state; let f = null, d = GROWL; for (const k of HUNT) { const q = s.foes[k]; if (q && q.vis !== 0 && !calm(q) && Math.abs(q.y - n.y) < 5 && dist(n, q) < d) { f = q; d = dist(n, q); } }
-    n.shiver = Math.round((1 - danger(api, n, 16) / 16) * 10) / 10; if (!f) return false; face(n, f); const near = d < BARK; n.mode = near ? 'bark' : 'growl';
-    if (cool(api, 'roadie_' + n.mode, near ? 1.1 : 3.5)) api.sfx(near ? 'tiny_bark' : 'dog_growl', n.x, n.y + 0.3, n.z); return true;   // never api.noise: he warns you, he does not give you away
+  roadie(api, n, z) {
+    const s = api.state, U = s.foes.understudy; if (U && U.mode !== 'hoist' && Math.abs(U.y - n.y) < 5 && dist(n, U) < 9) { face(n, U); n.mode = 'growl'; if (cool(api, 'roadie_growl', 3.5)) api.sfx('tiny_growl', n.x, n.y + 0.3, n.z); return true; }   // it may look like your friend
+    let f = null, d = GROWL; for (const k of HUNT) { const q = s.foes[k]; if (q && q.vis !== 0 && !calm(q) && Math.abs(q.y - n.y) < 5 && dist(n, q) < d) { f = q; d = dist(n, q); } }
+    const c = s.foes_near; if (!f && c && Math.hypot(c.x - n.x, c.z - n.z) < GROWL + 6) { f = { x: c.x, y: n.y, z: c.z }; d = GROWL; }   // not in the room yet
+    n.shiver = Math.round((1 - danger(api, n, 16) / 16) * 10) / 10; if (!f) return false; if (s.players[z.with]?.st === 'hidden') { n.mode = 'shiver'; n.look = null; return true; } face(n, f); const near = d < BARK; n.mode = near ? 'bark' : 'growl';
+    if (cool(api, 'roadie_' + n.mode, near ? 1.1 : 3.5)) api.sfx(near ? 'tiny_bark' : 'tiny_growl', n.x, n.y + 0.3, n.z); return true;   // never api.noise: he warns you, he does not give you away
   },
   willow(api, n, z, dt) {
     const s = api.state, p = s.players[z.with]; if (!p) return false;
@@ -56,10 +59,12 @@ export const pets = {
     const s = api.state, z = (s.puz.pets ??= { have: [], out: null, with: null, told: {} }), N = npcs(api);
     if (s.puz.dog || N.biscuit) { delete s.puz.dog; delete N.biscuit; if (s.step === 'a1_piano' && !s.puz.piano.tuned && !api.has('tuning_key')) api.give('tuning_key'); }   // a night saved before the corgi was called Benny
     if (N.willow?.stay) { const n = N.willow; if (nearest(api, n)[1] < 22 && !s.flags.picked_us) { flag(api, 'picked_us'); api.say('ep_van_pets_1'); sayLater(api, [5, 'ep_van_pets_2']); api.sfx('meow', n.x, n.y + 0.6, n.z); } return; }
-    if (act(api) > 4) for (const k of PETS) s.flags[k + '_met'] ??= 1;   // a chapter was skipped: they have all met
+    for (const k in JOINS) if (act(api) > JOINS[k]) s.flags[k + '_met'] ||= 1;   // a chapter was skipped, or nobody came by
     const busy = s.flags.pet_busy;
-    for (const k of PETS) if (s.flags[k + '_met'] && !z.have.includes(k) && busy !== k) { z.have.push(k); z.out = k; if (z.have.length < 3 || act(api) < 5) api.emit({ t: 'first', k }); }
-    for (const k of PETS) if (N[k] && k !== busy && (k !== z.out || away(s) || act(api) === 7)) pets.fade(N, k, dt);
+    for (const k of PETS) if (s.flags[k + '_met'] && !z.have.includes(k) && busy !== k) { z.have.push(k); z.out = k; if (z.have.length === 2) api.emit({ t: 'first', k: 'pets' }); }
+    for (const k of PETS) if (N[k] && k !== busy && (k !== z.out || away(s) && z.tower !== 1 || act(api) === 7 && z.tower !== 1)) pets.fade(N, k, dt);
+    if (s.step === 'a7_p1' && pets.tower(api, z, dt)) return;
+    if (z.have.includes('benny') && z.out !== 'benny' && !away(s) && !hunted(s, up(api)[0]?.[1] ?? { x: 0, y: 0, z: 0 }) && s.stepT - (s.puz.hint.since ?? s.stepT) > STUCK_S && z.far !== s.step) { z.far = s.step; const q = ANCHORS.ki_soup; api.sfx('dog_whine', q.x, 1, q.z); }   // once, a long way off
     if (!z.out || busy || away(s) || act(api) < 2 || act(api) === 7) return;
     // It keeps to one of you, and changes over when that one is gone. Benny goes to whoever is close to something, Willow to whoever is hunted.
     const ps = up(api); if (!ps.length) return; if (!ps.some(([k]) => k === z.with)) z.with = ps[0][0];
@@ -70,6 +75,16 @@ export const pets = {
     if (TRAIT[z.out](api, n, z, dt)) return; n.look = null;
     const d = dist(n, p); if (d > 2.4 || n._f && d > 1.5) { n._f = 1; n.mode = d > 4 ? 'run' : 'walk'; walkTo(api, n, p, d > 7 ? 7 : d > 4 ? 4.6 : 2.4, dt); n._s = 0; return; }
     n._f = 0; n._s = (n._s ?? 0) + dt; pets.rest(api, n, p, z);
+  },
+  // In the tower the one that is out has its moment, once. The words are Wren's.
+  tower(api, z, dt) {
+    const s = api.state, f = s.foes.keeper, N = npcs(api); if (!z.out || !f || s.flags.pet_busy || z.tower === 2 || !(s.boss?.t > 22)) return false; const ps = up(api).filter(([, p]) => p.st === 'ok'); if (!ps.length) return false;
+    if (!z.tower) { const a = ANCHORS.sp_tower_0; z.tower = 1; z.tt = 0; N[z.out] = { kind: z.out, x: a.x, y: a.y, z: a.z, yaw: 0, mode: 'idle', vis: 1 }; api.sfx({ benny: 'dog_happy', roadie: 'tiny_howl', willow: 'meow' }[z.out], a.x, a.y + 0.4, a.z); sayLater(api, [4, 'a7_' + z.out, null, 'a7_p1']); }
+    const n = N[z.out]; if (!n) return false; z.tt += dt; if (z.tt > 9) { z.tower = 2; return false; }
+    if (z.out === 'willow') { n.mode = 'stare'; face(n, f); return true; }
+    const mid = ANCHORS.to_hand, q = z.out === 'roadie' ? f : ps.map(e => e[1]).sort((a, b) => dist(b, mid) - dist(a, mid))[0];
+    if (dist(n, q) > 1.6) { n.mode = z.out === 'roadie' ? 'charge' : 'run'; walkTo(api, n, q, z.out === 'roadie' ? 7.5 : 4.6, dt); } else { n.mode = z.out === 'roadie' ? 'bite' : 'lean'; face(n, q); if (z.out === 'roadie' && !z.bit) { z.bit = 1; api.sfx('clang', n.x, n.y + 1, n.z); } }
+    return true;
   },
   // Stand still beside one and it leans on you. Otherwise it sits, and after a while it gets on with its own life.
   rest(api, n, p, z) {
