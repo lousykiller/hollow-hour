@@ -121,7 +121,6 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
     hush: () => talk.hush(), bubble: (pid, o) => hud.bubble(pid, o),
     /** A puzzle panel is open: hide the controls, keep subtitles and toasts. */
     block(on) { on = !!on; if (on !== blocked) { blocked = on; root.classList.toggle('blocked', on); sync(); } },
-    nudgeHint: on => hud.nudgeHint(on),
     /** The title and lobby backdrop: front.view(dt) is a picture for render, front.ready() once the house is built. */
     front: screens.front,
     get settings() { return { ...S }; }, setSetting, setReport(f) { report = f; },
