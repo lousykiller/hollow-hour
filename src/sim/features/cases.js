@@ -110,7 +110,7 @@ export const cases = {
     if (ph === 'release' && id === 'suet') return [{ go: 'ki_soup', hold: 'soup:eat', secs: 4 }];
     if (ph === 'release' && id === 'nettle') return [{ go: 'nu_rocker', hold: 'cases:watch', secs: 99, look: api.state.npcs.pip ? { x: api.state.npcs.pip.x, z: api.state.npcs.pip.z } : null }];
     if (ph === 'release' && id === 'thorne') return [{ go: at, hold: 'cases:read', secs: 99 }, ...(api.present().length > 1 ? [{ go: at, hold: 'cases:light', secs: 99 }] : [])];
-    if (ph === 'release' && id === 'latch') { const n = api.state.npcs.pip; return z.hand || !n ? [{ go: at, wait: z.hand ? 0 : 1 }] : [{ go: { x: n.x, y: n.y, z: n.z }, use: 'cases:hand' }]; }
+    if (ph === 'release' && id === 'latch') { const n = api.state.npcs.pip; return z.hand || !n ? [{ go: at, wait: 1, who: z.hand ? 'all' : undefined }] : [{ go: { x: n.x, y: n.y, z: n.z }, use: 'cases:hand' }]; }
     return [{ go: at, wait: 1 }];
   },
 };

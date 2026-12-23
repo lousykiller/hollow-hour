@@ -4,7 +4,7 @@
 // Written to be SPOKEN. Lines tagged card, chalk or note are read on screen and must never be voiced. Nothing else has
 // variables in it, so every other line can be recorded as it stands. Voice directions are in docs/STORY.md.
 //
-//   id: { who, text: 'line' | ['variant', ...], dur?: seconds, tag?: 'bark' | 'chalk' | 'card' | 'mutter' | 'note' | 'mimic' }
+//   id: { who, text: 'line' | ['variant', ...], dur?: seconds, tag?: 'bark' | 'chalk' | 'card' | 'mutter' | 'note' | 'mimic' | 'memory' }
 //
 // An array is a set of VARIANTS (pick one). Lines that follow each other are separate ids ending _1, _2, _3.
 // Barks: bark_<moment>_<speaker>. Say one at a time, by a player who is present and awake.
@@ -30,6 +30,7 @@ export const SCRIPT = {
   // ---------- Intro cutscene. All four friends are here; anyone nobody plays is shut outside the gate ----------
   in_van_1: { who: 'sage', text: "The van's dead. No signal. Nobody's coming till morning." },
   in_van_2: { who: 'milo', text: "That's the Vane house. My brother says nobody ever comes out. He also says he met Bigfoot." },
+  in_milo_laugh: { who: 'milo', text: "Oh my gosh, she's actually doing it!" }, // in the dare video, as Wren heads for the door
   in_dex_laugh: { who: 'dex', text: "She's fine. She's doing a bit." },
   in_sage_wrong: { who: 'sage', text: "Dex. That's not a bit." },
   in_ivy_window: { who: 'ivy', text: "There's somebody in the window. That's not Wren." },
@@ -281,6 +282,11 @@ export const SCRIPT = {
   gb_departed: { who: 'house', tag: 'card', text: 'DEPARTED, 3:07' },
   gb_signout: { who: 'house', tag: 'card', text: 'DEPARTED, 7:42 IN THE MORNING' },
 
+  // The gold memories: 1926, seconds before 3:07. Tag 'memory' = the living person. No monster effects on the voice.
+  mem_suet: { who: 'suet', tag: 'memory', text: "Not a bite? Never mind. I'll make it better tomorrow." },
+  mem_nettle: { who: 'nettle', tag: 'memory', text: "Sleep, poppet. I'll just rest my eyes. Only a minute." },
+  mem_thorne: { who: 'thorne', tag: 'memory', text: "He'll get through. I'll have it clear. He'll get through." },
+  mem_latch: { who: 'latch', tag: 'memory', text: 'Goodnight, sir! Goodnight, madam! Mind the step. Goodnight, goodnight!' },
   // Suet
   case_suet_sit: { who: 'suet', text: ['A little one! Sit. SIT. You are skin and bone.', 'Napkin. Elbows. There we are.'] },
   case_suet_listen: { who: 'suet', tag: 'mutter', text: ['I cannot hear you chewing.', 'Is it nice? Is it too hot?', 'All of it, now. Down to the picture on the bottom.'] },
