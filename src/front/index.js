@@ -1,7 +1,7 @@
 // The front of the house: title, join, host, who you are, and loading. Owns the van, the ice, the live 3D stage behind them, and what happens if you just sit there.
 import { h, setText, setCls, clamp } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
-import { portrait } from '../ui/portraits.js';
+import { portrait, setFaces } from '../ui/portraits.js';
 import { CHARS, CHAR_IDS, NICKS, TIPS, NET } from '../ui/text.js';
 import { SLOT_COLOURS, nameOf } from '../ui/hud.js';
 import { createStage } from './stage.js';
@@ -21,7 +21,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
   const word = (label, fn, { cls = '', sub, ico } = {}) => h(`button.fr-word${cls ? '.' + cls : ''}`, { onclick: tapped(fn) }, ico && icon(ico), h('span', label, sub && h('small', sub)));
   const back = (fn, label = 'Back') => h('button.fr-back', { 'aria-label': label, onclick: tapped(fn, 'ui_back') }, icon('back'));
   const plate = code => h('div.fr-plate', { 'aria-label': 'Party code ' + (code || '').split('').join(' ') }, ...(code || '    ').slice(0, 4).split('').map(x => h('b', x)));
-  let mode = null, live = null, mark = null, blackT = 0, shots = {};
+  let mode = null, live = null, mark = null, blackT = 0, shots = {}, covered = false;
   const photo = id => shots[id] ? h('img', { src: shots[id], alt: '', draggable: 'false' }) : portrait(id);
 
   // ---- what the house does while you wait
@@ -71,7 +71,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
       const nickB = h('button.nick', { onclick: tapped(() => { nick = (nick + 1) % NICKS.length; if (seen === 'wren') seen = null; send(); }) }, h('small', 'Tap for a nickname'), h('b'));
       const row = h('div.line'), C = {};
       for (const id of [...CHAR_IDS, 'wren']) { const w = id === 'wren', c = w ? { name: 'Wren', colour: '#f2c62a' } : CHARS[id], tags = h('div.tags'), f = h('i.face', portrait(id));
-        const b = h(w ? 'button.gap' : 'button.char', { style: `--c:${c.colour}`, 'aria-label': w ? 'Wren. Missing.' : `${c.name}. ${c.perk}. ${c.bio}`, onclick: e => { if (w) { seen = 'wren'; sfx('sting_soft', { vol: 0.5 }); el._set(data()); return; } sfx('torch_on'); seen = null; mine = id; send(); } }, f, tags, h('b', c.name)); C[id] = { el: b, tags }; row.append(b); }
+        const b = h(w ? 'button.gap' : 'button.char', { style: `--c:${c.colour}`, 'aria-label': w ? 'Wren. Missing.' : `${c.name}. ${c.perk}. ${c.bio}`, onclick: e => { if (w) { seen = 'wren'; sfx('sting_soft', { vol: 0.5 }); el._set(data()); return; } sfx('torch_on'); seen = null; mine = id; el._again = true; send(); } }, f, tags, h('b', c.name)); C[id] = { el: b, tags }; row.append(b); }
       const pic = h('i.pic'), P = { head: h('b.miss', 'MISSING'), name: h('b.who'), facts: h('dl'), note: h('p.note'), perk: h('p.perk') }, poster = h('section.poster', { 'aria-live': 'polite' }, h('i.tape'), P.head, h('div.mid', pic, h('div', P.name, P.facts)), P.note, P.perk); let up = null;
       const pin = id => { if (up === id) return; const first = up === null; up = id; const c = CHARS[id], p = POSTER[id]; pic.replaceChildren(photo(id)); setText(P.name, `${c?.full || p.full}, ${p.age}`); P.facts.replaceChildren(h('dt', 'Last seen'), h('dd', p.seen), h('dt', 'Wearing'), h('dd', p.wearing)); setText(P.note, c?.bio || p.bio); P.perk.replaceChildren(...(c ? [icon(c.icon), h('span', h('b', c.perk), c.perkText)] : [])); P.perk.hidden = !c; setCls(poster, 'wren', !c); if (!first && !calm()) { poster.style.animation = 'none'; poster.offsetWidth; poster.style.animation = ''; } };
       const el = h('div.fr.fr-lobby', h('header', back(() => emit('leave'), 'Leave'), h('div.head', h('h2', 'Who is going in?'), st), !d.solo && chip), row, h('aside', poster, h('div.go', nickB, start)));
@@ -79,7 +79,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
         const me = (x.roster || []).find(p => p.me); if (!mine && CHARS[me?.char]) mine = me.char; if (CHARS[x.char]) mine = x.char;
         const list = (x.roster || []).filter(p => p.on !== false).slice(0, 4); if (me && !x._nick) { const k = NICKS.indexOf(String(me.name || '').split(' ')[0]); if (k > 0) nick = k; x._nick = true; }
         if (list.length > here && here) { sfx('door_pound', { vol: 0.5 }); stage.jolt(); } here = list.length; const all = list.length > 1 && list.every(p => CHARS[p.char]); if (all && !full) stage.beat('notice'); full = all;
-        setText(chip.querySelector('b'), x.code || '....'); setText(nickB.querySelector('b'), nm()); stage.pick(mine); pin(seen || mine || 'milo');
+        setText(chip.querySelector('b'), x.code || '....'); setText(nickB.querySelector('b'), nm()); stage.pick(mine, el._again); el._again = false; pin(seen || mine || 'milo');
         for (const id of CHAR_IDS) { setCls(C[id].el, 'mine', mine === id); C[id].el.setAttribute('aria-pressed', mine === id); C[id].tags.replaceChildren(...list.filter(p => p.char === id && !p.me).map(p => h('i', { style: `--c:${SLOT_COLOURS[p.slot] || SLOT_COLOURS[0]}` }, nameOf(p)))); }
         const host = x.solo || x.isHost; start.disabled = !host || !mine || !!x.busy; setText(startT, x.busy && host ? 'Opening...' : !mine ? 'Pick someone' : host ? (x.solo || list.length > 1 ? 'Go inside' : 'Go in alone') : `Waiting for ${nameOf(list.find(p => p.host))}`);
         st.replaceChildren(h('i.lamp', { 'data-s': x.status === 'connecting' || x.status === 'migrating' ? 'wait' : x.status === 'offline' ? 'off' : 'on' }), x.statusText || (x.solo ? 'Just you and the house.' : x.status && x.status !== 'host' ? NET[x.status] || '' : list.length > 1 ? `${list.length} of 4 are here.` : 'Waiting for your friends.'));
@@ -104,18 +104,18 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
   for (const k of ['pointerup', 'pointercancel', 'pointerleave']) base.addEventListener(k, e => { held = false; if (e.pointerType !== 'mouse' && mode) { stage.pointer(0, 0); glass.parallax(0, 0); } });
 
   return {
-    views: V, glass, stage,
+    views: V, glass, stage, get shots() { return shots; },
     /** screens.go tells us which page is up; null means the game (or nothing) is. */
     shown(name, el) {
-      const was = mode; mode = MODES[name] || null; live = mode ? el : null; root.classList.toggle('front', !!mode); if (name !== 'title') mark = null;
+      const was = mode; mode = MODES[name] || null; if ((was === 'join' || was === 'create') && mode) stage.unwatched(); live = mode ? el : null; root.classList.toggle('front', !!mode); if (name !== 'title') mark = null;
       if (!mode) { glass.mode('off'); glass.black(false); return; }
       if (name !== 'loading' && was !== name) glass.black(false); glass.mode(mode); stage.set(mode === 'line' ? 'line' : 'title'); live?._place?.();
       if (was === null && name !== 'loading') { audio?.ambience?.('yard', 'dim'); stage.cut(); }
     },
     /** The house is built: the ice may melt. */
-    ready(photos) { shots = photos || {}; live?._photos?.(); glass.melt(); },
+    ready(photos) { shots = photos || {}; setFaces(shots.faces); live?._photos?.(); glass.melt(); },
     /** The picture behind the page, or null when no page needs one. */
     view(dt) { return mode && mode !== 'loading' && glass.isReady ? stage.view(dt, { w: root.clientWidth || 844, h: root.clientHeight || 390 }) : null; },
-    update(dt) { if (!mode) return; glass.update(dt); if (blackT > 0 && (blackT -= dt) <= 0 && mode === 'line') glass.black(false); },
+    update(dt) { if (!mode) return; const o = !!root.querySelector('.hh-over:not([hidden])'); if (covered && !o) stage.unwatched(); covered = o; glass.update(dt); if (blackT > 0 && (blackT -= dt) <= 0 && mode === 'line') glass.black(false); },
   };
 }

@@ -237,7 +237,7 @@ export const SETS = {
   tile: [512, 1.8, 2.4, '#848a7e'], flag: [512, 2.6, 4.0, '#54504e'], brick: [512, 1.8, 3.5, '#6e4236'], carpet: [512, 1, 1.0, '#6a1a22'],
   runner: [512, 2.4, 1.0, '#6a1a22'], brass: [256, 0.8, 0.7, '#b48a44'], copper: [256, 0.8, 2.0, '#a45c3c'], velvet: [256, 0.6, 0.8, '#c8c8c8'],
   linen: [256, 0.5, 1.6, '#bcb29c'], parchment: [256, 1, 1.0, '#c4aa7a'], porcelain: [256, 1, 0.8, '#e4e0d8'], snow: [512, 4, 2.6, '#c8d4ee'], soot: [256, 1.2, 3, '#242020'],
-  timber: [512, 1.1, 1.2, '#7a4e30'], leather: [256, 0.5, 1.6, '#c4c0ba'], iron: [256, 0.9, 1.6, '#54565e'], leaf: [512, 1.5, 3.4, '#26402a'], wicker: [128, 0.35, 2.4, '#9a7448'],
+  timber: [512, 1.1, 1.2, '#7a4e30'], leather: [256, 0.5, 1.6, '#c4c0ba'], iron: [256, 0.9, 1.6, '#54565e'], leaf: [512, 0.95, 3.4, '#26402a'], wicker: [128, 0.35, 2.4, '#9a7448'],
 };
 
 /** Every surface pattern, drawn into two texture arrays: colour + roughness, and bumps. One layer per name. */

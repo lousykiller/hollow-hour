@@ -22,7 +22,7 @@ function projector({ pos, look, fov }, w, h) {
 
 /** createStage({ audio }) -> { view(dt, {w,h}), mode(k), pick(char), roster(list), on(fn), beat(k) } */
 export function createStage({ gentle = () => false, still = () => false, noflash = () => false, onBeat = () => {}, seed = 7 } = {}) {
-  let mode = 'title', t = 0, cam = null, free = null, sel = null, selT = 0, dip = 0, s = seed, next = 7, stage = 0, lastBeat = '', px = 0, py = 0, tx = 0, ty = 0, punch = 0, hushT = -1, hush = null, act = null, look = {}, scaredT = 0, idle = 0, lights = 'off', seenWren = false;
+  let mode = 'title', t = 0, cam = null, free = null, sel = null, selT = 0, dip = 0, s = seed, next = 7, stage = 0, lastBeat = '', px = 0, py = 0, tx = 0, ty = 0, punch = 0, hushT = -1, hush = null, act = null, look = {}, scaredT = 0, idle = 0, lights = 'off', seenWren = false, drift = 0;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const yawTo = (x, z, X, Z) => Math.atan2(x - X, z - Z); // yaw 0 looks toward -z
 
@@ -49,7 +49,7 @@ export function createStage({ gentle = () => false, still = () => false, noflash
 
   function mark(name, w, h) {
     if (name === 'line') { // all four and the gap, inside the part of the page nothing else covers
-      const [l, r, feet] = free || [0, w, h * 0.8], a = w / h, wide = clamp01((a - 0.8) / 0.6), W = 5.05 * w / Math.max(120, r - l), H = W / a, far = lerp(7.2, 5.4, wide);
+      const [l, r, feet] = free || [0, w, h * 0.8], a = w / h, wide = clamp01((a - 0.8) / 0.6), W = 5.4 * w / Math.max(120, r - l), H = W / a, far = lerp(7.2, 5.4, wide);
       const mid = BOOT[0] + (0.5 - (l + r) / 2 / w) * W; return { pos: [mid - 0.3 * wide, 1.35, LINE_Z + far], look: [mid, (feet / h - 0.5) * H, LINE_Z], fov: Math.atan(H / 2 / far) * 360 / Math.PI };
     }
     const m = MARK[name] || MARK.title; if (m.pos) return m;
@@ -84,26 +84,28 @@ export function createStage({ gentle = () => false, still = () => false, noflash
     }
     if (act?.k === 'dog') { const u = act.t / act.dur; npcs.biscuit = { kind: 'biscuit', x: lerp(4.6, -7, u), y: 0, z: 39.6, yaw: Math.PI / 2, anim: 'run', speed: 3.6, vis: 1, room: 'yard' }; }
 
-    // ---- the four friends
+    // ---- the four friends. Yours turns once so you can see the whole puppet. Leave it long enough and it is the one looking at the house
     if (mode !== 'title') for (const id of CHAR_IDS) {
       const mine = id === sel, x0 = SPOTS[id], fwd = mine ? ease(clamp01(selT / 0.5)) * 0.5 : 0, x = lerp(x0, lerp(x0, BOOT[0], 0.1), fwd), z = LINE_Z + fwd + (id === 'sage' || id === 'dex' ? 0.12 : -0.1);
       const l = look[id] ||= { until: 2 + rnd() * 5, back: false }; if ((l.until -= dt) < 0) { l.back = !l.back; l.until = l.back ? 1.4 + rnd() * 1.6 : 5 + rnd() * 7; }
       const face = yawTo(x, z, pos[0], pos[2]), turned = l.back && !mine && scaredT <= 0;
-      players['c_' + id] = { char: id, x, y: 0, z, yaw: turned ? face + (x0 < -2 ? -2.2 : 2.2) : face, pitch: 0, st: 'ok', speed: 0, anim: 'idle', scared: scaredT > 0, emote: mine && selT < 2.1 ? { milo: 'dance', sage: 'point', dex: 'wave', ivy: 'wave' }[id] : null, torch: false, lit: mine ? 1 : 0.42 };
+      players['c_' + id] = { char: id, x, y: 0, z, yaw: turned ? face + (x0 < -2 ? -2.2 : 2.2) : mine ? face + ease(clamp01((selT - 2.6) / 5)) * 6.283 + ease(clamp01((selT - 24) / 3)) * 2.5 : face, pitch: 0, st: 'ok', speed: 0, anim: scaredT > 0 ? 'scared' : 'idle', emote: mine && selT < 2.1 ? { milo: 'dance', sage: 'point', dex: 'wave', ivy: 'wave' }[id] : null, torch: false, lit: mine ? 1 : 0.42 };
     }
     // headlights: two borrowed flashlights, low and behind the camera
     const hl = mode === 'title' || (dip > 0 && (noflash() ? dip > 0.35 : Math.sin(dip * 40) > 0)) || (act?.k === 'gate' && act.t > 1.2 && act.t < 2.6) ? 0 : 1;
     const beam = (x, z, X, Y, Z, y = -0.45) => ({ char: 'milo', x, y, z, yaw: yawTo(x, z, X, Z), pitch: Math.atan2(Y - (y + 1.25), Math.hypot(X - x, Z - z)), st: 'away', room: 'yard', torch: hl > 0 });
-    players.me = beam(-3.4, 43.4, -2.5, 0.95, 37.6); if (hl) { players.h2 = beam(-0.6, 43.4, -1.7, 0.95, 37.6); }
+    players.me = beam(-3.5, 43.4, -3.3, 0.95, 37.6); if (hl) { players.h2 = beam(-0.9, 43.4, -1.3, 0.95, 37.6); }
     const input = { yaw: players.me.yaw, pitch: players.me.pitch, zoom: 0 };
-    return { me: 'me', input, prompts: [], reduceMotion: still(), reduceFlash: noflash(), fear: act?.k === 'gate' && act.t > 1.2 ? 0.7 : 0, exposure: mode === 'title' ? 1.35 : 1.15, menu: { base, window: lamp, figure, all }, state: { t, players, foes, npcs, doors, lights: { yard: lights }, flags: {}, puz: {} }, shot: { pos, look: lookAt, fov: cam.fov * (1 - punch * 0.45) }, flash };
+    return { me: 'me', input, prompts: [], reduceMotion: still(), reduceFlash: noflash(), fear: act?.k === 'gate' && act.t > 1.2 ? 0.7 : 0, exposure: mode === 'title' ? 1.35 : 1.15, windows: all ? [1, 1, 1, 1, 1] : [0, 0, 0, 0, -1], menu: { base, window: lamp, figure: figure || drift > 3, all, drift }, state: { t, players, foes, npcs, doors, lights: { yard: lights }, flags: {}, puz: {} }, shot: { pos, look: lookAt, fov: cam.fov * (1 - punch * 0.45) }, flash };
   }
 
   return {
     view, beat, get mode() { return mode; }, get act() { return act; }, get selected() { return sel; }, SPOTS, BOOT, LINE_Z,
     set(m) { if (m !== mode) { mode = m; idle = 0; if (m === 'title') sel = null; } },
     cut() { cam = null; },
-    pick(id) { if (id !== sel) { sel = id; selT = 0; } },
+    pick(id, again) { if (id !== sel || (again && selT > 8)) { sel = id; selT = 0; } },
+    /** Nobody was watching: a panel or the iced glass covered the house. One thing is different now, and nothing moved while it changed. */
+    unwatched() { drift = Math.min(4, drift + 1); },
     pointer(x, y) { tx = x; ty = y; idle = 0; },
     get idle() { return idle; },
     /** The part of the page the line of people may use: [left, right, where the feet go], px. */

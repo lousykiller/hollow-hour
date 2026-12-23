@@ -1,7 +1,7 @@
 // The front hall's small things: a century of children's coats, luggage for one night, umbrellas, a cylinder phonograph, and a duck.
 import { write } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
-import { TAU, GOLD, OLD, WALNUT, MAHOG, EBONY, mul, clamp, looks, bearing, arc, turn, crooked } from './entry_kit.js';
+import { TAU, GOLD, OLD, WALNUT, MAHOG, EBONY, mul, clamp, looks, bearing, arc, turn, shiftAt, crooked } from './entry_kit.js';
 
 const T = WORLD_TEXT.entry, INKY = [0.03, 0.03, 0.04];
 /** One small coat hanging from a rail, drawn round its own hook. */
@@ -39,10 +39,13 @@ function luggage(P) {
   const { B } = P; suitcase(B, -0.05, 0, 0.02, 1.04, 0.24, 0.52, [0.3, 0.16, 0.09], 2); suitcase(B, 0.1, 0.24, 0.02, 0.78, 0.2, 0.44, [0.1, 0.18, 0.16], -7); suitcase(B, -0.07, 0.44, 0.0, 0.5, 0.15, 0.34, [0.34, 0.07, 0.07], 13);
   B.at({ x: 0.4, y: 0.44, z: 0.04, rz: -5 }, () => { B.lathe('linen', 0, 0, 0, [[0.13, 0], [0.145, 0.15], [0.155, 0.15], [0.155, 0.2], [0, 0.205]], 14, { color: [0.4, 0.38, 0.36] }); B.tube('linen', [[-0.15, 0.17, 0, 0.008], [0, 0.23, 0, 0.012], [0.15, 0.17, 0, 0.008]], 4, { color: [0.4, 0.08, 0.08] }); });
   const r = P.paint('onenight', 84, 48, (g, W, H) => { g.fillStyle = '#e2d2a8'; g.fillRect(-3, -3, W + 6, H + 6); g.fillStyle = '#5c1a14'; g.beginPath(); g.arc(9, H / 2, 3.4, 0, 7); g.fill(); write(g, T.luggage, 48, 21, 11, { align: 'center', width: 1.6 }); g.strokeStyle = '#7b2a1c'; g.lineWidth = 1; g.strokeRect(16, 4, 64, 40); }); B.at({ x: -0.16, y: 0.12, z: -0.262, rz: 9 }, () => B.card('paint', r, 0, 0, -0.014, 0.19, 0.108));
-  const fur = [0.4, 0.27, 0.16], pale = [0.6, 0.5, 0.36]; B.at({ x: -0.12, y: 0.59, z: -0.02, ry: 8 }, () => { B.pillow('linen', 0, 0.1, 0, 0.15, 0.22, 0.13, { e: 0.9, nu: 9, nv: 6, color: fur }); for (const s of [-1, 1]) { B.tube('linen', [[s * 0.06, 0.17, -0.01, 0.024], [s * 0.12, 0.09, -0.05, 0.02], [s * 0.1, 0.01, -0.09, 0.028]], 5, { color: fur }); B.tube('linen', [[s * 0.05, 0.035, -0.02, 0.034], [s * 0.085, 0.03, -0.14, 0.026], [s * 0.09, 0.05, -0.18, 0.034]], 5, { color: fur }); } for (let i = 0; i < 4; i++) B.tube('linen', [[-0.014, 0.05 + i * 0.03, -0.068, 0.002], [0.014, 0.055 + i * 0.03, -0.068, 0.002]], 3, { color: INKY });
+  // WALK: where the bear sits after each shift: [x, y, z, turn] in the luggage's own space (which faces -Z, so the front door is off to one side)
+  const WALK = [[-0.12, 0.59, -0.02, 8], [-1.0, 0, -0.12, 62], [-2.48, 0, -0.08, 70], [-5.28, 0, 0.06, 178]], where = [P.pos[0], P.pos[2]];
+  const fur = [0.4, 0.27, 0.16], pale = [0.6, 0.5, 0.36]; const all = P.part('bearbody', [-0.12, 0.59, -0.02], () => { const B = P.B; B.pillow('linen', 0, 0.1, 0, 0.15, 0.22, 0.13, { e: 0.9, nu: 9, nv: 6, color: fur }); for (const s of [-1, 1]) { B.tube('linen', [[s * 0.06, 0.17, -0.01, 0.024], [s * 0.12, 0.09, -0.05, 0.02], [s * 0.1, 0.01, -0.09, 0.028]], 5, { color: fur }); B.tube('linen', [[s * 0.05, 0.035, -0.02, 0.034], [s * 0.085, 0.03, -0.14, 0.026], [s * 0.09, 0.05, -0.18, 0.034]], 5, { color: fur }); } for (let i = 0; i < 4; i++) B.tube('linen', [[-0.014, 0.05 + i * 0.03, -0.068, 0.002], [0.014, 0.055 + i * 0.03, -0.068, 0.002]], 3, { color: INKY });
     const head = P.part('bear', [0, 0.2, -0.005], b => { b.pillow('linen', 0, 0.09, 0, 0.15, 0.17, 0.14, { e: 0.95, nu: 11, nv: 7, color: fur }); b.pillow('linen', 0, 0.055, -0.066, 0.07, 0.06, 0.07, { e: 0.9, nu: 8, nv: 5, color: pale }); b.pillow('leather', 0, 0.075, -0.1, 0.024, 0.018, 0.014, { e: 0.9, nu: 6, nv: 4, color: INKY }); b.pillow('linen', 0.062, 0.17, 0, 0.055, 0.06, 0.03, { e: 0.9, nu: 7, nv: 4, color: mul(fur, 0.8) }); b.tube('linen', [[-0.055, 0.15, 0, 0.018], [-0.085, 0.13, -0.01, 0.022], [-0.1, 0.09, -0.02, 0.014]], 5, { color: mul(fur, 0.8) });
       for (const s of [-1, 1]) b.pillow('soot', s * 0.034, 0.105, -0.055, 0.046, 0.046, 0.024, { e: 1, nu: 8, nv: 4 }); b.pillow('leather', -0.034, 0.105, -0.065, 0.018, 0.018, 0.012, { e: 1, nu: 7, nv: 4, color: [0.12, 0.08, 0.06] }); b.pillow('bone', 0.034, 0.105, -0.066, 0.03, 0.03, 0.014, { e: 1, nu: 8, nv: 4, color: [1.2, 1.12, 0.95] }); b.pillow('leather', 0.034, 0.105, -0.074, 0.008, 0.008, 0.006, { e: 1, nu: 6, nv: 3, color: INKY }); }); // one button eye, one that is not a button
-    let a = 0; P.update(S => { const p = S.near(6); if (p && looks(p, P.pos[0], P.pos[2], 0.9)) return; a = turn(a, p ? clamp(bearing(P, p.x, p.z), -1.3, 1.3) : 0.6, S.dt * 1.2); head.rotation.y = a; head.rotation.z = p ? 0.18 : 0; }); });
+    let a = 0; P.update(S => { const p = S.near(6); const [bx, bz] = where; if (p && looks(p, bx, bz, 0.9)) return; a = turn(a, p ? clamp(Math.atan2(-(p.x - bx), -(p.z - bz)) - (P.ry * Math.PI / 180 + all.rotation.y), -1.3, 1.3) : 0.6, S.dt * 1.2); head.rotation.y = a; head.rotation.z = p ? 0.18 : 0; }); }, { ry: 8 });
+  shiftAt(P, WALK.map(([x, y, z]) => [P.pos[0] + x, P.pos[1] + y + 0.2, P.pos[2] + z, 0.45]), n => { const [x, y, z, r] = WALK[Math.min(3, n)]; all.position.set(x, y, z); all.rotation.y = r * Math.PI / 180; where[0] = P.pos[0] + x; where[1] = P.pos[2] + z; });
 }
 
 /** Closed umbrella leaning in the stand. */
@@ -74,4 +77,19 @@ function phonotable(P) {
   P.update(S => { if (S.puz.cylinders?.in?.length) cyl.rotation.x = S.t * 3; });
 }
 
-export default { coatcloset: crooked(coatcloset, { top: 0.05, foot: 0.02, lean: 0.05, wob: 0.006 }), luggage, umbrellas, phonotable };
+/** Hooks by the door, at a child's height. One yellow raincoat and one red welly: Wren got this far. Each time the house shifts the room, one more small coat hangs there, in the colours of whoever is playing. */
+export const KID = { milo: [[0.62, 0.34, 0.03], [0.75, 0.7, 0.62]], sage: [[0.06, 0.2, 0.1], [0.2, 0.07, 0.04]], dex: [[0.42, 0.03, 0.035], [0.8, 0.75, 0.65]], ivy: [[0.17, 0.07, 0.42], [0.04, 0.035, 0.05]] };
+function coathooks(P) {
+  const { B, w } = P, Y = 1.02, D = 0.05, X = i => -w / 2 + 0.2 + i * (w - 0.4) / 5, shoe = (b, x, c, z = -0.12) => { b.pillow('leather', x, 0.035, z - 0.03, 0.062, 0.07, 0.165, { color: c, nu: 7, nv: 4 }); b.lathe('leather', x, 0.05, z + 0.03, [[0.034, 0], [0.03, 0.05]], 7, { color: mul(c, 0.7) }); };
+  B.cut('wood', [[-w / 2, Y - 0.02], [w / 2, Y - 0.05], [w / 2 + 0.03, Y + 0.13], [w * 0.2, Y + 0.15], [0, Y + 0.24], [-w * 0.2, Y + 0.16], [-w / 2 - 0.02, Y + 0.12]], D - 0.03, D, { color: p => mul(MAHOG, 0.7 + 0.5 * Math.abs(Math.sin(p[0] * 9))) });
+  for (let i = 0; i < 6; i++) B.tube('brass', [[X(i), Y + 0.08, D - 0.03, 0.011], [X(i), Y + 0.03, D - 0.1, 0.009], [X(i), Y + 0.045, D - 0.135, 0.007], [X(i), Y + 0.085, D - 0.14, 0.011]], 5, { color: OLD });
+  B.at({ x: X(1), y: Y + 0.02, z: D - 0.12, rz: 4 }, () => coat(B, 0.32, 0.8, [0.58, 0.36, 0.025], { mat: 'lacquer', trim: [0.36, 0.2, 0.015], button: 'wood' }));
+  B.at({ x: X(1) + 0.02, z: -0.16, ry: 24 }, () => { B.pillow('lacquer', 0, 0.035, -0.03, 0.075, 0.075, 0.18, { color: [0.55, 0.03, 0.04], nu: 8, nv: 5 }); B.lathe('lacquer', 0, 0.04, 0.03, [[0.042, 0], [0.045, 0.16], [0.052, 0.17], [0.044, 0.165], [0, 0.1]], 10, { color: [0.6, 0.03, 0.045] }); }); // only one
+  B.surf('lacquer', (u, v) => { const a = -u * TAU, r = v * (0.2 + 0.05 * Math.sin(a * 3)); return [X(1) + Math.sin(a) * r * 1.3, 0.004, -0.12 + Math.cos(a) * r * 0.7]; }, 14, 1, { color: [0.05, 0.06, 0.09] });
+  const slots = [2, 3, 4, 0], kids = slots.map((at, i) => { const out = {}; for (const [who, [c, sh]] of Object.entries(KID)) out[who] = P.part('c' + i + who, [X(at), Y + 0.02, D - 0.12], b => { coat(b, 0.26, 0.6 + (i % 2) * 0.06, c, { trim: mul(c, 0.45), button: 'wood' }); b.at({ y: -Y - 0.02 }, () => { for (const s of [-1, 1]) shoe(b, s * 0.05, sh, 0.0); }); }, { hidden: true, ry: (i * 37) % 14 - 7 }); return out; });
+  const last = P.part('last', [X(5), Y + 0.02, D - 0.12], b => coat(b, 0.24, 0.62, [0.75, 0.72, 0.68], { trim: [0.42, 0.06, 0.07], double: true }), { hidden: true }); // one more. Nobody brought it.
+  let n = 0; const show = S => { const ps = Object.keys(S.state.players || {}).sort().slice(0, 4); kids.forEach((k, i) => { const who = i < n && ps[i] ? S.state.players[ps[i]].char || 'milo' : ''; for (const c in k) k[c].visible = c === who; }); last.visible = n > ps.length; };
+  P.shift(v => { n = v; }, { y: 0.8, r: 1.4 }); P.when(S => n + '/' + Object.values(S.state.players || {}).map(p => p.char).join(), () => { dirty = 1; }); let dirty = 0;
+  P.update(S => { if (dirty) { dirty = 0; show(S); } for (const k of kids) for (const c in k) if (k[c].visible) k[c].rotation.z = 0.012 * Math.sin(S.t * 0.9 + k[c].position.x * 7); });
+}
+export default { coathooks, coatcloset: crooked(coatcloset, { top: 0.05, foot: 0.02, lean: 0.05, wob: 0.006 }), luggage, umbrellas, phonotable };

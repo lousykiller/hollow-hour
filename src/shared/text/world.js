@@ -13,6 +13,8 @@ export const WORLD_TEXT = {
     supper2: 'Father. Mother. Pip. Nanny.',
     palm: 'FERNANDO\n1919 - 1926\nmy fault. T.',
     backSoon: 'Back soon.\nDo not look.',
+    plates: { edith: 'EDITH. BRUSHES.', sister: 'HER SISTER, LOOKING.', lost: 'STILL LOST, 1971' }, cupboard: 'nobody\nin here', cupboard2: 'still nobody. G.',
+    milk: 'No milk\ntomorrow,\nthank you.', milkSign: 'Latch',
   },
   below: {
     menu: ['EVERY PLATE:', 'HOT, THEN PLATED,', 'THEN PUT AWAY.'], tonight: 'Tonight: soup. Tomorrow: soup.', never: ['IT WAS', 'NEVER', 'YOUR', 'COOKING'],

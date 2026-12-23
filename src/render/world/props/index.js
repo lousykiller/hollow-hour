@@ -55,6 +55,10 @@ export function buildProps(C, list, { parts, paint, only }) {
       update(fn) { updaters.push({ room: f.room, x: f.x, y: f.y, z: f.z, fn }); },
       /** Runs fn(value, instant) when pick(S) gives a new value. Use for state changes instead of testing every frame. */
       when(pick, fn) { let last, first = true; P.update(S => { const v = pick(S); if (first || v !== last) { fn(v, first || S.snap); last = v; first = false; } }); },
+      /** Not while you watch: like when, but fn waits until this player is not looking at the prop (or has only just come into the room). Never move anything solid with it. */
+      unseen(pick, fn, { r = Math.hypot(f.w, f.h, f.d) / 2 + 0.25, y = f.h / 2 } = {}) { let last, first = true; const [X, Y, Z] = [f.x, f.y + y, f.z]; P.update(S => { const v = pick(S); if (!first && v === last) return; if (!first && !S.snap && !S.fresh && S.sees(X, Y, Z, r)) return; fn(v, true); last = v; first = false; }); },
+      /** fn(n) with n = how many times the house has shifted this room so far (state.shift[room], raised by the scare director). Shows the next version unseen. */
+      shift(fn, o) { P.unseen(S => S.shift, fn, o); },
       socket(name, x, y, z) { P.sockets[name] = wp(x, y, z); },
     };
     props[f.id] = { ...f, parts: P.parts, sockets: P.sockets, redraw: null };

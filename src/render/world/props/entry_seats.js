@@ -1,6 +1,7 @@
 // Chairs, sofas, benches, stools. The front (where your knees go) faces -Z.
 import { TAU, WALNUT, MAHOG, EBONY, GOLD, mul, mix, clamp, arc, looks, twist, ribbon, book, crooked } from './entry_kit.js';
 
+import { strings } from './strings.js';
 const OX = [0.42, 0.045, 0.07], MOSS = [0.1, 0.24, 0.15], INK = [0.08, 0.12, 0.24], OCHRE = [0.5, 0.3, 0.08];
 const nails = (B, pts, r = 0.008) => { for (const [x, y, z] of pts) B.lathe('brass', x, y, z, [[r, -r * 0.6], [r * 0.7, r * 0.5], [0, r * 0.7]], 5, { color: GOLD }); };
 
@@ -70,6 +71,20 @@ function wingchair(P) {
   } else B.at({ y: 0.44, z: -0.03 }, () => { sit(B); nails(B, arc(9, t => [-w / 2 + 0.13 + t * (w - 0.26), -0.12, -d / 2 + 0.085]), 0.009); });
 }
 
+const wing = crooked(wingchair, { from: 0.55, tall: 1.38, top: 0.16, foot: 0.14, lean: 0.08 });
+/** o.turns: how far round (degrees) the chair has turned after each shift of the room, on the spot, so its box stays right. o.sat: after the third, somebody small is sitting in it under a sheet. */
+function turnchair(P) {
+  if (!P.o.turns) return wing(P); const all = P.part('all', [0, 0, 0], () => wing(P));
+  const who = P.o.sat && P.part('sitter', [0, 0, 0], b => {
+    const c = p => mul([0.42, 0.41, 0.4], 0.72 + 0.32 * Math.abs(Math.sin(p[0] * 13 + p[1] * 5)) + 0.15 * (p[1] - 0.5)), prof = [[0.27, 0.42, 0], [0.25, 0.56, -0.02], [0.2, 0.74, 0.06], [0.17, 0.88, 0.1], [0.115, 0.98, 0.1], [0.125, 1.1, 0.08], [0.1, 1.21, 0.08], [0.04, 1.25, 0.09], [0, 1.252, 0.09]];
+    b.surf('linen', (u, v) => { const a = u * TAU, f = v * (prof.length - 1), i = Math.min(prof.length - 2, Math.floor(f)), t = f - i, [r0, y0, z0] = prof[i], [r1, y1, z1] = prof[i + 1], y = y0 + (y1 - y0) * t, r = (r0 + (r1 - r0) * t) * (1 + clamp(0.95 - y, 0, 0.4) * 0.3 * Math.sin(a * 6 + y * 4)); return [Math.sin(a) * r, y, z0 + (z1 - z0) * t + Math.cos(a) * r * (y < 0.75 ? 1.05 : 0.9)]; }, 22, 16, { color: c });
+    b.surf('linen', (u, v) => { const x = (0.5 - u) * 0.5, q = Math.abs(Math.abs(x) - 0.1); return [x * (1 + 0.12 * v), v < 0.35 ? 0.6 - q * 0.5 - v * 0.05 : 0.58 - q * 0.4 - (v - 0.35) * 0.62, v < 0.35 ? -0.1 - v * 0.95 : -0.44 - 0.02 * Math.sin(u * 30)]; }, 16, 7, { color: c }); // the knees, and the sheet hanging off them
+    for (const s of [-1, 1]) { b.pillow('soot', s * 0.042, 1.105, -0.022, 0.032, 0.045, 0.012, { e: 1, nu: 7, nv: 4, color: [0.35, 0.35, 0.42] }); b.pillow('leather', s * 0.1, 0.07, -0.47, 0.07, 0.07, 0.15, { nu: 8, nv: 5, color: [0.09, 0.05, 0.05] }); b.tube('linen', [[s * 0.1, 0.1, -0.44, 0.03], [s * 0.1, 0.3, -0.42, 0.034]], 6, { color: [0.3, 0.28, 0.27] }); }
+    strings(P, [[0, 1.25, 0.09], [-0.17, 0.9, 0.08], [0.17, 0.9, 0.08], [-0.1, 0.6, -0.4], [0.1, 0.6, -0.4]], 4.3, { name: 'chairstrings' });
+  }, { hidden: true });
+  P.shift(n => { const a = n ? P.o.turns[Math.min(n, P.o.turns.length) - 1] : 0; all.rotation.y = a * Math.PI / 180; if (who) { who.rotation.y = all.rotation.y; who.visible = n > 2; } }, { r: 1.1 });
+}
+
 /** Camelback sofa with rolled arms, a crocheted throw and a cushion somebody has been hugging. */
 function sofa(P) {
   const { B, w, h, d } = P, c = P.o.tint || OX, vel = p => mul(c, 0.8 + 0.35 * clamp((p[1] - 0.25) * 1.6) + 0.07 * Math.sin(p[0] * 9) * Math.sin(p[2] * 13));
@@ -125,6 +140,6 @@ function stool(P) {
   const top = P.part('top', [0, h - 0.1, 0], seat); let sp = 0.7; P.update(S => { sp += ((S.near(3.2) ? 0 : 0.7) - sp) * Math.min(1, S.dt * 1.5); top.rotation.y += sp * S.dt; });
 }
 export default {
-  diningchair: keychair, wingchair: crooked(wingchair, { from: 0.55, tall: 1.38, top: 0.16, foot: 0.14, lean: 0.08 }), sofa: crooked(sofa, { from: 0.5, tall: 1.4, top: 0.03, foot: 0.06, lean: 0.05 }),
+  diningchair: keychair, wingchair: turnchair, sofa: crooked(sofa, { from: 0.5, tall: 1.4, top: 0.03, foot: 0.06, lean: 0.05 }),
   hallchair: crooked(hallchair, { from: 0.48, tall: 1.55, top: 0.22, foot: 0.14, lean: 0.08, back: 0.1 }), bench: crooked(bench, { top: 0.04, foot: 0.1, lean: 0.04, wob: 0.016 }), stool: crooked(stool, { top: 0.1, foot: 0.12, lean: 0.03, wob: 0.014 }),
 };
