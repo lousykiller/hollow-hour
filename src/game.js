@@ -21,7 +21,7 @@ export function line(id, ev = {}) {
 
 export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, transport: given, settings = {}, onStatus, onRoster }) {
   let mover = createMover(me.char); const world = getWorld(), interp = createInterp();
-  let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, lastSt = null, charNow = me.char, hitT = {}, musicNow = null, others = {}, voAct = null, stuckT = 0;
+  let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, lastSt = null, charNow = me.char, hitT = {}, others = {}, voAct = null, stuckT = 0;
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
   const session = createSession({ transport, me, create: create || solo,
     createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: { lobby: 1, ...settings } }); game.sim = sim; return sim; },
@@ -89,7 +89,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     let near = 99; for (const f of Object.values(V.foes)) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && Math.abs(f.y - mover.y) < 3) { const d = Math.hypot(f.x - mover.x, f.z - mover.z); if (['chase', 'charge', 'reach', 'hunt', 'lunge'].includes(f.mode)) near = Math.min(near, d); else near = Math.min(near, d * 2 + 4); }
     const want = Math.max(0, Math.min(1, 1 - (near - 1.5) / 14)); fear += (want - fear) * Math.min(1, dt * 2.5); audio.heartbeat(p.st === 'ok' || p.st === 'hidden' ? fear : 0); if (state.chase) audio.closeness(Math.max(want * 0.6, state.chase.heat ?? want));
     if (state.act !== voAct) { voAct = state.act; audio.preloadVoices?.(`a${voAct}_`); }
-    const m = state.flags.music || (state.lobby ? 'title' : 'explore1'); if (m !== musicNow) { musicNow = m; audio.music(m); }
+    audio.follow(state, world.roomAt(mover.x, mover.y + 0.2, mover.z), fear);
     audio.ambience(world.roomAt(mover.x, mover.y + 0.2, mover.z) || 'foyer', { light: state.lights[p.room] });
   }
 
