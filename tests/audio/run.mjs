@@ -43,8 +43,7 @@ const soft = await ev('tScare', 'scare_hush', true); ok(soft.hit.loud < -18 && !
 await save('scares');
 for (const k of ['explore1', 'nettle']) { const t = await ev('tMusic', k, 1); sound(k + ' tense', t); ok(t.rms > M[k].rms + 0.5, k + ' tension adds ' + M[k].rms + ' -> ' + t.rms); }
 
-await ev('newSheet', K.VOICE_KEYS.length + 6, 3, 420, 150);
-for (const w of K.VOICE_KEYS) { const m = await ev('tBabble', w); sound('babble ' + w, m); ok(m.dur > 1.5 && m.dur <= 9.5 && m.short < m.dur / 2, w + ' timing ' + m.dur + ' ' + m.short); }
+await ev('newSheet', 6, 3, 420, 150);
 for (const i of ['piano', 'musicbox', 'bell', 'bigbell', 'voice']) (await ev('tNote', i)).forEach((m, n) => sound('note ' + i + n, m));
 await save('voices');
 
@@ -68,4 +67,4 @@ ok(live.s1.state === 'running' && live.s1.music === 'title' && live.s1.ambience 
 ok(live.hid === 'suspended' && live.back === 'running', 'hide/recover ' + live.hid + ' ' + live.back);
 ok(live.errors === 0, 'errors ' + live.lastError); ok(live.atUnlock <= 50 && live.longest <= 50 && live.build < 30, 'blocking ' + live.longest + ' ' + live.build); ok(live.s2.voices <= 24, 'voices ' + live.s2.voices);
 ok(errors.length === 0, 'console: ' + errors.slice(0, 5).join(' | '));
-await b.close(); console.log(`${checks - fails}/${checks} checks passed, ${K.SFX_KEYS.length} sfx, ${K.MUSIC_KEYS.length} music, ${K.VOICE_KEYS.length} voices, ${K.ROOM_KEYS.length} rooms`); process.exit(fails ? 1 : 0);
+await b.close(); console.log(`${checks - fails}/${checks} checks passed, ${K.SFX_KEYS.length} sfx, ${K.MUSIC_KEYS.length} music, ${K.ROOM_KEYS.length} rooms`); process.exit(fails ? 1 : 0);

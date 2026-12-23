@@ -14,7 +14,7 @@ export const shared = {
   uProbe0: { value: blank3d() }, uProbe1: { value: blank3d() }, uProbe2: { value: blank3d() },
   uProbeMin: { value: new THREE.Vector3() }, uProbeStep: { value: new THREE.Vector3(1, 1, 1) },
   uTime: { value: 0 }, uFlash: { value: 0 }, uGust: { value: 0 }, ...INK_UNIFORMS,
-  uEye: { value: new THREE.Vector3() }, uSee: { value: new THREE.Vector4(1, 4, 0.5, 1) }, uBuzz: { value: new THREE.Vector3(1, 1, 1) }, uGloom: { value: Array.from({ length: GLOOMS }, () => new THREE.Vector4()) }, uRoomD: { value: new Array(MAX_ROOMS).fill(1) }, // the dark: see dark/sight.js
+  uEye: { value: new THREE.Vector3() }, uSee: { value: new THREE.Vector4(1, 4, 0.5, 1) }, uPatch: { value: 0.5 }, uBuzz: { value: new THREE.Vector3(1, 1, 1) }, uGloom: { value: Array.from({ length: GLOOMS }, () => new THREE.Vector4()) }, uRoomD: { value: new Array(MAX_ROOMS).fill(1) }, // the dark: see dark/sight.js
   uRoomB: { value: Array.from({ length: MAX_ROOMS }, () => new THREE.Vector2(0, 0)) }, // floor height, bend
 };
 
@@ -25,7 +25,7 @@ attribute vec4 aCol; attribute vec4 aMat;
 #define HH_ROOM int(aMat.y + 0.5)
 `;
 /** uniforms every house shader needs for the dark */
-export const DARK = { uEye: shared.uEye, uSee: shared.uSee, uBuzz: shared.uBuzz, uGloom: shared.uGloom, uRoomD: shared.uRoomD };
+export const DARK = { uEye: shared.uEye, uSee: shared.uSee, uPatch: shared.uPatch, uBuzz: shared.uBuzz, uGloom: shared.uGloom, uRoomD: shared.uRoomD };
 const VERT_HEAD = /* glsl */`${darkV(MAX_ROOMS)}varying float vSight;
 uniform vec2 uRoomB[${MAX_ROOMS}];
 ${BEND}uniform vec4 uRoomW[${MAX_ROOMS}]; uniform vec3 uRoomT[${MAX_ROOMS}];
@@ -79,7 +79,7 @@ vTint = HH_COLOR; vTex = uv;
   vec3 e0 = l0 * l0 * 4.0, e1 = l1 * l1 * 4.0; const vec3 LM = vec3(0.299, 0.587, 0.114); float D = uRoomD[ri] * (1.0 - min(1.0, w.z));
   float warm = smoothstep(0.02, 0.35, (e0.r - e0.b) / max(max(e0.r, e0.b), 0.004)), live = mix(1.0, hhGloom(hhW.xyz), D);
   float k = 1.0 - smoothstep(uSee.x, uSee.y, distance(hhW.xyz, uEye)), patch_ = smoothstep(0.35, 1.2, dot(e0, LM) * w.x);
-  float moon = mix(1.0, max(k * uSee.z, patch_ * 0.8) * uSee.w * (0.25 + 0.75 * live), D);
+  float moon = mix(1.0, max(k * uSee.z, patch_ * uPatch) * uSee.w * (0.25 + 0.75 * live), D);
   float pool = mix(1.0, (0.10 + 1.0 * smoothstep(0.10, 0.75, dot(e1, LM))) * hhBulb(hhW.xyz, ri) * live, D);
   vSight = mix(1.0, max(k * max(uSee.z, 0.5), 0.10), D);
   vBaked = (e0 * w.x * mix(moon, 1.0, warm) + e1 * w.y * pool + l2 * l2 * 4.0 * w.z) * uRoomT[ri] + w.w * vec3(0.30, 0.40, 0.65);
@@ -193,7 +193,7 @@ export function glowMaterial() {
       #include <batching_vertex>
       vec4 w = uRoomW[HH_ROOM]; if (aMat.x > 2.5 && aMat.x < 3.5) { float o = position.x < -9.0 ? uWin[0] : position.x > 9.0 ? uWin[1] : position.y > 11.0 ? uWin[4] : position.y > 5.0 ? uWin[3] : uWin[2]; if (o >= 0.0) w.y = o; }
       float k = aMat.x < 0.5 ? w.x * 0.32 + w.y : aMat.x < 1.5 ? w.y + 0.012 : aMat.x < 2.5 ? 1.0 : aMat.x < 3.5 ? w.y : 1.0 - 0.95 * w.z; if (aMat.x > 3.5) w.y = 1.0 - w.z;
-      vC = (HH_COLOR * k + (aMat.x > 2.5 ? vec3(0.022, 0.045, 0.105) * (1.0 - min(1.0, w.y)) * (1.0 + 0.5 * sin(position.x * 1.7 + position.y)) : vec3(0.0))) * mix(vec3(1.0), uRoomT[HH_ROOM], 0.7); vec4 p = vec4(position, 1.0);
+      vC = (HH_COLOR * k + (aMat.x > 2.5 ? vec3(0.022, 0.045, 0.105) * (1.0 - min(1.0, w.y)) * (1.0 + 0.5 * sin(position.x * 1.7 + position.y)) * (1.0 - 0.7 * uRoomD[HH_ROOM]) : vec3(0.0))) * mix(vec3(1.0), uRoomT[HH_ROOM], 0.7); vec4 p = vec4(position, 1.0);
       #ifdef USE_BATCHING_COLOR
       vC *= getBatchingColor( getIndirectIndex( gl_DrawID ) ).rgb;
       #endif

@@ -104,34 +104,27 @@ export default {
     B.tube('brass', [[-0.05, 1.33, -0.27, 0.004], [0.05, 1.22, -0.2, 0.004], [0.1, 1.3, -0.13, 0.004]], 3); drift(B, 0, 1.6, 0.06, 0.46, 0.2, 0.06, { nu: 10, nv: 3 }); drift(B, 0.05, 0.67, 0.08, 0.6, 0.5, 0.09); drift(B, 0, 2.105, 0.09, 0.14, 0.08, 0.05, { nu: 8, nv: 2 });
   },
 
-  /** Clipped yew. o.kind: spiral | hound | peacock | person (then hat, holds, point, detail). */
+  /** Clipped yew. o.kind: spiral | peacock | person (then hat, holds, point, detail). */
   topiary(P) {
     const { B, h } = P, o = P.o, kind = o.kind || 'spiral';
     if (kind === 'person') return bushPerson(P, { h, ...o });
-    if (kind !== 'hound') { B.lathe('stone', 0, 0, 0, [[0.3, 0], [0.32, 0.05], [0.22, 0.12], [0.2, 0.18], [0.38, 0.42], [0.42, 0.44], [0.42, 0.5], [0.34, 0.5], [0.3, 0.44]], 14, { color: worn(STONE, 0.4) }); B.lathe('snow', 0, 0, 0, [[0.35, 0.47], [0.2, 0.55], [0, 0.57]], 12); }
+    { B.lathe('stone', 0, 0, 0, [[0.3, 0], [0.32, 0.05], [0.22, 0.12], [0.2, 0.18], [0.38, 0.42], [0.42, 0.44], [0.42, 0.5], [0.34, 0.5], [0.3, 0.44]], 14, { color: worn(STONE, 0.4) }); B.lathe('snow', 0, 0, 0, [[0.35, 0.47], [0.2, 0.55], [0, 0.57]], 12); }
     if (kind === 'spiral') {
       B.tube('bark', [[0, 0.5, 0, 0.05], [0.02, h - 0.2, 0, 0.02]], 6, { color: [0.6, 0.5, 0.45] }); const n = 11; for (let i = 0; i < n; i++) { const t = i / (n - 1), a = t * TAU * 2.3, r = mix(0.24, 0.02, t), s = mix(0.42, 0.18, t); bush(P, Math.sin(a) * r, mix(0.72, h - 0.12, t), Math.cos(a) * r, s, s * 0.72, s, { n: 9, size: s * 0.72, nu: 8, nv: 6, amp: 0.03 }); } }
-    if (kind === 'hound') { // sits by the drive like a good dog, until you walk past
-      bush(P, 0, 0.42, 0.16, 0.62, 0.8, 0.72, { n: 20, size: 0.32 }); bush(P, 0, 0.86, -0.04, 0.46, 0.8, 0.42, { n: 16, size: 0.28 }); for (const s of [-1, 1]) { bush(P, s * 0.15, 0.36, -0.24, 0.17, 0.74, 0.19, { n: 8, size: 0.2, nu: 8, snow: 0 }); bush(P, s * 0.15, 0.07, -0.34, 0.19, 0.14, 0.26, { n: 5, size: 0.16, nu: 8, nv: 5 }); } bush(P, 0.24, 0.2, 0.42, 0.5, 0.16, 0.16, { n: 7, size: 0.18, nu: 8 });
-      P.part('head', [0, 1.34, -0.1], () => { bush(P, 0, 0.08, 0, 0.36, 0.34, 0.36, { n: 11, size: 0.2, nu: 12, nv: 8 }); bush(P, 0, 0.0, -0.24, 0.2, 0.17, 0.3, { n: 6, size: 0.14, amp: 0.02, snow: 0.3 }); for (const s of [-1, 1]) { bush(P, s * 0.18, 0.06, 0.05, 0.1, 0.32, 0.18, { n: 6, size: 0.15, nu: 8 }); P.B.pillow('soot', s * 0.085, 0.14, -0.155, 0.055, 0.05, 0.05, { e: 1, nu: 7, nv: 5, color: [0.1, 0.09, 0.1] }); P.B.pillow('glowA', s * 0.085, 0.142, -0.178, 0.013, 0.013, 0.01, { e: 1, nu: 5, nv: 3, color: [0.5, 0.7, 1.1] }); } P.B.pillow('soot', 0, 0.045, -0.385, 0.07, 0.05, 0.04, { e: 0.9, nu: 7, nv: 5, color: [0.1, 0.1, 0.12] });
-        if (o.toy) { P.B.at({ x: 0, y: -0.07, z: -0.31, ry: 90, rz: 8 }, () => { P.B.pillow('velvet', 0, 0, 0, 0.12, 0.09, 0.3, { e: 0.8, color: [0.45, 0.12, 0.2] }); P.B.pillow('linen', 0, 0.03, 0.09, 0.1, 0.06, 0.1, { e: 0.9, color: [0.9, 0.8, 0.6] }); }); } });
-      const H = P.parts.head, [x, , z] = P.pos; P.update(S => { if (gaze(S, x, 1.3, z) > 0.8) return; const [p, m] = closest(S, x, z); if (!p || m > 14) return; const a = clamp(turn(0, Math.atan2(-(p.x - x), -(p.z - z)) - P.ry * Math.PI / 180, 3), -1.5, 1.5); H.rotation.y = turn(H.rotation.y, a, S.dt * 0.7); H.rotation.x = Math.max(-0.1, -0.2 + m * 0.02); });
-    }
     if (kind === 'peacock') { bush(P, 0, 0.92, 0.05, 0.42, 0.44, 0.66, { n: 14, size: 0.24 }); bush(P, 0, 1.25, -0.2, 0.16, 0.5, 0.17, { n: 8, size: 0.16, nu: 8 }); bush(P, 0, 1.52, -0.26, 0.19, 0.18, 0.25, { n: 6, size: 0.13, nu: 8 }); B.tube('leaf', [[0, 1.51, -0.36, 0.03], [0, 1.49, -0.45, 0.004]], 5); for (const x of [-0.03, 0, 0.03]) B.tube('bark', [[0, 1.58, -0.24, 0.006], [x * 1.6, 1.74, -0.2, 0.004]], 3); for (let i = 0; i < 9; i++) { const a = (i - 4) * 0.3; bush(P, Math.sin(a) * 0.36, 1.2 + Math.cos(a) * 0.42, 0.32, 0.2, 0.62, 0.12, { n: 6, size: 0.2, nu: 7, nv: 5, snow: 1 }); } }
   },
 
   /** Small headstone. Pip's says when she was born and then stops. */
   grave(P) {
-    const { B, w, h, d } = P, pip = P.id !== 'mz_grave_biscuit', c = p => { const k = 0.55 + 0.45 * clamp(p[1] / 0.5) + 0.25 * (lump(p[0] * 5, p[1] * 5, 1) - 0.5); return [0.95 * k, 1.05 * k, 1.2 * k]; }, sh = h * 0.72;
-    B.at({ rx: pip ? 2 : -4, rz: pip ? -1.5 : 3 }, () => {
+    const { B, w, h, d } = P, c = p => { const k = 0.55 + 0.45 * clamp(p[1] / 0.5) + 0.25 * (lump(p[0] * 5, p[1] * 5, 1) - 0.5); return [0.95 * k, 1.05 * k, 1.2 * k]; }, sh = h * 0.72;
+    B.at({ rx: 2, rz: -1.5 }, () => {
       const top = Array.from({ length: 13 }, (_, i) => { const a = i / 12 * Math.PI; return [Math.cos(a) * w * 0.42, sh + Math.sin(a) * (h - sh - 0.03)]; }), out = [[-w * 0.42, 0], [w * 0.42, 0], ...top];
       B.cut('stone', out, -d * 0.25, d * 0.25, { round: false, color: c }); B.cut('stone', out.map(([x, y]) => [x * 0.82, y * 0.9 + 0.05]), -d * 0.25 - 0.012, -d * 0.24, { color: p => c(p).map(v => v * 1.12), back: true });
-      const t = P.paint(pip ? 'gr_grave_pip' : 'gr_grave_dog', 160, pip ? 176 : 150, (g, X, Y) => { const big = pip ? 21 : 19, L = pip ? W.grave_pip : W.grave_dog; for (const [dx, col] of [[1.6, 'rgba(225,233,250,.55)'], [0, 'rgba(12,14,22,.95)']]) L.forEach((s, i) => write(g, s, X / 2 + dx, (pip ? 62 : 66) + i * big * 1.75 + dx, i === L.length - 1 && !pip ? big * 0.95 : big, { color: col, align: 'center', wobble: 0.2, width: 3 })); if (!pip) { g.fillStyle = 'rgba(12,14,22,.9)'; for (const [x, y, r] of [[80, 28, 9], [68, 17, 4.5], [76, 11, 4.5], [86, 11, 4.5], [93, 17, 4.5]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); } } else { g.strokeStyle = 'rgba(12,14,22,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(80, 24, 13, -1.9, 1.9); g.arc(86, 24, 11, 1.7, -1.7, true); g.stroke(); } });
-      B.card('decal', t, 0, sh * 0.6 + 0.02, -d * 0.25 - 0.014, w * 0.68, w * 0.68 * (pip ? 1.1 : 0.94)); B.pillow('snow', 0, h - 0.04, 0, w * 0.6, 0.09, d * 0.6, { e: 0.9, nu: 12, nv: 5 });
+      const t = P.paint('gr_grave_pip', 160, 176, (g, X, Y) => { const big = 21, L = W.grave_pip; for (const [dx, col] of [[1.6, 'rgba(225,233,250,.55)'], [0, 'rgba(12,14,22,.95)']]) L.forEach((s, i) => write(g, s, X / 2 + dx, 62 + i * big * 1.75 + dx, big, { color: col, align: 'center', wobble: 0.2, width: 3 })); { g.strokeStyle = 'rgba(12,14,22,.9)'; g.lineWidth = 3; g.beginPath(); g.arc(80, 24, 13, -1.9, 1.9); g.arc(86, 24, 11, 1.7, -1.7, true); g.stroke(); } });
+      B.card('decal', t, 0, sh * 0.6 + 0.02, -d * 0.25 - 0.014, w * 0.68, w * 0.68 * 1.1); B.pillow('snow', 0, h - 0.04, 0, w * 0.6, 0.09, d * 0.6, { e: 0.9, nu: 12, nv: 5 });
     });
     B.bevel('stone', -w / 2, 0, -d / 2, w / 2, 0.09, d / 2, 0.02, { color: [0.6, 0.64, 0.72] }); drift(B, w * 0.22, 0.02, -d * 0.5, w * 0.8, 0.3, 0.12); drift(B, -w * 0.2, 0.0, d * 0.4, w, 0.35, 0.16);
-    if (pip) { for (let i = 0; i < 5; i++) { const x = -0.16 + i * 0.05; B.tube('leaf', [[x, 0.09, -0.17, 0.005], [x + 0.01, 0.22 + (i % 3) * 0.03, -0.19, 0.004]], 3, { color: [0.7, 1, 0.7] }); B.pillow('porcelain', x + 0.01, 0.24 + (i % 3) * 0.03, -0.2, 0.05, 0.06, 0.05, { e: 1, nu: 7, nv: 5, color: [1.1, 1.1, 1.2] }); } } // snowdrops, fresh
-    else { B.at({ x: 0.13, y: 0.1, z: -0.19, ry: 30 }, () => { for (const s of [-1, 1]) for (const z of [-1, 1]) B.pillow('bone', s * 0.055, 0.012, z * 0.015, 0.035, 0.03, 0.035, { e: 1, nu: 7, nv: 5, color: [1.05, 0.98, 0.85] }); B.tube('bone', [[-0.055, 0.012, 0, 0.011], [0.055, 0.012, 0, 0.011]], 6, { color: [1.05, 0.98, 0.85] }); }); B.at({ x: -0.15, y: 0.09, z: -0.2 }, () => B.pillow('leather', 0, 0.035, 0, 0.075, 0.075, 0.075, { e: 1, nu: 10, nv: 7, color: [0.75, 0.2, 0.16] })); }
+    { for (let i = 0; i < 5; i++) { const x = -0.16 + i * 0.05; B.tube('leaf', [[x, 0.09, -0.17, 0.005], [x + 0.01, 0.22 + (i % 3) * 0.03, -0.19, 0.004]], 3, { color: [0.7, 1, 0.7] }); B.pillow('porcelain', x + 0.01, 0.24 + (i % 3) * 0.03, -0.2, 0.05, 0.06, 0.05, { e: 1, nu: 7, nv: 5, color: [1.1, 1.1, 1.2] }); } } // snowdrops, fresh
   },
 
   /** Iron garden bench with a slatted seat. One end is kept clear of snow. */

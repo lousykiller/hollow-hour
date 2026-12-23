@@ -46,7 +46,7 @@ let live = [];
 function clear() { for (const c of live) c.dispose(); live = []; labels.innerHTML = ''; }
 function renderCell(c, angle, x, y, w, h, opts) {
   const { scene, torch, floor } = makeScene(opts.bright);
-  scene.add(c.root); floor.scale.setScalar(Math.max(0.7, c.height * 0.55));
+  scene.add(c.root); for (const [k, m, x, z, yaw, mo] of opts.mates || []) { const q = actor(k, m, opts.t ?? 2, { s: { x, z, yaw, look: { x: 0, y: 0.6, z: 0 }, ...mo } }); live.push(q); scene.add(q.root); } floor.scale.setScalar(Math.max(0.7, c.height * 0.55));
   frame(cam, c, angle, opts, w / h);
   torch.position.copy(cam.position).add(new THREE.Vector3(0.6, -0.2, 0)); torch.target.position.set(0, c.height * 0.55, 0); torch.intensity = opts.torch ?? (c.height > 4 ? 60 : 9);
   if (c.height > 4) { torch.distance = 60; torch.decay = 1.2; }

@@ -9,7 +9,6 @@ import { LOOK, WARDROBE, PUPPETS } from './wardrobe.js';
 import { attachHats } from './hats.js';
 
 export { PUPPETS };
-const STEP = 1 / 12;
 
 // ------------------------------------------------------------ the rig
 const DEFS = (() => {
@@ -56,14 +55,14 @@ export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 
   c.anchor('head', hb, 0, dy, 0); c.anchor('face', hb, 0, dy, -RZ); c.anchor('ankle', rig.by.ftR, 0, 0.03, 0); c.anchor('ankleL', rig.by.ftL, 0, 0.03, 0); c.anchor('torch', rig.by.torch, 0, -0.14, 0); c.anchor('hand', rig.by.haR, 0, -0.06, -0.01); c.anchor('chest', rig.by.chest);
   if (h.glow) { const g = halo(...h.glow); g.position.y = 0.95; c.body.add(g); c.own.push(g.material); }
   const P = new Poser(rig, 16); c.poser = P; c.rig = rig; attachHats(c, hb, dy + (h.hatY ?? 0), h.hat ?? 0.86, 1.14);
-  let acc = 1, was = '', lid = 0.1, sway = 0, sv = 0, lastYaw = 0, zz = null;
+  let lid = 0.1, sway = 0, sv = 0, lastYaw = 0, zz = null;
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); c.place(dt, s); if (h.float) c.body.position.y = h.float + Math.sin(c.time * 1.7) * h.float * 0.4; let anim = s.emote || s.anim || 'idle'; if (s.mode === 'asleep') anim = 'asleep'; c.tick(anim, dt);
     const sp = s.speed ?? (anim === 'run' ? 4.2 : anim === 'walk' ? 2.2 : anim === 'sneak' ? 1 : 0), stride = anim === 'run' ? 2.1 : anim === 'sneak' ? 0.95 : 1.4;
     if (anim === 'walk' || anim === 'run' || anim === 'sneak' || anim === 'carry' || anim === 'carried') c.phase += dt * clamp(sp, 0.6, 6) / stride * TAU / scale;
     c.danceVariant = s.dance ?? (variant + Math.floor(c.animT / 7)) % 4; c.light(s, dt);
     zz = sleepers(c, anim === 'asleep', zz, scale);
-    acc += dt; if (acc < STEP && anim === was && dt > 0) return; const d = Math.min(0.1, acc); acc = 0; was = anim; // stop motion: hold every pose for a twelfth of a second
+    const d = dt; // every frame. A held pose looked hand-made on paper and broken on a phone
     P.begin(); pose(c, P, anim, c.time, c.animT, s); if (h.big) P.scale('head', h.big); if (h.skirt && /walk|run|sneak/.test(anim)) for (const n of ['thL', 'thR', 'knL', 'knR']) P.t[P.i(n)] *= h.skirt;
     const hi = P.i('hips'); P.t[hi + 3] *= 1.16; P.t[hi + 4] *= 1.2; P.t[hi + 5] *= 1.16; // small steps under a long hem; longer legs than the first cast
     const up = s.torch && ['idle', 'walk', 'run', 'sneak', 'jump', 'fall', 'land'].includes(anim);
@@ -74,8 +73,8 @@ export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 
     if (s.emoteHead) P.rot('head', ...s.emoteHead);
     // face: painted mouth and brows, glass eyes, leather lids
     const expr = autoFace[anim] || (s.scared ? 'scared' : 'neutral'), talk = anim === 'scream' || anim === 'dragged' ? 1 : anim === 'wakeGasp' && c.animT > 0.3 && c.animT < 2.2 ? 0.8 : s.talk || 0; face.update(d, expr, talk, ex, ey); if (face.forced === 'scare') face.forced = 'scared';
-    const now = face.forced || expr, shut = face.blink > 0 ? 1 : LIDS[now] ?? 0.1; lid += (Math.min(1, shut + (now === 'asleep' || face.blink > 0 ? 0 : h.lid ?? 0)) - lid) * (face.blink > 0 || shut < lid ? 1 : 0.6); const jit = now === 'scared' ? 0.08 * Math.sin(c.time * 47) : 0;
-    for (const [S, k] of [['L', -1], ['R', 1]]) { P.rot('eye' + S, face.ly * 0.42 + jit, -face.lx * 0.5 + k * 0.03, 0); P.rot('lid' + S, -lid * 1.05 + (now === 'neutral' ? k * 0.05 : 0), 0, now === 'sad' || now === 'scared' ? k * -0.12 : now === 'grit' ? k * 0.2 : 0); }
+    const now = face.forced || expr, shut = face.blink > 0 ? 1 : LIDS[now] ?? 0.1; lid += (Math.min(1, shut + (now === 'asleep' || face.blink > 0 ? 0 : h.lid ?? 0)) - lid) * (1 - Math.exp(-d * (face.blink > 0 ? 60 : 22)));
+    for (const [S, k] of [['L', -1], ['R', 1]]) { P.rot('eye' + S, face.ly * 0.42, -face.lx * 0.5 + k * 0.03, 0); P.rot('lid' + S, -lid * 1.05 + (now === 'neutral' ? k * 0.05 : 0), 0, now === 'sad' || now === 'scared' ? k * -0.12 : now === 'grit' ? k * 0.2 : 0); }
     const turn = Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)); lastYaw = c.yaw; sv += (-sway * 60 - sv * 7) * d + turn * 2; sway = clamp(sway + sv * d, -0.4, 0.4); P.rot('cloth', -0.05 * sp * (anim === 'run' ? 1 : 0.4) + 0.12 * Math.abs(Math.sin(c.phase)) * (sp > 0.5 ? 1 : 0), 0, sway * 0.6);
     P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim) + (up ? '+t' : ''));
   };

@@ -1,4 +1,5 @@
 // Turns the furniture list (shared/props.js) into models. How to write one: docs/PROPS.md.
+import { ANCHORS } from '../../../shared/anchors.js'; import { peephole } from './lived_hides.js';
 import * as THREE from 'three';
 import { Builder } from '../geo.js';
 import '../shapes.js';
@@ -10,12 +11,13 @@ import childhood from './childhood.js';  // west hall, nursery, Pip's room, the 
 import grand from './grand.js';          // east hall, Odette, library, gallery, ballroom
 import works from './works.js';          // workshop, tower
 import grounds from './grounds.js';      // yard, glasshouse, maze
+import lived from './lived.js';          // signs of life in every room
 import items from './items.js';          // small things in every room
 import { unseen } from './unseen.js';    // what changes while nobody looks
 
 /** Furniture whose warm light burns before the power is back. Warm means safe, or look here, so keep this list short. A placement can ask for it with o.awake. */
 const AWAKE = new Set(['nightlight', 'dollhouse', 'fort', 'glowjar']);
-export const MODELS = unseen({ ...common, ...entry, ...below, ...childhood, ...grand, ...works, ...grounds, ...items });
+export const MODELS = unseen({ ...common, ...entry, ...below, ...childhood, ...grand, ...works, ...grounds, ...items, ...lived });
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 1) % 2147483646 + 1; };
 
 /** Soft dark patch where furniture meets the floor: the edges keep their softness whatever the size. */
@@ -66,7 +68,7 @@ export function buildProps(C, list, { parts, paint, only }) {
     const draw = () => { if (model) model(P); else { missing.add(f.type); P.B.bevel('linen', -f.w / 2, 0, -f.d / 2, f.w / 2, f.h, f.d / 2, 0.02, { color: [0.35, 0.3, 0.32] }); } };
     main.at(base, () => {
       if (f.flag || f.dyn) { const n = P.part('all', [0, 0, 0], draw); if (f.flag) P.update(S => { n.visible = !S.flags[f.flag]; }); } // dyn: the whole thing is one moving part
-      else { draw(); if (f.solid && f.o.contact !== 0 && !MODELS[f.type]?.noContact) contactShadow(main, paint, f.w / 2, f.d / 2); }
+      else { draw(); if (ANCHORS[f.id]?.gap) peephole(P, ANCHORS[f.id]); if (f.solid && f.o.contact !== 0 && !MODELS[f.type]?.noContact) contactShadow(main, paint, f.w / 2, f.d / 2); }
     });
     main.own = -1;
   });

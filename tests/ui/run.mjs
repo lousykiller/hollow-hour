@@ -3,6 +3,7 @@ import { build } from 'esbuild'; import { mkdirSync, rmSync } from 'node:fs'; im
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
 const root = fileURLToPath(new URL('../../', import.meta.url)), shots = root + '.shots/ui/', only = process.argv[2]; rmSync(shots, { recursive: true, force: true }); mkdirSync(shots, { recursive: true });
 const js = (await build({ entryPoints: [root + 'src/render/dev/ui.js'], bundle: true, format: 'iife', write: false, logLevel: 'error' })).outputFiles[0].text;
+import { createStage } from '../../src/front/stage.js';
 const T0 = Date.now(), browser = await pw.chromium.launch(), rows = [], errors = []; let fails = 0;
 // name, w, h, [left, top, right, bottom] insets
 const SIZES = [['667x320', 667, 320], ['667x375', 667, 375], ['844x390', 844, 390, [47, 0, 47, 21]], ['932x430', 932, 430, [59, 0, 59, 21]], ['390x844', 390, 844, [0, 47, 0, 34]], ['1280x800', 1280, 800], ['375x667', 375, 667], ['360x740', 360, 740], ['844x340', 844, 340, [47, 0, 47, 0]]].filter(s => !only || s[0] === only);
@@ -11,7 +12,7 @@ async function open(w, h, ins, still) {
   const ctx = await browser.newContext({ viewport: { width: w, height: h }, hasTouch: true, isMobile: w < 1000 }), p = await ctx.newPage();
   p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); }); p.on('pageerror', e => errors.push(e.stack));
   await p.route('http://t.local/', q => q.fulfill({ contentType: 'text/html', body: '<!doctype html><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><body></body>' }));
-  await p.goto('http://t.local/'); await p.evaluate(i => { window.INSETS = i; }, ins || [0, 0, 0, 0]);
+  await p.goto('http://t.local/'); await p.evaluate(i => { window.INSETS = i; window.DEAF = []; for (const k of ['pointerup', 'pointercancel', 'touchend', 'touchcancel']) addEventListener(k, e => { if (window.DEAF.includes(k)) e.stopImmediatePropagation(); }, true); }, ins || [0, 0, 0, 0]);
   await p.addScriptTag({ content: js }); await p.waitForFunction('window.READY===true');
   if (still) await p.addStyleTag({ content: '*,*::before,*::after{animation-duration:0s!important;animation-delay:0s!important;transition:none!important}' });
   await p.evaluate(() => { window.PAUSED = true; }); return p;
@@ -29,6 +30,7 @@ function audit({ name, ins }) {
     const own = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()), hitbox = e.matches('button,input'), solid = e.hasAttribute('data-solid');
     if (e.closest('.hh-sub p') && e.closest('.hh-sub p') !== e) continue;
     if (!own && !hitbox && !solid) continue;
+    const cs = getComputedStyle(e); if (!e.matches('input') && (cs.userSelect || cs.webkitUserSelect) !== 'none') bad.push(`a long press selects ${tag(e)}`);
     let r = e.getBoundingClientRect(); const logo = !!e.closest('.hh-logo'); if (own && !hitbox && !solid && !logo) { const g = document.createRange(); g.selectNodeContents(e); r = g.getBoundingClientRect(); }
     if (r.width < 1 || r.height < 1) continue;
     const scroller = e.closest('[data-scroll]'); let box = { l: r.left, t: r.top, r: r.right, b: r.bottom };
@@ -62,12 +64,15 @@ const layout = SIZES.map(async ([size, w, h, ins = [0, 0, 0, 0]]) => {
   fails += f; rows.push([`layout ${size}`, `${names.length - f}/${names.length}`]); await p.context().close();
 });
 
+// ---- the menu's own stage: half an hour of waiting on the title and in the line-up, and no animal ever comes by (they are a surprise for later)
+for (const m of ['title', 'line']) { const seen = new Set(), st = createStage({ seed: 5, onBeat: k => seen.add(k) }); st.set(m); for (let i = 0; i < 18000; i++) { const v = st.view(0.1); if (Object.keys(v.state.npcs).length) { fails++; console.log('FAIL a pet on the menu', m); break; } } for (const k of ['knock', 'windows', 'door', 'gate']) if (!seen.has(k)) { fails++; console.log('FAIL the menu never does', k, 'in', m); } }
+
 // ---- touch
 async function touch() {
   const p = await open(844, 390), cdp = await p.context().newCDPSession(p), pts = new Map(); let ok = 0, n = 0;
   const check = (c, msg, got) => { n++; if (c) ok++; else { fails++; console.log('FAIL touch:', msg, got ?? ''); } };
   const send = type => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: [...pts].map(([id, [x, y]]) => ({ x, y, id })) });
-  const down = async (id, x, y) => { pts.set(id, [x, y]); await send('touchStart'); }, move = async (id, x, y) => { pts.set(id, [x, y]); await send('touchMove'); }, up = async id => { const [x, y] = pts.get(id); pts.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, x, y }] }); }, cancel = async () => { pts.clear(); await send('touchCancel'); };
+  const down = async (id, x, y) => { pts.set(id, [x, y]); await send('touchStart'); }, move = async (id, x, y) => { pts.set(id, [x, y]); await send('touchMove'); }, up = async id => { const [x, y] = pts.get(id); pts.delete(id); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [{ id, x, y }] }); }, cancel = async () => { if (!pts.size) return; pts.clear(); await send('touchCancel'); };
   const slide = async (id, x, y, k = 6) => { const [a, b] = pts.get(id); for (let i = 1; i <= k; i++) await move(id, a + (x - a) * i / k, b + (y - b) * i / k); };
   const get = async (s = 0.05) => p.evaluate(t => { if (t) step(t); const { ...i } = ui.input; return i; }, s), ev = k => p.evaluate(x => EVENTS.filter(e => e[0] === x).map(e => e[1]), k), fresh = async (d = 'hud') => { pts.clear(); await p.evaluate(x => { demo(x); ui.setSetting('view', 'third'); EVENTS.length = 0; }, d); };
   const at = sel => p.evaluate(s => { const r = document.querySelector(s).getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }, sel), near = (a, b, e = 0.02) => Math.abs(a - b) < e;
@@ -100,6 +105,19 @@ async function touch() {
   // cancel
   await fresh(); await down(1, 180, 250); await slide(1, 180, 190); await down(2, 600, 150); await cancel(); i = await get(); check(i.mx === 0 && i.mz === 0 && !(await p.evaluate(() => document.querySelector('.hh-stick.on'))), 'a cancelled touch lets go', i);
   await down(1, 180, 250); await slide(1, 180, 190); await p.evaluate(() => dispatchEvent(new Event('blur'))); check((await get()).mz === 0, 'losing focus lets go'); await cancel();
+  // A phone can take a finger away without telling us. Whatever happens, the walk must end, and the next touch must steer again.
+  const stopped = async msg => { const i = await get(); check(i.mx === 0 && i.mz === 0, msg + ': stops', i); check(!(await p.evaluate(() => document.querySelector('.hh-stick.on'))), msg + ': stick gone'); };
+  const again = async msg => { await cancel(); await down(9, 180, 250); await slide(9, 180, 190); check(near((await get()).mz, -1), msg + ': the next touch walks'); await up(9); await stopped(msg + ', after'); };
+  const walk = async () => { await fresh(); await down(1, 180, 250); await slide(1, 180, 190); check(near((await get()).mz, -1), 'walking'); };
+  const POINTER = ['pointerup', 'pointercancel'], ALL = [...POINTER, 'touchend', 'touchcancel'], deaf = v => p.evaluate(x => { window.DEAF = x; }, v || []);
+  await walk(); await p.evaluate(() => { const d = document.createElement('p'); d.id = 'sel'; d.textContent = 'some words'; d.style.cssText = 'user-select:text;-webkit-user-select:text'; document.body.append(d); getSelection().selectAllChildren(d); }); await p.waitForTimeout(60); await stopped('text got selected'); check(await p.evaluate(() => getSelection().isCollapsed), 'and the blue highlight is gone'); await again('text got selected');
+  await walk(); await deaf(POINTER); await up(1); await stopped('no pointerup, only touchend'); await deaf(); await again('no pointerup');
+  await walk(); await deaf(POINTER); await cancel(); await stopped('no pointercancel, only touchcancel'); await deaf(); await again('no pointercancel');
+  await walk(); await deaf(ALL); await cancel(); await deaf(); check((await get()).mz < 0, 'the finger went and nobody said so'); await down(9, 180, 250); await slide(9, 180, 190); check(near((await get()).mz, -1), 'the next touch takes the stick over'); await up(9); await stopped('silence');
+  await walk(); await down(2, 600, 150); await deaf(POINTER); await up(1); await stopped('the look finger stays down'); await deaf(); a = (await get(0)).yaw; await slide(2, 660, 150); check((await get(0)).yaw < a - 0.3, 'and still looks'); await up(2);
+  for (const k of ['blur', 'pagehide']) { await walk(); await p.evaluate(n => dispatchEvent(new Event(n)), k); await stopped(k); await again(k); }
+  await walk(); await p.evaluate(() => { Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); delete document.hidden; }); await stopped('screen off'); await again('screen off');
+  check(await p.evaluate(() => { const e = document.createElement('div'); e.textContent = 'x'; document.body.append(e); const ok = getComputedStyle(e).userSelect === 'none' && getComputedStyle(document.body).userSelect === 'none'; e.remove(); return ok; }), 'nothing outside the game can be selected either');
   // pinch
   await fresh(); await down(2, 560, 200); await down(3, 660, 200); await slide(3, 760, 200); i = await get(0); check(near(i.zoom, 1.6, 0.05) && i.yaw === 0, 'fingers apart zoom in, no turn', i); await slide(3, 830, 200); await slide(2, 420, 200); i = await get(0); check(i.zoom === 0, 'all the way in is first person', i.zoom);
   await slide(2, 600, 200); await slide(3, 640, 200); i = await get(0); check(i.zoom > 3.2 && i.zoom <= 6.5, 'and back out', i.zoom); await up(2); await up(3);
@@ -129,6 +147,6 @@ async function touch() {
   await fresh(); await p.evaluate(() => { ui.say('dex', 'I am not scared. I am walking fast on purpose.'); step(1); }); a = await p.evaluate(() => document.querySelectorAll('.hh-sub i.on').length / document.querySelectorAll('.hh-sub p i').length); check(a > 0.3 && a < 0.7, 'letters keep pace with the voice', a);
   rows.push(['touch, keys, mouse, safety', `${ok}/${n}`]); await p.context().close();
 }
-await Promise.all(layout); if (!only) await touch(); // alone: flicks are timed, and a busy machine drops them
+await Promise.all(layout); if (!only || only === 'touch') await touch(); // alone: flicks are timed, and a busy machine drops them
 await browser.close(); for (const e of [...new Set(errors)].slice(0, 5)) console.log('console error:', e.slice(0, 300)); if (errors.length) fails++;
 console.log(rows.sort().map(r => r[0].padEnd(30) + r[1]).join('\n') + `\nconsole errors: ${errors.length}   ${((Date.now() - T0) / 1000).toFixed(0)} s`); process.exit(fails ? 1 : 0);

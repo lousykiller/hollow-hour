@@ -47,25 +47,44 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
   function setView(v) { input.zoom = v === 'first' ? 0 : FEEL.zoomDefault; }
   function setZoom(z) { input.zoom = z < FEEL.zoomFP ? 0 : Math.min(z, FEEL.zoomMax); }
 
+  // A phone can take a finger away without a word: a long press that selects text, a call, a swipe from the edge.
+  // So nothing here trusts "pointerup" alone. Every touch event says which fingers are really down, and any other finger we still hold is let go.
+  const fingers = () => [...ptr].filter(([, p]) => p.touch);
+  function toStick(p) {
+    const { w, h } = size(), r = radius(); p.kind = 'stick';
+    // Close to a screen edge there is less room to push, so less push is needed.
+    p.room = { l: Math.min(r, p.x0 - 6), r: Math.min(r, w - p.x0 - 6), u: Math.min(r, p.y0 - 6), d: Math.min(r, h - p.y0 - 6) };
+    stick.on = true; stick.x = p.x0; stick.y = p.y0; stick.dx = stick.dy = 0; walking = false;
+  }
+  const onFirst = e => { if (e.pointerType === 'touch' && e.isPrimary) for (const [id] of fingers()) drop(id, true); }; // the first finger down: there are no others
+  function onTouches(e) {
+    if (!ptr.size) return; const live = new Set([...e.touches].map(t => t.identifier));
+    if (e.type === 'touchstart') for (const t of e.changedTouches) {
+      const p = fingers().map(q => q[1]).filter(q => q.tid == null).sort((a, b) => Math.hypot(a.x0 - t.clientX, a.y0 - t.clientY) - Math.hypot(b.x0 - t.clientX, b.y0 - t.clientY))[0];
+      if (p && Math.hypot(p.x0 - t.clientX, p.y0 - t.clientY) < 24) p.tid = t.identifier;
+    }
+    let lost = false;
+    for (const [id, p] of fingers()) if (!live.size || (p.tid != null && !live.has(p.tid))) { lost ||= p.kind === 'stick'; drop(id, true); }
+    if (lost && !lookOnly) { const p = fingers().map(q => q[1]).find(q => q.kind === 'look' && !q.right && performance.now() - q.t < 80); if (p) toStick(p); } // the thumb that just came back takes the stick
+  }
+  const field = n => /^(INPUT|TEXTAREA)$/.test((n?.nodeType === 3 ? n.parentElement : n)?.tagName || '');
+  const onSelect = e => { if (!field(e.target)) e.preventDefault(); };
+  const onSelection = () => { const s = document.getSelection?.(); if (s && !s.isCollapsed && !field(document.activeElement)) { s.removeAllRanges(); releaseAll(); } };
+
   function down(e) {
     if (!enabled) return;
     if (ptr.has(e.pointerId)) drop(e.pointerId, true);
     mode(e.pointerType === 'mouse');
     if (e.pointerType !== 'mouse' && e.clientX < FEEL.edge) return;
     if (e.cancelable) e.preventDefault();
-    const { w, h } = size(), t = performance.now();
+    const { w } = size(), t = performance.now();
     if (e.pointerType === 'mouse') {
       ptr.set(e.pointerId, { kind: 'look', mouse: true, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t, btn: e.button, hist: [] });
       vx = vy = 0; return;
     }
     const left = opts().lefty ? e.clientX > w * (1 - FEEL.stickZone) : e.clientX < w * FEEL.stickZone;
-    const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t, hist: [], right: !left };
-    if (left && !stick.on && !lookOnly) {
-      p.kind = 'stick'; const r = radius();
-      // Close to a screen edge there is less room to push, so less push is needed.
-      p.room = { l: Math.min(r, p.x0 - 6), r: Math.min(r, w - p.x0 - 6), u: Math.min(r, p.y0 - 6), d: Math.min(r, h - p.y0 - 6) };
-      stick.on = true; stick.x = p.x0; stick.y = p.y0; stick.dx = stick.dy = 0; walking = false;
-    } else { p.kind = 'look'; vx = vy = 0; }
+    const p = { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t, hist: [], right: !left, touch: e.pointerType === 'touch' };
+    if (left && !stick.on && !lookOnly) toStick(p); else { p.kind = 'look'; vx = vy = 0; }
     ptr.set(e.pointerId, p);
     if (p.kind === 'look') startPinch();
   }
@@ -108,6 +127,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
 
   /** Bind an on-screen round button. press() on touch, release(cancelled, ms) after. */
   function button(el, { press, release, steer = false }) {
+    el.addEventListener('touchstart', stop, { passive: false }); // no long press, no text selection, no double tap zoom
     el.addEventListener('pointerdown', e => {
       if (!enabled || e.button > 0) return;
       e.preventDefault(); e.stopPropagation();
@@ -115,7 +135,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
       mode(e.pointerType === 'mouse');
       if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
       el.classList.add('down');
-      ptr.set(e.pointerId, { kind: 'btn', steer, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), up: (c, ms) => { el.classList.remove('down'); release?.(c, ms); } });
+      ptr.set(e.pointerId, { kind: 'btn', touch: e.pointerType === 'touch', steer, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), up: (c, ms) => { el.classList.remove('down'); release?.(c, ms); } });
       press?.(e);
     });
   }
@@ -138,9 +158,12 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
   const onKeyUp = e => { keys.delete(e.code); onKey?.(e.code, false, e); };
   const stop = e => { if (e.cancelable) e.preventDefault(); };
   const onHide = () => { if (document.hidden) releaseAll(); };
+  const TOUCH = ['touchstart', 'touchmove', 'touchend', 'touchcancel'], quiet = { capture: true, passive: true };
+  addEventListener('pointerdown', onFirst, true); for (const k of TOUCH) addEventListener(k, onTouches, quiet);
+  document.addEventListener('selectstart', onSelect); document.addEventListener('selectionchange', onSelection); document.addEventListener('contextmenu', onSelect); addEventListener('pagehide', releaseAll);
   pad.addEventListener('pointerdown', down);
   pad.addEventListener('touchstart', stop, { passive: false }); pad.addEventListener('touchmove', stop, { passive: false });
-  root.addEventListener('contextmenu', stop); root.addEventListener('dblclick', stop);
+  root.addEventListener('dblclick', stop);
   for (const g of ['gesturestart', 'gesturechange']) document.addEventListener(g, stop, { passive: false });
   addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('pointercancel', onCancel);
   addEventListener('mousemove', onMouse); document.addEventListener('pointerlockchange', onLock); pad.addEventListener('wheel', onWheel, { passive: false });
@@ -186,6 +209,8 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
     dispose() {
       releaseAll(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onCancel); removeEventListener('mousemove', onMouse);
       document.removeEventListener('pointerlockchange', onLock); removeEventListener('keydown', onKeyDown); removeEventListener('keyup', onKeyUp); removeEventListener('blur', releaseAll); document.removeEventListener('visibilitychange', onHide);
+      removeEventListener('pointerdown', onFirst, true); for (const k of TOUCH) removeEventListener(k, onTouches, quiet); removeEventListener('pagehide', releaseAll);
+      document.removeEventListener('selectstart', onSelect); document.removeEventListener('selectionchange', onSelection); document.removeEventListener('contextmenu', onSelect);
       for (const g of ['gesturestart', 'gesturechange']) document.removeEventListener(g, stop);
     },
   };

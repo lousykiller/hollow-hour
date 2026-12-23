@@ -7,8 +7,9 @@ export function createMover(char = 'milo') {
   const m = { x: 0, y: 0, z: 0, vy: 0, ground: true, yaw: 0, pitch: 0, stam: 1, batt: 1, torch: false, sneak: false, anim: 'idle', speed: 0, noise: 0, n: 0, winded: 0, stumble: 0, step: 0, vx: 0, vz: 0 };
   const sprintTime = char === 'dex' ? 8 : MOVE.sprintTime, battery = char === 'milo' ? 252 : MOVE.battery, soft = char === 'ivy' ? 0.6 : 1;
   /** input: {mx, mz, yaw, pitch, sprint, sneak, jump, torch}; mx right, mz forward, both camera relative -1..1 */
-  m.update = (input, dt, world, doorsOpen, { frozen = false, carrying = false, arena = false, slow = 1 } = {}) => {
+  m.update = (input, dt, world, doorsOpen, { frozen = false, carrying = false, arena = false, slow = 1, tucked = false } = {}) => {
     m.yaw = input.yaw ?? m.yaw; m.pitch = input.pitch ?? m.pitch;
+    if (tucked) { m.vx = m.vy = m.vz = m.speed = m.noise = 0; m.anim = 'idle'; m.jumped = false; m.landed = 0; m.sneak = false; m.stam = Math.min(1, m.stam + dt / MOVE.refill); return; } // hiding: look around, but stay inside the furniture instead of being pushed out of it
     let mx = frozen ? 0 : input.mx || 0, mz = frozen ? 0 : input.mz || 0; const mag = Math.min(1, Math.hypot(mx, mz));
     if (mag > 0) { const k = 1 / Math.hypot(mx, mz); mx *= k; mz *= k; }
     m.winded = Math.max(0, m.winded - dt); m.stumble = Math.max(0, m.stumble - dt);

@@ -57,6 +57,7 @@ export function buildDoor(d, ROOMS, matlib, parts, index) {
   for (let k = 0; k < (dbl ? 2 : 1); k++) {
     const B = new Builder(1.5); B.uvScale = matlib.tileSizes(); B.setRoom(d.id, index[d.a]);
     panelLeaf(B, w, h, d.kind === 'double' ? 'panel' : d.kind, k === 1);
+    if (dbl && !k) B.box('panel', w - 0.01, 0.01, -0.012, w + 0.012, h - 0.02, 0.012, { color: [0.4, 0.4, 0.4] }); // a rebate, so no sky shows between the leaves
     const pivot = parts.node(d.a); pivot.room2 = d.b; pivot.userData = {}; for (const g of B.geometries()) parts.geometry(pivot, g.mat, g.geometry);
     const off = (k ? 1 : -1) * d.w / 2;
     if (d.axis === 'x') { pivot.position.set(d.x + off, d.y, d.z); pivot.userData.base = k ? Math.PI : 0; }

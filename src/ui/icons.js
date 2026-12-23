@@ -33,6 +33,7 @@ const I = {
   slam: 'M10 3.5h8.5V20.5H10zM15.5 12v1.5M3 8l4 1.5M2.5 12.2h4M3 16.5L7 15',
   shears: 'M8.5 15L17 3.5M15.5 15L7 3.5M10 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z',
   lantern: 'M8 8h8l1 10H7zM9.5 8c0-4 5-4 5 0M6.5 20.5h11M12 15.5c-1.5-1-.8-2.5 0-3.5.8 1 1.5 2.5 0 3.5z',
+  full: 'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5',
   share: 'M12 15V3.5M7.5 8L12 3.5 16.5 8M5 12.5V20h14v-7.5',
   copy: 'M8 8h11.5v12.5H8zM16 8V3.5H4.5V16H8',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
@@ -64,7 +65,7 @@ const I = {
   give: 'M3 14.5l4-2 4.5 2.5h3.5c1.5 0 1.5 2 0 2h-4M15.5 16l4.3-1.7c1.7-.7 2.2 1.2 1 1.9L14.5 20l-7-1.5L3 20M12 3v6.5M9.5 7L12 9.5 14.5 7',
   dot: '|c12 12 4',
 };
-I.use = I.hand; I.hold = I.hand; I.look = I.eye; I.clue = I.find; I.pickup = I.hand; I.pet = I.paw; I.read = I.sheet; I.crank = I.gear; I.dog = I.paw; I.badge = I.seal; I.hint = I.paw; I.save = I.candle; I.light = I.torch;
+I.use = I.hand; I.hold = I.hand; I.look = I.eye; I.clue = I.find; I.pickup = I.hand; I.pet = I.paw; I.read = I.sheet; I.crank = I.gear; I.dog = I.paw; I.badge = I.seal; I.hint = I.candle; I.save = I.candle; I.light = I.torch;
 Object.assign(I, GLYPHS);
 
 export function icon(name, cls = '') {
@@ -75,7 +76,7 @@ export function icon(name, cls = '') {
 export const ICONS = Object.keys(I);
 
 // A satchel item or prompt id we have never seen still gets a sensible picture.
-const GUESS = [['key', /key/], ['card', /card|place|slip|order/], ['sheet', /sheet|page|note|diary|photo|letter|songbook/], ['fuse', /fuse/], ['doll', /doll/], ['cylinder', /cyl|blank|record/], ['book', /book|escap|songs|nurse|morning/], ['soup', /soup|bowl|honey|jar|plate/], ['candle', /candle|light/], ['music', /fork|music|piano/], ['bell', /bell/], ['lantern', /lantern/], ['paw', /tag|biscuit|dog/], ['wake', /watch|clock/]];
+const GUESS = [['key', /key/], ['card', /card|place|slip|order/], ['sheet', /sheet|page|note|diary|photo|letter|songbook/], ['fuse', /fuse/], ['doll', /doll/], ['cylinder', /cyl|blank|record/], ['book', /book|escap|songs|nurse|morning/], ['soup', /soup|bowl|honey|jar|plate/], ['candle', /candle|light/], ['music', /fork|music|piano/], ['bell', /bell/], ['lantern', /lantern/], ['paw', /tag|dog/], ['wake', /watch|clock/]];
 export const iconFor = id => GUESS.find(g => g[1].test(String(id).toLowerCase()))?.[0] || 'bag';
 
 /** A clock dial: ticks at the hours, used for every round control. */

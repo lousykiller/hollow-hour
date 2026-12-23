@@ -1,4 +1,5 @@
 // The Maze shell: trodden snow, the moon, ground mist, and what stands beyond the hedges. The hedges themselves are props (grounds_maze.js), so they can breathe.
+import { SPOTS } from './props/grounds_giants.js';
 import * as THREE from 'three';
 import { MOON, WARM } from './fixtures.js';
 import { MAZE } from '../../shared/mapdata.js';
@@ -25,7 +26,7 @@ export function buildMaze(C, r) {
   // snow: trodden and blue along the paths, banked against the roots
   B.surf('snow', (u, v) => { const x = mix(X0 - 9, X1 + 9, u), z = mix(Z1, Z0 - 9, v), out = x < X0 || x > X1 || z < Z0; return [x, out ? 0.12 + 0.3 * lump(x * 0.4, 0, z * 0.4) : 0.13 * clamp(1 - (hedgeDist(x, z) - 0.3) / 0.55) + 0.025 * lump(x * 1.7, 0, z * 1.7) - 0.01, z]; }, 66, 56, { color: p => { const d = hedgeDist(p[0], p[2]), t = clamp((d - 0.5) / 0.7), k = mix(0.95, 0.6 + 0.3 * lump(p[0] * 2.3, 0, p[2] * 2.3), t); return [k * mix(1, 0.86, t), k * mix(1, 0.92, t), k]; } });
   // beyond: hooked pines on three sides
-  for (let i = 0; i < 34; i++) { const s = i / 34 * (39 * 3 + 30), side = s < 45 ? 0 : s < 96 ? 1 : 2, d = 5 + (i * 7 % 5) * 1.5; const x = side === 0 ? X0 - d : side === 2 ? X1 + d : mix(X0 - 4, X1 + 4, (s - 45) / 51), z = side === 1 ? Z0 - d : side === 0 ? mix(Z1 - 4, Z0 - 4, s / 45) : mix(Z0 - 4, Z1 - 4, (s - 96) / 51); crookPine(B, x, 0, z, 8 + (i * 5 % 7) * 1.1, i + 90, 0.85, 1); }
+  for (let i = 0; i < 34; i++) { const s = i / 34 * (39 * 3 + 30), side = s < 45 ? 0 : s < 96 ? 1 : 2, d = 5 + (i * 7 % 5) * 1.5; const x = side === 0 ? X0 - d : side === 2 ? X1 + d : mix(X0 - 4, X1 + 4, (s - 45) / 51), z = side === 1 ? Z0 - d : side === 0 ? mix(Z1 - 4, Z0 - 4, s / 45) : mix(Z0 - 4, Z1 - 4, (s - 96) / 51); if (SPOTS.some(([, nx, nz, gx, gz]) => { const u = (x - gx) * nx + (z - gz) * nz; return u > 0 && Math.abs((x - gx) * nz - (z - gz) * nx) < 4.6; })) continue; /* the giants stand here, clear against the sky */ crookPine(B, x, 0, z, 8 + (i * 5 % 7) * 1.1, i + 90, 0.85, 1); }
   // south: the back of the house over the hedge, its lit windows, the clock looking down into the maze
   const dark = [0.34, 0.33, 0.44], slab = (x0, x1, y0, y1, z, mat = 'brick', c = dark) => B.surf(mat, (u, v) => [mix(x1, x0, u), mix(y0, y1, v), z], 3, 2, { color: c }); slab(-26, 25, 1.5, 11.5, -17); slab(-7, 7, 11.5, 16.5, -20.5); for (const s of [-1, 1]) B.surf('brick', (u, v) => [s * 7, mix(1.5, 16.5, v), s > 0 ? mix(-17, -20.5, u) : mix(-20.5, -17, u)], 1, 1, { color: dark });
   B.surf('roof', (u, v) => { const x = mix(27, -27, u); return [x, 11.3 + v * 3.2 + 0.25 * Math.sin(x * 0.7) * (1 - v), -16.6 - 0.5 + v * 4]; }, 16, 1, { color: [0.42, 0.47, 0.62] }); for (let i = 0; i < 6; i++) { const x = -22 + i * 8.6, h = 2 + (i * 3 % 4) * 0.5; if (Math.abs(x) > 7) B.box('brick', x - 0.6, 11.4, -15.6, x + 0.6 + 0.1 * (i % 2), 14 + h, -14.6, { color: dark }); }

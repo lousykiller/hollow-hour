@@ -61,7 +61,7 @@ ALIAS = {'song': ('odette', '[singing softly, unaccompanied lullaby]', .5, e_far
  'stranger': ('gerald', '[whispers, unsure]', .5, light()), 'keeper_soft': ('voice', '[broken, very quiet]', .5, e_far), 'suet_free': ('suet', '[tired, gentle]', .5, light(.6, .1))}
 AUDITION = "Do come in. It has been such a very long night, and I had almost given up on company. Stand where I can see you. No, a little closer. There. Now tell me, are you quite awake?"
 KIDSAY = "Okay, so, nobody panic, but the door we came in through? It's not there anymore. I'm serious. Look at it. That's a wall. That is just a wall now. Why is nobody else freaking out about this?"
-AUD = {'pip': "Papa said the clock would fix it. I had my supper, and then I had it again, and then I had it again. Nanny does not blink now. You can sit down if you like. The dog is called Biscuit.", 'suet': "Who is in my cellar? WASH YOUR HANDS! Nobody leaves my table hungry. Nobody! I made this for you. I stood here all night and I made this, and you have not touched one bite."}
+AUD = {'pip': "Papa said the clock would fix it. I had my supper, and then I had it again, and then I had it again. Nanny does not blink now. You can sit down if you like.", 'suet': "Who is in my cellar? WASH YOUR HANDS! Nobody leaves my table hungry. Nobody! I made this for you. I stood here all night and I made this, and you have not touched one bite."}
 
 def call(path, body=None, tries=4):
     for i in range(tries):
@@ -89,8 +89,8 @@ def take(ids, who, text, seed=7, act=None, fx=None):
 NUM = {'three': '3', 'oh': '0', 'seven': '7'}
 def words(t): return re.sub(r"[^a-z0-9 ]", '', re.sub(r"\[[^\]]*\]", ' ', t.lower()).replace("-", ' ').replace('\u2019', "'")).split()
 def heard(f):
-    """What a stranger hears in this take, by speech to text. Cached beside the file."""
-    c = f + '.txt'
+    """What a stranger hears in this take, by speech to text. Cached beside the file, per recording: a line with new words is a new recording."""
+    c = f"{f}.{hashlib.sha1(open(f, 'rb').read()).hexdigest()[:10]}.txt"
     if not os.path.exists(c):
         r = subprocess.run(['curl', '-sS', '--retry', '4', 'https://api.elevenlabs.io/v1/speech-to-text', '-F', 'model_id=scribe_v1', '-F', 'language_code=en', '-F', 'tag_audio_events=false', '-F', f'file=@{f}'], capture_output=True, text=True).stdout
         try: open(c, 'w').write(json.loads(r)['text'])

@@ -44,7 +44,7 @@ export class Face {
     if (talk > 0.02 || expr === 'talk') open = (talk || 0.7) * (0.35 + 0.65 * Math.abs(Math.sin(this.talkPh) * Math.sin(this.talkPh * 0.37 + 1)));
     const s = { expr, blink: this.blink > 0 ? (this.blink > 0.11 || this.blink < 0.05 ? 0.55 : 1) : 0, lx: Math.round(this.lx * 5) / 5, ly: Math.round(this.ly * 4) / 4, open: Math.round(open * 5) / 5 };
     s.level = this.level || 0;
-    const key = s.expr + s.level + ':' + s.blink + ',' + s.lx + ',' + s.ly + ',' + s.open;
+    const key = s.expr + s.level + ':' + (this.style.drawFn ? s.open : s.blink + ',' + s.lx + ',' + s.ly + ',' + s.open); // glass eyes and leather lids move by themselves: nothing to paint again
     if (key !== this.key) { this.key = key; this.draw(s); this.tex.needsUpdate = true; }
   }
   draw({ expr, blink, lx, ly, open, level = 0 }) {

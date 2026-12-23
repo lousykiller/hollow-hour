@@ -9,6 +9,7 @@ import { CASES, ITEMS, KEEPSAKES, LINES, AGAIN } from '../../shared/text/puzzles
 import { ANCHORS } from '../../shared/anchors.js';
 import { PLACES, SEATS, KEYS, halves } from '../../sim/features/act1.js';
 import { DOLL_ROOMS, windows, CANDLE_S } from '../../sim/features/act3.js';
+import { KIDS } from '../../sim/features/jars.js';
 import { RHYTHM } from '../../sim/features/gerald.js';
 import { bookPages } from '../../sim/features/cases.js';
 import { calm, SONG } from '../../sim/features/lib.js';
@@ -184,8 +185,8 @@ function phone(ctx) {
 
 // ---- the jars
 function jars(ctx) {
-  const J = {}, row = h('div.hp-jars'), dead = [0, 1, 2, 3].map(i => h('button.hp-jar.dead', { 'aria-label': 'An old jar', onclick: () => ctx.send({ tap: 'old' }) }, svg(JAR('#3a3a44', i + 5)), h('b', ['Th', 'W', '', 'El'][i]))), ger = h('button.hp-jar.ger', { style: '--b:2.4s', onclick: () => ctx.send({ tap: 'gerald' }) }, svg(JAR('#8c6a34', 4)), h('b', 'GERALD')); dead.splice(3, 0, ger);
-  return { title: 'The jars', hero: 1, at: 'ws_jars', el: h('div.hp-cabinet', h('div.hp-jars.old', ...dead), row, h('p.hp-tip', 'Tap a friend. Then scream at yours.')), sig: s => [s.puz.jars.fear, s.puz.jars.shook, s.flags.gerald_found, Object.values(s.players).map(p => [p.name, p.st])],
+  const J = {}, row = h('div.hp-jars'), dead = Object.keys(KIDS).map((k, i) => h('button.hp-jar.dead', { 'aria-label': `${k}, ${KIDS[k]}`, onclick: () => ctx.send({ tap: 'kid:' + k }) }, svg(JAR('#3a3a44', i + 5)), h('b', k.toUpperCase(), h('small', String(KIDS[k]))))), ger = h('button.hp-jar.ger', { style: '--b:2.4s', onclick: () => ctx.send({ tap: 'gerald' }) }, svg(JAR('#8c6a34', 4)), h('b', 'GERALD', h('small', '1986'))); dead.splice(7, 0, ger); let woke = 0;
+  return { title: 'The jars', hero: 1, at: 'ws_jars', el: h('div.hp-cabinet', h('div.hp-jars.old', ...dead), row, h('p.hp-tip', 'Tap a friend. Then scream at yours.')), live(s) { const on = s.puz.jars.all && s.t - s.puz.jars.all > 3.6 && s.t - s.puz.jars.all < 5.4; if (on !== woke) { woke = on; for (const d of dead) if (d !== ger) setCls(d, 'woke', on); if (on) ctx.sfx('heartbeat'); } }, sig: s => [s.puz.jars.fear, s.puz.jars.shook, s.flags.gerald_found, Object.values(s.players).map(p => [p.name, p.st])],
     draw(s) {
       const z = s.puz.jars; ger.style.setProperty('--b', s.flags.gerald_found ? '.6s' : '2.4s');
       for (const [id, p] of Object.entries(s.players)) {
@@ -228,7 +229,7 @@ function casebook(ctx, d) {
       if (tab === 'guests') list.replaceChildren(...guestPages(s));
       if (tab === 'keeps') list.replaceChildren(h('div.hp-keeps', ...Object.keys(KEEPSAKES).map(k => (s.found.includes(k) ? h('div', h('b', KEEPSAKES[k].name), KEEPSAKES[k].text) : h('div.no', h('b', 'Not found'), 'Somebody lost something.')))), h('p.hp-tip', `Ducks: ${s.puz.ducks.got.length} of 8.`), ...(s.players[ctx.me()]?.wear ? [h('button.hp-chip', { onclick: () => ctx.send({ off: 1 }, 'wear') }, icon('hat'), 'Take off the ' + s.players[ctx.me()].wear)] : []));
       if (tab === 'badges') list.replaceChildren(badgeShelf());
-      if (tab === 'hints') list.replaceChildren(...(s.puz.hint.shown.length ? s.puz.hint.shown.map(t => h('p.hp-clue', t)) : [h('p.hp-tip', 'Ask Biscuit. The longer you are stuck, the more he will tell you.')]), h('button.hp-chip', { onclick: () => ctx.hint() }, icon('paw'), 'Ask Biscuit'));
+      if (tab === 'hints') list.replaceChildren(...(s.puz.hint.shown.length ? s.puz.hint.shown.map(t => h('p.hp-clue', t)) : [h('p.hp-tip', 'The longer you are stuck, the more this page will tell you.')]), h('button.hp-chip', { onclick: () => ctx.hint() }, icon('candle'), 'Ask for a hint'));
     } }; return p;
 }
 export const PANELS = { places, piano, musicbox, fuses, dollhouse, library, gerald, phone, jars, case: choice, guestbook, note, casebook };

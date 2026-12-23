@@ -1,7 +1,7 @@
 // Authored chases with a fixed route (c1 to c4). The hunter runs the route line and never shortcuts; close in, it goes for you.
 // state.chase = {id, ph:'armed'|'dread'|'run', t, leg, prog, gap, heat, pr:{pid: metres along the route}, h: hunter metres, ...}
 import { CHASES, CHASE, HUSH } from '../../shared/foes.js';
-import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, heardIn, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go } from './util.js'; import { taste, knownHide } from './habits.js';
+import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, heardIn, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go, scare, sees, petFree } from './util.js'; import { taste, knownHide } from './habits.js';
 
 const lines = {}; // derived from anchors, never state
 function line(api, id) {
@@ -21,17 +21,24 @@ export function project(L, p, from, back = 6, ahead = 14) {
 // Before the hunter wakes, state.arm = {id, tries} waits for someone to enter the start zone. state.chase exists only while it is on,
 // because doors read it to offer Slam and Brace.
 function arm(api, id, tries = 0) { const s = api.state, C = CHASES[id]; s.arm = { id, tries }; s.chase = null; drop(s, C.foe); dropAll(s, 'arm_'); if (C.atEnd) delete s.flags[C.atEnd]; for (const p of list(s)) if (p.carry === 'wren') p.carry = null; if (s.npcs.wren && C.carry) s.npcs.wren.on = null; }
-function stop(api) { const s = api.state, id = s.chase?.id || s.arm?.id, C = CHASES[id]; if (s.chase?.was) for (const k in s.chase.was) api.light(k, s.chase.was[k]); if (C) { for (const [d] of C.lock || []) api.unlock(d, true); for (const d in C.bars) if (s.doors[d].locked === 'stuck') { api.unlock(d, true); api.openDoor(d, true); } if (C.shut) api.unlock(C.shut, true); drop(s, C.foe); dropAll(s, 'arm_'); } s.chase = null; s.arm = null; }
+function stop(api) { petFree(api.state); const s = api.state, id = s.chase?.id || s.arm?.id, C = CHASES[id]; if (s.arm?.lamp) { api.light(s.arm.lamp[0], s.arm.lamp[1]); s.arm.lamp = null; } if (s.chase?.was) for (const k in s.chase.was) api.light(k, s.chase.was[k]); if (C) { for (const [d] of C.lock || []) api.unlock(d, true); for (const d in C.bars) if (s.doors[d].locked === 'stuck') { api.unlock(d, true); api.openDoor(d, true); } if (C.shut) api.unlock(C.shut, true); drop(s, C.foe); dropAll(s, 'arm_'); } s.chase = null; s.arm = null; }
 function fire(api, b) {
-  const s = api.state, c = s.chase; if (b.scene) api.emit({ t: 'scene', k: b.scene }); if (b.lights) { c.was ||= { ...s.lights }; for (const id in s.lights) if (!b.rooms || b.rooms.includes(id)) api.light(id, b.lights); } if (b.sfx) api.emit({ t: 'sfx', k: b.sfx }); if (b.flag) s.flags[b.flag] = 1;
-  if (b.stop) c.paused = Math.max(c.paused, b.stop);
+  const s = api.state, c = s.chase; if (b.scene) api.emit({ t: 'scene', k: b.scene }); if (b.lights) { c.was ||= { ...s.lights }; for (const id in s.lights) if (!b.rooms || b.rooms.includes(id)) api.light(id, b.lights); } if (b.sfx) { const f = b.at && s.foes[CHASES[c.id].foe]; api.sfx(b.sfx, f?.x, f ? f.y + 1.2 : undefined, f?.z); } if (b.flag) s.flags[b.flag] = 1;
+  if (b.stop) c.paused = Math.max(c.paused, b.stop); if (b.dog) { c.paused = Math.max(c.paused, b.dog); c.dog = { t: 0 }; }
   if (b.say) { const who = b.who === '@carrier' ? list(s).find(p => p.carry === 'wren')?.pid : b.who; if (who) api.say(b.say, { who }); }
-  if (b.scare) { const f = s.foes[CHASES[c.id].foe] || api.anchors[CHASES[c.id].start]; api.emit({ t: 'scare', k: b.scare, x: f.x, y: f.y, z: f.z }); }
+  if (b.scare) { const f = s.foes[CHASES[c.id].foe] || api.anchors[CHASES[c.id].start]; scare(api, { k: b.scare, x: f.x, y: f.y, z: f.z }); }
 }
 export function finish(api) {
   const s = api.state, c = s.chase, C = CHASES[c.id], L = line(api, c.id), end = L.pts[L.pts.length - 1]; stop(api); s.flags[C.done] = 1; api.music('safe'); let i = 0;
   for (const p of list(s)) { if (p.carry === 'wren') p.carry = null; if (p.st === 'away') continue; if (p.st === 'asleep') api.wake(p.pid); if (c.out[p.pid] && p.st === 'ok') { const k = i++; api.tp(p.pid, end.x + (k % 2 ? 0.5 : -0.5), end.y, end.z + (k > 1 ? 0.5 : -0.5), 0); } }
   if (s.npcs.wren) s.npcs.wren.on = null;
+}
+
+// Woken up, and the hunt has not begun again. She has not gone anywhere: every now and then the house says so, from the way you have to go.
+const ABOUT = ['hush_step', 'lullaby_groan', 'door_creak', 'hush_glide', 'steps_after'];
+function about(api, s, L, dt) {
+  const A = s.arm, ps = upright(s); if (A.lamp && api.t > A.lamp[2]) { api.light(A.lamp[0], A.lamp[1]); A.lamp = null; } if (!A.tries || !ps.length) return; A.q = (A.q ?? 7 + api.rng() * 6) - dt; if (A.q > 0) return; A.q = 17 + api.rng() * 14; A.n = (A.n ?? Math.floor(api.rng() * ABOUT.length)) + 1;
+  const p = ps[Math.floor(api.rng() * ps.length)], w = L.pts[0], d = Math.max(1, dist(p, w)), k = Math.min(1, 9 / d); api.sfx(ABOUT[A.n % ABOUT.length], +(p.x + (w.x - p.x) * k).toFixed(1), p.y + (A.n % 3 ? 1.2 : 3.6), +(p.z + (w.z - p.z) * k).toFixed(1)); if (A.n % 2 && p.room && !A.lamp && s.lights[p.room] === 'on') { A.lamp = [p.room, 'on', api.t + 1.4]; api.light(p.room, 'flicker'); }
 }
 
 export default {
@@ -43,10 +50,11 @@ export default {
     if (s.scene) return;
     if (!CHASES[s.chase?.id]) { if (s.arm?.id !== id) arm(api, id); const L = line(api, id), w0 = L.pts[0], ps = upright(s); let w = s.npcs.wren;
       if (C.carry) { w ||= s.npcs.wren = { kind: 'wren' }; if (!w.on) Object.assign(w, { x: w0.x, y: w0.y, z: w0.z, yaw: Math.PI, mode: 'sit', on: null }); }
-      const ready = C.carry && size(s) > 1 ? !!w.on : ps.some(p => near(p, w0, C.startR)); if (!ready) return;
+      const ready = C.carry && size(s) > 1 ? !!w.on : ps.some(p => near(p, w0, C.startR)); if (!ready) { if (C.foe === 'hush') about(api, s, L, dt); return; }
+      if (s.arm.lamp) { api.light(s.arm.lamp[0], s.arm.lamp[1]); s.arm.lamp = null; }
       s.chase = { id, ph: 'dread', t: 0, leg: 0, prog: 0, gap: 99, heat: 0, pr: {}, h: 0, beats: {}, paused: 0, pd: {}, out: {}, tries: s.arm.tries };
       for (const [d] of C.lock || []) api.lock(d, 'jammed'); for (const d in C.bars) { api.closeDoor(d, true); s.doors[d].locked = 'stuck'; } if (C.shut) { api.closeDoor(C.shut); api.lock(C.shut, 'jammed'); }
-      if (C.foe !== 'arms') spawn(s, C.foe, C.foe, C.hs.x === undefined ? api.anchors[C.hs] : C.hs, C.foe === 'hush' ? 'still' : 'listen'); api.music('dread'); return;
+      if (C.foe !== 'arms') spawn(s, C.foe, C.foe, C.hs.x === undefined ? api.anchors[C.hs] : C.hs, C.foe === 'hush' ? 'still' : 'listen'); if (C.first) s.foes[C.foe].vis = 0; api.music('dread'); return;
     }
     const c = s.chase, L = line(api, id), ps = upright(s); c.t += dt; if (C.carry) carry(api, c, C, L, dt);
     for (const p of list(s)) if (p.st === 'waking') c.out[p.pid] = 1; // sent back to bed: out of this one, and brought along at the end
@@ -54,7 +62,9 @@ export default {
     if (c.ph === 'dread') {
       c.heat = clamp(c.t / C.dread, 0, 1) * 0.5; C.beats.forEach((b, i) => b.d !== undefined && c.t >= b.d && beatKey(b, i));
       if (f && ps.length) { const p = ps.reduce((a, b) => dist(a, f) < dist(b, f) ? a : b); f.tgt = p.pid; turn(f, yawTo(f, p), 2, dt); }
-      if (c.t >= C.dread) { c.ph = 'run'; c.t = 0; api.music('chase'); if (f) setMode(f, 'chase'); for (const p of ps) c.pr[p.pid] = project(L, p, 0, 0, 12).m; c.h = C.foe === 'arms' ? -C.head : f ? -dist(f, L.pts[0]) : 0; }
+      if (C.first && f) { const F = C.first, again = c.tries > 0; // she is never something you can stand and look at
+        if (!c.dark) { f.vis = !again && c.t > F.hear ? 1 : 0; if (f.vis && (c.seen || ps.some(p => sees(api, p, f, 0.75, 14)))) c.seen = (c.seen || 0) + dt; if (c.seen > F.seen || c.t > (again ? 0.9 : F.wait)) { c.dark = c.t; f.vis = 0; C.beats.forEach((b, i) => b.dark && beatKey(b, i)); } } }
+      if (C.first ? c.dark && c.t - c.dark >= C.first.gone : c.t >= C.dread) { if (f) f.vis = 1; c.ph = 'run'; c.t = 0; api.music('chase'); if (f) setMode(f, 'chase'); for (const p of ps) c.pr[p.pid] = project(L, p, 0, 0, 12).m; c.h = C.foe === 'arms' ? -C.head : f ? -dist(f, L.pts[0]) : 0; }
       return;
     }
     // ---- running
@@ -69,6 +79,7 @@ export default {
     if (C.atEnd && lead > L.len - 3 && !s.flags[C.atEnd]) { s.flags[C.atEnd] = 1; if (id === 'c4') C.beats.forEach((b, i) => b.end && beatKey(b, i)); }
     if (C.endFlag ? s.flags[C.endFlag] : C.gate ? c.gate >= 1 && all : all) { if (id !== 'c4') C.beats.forEach((b, i) => b.end && beatKey(b, i)); return finish(api); }
     const slow = Math.max(CHASE.floor / CHASE.mid, Math.pow(CHASE.deathSlow, c.tries)) * by(s, C.pace);
+    if (c.dog && f) { stroke(api, c, f, L, dt); if (c.paused > 0) return; }
     if (c.paused > 0) { c.paused -= dt; if (f) setMode(f, C.foe === 'suet' ? 'stunned' : 'still'); if (C.foe !== 'arms') return; }
     const pace = (c.gap > CHASE.farGap ? CHASE.far : c.gap < CHASE.closeGap ? CHASE.close : CHASE.mid) * slow;
     if (C.foe === 'arms') return front(api, c, C, L, run, pace, dt);
@@ -111,6 +122,15 @@ function seek(api, f, c, L, run, hid, pace, dt) {
     if (heardIn(api, p) && c.at > 0.5) { c.at = 0; caught(api, f, p, f.kind); } // a breath, a gasp, a real voice
     else if (c.at > (known ? 1.4 : 3.4)) { c.at = 0; if (known || !c.hush || f.kind !== 'hush') caught(api, f, p, f.kind); else { c.fool = 6; c.back = c.h; api.sfx('hush_leave', f.x, f.y, f.z); } } }
   const q = project(L, f, Math.max(0, c.h), 6, 40); if (q.off < 4) c.h = q.m; return true;
+}
+// The smallest wolf in the house gets between them. She stops. She puts one finger on his head. She could have had them all.
+function stroke(api, c, f, L, dt) {
+  const s = api.state, D = c.dog; D.t += dt; const d = s.npcs.roadie ||= { kind: 'roadie', mode: 'idle' };
+  if (!D.at) { const far = pointAt(L, c.h + 7), y = yawTo(f, far); D.at = { x: f.x - Math.sin(y) * 1.12, z: f.z - Math.cos(y) * 1.12 }; Object.assign(d, { on: null, after: null, vis: 1, x: far.x, y: far.y ?? f.y, z: far.z }); s.flags.pet_busy = 'roadie'; api.sfx('tiny_howl', d.x, f.y + 0.3, d.z); }
+  c.paused -= dt; turn(f, yawTo(f, D.at), 5, dt); d.y = f.y; const to = dist(d, D.at), T = D.t;
+  if (to > 0.05) { const m = Math.min(to, 8 * dt); d.yaw = yawTo(d, D.at); d.x += (D.at.x - d.x) / to * m; d.z += (D.at.z - d.z) / to * m; d.mode = 'charge'; } else { d.yaw = yawTo(d, f); d.mode = T < 2 ? 'growl' : 'sit'; d.look = { x: f.x, y: f.y + 1, z: f.z }; }
+  setMode(f, T > 1.1 && c.paused > 0.55 ? 'stroke' : 'still'); if (T > 2.1 && !D.said) { D.said = 1; api.say('c3_wren_dog', { who: 'wren' }); api.sfx('hush_hum', f.x, f.y + 1, f.z); }
+  if (c.paused <= 0) { c.dog = null; petFree(s); }
 }
 function hunt(api, f, c, C, L, run, pace, dt) {
   const s = api.state; trail(f, api.t); if (C.foe === 'hush') { const open = run.filter(p => !inLamp(s, p)); if (open.length) run = open; else if (run.some(p => dist(p, f) < 4)) { setMode(f, 'still'); turn(f, yawTo(f, run[0]), 3, dt); return; } } if (f.mode === 'grab') { if (f.modeT < 1.5) return; setMode(f, 'chase'); }

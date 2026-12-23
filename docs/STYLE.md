@@ -2,12 +2,13 @@
 
 Approved (23 December 2026). Build everything to this page.
 
-The house is a stop-motion stage. Everyone in it is a hand-made puppet, lit like a real set and drawn like an old engraving. Creepy, handmade, a little funny, never cute and never clean plastic. Controls are Roblox-like. The look is not.
+The house is a puppet stage, and four real kids have walked onto it. Everyone the house has kept is a hand-made puppet, lit like a real set and drawn like an old engraving. Creepy, handmade, a little funny, never cute and never clean plastic. Controls are Roblox-like. The look is not.
 
 | | Do | Do not |
 |---|---|---|
 | **Shape** | Carved by hand: tapered, top-heavy, crooked. Thin legs, long necks, sagging lines | Boxes, perfect circles, even thickness, rounded toy blocks |
-| **People** | Lanky puppets. Kids: head a quarter of the height, big hands and feet, thin neck, wrists and ankles. Peg joints and seams show | Block bodies, smooth mannequins |
+| **The four friends** | Real kids, true proportions, real faces: the only real people in the building. They stand in the same light, the same dark and the same ink shadows as the set (`hhInk`) | Puppet joints or strings on them, except in the One More Minute ending |
+| **Everyone the house keeps** | Lanky puppets: residents, the Hush, the host, the Keeper. Peg joints, seams and strings show. Ghost children: head a quarter of the height, big hands and feet | Block bodies, smooth mannequins |
 | **Faces** | Carved. Sunken sockets, glass eyes with small pupils, small mouth, paint worn off the cheeks | Stickers on a ball, big shiny cartoon eyes |
 | **Monsters** | Taller and thinner than a doorway wants. One wrong thing each, tied to the broken promise, readable in silhouette | Gore, random spikes |
 | **Surface** | Brush marks, stitches, chips, cracked glaze | Flat clean colour |
@@ -16,7 +17,7 @@ The house is a stop-motion stage. Everyone in it is a hand-made puppet, lit like
 | **Colour** | Ink blue, bone, moss, ox-blood. One strong accent per room. One strong colour per kid, so friends are easy to find | Rainbow rooms |
 | **Light** | Moon blue against one or two small warm lights | Even light |
 | **Old gold** | Only for time and memories: the clocks, 1926, the replays, dawn | Gold as plain decoration in new work |
-| **Movement** | Poses step 12 times a second for people, 8 for monsters. The body still travels smoothly, so controls stay sharp | Floaty tweening |
+| **Movement** | Smooth, at the full frame rate, for everything that travels: players, monsters, the cast of a scene, cameras. The puppet shows in how things are made (joints, seams, strings, paint), in poses that are held, and in small ticks on a figure standing still | Stepped or dropped frames on anything that moves from place to place |
 | **Where time is wrong** | The ink lines crawl | |
 
 ## Light tells the story
@@ -29,13 +30,22 @@ The house is a stop-motion stage. Everyone in it is a hand-made puppet, lit like
 
 ### The dark (src/render/world/dark)
 
-- **How far you see is the design.** The torch is a hard circle that reaches about 7 m. Outside it, moonlight reaches 5 m, then solid ink. Windows, night-lights and lamps still show from far off, and a long dark room keeps one far light to walk toward (`FAR` in sight.js).
+- **How far you see is the design.** The torch is a hard circle that reaches about 7 m. Outside it, moonlight reaches about 4 m and is weak, then solid ink: with the torch off a room is window shafts and silhouettes. Ceilings are the darkest surface. Outdoors the house is a black shape with one lit window until the beam finds it. Windows, night-lights and lamps still show from far off, and a long dark room keeps one far light to walk toward (`FAR` in sight.js).
 - **A real choice.** Torch on: you see, and are seen. Torch off: over about four seconds your eyes open up and moonlight reaches further. Switching back on dazzles for a moment.
-- **She carries the dark.** Bulbs, fires, windows and moonlight die around the Hush (`uGloom`) and creep back once she has gone. Night-lights never do. Before chase one the dark rolls out from where she stands. Her long shadow lies on the floor ahead of her.
+- **She carries the dark.** Bulbs, fires, windows and moonlight die around the Hush (`uGloom`) and creep back once she has gone. Night-lights never do. Before chase one the dark rolls out from where she stands, the torch sinks, and its light turns from warm to cold until the hunt is over, because warm means safe. Her long shadow lies on the floor ahead of her.
+- **One warm light is the way.** A small flame with no candle (`dark/guide.js`) hangs over the place the puzzle belongs to, over the doorway that leads there, or at the last corner you can see. In a chase it follows the route. It shows the way, never the answer: a new step gets a light only by a line in `PLACE`, and never on a hidden thing. Strong in acts 0 and 1, faint in 2 and 3, gone after (`state.guide`, 3 to 0). So keep other warm light out of the first acts unless it marks something safe. Until the first hunt is over, eyes reach further indoors so nobody loses the door. `node tests/world/guide.mjs` walks every early step.
+- **Scenes light a room with `state.mood`** = { room, cold: 0 to 1, warm: [[x, y, z], ...], lit: [x, y, z] or null }: the room goes cold and dim, the listed places stay warm, and one shaft of moon falls on `lit`. The flag `hides_lit` does the first two in the main hall by itself.
 - **Electric light is pools, not safety**: some bulbs are dead, some buzz.
 - **Scratchboard.** Where it is solid ink, post.js draws the pen line pale instead of black, so frames, stairs and figures can just be made out. The low quality tier has no pen line, so its moonlight reaches further.
 - `view.dark` (0 to 1) sets how much of this applies. Cutscenes default to 0.4, the menu to 0, dawn rooms to 0. Puzzles you lean in to are always readable. Gentle and Settings > Brightness raise it all.
 - New shaders in the house: spread `DARK` into the uniforms and use `hhGloom` from dark/glsl.js, or the thing will glow while the lights around it are dead. `node tests/world/dark.mjs` checks the flash rule.
+
+### The house points the way (doorlight.js, storm.js)
+
+- **Light under the doors.** A door you can open spills cool moonlight on the floor and through its keyhole. A locked door is dark. The door on the way forward is warm, brighter, and throws a long fan of light you can see from across the room. `view.way` or `state.guide.door` names it, one id or a list.
+- **Feet.** Whoever stands behind a lit door blocks its light. It may be a friend. In a restless room (`state.shift` 2 or more) there are sometimes feet with nobody above them.
+- The Hush takes this light like any other, so doors stop guiding you exactly when she is near.
+- **The storm stops at the porch.** Snow falls hard everywhere outdoors, drawn as pen strokes along the way it moves. Inside 7.5 m of the front step it has stopped: large paper snowflakes hang in the air until dawn. Falling and stopped must never look alike.
 
 ## Through your own eyes
 

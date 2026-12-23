@@ -5,9 +5,9 @@ export const HUSH = {
 };
 export const SUET = { walk: 1.6, hear: 1, tell: 1.2, charge: 7.0, lane: 0.6, reach: 1.25, stun: 4, listen: [8, 7, 6, 6], listenT: 2, bellLag: [2.5, 1.2, 1.2, 1.2], throwCd: 9, throwT: 1.1, cleaver: 11, need: ['stove', 'dresser', 'cold'], seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
 export const BELL_TARGET = { stove: 'ki_stove', dresser: 'ki_dresser', cold: 'ki_cold' };
-export const NETTLE = { speed: [2.2, 2.8, 3.2, 3.6], view: 0.52, viewR: 16, reach: 0.9, creak: 0.4, dogOn: 6, dogOff: 4, blinkMin: 11, blinkT: 0.32,
+export const NETTLE = { speed: [2.2, 2.8, 3.2, 3.6], view: 0.52, viewR: 16, reach: 0.9, creak: 0.4, petOn: 6, petOff: 4, pet: [-15, 5, 11], blinkMin: 11, blinkT: 0.32,
   beds: [[-19.4, 11.7], [-17.6, 11.7], [-15.8, 11.7], [-14, 11.7], [-12.4, 11.7]], bedY: 5, lineZ: 10.45, look: 2.8, eyes: 3 }; // five little cots in a row; she inspects from lineZ
-export const LATCH = { waltz: 2.4, lunge: 6.6, tell: 0.9, reach: 1.0, tapEvery: [5, 3.8, 3.2, 2.8], decoys: [5, 7, 9, 11], beams: [1, 2, 2, 2], pinT: [3.4, 3, 3, 3], swap: [12, 10, 9, 8], pins: 3, cone: 0.17, beamR: 16, shy: 5 };
+export const LATCH = { waltz: 2.4, lunge: 6.6, tell: 0.9, reach: 1.0, tapEvery: [5, 3.8, 3.2, 2.8], decoys: [5, 7, 9, 11], beams: [1, 2, 2, 2], pinT: [3.4, 3, 3, 3], swap: [12, 10, 9, 8], pins: 3, slips: [[], [0.5], [0.35, 0.7]], cone: 0.17, beamR: 16, shy: 5 };
 export const THORNE = { track: 2.7, walk: 2.0, chase: 4.3, see: 6, reach: 1.1, reachT: 0.5, life: 40, stepLen: 1, confuse: 2.6, confuseCd: 9, lampR: 3.4, lampSlow: 0.55, lose: 3.5, c5: [[3.05, 3.5, 4.3], [3.4, 3.8, 4.8], [3.8, 4.2, 5.2], [3.9, 4.3, 5.2]], dazzle: [9, 6, 5, 4.5], ease: 0.9, easeMin: 0.7, easeSolo: [0.82, 0.5], beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
 export const BRIAR = { tell: 1.0, reach: 1.05, mash: 8, auto: 3.2, every: { a4_lamps: [15, 22], a4_sundial: [18, 26], a4_chase: [6, 9] } };
 export const KEEPER = {
@@ -27,18 +27,20 @@ export const BARRED = ['yard', 'odette', 'workshop', 'tower', 'cellar', 'cellars
 // Authored chases with a route. Points are anchor ids; the hunter starts at `hs` after `dread` seconds and never shortcuts.
 // pace = speed factor by party size. head = metres a front starts behind. bars = {door: seconds to shoulder it open, by party size}: jammed until someone holds; friends holding too make it quicker.
 // pause = [route index, seconds, effect]: things that cost the hunter time. beats fire once by clock t (seconds after `run`) or progress p.
+// first = the shape of a first sight: heard for `hear` seconds, there for `seen` seconds once somebody looks (or until `wait`), then the lights go, and `gone` seconds later she is coming.
+// On another try there is nothing left to show: the lights go almost at once.
 export const CHASES = {
-  c1: { step: 'a1_hunt', foe: 'hush', hs: { x: -8.4, y: 0, z: -7.2, ry: 90 }, dread: 8, pace: [0.8, 0.92, 0.94, 0.95], start: 'c1_s', startR: 4,
+  c1: { step: 'a1_hunt', foe: 'hush', hs: { x: -8.4, y: 0, z: -7.2, ry: 90 }, dread: 8, first: { hear: 1.5, seen: 0.9, wait: 5.2, gone: 1.7 }, pace: [0.8, 0.92, 0.94, 0.95], start: 'c1_s', startR: 4,
     route: ['c1_s', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'c1_5', 'c1_6', 'c1_7', 'c1_8', 'c1_g', 'c1_9', 'c1_10', 'c1_end'],
     lock: [['d_dining', 0, 9]], vault: 'va_sofa', atEnd: 'c1_door', endFlag: 'kitchen_open', done: 'hunt1_done',
-    beats: [{ d: 0, scene: 'lights_die', lights: 'off' }, { d: 3, sfx: 'lullaby_groan' }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
+    beats: [{ d: 0, sfx: 'lullaby_groan', at: 1 }, { d: 0.1, sfx: 'door_creak', at: 1 }, { d: 0.8, sfx: 'hush_step', at: 1 }, { d: 1.3, sfx: 'hush_step', at: 1 }, { dark: 1, scene: 'lights_die', lights: 'off', sfx: 'hush_glide', at: 1 }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
   c2: { step: 'a2_chase', foe: 'suet', hs: { x: -20.6, y: -5, z: 6.2, ry: 270 }, dread: 3.2, pace: [1.12, 1.14, 1.15, 1.15], start: 'c2_s', startR: 5,
     route: ['c2_s', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'c2_6', 'c2_7', 'c2_8', 'c2_9', 'c2_10', 'c2_end'],
     pause: [[2, 1.5, 'crash'], [4, 1.5, 'crash'], [6, 1.5, 'crash'], [10, 3, 'wedge']], vault: 'va_crate', bars: { d_cstair: [2.6, 3, 3.6, 4.2] }, done: 'cook_done',
     beats: [{ d: 0, scare: 'cook_there' }, { d: 0.9, say: 'c2_suet_start', who: 'suet' }] },
   c3: { step: 'a3_carry', foe: 'hush', hs: 'c3_hs', dread: 3, pace: [1.08, 0.66, 0.68, 0.7], start: 'c3_s', startR: 6, carry: true,
     route: ['c3_s', 'c3_1', 'c3_2', 'c3_3', 'c3_4', 'c3_5', 'c3_6', 'c3_7', 'c3_8', 'c3_9', 'c3_end'], shut: 'd_piproom', vault: 'va_chest', bars: { d_servtop: [2, 2.4, 3, 3.4] }, done: 'carry_done',
-    beats: [{ d: 0, scene: 'portraits_flip' }, { p: 0.22, say: 'c3_wren_left', who: 'wren' }, { p: 0.5, say: 'c3_wren_down', who: 'wren' }, { p: 0.55, say: 'c3_carrier', who: '@carrier' }, { p: 0.72, scare: 'hand_shoulder', stop: 2.6, flag: 'biscuit_stair' }] },
+    beats: [{ d: 0, scene: 'portraits_flip' }, { p: 0.22, say: 'c3_wren_left', who: 'wren' }, { p: 0.5, say: 'c3_wren_down', who: 'wren' }, { p: 0.55, say: 'c3_carrier', who: '@carrier' }, { p: 0.72, dog: 4.4 }] },
   c4: { step: 'a6_fold', foe: 'arms', hs: 'c4_hs', dread: 2.5, pace: [0.78, 0.76, 0.76, 0.76], head: 13, start: 'c4_s', startR: 6,
     route: ['c4_s', 'c4_1', 'c4_2', 'c4_3', 'c4_4', 'c4_5', 'c4_6', 'c4_7', 'c4_8', 'c4_9', 'c4_end'], lock: [['d_dining', 0, 99]], atEnd: 'c4_gate', gate: [2, 4, 4, 4], bars: { d_westhall: [1, 1.3, 1.8, 2.2] }, done: 'fold_done',
     gaps: [[-5.75, 5, 13.2], [-9, 5, 6], [-9, 5, -1]], beats: [{ d: 0, scare: 'brass_hand' }, { t: 0, say: 'c4_voice_count', who: 'voice' }, { end: 1, scene: 'hush_grips' }, { end: 1, say: 'c4_odette_go', who: 'odette' }] },

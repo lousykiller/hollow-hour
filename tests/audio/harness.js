@@ -1,4 +1,4 @@
-import { createAudio, SFX, SFX_KEYS, MUSIC_KEYS, VOICE_KEYS, ROOM_KEYS } from '../../src/audio/index.js';
+import { createAudio, SFX, SFX_KEYS, MUSIC_KEYS, ROOM_KEYS } from '../../src/audio/index.js';
 import { stats } from '../../src/audio/synth.js';
 const SR = 32000;
 const LINE = 'Guys? The door was open. There is music, and somebody is singing to me!';
@@ -44,7 +44,7 @@ async function scene(seconds, setup, label) {
   if (label) draw(label, buf);
   return { ...analyse(buf), stats: a.stats() };
 }
-window.keys = { SFX_KEYS, MUSIC_KEYS, VOICE_KEYS, ROOM_KEYS, dur: Object.fromEntries(SFX_KEYS.map(k => [k, SFX[k].d])) };
+window.keys = { SFX_KEYS, MUSIC_KEYS, ROOM_KEYS, dur: Object.fromEntries(SFX_KEYS.map(k => [k, SFX[k].d])) };
 window.tSfx = (k, o) => scene(SFX[k].d + 0.8, a => { if (o?.gentle) a.setGentle(true); a.sfx(k, o || {}); }, o ? null : k);
 window.tMusic = (k, tension = 0, closeness) => scene(8, a => a.music(k, { fade: 0.2, tension, closeness }), tension || closeness !== undefined ? null : k);
 // music and room running, a scare fired at 3 s: measure the dread gap and the hit
@@ -56,13 +56,12 @@ window.tScare = async (k, gentle) => {
   draw(k + (gentle ? ' gentle' : ''), buf);
   return { lead, before: part(2, 3).loud, gap: part(3.2, 3.42).loud, hit: part(3 + (lead || 0), 4 + (lead || 0)), all: analyse(buf), stats: a.stats() };
 };
-window.tBabble = w => { let dur; return scene(9.5, a => { dur = a.babble(w, LINE); }, w).then(r => ({ ...r, dur, short: createAudio({ score: false }).babble(w, 'No.') })); };
 window.tRoom = (room, state) => scene(20, a => a.ambience(room, state), room + (state ? ':' + state : ''));
 window.tNote = async inst => { const out = []; for (let i = 0; i < 5; i++) out.push(await scene(2, a => a.note(i, inst), i === 0 ? 'note ' + inst : null)); return out; };
 window.tHeart = x => scene(5, a => a.heartbeat(x));
 window.tLoop = k => scene(k === 'hold_music' ? 10 : 7, a => a.loop(k, 'l1', {}), 'loop ' + k);
 // worst case: everything at once, full volume
-window.tStress = () => scene(8, a => { a.setVolume(1, 1); a.music('keeper3', { tension: 1 }); a.ambience('tower'); a.heartbeat(1); for (let i = 0; i < 60; i++) a.sfx(['sting_big', 'hammer_slam', 'door_slam', 'thunder', 'piano_slam', 'crash'][i % 6], { delay: (i % 12) * 0.1 }); a.babble('keeperDark', 'You will stay awake with me forever.'); }, 'stress');
+window.tStress = () => scene(8, a => { a.setVolume(1, 1); a.music('keeper3', { tension: 1 }); a.ambience('tower'); a.heartbeat(1); for (let i = 0; i < 60; i++) a.sfx(['sting_big', 'hammer_slam', 'door_slam', 'thunder', 'piano_slam', 'crash'][i % 6], { delay: (i % 12) * 0.1 }); }, 'stress');
 window.tPan = async (x, z, yaw, occ) => scene(2, a => { a.listener(0, 0, 0, yaw); a.sfx('bell_small', { x, y: 0, z, occluded: occ }); });
 // realtime: iOS-style unlock path, API surface, long tasks, suspend/resume
 window.tLive = async () => {
@@ -71,7 +70,7 @@ window.tLive = async () => {
   const a = createAudio({ score: false }); a.music('title'); a.ambience('foyer', 'off'); a.loop('projector', 'p', { x: 2, y: 0, z: 0 }); a.sfx('ui_tap');
   await sleep(100); longest = 0; const u0 = performance.now(); a.unlock(); a.unlock(); const unlockMs = Math.round(performance.now() - u0); await sleep(2500); const atUnlock = Math.round(longest); longest = 0;
   const s1 = a.stats(); const p0 = performance.now(); await a.preload(); const preloadMs = performance.now() - p0;
-  a.listener(1, 0, 1, 1); for (let i = 0; i < SFX_KEYS.length; i++) { a.sfx(SFX_KEYS[i], { x: 3, y: 0, z: 3 }); if (i % 6 === 5) await sleep(30); } a.music('chase', { tension: 1 }); a.heartbeat(0.8); for (const w of VOICE_KEYS) a.babble(w, 'Stay close to me, okay?'); a.sfx('nope'); a.loop('nope', 'n'); a.note(2, 'bigbell'); a.duck(); a.setVolume(0.5, 0.2); a.stopLoop('p'); a.stopLoop('zzz');
+  a.listener(1, 0, 1, 1); for (let i = 0; i < SFX_KEYS.length; i++) { a.sfx(SFX_KEYS[i], { x: 3, y: 0, z: 3 }); if (i % 6 === 5) await sleep(30); } a.music('chase', { tension: 1 }); a.heartbeat(0.8); a.sfx('nope'); a.loop('nope', 'n'); a.note(2, 'bigbell'); a.duck(); a.setVolume(0.5, 0.2); a.stopLoop('p'); a.stopLoop('zzz');
   await sleep(1500); const s2 = a.stats();
   Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); await sleep(300); const hid = a.stats().state;
   Object.defineProperty(document, 'hidden', { value: false, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); await sleep(600); const back = a.stats().state;

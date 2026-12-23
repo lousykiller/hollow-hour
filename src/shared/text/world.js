@@ -1,12 +1,23 @@
 // Every word painted into the world: plaques, labels, chalk, notes. Keyed by zone, then by thing. Story canon is docs/STORY.md; do not contradict it.
 export const WORLD_TEXT = {
+  lived: { // what people left behind. The children's names and years match the jars in the Workshop
+    roles: ['QUEEN', 'THE MOON', 'A GHOST', 'WITCH', 'WIDOW'], seat: 'PIP', programme: 'TONIGHT\nONE SONG\nfor one\nguest', rows: 'ROW\n1,204,611', june: 'JUNE\n1967',
+    winch: 'MORNING\nWIND HERE', slate: ['TODAY', 'TODAY IS', 'STILL', 'TODAY'], doses: ['AM', 'PM', 'AM?'], horse: 'HORSE', wilf: 'WILF 1944',
+    gloves: 'GLOVES, ODD', count: ['ASLEEP', 'AWAKE'], again: 'COUNT AGAIN', shoes: ['Mina. Ada.', 'Rosa. Dev.', 'NEW'], cal: 'CAL 2009', sampler: ['I WILL', 'NOT', 'BLIN'], spare: 'ONE MORE',
+    labels: ['VIENNA', 'WAIT', 'PARIS', 'HOLD', 'HOME', 'THIS SIDE UP'],
+    hold: 'NOT YET', hands: ['TOO SOFT', 'TOO SLOW', 'TOO COLD', 'DROPS THINGS', 'LETS GO', 'BETTER', 'THIS ONE'], dada: ['DADA + ME', 'COME UP', 'LOOK, SUN', 'IS IT 8 YET'], clocks: 'QUIET. SHE IS SLEEPING',
+    bowls: 'CLEAN. ALL CLEAN.', dev: 'DEV 1974', devnote: 'EAT IT WHILE\nIT IS HOT', recipe: ['SOUP', 'SALT', 'MORE SALT', 'LOVE', 'A BOOT', 'TIME', 'CARROT', 'THE CARPET', 'HOPE', 'STILL HUNGRY'], lost: 'LOST PROPERTY\nCALL ANY MORNING', claims: ['1926', '1949', 'MINE'], tom: 'TOM 1938',
+    alan: 'ALAN 1959', camp: ['ALAN\'S CAMP', 'SHELF 9,041'], nine: 'PIP, 9?', wed: 'JUST MARRIED 1971', rosa: ['ROSA 1952', 'HIM', 'HIM', 'HIM AGAIN'], pip9: 'PIP IS 9\nOPEN IN THE\nMORNING', mina: 'MINA 1998\n5 MORE\nMINUTES',
+    channels: ['SPACE DAD', 'THE NIGHT', 'PIP SHOW', 'YOU'], tv: 'G.TV', seats: ['ME', 'DONNA', 'YOU?'], edith: ['EDITH', '1931'], score: ['BISCUITS', 'SUET 1,204', 'LATCH 31', 'NETTLE 8', 'THORNE 0', 'GERALD -9'],
+    council: ['SURVEY 2012', 'WALLS  YES', 'ROOF  MOST', 'ROOMS  20', 'ROOMS  21', 'ROOMS  23', 'STOP COUNTING'], pizza: 'HOT IN 30 MIN', bill: '2 LARGE\n1998\nNO TIP', post: ['FINAL BILL', 'TO PIP', 'HELLO?', 'LAST CHANCE'], boots: 'THEY WILL BE BACK',
+  },
   entry: {
     motto: 'ONE MORE MINUTE',
     arrived: 'ARRIVED', departed: 'DEPARTED',
     guests: [['1926', 'Two hundred for the party'], ['1931', 'Carol singers (4)'], ['1938', 'A man about the drains'], ['1949', 'Edith, selling brushes'], ['1950', 'Edith\'s sister, for Edith'], ['1963', 'Boy, after a ball'], ['1963', 'The ball'], ['1971', 'Honeymooners. Lost'], ['1986', 'Gerald. For a dare'], ['1998', 'Pizza. Still warm'], ['2012', 'Man from the council']],
     wren: 'Wren Calloway',
     gone: { suet_rest: 'Mr. Suet', nettle_rest: 'Nanny Nettle', thorne_rest: 'Mr. Thorne', latch_rest: 'Mr. Latch', keeper_rest: 'Mr. Vane', morning: 'Miss Pip' },
-    cards: { alistair: 'Father', odette: 'Mother', nettle: 'Nanny', pip: 'PIP' }, bowl: 'BISCUIT',
+    cards: { alistair: 'Father', odette: 'Mother', nettle: 'Nanny', pip: 'PIP' }, mama: 'MAMA SAID\nI COULD',
     song: 'For Pip, to sleep by',
     phone: 'DO NOT\nDIAL\n307', tag: 'WILL\nCALL\nBACK', luggage: 'ONE NIGHT\nONLY',
     supper: 'SUPPER, 1926',
@@ -24,7 +35,7 @@ export const WORLD_TEXT = {
     cert: ['KITCHEN', 'INSPECTION', '1926', 'F', 'Cook has a pot', 'on his head.'],
     bib: 'EAT', eatup: 'EAT UP', range: 'THE INSATIABLE No. 9', cold: 'COLD ROOM', shut: 'keep it shut', note: "Not hungry, Cook.\nIt isn't your cooking.\nP.", inuse: 'IN USE',
     jars: ['PEACHES', 'PEACHES?', 'NOT PEACHES', 'BEST NOT', 'SPARE LIDS', 'TUESDAY', 'MORE SALT', 'GERALD HAD SOME', 'THE LOUD ONE', 'EYES (POTATO)', 'HUM', 'LEFTOVERS 1931'],
-    flour: ['FLOUR', 'MORE FLOUR', 'BONES (DOG)'], biscuit: 'BISCUIT', thanks: 'more please. G.',
+    flour: ['FLOUR', 'MORE FLOUR', 'BONES'], thanks: 'more please. G.',
     lift: 'NO CHILDREN IN THE LIFT', liftAdd: 'who says',
     feed: 'FEED ME', pantry: 'PANTRY',
     fuse: ['Copper for Kitchen.', 'Glass for Great Hall.', 'Iron for Upstairs.', 'Steam before spark.'], slots: ['K', 'G', 'U'],
@@ -41,14 +52,13 @@ export const WORLD_TEXT = {
     // backs of the hall portraits: every one is a visitor. The boy from 1986 was never caught, so his frame is empty.
     kids: ['1931', '1947', '1958', '1969', '1977', '1994', '1986'],
     wc: 'ENGAGED', // the toilet door. It is not.
-    bowlDog: 'BISCUIT',
     beds: { spare: 'NEW', none: '' }, // name cards on the little beds; the spare one is always made up
     chart: ['HANDS', 'TEETH', 'SHOES', 'EYES SHUT'], // inspection. The last column has never had a star
     ledger: 'COUNT THEM\nONE\nTWO\nTHREE\nFOUR\nONE MORE', slip: 'TRAY FOR\nTHE MISTRESS\nHER OWN ROOM\nHONEY FOR\nTHE THROAT', diary: 'SEVEN PAST.\nPIP IS IN HER\nOWN BED AT\nLAST. I WILL\nNOT BLINK.', night: 'ELEVEN. ASLEEP\nTWELVE. ASLEEP\nONE. ASLEEP\nTWO. ASLEEP\nSIX PAST THREE',
     blocksFirst: 'ABC', blocksAfter: 'I SEE YOU',
     // Pip's chalk wall. Four chalks: blue, red, green, white. No yellow.
     chalk: { title: 'MY HOUSE. BY PIP', papa: 'PAPA', mama: 'MAMA', nanny: 'NANNY', me: 'ME', sunBlue: 'SUN (BLUE ONE)', sunRed: 'SUN (TOO HOT)', sunGreen: 'SUN. SORRY', sunWhite: 'SUN (COLD)', wren: 'WREN. COAT IS YELLOW. PRETEND', shut: 'SHE CAN BLINK NOW', stone: 'MY STONE. NOT DONE', dance: 'EVERYBODY BUT ME', sing: 'SHE GOT IT BACK', thanks: 'YELLOW!' },
-    fort: 'NO GROWN UPS', toybox: 'PIP', calendar: 'DECEMBER', pets: ['BISCUIT', 'WILLOW', 'ROADIE'], medicine: ['SLEEP', 'WAKE', 'MORE'], photo: 'A.V.',
+    fort: 'NO GROWN UPS', toybox: 'PIP', calendar: 'DECEMBER', pets: ['WILLOW', 'ROADIE'], medicine: ['SLEEP', 'WAKE', 'MORE'], photo: 'A.V.',
     den: { rules: 'CLUBHOUSE RULES\n1. NO TALL LADIES\n2. KNOCK RIGHT\n3. BRING SNACKS\n4. NO CRYING\n   (ONLY AT NIGHT)', tally: 'TIMES I CHECKED MY WATCH', tallySmall: 'IT IS PROBABLY JUST BROKEN',
       map: { title: 'THE HOUSE. BY GERALD. TOP SECRET', soup: 'SOUP', cook: 'POT HEAD GUY. NICE?', lady: 'TALL LADY WALKS HERE. DO NOT', doll: 'DOLL LADY. SO MANY EYES', me: 'ME', ball: 'GHOST DISCO', tick: 'TICKING. WEIRD', cold: 'COLD', out: 'DOOR (STUCK)', maze: 'HA HA NO' },
       height: ['86', '87', '88', '89', '90', '91', '92', '93', '94', '95'], heightNote: 'ANY DAY NOW',
@@ -70,11 +80,12 @@ export const WORLD_TEXT = {
     cylinders: ['HUMMING', 'SCALES', 'LAUGHING', 'FIRST WORDS', 'SNEEZE', 'TEA, 4 PM', 'ODETTE'], shoes: 'For Pip, size eight. So you need never be tired.', plan: ['HOLD THE HAND', 'one more minute', '3:07'], film: 'FOR PIP', calendar: 'TOMORROW',
   },
   // What the books on the reading table spell each time the house shifts. Same nine books every time, until three more turn up.
+  door: { lintel: 'NO GUEST LEAVES', small: 'without a proper goodnight' }, // cut over the front door: Mr. Latch's promise
   again: { photo: 'last night' }, // the photograph in the foyer, from the second night on
   unseen: { shelf: ['DO NIGHT GO', 'GOOD THING', 'GOOD NIGHT', 'GOOD NIGHT PIP'] },
   grounds: {
     tree: 'O.V.', mailbox: 'VANE', invite: 'TO OUR GUESTS\nTONIGHT', sledge: 'PIP', statue: ['BACK SOON'], gate_note: 'STILL HERE,\nGER.\nLOVE, D.',
-    grave_pip: ['PHILIPPA', 'VANE', '1918 TO'], grave_dog: ['BISCUIT', '1931', 'GOOD BOY'], sundial: 'I ONLY COUNT THE SUNNY HOURS', donna_plate: 'GER 86',
+    grave_pip: ['PHILIPPA', 'VANE', '1918 TO'], sundial: 'I ONLY COUNT THE SUNNY HOURS', donna_plate: 'GER 86',
     labels: ['PALM', 'FERN', 'SULKS', 'BITES', 'PIP HERS', 'DO NOT'], bag: 'DR. M.',
   },
   items: {
@@ -84,6 +95,6 @@ export const WORLD_TEXT = {
     flyer: ["TONY'S", 'PIZZA', "30 minutes or it's free", '8-4-3'], diary: ['Seven past. Pip is in her own bed at last.', 'I sit in the nursery doorway and I will not blink.'],
     slip: 'Tray for the Mistress, her own room. Honey for the throat.', watch: 'Stopped 3:07.\nBehind the face.', photo: 'A.V. at his bench',
     notebook: ['She only opens for the moon.', 'Red looks at gold. Gold looks at blue. Blue looks at her.'], wallnote: 'Papa stopped the clocks. I remember when things were. P.',
-    morning: 'MORNING', tin: ["BISCUIT'S", 'biscuits'], honey: 'HONEY', tag: 'BISCUIT', dance: ['DANCES', 'Pip'], phone: 'VANE 8', willow: 'WILLOW', roadie: 'ROADIE', beware: ['BEWARE', 'of the', 'DOG'], tonight: ['Tonight', 'DANCING', 'until morning'], coat: 'I AM A\nCOAT STAND', tray: "Not hungry, Cook.\nIt isn't your\ncooking. P.", list: ['GUESTS', 'Miss Pip'], doctor: 'Home safe.',
+    morning: 'MORNING', tin: ['ROADIE', 'biscuits'], honey: 'HONEY', dance: ['DANCES', 'Pip'], phone: 'VANE 8', willow: 'WILLOW', roadie: 'ROADIE', beware: ['BEWARE', 'of the', 'DOG'], tonight: ['Tonight', 'DANCING', 'until morning'], coat: 'I AM A\nCOAT STAND', tray: "Not hungry, Cook.\nIt isn't your\ncooking. P.", list: ['GUESTS', 'Miss Pip'], doctor: 'Home safe.',
   },
 };

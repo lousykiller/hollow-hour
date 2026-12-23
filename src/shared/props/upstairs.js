@@ -1,10 +1,11 @@
 // West Hall, Nursery, Pip's Room, East Hall, Odette's Room (all at y 5), and the Den above the nursery (y 10)
 export default {
   westhall({ put, N, S, W, E }) {
-    W('wardrobe', 15.1, { id: 'wh_hide', w: 1.2 }); E('closet', -1.5, { id: 'wh_toilet' }); put('nightlight', -7.5, 11.5, 90, { id: 'n_west' }); put('palm', -7.42, 15.6, 0, { w: 0.44, d: 0.44, h: 1.9 });
-    E('console', 6.35, { w: 1.0, d: 0.36 }); E('wigform', 7.4, { id: 'wh_wig' }); put('tubes', -10.75, 6, 270, { id: 'wh_tubes', y: 5.62 }); W('bench', 3, { w: 1.3, d: 0.42 }); E('sidetable', -4, { id: 'wh_table' }); W('pram', -7.4, { id: 'wh_pram' });
+    W('wardrobe', 15.1, { id: 'wh_hide', w: 1.2 }); E('closet', -1.5, { id: 'wh_toilet' }); put('nightlight', -7.5, 11.5, 90, { id: 'n_west' }); // the wall across from it stays bare from z 9 to 14.4: Roadie's wolf shadow falls there (anchor wh_wolf)
+    put('palm', -7.42, 15.6, 0, { w: 0.44, d: 0.44, h: 1.9 });
+    E('console', 6.35, { w: 1.0, d: 0.36 }); E('wigform', 7.05, { id: 'wh_wig' }); put('wasdoor', -7.215, 7.9, 90, { id: 'wh_wall' }); put('tubes', -10.75, 6, 270, { id: 'wh_tubes', y: 5.62 }); W('bench', 3, { w: 1.3, d: 0.42 }); E('sidetable', -4, { id: 'wh_table' }); W('pram', -7.4, { id: 'wh_pram' });
     put('loose', -10.62, 3.3, 270, { id: 'wh_doll', y: 5.5 }); E('bracket', -7.8, { id: 'wh_bracket', y: 6.0 });
-    for (const [z, kid] of [[12.9, 0], [11.9, 3], [5.0, 1], [4.1, 4], [1.2, 2], [0.2, 5], [-0.8, 0]]) put('kidportrait', -10.8, z, 270, { y: 6.3, kid }); for (const z of [3.05, 2.15, -1.8]) put('paleframe', -10.84, z, 270, { y: 6.3 });
+    for (const [z, kid] of [[5.0, 1], [4.1, 4], [1.2, 2], [0.2, 5], [-0.8, 0]]) put('kidportrait', -10.8, z, 270, { y: 6.3, kid }); for (const z of [3.05, 2.15, -1.8]) put('paleframe', -10.84, z, 270, { y: 6.3 });
     put('kidportrait', -7.2, 4, 90, { id: 'wh_portrait', y: 6.3, kid: 6 }); for (const [z, kid] of [[10.4, 4], [8.9, 1], [3, 5], [0.6, 2], [-5.2, 3], [-6.3, 0]]) put('kidportrait', -7.2, z, 90, { y: 6.3, kid }); for (const z of [9.65, -0.3]) put('paleframe', -7.16, z, 90, { y: 6.3 });
   },
   nursery({ put, N, S, W, E }) {
@@ -26,6 +27,7 @@ export default {
     // the line of sheeted shapes: like = what stands under the cloth
     W('sheeted', 2.6, { like: 'tall' }); W('sheeted', 5.4, { h: 1.3, like: 'child' }); W('sheeted', 8.6, { like: 'reach' }); W('sheeted', 11.2, { h: 1.9, like: 'bow' }); E('sheeted', 2.2, { h: 1.25, like: 'chair' }); E('console', 5.2, { d: 0.36 });
     put('portrait', 10.8, 13, 90, { id: 'eh_portrait', y: 6.2 }); put('footprints', 9, 11, 0, { id: 'eh_steps' });
+    put('wasdoor', 7.215, 7.9, 270, { id: 'eh_wall', cold: 1 }); // the other side of fo_wall
     for (const [z, w, h, year, o] of [[12.15, 0.42, 0.56, 1], [10.75, 0.55, 0.7, 0], [6.55, 0.55, 0.72, 2, { peek: 1 }], [3.6, 0.6, 0.8, 3], [1.6, 0.45, 0.55, 4]]) put('turnedpic', 10.8, z, 90, { y: 6.35, w, h, year, ...o });
     for (const [z, w, h, year] of [[13.1, 0.55, 0.75, 5], [9.95, 0.5, 0.62, 6], [7.0, 0.62, 0.82, 7], [4.05, 0.44, 0.58, 8]]) put('turnedpic', 7.2, z, 270, { y: 6.4, w, h, year }); put('turnedpic', 10.62, 9.75, 78, { y: 5.02, w: 0.6, h: 0.8, year: 9, lean: 1 });
     put('cobweb', 7.95, 0.95, 180, { y: 8.0, w: 1.6, d: 1.6, h: 1.4 }); put('cobweb', 10.05, 0.95, 90, { y: 8.2, w: 1.6, d: 1.6, h: 1.2 }); put('cobweb', 10.15, 15.15, 0, { y: 8.1, w: 1.4, d: 1.4, h: 1.3 }); put('cobweb', 7.6, 4.0, 270, { y: 5.1, w: 2.0, h: 1.3, d: 0.5, sheet: 1 });

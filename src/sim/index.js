@@ -30,12 +30,12 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
     else if (what === 'locked') { const d = world.doorById[arg]; api.sfx('door_locked', d.x, d.y + 1, d.z); api.emit({ t: 'locked', to: pid, door: arg, why: state.doors[arg].locked }); }
     else if (what === 'slam') api.slam(arg, pid);
     else if (what === 'wake') api.wake(arg, pid);
-    else if (what === 'hide') { const a = ANCHORS[arg]; p.back = [p.x, p.y, p.z]; api.setSt(pid, 'hidden', { hide: arg }); api.tp(pid, a.x, a.y, a.z, a.ry * Math.PI / 180 + Math.PI); api.sfx('door_creak', a.x, a.y + 1, a.z, { vol: 0.4 }); api.broadcast({ t: 'hide', pid, at: arg }); }
+    else if (what === 'hide') { const a = ANCHORS[arg]; p.back = [p.x, p.y, p.z]; api.setSt(pid, 'hidden', { hide: arg }); api.tp(pid, a.x, a.y, a.z, a.look ? Math.atan2(a.x - a.look[0], a.z - a.look[1]) : a.ry * Math.PI / 180); api.sfx('door_creak', a.x, a.y + 1, a.z, { vol: 0.4 }); api.broadcast({ t: 'hide', pid, at: arg }); }
     else if (what === 'unhide') { api.setSt(pid, 'ok'); if (p.back) api.tp(pid, ...p.back, p.yaw); }
   }
   const start = () => { delete state.lobby;
     if (state.settings.explore) { state.step = 'none'; state.objective = null; for (const id in state.doors) state.doors[id].locked = 0; }
-    for (const p of Object.values(state.players)) api.tp(Object.keys(state.players).find(k => state.players[k] === p), ...['x', 'y', 'z', 'yaw'].map(k => api.cpSpot(p.slot)[k])); api.emit({ t: 'started' }); if (!state.settings.explore) api.broadcast({ t: 'start' }); };
+    for (const p of Object.values(state.players)) api.tp(Object.keys(state.players).find(k => state.players[k] === p), ...['x', 'y', 'z', 'yaw'].map(k => api.cpSpot(p.slot)[k])); api.emit({ t: 'started' }); if (state.settings.chapter && state.act) { state.puz.later = []; QUEST.goto(api, state.step); } else if (!state.settings.explore) api.broadcast({ t: 'start' }); };
   const sim = {
     state, api, world, errors: [], strict: false,
     addPlayer: (pid, info) => api.addPlayer(pid, info), removePlayer: pid => api.removePlayer(pid),

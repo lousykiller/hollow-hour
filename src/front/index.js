@@ -1,6 +1,7 @@
 // The front of the house: title, join, host, who you are, and loading. Owns the van, the ice, the live 3D stage behind them, and what happens if you just sit there.
 import { h, setText, setCls, clamp } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
+import { full } from '../ui/full.js';
 import { portrait, setFaces } from '../ui/portraits.js';
 import { CHARS, CHAR_IDS, NICKS, TIPS, NET } from '../ui/text.js';
 import { SLOT_COLOURS, nameOf } from '../ui/hud.js';
@@ -13,13 +14,15 @@ export const CODE_LETTERS = 'BCDFGHJKMNPRSTVWXZ';
 export const cleanCode = s => String(s ?? '').toUpperCase().replace(/[^A-Z]/g, '').split('').filter(c => CODE_LETTERS.includes(c)).join('').slice(0, 4);
 const MODES = { title: 'title', join: 'join', create: 'create', lobby: 'line', loading: 'loading' };
 
-export function createFront({ root, base, emit, audio, settings, share, go, openOver, data }) {
+export function createFront({ root, base, emit, audio, settings, share, go, openOver, data, chapters = [] }) {
   const sfx = (k, o) => audio?.sfx?.(k, o), gentle = () => settings().scares === 'gentle', calm = () => !!settings().reduceMotion;
   const glass = createGlass({ calm }), stage = createStage({ gentle, still: calm, noflash: () => !!settings().reduceFlash, onBeat, seed: 1 + (Date.now() % 9973) });
   root.insertBefore(glass.el, base);
   const tapped = (fn, k = 'ui_tap') => e => { sfx(k); fn(e); };
   const word = (label, fn, { cls = '', sub, ico } = {}) => h(`button.fr-word${cls ? '.' + cls : ''}`, { onclick: tapped(fn) }, ico && icon(ico), h('span', label, sub && h('small', sub)));
   const back = (fn, label = 'Back') => h('button.fr-back', { 'aria-label': label, onclick: tapped(fn, 'ui_back') }, icon('back'));
+  // full screen, from every opening screen. A press here is also what a browser needs to allow it
+  const fullB = small => { if (full.app) return null; const t = h('span', 'Full screen'), b = h(small ? 'button.fr-back.full' : 'button.fr-full', { 'aria-label': 'Full screen', onclick: tapped(() => full.toggle(() => openOver('full_how', { code: data().code }))) }, icon('full'), !small && t); full.watch(on => { setText(t, on ? 'Exit full screen' : 'Full screen'); b.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); return b.isConnected || !b._was ? (b._was = b.isConnected, true) : false; }); return b; };
   const plate = code => h('div.fr-plate', { 'aria-label': 'Party code ' + (code || '').split('').join(' ') }, ...(code || '    ').slice(0, 4).split('').map(x => h('b', x)));
   let mode = null, live = null, mark = null, touch, awake = false; const touched = new Promise(r => { touch = r; }); let blackT = 0, shots = {}, covered = false;
   const photo = id => shots[id] ? h('img', { src: shots[id], alt: '', draggable: 'false' }) : portrait(id);
@@ -32,7 +35,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
     else if (k === 'notice') sfx('hum', { vol: 0.35 });
     else if (k === 'windows') sfx('lights_pop', { vol: 0.5 });
     else if (k === 'door') { sfx('door_creak', { vol: 0.6 }); setTimeout(() => mode && sfx('door_slam', { vol: 0.6 }), 4300); }
-    else if (k === 'dog') { sfx('bark', { vol: 0.35 }); setTimeout(() => { if (mode === 'title') { glass.paw(); sfx('whine', { vol: 0.5 }); } }, 2400); }
+    else if (k === 'knock') { sfx('window_tap', { vol: 0.6 }); setTimeout(() => { if (mode === 'title') { glass.knock(); sfx('window_tap', { vol: 0.4 }); } }, 1500); }
   }
 
   // ---- before anything else: a small hand on the outside of the iced glass. Put yours on it. (Phones allow no sound until somebody touches the page.)
@@ -54,7 +57,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
       const more = d.canContinue ? word('Continue', () => emit('continue'), { sub: d.continueText }) : null; mark = logo(); const snapshot = polaroid(() => sfx('ui_open'));
       const el = h('div.fr.fr-title', h('div.lock', mark, h('p.tag', 'It has been 3:07 AM for a hundred years.')),
         h('nav.menu', word('Play with friends', () => emit('create'), { cls: 'lead' }), h('div.pair', word('Join code', () => go('join', {})), word('Play solo', () => emit('solo'))), more),
-        h('button.fr-back.gear', { 'aria-label': 'Settings', onclick: tapped(() => openOver('settings', {})) }, icon('gear')), snapshot);
+        h('button.fr-back.gear', { 'aria-label': 'Settings', onclick: tapped(() => openOver('settings', {})) }, icon('gear')), fullB(), snapshot, chapters.length > 0 && h('button.fr-test', { onclick: tapped(() => openOver('chapters', {}), 'ui_open') }, h('span', 'Chapters', h('small', 'For testing'))));
       if (d.gate && !awake) el.append(gate(el)); else rouse();
       // upright, the dashboard is as tall as the menu, and the tower clock hangs in the gap under the logo
       const lock = el.firstChild, menu = lock.nextSibling; let was = '';
@@ -68,7 +71,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
       const submit = () => { if (code.length === 4) emit('join', { code }); };
       const type = c => { if (code.length < 4 && CODE_LETTERS.includes(c)) { code += c; sfx('window_tap', { vol: 0.5 }); setText(msg, ''); draw(); } };
       const del = () => { code = code.slice(0, -1); draw(); };
-      const el = h('div.fr.fr-join', back(() => emit('title')), h('section', h('h2', 'Got an invitation?'), h('p', 'Write the four letters your friend sent you.'), h('div.scrawl', { 'aria-label': 'Code' }, ...cells), msg, open),
+      const el = h('div.fr.fr-join', back(() => emit('title')), fullB(true), h('section', h('h2', 'Got an invitation?'), h('p', 'Write the four letters your friend sent you.'), h('div.scrawl', { 'aria-label': 'Code' }, ...cells), msg, open),
         h('div.keys', { role: 'group', 'aria-label': 'Letters' }, ...CODE_LETTERS.split('').map(c => h('button', { onpointerdown: e => { e.preventDefault(); type(c); }, onkeydown: e => { if (e.key === 'Enter') type(c); } }, c)), h('button.del', { 'aria-label': 'Delete', onclick: del }, icon('back'), 'Delete')));
       el._key = c => { if (c === 'Backspace') del(); else if (c === 'Enter') submit(); else if (/^Key[A-Z]$/.test(c)) type(c.slice(3)); else return false; return true; };
       el._set = x => { setText(msg, x.error || (x.busy ? NET.connecting : '')); setCls(msg, 'bad', !!x.error); if (x.code) code = cleanCode(x.code); draw(); };
@@ -77,8 +80,8 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
     },
     create(d) {
       const st = h('p.net'), tiles = h('div.hold'), send = word('Send the link', () => share(data()), { cls: 'solid', ico: 'share' }), next = word('Pick a character', () => go('lobby', data()), { cls: 'line' });
-      const el = h('div.fr.fr-create', back(() => emit('leave')), h('section', h('h2', 'You are the host'), h('p', 'Up to three friends can join you. Send the link, or read them the code.'), tiles, st, h('div.pair', send, next)));
-      let shown; el._set = x => { if (shown !== x.code) { shown = x.code; tiles.replaceChildren(plate(x.code)); setCls(tiles, 'wait', !x.code); } send.disabled = next.disabled = !x.code; st.replaceChildren(h('i.lamp', { 'data-s': x.code ? 'on' : 'wait' }), x.statusText || (x.code ? NET.host : NET.opening)); };
+      const el = h('div.fr.fr-create', back(() => emit('leave')), fullB(true), h('section', h('h2', 'You are the host'), h('p', 'Up to three friends can join you. Send the link, or read them the code.'), tiles, st, h('div.pair', send, next)));
+      let shown; el._set = x => { if (shown !== x.code) { shown = x.code; tiles.replaceChildren(plate(x.code)); setCls(tiles, 'wait', !x.code); } send.disabled = next.disabled = !x.code; st.replaceChildren(h('i.lamp', { 'data-s': x.code ? 'on' : 'wait' }), (x.chapter ? `Testing ${x.chapter}. ` : '') + (x.statusText || (x.code ? NET.host : NET.opening))); };
       el._set(d); return el;
     },
     lobby(d) {
@@ -92,7 +95,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
         const b = h(w ? 'button.gap' : 'button.char', { style: `--c:${c.colour}`, 'aria-label': w ? 'Wren. Missing.' : `${c.name}. ${c.perk}. ${c.bio}`, onclick: e => { if (w) { seen = 'wren'; sfx('sting_soft', { vol: 0.5 }); el._set(data()); return; } sfx('torch_on'); seen = null; mine = id; el._again = true; send(); } }, f, tags, h('b', c.name)); C[id] = { el: b, tags }; row.append(b); }
       const pic = h('i.pic'), P = { head: h('b.miss', 'MISSING'), name: h('b.who'), facts: h('dl'), note: h('p.note'), perk: h('p.perk') }, poster = h('section.poster', { 'aria-live': 'polite' }, h('i.tape'), P.head, h('div.mid', pic, h('div', P.name, P.facts)), P.note, P.perk); let up = null;
       const pin = id => { if (up === id) return; const first = up === null; up = id; const c = CHARS[id], p = POSTER[id]; pic.replaceChildren(photo(id)); setText(P.name, `${c?.full || p.full}, ${p.age}`); P.facts.replaceChildren(h('dt', 'Last seen'), h('dd', p.seen), h('dt', 'Wearing'), h('dd', p.wearing)); setText(P.note, c?.bio || p.bio); P.perk.replaceChildren(...(c ? [icon(c.icon), h('span', h('b', c.perk), c.perkText)] : [])); P.perk.hidden = !c; setCls(poster, 'wren', !c); if (!first && !calm()) { poster.style.animation = 'none'; poster.offsetWidth; poster.style.animation = ''; } };
-      const el = h('div.fr.fr-lobby', h('header', back(() => emit('leave'), 'Leave'), h('div.head', h('h2', 'Who is going in?'), st), !d.solo && chip), row, h('aside', poster, h('div.go', nickB, start)));
+      const el = h('div.fr.fr-lobby', h('header', back(() => emit('leave'), 'Leave'), h('div.head', h('h2', 'Who is going in?'), st), !d.solo && chip, fullB(true)), row, h('aside', poster, h('div.go', nickB, start)));
       el._set = x => {
         const me = (x.roster || []).find(p => p.me); if (!mine && CHARS[me?.char]) mine = me.char; if (CHARS[x.char]) mine = x.char;
         const list = (x.roster || []).filter(p => p.on !== false).slice(0, 4); if (me && !x._nick) { const k = NICKS.indexOf(String(me.name || '').split(' ')[0]); if (k > 0) nick = k; x._nick = true; }
@@ -100,7 +103,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
         setText(chip.querySelector('b'), x.code || '....'); setText(nickB.querySelector('b'), nm()); stage.pick(mine, el._again); el._again = false; pin(seen || mine || 'milo');
         for (const id of CHAR_IDS) { setCls(C[id].el, 'mine', mine === id); C[id].el.setAttribute('aria-pressed', mine === id); C[id].tags.replaceChildren(...list.filter(p => p.char === id && !p.me).map(p => h('i', { style: `--c:${SLOT_COLOURS[p.slot] || SLOT_COLOURS[0]}` }, nameOf(p)))); }
         const host = x.solo || x.isHost; start.disabled = !host || !mine || !!x.busy; setText(startT, x.busy && host ? 'Opening...' : !mine ? 'Pick someone' : host ? (x.solo || list.length > 1 ? 'Go inside' : 'Go in alone') : `Waiting for ${nameOf(list.find(p => p.host))}`);
-        st.replaceChildren(h('i.lamp', { 'data-s': x.status === 'connecting' || x.status === 'migrating' ? 'wait' : x.status === 'offline' ? 'off' : 'on' }), x.statusText || (x.solo ? 'Just you and the house.' : x.status && x.status !== 'host' ? NET[x.status] || '' : list.length > 1 ? `${list.length} of 4 are here.` : 'Waiting for your friends.'));
+        st.replaceChildren(h('i.lamp', { 'data-s': x.status === 'connecting' || x.status === 'migrating' ? 'wait' : x.status === 'offline' ? 'off' : 'on' }), (x.chapter ? `Testing ${x.chapter}. ` : '') + (x.statusText || (x.solo ? 'Just you and the house.' : x.status && x.status !== 'host' ? NET[x.status] || '' : list.length > 1 ? `${list.length} of 4 are here.` : 'Waiting for your friends.')));
       };
       // the buttons sit on the real people
       let key = '', size = ''; const head = el.querySelector('header'), aside = el.querySelector('aside'); el._place = () => { const W = root.clientWidth, H = root.clientHeight; if (W + ',' + H !== size) { size = W + ',' + H; setCls(el, 'tight', false); if (W > H && aside.offsetTop + poster.offsetTop < (d.solo ? 4 : head.offsetTop + head.offsetHeight + 2)) setCls(el, 'tight', true); const a = aside.getBoundingClientRect(), o = root.getBoundingClientRect(), hd = head.getBoundingClientRect(); stage.room(W > H ? [hd.left - o.left - 4, a.left - o.left - 10, H - Math.max(64, o.bottom - a.bottom + 54)] : [hd.left - o.left, hd.right - o.left, Math.min(H * 0.55, aside.offsetTop + poster.offsetTop - 58)]); } const spots = stage.spots(W, H), k = W + ',' + H + JSON.stringify(spots); if (k === key) return; key = k; for (const id in C) { const s = spots[id], e = C[id].el.style; e.left = s.x + 'px'; e.top = s.y + 'px'; e.width = s.w + 'px'; e.height = s.h + 'px'; } };

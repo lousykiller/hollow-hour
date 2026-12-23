@@ -34,9 +34,93 @@ All of this is approved: the brass hand, Gerald, Pip's death as a release, the w
 5. She hums. She has no mouth and cannot explain.
 6. The speaking tubes end at the glasshouse. Outside, nobody is guiding you, and the quiet should feel wrong.
 7. Time runs at the same speed inside and out, but in the house nobody ages and nobody feels it go. Every clock and phone says 3:07. That is why Gerald's forty years felt like five hours, and why the players walk out on the same morning they went in.
+8. The Hush can pass through a wall only where there used to be a door. Alistair bricked some up to keep her from Pip, and she still walks the house as it was in 1926. It never worked. Each place shows as a paler door shape in the wallpaper, so it can be spotted. She never does it during a chase, where doors must hold, and the front door was never bricked up, so rule 3 stands.
 
 ## The Voice: fair play
-Warm, funny, and always right about puzzles. Players should like him. He never lies outright. His tells: he never says "morning", never mentions an exit, counts the players, and always sends them further in. The script test enforces the first two. Odette's name never shows before act 6.
+Warm, funny, and always right about puzzles. The one time he steers you away from something, the piano, it is because the song hurts him. Players should like him. He never lies outright. His tells: he never says "morning", never mentions an exit, counts the players, and always sends them further in. The script test enforces the first two. Odette's name never shows before act 6.
+
+## The host: the guide who fades
+The owner's idea after the first playtest: whoever talks to you at the start should be the guide, tell you enough of the story to care, and be needed less and less. So the Voice gets a body. He is the same man as the Keeper, which means the guide you trusted from the first minute is the twist.
+
+**What you see.** A kind old gentleman made of lamplight, gold and slightly see-through, fading out below the knee. He is always near a lamp and never follows. The glare hides his face, so nobody can quite describe him. An open pocket watch hangs in his left hand. **His right hand is always behind his back.** Nobody comments on it. It is the brass one.
+
+**What he does.** He says why and tells the story. The goal line says what and where. He never repeats the goal, and he gets one line per new thing. He speaks only in recorded lines, never in murmurs. Nobody has to stand still to listen.
+
+| When | He says | What it teaches |
+|---|---|---|
+| The door has shut, he lights up beside the plan, at the foot of the left stairs | `a1_voice_hello_1`, `a1_voice_count_*`, `host_name`, `host_plan` | The action button and the map |
+| The plan is taken, or 45 s have passed | `host_pip_1`, `host_pip_2` | The story |
+| Straight after: **her first visit**, below | The lines below | Hiding, before anything hunts you |
+| She has gone | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle, see Mother's chair, below. "She is upstairs, with the children" lands harder now |
+| Early, but never while she is coming: the cupboard bursts open and an armful of children's coats falls on whoever opened it, sleeves round their neck | `first_coats`, on screen. He says nothing, which is worse | The small early scare. First sign of the lost children |
+| Act 2, just inside the kitchen, right after the first hunt | `host_cat` | Willow |
+| Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
+| Act 2 | `a2_voice_cook` only | One hint |
+| Suet is released. He gutters, and for one frame there is brass | `a2_voice_after`, `host_fade_1` | Freeing people costs him |
+| Act 3 | `a3_voice_up` only, and he is only a lamp and an outline | |
+| Nettle is released | `host_fade_2` | You can do this now |
+| The glasshouse | `a4_voice_last`, and his lamp goes out | The tubes end here. You are on your own |
+| Act 5 | The `a5_voice_*` lines, with no body | He sends you further in |
+| Act 6 | The gold goes out and his right hand comes round | |
+
+**If the party is stuck** at the table he speaks once: `host_stuck_cards`. He stays quiet at the piano. From act 2 it is Pip's animals who help, quietly (see below), and the written hints are only for players who ask.
+
+### Her first visit
+The owner's scene. The host warns you, you hide, and she comes through the hall. Nobody can be caught in it.
+1. Humming, far off. The host drops his manners: `host_coming`. Anybody still in the open after 6 s gets `host_hurry`. As she comes in, `host_still`, and his light goes out. From here he is silent.
+2. She walks to the middle of the hall and stops. The humming stops with her. She looks round slowly, at every hiding place in turn. Then she bends and turns up the night-light, very gently. Nobody mentions it. After the twist it is a mother on her rounds, checking who is still up.
+3. She rises, and flies out through a wall, where the paper is paler in the shape of a door.
+4. Two seconds of nothing. The host's lamp comes back: `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. For anyone in the open, she looks straight at them and lets them be. Then `host_wall`, one of the two.
+
+Seen again later, this is him hiding the players from the one person trying to get them out. The balcony, before the first hunt, is now the second time they see her, and only `a1_voice_balcony_2` plays there.
+
+### Mother's chair
+The owner's detail. The family each had their own seat at supper, and Pip was never to sit in her mother's, because Odette was very particular about her space. It explains the first puzzle and pays off three times.
+1. **Act 1, the table.** As they reach the dining room: `a1_voice_table`, then `host_cards`. On the first card found: `host_cards_mother`, which is also a clue. If any other card is set at Mother's chair: `host_cards_wrong`, once.
+2. **When the candles light,** Mother's chair slides in by itself and squares up exactly to the table. From then on, if anybody knocks or sits in it, it is straight again when they look back. Nobody comments. She is in the house and she still minds.
+3. **Act 5,** outside Odette's Room: `a5_pip_chair`. She was never a terrible woman. She was somebody's mother.
+4. **Epilogue.** Pip's place card is at Mother's chair, with a cushion on the seat so that somebody small could reach the table. Chalk underneath: `ep_chair`. It mirrors the act 1 chalk under Nanny's chair, HA HA. P. 1926.
+
+On a second night the parents swap ends, so the chair is always wherever Mother's card belongs that night.
+
+**Fair play.** Every word is true. Hiding from her really works. He wants you to hide because children she puts to sleep are no use to his clock.
+
+## Teaching: who explains what
+The owner's rule: a new idea is introduced by a voice, smaller things by words on the screen, and every solved puzzle ends by saying what it meant and what you gained.
+
+**Never give away the answer.** Also the owner's rule, and it wins over the rest of this section. No line, card or goal says what to do with a thing. It says what somebody noticed, and players make the jump.
+- **Say what you have, not what it is for.** "You have a tuning key." Not "A piano needs one."
+- **A teacher shares an observation, not an instruction.** "He's following where you've been." Not "Walk in a circle."
+- **Danger is the exception.** How not to be caught is never the puzzle, so hiding and not looking away are said plainly.
+- **Being stuck earns a nudge.** Still a nudge. The plain answer is only for players who ask for it.
+
+1. **Spoken, once, the first time it matters.** The teacher changes as the story does. If a teacher is not there, the goal line carries it alone.
+
+| Act | Teacher | Ideas |
+|---|---|---|
+| 1 | The host | The map, hiding, the table, staying in the light |
+| 2 | The host, less, and Wren on the walkie | Being quiet. `new_case`: he is stuck, not mean |
+| 3 | Wren, through the wardrobe door | `new_blink`: do not look away |
+| 4 | Pip, and Wren | `new_tracks`: he follows where you have been. Lanterns and hedges (`c5_wren_lamp`, `a4_wren_hedge`) |
+| 5 | Pip | `new_mirror`, `new_goodnight` |
+| 7 | Wren, shouting | `new_bell`, `new_faces`, `new_glass`: the tower's three rules |
+
+The host teaches rules that suit him. Wren and Pip notice things that set people free. Players should feel that change without being told.
+**Every danger shows its rule once before it can hurt anybody.** One safe beat each, with one line:
+
+| Who | What players see | Line |
+|---|---|---|
+| The Hush | Her first visit | `host_coming`, `host_found` |
+| Suet | A pan falls across the kitchen. He charges it, flattens it, and stands there listening | `a2_voice_cook` before, `teach_suet` after |
+| Nettle | A sound behind you. You look. She is closer | `new_blink` |
+| Thorne | Through a gap in the hedge, he walks along old footprints one by one, past somebody standing off the trail, and stops where they stop | `new_tracks` |
+| Latch | He bows to a dancer across the floor. A breath later the dancer is gone | `teach_latch` |
+| The Keeper | His hand comes down where its shadow has been growing | `teach_hand` |
+
+Thorne does not hunt light. Lit lanterns slow and calm him, because they mean nobody is lost.
+
+2. **On screen only** (`first_`): night-lights, song lines, cylinders, the casebook, keepsakes, holding your breath, and what a case is.
+3. **After a puzzle** (`won_`): one card, two lines. The story line is in script.js and the plain gain is in text/puzzles.js. Never in a chase, a boss fight or a scene, and never after LET GO, where nothing should explain itself.
 
 ## Cast
 - **Wren Calloway, 13.** Yellow raincoat, one red welly. Funny when frightened. Dex's step-sister. Once found, she refuses to leave without Pip. She is never a prize: in act 6 she is taken because she shoves a player clear.
@@ -45,7 +129,7 @@ Warm, funny, and always right about puzzles. Players should like him. He never l
 - **Sage Okafor, 16.** Notices the logic is off before anyone else. Had a speech ready and did not give it.
 - **Ivy Chen, 15.** Notices people. First to see that the Hush's hands are gentle.
 - **Pip Vane, 8.** Speaks in chalk, then aloud from act 3. Not bait and not creepy. She is tired, she is curious, and she wants it to be morning.
-- **Biscuit, Willow and Roadie.** Pip's animals. See below.
+- **Willow and Roadie.** Pip's animals. See below.
 - **Gerald, 14, and Donna, his little sister, now 50.** See below.
 
 ## The lullaby
@@ -61,7 +145,7 @@ The dare as Wren's phone video, the walkie going wrong at the van, then the run 
 | 0 The Gate | Drive | Guilt. Wren jokes on the walkie until the door shuts behind her |
 | 1 Goodnight | Foyer, Parlor, Dining | We meet a kind host and a terrible woman. First line of the song, and he does not like it. Chase c1 |
 | 2 Supper | Kitchen, Cellar | The first monster turns out to be a tired man with nobody to feed. Chase c2 |
-| 3 Lights Out | West Hall, Nursery, Pip's Room | Wren is found and will not leave without Pip. The Hush stops for the dog. Chase c3 |
+| 3 Lights Out | West Hall, Nursery, Pip's Room | Wren is found and will not leave without Pip. The Hush stops for a very small dog. Chase c3 |
 | 4 Fresh Air | Glasshouse, Hedge Maze | They try to just leave. Pip shows them her own unfinished gravestone. The garden gate leads back into the house. Chase c5 |
 | 5 The Last Dance | Library, Gallery, Odette's Room, Ballroom | The Hush's room says GO HOME. Doubt about the Voice. Latch opens the door |
 | 6 The Truth | Clock, Workshop | The film. The twist. Wren is taken saving a player. Odette gets her voice back. Chase c4 |
@@ -71,7 +155,7 @@ The dare as Wren's phone video, the walkie going wrong at the van, then the run 
 Act 4's job is to break the plan of simply leaving, and to tell players before the twist what morning means for Pip.
 
 ## Clues to the twist, in order
-Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Biscuit. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. The texts are warnings, and they are politely punctuated. The four clue barks play once each, in order, before act 6.
+Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Roadie. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. The texts are warnings, and they are politely punctuated. The four clue barks play once each, in order, before act 6.
 
 ## The catch, and whose hand it is
 Every Hush catch has two parts. Her veil fills the screen from the front. Something unseen drags you backwards by the ankle. Then her hands, a hum, black, and you wake tucked in. The dragging hand is the Keeper's, brass, up through the floor. She is tearing you free. The clue is fair: she was in front of you (`clue_ankle`, once, after the second catch). In act 6, after the film, up to three of the party's own catches replay from outside with the hand in plain sight. If nobody was ever caught, use `a6_replay_none`. Boss catches are the bosses' own and do not replay.
@@ -80,15 +164,28 @@ Every Hush catch has two parts. Her veil fills the screen from the front. Someth
 The hedges are part of Thorne's promise gone wrong: briars that keep people on the path by holding on to them. They whisper. They turn toward you. In places, hands of briar come through, snag an ankle or a sleeve, and hold you while Thorne gets closer. Tell first: snow slides off that stretch about a second before. A snag never kills by itself. Lit lanterns calm the hedge near them. Now and then a hedge calls ONE player in Wren's voice while Wren is standing beside them. Creepy, never bleak: the gravestone is the one quiet, sad beat, and it stays quiet.
 
 ## Pip's animals
-All three are ghosts, all three were Pip's in 1926, and none of them can be hurt. Never show one hurt.
-- **Biscuit**, corgi. The guide and hint system. The only one with a gravestone. He slipped out through the gate and waited outside it until 1931.
-- **Willow**, Siamese cat. Aloof, opinionated, always sitting exactly where you need to look. She pushes things off shelves at the worst moment. She stares at blank walls, and that is how you find Gerald. She is not scared of the Hush, which is a clue. She is scared of spoons.
-- **Roadie**, Chihuahua. Believes he is a wolf. Can be picked up; he shivers harder the closer danger is. Put down in a boss fight, he charges, and the boss backs away for 3 s, once a fight. He bites the Keeper's brass finger in the tower.
-At dawn all three go with Pip, so she does not go alone. In the epilogue a living Siamese and a living Chihuahua are sitting on the van, and they have decided whose they are now.
+Two, both the owner's family pets, and both Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Nothing of theirs is in the first rooms, not even the family portrait. Each has one home: Willow's cushion by the kitchen stove, Roadie's top hat beside Pip's door. Willow's bell is a keepsake in the cellar. Neither can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
+
+They are not mascots. **No animal appears in act 1. One at a time, one per act,** and each has one job.
+
+| | Willow, Siamese cat | Roadie, Chihuahua |
+|---|---|---|
+| Her or his job | She sees what is hidden | He guards Pip's door, and he knows when danger is close |
+| First seen | Act 2. The kitchen door has just slammed on the first hunt. Quiet, dark, everybody breathing. On a shelf just inside the kitchen stand two china cats, with a gap between them. In the gap, two eyes open. `host_cat` | Act 3, the west hall. A terrible growl, and by the night-light the shadow of a wolf fills the whole wall. Then he steps out. `new_roadie` |
+| Acts | 2 and 5 | 3 and 4 |
+| In the story | She stares at walls with Gerald behind them. She purrs at the Hush, a fair clue | He plants himself between the party and the Hush in c3, and the Hush stops and strokes him with one finger (`c3_wren_dog`). He shivers harder the nearer danger is |
+| Both, act 7 | In the tower she stares the gear-faces still for a player on their own | He bites the Keeper's brass finger |
+
+**Quiet help when a party is stuck** (the owner's idea). After about two minutes without progress, that act's animal wanders over and does something ordinary near the right spot, two to four metres off: washes, naps, sniffs about. Then it leaves.
+- It never leads, points, looks back at players, or stands on the answer. No sound, no caption, no prompt, and nobody mentions it.
+- It also settles in other places now and then when nobody is stuck, so its being there proves nothing.
+- Not again for at least two minutes. If a player ever says "the cat is showing us", it was too obvious.
+
+**At the end.** Wren is holding both of them through The Years, so time does not take them. At dawn Pip lets them off (`a7_pip_pets`): go and pick somebody. In the epilogue they are sitting on the van. "Oh no. They've picked us."
 
 ## Gerald (optional, found by curious parties)
 Gerald, 14, went in on a dare in 1986. His sister Donna, ten, bet him he would not last five minutes. The Voice told him the tall lady takes children, so he has hidden from her inside the walls ever since, where she cannot reach. He thinks it has been about five hours. His heartbeat has kept the clock running for forty years. Suet has fed him: that is the extra plate, the rubber duck, and "Gerald?"
-- **The trail.** Willow stares at a wall in the kitchen (act 2), the nursery (act 3) and the library (act 5). Knock "shave and a haircut". Two knocks come back. A note comes through the crack. After the third, the kitchen dumbwaiter runs up to the Den. The trail closes when act 6 begins.
+- **The trail.** Willow stares at a wall in the kitchen (act 2) and the library (act 5). In the nursery (act 3) it is Roadie, growling at one. Knock "shave and a haircut". Two knocks come back. A note comes through the crack. After the third, the kitchen dumbwaiter runs up to the Den. The trail closes when act 6 begins.
 - **The Den.** Funny first: comics, cassettes, Christmas lights, 1986 questions. Then Wren asks him what year it is. Let the silence run. Then he counts the soup bowls.
 - **After.** He comes along. In act 6 he sees the film and learns he hid from the one person trying to save him. In the tower he holds on with everyone else.
 - **Found:** Donna, 50, is at the gate with a thermos, as she is every year. **Not found:** during The Years somebody is heard knocking in the walls, five knocks, and nobody answers. In the drive, the attic light goes out. Never explain it.
@@ -98,7 +195,7 @@ Gerald, 14, went in on a dare in 1986. His sister Donna, ten, bet him he would n
 2. **LET GO.** The prompt changes. Pip says she is tired of tonight. The hand moves when every thumb lifts, and his opens with theirs. An idle phone counts as letting go.
 3. **3:08.** One tick. All the frozen snow falls at once.
 4. **The Years** (about 25 s). Time comes back for what it is owed. The sun rises and falls over the tower, one day at a time, then faster and faster, a hundred years of days and nights. Everyone HOLDS ON to each other, because the years only take what they are owed. Through the glass and down the stairs the house catches up: Suet hangs up his apron, Nettle closes her eyes, Thorne's lantern goes out at the end of a clear path, Latch opens the front door. Pip gets to be nine, for a moment. Safety rule: no strobing, at most 3 brightness swings a second, one slow sweep with reduced flashing on.
-5. **Morning.** The rush stops dead on one still, gold, ordinary sunrise. Quiet. Pip dies here, and it is a release. She is not taken and she is not afraid. She has been trapped in one night for a hundred years and she asks for it to be over. Her father puts it down. She calls her animals, tells Wren that it is just morning, and walks into the light with her family. Never soften this into a cure, and never make it cruel.
+5. **Morning.** The rush stops dead on one still, gold, ordinary sunrise. Quiet. Pip dies here, and it is a release. She is not taken and she is not afraid. She has been trapped in one night for a hundred years and she asks for it to be over. Her father puts it down. She lets her animals go, tells Wren that it is just morning, and walks into the light with her family. Never soften this into a cure, and never make it cruel.
 
 ### Three endings
 | Ending | When | What happens |
@@ -115,7 +212,7 @@ The owner asked to push the creep factor. These four ideas sit inside the rules 
 - **Coming back** (`vr_`). He remembers players who have finished. `vr_letgo` only for those who reached 3:08.
 
 ## Strings
-Everyone bound by a promise hangs from fine threads that rise into the dark, visible in torchlight. They fall when that person is released. Suet, Nettle, Thorne, Latch, the Hush and the Keeper all have them, his running up into his own clock, because he is caught in it too. Pip has one, and it goes at dawn. Biscuit, Willow, Roadie, Gerald and the players have none: nobody bound them with a promise. The exception is One More Minute, where everyone at the table has them. The Hush's threads are a fair clue, since something that hangs from threads is not the one in charge. Pip explains it once (`pip_strings`) and nobody else ever does.
+Everyone bound by a promise hangs from fine threads that rise into the dark, visible in torchlight. They fall when that person is released. Suet, Nettle, Thorne, Latch, the Hush and the Keeper all have them, his running up into his own clock, because he is caught in it too. Pip has one, and it goes at dawn. Willow, Roadie, Gerald and the players have none: nobody bound them with a promise. The exception is One More Minute, where everyone at the table has them. The Hush's threads are a fair clue, since something that hangs from threads is not the one in charge. Pip explains it once (`pip_strings`) and nobody else ever does.
 
 ## The Understudy
 A clockwork puppet, made by Alistair to keep children apart, awake and frightened. It takes the shape of whoever has wandered off. It has strings, no torch and no footsteps, and it can only repeat something that person has already said tonight.
