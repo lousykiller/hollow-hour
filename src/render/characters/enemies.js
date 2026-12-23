@@ -4,7 +4,7 @@ import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, torus, spher
   bodyMaterial, halo, jointY } from './core.js';
 import { Face, facePatch } from './face.js';
 import { Character } from './base.js';
-import { attachHats } from './hats.js';
+import { attachHats } from './hats.js'; import { createHush as createHushPuppet } from './hush.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const col = (h) => new THREE.Color(h);
@@ -787,4 +787,4 @@ function createWaltzer() {
   return c;
 }
 
-export const ENEMIES = { hush: createHush, suet: createSuet, nettle: createNettle, latch: createLatch, waltzer: createWaltzer };
+export const ENEMIES = { hush: createHushPuppet, suet: createSuet, nettle: createNettle, latch: createLatch, waltzer: createWaltzer };

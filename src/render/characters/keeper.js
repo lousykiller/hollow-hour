@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, torus, sphere, Rig, Builder, Poser, skinned, skinnedShare, cached,
   bodyMaterial, decalMaterial, halo, makeCanvas } from './core.js';
-import { Character } from './base.js';
+import { Character, stepper } from './base.js';
 import { createBriarWrap } from './extras.js';
 
 const PI = Math.PI, TAU = PI * 2;
@@ -73,16 +73,15 @@ function cog(r, teeth, thick, { hole = 0.55, depth = 0.12, spokes = 0 } = {}) {
 }
 const rod = (a, b, r, seg = 2, sides = 6) => tube([a, b], r, { seg, sides, uvd: 2 });
 
-function actor(c, rig, P, fn, { modes, fall = modes[0] }) {
+function actor(c, rig, P, fn, { modes, fall = modes[0], fps = 8 }) {
+  const step = stepper(fps);
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); c.place(dt, s);
     const mode = modes.includes(s.mode) ? s.mode : modes.includes(s.anim) ? s.anim : fall;
     c.tick(mode, dt);
     const at = s.modeT ?? c.animT;
-    P.begin();
-    const k = fn(P, mode, c.time, at, s, dt);
-    P.apply(dt, k?.key ?? mode, k?.snap);
-    c.after?.(mode, at, s, dt);
+    const h = dt > 0 ? step(dt, mode) : 1e-4;
+    if (h) { P.begin(); const k = fn(P, mode, c.time, at, s, h); P.apply(h, k?.key ?? mode, k?.snap); c.after?.(mode, at, s, h); }
     c.light(s, dt);
   };
   c.rig = rig; c.poser = P;
@@ -996,7 +995,7 @@ function createArm(o = {}) {
         fingers(lerp(1.0, -0.12, eo(0.08, 0.3, at)) + eo(0.6, 1.4, at) * (0.4 + br * 0.15) + tw * 0.3, lerp(0, 0.17, eo(0.08, 0.3, at)));
       }
     }
-  }, { modes });
+  }, { modes, fps: 12 });
   c.after = (mode, at) => {
     const burst = mode === 'rise' ? eo(0, 0.14, at) : 1;
     rig.by.boards.scale.set(1, mode === 'rise' ? burst * (1 + 0.45 * Math.sin(clamp(at / 0.35, 0, 1) * PI)) : 1, 1);
@@ -1223,7 +1222,7 @@ function createFace(o = {}) {
       }
     }
     return { key, snap };
-  }, { modes });
+  }, { modes, fps: 12 });
   c.after = (mode, at, s, dt) => {
     if (mode !== 'still') keyA += dt * (mode === 'grab' ? 14 : 3);
     const step = Math.floor(keyA * 2) * 0.5;

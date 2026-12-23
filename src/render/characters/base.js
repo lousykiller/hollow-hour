@@ -47,3 +47,8 @@ export class Character {
     for (const o of this.own) o.dispose?.();
   }
 }
+/** Stop-motion: the pose is held and only moves on `rate` times a second, while the root keeps gliding. step(dt, mode) gives the time to advance the pose by, or 0 to hold it. */
+export function stepper(rate) {
+  let acc = 0, last = null; const T = 1 / rate;
+  return (dt, mode) => { acc += dt; if (last === null || mode !== last) { const h = Math.max(1 / 60, Math.min(acc, 0.2)); last = mode; acc = 0; return h; } if (acc < T) return 0; const h = Math.min(acc, 0.2); acc %= T; return h; };
+}
