@@ -31,7 +31,7 @@ export const CHASES = {
   c1: { step: 'a1_hunt', foe: 'hush', hs: { x: -8.4, y: 0, z: -7.2, ry: 90 }, dread: 8, pace: [0.8, 0.92, 0.94, 0.95], start: 'c1_s', startR: 4,
     route: ['c1_s', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'c1_5', 'c1_6', 'c1_7', 'c1_8', 'c1_g', 'c1_9', 'c1_10', 'c1_end'],
     lock: [['d_dining', 0, 9]], vault: 'va_sofa', atEnd: 'c1_door', endFlag: 'kitchen_open', done: 'hunt1_done',
-    beats: [{ d: 0, scene: 'lights_die' }, { d: 3, sfx: 'lullaby_groan' }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
+    beats: [{ d: 0, scene: 'lights_die', lights: 'off' }, { d: 3, sfx: 'lullaby_groan' }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
   c2: { step: 'a2_chase', foe: 'suet', hs: { x: -20.6, y: -5, z: 6.2, ry: 270 }, dread: 3.2, pace: [1.12, 1.14, 1.15, 1.15], start: 'c2_s', startR: 5,
     route: ['c2_s', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'c2_6', 'c2_7', 'c2_8', 'c2_9', 'c2_10', 'c2_end'],
     pause: [[2, 1.5, 'crash'], [4, 1.5, 'crash'], [6, 1.5, 'crash'], [10, 3, 'wedge']], vault: 'va_crate', bars: { d_cstair: [2.6, 3, 3.6, 4.2] }, done: 'cook_done',

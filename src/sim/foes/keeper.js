@@ -23,7 +23,7 @@ export default {
   hush(api) { const s = api.state, h = s.foes.hush; if (!h) spawn(s, 'hush', 'hush', api.anchors.to_hush, 'sing'); else if (h.mode !== 'sing') setMode(h, 'sing'); },
   sweep(api, B, ps, dt, rate = 1) { // the minute hand, knee high: jump it
     B.hand = wrap(B.hand + K.handSpeed * rate * dt); const dx = -Math.sin(B.hand), dz = -Math.cos(B.hand);
-    for (const p of ps) { const x = p.x - K.cx, z = p.z - K.cz, al = x * dx + z * dz, off = x * dz - z * dx; if (al > K.inner && al < K.handR && Math.abs(off) < K.handW && p.y - K.y < K.handH) if (blow(api, p, { x: p.x - dz * Math.sign(rate), z: p.z + dx * Math.sign(rate) }, 'keeper', 6, size(api.state) < 2)) { api.sfx('brass_hit', p.x, p.y + 0.6, p.z); if (api.state.boss !== B) return false; } }
+    for (const p of ps) { const x = p.x - K.cx, z = p.z - K.cz, al = x * dx + z * dz, off = x * dz - z * dx; if (al > K.inner && al < K.handR && Math.abs(off) < K.handW && p.y - K.y < K.handH) if (blow(api, p, { x: p.x - dz * Math.sign(rate), z: p.z + dx * Math.sign(rate) }, 'keeper', 6, 1)) { api.sfx('brass_hit', p.x, p.y + 0.6, p.z); if (api.state.boss !== B) return false; } }
     return true;
   },
   slam(api, f, B, ps, dt, pick) { // a ring on the floor, a held breath, a fist

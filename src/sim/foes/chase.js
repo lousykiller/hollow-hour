@@ -21,9 +21,9 @@ export function project(L, p, from, back = 6, ahead = 14) {
 // Before the hunter wakes, state.arm = {id, tries} waits for someone to enter the start zone. state.chase exists only while it is on,
 // because doors read it to offer Slam and Brace.
 function arm(api, id, tries = 0) { const s = api.state, C = CHASES[id]; s.arm = { id, tries }; s.chase = null; drop(s, C.foe); dropAll(s, 'arm_'); if (C.atEnd) delete s.flags[C.atEnd]; for (const p of list(s)) if (p.carry === 'wren') p.carry = null; if (s.npcs.wren && C.carry) s.npcs.wren.on = null; }
-function stop(api) { const s = api.state, id = s.chase?.id || s.arm?.id, C = CHASES[id]; if (C) { for (const [d] of C.lock || []) api.unlock(d, true); for (const d in C.bars) if (s.doors[d].locked === 'stuck') { api.unlock(d, true); api.openDoor(d, true); } if (C.shut) api.unlock(C.shut, true); drop(s, C.foe); dropAll(s, 'arm_'); } s.chase = null; s.arm = null; }
+function stop(api) { const s = api.state, id = s.chase?.id || s.arm?.id, C = CHASES[id]; if (s.chase?.was) for (const k in s.chase.was) api.light(k, s.chase.was[k]); if (C) { for (const [d] of C.lock || []) api.unlock(d, true); for (const d in C.bars) if (s.doors[d].locked === 'stuck') { api.unlock(d, true); api.openDoor(d, true); } if (C.shut) api.unlock(C.shut, true); drop(s, C.foe); dropAll(s, 'arm_'); } s.chase = null; s.arm = null; }
 function fire(api, b) {
-  const s = api.state, c = s.chase; if (b.scene) api.emit({ t: 'scene', k: b.scene }); if (b.sfx) api.emit({ t: 'sfx', k: b.sfx }); if (b.flag) s.flags[b.flag] = 1;
+  const s = api.state, c = s.chase; if (b.scene) api.emit({ t: 'scene', k: b.scene }); if (b.lights) { c.was ||= { ...s.lights }; for (const id in s.lights) if (!b.rooms || b.rooms.includes(id)) api.light(id, b.lights); } if (b.sfx) api.emit({ t: 'sfx', k: b.sfx }); if (b.flag) s.flags[b.flag] = 1;
   if (b.stop) c.paused = Math.max(c.paused, b.stop);
   if (b.say) { const who = b.who === '@carrier' ? list(s).find(p => p.carry === 'wren')?.pid : b.who; if (who) api.say(b.say, { who }); }
   if (b.scare) { const f = s.foes[CHASES[c.id].foe] || api.anchors[CHASES[c.id].start]; api.emit({ t: 'scare', k: b.scare, x: f.x, y: f.y, z: f.z }); }
