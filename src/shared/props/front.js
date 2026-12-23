@@ -10,7 +10,7 @@ export default {
     }
     for (const [x, z] of [[-10.5, 24], [11, 27], [-12, 33], [12.5, 39], [-9, 42]]) put('_post', x, z, 0, { w: 0.6, d: 0.6, h: 5 });
     put('log', 0, 31, 0, { id: 'yd_tree', w: 7.2 }); put('fountain', -8.6, 28, 270); put('mailbox', 7.6, 38, 90); put('sledge', -5.6, 21.6, 30); put('statue', 8.4, 23, 60);
-    for (const s of [-1, 1]) { put('topiary', s * 6.2, 21, 0, { kind: 'spiral' }); put('topiary', s * 6.2, 25, s * 38, { kind: 'hound', toy: s > 0 }); }
+    for (const s of [-1, 1]) { put('topiary', s * 6.2, 21, 0, { kind: 'spiral' }); put('topiary', s * 6.2, 25, s * 38, { kind: 'peacock' }); }
     put('loose', 0, 30, 0, { id: 'yd_prints' }); put('loose', 0, 36, 0, { id: 'yd_gate' }); put('_block', 0, 36, 0, { id: 'yd_gate_shut', w: 11.4, h: 3.4, d: 0.16, see: true, on: 'gate_shut' }); put('loose', 4.2, 17, 0, { id: 'yd_watcher' }); put('loose', -2.3, 43, 0, { id: 'yd_donna' });
     put('loose', -6, 28, 0, { id: 'yd_singers' }); put('loose', 1.55, 16.4, 0, { id: 'yd_milk' }); put('loose', 1.7, 30, 0, { id: 'yd_tracks' }); put('loose', 0, 17, 0, { id: 'yd_bays' }); put('loose', 0, 16.6, 0, { id: 'yd_doorway' }); put('loose', -1.8, 28, 0, { id: 'yd_again' });
   },
@@ -46,7 +46,7 @@ export default {
     put('mantelclock', -11.55, -7.5, 180, { id: 'di_clock', y: 1.6 }); put('coalbox', -9.6, -7.4, 180, { id: 'di_coal' });
     E('sideboard', -2.7, { id: 'di_sideboard' }); W('cupboard', -2.8, { id: 'di_hide' }); W('console', -7.1, { w: 0.9 }); W('console', 1.3, { h: 0.76 });
     S('chinacab', -17.3); put('nightlight', -8.2, -6.6, 0, { id: 'n_kitchen' });
-    put('bowl', -9.0, 3.3, 0, { id: 'di_bowl' }); put('hatch', -16.9, -7.76, 180, { y: 0.95 });
+    put('hatch', -16.9, -7.76, 180, { y: 0.95 });
     put('portrait', -11.55, -7.4, 180, { y: 2.5, w: 1.25, h: 1.55, who: 'uncle' }); E('portrait', -2.7, { y: 1.9, w: 1.3, h: 1.05, who: 'twins' }); W('portrait', 3.3, { y: 1.75, w: 0.75, h: 1, who: 'bride' }); S('portrait', -10.75, { y: 1.8, w: 1.1, h: 1.4, who: 'judge' }); E('portrait', -6.4, { y: 1.8, w: 0.8, h: 1.05, who: 'empty' });
   },
 };
