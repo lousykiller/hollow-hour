@@ -14,7 +14,7 @@ const HANDS = {
   fear: { L: [-0.17, -0.17, 0.34, 0.9, 1.15], R: [0.17, -0.18, 0.34, 0.9, 1.15] },
   hold: { L: [-0.13, -0.2, 0.42, 0.7, 0.25], R: [0.13, -0.2, 0.42, 0.7, 0.25] },
   brace: { L: [-0.2, -0.04, 0.4, 1.5, 1.35], R: [0.2, -0.04, 0.4, 1.5, 1.35] },
-  hidden: { L: [-0.055, -0.15, 0.2, 1.5, 0.9], R: [0.2, -0.16, 0.34, 1.4, 1.2] }, // one hand over your own mouth, the other on the door
+  hidden: { L: [-0.24, -0.33, 0.36, 1.1, 0.7], R: [0.25, -0.31, 0.36, 1.1, 0.8] }, // fingertips on the inside of the door: nothing may stand between you and what is out there
   gasp: { L: [-0.14, -0.13, 0.3, -1.4, 0.7], R: [0.14, -0.13, 0.3, -1.4, 0.7] }, // are these still my hands?
   // being kept: each of them does something else to your hands
   taken_hush: { L: [-0.13, -0.2, 0.36, 0.25, 0.1], R: [0.13, -0.2, 0.36, 0.25, 0.1] }, // laid neatly on the quilt

@@ -1,0 +1,19 @@
+// node tests/play/versions.mjs : a new version goes live while a party plays. A friend on the new page must end up in the host's version, and a host on the new one pulls an older friend up.
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { createServer } from 'node:http'; import { readFileSync, writeFileSync, rmSync, cpSync, mkdtempSync } from 'node:fs'; import { tmpdir } from 'node:os'; import { join } from 'node:path';
+import { Aedes } from 'aedes'; import { WebSocketServer, createWebSocketStream } from 'ws'; import { serveDist } from '../../tools/serve.mjs';
+const pw = createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright');
+const broker = await Aedes.createBroker(), srv = createServer(), wss = new WebSocketServer({ server: srv }); wss.on('connection', (w, r) => broker.handle(createWebSocketStream(w), r)); await new Promise(r => srv.listen(0, '127.0.0.1', r));
+const D = mkdtempSync(join(tmpdir(), 'hh-')); cpSync('dist', D, { recursive: true, filter: f => !/\/(vo|music)$/.test(f) });
+const js = readFileSync('dist/game.js', 'utf8'), id = readFileSync('dist/index.html', 'utf8').match(/game\.js\?v=([a-z0-9]+)/)[1], AS = v => js.replaceAll(id, v), css = readFileSync('dist/style.css');
+const live = v => { writeFileSync(join(D, 'game.js'), AS(v)); writeFileSync(join(D, 'index.html'), readFileSync('dist/index.html', 'utf8').replaceAll(id, v)); };
+for (const v of ['aaaaaaa1', 'bbbbbbb2']) { writeFileSync(join(D, `game-${v}.js`), AS(v)); writeFileSync(join(D, `style-${v}.css`), css); }
+const s = await serveDist(D), b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), base = `${s.url}?q=0&brokers=${encodeURIComponent(`ws://127.0.0.1:${srv.address().port}/mqtt`)}`;
+let bad = 0; const ok = (n, v) => { console.log(v ? 'ok  ' : 'FAIL', n); if (!v) bad++; };
+const page = async (hash = '') => { const p = await (await b.newContext({ viewport: { width: 568, height: 320 }, hasTouch: true, isMobile: true })).newPage(); p.on('pageerror', e => ok('no page error: ' + e.message, false)); await p.goto(base + hash); await p.waitForFunction('window.__hh'); return p; };
+const party = async p => p.waitForFunction('(window.__hh?.game?.session.roster||[]).filter(e=>e.on).length===2', null, { timeout: 25000 }).then(() => true, () => false);
+const start = async p => { await p.evaluate('__hh.start({create:true})'); await p.waitForFunction('__hh.game?.session.status==="host"'); return p.evaluate('location.hash'); };
+live('aaaaaaa1'); const h = await page(), code = await start(h);
+live('bbbbbbb2'); const f = await page(code); await f.waitForFunction('window.__hh?.build==="aaaaaaa1"', null, { timeout: 20000 }).catch(() => {}); ok('a friend on the new version still joins', await party(f)); ok('and is now on the version of the host', /[?&]b=aaaaaaa1/.test(f.url()) && await f.evaluate('__hh.build') === 'aaaaaaa1');
+ok('the party stays two', await party(h)); await f.reload(); await f.waitForFunction('window.__hh'); ok('a reload comes back to the same party', await party(f));
+rmSync(join(D, 'game-aaaaaaa1.js')); const g = await page(code); await g.waitForFunction('(window.__hh?.game?.session.roster||[]).filter(e=>e.on).length===3', null, { timeout: 25000 }).then(() => ok('a version that is gone does not lock anyone out', true), async () => ok('a version that is gone does not lock anyone out: ' + g.url() + await g.evaluate('JSON.stringify([window.__hh?.build,__hh.game?.session.status,__hh.game?.session.roster,sessionStorage.getItem("hh.gone")])').catch(e => e.message), false));
+await b.close(); s.close(); wss.clients.forEach(c => c.terminate()); srv.close(); broker.close(); rmSync(D, { recursive: true }); console.log(bad ? 'versions failed' : 'versions ok'); process.exit(bad ? 1 : 0);

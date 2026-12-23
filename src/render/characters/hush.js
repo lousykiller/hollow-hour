@@ -299,7 +299,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Qua
 const _a = V(), _b = V(), _c = V(), _d = V(), _u = V(), _f = V(), _n = V(), _DOWN = V(0, -1, 0);
 const basis = (m, f, n) => { _n.copy(n).addScaledVector(f, -n.dot(f)); if (_n.lengthSq() < 1e-6) _n.set(f.z, 0, -f.x); _n.normalize(); _c.crossVectors(f, _n); return m.makeBasis(f, _n, _c); };
 
-const MODES = ['patrol', 'idle', 'listen', 'chase', 'reach', 'flinch', 'carry', 'still', 'sing', 'lunge', 'grab'];
+const MODES = ['patrol', 'idle', 'listen', 'chase', 'reach', 'flinch', 'carry', 'still', 'sing', 'stroke', 'lunge', 'grab'];
 const POSE = 1 / 8, SETTLE = 1 / 12;
 
 export function createHush({ quality = 2 } = {}) {
@@ -384,6 +384,9 @@ export function createHush({ quality = 2 } = {}) {
         grip('R', 0.75, 0.6, 0.35, 0.65, 0.55, 0.3, 0.1, 0.2); grip('L', 0.7, 0.55, 0.3, 0.55, 0.45, 0.25, 0.1, 0.3); doR = doL = 6; break;
       case 'still': // straight up, all of it. The arms are simply left there
         P.rot('chest', 0.03); neck(-0.04, -0.06, -0.1); hp = -0.34; look = 0.5; lids = 0.95; grip('R', 0.12, 0.12, 0.08, 0.06, 0.08, 0.05, 0.1); grip('L', 0.12, 0.12, 0.08, 0.06, 0.08, 0.05, 0.1); doR = doL = 7; roll = 0; break;
+      case 'stroke': // folds up like a lantern, all the way down, to put one finger on the head of a very small dog
+        w = Math.sin(t * 2.6); P.mov('hips', 0, -0.98, 0.2); P.rot('hips', -0.3); P.rot('spine', -0.34); P.rot('chest', -0.3, 0.08, 0.04); neck(-0.3, -0.34, -0.2, 0.12); hp = -0.42; hr = -0.2 + 0.05 * br; hy = 0; look = 0.35; lids = 0.35; turn = 3; roll = 0;
+        grip('R', 1.1, 1.3, 0.6, 0.06, 0.12, 0.08, 0.7); grip('L', 0.4, 0.45, 0.25, 0.25, 0.3, 0.15, 0, 0.2); doR = doL = 11; k = 0.9; break;
       case 'sing': // the head comes up for the first time
         w = br; P.rot('hips', 0.02); P.rot('spine', 0.09 + br * 0.015); P.rot('chest', 0.12 + br * 0.025); neck(0.05, 0.02, 0.02, 0.03 * Math.sin(t * 0.8)); hp = 0.30 + 0.06 * br; hr = 0.10 * Math.sin(t * 0.7); look = 0.25; lids = 0.12; turn = 2; wantX = 0; roll = 0.03 * Math.sin(t * 0.8); wind = 0.35;
         grip('R', 0.2, 0.3, 0.2, 0.05, 0.2, 0.1, -0.3, 0.7); grip('L', 0.2, 0.3, 0.2, 0.05, 0.2, 0.1, -0.3, 0.7); doR = doL = 8; break;
@@ -423,6 +426,7 @@ export function createHush({ quality = 2 } = {}) {
       case 8: hand(AR, 1, 0.52, -0.02 + 0.03 * w, -0.40, 0.55, 0.45, -0.72, -0.25, 0.95, 0.1, 0.7, -1, 0.3); break;
       case 9: hand(AR, 0, 0.56, 1.92, -0.72, 0.10, 0.62, -0.78, -0.35, -0.5, -0.8, 1, 0.3, 0.3); break;
       case 10: hand(AR, 0, 0.35 - 0.06 * w, 1.42, -0.74, -0.16 - 0.2 * w, 0.42, -0.9, -0.95, 0, 0.35, 1, -0.2, 0.3); break;
+      case 11: hand(AR, 0, 0.03, 0.62 + 0.02 * w, -0.86 - 0.05 * w, -0.04, -0.72, -0.7, -0.1, -0.7, 0.7, 1, 0.3, 0.2); break;
     }
     switch (doL) {
       case 1: hand(AL, 0, 0.36, 0.93 + 0.012 * br, -0.20, 0.32, -0.80, -0.50, -0.55, 0, 0.85, 0.7, 0.1, 0.8); break;
@@ -435,6 +439,7 @@ export function createHush({ quality = 2 } = {}) {
       case 8: hand(AL, 1, 0.52, -0.02 + 0.03 * w, -0.40, 0.55, 0.45, -0.72, -0.25, 0.95, 0.1, 0.7, -1, 0.3); break;
       case 9: hand(AL, 0, 0.62, 2.02, -0.60, 0.16, 0.66, -0.72, -0.35, -0.5, -0.8, 1, 0.3, 0.3); break;
       case 10: hand(AL, 0, 0.36 - 0.08 * w, 1.50, -0.72, -0.16 - 0.2 * w, 0.42, -0.9, -0.95, 0, 0.35, 1, -0.2, 0.3); break;
+      case 11: hand(AL, 0, 0.3, 0.42, -0.42, -0.35, -0.75, -0.5, -0.4, 0.2, 0.9, 1, -0.1, 0.5); break;
     }
     const kf = snap ? 1 : ease(k, h); solve(AR, kf); solve(AL, kf); skirt();
     mat.userData.u.uSuck.value = fm.userData.u.uSuck.value = suck; glow.visible = sing > 0.03; glow.material.opacity = 0.16 * sing;

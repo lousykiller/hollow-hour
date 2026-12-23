@@ -8,7 +8,7 @@ import { FOES } from './foes/index.js';
 const IDLE = new Set(['hat', 'star', 'paw', 'phone', 'duck', 'cushion', 'toilet']);
 export function getPrompts(state, world, pid, { slack = 0 } = {}) {
   const p = state.players[pid]; if (!p || state.scene) return [];
-  if (p.st === 'hidden') return [{ id: 'core:unhide', x: p.x, y: p.y + 1.2, z: p.z, label: 'Come out', icon: 'hide', hold: 0, dist: 0, always: 1 }];
+  if (p.st === 'hidden') return state.visit && !['warn', 'gone'].includes(state.visit.ph) ? [] : [{ id: 'core:unhide', x: p.x, y: p.y + 1.2, z: p.z, label: 'Come out', icon: 'hide', hold: 0, dist: 0, always: 1 }];
   if (p.st !== 'ok') return [];
   const raw = []; doorPrompts(state, world, pid, raw); playerPrompts(state, world, pid, raw);
   const view = { state, world, anchors: ANCHORS, t: state.t, has: i => state.satchel.includes(i), near: (id, a, r = 2.2) => { const q = state.players[id], b = typeof a === 'string' ? ANCHORS[a] : a; return Math.hypot(q.x - b.x, q.z - b.z) <= r && Math.abs(q.y - b.y) < 2; } };

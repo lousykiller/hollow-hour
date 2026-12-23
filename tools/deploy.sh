@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # tools/deploy.sh "message" : build and push dist/ to the gh-pages branch (the live link). Run the tests first.
 set -euo pipefail; cd "$(dirname "$0")/.."; rm -rf dist; node tools/build.mjs; W=$(mktemp -d); git fetch -q origin gh-pages; git worktree add -q --detach "$W" origin/gh-pages
-(cd "$W"; find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +); cp -r dist/. "$W"/
+# keep the last five versions, so a party that is playing keeps its own (src/main.js sameBuild)
+OLD=$(mktemp -d); (cd "$W"; id=$(grep -o 'game.js?v=[a-z0-9]*' index.html | head -1 | cut -d= -f2); [ -n "$id" ] && [ ! -f "game-$id.js" ] && cp game.js "game-$id.js" && cp style.css "style-$id.css"; ls game-*.js | sort | tail -5 | sed 's/^game-//;s/\.js$//' | while read -r v; do cp "game-$v.js" "style-$v.css" "$OLD"/; done)
+(cd "$W"; find . -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +); cp -r dist/. "$W"/; cp "$OLD"/* "$W"/
 (cd "$W"; git add -A; git commit -qm "${1:-Update the live game}
 
 Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
