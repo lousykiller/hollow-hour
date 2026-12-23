@@ -99,3 +99,12 @@ What to aim for: a chase catches somebody in roughly half of all runs; hardly an
 ## The Understudy, and the end of the last chase
 - `sim/foes/understudy.js`. With friends: a copy of whoever wandered off (`who` = their pid, `only` = who sees it). Playing alone: a friend you left outside the gate (`who` = `char` = 'milo' | 'sage' | 'dex' | 'ivy'), at most twice a night, act 3 on. It says `in_gate` and nothing else. Touch it, or keep your light on it, and it is drawn up into the dark.
 - Chase c4: once everybody is at the lift gate, `foes.bar_hush` (mode `bar`) stands on the stairs with her back to `bar_arm0..2` and a hand on each wall, and says `c4_odette_go`. Nobody can be caught after that. They go away with the step.
+
+## A second chance, and room to breathe
+- **Tearing loose** (`tearLoose` in foes/util.js). With one or two players, the first catch in every chase, hunt or fight is not a catch: `{t:'scare', k:'catch_*', slip: 0.62}` shows the face for half a second, the player is thrown clear and safe for 3 s, and the foe stands still for 2.4 s. Kept in `state.chase.loose` or `state.boss.loose`, so a new attempt has a new one. After it the hunter is 12% faster (`CHASE.stung`, not in c1). A slip is not in `state.catches` and is never shown in the film.
+- **`state.boss.rest`** is 1 while a fight has not begun or is taking a breath: before Nettle, before each of the Keeper's first three rounds, and once in the maze at the second flame. Suet mutters at his stove for 10 s before `state.boss` is set at all; a bell ends it at once. In `a4_sundial` Thorne keeps to the far end.
+- **Omens** (omens.js): in acts 2 to 6, after 50 to 80 s with nothing near anybody, one far-off sound that fits the act. Never over speech, never somebody who is at rest.
+- **Hunts**: she gives up for good after `HUSH.chaseMax`, or after the second hunt of one visit.
+- **Her first visit**: phase `near` takes her to about 3 m from every hiding place with somebody in it, one after another.
+- **Routes**: c3 ends at the night-light by the front door; c4 goes up the east stairs and across the balcony, and has a second stuck door (`d_servtop`).
+- Targets, checked with `tests/play/run.mjs`: at most 2 wipes in a run for one or two players, no attempt at a chase over 75 s, no more than about 90 s of danger in a row.

@@ -81,7 +81,7 @@ export default {
     const end = L.pts[L.pts.length - 1], there = p => near(p, end, 3.2), all = run.length && run.every(there) && (!C.carry || !s.npcs.wren || near(s.npcs.wren, end, 3.6));
     if (C.atEnd && lead > L.len - 3 && !s.flags[C.atEnd]) { s.flags[C.atEnd] = 1; }
     if (C.endFlag ? s.flags[C.endFlag] : C.gate ? c.gate >= 1 && all : all) { C.beats.forEach((b, i) => b.end && beatKey(b, i)); return finish(api); }
-    const slow = Math.max(CHASE.floor / CHASE.mid, Math.pow(CHASE.deathSlow, c.tries)) * by(s, C.pace);
+    const slow = Math.max(CHASE.floor / CHASE.mid, Math.pow(CHASE.deathSlow, c.tries)) * by(s, C.pace) * (c.loose && id !== 'c1' ? CHASE.stung : 1); // you got away from it once, and it did not like that
     if (c.dog && f) { stroke(api, c, f, L, dt); if (c.paused > 0) return; }
     if (c.paused > 0) { c.paused -= dt; if (f) setMode(f, C.foe === 'suet' ? 'stunned' : 'still'); if (C.foe !== 'arms') return; }
     const pace = (c.gap > CHASE.farGap ? CHASE.far : c.gap < CHASE.closeGap ? CHASE.close : CHASE.mid) * slow;

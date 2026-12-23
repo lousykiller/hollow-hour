@@ -15,7 +15,7 @@ export const KEEPER = { breath: 8.5,
   cx: 0, cz: -19, y: 20, r: 9.6, handSpeed: 0.6, handPace: [0.72, 1, 1, 1], handH: 0.6, handW: 0.18, handR: 9.6, inner: 2.2, tell: 1.5, slamR: 1.7, slamCd: [3.8, 3.2, 2.8, 2.5], hits: [4, 5, 6, 6],
   face: 1.8, faces: [3, 4, 6, 8], windDown: [7, 6.5, 5, 4], reg: 24, dark: [12, 10, 9, 8], darkT: 0.9, burn: 4.6, reach: [13, 10, 8, 7], reachTell: [1.9, 1.7, 1.5, 1.5], reachR: 1.15, shutEvery: 8, shutT: 3, jetTell: 1, jetR: 1.1, jetEvery: [3.4, 2.8, 2.3, 2], cone: 0.17,
 };
-export const CHASE = { far: 5.5, mid: 4.6, close: 4.0, farGap: 14, closeGap: 3, deathSlow: 0.88, floor: 3.2, maxT: 100 };
+export const CHASE = { stung: 1.12, far: 5.5, mid: 4.6, close: 4.0, farGap: 14, closeGap: 3, deathSlow: 0.88, floor: 3.2, maxT: 100 };
 
 // Rooms the Hush patrols once the first hunt is over, with a flag that must be set for the room to count. She never enters `barred`.
 export const PATROL = [
@@ -37,17 +37,17 @@ export const CHASES = {
     signs: [[1, 'RUN. Through the parlor!'], [3, 'RUN. Out to the main hall!'], [5, 'RUN. Up the stairs!'], [7, 'RUN. Along the balcony!'], [9, 'RUN. Down the other stairs!'], [10, 'RUN. Back to the kitchen door!'], [12, 'Force the key in the kitchen door!']],
     lock: [['d_dining', 0, 9]], vault: 'va_sofa', atEnd: 'c1_door', endFlag: 'kitchen_open', done: 'hunt1_done',
     beats: [{ d: 0, sfx: 'lullaby_groan', at: 1 }, { d: 0.1, sfx: 'door_creak', at: 1 }, { d: 0.8, sfx: 'hush_step', at: 1 }, { d: 1.3, sfx: 'hush_step', at: 1 }, { dark: 1, scene: 'lights_die', lights: 'off', sfx: 'hush_glide', at: 1 }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
-  c2: { step: 'a2_chase', foe: 'suet', hs: { x: -20.6, y: -5, z: 6.2, ry: 270 }, dread: 3.2, pace: [1.04, 1.06, 1.03, 0.98], start: 'c2_s', startR: 5,
+  c2: { step: 'a2_chase', foe: 'suet', hs: { x: -20.6, y: -5, z: 6.2, ry: 270 }, dread: 3.2, pace: [1.07, 1.06, 1.03, 0.98], start: 'c2_s', startR: 5,
     route: ['c2_s', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'c2_6', 'c2_7', 'c2_8', 'c2_9', 'c2_10', 'c2_11', 'c2_12', 'c2_13', 'c2_14', 'c2_15', 'c2_16', 'c2_17', 'c2_18', 'c2_19', 'c2_end'], keep: 1,
     signs: [[1, 'RUN. Between the wine racks!'], [7, 'RUN. The stairs up!'], [10, 'Shoulder the door open!'], [11, 'RUN. Straight through the kitchen!'], [14, 'RUN. Round the long table!'], [18, 'RUN. To the night-light!']],
     pause: [[1, 1.8, 'crash'], [4, 0.8, 'crash'], [6, 0.6, 'crash'], [10, 0.8, 'wedge']], vault: 'va_crate', bars: { d_cstair: [2.2, 2.8, 3.4, 4] }, done: 'cook_done',
     beats: [{ d: 0, scare: 'cook_there' }, { d: 0.9, say: 'c2_suet_start', who: 'suet' }] },
   c3: { step: 'a3_carry', foe: 'hush', hs: 'c3_hs', dread: 3, pace: [1.08, 0.66, 0.68, 0.7], start: 'c3_s', startR: 6, carry: true,
-    route: ['c3_s', 'c3_1', 'c3_2', 'c3_3', 'c3_4', 'c3_5', 'c3_6', 'c3_7', 'c3_8', 'c3_9', 'c3_end'], shut: 'd_piproom', vault: 'va_chest', bars: { d_servtop: [2, 2.4, 3, 3.4] }, done: 'carry_done',
+    route: ['c3_s', 'c3_1', 'c3_2', 'c3_3', 'c3_4', 'c3_5', 'c3_6', 'c3_7', 'c3_8', 'c3_9', 'c3_10', 'c3_11', 'c3_12', 'c3_13', 'c3_14', 'c3_end'], shut: 'd_piproom', vault: 'va_chest', bars: { d_servtop: [2, 2.4, 3, 3.4] }, done: 'carry_done',
     beats: [{ p: 0.22, say: 'c3_wren_left', who: 'wren' }, { p: 0.5, say: 'c3_wren_down', who: 'wren' }, { p: 0.55, say: 'c3_carrier', who: '@carrier' }, { p: 0.72, dog: 4.4 }] },
-  c4: { step: 'a6_fold', foe: 'arms', hs: 'c4_hs', dread: 2.5, pace: [0.78, 0.76, 0.76, 0.76], head: 13, start: 'c4_s', startR: 6,
-    route: ['c4_s', 'c4_1', 'c4_2', 'c4_3', 'c4_4', 'c4_5', 'c4_6', 'c4_7', 'c4_8', 'c4_9', 'c4_end'], lock: [['d_dining', 0, 99]], atEnd: 'c4_gate', gate: [2, 4, 4, 4], bars: { d_westhall: [1, 1.3, 1.8, 2.2] }, done: 'fold_done',
-    gaps: [[-5.75, 5, 13.2], [-9, 5, 6], [-9, 5, -1]], beats: [{ d: 0, scare: 'brass_hand' }, { t: 0, say: 'c4_voice_count', who: 'voice' }] },
+  c4: { step: 'a6_fold', foe: 'arms', hs: 'c4_hs', dread: 2.5, pace: [0.86, 0.83, 0.82, 0.82], head: 13, start: 'c4_s', startR: 6,
+    route: ['c4_s', 'c4_1', 'c4_2', 'c4_3', 'c4_4', 'c4_4b', 'c4_5', 'c4_6', 'c4_7', 'c4_8', 'c4_9', 'c4_end'], lock: [['d_dining', 0, 99]], atEnd: 'c4_gate', gate: [2, 4, 4, 4], bars: { d_westhall: [1, 1.3, 1.8, 2.2], d_servtop: [1, 1.3, 1.6, 1.8] }, done: 'fold_done',
+    gaps: [[5.75, 5, 13.2], [-9, 5, 6], [-9, 5, -1]], beats: [{ d: 0, scare: 'brass_hand' }, { t: 0, say: 'c4_voice_count', who: 'voice' }] },
 };
 /** Where this player should run right now, in words, or null. */
 export const signOf = (chase, pid) => { const S = CHASES[chase?.id]?.signs, n = chase?.nx?.[pid] ?? 1; return S ? S.filter(q => q[0] <= n).pop()?.[1] || null : null; };

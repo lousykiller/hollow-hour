@@ -85,7 +85,8 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
       const amt = typeof o.k === 'number' ? o.k : o.amount ?? 1; o = place({ ...o, k }); if (k === 'hush_spot') o.again ??= spots++ > 0;
       if (k === 'snag' && !o.release) { if (!snag.on) Object.assign(snag, { t: 0, tear: 0, k: 0 }); snag.on = true; snag.want = amt; snag.o = o; return true; }
       if (k === 'snag_free' || k === 'snag') { if (snag.on) { snag.on = false; sfx('scare_briar_tear', o); } return true; }
-      if (k === 'catch_hush') { o.v ??= o.seed ?? turn; turn = (o.v + 1) % 4; }
+      if (k === 'catch_hush' && o.slip) o.v = 0; // torn loose in half a second: it has to be her face
+      else if (k === 'catch_hush') { o.v ??= o.seed ?? turn; turn = (o.v + 1) % 4; }
       startWorld(k, o); const def = defOf(k, o); if (!def) return !!WORLD[k] || QUIET.has(k);
       const pri = d => d.hero ? 4 : d.pri || 0; if (cur && pri(cur.def) > pri(def)) return true; // never step on a catch
       cur = { k, def, o, t: 0, fired: 0 }; return true;
