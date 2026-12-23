@@ -27,7 +27,7 @@ const EY = [0.061, HC + 0.016, -0.092], MY = -0.128;             // eye centre, 
 const BACK = { n: 7, L: 0.44, x: 0.062, y: HC + 0.02, z: 0.135 }, SIDE = { n: 4, L: 0.27, x: 0.142, y: HC, z: 0 };
 function hushRig() {
   const d = [['root', null, 0, 0, 0], ['hips', 'root', 0, 1.3, 0, 'YXZ'], ['spine', 'hips', 0, 1.5, 0.01, 'YXZ'], ['chest', 'spine', 0, 1.76, 0.015, 'YXZ'],
-    ['neck', 'chest', 0, 2.07, 0.02, 'YXZ'], ['nk2', 'neck', 0, 2.2, 0.02, 'YXZ'], ['nk3', 'nk2', 0, 2.33, 0.02, 'YXZ'], ['head', 'nk3', 0, 2.47, 0.025, 'YXZ'],
+    ['neck', 'chest', 0, 2.07, 0.02, 'YXZ'], ['nk2', 'neck', 0, 2.163, 0.02, 'YXZ'], ['nk3', 'nk2', 0, 2.29, 0.02, 'YXZ'], ['head', 'nk3', 0, 2.47, 0.025, 'YXZ'],
     ['stT', 'head', 0, HC + MY, -0.13], ['stL', 'head', 0, HC + MY, -0.13], ['mouth', 'head', 0, HC + MY - 0.004, -0.125], ['ndl', 'head', 0.058, HC + MY, -0.13],
     ['sk1', 'hips', 0, 1.24, 0, 'YXZ'], ['sk2', 'sk1', 0, 0.86, 0.02, 'YXZ'], ['sk3', 'sk2', 0, 0.46, 0.05, 'YXZ'], ['mob', 'sk1', 0, 1.0, -0.03]];
   for (const [S, k] of [['L', -1], ['R', 1]]) {
@@ -78,14 +78,13 @@ function headPoint(a, y, cut = 1) {
 }
 const faceZ = (x, y) => { let a = 0; for (let i = 0; i < 9; i++) { const p = headPoint(a, y); a += clamp((x - p[0]) / 0.12, -0.4, 0.4); } return headPoint(a, y)[2] + HZ; }; // front surface over (x, y)
 const cdf = (n, lo, hi, f) => { const M = 400, s = [0]; for (let i = 1; i <= M; i++) s.push(s[i - 1] + f(lerp(lo, hi, (i - 0.5) / M))); return Array.from({ length: n + 1 }, (_, j) => { const w = j / n * s[M]; let i = 1; while (i < M && s[i] < w) i++; return lerp(lo, hi, (i - 1 + (w - s[i - 1]) / (s[i] - s[i - 1])) / M); }); };
-// under the scream the sewn half of the face is dragged down and sucked in, and the thread holds
+// the scream: the seam splits, the jaw drops, and the thread holds
 function scream(x, y, z) {
   const Y = y - HC, w = z < 0.02 ? smooth(-0.045, -0.12, Y) : 0; if (!w) return [0, 0, 0];
-  const hole = gs(x, 0.052) * gs(Y - MY + 0.004, 0.05);
-  return [-x * 0.16 * w, -0.062 * smooth(-0.07, -0.2, Y), 0.05 * hole + 0.012 * w];
+  return [-x * 0.10 * w, -0.010 * w - 0.056 * smooth(MY + 0.006, MY - 0.012, Y), 0.010 * w];
 }
 function faceGeo(D) {
-  const nu = Math.round(42 * D), nv = Math.round(44 * D);
+  const nu = Math.round(34 * D), nv = Math.round(38 * D);
   const A = cdf(nu, -1.9, 1.9, a => 1 + 1.7 * gs(a, 0.62)), Y = cdf(nv, -0.2255, 0.219, y => 1 + 1.7 * gs(y - 0.012, 0.055) + 0.8 * gs(y + 0.055, 0.02));
   const b = new Builder(HUSH_RIG);
   const g = surface(nu, nv, (u, v) => { const p = headPoint(A[Math.round(u * nu)], Y[Math.round(v * nv)]); return [p[0], p[1] + HC, p[2] + HZ]; }, { closed: false });
@@ -97,18 +96,18 @@ function faceMap() { // worn paint over the sculpture; every mark is placed in m
   if (faceTex) return faceTex;
   const W = 512, H = 704, c = makeCanvas(W, H), g = c.getContext('2d'), R = seeded(1926), S = W / 0.36;
   const X = x => (x / 0.36 + 0.5) * W, Y = y => (0.5 - y / 0.5) * H, sy = H / 0.5; g.lineCap = 'round'; g.lineJoin = 'round';
-  g.fillStyle = '#c9c4b6'; g.fillRect(0, 0, W, H);
+  g.fillStyle = '#c5c4bf'; g.fillRect(0, 0, W, H);
   for (let i = 0; i < 520; i++) { const x = (R() - 0.5) * 0.36, y = (R() - 0.5) * 0.5, v = R(); g.strokeStyle = v < 0.45 ? `rgba(226,221,206,${0.05 + R() * 0.13})` : v < 0.8 ? `rgba(150,156,170,${0.04 + R() * 0.1})` : `rgba(120,104,92,${0.03 + R() * 0.07})`; g.lineWidth = 3 + R() * 13; g.beginPath(); g.moveTo(X(x), Y(y)); g.quadraticCurveTo(X(x + x * 0.12), Y(y - 0.02), X(x + (R() - 0.5) * 0.01), Y(y - 0.025 - R() * 0.05)); g.stroke(); }
   const wash = (x, y, rx, ry, rgb, a, hard = 0) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx * S, ry * sy); const q = g.createRadialGradient(0, 0, hard, 0, 0, 1); q.addColorStop(0, `rgba(${rgb},${a})`); q.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = q; g.fillRect(-1, -1, 2, 2); g.restore(); };
   const line = (pts, w, style) => { g.strokeStyle = style; for (let i = 1; i < pts.length; i++) { g.lineWidth = w * (pts[i][2] ?? 1); g.beginPath(); g.moveTo(X(pts[i - 1][0]), Y(pts[i - 1][1])); g.lineTo(X(pts[i][0]), Y(pts[i][1])); g.stroke(); } };
   for (const d of [-1, 1]) {
-    wash(d * 0.09, -0.045, 0.036, 0.026, '150,84,82', 0.5); wash(d * 0.088, -0.112, 0.04, 0.07, '66,74,98', 0.5); wash(d * 0.14, 0.05, 0.05, 0.2, '52,56,78', 0.55);
+    wash(d * 0.09, -0.045, 0.036, 0.026, '152,70,76', 0.62); wash(d * 0.088, -0.112, 0.04, 0.07, '66,74,98', 0.5); wash(d * 0.14, 0.05, 0.05, 0.2, '52,56,78', 0.55);
     // the hollow, in ink laid on with a rag
     wash(d * EY[0], 0.016, 0.078, 0.066, '44,46,70', 0.8); wash(d * 0.063, 0.012, 0.052, 0.045, '12,13,26', 1, 0.6);
     for (let i = 0; i < 26; i++) { const a = R() * TAU, r = 0.9 + R() * 0.35; g.strokeStyle = `rgba(14,15,30,${0.2 + R() * 0.45})`; g.lineWidth = 1.5 + R() * 4; const x = d * EY[0] + Math.cos(a) * 0.045 * r, y = 0.014 + Math.sin(a) * 0.037 * r; g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x + Math.cos(a) * 0.014 * R()), Y(y + Math.sin(a) * 0.012 * R() - 0.004)); g.stroke(); }
     // painted brow, half of it flaked away
-    for (let i = 0; i < 22; i++) { if (R() < 0.28) continue; const t = i / 21, x = d * (0.024 + t * 0.076), y = 0.1 - 0.30 * t * 0.076 - 0.028 * t * t; line([[x, y], [x + d * 0.006, y + 0.004 - t * 0.006]], 2.6 - t * 1.2, 'rgba(26,24,38,0.8)'); }
-    wash(d * 0.0165, -0.063, 0.008, 0.006, '14,12,22', 0.95, 0.3);
+    for (let i = 0; i < 22; i++) { if (R() < 0.12) continue; const t = i / 21, x = d * (0.024 + t * 0.076), y = 0.1 - 0.30 * t * 0.076 - 0.028 * t * t; line([[x, y], [x + d * 0.006, y + 0.004 - t * 0.006]], 4.2 - t * 2.2, 'rgba(26,24,38,0.85)'); }
+    wash(d * 0.0165, -0.063, 0.008, 0.006, '44,38,52', 0.75, 0.2);
   }
   wash(0, -0.075, 0.03, 0.014, '60,60,84', 0.55); wash(0, 0.21, 0.2, 0.09, '40,42,62', 0.6); wash(0, -0.225, 0.07, 0.03, '60,62,84', 0.55);
   // she has cried ink
@@ -124,18 +123,18 @@ function faceMap() { // worn paint over the sculpture; every mark is placed in m
   g.beginPath(); for (let i = 0; i <= 60; i++) { const a = i / 60 * TAU; let r = 0.6; while (r < 1.8 && chipD(CHIP[0] + Math.cos(a) * r * 0.034, CHIP[1] + Math.sin(a) * r * 0.028) < 0.98) r += 0.02; g.lineTo(X(CHIP[0] + Math.cos(a) * r * 0.034), Y(CHIP[1] + Math.sin(a) * r * 0.028)); }
   g.closePath(); g.lineWidth = 9; g.strokeStyle = 'rgba(236,231,216,0.95)'; g.stroke(); g.lineWidth = 3; g.strokeStyle = '#6d6259'; g.stroke(); g.fillStyle = '#07070e'; g.fill();
   // where the mouth was: a closed line, a neat row of holes, and the grey that thread leaves
-  wash(0, MY, 0.085, 0.028, '70,72,96', 0.6); line(Array.from({ length: 21 }, (_, i) => [-0.063 + i * 0.0063, MY + Math.sin(i * 2.1) * 0.0006, 1 - 0.5 * Math.abs(i - 10) / 10]), 3.4, 'rgba(24,20,34,0.9)');
-  for (let i = 0; i < 9; i++) for (const d of [-1, 1]) { const x = -0.056 + i * 0.014; wash(x, MY + d * 0.0165, 0.006, 0.0075, '40,38,58', 0.7); wash(x, MY + d * 0.0165, 0.0024, 0.0028, '8,7,14', 1, 0.6); }
+  wash(0, MY, 0.085, 0.028, '70,72,96', 0.6); line(Array.from({ length: 21 }, (_, i) => [-0.06 + i * 0.006, MY + Math.sin(i * 2.1) * 0.0006, 1 - 0.5 * Math.abs(i - 10) / 10]), 3.4, 'rgba(24,20,34,0.9)');
+  for (let i = 0; i < 7; i++) for (const d of [-1, 1]) for (const e of [-1, 1]) { const x = -0.051 + i * 0.017 + e * 0.0062; wash(x, MY + d * 0.0118, 0.005, 0.006, '40,38,58', 0.7); wash(x, MY + d * 0.0118, 0.002, 0.0024, '8,7,14', 1, 0.6); }
   for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(${R() < 0.6 ? '30,28,40' : '240,236,224'},${0.1 + R() * 0.35})`; g.beginPath(); g.arc(R() * W, R() * H, 0.4 + R() * 1.3, 0, TAU); g.fill(); }
   faceTex = new THREE.CanvasTexture(c); faceTex.colorSpace = THREE.SRGBColorSpace; faceTex.anisotropy = 4; return faceTex;
 }
 
 // ------------------------------------------------------------ cloth. Few, large pieces: every loose edge gets a pen line
-const BONE = '#b9b3a2', WOOD = '#a59c8a', GOWN = '#aeb0b4', INK = '#0c0e1c', MOURN = '#2a3046', HAIR = '#11121d', VEIL = '#8d97ad', RIBBON = '#8a4a52';
+const BONE = '#a6a49c', WOOD = '#867c6e', GOWN = '#aeb0b4', INK = '#0c0e1c', MOURN = '#2a3046', HAIR = '#11121d', VEIL = '#8d97ad', RIBBON = '#8a4a52';
 const PROF = [[1.38, 0.115, 0], [1.26, 0.150, 0.002], [1.08, 0.188, 0.008], [0.86, 0.220, 0.018], [0.62, 0.250, 0.034], [0.38, 0.292, 0.058], [0.17, 0.362, 0.09], [0.02, 0.455, 0.125]]; // y, radius, set back: a long stem that only opens at the floor
 const _pr = [0, 0], prof = (y) => { let i = 0; while (i < PROF.length - 2 && y < PROF[i + 1][0]) i++; const a = PROF[i], b = PROF[i + 1], t = clamp((a[0] - y) / (a[0] - b[0]), 0, 1); _pr[0] = lerp(a[1], b[1], t); _pr[1] = lerp(a[2], b[2], t); return _pr; };
 const onSkirt = (a, y, out = 0) => { const [r, z] = prof(y); return [Math.sin(a) * (r + out), y, z - Math.cos(a) * (r + out)]; };
-const _ink = col(INK);
+const _ink = col(INK), _band = col('#3d4763');
 const inkUp = (x, y, z, c) => { // ink climbs the cloth from the floor, further in some threads than in others
   const h = 0.30 + 0.34 * noise(x * 9, 1, z * 9) + 0.22 * noise(x * 31, 4, z * 31); c.multiplyScalar(0.82 + 0.3 * noise(x * 13, y * 5, z * 13));
   c.lerp(_ink, smooth(h + 0.26, h - 0.12, y)); };
@@ -144,6 +143,14 @@ function sheet(b, nu, nv, fn, keep, o, flip = true) {
   const uvs = o.uvs || [14, 8], g = surface(nu, nv, fn, { closed: false, flip, uvScale: uvs });
   if (keep) { const I = g.index.array, U = g.attributes.uv, out = []; for (let i = 0; i < I.length; i += 3) { const u = (U.getX(I[i]) + U.getX(I[i + 1]) + U.getX(I[i + 2])) / 3 / uvs[0], v = (U.getY(I[i]) + U.getY(I[i + 1]) + U.getY(I[i + 2])) / 3 / uvs[1]; if (keep(u, v)) out.push(I[i], I[i + 1], I[i + 2]); } g.setIndex(out); }
   return b.add(g, { tile: 'weave', rough: 0.95, ...o });
+}
+// a tube with its rings where they are needed (ts) and no hidden end caps
+function pipe(pts, radius, { ts = null, seg = 4, sides = 5, flat = 1, normal = null } = {}) {
+  const curve = new THREE.CatmullRomCurve3(pts.map(p => V(...p))), rf = typeof radius === 'function' ? radius : Array.isArray(radius) ? t => { const k = t * (radius.length - 1), i = Math.min(radius.length - 2, k | 0); return lerp(radius[i], radius[i + 1], k - i); } : () => radius;
+  const T = ts || Array.from({ length: seg + 1 }, (_, i) => i / seg), F = []; let prev = null;
+  for (const t of T) { const tg = curve.getTangentAt(t), n = normal ? V(...normal) : prev ? prev.clone() : Math.abs(tg.y) < 0.9 ? V(0, 1, 0) : V(1, 0, 0); n.addScaledVector(tg, -n.dot(tg)).normalize(); prev = n; F.push([curve.getPointAt(t), n, V().crossVectors(tg, n), rf(t)]); }
+  const g = surface(sides, T.length - 1, (u, v) => { const [p, n, q, w] = F[Math.round(v * (T.length - 1))], c = Math.cos(u * TAU) * w * flat, d = Math.sin(u * TAU) * w; return [p.x + n.x * c + q.x * d, p.y + n.y * c + q.y * d, p.z + n.z * c + q.z * d]; }, { flip: true });
+  const uv = g.attributes.uv, len = curve.getLength(); for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * len * 9); return g;
 }
 // a strip of cloth with a crease down it, ending in a point. side(v) = [direction across, x and z of the crease]
 function rag(b, seg, at, width, side, o) {
@@ -156,11 +163,11 @@ function hushGeo(D) {
 
   // ---- the empty skirt: a lining of darkness, then hoops and ribs of whalebone
   sheet(b, N(16), N(5), (u, v) => onSkirt(lerp(0.75, TAU - 0.75, u), lerp(1.3, 0.1, v), -0.02), null, { color: '#0a0b14', skin: skirtSkin });
-  for (const y of [1.08, 0.86, 0.62, 0.38, 0.15]) { const pts = []; for (let j = 0; j <= 16; j++) pts.push(onSkirt(j / 16 * TAU, y, -0.004)); b.add(tube(pts, 0.0095, { seg: N(24), sides: 3 }), { color: BONE, tile: 'brushed', rough: 0.5, skin: skirtSkin, paint: grime(0.3) }); }
-  for (const a of [-1.15, -0.7, -0.3, 0.1, 0.5, 0.95]) b.add(tube([1.34, 1.1, 0.86, 0.62, 0.38, a === 0.5 ? 0.31 : 0.12].map(y => onSkirt(a, y, 0)), 0.0085, { seg: N(9), sides: 3 }), { color: BONE, tile: 'brushed', rough: 0.5, skin: skirtSkin, paint: grime(0.3) });
+  for (const y of [1.08, 0.86, 0.62, 0.38, 0.15]) { const pts = []; for (let j = 0; j <= 16; j++) pts.push(onSkirt(j / 16 * TAU, y, -0.004)); b.add(pipe(pts, 0.0095, { seg: N(18), sides: 3 }), { color: BONE, tile: 'brushed', rough: 0.5, skin: skirtSkin, paint: grime(0.3) }); }
+  for (const a of [-1.15, -0.7, -0.3, 0.1, 0.5, 0.95]) b.add(pipe([1.34, 1.1, 0.86, 0.62, 0.38, a === 0.5 ? 0.31 : 0.12].map(y => onSkirt(a, y, 0)), 0.0085, { seg: N(7), sides: 3 }), { color: BONE, tile: 'brushed', rough: 0.5, skin: skirtSkin, paint: grime(0.3) });
 
   // ---- the nightdress over the hoops, torn open down the front so you can see that there is nobody in there
-  sheet(b, N(48), N(14), (u, v) => { const a = u * TAU, y = lerp(1.38, 0.05, v), lo = smooth(1.3, 0.5, y); return onSkirt(a, y + (v > 0.99 ? 0.03 * Math.sin(a * 5) : 0), 0.010 + lo * (0.017 * Math.sin(a * 11 + 1) + 0.006 * Math.sin(a * 23))); }, (u, v) => {
+  sheet(b, N(42), N(11), (u, v) => { const a = u * TAU, y = lerp(1.38, 0.05, v), lo = smooth(1.3, 0.5, y); return onSkirt(a, y + (v > 0.99 ? 0.03 * Math.sin(a * 5) : 0), 0.010 + lo * (0.017 * Math.sin(a * 11 + 1) + 0.006 * Math.sin(a * 23))); }, (u, v) => {
     const a = (u > 0.5 ? u - 1 : u) * TAU, n = noise(u * 19, v * 6, 2), gapL = 0.10 + 0.95 * smooth(0.2, 0.7, v) + (n - 0.5) * 0.5, gapR = 0.06 + 0.75 * smooth(0.22, 0.85, v) + (n - 0.5) * 0.5;
     if (v > 0.2 && a > -gapL && a < gapR) return false;
     return !(v > 0.45 && v < 0.8 && Math.hypot((a - 1.7) / 0.35, (v - 0.62) / 0.13) + (n - 0.5) * 0.6 < 1); }, { color: GOWN, skin: skirtSkin, paint: inkUp, flow: (x, y) => 0.45 * smooth(0.5, 0.02, y), uvs: [22, 14] });
@@ -173,7 +180,7 @@ function hushGeo(D) {
       { color: i % 3 === 1 ? '#3a4058' : MOURN, skin: skirtSkin, fold: 0.22, paint: (x, y, z, c) => { c.multiplyScalar(0.8 + 0.4 * noise(x * 15, y * 6, z * 15)); c.lerp(_ink, 0.85 * smooth(0.6, 0.05, y)); }, flow: (x, y) => 0.35 * smooth(0.5, 0.02, y) });
   });
   // drips: the hem never quite finishes
-  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + R() * 0.4, y = 0.15 + R() * 0.12, p = onSkirt(a, y, 0.014).slice(); b.add(tube([p, [p[0], y - 0.05, p[2]], [p[0], y - 0.085, p[2]], [p[0], 0.02, p[2]]], [0.014, 0.006, 0.010, 0.001], { seg: 3, sides: 3 }), { color: INK, rough: 0.15, metal: 0.3, skin: skirtSkin }); }
+  for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU + R() * 0.4, y = 0.15 + R() * 0.12, p = onSkirt(a, y, 0.014).slice(); b.add(pipe([p, [p[0], y - 0.05, p[2]], [p[0], y - 0.085, p[2]], [p[0], 0.02, p[2]]], [0.014, 0.006, 0.010, 0.001], { seg: 3, sides: 3 }), { color: INK, rough: 0.15, metal: 0.3, skin: skirtSkin }); }
 
   // ---- the cradle mobile inside it: moon, star, bird, star, door
   const poly = (s, l) => l.forEach((p, i) => i ? s.lineTo(...p) : s.moveTo(...p));
@@ -189,8 +196,9 @@ function hushGeo(D) {
   });
 
   // ---- bodice: pleats, a high collar, cloth pulled thin over a wire body
-  b.add(loft([{ y: 1.33, rx: 0.122, rz: 0.112 }, { y: 1.42, rx: 0.098, rz: 0.088 }, { y: 1.58, rx: 0.108, rz: 0.09, z: 0.01 }, { y: 1.76, rx: 0.138, rz: 0.102, z: 0.012 }, { y: 1.9, rx: 0.158, rz: 0.1, z: 0.012 }, { y: 1.99, rx: 0.165, rz: 0.082, z: 0.012 }, { y: 2.045, rx: 0.105, rz: 0.07, z: 0.015 }, { y: 2.08, rx: 0.058, rz: 0.056, z: 0.018 }],
+  b.add(loft([{ y: 1.33, rx: 0.122, rz: 0.112 }, { y: 1.42, rx: 0.098, rz: 0.088 }, { y: 1.58, rx: 0.108, rz: 0.09, z: 0.01 }, { y: 1.76, rx: 0.138, rz: 0.102, z: 0.012 }, { y: 1.9, rx: 0.146, rz: 0.096, z: 0.012 }, { y: 1.99, rx: 0.145, rz: 0.076, z: 0.012 }, { y: 2.045, rx: 0.105, rz: 0.07, z: 0.015 }, { y: 2.08, rx: 0.058, rz: 0.056, z: 0.018 }],
     { seg: N(22), sub: D > 0.8 ? 2 : 1, capA: false, fold: (a, y) => 1 + 0.035 * Math.sin(a * 11) * smooth(2.02, 1.85, y) }), { color: GOWN, tile: 'weave', rough: 0.95, skin: bodySkin, paint: (x, y, z, c) => { c.multiplyScalar(0.72 + 0.34 * noise(x * 24, y * 9, z * 24)); c.lerp(_ink, 0.55 * smooth(1.5, 1.36, y)); } });
+  b.add(loft([{ y: 1.355, rx: 0.128, rz: 0.120 }, { y: 1.40, rx: 0.110, rz: 0.10 }, { y: 1.445, rx: 0.106, rz: 0.095 }], { seg: N(16), capA: false, capB: false }), { color: MOURN, tile: 'rib', rough: 0.9, skin: bodySkin, paint: grime(0.3) });
   for (let i = 0; i < 5; i++) { const y = 1.50 + i * 0.09; b.add(blob(0.011, 0.011, 0.006, { w: 5, h: 3 }), { color: BONE, rough: 0.3, skin: bodySkin, p: [0.004, y, -0.092 - 0.01 * smooth(1.5, 1.8, y)] }); }
   // the shawl: narrow, slipping, one piece, torn to five points
   sheet(b, N(30), N(5), (u, v) => { const a = 0.34 + u * (TAU - 0.68), sx = Math.sin(a), sq = 1 - Math.abs(sx), point = v * v * 0.17 * Math.abs(Math.sin(a * 2.5 + 0.3));
@@ -200,44 +208,52 @@ function hushGeo(D) {
   sheet(b, N(24), 2, (u, v) => { const a = 0.6 + u * (TAU - 1.2), r = lerp(0.054, 0.10, v) * (1 + 0.07 * Math.sin(a * 9) * v); return [Math.sin(a) * r, 2.06 + v * (0.10 + 0.05 * (1 - Math.cos(a)) / 2), 0.02 - Math.cos(a) * r]; }, null, { color: '#9aa0ae', tile: 'lace', bone: 'chest', uvs: [6, 1], paint: grime(0.2) });
 
   // ---- neck: cotton reels on a wire, still wound with the black thread that closed her mouth
-  [[2.055, 'neck', 0.046], [2.125, 'neck', 0.043], [2.195, 'nk2', 0.041], [2.265, 'nk2', 0.040], [2.335, 'nk3', 0.039], [2.405, 'nk3', 0.040]].forEach(([y, bone, r], i) => { const h = 0.062;
-    b.add(loft([{ y, rx: r }, { y: y + h * 0.16, rx: r * 1.02 }, { y: y + h * 0.24, rx: r * 0.66 }, { y: y + h * 0.76, rx: r * 0.66 }, { y: y + h * 0.84, rx: r * 1.02 }, { y: y + h, rx: r }], { seg: N(10, 6) }), { bone, color: WOOD, tile: 'leather', rough: 0.55, p: [0, 0, 0.022], paint: grime(0.3) });
-    if (i % 3 !== 1) b.add(loft([{ y: y + h * 0.24, rx: r * 0.8 }, { y: y + h * 0.5, rx: r * 0.92 }, { y: y + h * 0.76, rx: r * 0.8 }], { seg: N(9, 5), capA: false, capB: false }), { bone, color: '#191b2a', tile: 'rib', rough: 0.6, p: [0, 0, 0.022] }); });
-  b.add(blob(0.05, 0.034, 0.05, { w: N(9, 6), h: 5 }), { bone: 'head', color: WOOD, tile: 'leather', p: [0, 2.478, 0.022] });
+  [[2.06, 'neck', 0.050, '#46577a'], [2.163, 'nk2', 0.046, '#1b1d2c'], [2.266, 'nk3', 0.043, '#8b8f9a'], [2.369, 'nk3', 0.041, '#1b1d2c']].forEach(([y, bone, r, th]) => { const h = 0.1, n = N(9, 6);
+    for (const q of [0, 0.86]) b.add(loft([{ y: y + h * q, rx: r * 0.76 }, { y: y + h * (q + 0.01), rx: r }, { y: y + h * (q + 0.13), rx: r }, { y: y + h * (q + 0.14), rx: r * 0.76 }], { seg: n, capA: false, capB: false }), { bone, color: WOOD, tile: 'leather', rough: 0.55, p: [0, 0, 0.022], paint: grime(0.3) });
+    b.add(loft([{ y: y + h * 0.14, rx: r * 0.78 }, { y: y + h * 0.3, rx: r * 0.9 }, { y: y + h * 0.7, rx: r * 0.9 }, { y: y + h * 0.86, rx: r * 0.78 }], { seg: n, capA: false, capB: false }), { bone, color: th, tile: 'brushed', rough: 0.6, p: [0, 0, 0.022] }); });
+  b.add(blob(0.05, 0.03, 0.05, { w: N(8, 6), h: 4 }), { bone: 'head', color: WOOD, tile: 'leather', p: [0, 2.478, 0.022] });
 
   // ---- head: the dark inside of the mask, scalp, glass eyes, carved lids
-  b.add(surface(N(16), N(9), (u, v) => { const p = headPoint(1.45 + u * (TAU - 2.9), lerp(-0.2, 0.2255, v), 0); return [p[0] * 1.05, p[1] * 1.04 + HC, p[2] * 1.06 + HZ + 0.004]; }, { closed: false, uvScale: [6, 5] }), { bone: 'head', color: HAIR, tile: 'hair', rough: 0.6 });
+  b.add(blob(0.062, 0.022, 0.075, { w: N(8, 6), h: 4 }), { bone: 'head', color: '#1d2032', tile: 'hair', rough: 0.45, p: [0, HC + 0.222, -0.015] }); // the comb it is all pinned to
+  b.add(surface(N(14), N(7), (u, v) => { const p = headPoint(1.45 + u * (TAU - 2.9), lerp(-0.2, 0.2255, v), 0); return [p[0] * 1.05, p[1] * 1.04 + HC, p[2] * 1.06 + HZ + 0.004]; }, { closed: false, uvScale: [6, 5] }), { bone: 'head', color: HAIR, tile: 'hair', rough: 0.6 });
   for (const [S, k] of [['L', -1], ['R', 1]]) { const ez = EY[2] + HZ;
-    b.add(blob(0.033, 0.033, 0.033, { w: N(12, 8), h: N(9, 6) }), { bone: 'ey' + S, color: '#181d33', metal: 0.9, rough: 0.08, p: [k * EY[0], EY[1], ez] });
+    b.add(blob(0.033, 0.033, 0.033, { w: N(9, 7), h: N(7, 5) }), { bone: 'ey' + S, color: '#181d33', metal: 0.9, rough: 0.08, p: [k * EY[0], EY[1], ez] });
     // a paper moon caught in the glass
     const m = new THREE.Shape(); m.absarc(0, 0, 0.0088, 0.9, TAU - 0.9, false); m.absarc(0.0052, 0, 0.0069, TAU - 1.45, 1.45, true);
-    b.add(new THREE.ShapeGeometry(m, 5), { bone: 'ey' + S, color: '#dfe9ff', emit: 1.5, r: [0, PI, 0.5], p: [k * EY[0] + 0.007, EY[1] + 0.009, ez - 0.0335] });
-    b.add(surface(N(12, 8), 4, (u, v) => { const a = lerp(-1.75, 1.75, u), e = lerp(1.45, 0.0, v), r = 0.0372; return [k * EY[0] + Math.sin(a) * Math.cos(e) * r * 1.12, EY[1] + Math.sin(e) * r - 0.003 * Math.sin(a) * k * v, ez - Math.cos(a) * Math.cos(e) * r]; }, { closed: false }), { bone: 'ld' + S, color: '#8f8d92', rough: 0.4, paint: (x, y, z, c) => { if (y < EY[1] + 0.006) c.set('#14141f'); } });
+    const mg = new THREE.ShapeGeometry(m, 4).rotateZ(0.5).rotateY(PI).translate(0.006, 0.001, 0), mp = mg.attributes.position; for (let i = 0; i < mp.count; i++) mp.setZ(i, -Math.sqrt(0.0342 ** 2 - mp.getX(i) ** 2 - mp.getY(i) ** 2)); // laid on the curve of the glass
+    b.add(mg, { bone: 'ey' + S, color: '#dfe9ff', emit: 1.5, p: [k * EY[0], EY[1], ez] });
+    b.add(surface(N(12, 8), 4, (u, v) => { const a = lerp(-1.75, 1.75, u), e = lerp(1.45, 0.0, v), r = 0.0372; return [k * EY[0] + Math.sin(a) * Math.cos(e) * r * 1.12, EY[1] + Math.sin(e) * r - 0.003 * Math.sin(a) * k * v, ez - Math.cos(a) * Math.cos(e) * r]; }, { closed: false }), { bone: 'ld' + S, color: '#6d6b76', rough: 0.4, paint: (x, y, z, c) => { if (y < EY[1] + 0.006) c.set('#11111b'); else c.multiplyScalar(1.15 - (y - EY[1]) * 16); } });
   }
   // ---- the sewing
   const TH = '#0d0d16';
-  for (let i = 0; i < 9; i++) {
-    const x = -0.056 + i * 0.014, l = 0.0165, t = 0.0022 * (i % 2 ? 1 : -1), z = faceZ(x, MY);
-    b.add(tube([[x, HC + MY + l, faceZ(x, MY + l) + 0.002], [x + t * 0.3, HC + MY + l * 0.7, z - 0.0055], [x + t, HC + MY - l * 0.7, z - 0.0055], [x + t, HC + MY - l, faceZ(x, MY - l) + 0.002]], 0.0027, { seg: 3, sides: 4 }), { bone: 'stT', color: TH, rough: 0.5, morph: scream });
-    const y0 = HC + MY + (i % 2 ? -l : l), n = 0.03 + 0.055 * hash(i, 2, 5); // undone, they hang
-    b.add(tube([[x, y0, z + 0.001], [x + 0.004, y0 - 0.008, z - 0.008], [x - 0.004, y0 - n * 0.6, z - 0.012], [x + 0.006 * (i % 3 - 1), y0 - n, z - 0.009]], 0.0022, { seg: 5, sides: 3 }), { bone: 'stL', color: TH, rough: 0.5 });
+  for (let i = 0; i < 7; i++) { // seven small cross-stitches, all the same size. She was always good at this
+    const x = -0.051 + i * 0.017, w = 0.0062, l = 0.0118, z = faceZ(x, MY);
+    for (const d of [-1, 1]) b.add(pipe([[x - d * w, HC + MY + l, faceZ(x - d * w, MY + l) + 0.002], [x - d * w * 0.4, HC + MY + l * 0.45, z - 0.0045 - (d > 0 ? 0.0016 : 0)], [x + d * w * 0.4, HC + MY - l * 0.45, z - 0.0045 - (d > 0 ? 0.0016 : 0)], [x + d * w, HC + MY - l, faceZ(x + d * w, MY - l) + 0.002]], 0.0023, { seg: 2, sides: 3 }), { bone: 'stT', color: TH, rough: 0.5, morph: scream });
+    const y0 = HC + MY + (i % 2 ? -l : l), n = 0.03 + 0.06 * hash(i, 2, 5); // undone, they hang
+    b.add(pipe([[x, y0, z + 0.001], [x + 0.004, y0 - 0.008, z - 0.008], [x - 0.004, y0 - n * 0.6, z - 0.012], [x + 0.006 * (i % 3 - 1), y0 - n, z - 0.009]], [0.0022, 0.0022, 0.0022, 0.0006], { seg: 4, sides: 3 }), { bone: 'stL', color: TH, rough: 0.5 });
   }
+  { // what is behind the seam: nothing. Folded flat inside the mask until she screams
+    const n = 14, half = 0.0545, at = (u, v) => { const x = lerp(-half, half, u), h = Math.sqrt(Math.max(0, 1 - (x / half) ** 2)), jag = 0.0035 * hash(Math.round(u * n), v > 0.5 ? 1 : 0, 3), up = MY + (0.0045 + jag) * h, dn = MY - (0.0095 + jag) * h, a = scream(x, HC + MY + 0.0062, -0.1), b2 = scream(x, HC + MY - 0.0122, -0.1);
+      return [x * 0.92, HC + lerp(dn + b2[1] * lerp(0.35, 1, h), up + a[1], v), lerp(faceZ(x, dn), faceZ(x, up), v) + 0.006]; };
+    const g = surface(n, 2, (u, v) => { const x = lerp(-half, half, u); return [x, HC + MY + (v - 0.5) * 0.0002, faceZ(x, MY) + 0.004]; }, { closed: false }), Q = []; for (let q = 0; q <= 2; q++) for (let i = 0; i <= n; i++) Q.push(at(i / n, q / 2)); let q = 0; const G = g.attributes.position; g.computeVertexNormals(); for (let i = 0; i < G.count; i++) g.attributes.normal.setXYZ(i, 0, 0, -1);
+    b.add(g, { bone: 'head', color: '#030308', rough: 1, morph: (x, y, z) => { const t = Q[q++]; return [t[0] - x, t[1] - y, t[2] - z]; } }); }
   const zk = faceZ(0.06, MY); // the knot, the tail, and the needle nobody took out
   b.add(blob(0.0055, 0.0048, 0.0045, { w: 6, h: 4 }), { bone: 'head', color: TH, p: [0.0615, HC + MY - 0.004, zk - 0.004], morph: scream });
-  b.add(tube([[0.0615, HC + MY - 0.004, zk - 0.004], [0.067, HC + MY - 0.03, zk - 0.01], [0.064, HC + MY - 0.075, zk - 0.012], [0.066, HC + MY - 0.115, zk - 0.012]], 0.0017, { seg: 5, sides: 3 }), { bone: 'ndl', color: TH });
-  b.add(tube([[0.066, HC + MY - 0.11, zk - 0.012], [0.067, HC + MY - 0.13, zk - 0.012], [0.066, HC + MY - 0.17, zk - 0.012]], [0.0026, 0.002, 0.0004], { seg: 3, sides: 4 }), { bone: 'ndl', color: '#c8ccd6', metal: 0.9, rough: 0.2, emit: 0.1 });
+  b.add(pipe([[0.0615, HC + MY - 0.004, zk - 0.004], [0.067, HC + MY - 0.03, zk - 0.01], [0.064, HC + MY - 0.075, zk - 0.012], [0.066, HC + MY - 0.115, zk - 0.012]], 0.0017, { seg: 5, sides: 3 }), { bone: 'ndl', color: TH });
+  b.add(pipe([[0.066, HC + MY - 0.11, zk - 0.012], [0.067, HC + MY - 0.13, zk - 0.012], [0.066, HC + MY - 0.17, zk - 0.012]], [0.0026, 0.002, 0.0004], { seg: 3, sides: 4 }), { bone: 'ndl', color: '#c8ccd6', metal: 0.9, rough: 0.2, emit: 0.1 });
   // the mouth she gets back
   b.add(blob(0.024, 0.017, 0.006, { w: 12, h: 6 }), { bone: 'mouth', color: '#0a0810', p: [0, HC + MY - 0.004, faceZ(0, MY) - 0.0015] });
   b.add(tube(Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU; return [Math.cos(a) * 0.026, HC + MY - 0.004 + Math.sin(a) * 0.0185 - (Math.sin(a) > 0 ? 0.004 * gs(Math.cos(a), 0.3) : 0), faceZ(Math.cos(a) * 0.026, MY) - 0.002]; }), 0.0055, { seg: 14, sides: 4 }), { bone: 'mouth', color: '#9a8280', rough: 0.5 });
 
   // ---- hair: ropes of black yarn, parted in the middle, long enough to be walked on
   const strand = (C, S, p, k, [sx, sz, tx, tz, r, len, seg]) => { // start on the scalp, then an offset from the chain it hangs on
-    const cx = k * C.x, end = C.y - len, pts = p === 'b' ? [[sx * 0.4, HC + 0.218, sz * 0.2], [sx, HC + 0.175, sz], [cx + tx * 0.9, HC + 0.05, C.z + tz * 0.6 + 0.02]] : [[k * 0.012, HC + 0.214, -0.04], [k * 0.085, HC + 0.17, -0.085 + sz], [k * 0.15, HC + 0.06, -0.06 + sz]];
+    const cx = k * C.x, end = C.y - len, pts = p === 'b' ? [[sx * 0.4, HC + 0.218, sz * 0.2], [sx, HC + 0.175, sz], [cx + tx * 0.9, HC + 0.05, C.z + tz * 0.6 + 0.02]] : [[k * 0.010, HC + 0.212, -0.075 + sz * 0.5], [k * 0.068, HC + 0.158, -0.128 + sz], [k * 0.128, HC + 0.055, -0.092 + sz]];
     for (let i = 0; i < 6; i++) { const t = i / 5; pts.push([cx + tx * (1 + 0.5 * t) + 0.014 * Math.sin(i * 2.3 + tx * 50), lerp(C.y - 0.12, end, t), C.z + tz + 0.012 * Math.sin(i * 1.7 + tz * 70)]); }
-    b.add(tube(pts, t => r * (t < 0.12 ? lerp(0.6, 1, t / 0.12) : 1 - 0.35 * t) * (t > 0.86 ? Math.max(0.04, 1 - (t - 0.86) / 0.14) : 1) * (1 + 0.13 * Math.sin(t * 60 + tx * 90)), { seg, sides: D > 0.8 ? 5 : 4, flat: 1.5, normal: p === 'b' ? [1, 0, 0] : [0.5, 0, 0.8] }), { color: R() < 0.3 ? '#1d2032' : HAIR, tile: 'hair', rough: 0.45, skin: chainSkin(C, S, p), paint: (x, y, z, c) => c.multiplyScalar(0.8 + 0.6 * noise(x * 30, y * 6, z * 30)) }); };
+    const hd = p === 'b' ? 0.42 / (len + 0.35) : 0.36 / (len + 0.3), nh = N(6, 4), ts = []; for (let i = 0; i < nh; i++) ts.push(i / nh * hd); for (let i = 0; i <= seg; i++) ts.push(lerp(hd, 1, i / seg)); // most rings where it bends round the head
+    b.add(pipe(pts, t => r * (t < hd ? lerp(0.55, 1, t / hd) : 1 - 0.35 * t) * (t > 0.86 ? Math.max(0.04, 1 - (t - 0.86) / 0.14) : 1) * (1 + 0.13 * Math.sin(t * 60 + tx * 90)), { ts, sides: 4, flat: 1.5, normal: p === 'b' ? [1, 0, 0] : [0.5, 0, 0.8] }), { color: R() < 0.3 ? '#1d2032' : HAIR, tile: 'hair', rough: 0.45, skin: chainSkin(C, S, p), paint: (x, y, z, c) => c.multiplyScalar(0.8 + 0.6 * noise(x * 30, y * 6, z * 30)) }); };
   for (const [S, k] of [['L', -1], ['R', 1]]) {
-    for (const s of [[0.03, 0.06, -0.045, 0.02, 0.036, 3.0], [0.09, 0.05, 0.03, 0.0, 0.038, 2.8], [0.12, 0.03, 0.085, -0.03, 0.036, 2.3], [0.1, 0.07, 0.0, 0.045, 0.036, 2.55]]) strand(BACK, S, 'b', k, [k * s[0], s[1], k * s[2], s[3], s[4], s[5], N(17, 9)]);
-    for (const s of [[0.0, 0.0, 0.0, 0.028, 1.02], [0.03, 0.018, 0.045, 0.03, 0.86], [0.055, 0.016, 0.085, 0.026, 0.68]]) strand(SIDE, S, 's', k, [0, s[0], k * s[1], s[2], s[3], s[4], N(12, 7)]);
+    for (const s of [[0.03, 0.06, -0.045, 0.02, 0.036, 3.0], [0.09, 0.05, 0.03, 0.0, 0.038, 2.8], [0.12, 0.03, 0.085, -0.03, 0.036, 2.3], [0.1, 0.07, 0.0, 0.045, 0.036, 2.55]]) strand(BACK, S, 'b', k, [k * s[0], s[1], k * s[2], s[3], s[4], s[5], N(10, 6)]);
+    for (const s of k > 0 ? [[0.0, 0.0, 0.0, 0.028, 0.62], [0.035, 0.018, 0.045, 0.030, 0.74], [0.075, 0.016, 0.085, 0.026, 0.55]] : [[0.0, 0.0, 0.0, 0.028, 0.98], [0.035, 0.018, 0.045, 0.030, 0.72], [0.075, 0.016, 0.085, 0.026, 0.6]]) strand(SIDE, S, 's', k, [0, s[0], k * s[1], s[2], s[3], s[4], N(7, 5)]);
   }
   // the veil, thrown back a hundred years ago: two long torn lengths pinned to the crown
   [[-0.055, 'L', 1.55, 0.13], [0.055, 'R', 2.3, 0.15]].forEach(([x, S, len, w], i) => {
@@ -245,25 +261,26 @@ function hushGeo(D) {
       { color: VEIL, tile: 'lace', skin: chainSkin(BACK, S, 'b'), flow: (px, y) => 0.4 * smooth(HC, HC - 1.4, y), paint: (px, y, z, c) => { c.multiplyScalar(0.7 + 0.45 * noise(px * 20, y * 7, i)); c.lerp(_ink, 0.7 * smooth(1.1, 0.5, y)); }, uvs: [2, 16] }); });
 
   // ---- arms: turned wood in worn paint, a peg through every joint, fingertips that have been in the ink
-  const limb = (x, y, z, c) => c.multiplyScalar(0.74 + 0.36 * noise(x * 30, y * 7, z * 30));
+  const limb = (x, y, z, c) => { c.multiplyScalar(0.74 + 0.36 * noise(x * 30, y * 7, z * 30)); };
+  const turned = (x, y, z, c) => { limb(x, y, z, c); if (y > 1.33 || (y < 1.255 && y > 1.215) || y < 0.945) c.lerp(_band, 0.8); }; // painted rings, mostly worn off
   for (const [S, k] of [['L', -1], ['R', 1]]) {
     const z = 0.01, ax = y => k * (y > EL[1] ? lerp(EL[0], SH[0], (y - EL[1]) / (SH[1] - EL[1])) : lerp(WR[0], EL[0], (y - WR[1]) / (EL[1] - WR[1])));
-    b.add(loft([[2.02, 0.034], [1.97, 0.044], [1.8, 0.041], [1.62, 0.046], [1.52, 0.056]].map(([y, r]) => ({ y, x: ax(y), z, rx: r })), { seg: N(9, 6), capB: false, fold: (a) => 1 + 0.06 * Math.sin(a * 5) }), { bone: 'sh' + S, color: GOWN, tile: 'weave', rough: 0.95, paint: limb });
+    b.add(loft([[2.02, 0.034], [1.97, 0.046], [1.86, 0.038], [1.74, 0.045], [1.64, 0.038], [1.52, 0.058]].map(([y, r]) => ({ y, x: ax(y), z, rx: r })), { seg: N(9, 6), capB: false, fold: (a, y) => 1 + 0.10 * Math.sin(a * 4 + y * 40) }), { bone: 'sh' + S, color: '#39405a', tile: 'weave', rough: 0.95, paint: limb });
     b.add(loft([[1.6, 0.022], [1.5, 0.024], [1.46, 0.017]].map(([y, r]) => ({ y, x: ax(y), z, rx: r })), { seg: N(7, 5) }), { bone: 'sh' + S, color: BONE, rough: 0.5, paint: limb });
-    b.add(blob(0.031, 0.031, 0.031, { w: N(9, 6), h: N(7, 5) }), { bone: 'el' + S, color: WOOD, tile: 'leather', rough: 0.5, p: [k * EL[0], EL[1], z] });
+    b.add(blob(0.031, 0.031, 0.031, { w: N(7, 5), h: N(5, 4) }), { bone: 'el' + S, color: WOOD, tile: 'leather', rough: 0.5, p: [k * EL[0], EL[1], z] });
     b.add(tube([[k * EL[0] - 0.044, EL[1], z], [k * EL[0] + 0.044, EL[1], z]], 0.0105, { seg: 1, sides: 5 }), { bone: 'el' + S, color: '#4a4650', rough: 0.4 });
-    b.add(loft([[1.4, 0.018], [1.34, 0.028], [1.22, 0.03], [1.05, 0.021], [0.93, 0.0165], [0.905, 0.019]].map(([y, r]) => ({ y, x: ax(y), z, rx: r, rz: r * 0.92 })), { seg: N(8, 5) }), { bone: 'el' + S, color: BONE, rough: 0.5, paint: limb });
-    b.add(blob(0.0235, 0.0235, 0.0235, { w: N(8, 6), h: N(6, 4) }), { bone: 'ha' + S, color: WOOD, tile: 'leather', rough: 0.5, p: [k * WR[0], WR[1], z] });
+    b.add(loft([[1.4, 0.022], [1.345, 0.031], [1.325, 0.026], [1.25, 0.031], [1.22, 0.031], [1.2, 0.027], [0.955, 0.0195], [0.935, 0.0225], [0.905, 0.0215]].map(([y, r]) => ({ y, x: ax(y), z, rx: r, rz: r * 0.92 })), { seg: N(7, 5) }), { bone: 'el' + S, color: BONE, rough: 0.5, paint: turned });
+    b.add(blob(0.0235, 0.0235, 0.0235, { w: N(7, 5), h: N(5, 4) }), { bone: 'ha' + S, color: WOOD, tile: 'leather', rough: 0.5, p: [k * WR[0], WR[1], z] });
     b.add(tube([[k * WR[0], WR[1], z - 0.034], [k * WR[0], WR[1], z + 0.034]], 0.0085, { seg: 1, sides: 5 }), { bone: 'ha' + S, color: '#4a4650', rough: 0.4 });
     b.add(loft([{ y: 0.862, rx: 0.014, rz: 0.018 }, { y: 0.825, rx: 0.018, rz: 0.036 }, { y: 0.785, rx: 0.0165, rz: 0.046 }, { y: 0.758, rx: 0.011, rz: 0.042 }].map(r => ({ ...r, x: k * HX, z })), { seg: N(9, 6) }), { bone: 'ha' + S, color: BONE, rough: 0.5, paint: limb });
-    const tip = (x, y, zz, c) => { limb(x, y, zz, c); c.lerp(_ink, 0.94 * smooth(0.60, 0.47, y + 0.03 * noise(zz * 90, y * 20, 1))); };
-    const phal = (y0, y1, zz, dz, r, bone, last) => { const pz = t => zz + dz * t; b.add(tube([[k * HX, y0, pz(0)], [k * (HX - 0.002), lerp(y0, y1, 0.35), pz(0.35)], [k * (HX - 0.001), lerp(y0, y1, 0.8), pz(0.8)], [k * (HX - (last ? 0.012 : 0)), y1, pz(1)]], last ? [r * 0.95, r * 0.92, r * 0.6, 0.0012] : [r * 0.72, r * 1.05, r * 0.82, r * 0.7], { seg: last ? 4 : 3, sides: D > 0.8 ? 5 : 4 }), { bone, color: BONE, rough: 0.45, paint: tip }); };
-    const knob = (y, zz, r, bone) => b.add(blob(r, r, r, { w: N(6, 5), h: 4 }), { bone, color: WOOD, rough: 0.5, p: [k * HX, y, zz], paint: tip });
+    const tip = (x, y, zz, c) => { limb(x, y, zz, c); c.lerp(_ink, 0.93 * smooth(0.70, 0.53, y + 0.05 * noise(zz * 90, y * 20, 1))); };
+    const phal = (y0, y1, zz, dz, r, bone, last) => { const pz = t => zz + dz * t; b.add(pipe([[k * HX, y0, pz(0)], [k * (HX - 0.002), lerp(y0, y1, 0.35), pz(0.35)], [k * (HX - 0.001), lerp(y0, y1, 0.8), pz(0.8)], [k * (HX - (last ? 0.012 : 0)), y1, pz(1)]], last ? [r * 1.02, r * 1.0, r * 0.66, 0.0012] : [r * 0.98, r * 1.10, r * 1.02, r * 0.92], { seg: last ? 4 : 3, sides: D > 0.8 ? 5 : 4 }), { bone, color: BONE, rough: 0.45, paint: tip }); };
+    const knob = (y, zz, r, bone) => b.add(blob(r, r, r, { w: 5, h: 3 }), { bone, color: WOOD, rough: 0.5, p: [k * HX, y, zz], paint: tip });
     // index: overlong, straight, the one she uses
-    knob(KN, -0.03, 0.0165, 'ix' + S); phal(KN, FM + 0.006, -0.03, 0, 0.0145, 'ix' + S); knob(FM, -0.03, 0.0148, 'im' + S); phal(FM, FT + 0.006, -0.03, 0, 0.0132, 'im' + S); knob(FT, -0.03, 0.013, 'it' + S); phal(FT, 0.385, -0.03, 0, 0.012, 'it' + S, 1);
+    knob(KN, -0.03, 0.0150, 'ix' + S); phal(KN, FM + 0.006, -0.03, 0, 0.0145, 'ix' + S); knob(FM, -0.03, 0.0138, 'im' + S); phal(FM, FT + 0.006, -0.03, 0, 0.0132, 'im' + S); knob(FT, -0.03, 0.0125, 'it' + S); phal(FT, 0.385, -0.03, 0, 0.012, 'it' + S, 1);
     [[-0.002, -0.004, 0.0], [0.024, 0.010, 0.012], [0.045, 0.026, 0.035]].forEach(([zz, sp, sh]) => {
-      const z1 = z + zz - 0.004, z2 = z1 + sp, z3 = z2 + sp * 0.8; knob(KN - sh * 0.2, z1, 0.0155, 'fi' + S); phal(KN - sh * 0.2, FM + 0.006, z1, sp, 0.0135, 'fi' + S); knob(FM, z2, 0.0138, 'fm' + S); phal(FM, FT + 0.006, z2, sp * 0.8, 0.0122, 'fm' + S); knob(FT, z3, 0.012, 'ft' + S); phal(FT, 0.41 + sh, z3, sp * 0.7, 0.011, 'ft' + S, 1); });
-    b.add(tube([[k * HX, 0.84, -0.03], [k * (HX - 0.012), 0.79, -0.06], [k * (HX - 0.018), 0.735, -0.074], [k * (HX - 0.022), 0.67, -0.078]], [0.012, 0.0145, 0.011, 0.0012], { seg: 6, sides: 5 }), { bone: 'th' + S, color: BONE, rough: 0.45, paint: (x, y, zz, c) => { limb(x, y, zz, c); c.lerp(_ink, 0.9 * smooth(0.74, 0.69, y)); } });
+      const z1 = z + zz - 0.004, z2 = z1 + sp, z3 = z2 + sp * 0.8; knob(KN - sh * 0.2, z1, 0.0138, 'fi' + S); phal(KN - sh * 0.2, FM + 0.006, z1, sp, 0.0135, 'fi' + S); knob(FM, z2, 0.0126, 'fm' + S); phal(FM, FT + 0.006, z2, sp * 0.8, 0.0122, 'fm' + S); knob(FT, z3, 0.0112, 'ft' + S); phal(FT, 0.41 + sh, z3, sp * 0.7, 0.011, 'ft' + S, 1); });
+    b.add(pipe([[k * HX, 0.84, -0.03], [k * (HX - 0.012), 0.79, -0.06], [k * (HX - 0.018), 0.735, -0.074], [k * (HX - 0.022), 0.67, -0.078]], [0.012, 0.0145, 0.011, 0.0012], { seg: 6, sides: 5 }), { bone: 'th' + S, color: BONE, rough: 0.45, paint: (x, y, zz, c) => { limb(x, y, zz, c); c.lerp(_ink, 0.9 * smooth(0.74, 0.69, y)); } });
     // one long tatter under the forearm: it always hangs, whatever the arm does
     sheet(b, N(8, 5), N(6, 4), (u, v) => { const y = lerp(1.52, 0.98, u), len = 0.10 + 0.52 * Math.pow(Math.sin(PI * Math.pow(u, 0.7)), 1.6) + 0.10 * Math.abs(Math.sin(u * 9)); return [ax(y) + 0.02 * Math.sin(u * 11 + v * 3) * v, y - 0.06 * v * Math.sin(u * 7), z + 0.018 + v * len]; }, null,
       { color: MOURN, skin: (x, y, zz) => ['el' + S, 'sl' + S, smooth(0.0, 0.05, zz - z - 0.018)], paint: (x, y, zz, c) => { c.multiplyScalar(0.75 + 0.5 * noise(y * 16, zz * 9, 2)); c.lerp(_ink, 0.7 * smooth(0.2, 0.5, zz)); }, flow: (x, y, zz) => 0.35 * smooth(0.1, 0.45, zz), uvs: [5, 5] });
@@ -285,11 +302,11 @@ const MODES = ['patrol', 'idle', 'listen', 'chase', 'reach', 'flinch', 'carry', 
 const POSE = 1 / 8, SETTLE = 1 / 12;
 
 export function createHush({ quality = 2 } = {}) {
-  const c = new Character(2.7), D = [0.68, 0.84, 1][clamp(quality | 0, 0, 2)]; c.kind = 'hush';
+  const c = new Character(2.7), D = [0.5, 0.8, 1][clamp(quality | 0, 0, 2)]; c.kind = 'hush';
   const rig = new Rig(HUSH_RIG), B = rig.by, bones = rig.bones, ix = rig.index, P = new Poser(rig, 13);
-  const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, flow: true, suck: true, wave: 0.03, rim: 0x9fb4e6, rimAmt: 0.5 }));
+  const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, flow: true, suck: true, wave: 0.03, rim: 0x9fb4e6, rimAmt: 0.26 }));
   const mesh = skinned(cached('hush:' + D, () => hushGeo(D)), rig, mat); c.body.add(mesh);
-  const fm = c.use(hookMaterial(new THREE.MeshStandardMaterial({ map: faceMap(), roughness: 0.42, metalness: 0 }), { suck: true, rim: 0x9fb4e6, rimAmt: 0.5 }));
+  const fm = c.use(hookMaterial(new THREE.MeshStandardMaterial({ map: faceMap(), roughness: 0.42, metalness: 0 }), { suck: true, rim: 0x9fb4e6, rimAmt: 0.1 }));
   const face = skinnedShare(cached('hushface:' + D, () => faceGeo(D)), mesh, fm); face.castShadow = true; c.body.add(face);
   const glow = halo(0xc9d4ff, 3.0, 0); glow.position.set(0, 2.2, 0.1); glow.visible = false; c.body.add(glow); c.own.push(glow.material);
   const hb = B.head, dy = HC - rig.rest.head.y, dz = HZ - rig.rest.head.z;
@@ -370,10 +387,10 @@ export function createHush({ quality = 2 } = {}) {
         w = br; P.rot('hips', 0.02); P.rot('spine', 0.09 + br * 0.015); P.rot('chest', 0.12 + br * 0.025); neck(0.05, 0.02, 0.02, 0.03 * Math.sin(t * 0.8)); hp = 0.30 + 0.06 * br; hr = 0.10 * Math.sin(t * 0.7); look = 0.25; lids = 0.12; turn = 2; wantX = 0; roll = 0.03 * Math.sin(t * 0.8); wind = 0.35;
         grip('R', 0.2, 0.3, 0.2, 0.05, 0.2, 0.1, -0.3, 0.7); grip('L', 0.2, 0.3, 0.2, 0.05, 0.2, 0.1, -0.3, 0.7); doR = doL = 8; break;
       case 'lunge': { // over you, arms up, everything spread
-        const e = smooth(0, 0.2, at), j = (rnd - 0.5) * 0.10; P.mov('hips', 0, -0.10 * e, -0.12 * e); P.rot('hips', -0.28 * e); P.rot('spine', -0.34 * e); P.rot('chest', -0.24 * e, 0, j); neck(0.05, 0.14, 0.2, j); hp = -0.18; hr = j * 2.5; turn = 30; lids = 1; look = 0.6; wantX = -0.18; wind = 2.4; k = 0.97;
+        const e = at < 0.02 ? 0.6 : 1, j = (rnd - 0.5) * 0.10; P.mov('hips', 0, -0.10 * e, -0.12 * e); P.rot('hips', -0.28 * e); P.rot('spine', -0.34 * e); P.rot('chest', -0.24 * e, 0, j); neck(0.05, 0.14, 0.2, j); hp = -0.18; hr = j * 2.5; turn = 30; lids = 1; look = 0.6; wantX = -0.18; wind = 2.4; k = 0.97;
         grip('R', -0.15, 0.5, 0.45, -0.25, 0.45, 0.35, -0.6, 1.5); grip('L', -0.15, 0.5, 0.45, -0.25, 0.45, 0.35, -0.6, 1.5); doR = doL = 9; break; }
       case 'grab': { // her face stops a hand's breadth from yours and the fingers close in from the sides
-        const e = at < 0.02 ? 0.72 : 1, j = (rnd - 0.5) * 0.05; w = smooth(0.2, 0.75, at); P.mov('hips', 0, -0.24 * e, 0.02); P.rot('hips', -0.36 * e); P.rot('spine', -0.42 * e); P.rot('chest', -0.36 * e, 0, j); neck(-0.05, 0.1, 0.16, 0.06 + j); hp = 0; hr = 0.14 + j * 2 - (at > 0.5 && hash(i8 >> 1, 1, 1) > 0.5 ? 0.3 : 0); turn = 40; lids = 1; look = 0.5; wantX = -0.2; wind = 1.5; k = 0.97;
+        const e = at < 0.02 ? 0.72 : 1, j = (rnd - 0.5) * 0.05; w = smooth(0.2, 0.75, at); P.mov('hips', 0, -0.74 * e, 0.43 * e); P.rot('hips', -0.30 * e); P.rot('spine', -0.35 * e); P.rot('chest', -0.30 * e, 0, j); neck(-0.25, 0, 0.15, 0.06 + j); hp = 0; hr = 0.14 + j * 2 - (at > 0.5 && hash(i8 >> 1, 1, 1) > 0.5 ? 0.3 : 0); turn = 40; lids = 1; look = 0.5; wantX = -0.2; wind = 1.5; k = 0.97;
         grip('R', -0.05 + w * 0.35, 0.3 + w * 0.45, 0.3, -0.12 + w * 0.3, 0.3 + w * 0.35, 0.3, -0.2, 1.1); grip('L', -0.05 + w * 0.35, 0.3 + w * 0.45, 0.3, -0.12 + w * 0.3, 0.3 + w * 0.35, 0.3, -0.2, 1.1); doR = doL = 10; break; }
       default: // idle: she waits, and sways a little, as you would with a baby on your hip
         P.mov('hips', 0.012 * br, 0, 0); P.rot('spine', -0.04, 0, 0.02 * br); P.rot('chest', -0.07, 0, -0.03 * br); neck(-0.36, -0.40, -0.24, 0.10); hp = -0.12; hr = 0.13 + (tic ? 0.12 : 0); hy = Math.sin(t * 0.33) * 0.3; lids = 0.55 + 0.35 * aware;
@@ -382,7 +399,7 @@ export function createHush({ quality = 2 } = {}) {
     // expression
     const f = c.forcedFace; if (f === 'scare' || f === 'open') lids = 1; else if (f === 'asleep' || f === 'sing') lids = 0.05; else if (!scare && hash(Math.floor(t * 0.9), 7, 7) > 0.72 && (t * 0.9) % 1 < 0.14) lids = 0.05;
     lid = snap ? lids : lerp(lid, lids, scare ? 1 : 0.7);
-    suck += ((mode === 'grab' ? 1 : mode === 'lunge' ? 0.85 : f === 'scare' ? 0.9 : 0) - suck) * (scare || f === 'scare' ? 0.85 : 0.5); if (suck < 0.01) suck = 0;
+    suck += ((mode === 'grab' ? 1 : mode === 'lunge' ? 0.85 : f === 'scare' ? 0.9 : 0) - suck) * (scare || f === 'scare' ? 0.92 : 0.5); if (suck < 0.01) suck = 0;
     sing += ((mode === 'sing' || f === 'sing' ? 1 : 0) - sing) * (1 - Math.exp(-h * 2.4)); const mouth = smooth(0.35, 0.8, sing) * (0.72 + 0.34 * Math.abs(Math.sin(t * 1.9)) + 0.1 * rnd);
     P.scale('stT', sing > 0.3 ? 0.001 : 1); P.scale('stL', sing > 0.3 ? 1 : 0.001); P.scale('mouth', Math.max(0.001, mouth)); P.rot('ldL', lerp(-1.25, 0.62, lid), 0, 0); P.rot('ldR', lerp(-1.25, 0.62, lid), 0, 0);
     // looking: the eyes arrive first, the head last
@@ -391,7 +408,7 @@ export function createHush({ quality = 2 } = {}) {
     const kk = snap ? 1 : 1 - Math.exp(-h * turn); headYaw += (clamp(hy + behind, -1.35, 1.35) - headYaw) * kk; headP += (hp - headP) * (snap ? 1 : Math.max(kk, 0.5)); headR += (hr - headR) * (snap ? 1 : 0.8);
     P.rot('neck', 0, headYaw * 0.25, 0); P.rot('nk2', 0, headYaw * 0.2, 0);
     const ey = clamp((la ? la[0] : 0) - headYaw, -0.5, 0.5), ep = clamp((la ? la[1] : 0) - headP, -0.35, 0.35); P.rot('eyL', ep, ey, 0); P.rot('eyR', ep, ey, 0); P.rot('ndl', clamp(-headP, -0.25, 0.8), 0, -headR * 0.8);
-    P.apply(h, mode, snap);
+    P.apply(h, mode, snap || scare && at < 0.02);
     // the head is set level with the room, not with the neck
     for (const i of SPINE) fk(i); _q.setFromRotationMatrix(M[ix.nk3]).invert(); hb.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(headP, headYaw, headR, 'YXZ'))); fk(ix.head);
     switch (doR) {
@@ -400,23 +417,23 @@ export function createHush({ quality = 2 } = {}) {
       case 3: hand(AR, 0, 0.60 + 0.03 * w, 1.13 + 0.08 * w, -1.02, 0.30, -0.16, -0.95, -0.55, 0.78, -0.1, 1, 0.1, 0.35); break;
       case 4: hand(AR, 0, 0.02, 1.52 + 0.02 * w, -1.42, 0.0, -0.10, -1, -0.15, -1, 0, 0.8, -0.8, 0.2); break;
       case 5: hand(AR, 2, 0.17, 0.05, -0.27, -0.95, 0.30, 0.05, 0.1, 0.1, -1, 0.9, 0.35, -0.5); break;
-      case 6: hand(AR, 1, 0.07, -0.20, -0.36, -0.95, 0.12, -0.30, -0.1, 1, 0.25, 1, -0.55, 0.1); break;
+      case 6: hand(AR, 1, 0.10, -0.12, -0.36, -0.95, 0.12, -0.30, -0.1, 1, 0.25, 1, -0.55, 0.1); break;
       case 7: hand(AR, 0, 0.235, 0.86, 0, 0.02, -1, -0.03, -1, 0, 0.05, 0.6, 0, 1); break;
       case 8: hand(AR, 1, 0.52, -0.02 + 0.03 * w, -0.40, 0.55, 0.45, -0.72, -0.25, 0.95, 0.1, 0.7, -1, 0.3); break;
       case 9: hand(AR, 0, 0.56, 1.92, -0.72, 0.10, 0.62, -0.78, -0.35, -0.5, -0.8, 1, 0.3, 0.3); break;
-      case 10: hand(AR, 0, 0.40 - 0.10 * w, 1.44, -0.78, -0.12 - 0.2 * w, 0.42, -0.9, -0.95, 0, 0.35, 1, -0.2, 0.3); break;
+      case 10: hand(AR, 0, 0.35 - 0.06 * w, 1.42, -0.74, -0.16 - 0.2 * w, 0.42, -0.9, -0.95, 0, 0.35, 1, -0.2, 0.3); break;
     }
     switch (doL) {
       case 1: hand(AL, 0, 0.36, 0.93 + 0.012 * br, -0.20, 0.32, -0.80, -0.50, -0.55, 0, 0.85, 0.7, 0.1, 0.8); break;
       case 2: hand(AL, 0, 0.44, 1.02, -0.10, 0.42, -0.88, -0.12, 0.1, -0.2, 1, 0.8, 0.2, 0.7); break;
       case 3: hand(AL, 0, 0.60 + 0.03 * w, 1.13 - 0.08 * w, -1.02, 0.30, -0.16, -0.95, -0.55, 0.78, -0.1, 1, 0.1, 0.35); break;
-      case 4: hand(AL, 0, 0.30, 1.38, 0.18, 0.1, 0.72, -0.62, -0.9, 0, -0.4, 0.9, -0.2, 1); break;
+      case 4: hand(AL, 0, 0.46, 1.55, 0.16, 0.12, 0.95, -0.25, -0.5, 0, -0.85, 1, -0.5, 0.5); break;
       case 5: hand(AL, 0, 0.42, 1.80, -0.74, 0.12, 0.93, 0.25, -0.05, 0.25, -1, 0.9, -0.6, 0.2); break;
-      case 6: hand(AL, 1, 0.13, -0.10, -0.35, -0.90, 0.30, -0.28, -0.2, 0.85, 0.5, 1, -0.6, 0.1); break;
+      case 6: hand(AL, 1, 0.16, 0.0, -0.37, -0.90, 0.16, -0.32, -0.2, 0.85, 0.5, 1, -0.6, 0.1); break;
       case 7: hand(AL, 0, 0.235, 0.86, 0, 0.02, -1, -0.03, -1, 0, 0.05, 0.6, 0, 1); break;
       case 8: hand(AL, 1, 0.52, -0.02 + 0.03 * w, -0.40, 0.55, 0.45, -0.72, -0.25, 0.95, 0.1, 0.7, -1, 0.3); break;
       case 9: hand(AL, 0, 0.62, 2.02, -0.60, 0.16, 0.66, -0.72, -0.35, -0.5, -0.8, 1, 0.3, 0.3); break;
-      case 10: hand(AL, 0, 0.42 - 0.12 * w, 1.52, -0.74, -0.12 - 0.2 * w, 0.42, -0.9, -0.95, 0, 0.35, 1, -0.2, 0.3); break;
+      case 10: hand(AL, 0, 0.36 - 0.08 * w, 1.50, -0.72, -0.16 - 0.2 * w, 0.42, -0.9, -0.95, 0, 0.35, 1, -0.2, 0.3); break;
     }
     solve(AR, snap ? 1 : k); solve(AL, snap ? 1 : k); skirt();
     mat.userData.u.uSuck.value = fm.userData.u.uSuck.value = suck; glow.visible = sing > 0.03; glow.material.opacity = 0.16 * sing;

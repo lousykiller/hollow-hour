@@ -113,14 +113,14 @@ export function flashlight(b) {
   b.add(blob(0.036, 0.009, 0.036, { w: 10, h: 4 }), { ...m, color: '#fff0c0', emit: 2.2, p: [x, 0.432, z] });
   b.add(torus(0.022, 0.006, 10, 4), { ...m, color: '#8a2b24', p: [x, 0.585, z], r: [PI / 2, 0, 0] });
 }
-export function headset(b, q) {
-  const ring = (bone, C, rx, ry, tilt) => {
+export function headset(b, q, { band: metal = '#26241f', cup = '#2b2823', pad = '#5a4636', ring = '#b9b2a2', padTile = 'leather' } = {}) {
+  const loop = (bone, C, rx, ry, tilt) => {
     const band = []; for (let i = 0; i <= 8; i++) { const a = lerp(-1.65, 1.65, i / 8); band.push([Math.sin(a) * rx, C[1] + Math.cos(a) * ry * Math.cos(tilt), C[2] + Math.cos(a) * ry * Math.sin(tilt)]); }
-    b.add(tube(band, 0.0115, { seg: 18, sides: 6, flat: 2, normal: [0, Math.sin(-tilt), Math.cos(tilt)] }), { bone, color: '#26241f', rough: 0.45 });
-    for (const k of [-1, 1]) { const p = [k * (rx + 0.004), C[1] - 0.012, C[2]]; b.add(blob(0.026, 0.05, 0.045, { e1: 2.6, e2: 2.6, w: 12, h: 9 }), { bone, color: '#2b2823', rough: 0.4, p: [p[0] + k * 0.012, p[1], p[2]] }); b.add(torus(0.034, 0.014, 14, 6), { bone, color: '#5a4636', tile: 'leather', p: [p[0] - k * 0.012, p[1], p[2]], r: [0, PI / 2, 0], s: [1, 1.15, 1] }); b.add(torus(0.021, 0.0045, 14, 4), { bone, color: '#b9b2a2', metal: 0.7, rough: 0.4, p: [p[0] + k * 0.037, p[1], p[2]], r: [0, PI / 2, 0] }); }
+    b.add(tube(band, 0.0115, { seg: 18, sides: 6, flat: 2, normal: [0, Math.sin(-tilt), Math.cos(tilt)] }), { bone, color: metal, rough: 0.45 });
+    for (const k of [-1, 1]) { const p = [k * (rx + 0.004), C[1] - 0.012, C[2]]; b.add(blob(0.026, 0.05, 0.045, { e1: 2.6, e2: 2.6, w: 12, h: 9 }), { bone, color: cup, rough: 0.4, p: [p[0] + k * 0.012, p[1], p[2]] }); b.add(torus(0.034, 0.014, 14, 6), { bone, color: pad, tile: padTile, p: [p[0] - k * 0.012, p[1], p[2]], r: [0, PI / 2, 0], s: [1, 1.15, 1] }); b.add(torus(0.021, 0.0045, 14, 4), { bone, color: ring, metal: 0.7, rough: 0.4, p: [p[0] + k * 0.037, p[1], p[2]], r: [0, PI / 2, 0] }); }
   };
-  ring('phonesEars', [0, HC - 0.005, 0.02], RX + 0.012, RY + 0.045, 0);
-  const bone = 'phonesNeck'; b.add(tube([[-0.074, 1.135, -0.115], [-0.108, 1.175, -0.05], [-0.1, 1.2, 0.04], [0, 1.212, 0.105], [0.1, 1.2, 0.04], [0.108, 1.175, -0.05], [0.074, 1.135, -0.115]], 0.0115, { seg: 20, sides: 6 }), { bone, color: '#26241f', rough: 0.45 });
-  for (const k of [-1, 1]) { const r = [0.35, k * -0.55, k * 0.3]; b.add(blob(0.038, 0.044, 0.02, { e1: 2.6, e2: 2.6, w: 14, h: 9 }), { bone, color: '#2b2823', rough: 0.4, p: [k * 0.072, 1.115, -0.128], r }); b.add(torus(0.021, 0.0045, 14, 4), { bone, color: '#b9b2a2', metal: 0.7, rough: 0.4, p: [k * 0.08, 1.112, -0.148], r }); b.add(torus(0.032, 0.012, 14, 6), { bone, color: '#5a4636', tile: 'leather', p: [k * 0.066, 1.117, -0.113], r }); }
+  loop('phonesEars', [0, HC - 0.005, 0.02], RX + 0.012, RY + 0.045, 0);
+  const bone = 'phonesNeck'; b.add(tube([[-0.074, 1.135, -0.115], [-0.108, 1.175, -0.05], [-0.1, 1.2, 0.04], [0, 1.212, 0.105], [0.1, 1.2, 0.04], [0.108, 1.175, -0.05], [0.074, 1.135, -0.115]], 0.0115, { seg: 20, sides: 6 }), { bone, color: metal, rough: 0.45 });
+  for (const k of [-1, 1]) { const r = [0.35, k * -0.55, k * 0.3]; b.add(blob(0.038, 0.044, 0.02, { e1: 2.6, e2: 2.6, w: 14, h: 9 }), { bone, color: cup, rough: 0.4, p: [k * 0.072, 1.115, -0.128], r }); b.add(torus(0.021, 0.0045, 14, 4), { bone, color: ring, metal: 0.7, rough: 0.4, p: [k * 0.08, 1.112, -0.148], r }); b.add(torus(0.032, 0.012, 14, 6), { bone, color: pad, tile: padTile, p: [k * 0.066, 1.117, -0.113], r }); }
 }
 

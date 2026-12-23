@@ -1,7 +1,7 @@
 // Hand-made puppets for the living: carved and painted heads with glass eyes and real eyelids, thin necks and wrists, big hands and shoes,
 // clothes sewn a size too large. Same bones, same animations and same interface as humans.js; moved in stop motion, twelve poses a second.
 import * as THREE from 'three';
-import { clamp, lerp, Rig, Builder, Poser, skinned, cached, bodyMaterial } from './core.js';
+import { clamp, lerp, halo, Rig, Builder, Poser, skinned, cached, bodyMaterial } from './core.js';
 import { Face, facePatch } from './face.js';
 import { Character } from './base.js';
 import { PI, TAU, HC, RX, RY, RZ, EX, EY, ER, frontZ, head, flashlight } from './carve.js';
@@ -30,6 +30,7 @@ function drawFace(g, { expr, open }, st) {
   const jd = open * 0.012; for (const d of [-1, 1]) { g.strokeStyle = 'rgba(24,10,6,0.62)'; g.lineWidth = 2; g.beginPath(); g.moveTo(X(d * 0.05), Y(-0.108)); g.quadraticCurveTo(X(d * 0.051), Y(-0.14 - jd), X(d * 0.043), Y(-0.185)); g.stroke(); }
   g.strokeStyle = 'rgba(30,14,8,0.5)'; g.lineWidth = 1.1; g.beginPath(); g.moveTo(X(-0.001), Y(0.085)); g.lineTo(X(0.012), Y(0.07)); g.lineTo(X(0.01), Y(0.056)); g.stroke();
   if (h.freckles) { g.fillStyle = 'rgba(96,44,20,0.55)'; for (const d of [-1, 1]) for (const [a, b] of [[0.05, -0.05], [0.062, -0.058], [0.075, -0.05], [0.057, -0.068], [0.07, -0.07], [0.088, -0.062]]) { g.beginPath(); g.arc(X(d * a + 0.003 * d), Y(b), 2.1, 0, TAU); g.fill(); } }
+  if (h.old) { g.strokeStyle = `rgba(70,34,22,${0.5 * h.old})`; g.lineWidth = 2; g.beginPath(); for (const d of [-1, 1]) { g.moveTo(X(d * 0.03), Y(-0.062)); g.quadraticCurveTo(X(d * 0.056), Y(-0.082), X(d * 0.058), Y(-0.108)); for (const k of [0, 1]) { g.moveTo(X(d * 0.112), Y(0.008 - k * 0.012)); g.lineTo(X(d * 0.128), Y(0.014 - k * 0.024)); } g.moveTo(X(d * 0.034), Y(-0.045)); g.quadraticCurveTo(X(d * 0.066), Y(-0.06), X(d * 0.1), Y(-0.042)); } for (const y of [0.088, 0.1]) { g.moveTo(X(-0.05), Y(y)); g.quadraticCurveTo(X(0), Y(y + 0.007), X(0.05), Y(y)); } g.stroke(); }
   // brows: two brush strokes
   const B = { neutral: [0, 0], smile: [0.004, 0.002], scared: [0.02, -0.004], talk: [0.004, 0.002], asleep: [-0.004, -0.006], grit: [-0.014, 0.008], sad: [0.015, -0.01], tired: [0.004, -0.01], sing: [0.012, 0] }[expr] || [0, 0];
   const bw = h.browW ?? 1; g.fillStyle = h.line; for (const d of [-1, 1]) { const q = d < 0 && expr === 'neutral' && h.smirk ? 0.006 : 0, y0 = 0.058 + B[0] + (sc ? 0.008 : 0), y1 = 0.057 + B[1] + q, ym = 0.073 + (B[0] + B[1]) / 2 + q; g.beginPath(); g.moveTo(X(d * 0.022), Y(y0)); g.quadraticCurveTo(X(d * 0.065), Y(ym + 0.01 * bw), X(d * 0.116), Y(y1)); g.quadraticCurveTo(X(d * 0.065), Y(ym - 0.009 * bw), X(d * 0.024), Y(y0 - 0.015 * bw)); g.closePath(); g.fill(); }
@@ -49,20 +50,21 @@ const LIDS = { neutral: -0.1, smile: 0.26, scared: -0.3, talk: 0.02, asleep: 1, 
 export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 'neck' } = {}, { pose, autoFace, armPose, clearArm, sleepers }) {
   const h = { ...LOOK[kind] }; if (variant) h.top = '#' + new THREE.Color(h.top).offsetHSL([0, 0.52, 0.3, 0.74][variant % 4], 0, 0).getHexString();
   const q = [0.6, 0.78, 1][quality] ?? 1, scale = h.height / 1.66, defs = defsFor(h), rig = new Rig(defs), c = new Character(h.height); c.kind = kind; c.variant = variant; c.phase = 0;
-  const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, rimAmt: 0.5, softSkin: 1 })); c.body.add(skinned(cached(`p:${kind}:${variant}:${quality}`, () => { const b = new Builder(defs); head(b, h, q); WARDROBE[kind](b, h, q); flashlight(b); return b.build(); }), rig, mat));
+  const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, rim: h.rim, rimAmt: h.rimAmt ?? 0.5, softSkin: 1 })); c.body.add(skinned(cached(`p:${kind}:${variant}:${quality}`, () => { const b = new Builder(defs); head(b, h, q); WARDROBE[kind](b, h, q); flashlight(b); return b.build(); }), rig, mat));
   const hb = rig.by.head, dy = HC - rig.rest.head.y, face = new Face({ h, lid: h.skin, drawFn: drawFace }, cached('pface' + kind, () => facePatch((x, y) => frontZ(x, y, h), FACE_W, FY0, FY1, 0.0065)), { rough: 0.7 });
   face.mesh.position.set(0, dy, 0); hb.add(face.mesh); c.faces.push(face); c.use(face.material); c.body.scale.setScalar(scale);
   c.anchor('head', hb, 0, dy, 0); c.anchor('face', hb, 0, dy, -RZ); c.anchor('ankle', rig.by.ftR, 0, 0.03, 0); c.anchor('ankleL', rig.by.ftL, 0, 0.03, 0); c.anchor('torch', rig.by.torch, 0, -0.14, 0); c.anchor('hand', rig.by.haR, 0, -0.06, -0.01); c.anchor('chest', rig.by.chest);
+  if (h.glow) { const g = halo(...h.glow); g.position.y = 0.95; c.body.add(g); c.own.push(g.material); }
   const P = new Poser(rig, 16); c.poser = P; c.rig = rig; attachHats(c, hb, dy, 0.68);
   let acc = 1, was = '', lid = 0.1, sway = 0, sv = 0, lastYaw = 0, zz = null;
   c.update = (dt, s = {}) => {
-    dt = Math.min(dt, 0.1); c.place(dt, s); let anim = s.emote || s.anim || 'idle'; if (s.mode === 'asleep') anim = 'asleep'; c.tick(anim, dt);
+    dt = Math.min(dt, 0.1); c.place(dt, s); if (h.float) c.body.position.y = h.float + Math.sin(c.time * 1.7) * h.float * 0.4; let anim = s.emote || s.anim || 'idle'; if (s.mode === 'asleep') anim = 'asleep'; c.tick(anim, dt);
     const sp = s.speed ?? (anim === 'run' ? 4.2 : anim === 'walk' ? 2.2 : anim === 'sneak' ? 1 : 0), stride = anim === 'run' ? 2.1 : anim === 'sneak' ? 0.95 : 1.4;
     if (anim === 'walk' || anim === 'run' || anim === 'sneak' || anim === 'carry' || anim === 'carried') c.phase += dt * clamp(sp, 0.6, 6) / stride * TAU / scale;
     c.danceVariant = s.dance ?? (variant + Math.floor(c.animT / 7)) % 4; c.light(s, dt);
     zz = sleepers(c, anim === 'asleep', zz, scale);
     acc += dt; if (acc < STEP && anim === was && dt > 0) return; const d = Math.min(0.1, acc); acc = 0; was = anim; // stop motion: hold every pose for a twelfth of a second
-    P.begin(); pose(c, P, anim, c.time, c.animT, s); const hi = P.i('hips'); P.t[hi + 3] *= 1.16; P.t[hi + 4] *= 1.2; P.t[hi + 5] *= 1.16; // longer legs than the first cast
+    P.begin(); pose(c, P, anim, c.time, c.animT, s); if (h.big) P.scale('head', h.big); if (h.skirt && /walk|run|sneak/.test(anim)) for (const n of ['thL', 'thR', 'knL', 'knR']) P.t[P.i(n)] *= h.skirt; // small steps under a long hem const hi = P.i('hips'); P.t[hi + 3] *= 1.16; P.t[hi + 4] *= 1.2; P.t[hi + 5] *= 1.16; // longer legs than the first cast
     const up = s.torch && ['idle', 'walk', 'run', 'sneak', 'jump', 'fall', 'land'].includes(anim);
     if (up) { clearArm(P, 'R'); armPose(P, 'R', 0.4 + (s.pitch || 0) * 0.8 + (anim === 'run' ? Math.sin(c.phase) * 0.18 : 0) + (anim === 'sneak' ? 0.35 : 0), -0.05, 0.1, 1.15, 0); }
     P.scale('torch', s.torch && anim !== 'asleep' ? 1 : 0.001); const ears = (s.headphones ?? at) === 'ears'; for (const n of ['phones', 'cord']) { P.scale(n + 'Ears', ears ? 1 : 0.001); P.scale(n + 'Neck', ears ? 0.001 : 1); }
