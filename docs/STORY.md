@@ -10,13 +10,15 @@ Everyone in the house is stuck keeping the last promise they made. Nobody is a m
 
 | Who | The promise | How they are released |
 |---|---|---|
-| Mr. Suet, cook | "No child goes hungry in my house." | Someone finally sits down and finishes the soup |
-| Nanny Nettle | "I will never take my eyes off her." | Pip tells her she can blink |
-| Thorne, gardener | "I will see the paths clear, so no one is ever lost." | All four lanterns lit, he sees his own way home |
-| Mr. Latch, butler | "No guest leaves without a proper goodnight." | Everyone says goodnight to him |
+| Mr. Suet, cook | "No child goes hungry in my house." | Someone finishes the supper Pip could not |
+| Nanny Nettle | "I will never take my eyes off her." | Someone else takes the watch, and Pip tells her she can blink |
+| Thorne, gardener | "I will see the paths clear, so no one is ever lost." | He learns the doctor got home, and sees his own way |
+| Mr. Latch, butler | "No guest leaves without a proper goodnight." | He gets to say goodnight to Pip |
 | Odette, mother, the Hush | "I will sing until you sleep." | Her voice is given back |
 | Alistair, father, the Voice and the Keeper | "I will not let you go." | Everyone lets go together |
 | The four friends | The dare. Nobody promised Wren anything, and that is the point | They go in, and nobody gets left |
+
+Each of the house's people is a case to solve across their wing: signs, a creepy welcome, the work, the truth, the release. The full design is in [CASES.md](CASES.md), and it wins for how each release works.
 
 ## What really happened
 In 1926 Pip Vane, eight, was dying of a sleeping sickness. Alistair, a clockmaker, built a clock that stops the night, so the morning that would take her could never come. Odette's lullaby would have let Pip go to sleep for good, so he took her voice and used it to seal the clock. It has been 3:07 ever since.

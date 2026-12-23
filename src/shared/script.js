@@ -245,6 +245,84 @@ export const SCRIPT = {
   ge_film: { who: 'gerald', text: 'She was trying to help. I hid from her. The whole time, I hid from her.', dur: 6 },
   ge_odette: { who: 'odette', text: 'You were very good at hiding. Come on, love. Home.', dur: 5 },
 
+  // ========== The cases (docs/CASES.md): every resident is a process to solve ==========
+  // Guest book. A page fills in as players learn it: _promise, _wrong, _need. Then the DEPARTED line.
+  gb_first: { who: 'party', tag: 'bark', text: ["That's my name. The ink is still wet.", 'Two columns. Arrived and departed. Nobody ever departed.'] },
+  gb_suet_promise: { who: 'house', tag: 'note', text: 'MR. SUET, COOK. "No child goes hungry in my house."' },
+  gb_suet_wrong: { who: 'house', tag: 'note', text: "Pip's last supper came back untouched." },
+  gb_suet_need: { who: 'house', tag: 'note', text: 'He needs somebody to finish the supper she could not.' },
+  gb_nettle_promise: { who: 'house', tag: 'note', text: 'NANNY NETTLE. "I will never take my eyes off her."' },
+  gb_nettle_wrong: { who: 'house', tag: 'note', text: 'She closed them once. For one minute.' },
+  gb_nettle_need: { who: 'house', tag: 'note', text: 'She needs somebody else to take the watch.' },
+  gb_thorne_promise: { who: 'house', tag: 'note', text: 'THORNE, GARDENER. "I will see the paths clear, so no one is ever lost."' },
+  gb_thorne_wrong: { who: 'house', tag: 'note', text: 'The doctor never came. He thinks the man is still out there.' },
+  gb_thorne_need: { who: 'house', tag: 'note', text: 'He needs to know that nobody was lost.' },
+  gb_latch_promise: { who: 'house', tag: 'note', text: 'MR. LATCH, BUTLER. "No guest leaves without a proper goodnight."' },
+  gb_latch_wrong: { who: 'house', tag: 'note', text: 'One guest went up without hers.' },
+  gb_latch_need: { who: 'house', tag: 'note', text: 'He needs to say one more goodnight.' },
+  gb_departed: { who: 'house', tag: 'card', text: 'DEPARTED, 3:07' },
+  gb_signout: { who: 'house', tag: 'card', text: 'DEPARTED, 7:42 IN THE MORNING' },
+
+  // Suet
+  case_suet_sit: { who: 'suet', text: ['A little one! Sit. SIT. You are skin and bone.', 'Napkin. Elbows. There we are.'] },
+  case_suet_listen: { who: 'suet', tag: 'mutter', text: ['I cannot hear you chewing.', 'Is it nice? Is it too hot?', 'All of it, now. Down to the picture on the bottom.'] },
+  case_suet_empty: { who: 'party', tag: 'bark', text: ["There's nothing IN this. Keep going, he's listening.", 'Mmm. Delicious. Somebody help me.'] },
+  case_suet_seconds: { who: 'suet', text: 'SECONDS!' },
+  case_suet_note: { who: 'pip', tag: 'note', text: "NOT HUNGRY, COOK. IT ISN'T YOUR COOKING. P." },
+  case_suet_wrong_feast: { who: 'suet', text: 'You LIKE it! There is more. There is always MORE.' },
+  case_suet_wrong_empty: { who: 'suet', text: 'You have not TOUCHED it. She never touched it.' },
+  case_suet_read: { who: 'party', text: 'It says, not hungry, Cook. It isn\'t your cooking.', dur: 6 }, // read aloud to him: he cannot see it
+  case_suet_pip: { who: 'pip', tag: 'chalk', text: 'IT WAS NEVER YOUR COOKING' }, // writes itself on the kitchen board: Pip does not speak until act 3
+  case_suet_turn: { who: 'suet', text: 'There was a note? I never turned it over.', dur: 6 },
+  // Nettle
+  case_nettle_beds: { who: 'nettle', text: 'Stand by your beds.', dur: 3 },
+  case_nettle_inspect: { who: 'nettle', text: ['Hands.', 'Teeth.', 'Shoes. Whose are THOSE?', 'Stand up straight, child.', 'You have been crying. Or you will be.'] },
+  case_nettle_count: { who: 'nettle', text: ['And one more. There is always one more.', 'All present. And you, dear, at the end.'] },
+  case_nettle_extra: { who: 'party', tag: 'bark', text: ['Who is she tucking in? That bed is empty.', 'She counted one too many. Tell me she counted wrong.'] },
+  case_nettle_book: { who: 'nettle', tag: 'note', text: 'TWO, ASLEEP. THREE, ASLEEP. SIX PAST, ONLY RESTING MY EYES.' },
+  case_nettle_wrong_dark: { who: 'nettle', text: "I can't SEE her. I can't SEE HER." },
+  case_nettle_wrong_eye: { who: 'nettle', text: 'Oh, how thoughtful. Now I can see you too.' },
+  case_nettle_watch: { who: 'nettle', text: 'You will not look away? Not for one minute?', dur: 5 },
+  case_nettle_promise: { who: 'party', text: "I've got her. I promise.", dur: 4 },
+  // Thorne
+  case_thorne_snip: { who: 'thorne', text: ['Untidy.', 'Hold still. Just a little off the edges.', 'You are growing in the wrong direction.'] },
+  case_thorne_snipped: { who: 'party', tag: 'bark', text: ['Did something just cut my HAIR?', "That's not a branch. Branches don't click."] },
+  case_thorne_topiary: { who: 'party', tag: 'bark', text: ['That bush is wearing my jacket.', "It's us. Somebody has been cutting US."] },
+  case_thorne_note: { who: 'house', tag: 'note', text: 'ROAD CLOSED AT THE VANE GATE. TURNED BACK AT TEN TO THREE. HOME SAFE.' },
+  case_thorne_note_2: { who: 'house', tag: 'note', text: 'THERE WAS NOTHING IN MY BAG THAT WOULD HAVE HELPED HER. I AM SORRY. DR. M.' },
+  case_thorne_wrong_shears: { who: 'thorne', text: 'Then who will do the paths? Who will do the PATHS?' },
+  case_thorne_wrong_lost: { who: 'thorne', text: 'Lost? Oh, good. Good. I will never let you out of my sight.' },
+  case_thorne_home_1: { who: 'thorne', text: 'Home safe?', dur: 4 },
+  case_thorne_home_2: { who: 'thorne', text: 'All this time. And he was home in bed.', dur: 6 },
+  // Latch
+  case_latch_announce: { who: 'latch', text: ['Announcing our newest guest!', 'And another! How well you all scream.'] },
+  case_latch_coat: { who: 'latch', text: ['May I take your coat? No? Then I shall take something else.', 'Your ticket. Do not lose it. One gets so thin without one.'] },
+  case_latch_shadow: { who: 'party', tag: 'bark', text: ["Where's my shadow? Guys. Where is my SHADOW?", "He hung it up. It's on a hanger. It's WAVING."] },
+  case_latch_wrongshadow: { who: 'party', tag: 'bark', text: ["This one's not mine. It's better at dancing.", 'I took the wrong one. Why is it so tall?'] },
+  case_latch_list: { who: 'house', tag: 'note', text: 'TWO HUNDRED NAMES, ALL TICKED BUT ONE. THE LAST LINE READS: MISS PIP.' },
+  case_latch_onemore: { who: 'latch', text: 'Too kind. All too kind. But there is one more guest.', dur: 5 },
+  case_latch_wrong_door: { who: 'latch', text: 'Leaving? But you have only just arrived. ANNOUNCING!' },
+  case_latch_wrong_ticket: { who: 'latch', text: 'Checking it back in? Splendid.' },
+  case_latch_pip_1: { who: 'latch', text: 'Miss Pip. I did not see you go up.', dur: 5 },
+  case_latch_pip_2: { who: 'pip', text: "That's all right, Mr. Latch. You were busy with the coats.", dur: 5 },
+  case_latch_pip_3: { who: 'latch', text: 'I was never too busy for you, miss. I only looked it. Goodnight.', dur: 6 },
+  case_latch_pip_4: { who: 'pip', text: 'Goodnight, Mr. Latch.', dur: 4 },
+  // Odette
+  case_odette_bed: { who: 'party', tag: 'bark', text: ['Somebody just sat down next to me. Nobody sat down next to me.', 'The blanket moved. It moved UP.'] },
+  case_odette_letters: { who: 'house', tag: 'note', text: 'FORTY LETTERS. EVERY ONE BEGINS: DEAR PIP. NOT ONE IS FINISHED.' },
+  // The Voice remembers
+  case_voice_suet: { who: 'voice', text: 'You were very good with the soup. I do notice these things.' },
+  case_voice_nettle: { who: 'voice', text: 'Nanny has shut her eyes. Then I shall have to watch you all myself.' },
+  case_voice_thorne: { who: 'voice', text: 'The garden has gone quiet. I did like to hear him clipping.' },
+  case_voice_latch: { who: 'voice', text: 'That was the last of the staff. It is only family now.', dur: 5 },
+  case_jars: { who: 'party', tag: 'bark', text: ['That jar has my name on it. It speeds up when I breathe.', "There's one for each of us. They're beating."] },
+
+  // Each released resident helps once in the tower
+  help_suet: { who: 'suet', text: 'ORDER UP!' },
+  help_nettle: { who: 'nettle', text: 'Eyes front, all of you. I am looking.' },
+  help_thorne: { who: 'thorne', text: 'Let me clear that for you.' },
+  help_latch: { who: 'latch', text: 'After you.' },
+
   // ---------- Waking up (say the line for the death count, plus one of wake_player) ----------
   wake_player: { who: 'party', tag: 'bark', text: ['Who tucked me in?', 'Why are my shoes off?', "Did I die? I feel like I'd know.", "Nope. Nope. Okay. I'm up.", 'Five more minutes.', 'I live in this bed now.'] },
   wake_chalk_4: { who: 'pip', tag: 'chalk', text: 'AGAIN?' },
