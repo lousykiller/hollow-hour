@@ -2,6 +2,7 @@
 // the lenses and the people across every surface. Worked out per pixel from simple shapes, so it costs no shadow maps and can wheel round the sky in The Years.
 import * as THREE from 'three';
 import { MAT_ID } from './matnames.js';
+import { BEND } from '../style.js';
 
 const V3 = (x = 0, y = 0, z = 0) => ({ value: new THREE.Vector3(x, y, z) }), BLK = 16;
 export const GEO = { x: 10.85, zN: -29.85, zS: -8.15, cz: -19, y: 20, N: { R: 6, cy: 7 }, S: { R: 5.2, cy: 7.3 } }; // S: the size of the other three faces
@@ -57,10 +58,10 @@ export function towerMat(base, { grow = null } = {}) {
   m.customProgramCacheKey = () => base.customProgramCacheKey() + 'tower' + +!!grow; if (!grow) cache.set(k, m); return m;
 }
 /** The glass of the four faces: opal behind the numbers, clear in the middle, frost at the rim, and a blizzard behind it at three depths. */
-export function glassMat(shared) {
-  const u = { uTime: shared.uTime, uFlash: shared.uFlash, uStorm: { value: 1 }, uFall: { value: 0 }, uFrost: { value: 1 }, uOpal: V3(0.3, 0.42, 0.75), uLightC: TU.uLightC, uGlowD: V3(0, 0.3, -1), uDay: { value: 0 } };
+export function glassMat(shared, room) {
+  const u = { uTime: shared.uTime, uFlash: shared.uFlash, uStorm: { value: 1 }, uFall: { value: 0 }, uFrost: { value: 1 }, uOpal: V3(0.3, 0.42, 0.75), uLightC: TU.uLightC, uBd: { value: shared.uRoomB.value[room] }, uGlowD: V3(0, 0.3, -1), uDay: { value: 0 } };
   return new THREE.ShaderMaterial({ uniforms: u, transparent: true, depthWrite: false, side: THREE.DoubleSide,
-    vertexShader: `varying vec2 vU; varying vec3 vP; varying vec3 vT; varying vec3 vN; void main(){ vU = uv * 2.0 - 1.0; vT = normalize(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0)); vN = normalize(mat3(modelMatrix) * normal); vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+    vertexShader: `${BEND}uniform vec2 uBd; varying vec2 vU; varying vec3 vP; varying vec3 vT; varying vec3 vN; void main(){ vU = uv * 2.0 - 1.0; vT = normalize(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0)); vN = normalize(mat3(modelMatrix) * normal); vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xyz; p.xyz += hhBend(p.xyz, uBd); gl_Position = projectionMatrix * viewMatrix * p; }`,
     fragmentShader: `uniform float uTime, uFlash, uStorm, uFall, uFrost, uDay; uniform vec3 uOpal, uLightC, uGlowD; varying vec2 vU; varying vec3 vP; varying vec3 vT; varying vec3 vN;
       float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
       float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + 1.0), f.x), f.y); }

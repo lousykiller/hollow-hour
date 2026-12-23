@@ -1,6 +1,6 @@
 // Furniture of the clock tower: the four great bells, the lenses, the governor, the weights, the setting hand, and the lift cage (also in the servant stair).
 import { towerFrame, castShadow } from '../tower.js';
-import { cog, clockHand, bell, circle, rivets } from './works_kit.js';
+import { cog, clockHand, bell, circle, rivets, wob } from './works_kit.js';
 import { write } from '../paint.js';
 import { yearsOf } from '../timerace.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
@@ -36,8 +36,8 @@ export default {
     P.halo(0, 3.42, -0.1, 1.3, 'always', 0.34);
     P.part('bell', [0, 3.06, 0], b => { // swings on its headstock
       b.tube('iron', [[-X, 0, 0, 0.045], [X, 0, 0, 0.045]], 6, { color: DARK }); b.bevel('oak', -0.42, -0.1, -0.1, 0.42, 0.12, 0.1, 0.03, { color: [0.7, 0.5, 0.4] }); for (const s of [-0.3, 0.3]) b.bevel('iron', s - 0.03, -0.14, -0.11, s + 0.03, 0.14, 0.11, 0.008, { color: DARK });
-      bell(b, 'brass', 0, -0.88, 0, 0.58, [1.0, 0.76, 0.44]); for (const [y, r] of [[-0.7, 0.36], [-0.42, 0.275]]) b.tube('brass', Array.from({ length: 21 }, (_, i) => { const a = i / 20 * TAU; return [Math.sin(a) * r, y, Math.cos(a) * r, 0.012]; }), 4, { color: GOLD });
-      b.lathe('iron', 0, -1.0, 0, [[0, 0], [0.09, 0.05], [0.075, 0.13], [0.02, 0.2], [0.015, 0.8]], 8, { color: DARK });
+      bell(b, 'brass', 0, -1.12, 0, 0.72, [1.0, 0.76, 0.44]);
+      b.lathe('iron', 0, -1.3, 0, [[0, 0], [0.09, 0.05], [0.11, 0.13], [0.04, 0.26], [0.015, 0.9]], 8, { color: [0.75, 0.2, 0.2] }); // the clapper hangs out like a tongue
     });
     P.part('rope', [0.36, 3.06, -0.16], b => { b.tube('linen', [[0, 0, 0, 0.014], [0.01, -1.2, 0, 0.014], [0, -1.35, 0, 0.014]], 5, { color: [0.75, 0.6, 0.42] }); b.tube('velvet', [[0, -1.35, 0, 0.018], [0, -1.42, 0, 0.042], [0, -1.92, 0, 0.042], [0, -2.0, 0, 0.018]], 7, { color: p => (Math.floor(-p[1] * 9) % 2 ? [0.55, 0.06, 0.07] : [0.8, 0.74, 0.62]) }); b.pillow('linen', 0, -2.08, 0, 0.09, 0.1, 0.09, { nu: 7, nv: 5, e: 0.9, color: [0.75, 0.6, 0.42] }); });
     const { bell: be, rope, sign: si } = P.parts; let n0 = null, amp = 0, ph = 0, k0 = 0;
@@ -53,7 +53,8 @@ export default {
     P.part('head', [0, H, 0], b => {
       b.tube('brass', Array.from({ length: 13 }, (_, i) => { const a = Math.PI + i / 12 * Math.PI; return [Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0, 0.028]; }), 6, { color: GOLD }); for (const s of [-1, 1]) { b.pillow('brass', s * 0.5, 0.01, 0, 0.11, 0.11, 0.11, { nu: 8, nv: 5, e: 1, color: GOLD }); }
       b.tube('brass', Array.from({ length: 29 }, (_, i) => { const a = i / 28 * TAU; return [Math.cos(a) * 0.43, Math.sin(a) * 0.43, 0, 0.038]; }), 7, { color: [1.3, 1, 0.6] }); rivets(b, 'brass', [-0.15, 0.4, -0.04], [0.15, 0.4, -0.04], 3, 0.016);
-      b.pillow('glass', 0, 0, 0, 0.82, 0.82, 0.16, { e: 1, nu: 24, nv: 12, color: [0.7, 0.95, 1.2] }); b.tube('brass', [[0.43, 0, 0, 0.02], [0.56, 0.0, 0.12, 0.016], [0.56, -0.12, 0.2, 0.022]], 6, { color: GOLD });
+      b.pillow('glass', 0, 0, 0, 0.82, 0.82, 0.16, { e: 1, nu: 24, nv: 12, color: [0.7, 0.95, 1.2] }); for (let i = 0; i < 11; i++) { const a = 0.32 + i * 0.25 + wob(i, 3) * 0.04, l = 0.15 + 0.07 * Math.sin(i / 10 * Math.PI) + wob(i, 7) * 0.02; b.tube('brass', [[Math.cos(a) * 0.44, Math.sin(a) * 0.44, 0, 0.02], [Math.cos(a + 0.05) * (0.44 + l * 0.6), Math.sin(a + 0.05) * (0.44 + l * 0.6), -0.05, 0.012], [Math.cos(a + 0.14) * (0.44 + l), Math.sin(a + 0.14) * (0.44 + l), -0.13, 0.002]], 5, { color: GOLD }); } // lashes: it is an eye
+      b.tube('brass', [[0.43, 0, 0, 0.02], [0.56, 0.0, 0.12, 0.016], [0.56, -0.12, 0.2, 0.022]], 6, { color: GOLD });
     });
     P.part('glow', [0, H, 0], b => b.pillow('glowA', 0, 0, 0, 0.74, 0.74, 0.1, { e: 1, nu: 18, nv: 8, color: [1, 0.72, 0.34] }), { hidden: true });
     P.part('shut', [0, H, -0.1], b => { for (let i = 0; i < 8; i++) b.at({ rz: i * 45 }, () => b.cut('iron', [[0, 0], [0.42, -0.02], [0.4, 0.16], [0.3, 0.31]], -0.006 - i * 0.002, 0.006 - i * 0.002, { color: [0.3 + i * 0.02, 0.3, 0.36] })); }, { hidden: true }); // iris blades

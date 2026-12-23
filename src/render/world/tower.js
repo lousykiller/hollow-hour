@@ -86,7 +86,7 @@ export function buildTower(C, r) {
   W = { C, i: C.index.tower, faces: [[walls.N, A.R, A.cy, 1.3], [walls.E, O.R, O.cy, 1], [walls.S, O.R, O.cy, 1], [walls.W, O.R, O.cy, 1]], hands: [], gears: [], clock: 187, fallT: -1, first: true };
   floor(C, r, y); for (const [F, R, cy] of W.faces) face(C, F, R, cy, H, brick);
   // glass and hands
-  W.glass = glassMat(shared); W.first = true;
+  W.glass = glassMat(shared, C.index.tower); W.first = true;
   for (const [F, R, cy] of W.faces) { const mid = F.L / 2, m = new THREE.Mesh(new THREE.CircleGeometry(R - 0.02, 48), W.glass); m.position.set(...F.p(mid, cy, -0.3)); m.rotation.y = Math.atan2(F.N[0], F.N[2]); m.renderOrder = 3; C.animate(m, () => {});
     const piv = new THREE.Group(); piv.position.set(...F.p(mid, cy, 0)); piv.rotation.y = m.rotation.y; const hs = [[0.52, 0.17, 0.1, 0.17], [0.86, 0.13, 0.22, 0.28]].map(([l, w, a, b]) => { const h = mesh(C, g => clockHand(g, 'iron', R * l, w * R / 6, a, b, { color: [0.2, 0.19, 0.22] })); piv.add(h); return h; }); W.hands.push(hs); C.animate(piv, () => {}); }
   // posts, braces, wall plate, and the roof going up into the dark
@@ -144,7 +144,7 @@ export function towerFrame(S) {
   const LC = U.uLightC.value, LD = U.uLightD.value; let glow = [0.26, 0.38, 0.72];
   if (Y) {
     wv.set(mix(1, 0.32, Y.day) * Y.candle + 0.12, 0, Y.day * mix(0.42, 0.9, Y.gold), 0); tv.set(...Y.tint); shared.uFlash.value = 0;
-    const sun = Y.lightCol, mk = Y.moonK * 1.5; LC.set(sun[0] + 0.3 * mk, sun[1] + 0.5 * mk, sun[2] + mk); if (mk > sun[0]) LD.set(Math.cos(Y.a + Math.PI), Math.sin(Y.a + Math.PI) * 0.6, -Math.sin(Y.a + Math.PI) * 0.8).normalize(); else LD.set(...Y.light).normalize(); U.uSoft.value = Y.soft;
+    const sun = Y.lightCol, mk = Y.moonK * 1.5, kS = Math.max(0, sun[0] - mk) / Math.max(1e-4, sun[0]), kM = Math.max(0, mk - sun[0]); LC.set(sun[0] * kS + 0.3 * kM, sun[1] * kS + 0.5 * kM, sun[2] * kS + kM); if (mk > sun[0]) /* the beams have died away before they change sides */ LD.set(Math.cos(Y.a + Math.PI), Math.sin(Y.a + Math.PI) * 0.6, -Math.sin(Y.a + Math.PI) * 0.8).normalize(); else LD.set(...Y.light).normalize(); U.uSoft.value = Y.soft;
     glow = [0, 1, 2].map(i => mix(glow[i], [mix(0.42, 0.78, Y.gold), mix(0.27, 0.42, Y.gold), 0.14][i] * Y.tint[i], Y.day)); G.uGlowD.value.set(...(Y.day > 0.3 ? Y.sun : Y.moon)).normalize(); G.uDay.value = Y.day; G.uStorm.value = Y.snow; G.uFrost.value = Y.frost;
     U.uAge.value = Y.age; U.uDust.value = Y.dust; Object.assign(SKY, { hold: 2, moon: Y.moon, sun: Y.sun, day: Y.day, r: 0.0017, blur: Y.blur, a0: Y.trail[0], a1: Y.trail[1], tilt: Y.tilt, spin: Y.spin, cloud: Y.cloud, k: 0.5 + 0.28 * Y.gold });
     U.uHaze.value.set(mix(0.014, 0.34, Y.day) * Y.tint[0], mix(0.026, 0.2, Y.day) * Y.tint[1], mix(0.07, 0.11, Y.day) * Y.tint[2]);

@@ -39,7 +39,7 @@ export function yearsAt(p, dur = 26, calm = false) {
   const warm = mix(mix(1 - sm(0.12, 0.5, up * tilt), 0.55, flat), 1, gold), sunCol = mix3([1.0, 0.95, 0.86], [1.0, 0.6, 0.27], warm);
   const k = run ? 0.32 * sm(0.8, 1, p > 0.83 ? 1 : blur) : calm ? sunUp : sm(-0.02, 0.3, ls) * (1 - sm(0.3, 0.6, rate) * 0.45) * (1 - sm(0, 0.8, blur)), kk = mix(k, 1.45, gold);
   return { p, days, rate, blur, day, gold, tint, year, a, tilt, sun: arc(a, tilt), moon: arc(a + Math.PI, Math.max(0.2, tilt)),
-    light: arc(la, mix(Math.max(tilt, 0.42), REST_TILT + 0.05, gold)), lightCol: sunCol.map(c => c * kk * 7.5), soft: calm ? 0.25 : (0.3 * sm(0, 0.05, p) + 0.7 * sm(0.2, 0.6, rate)) * (1 - land), moonK: mix(sm(-0.02, 0.2, -up) * (1 - flat), 0, Math.max(blur, gold)),
+    light: arc(la, mix(Math.max(tilt, 0.42), REST_TILT + 0.05, gold)), lightCol: sunCol.map(c => c * kk * 7.5), soft: calm ? 0.25 : (0.3 * sm(0, 0.05, p) + 0.7 * sm(0.2, 0.6, rate)) * (1 - land), moonK: calm ? sm(-0.02, 0.3, -up) * (1 - gold) : sm(-0.02, 0.35, -ls) * (1 - sm(0.2, 0.45, rate)) * (1 - gold),
     trail: [mix(0, REST * TAU - 0.03, land), mix(Math.PI, REST * TAU + 0.03, land)], spin: days * TAU, cloud: days * 1.3,
     snow: 1 - sm(0.12, 0.34, p), frost: 1 - sm(0.05, 0.3, p) * 0.9, grow: wave, drop, leaf: pick(LEAVES, calm ? 1.6 : Math.min(year, p > 0.61 ? 6.2 + sm(0.8, 0.9, p) * 0.4 : 9)), age: sm(0.3, 0.86, p), dust: sm(0.42, 0.8, p) * (1 - sm(0.97, 1, p) * 0.2), candle: 1 - sm(0.02, 0.2, p) * 0.75,
     hour: calm ? mix(3.13, 6.13, p) : 3.13 + dur * (Math.min(p, 0.125) ** 2 * 5.2 + Math.max(0, Math.min(p, 0.9) - 0.125) * 1.3), still: gold };
