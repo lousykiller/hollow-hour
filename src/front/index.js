@@ -21,13 +21,15 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
   const word = (label, fn, { cls = '', sub, ico } = {}) => h(`button.fr-word${cls ? '.' + cls : ''}`, { onclick: tapped(fn) }, ico && icon(ico), h('span', label, sub && h('small', sub)));
   const back = (fn, label = 'Back') => h('button.fr-back', { 'aria-label': label, onclick: tapped(fn, 'ui_back') }, icon('back'));
   const plate = code => h('div.fr-plate', { 'aria-label': 'Party code ' + (code || '').split('').join(' ') }, ...(code || '    ').slice(0, 4).split('').map(x => h('b', x)));
-  let mode = null, live = null, mark = null, blackT = 0;
+  let mode = null, live = null, mark = null, blackT = 0, shots = {};
+  const photo = id => shots[id] ? h('img', { src: shots[id], alt: '', draggable: 'false' }) : portrait(id);
 
   // ---- what the house does while you wait
   function onBeat(k, d = {}) {
     if (!mode) return;
-    if (k === 'lightning' || k === 'gate') { glass.flash(settings().reduceFlash ? 0.12 : 0.5); mark?.stare(1.4); setTimeout(() => sfx('thunder', { vol: 0.8 }), k === 'gate' ? 150 : 500); if (k === 'gate') sfx('hum', { vol: 0.5 }); }
+    if (k === 'lightning' || k === 'gate' || k === 'wren') { glass.flash(settings().reduceFlash ? 0.12 : mode === 'join' || mode === 'create' ? 0.22 : 0.5); mark?.stare(1.4); setTimeout(() => sfx('thunder', { vol: 0.8 }), k === 'gate' ? 150 : 500); if (k === 'gate') sfx('hum', { vol: 0.5 }); }
     else if (k === 'lunge') { glass.flash(settings().reduceFlash ? 0.1 : 0.6); if (!gentle()) { sfx('scare_hush', { vol: 0.8 }); navigator.vibrate?.([60, 40, 120]); } mark?.stare(3); }
+    else if (k === 'notice') sfx('hum', { vol: 0.35 });
     else if (k === 'windows') sfx('lights_pop', { vol: 0.5 });
     else if (k === 'door') { sfx('door_creak', { vol: 0.6 }); setTimeout(() => mode && sfx('door_slam', { vol: 0.6 }), 4300); }
     else if (k === 'dog') { sfx('bark', { vol: 0.35 }); setTimeout(() => { if (mode === 'title') { glass.paw(); sfx('whine', { vol: 0.5 }); } }, 2400); }
@@ -35,11 +37,11 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
 
   const V = {
     title(d) {
-      const more = d.canContinue ? word('Continue', () => emit('continue'), { sub: d.continueText }) : null; mark = logo();
+      const more = d.canContinue ? word('Continue', () => emit('continue'), { sub: d.continueText }) : null; mark = logo(); const snapshot = polaroid(() => sfx('ui_open'));
       const el = h('div.fr.fr-title', h('div.lock', mark, h('p.tag', 'It has been 3:07 AM for a hundred years.')),
         h('nav.menu', word('Play with friends', () => emit('create'), { cls: 'lead' }), h('div.pair', word('Join code', () => go('join', {})), word('Play solo', () => emit('solo'))), more),
-        h('button.fr-back.gear', { 'aria-label': 'Settings', onclick: tapped(() => openOver('settings', {})) }, icon('gear')), polaroid(() => sfx('ui_open')));
-      setCls(el, 'cont', !!more); el._tick = dt => mark.tick(dt); return el;
+        h('button.fr-back.gear', { 'aria-label': 'Settings', onclick: tapped(() => openOver('settings', {})) }, icon('gear')), snapshot);
+      setCls(el, 'cont', !!more); el._photos = () => snapshot._show(shots); el._photos(); el._tick = dt => { mark.tick(dt); snapshot._tick(dt); }; return el;
     },
     join(d) {
       let code = cleanCode(d.code); const cells = [0, 1, 2, 3].map(() => h('b')), msg = h('p.msg', { role: 'status' });
@@ -62,7 +64,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
       el._set(d); return el;
     },
     lobby(d) {
-      let nick = 0, mine = CHARS[d.char] ? d.char : null, seen = null, here = 0, gone = false; const nm = () => (NICKS[nick] ? NICKS[nick] + ' ' : '') + CHARS[mine || 'milo'].name;
+      let nick = 0, mine = CHARS[d.char] ? d.char : null, seen = null, here = 0, full = false, gone = false; const nm = () => (NICKS[nick] ? NICKS[nick] + ' ' : '') + CHARS[mine || 'milo'].name;
       const send = () => { data().char = mine; emit('pick', { char: mine || 'milo', name: nm() }); el._set(data()); };
       const st = h('p.net'), start = word('Go inside', () => { if (gone) return; gone = true; glass.black(true, 0.5); blackT = 4; sfx('gasp', { vol: 0.4 }); emit('start'); setTimeout(() => { gone = false; }, 1500); }, { cls: 'solid.start' }), startT = start.querySelector('span');
       const chip = h('button.chip', { onclick: tapped(() => share(data())), 'aria-label': 'Send the link' }, h('small', 'Send code'), h('b'), icon('share'));
@@ -71,24 +73,24 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
       for (const id of [...CHAR_IDS, 'wren']) { const w = id === 'wren', c = w ? { name: 'Wren', colour: '#f2c62a' } : CHARS[id], tags = h('div.tags'), f = h('i.face', portrait(id));
         const b = h(w ? 'button.gap' : 'button.char', { style: `--c:${c.colour}`, 'aria-label': w ? 'Wren. Missing.' : `${c.name}. ${c.perk}. ${c.bio}`, onclick: e => { if (w) { seen = 'wren'; sfx('sting_soft', { vol: 0.5 }); el._set(data()); return; } sfx('torch_on'); seen = null; mine = id; send(); } }, f, tags, h('b', c.name)); C[id] = { el: b, tags }; row.append(b); }
       const pic = h('i.pic'), P = { head: h('b.miss', 'MISSING'), name: h('b.who'), facts: h('dl'), note: h('p.note'), perk: h('p.perk') }, poster = h('section.poster', { 'aria-live': 'polite' }, h('i.tape'), P.head, h('div.mid', pic, h('div', P.name, P.facts)), P.note, P.perk); let up = null;
-      const pin = id => { if (up === id) return; const first = up === null; up = id; const c = CHARS[id], p = POSTER[id]; pic.replaceChildren(portrait(id)); setText(P.name, `${c?.full || p.full}, ${p.age}`); P.facts.replaceChildren(h('dt', 'Last seen'), h('dd', p.seen), h('dt', 'Wearing'), h('dd', p.wearing)); setText(P.note, c?.bio || p.bio); P.perk.replaceChildren(...(c ? [icon(c.icon), h('span', h('b', c.perk), c.perkText)] : [])); P.perk.hidden = !c; setCls(poster, 'wren', !c); if (!first && !calm()) { poster.style.animation = 'none'; poster.offsetWidth; poster.style.animation = ''; } };
+      const pin = id => { if (up === id) return; const first = up === null; up = id; const c = CHARS[id], p = POSTER[id]; pic.replaceChildren(photo(id)); setText(P.name, `${c?.full || p.full}, ${p.age}`); P.facts.replaceChildren(h('dt', 'Last seen'), h('dd', p.seen), h('dt', 'Wearing'), h('dd', p.wearing)); setText(P.note, c?.bio || p.bio); P.perk.replaceChildren(...(c ? [icon(c.icon), h('span', h('b', c.perk), c.perkText)] : [])); P.perk.hidden = !c; setCls(poster, 'wren', !c); if (!first && !calm()) { poster.style.animation = 'none'; poster.offsetWidth; poster.style.animation = ''; } };
       const el = h('div.fr.fr-lobby', h('header', back(() => emit('leave'), 'Leave'), h('div.head', h('h2', 'Who is going in?'), st), !d.solo && chip), row, h('aside', poster, h('div.go', nickB, start)));
       el._set = x => {
         const me = (x.roster || []).find(p => p.me); if (!mine && CHARS[me?.char]) mine = me.char; if (CHARS[x.char]) mine = x.char;
         const list = (x.roster || []).filter(p => p.on !== false).slice(0, 4); if (me && !x._nick) { const k = NICKS.indexOf(String(me.name || '').split(' ')[0]); if (k > 0) nick = k; x._nick = true; }
-        if (list.length > here && here) { sfx('door_pound', { vol: 0.5 }); stage.jolt(); } here = list.length;
+        if (list.length > here && here) { sfx('door_pound', { vol: 0.5 }); stage.jolt(); } here = list.length; const all = list.length > 1 && list.every(p => CHARS[p.char]); if (all && !full) stage.beat('notice'); full = all;
         setText(chip.querySelector('b'), x.code || '....'); setText(nickB.querySelector('b'), nm()); stage.pick(mine); pin(seen || mine || 'milo');
         for (const id of CHAR_IDS) { setCls(C[id].el, 'mine', mine === id); C[id].el.setAttribute('aria-pressed', mine === id); C[id].tags.replaceChildren(...list.filter(p => p.char === id && !p.me).map(p => h('i', { style: `--c:${SLOT_COLOURS[p.slot] || SLOT_COLOURS[0]}` }, nameOf(p)))); }
         const host = x.solo || x.isHost; start.disabled = !host || !mine || !!x.busy; setText(startT, x.busy && host ? 'Opening...' : !mine ? 'Pick someone' : host ? (x.solo || list.length > 1 ? 'Go inside' : 'Go in alone') : `Waiting for ${nameOf(list.find(p => p.host))}`);
         st.replaceChildren(h('i.lamp', { 'data-s': x.status === 'connecting' || x.status === 'migrating' ? 'wait' : x.status === 'offline' ? 'off' : 'on' }), x.statusText || (x.solo ? 'Just you and the house.' : x.status && x.status !== 'host' ? NET[x.status] || '' : list.length > 1 ? `${list.length} of 4 are here.` : 'Waiting for your friends.'));
       };
       // the buttons sit on the real people
-      let key = '', size = ''; const head = el.querySelector('header'), aside = el.querySelector('aside'); el._place = () => { const W = root.clientWidth, H = root.clientHeight; if (W + ',' + H !== size) { size = W + ',' + H; const a = aside.getBoundingClientRect(), o = root.getBoundingClientRect(), hd = head.getBoundingClientRect(); stage.room(W > H ? [hd.left - o.left - 4, a.left - o.left - 10, H - Math.max(64, o.bottom - a.bottom + 54)] : [hd.left - o.left, hd.right - o.left, H * 0.55]); } const spots = stage.spots(W, H), k = W + ',' + H + JSON.stringify(spots); if (k === key) return; key = k; for (const id in C) { const s = spots[id], e = C[id].el.style; e.left = s.x + 'px'; e.top = s.y + 'px'; e.width = s.w + 'px'; e.height = s.h + 'px'; } };
-      el._tick = el._place; el._set(d); return el;
+      let key = '', size = ''; const head = el.querySelector('header'), aside = el.querySelector('aside'); el._place = () => { const W = root.clientWidth, H = root.clientHeight; if (W + ',' + H !== size) { size = W + ',' + H; setCls(el, 'tight', false); if (W > H && aside.offsetTop + poster.offsetTop < (d.solo ? 4 : head.offsetTop + head.offsetHeight + 2)) setCls(el, 'tight', true); const a = aside.getBoundingClientRect(), o = root.getBoundingClientRect(), hd = head.getBoundingClientRect(); stage.room(W > H ? [hd.left - o.left - 4, a.left - o.left - 10, H - Math.max(64, o.bottom - a.bottom + 54)] : [hd.left - o.left, hd.right - o.left, Math.min(H * 0.55, aside.offsetTop + poster.offsetTop - 58)]); } const spots = stage.spots(W, H), k = W + ',' + H + JSON.stringify(spots); if (k === key) return; key = k; for (const id in C) { const s = spots[id], e = C[id].el.style; e.left = s.x + 'px'; e.top = s.y + 'px'; e.width = s.w + 'px'; e.height = s.h + 'px'; } };
+      el._photos = () => { const k = up; up = null; pin(k); }; el._tick = el._place; el._set(d); return el;
     },
     loading(d) {
       const led = h('b.led'), what = h('p.what'), tip = h('p.tip'), bar = h('i'); let i = Math.floor(Math.random() * TIPS.length), t = 0, p = 0, goal = 0;
-      const el = h('div.fr.fr-loading', h('div.set', led, h('div.bar', bar), what, tip)); const put = () => setText(tip, TIPS[i % TIPS.length]); put();
+      const el = h('div.fr.fr-loading', h('div.wind', led, h('div.bar', bar), what, tip)); const put = () => setText(tip, TIPS[i % TIPS.length]); put();
       el._set = x => { goal = clamp(+x.progress || 0, 0, 1); setText(what, x.text || WAITING[Math.min(4, goal * 4.01 | 0)]); };
       el._tick = dt => { p += (goal - p) * Math.min(1, dt * 6); if (goal - p < 0.004) p = goal; const m = Math.round(p * 187); setText(led, `${(m / 60 | 0) || 12}:${String(m % 60).padStart(2, '0')}`); bar.style.transform = `scaleX(${p.toFixed(3)})`; t += dt; if (t > 5) { t = 0; i++; put(); } };
       el._set(d); el._tick(0); return el;
@@ -99,7 +101,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
   const at = e => { const r = root.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; }; let held = false;
   base.addEventListener('pointerdown', e => { if (!mode) return; held = true; const [x, y] = at(e); if (e.target.closest?.('button')) { if (mode === 'title') glass.hand(x, y); } else glass.wipe(x, y, true); });
   base.addEventListener('pointermove', e => { if (!mode) return; const [x, y, w, hh] = at(e), nx = clamp(x / w * 2 - 1, -1, 1), ny = clamp(y / hh * 2 - 1, -1, 1); stage.pointer(nx, ny); glass.parallax(nx, ny); mark?.look(nx, ny); if (held && !e.target.closest?.('button')) glass.wipe(x, y); });
-  for (const k of ['pointerup', 'pointercancel', 'pointerleave']) base.addEventListener(k, () => { held = false; });
+  for (const k of ['pointerup', 'pointercancel', 'pointerleave']) base.addEventListener(k, e => { held = false; if (e.pointerType !== 'mouse' && mode) { stage.pointer(0, 0); glass.parallax(0, 0); } });
 
   return {
     views: V, glass, stage,
@@ -111,7 +113,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
       if (was === null && name !== 'loading') { audio?.ambience?.('yard', 'dim'); stage.cut(); }
     },
     /** The house is built: the ice may melt. */
-    ready() { glass.melt(); },
+    ready(photos) { shots = photos || {}; live?._photos?.(); glass.melt(); },
     /** The picture behind the page, or null when no page needs one. */
     view(dt) { return mode && mode !== 'loading' && glass.isReady ? stage.view(dt, { w: root.clientWidth || 844, h: root.clientHeight || 390 }) : null; },
     update(dt) { if (!mode) return; glass.update(dt); if (blackT > 0 && (blackT -= dt) <= 0 && mode === 'line') glass.black(false); },

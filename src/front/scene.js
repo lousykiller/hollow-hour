@@ -1,6 +1,7 @@
 // The few 3D things only the menu has: the one lit window, Wren's red boot and her tracks, and a darker night. Hidden the moment a game is running.
 import * as THREE from 'three';
 import { makeLit, shared } from '../render/index.js';
+import { bend } from '../render/style.js';
 import { BOOT } from './stage.js';
 
 /** One upstairs window with somebody in it. Drawn once on a canvas: warm glass, bars, and a figure that is there or not. */
@@ -26,19 +27,22 @@ export function createMenuScene(render) {
   const group = new THREE.Group(); group.visible = false; render.scene.add(group);
   const plain = pane(false), who = pane(true), win = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 2.85), new THREE.MeshBasicMaterial({ map: plain, transparent: true })); win.position.set(4.2, 7.38, 16.36); group.add(win);
   // everything else is dark: blinds over the house's own lit windows, until the night they all come on at once
-  const blind = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: dark(), transparent: true }), 40), o = new THREE.Object3D(); let n = 0;
-  const cover = (x, y, w, h) => { o.position.set(x, y + h / 2, 16.31); o.scale.set(w, h, 1); o.updateMatrix(); blind.setMatrixAt(n++, o.matrix); };
-  for (const s of [-1, 1]) { cover(s * 4.4, 0.9, 1.34, 2.84); cover(s * 4.2, 6, 1.4, 2.74); cover(s * 6.9, 6, 1.4, 2.74); for (let i = 0; i < 4; i++) { const x = (s < 0 ? -21 : 8.6) + 1.7 + i * 3; cover(x, 0.9, 1.32, 2.72); cover(x, 5.4, 1.32, 2.62); } } cover(0, 6, 2.24, 3.24); blind.count = n; group.add(blind);
+  // the house leans, so every pane is bent the way its wall is
+  const yard = render.world.mansion.index.yard, room = shared.uRoomB.value[yard].toArray(), P = [], U = [], I = [];
+  const quad = (x, y, w, h, z) => [[-1, 0, 0], [1, 0, 0], [-1, 0.5, 0], [1, 0.5, 0], [-1, 1, 0], [1, 1, 0]].map(([u, v]) => { const p = [x + u * w / 2, y + v * h, z], b = bend([p[0], p[1], 16], room); return p.map((q, i) => q + b[i]); });
+  const cover = (x, y, w, h) => { const n = P.length / 3; for (const p of quad(x, y, w, h, 16.31)) P.push(...p); U.push(0, 0, 1, 0, 0, 0.5, 1, 0.5, 0, 1, 1, 1); I.push(n, n + 1, n + 2, n + 1, n + 3, n + 2, n + 2, n + 3, n + 4, n + 3, n + 5, n + 4); };
+  for (const s of [-1, 1]) { cover(s * 4.4, 0.9, 1.34, 2.84); cover(s * 4.2, 6, 1.4, 2.74); cover(s * 6.9, 6, 1.4, 2.74); for (let i = 0; i < 4; i++) { const x = (s < 0 ? -21 : 8.6) + 1.7 + i * 3; cover(x, 0.9, 1.32, 2.72); cover(x, 5.4, 1.32, 2.62); } } cover(0, 6, 2.5, 3.34);
+  const sheet = new THREE.BufferGeometry(); sheet.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); sheet.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); sheet.setIndex(I); const blind = new THREE.Mesh(sheet, new THREE.MeshBasicMaterial({ map: dark(), transparent: true })); group.add(blind);
+  { const a = win.geometry.attributes.position, o = win.position; for (let i = 0; i < a.count; i++) { const p = [a.getX(i) + o.x, a.getY(i) + o.y, 16], b = bend(p, room); a.setXYZ(i, a.getX(i) + b[0], a.getY(i) + b[1], b[2]); } } const lean = bend([4.2, 7.4, 16], room);
   const b = boot(); b.position.set(BOOT[0], 0.1, BOOT[1]); group.add(b);
   // her tracks: the boot, a bare sock, the boot... from here to the gate and through it
   const step = new THREE.CircleGeometry(1, 14), ink = new THREE.MeshBasicMaterial({ color: 0x0a1226, transparent: true, opacity: 0.55, depthWrite: false }), N = 26, prints = new THREE.InstancedMesh(step, ink, N), d = new THREE.Object3D();
   for (let i = 0; i < N; i++) { const z = BOOT[1] - 0.4 - i * 0.62, x = BOOT[0] + Math.sin(i * 0.35) * 0.18 + i * 0.075 + (i % 2 ? 0.13 : -0.13); d.position.set(x, 0.022, z); d.rotation.set(-Math.PI / 2, 0, 0.05); d.scale.set(i % 2 ? 0.055 : 0.07, i % 2 ? 0.115 : 0.14, 1); d.updateMatrix(); prints.setMatrixAt(i, d.matrix); } prints.renderOrder = 1; group.add(prints);
-  const yard = render.world.mansion.index.yard;
   render.onFrame((view, dt, ctx) => {
     const m = view.menu; group.visible = !!m; if (!m) return;
     const w = shared.uRoomW.value[yard]; w.x = m.base; w.y = 0;
     blind.visible = !m.all; win.visible = m.window > 0.02; win.material.color.setScalar(m.window * 2.1); win.material.map = m.figure ? who : plain;
-    if (win.visible) ctx.glow(4.2, 7.4, 16.6, 5.5, 0.5 * m.window, 0.24 * m.window, 0.07 * m.window);
+    if (win.visible) ctx.glow(4.2 + lean[0], 7.4 + lean[1], 16.6 + lean[2], 5.5, 0.5 * m.window, 0.24 * m.window, 0.07 * m.window);
   });
   return { group };
 }

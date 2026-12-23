@@ -62,8 +62,10 @@ export function createGlass({ calm = () => false } = {}) {
     },
   };
 }
-/** The photo on the dashboard: five of you, last summer. Turns over when tapped. */
+/** The photo on the dashboard: five of you, last summer. Turns over when tapped. Leave it alone long enough and there are four. */
 export function polaroid(onFlip) {
-  const b = h('button.fr-photo', { 'aria-label': 'A photo of five friends', onclick: () => { b.classList.toggle('over'); onFlip?.(); } }, h('span.front', h('i.pics', ...['milo', 'sage', 'wren', 'dex', 'ivy'].map(id => portrait(id))), h('em', 'all five of us')), h('span.rear', h('em', 'Wren went in.'), h('em', 'We dared her.')));
-  return b;
+  const pics = h('i.pics', ...['milo', 'sage', 'wren', 'dex', 'ivy'].map(id => portrait(id))), label = h('em', 'all five of us'); let t = 0, gone = false, four = null;
+  const b = h('button.fr-photo', { 'aria-label': 'A photo of five friends', onclick: () => { b.classList.toggle('over'); onFlip?.(); } }, h('span.front', pics, label), h('span.rear', h('em', 'Wren went in.'), h('em', 'We dared her.')));
+  b._show = s => { if (!s.five) return; const im = src => h('img', { src, alt: '', draggable: 'false' }); four = im(s.four); four.className = 'four'; pics.classList.add('real'); pics.replaceChildren(im(s.five), four); };
+  b._tick = dt => { if (gone || !four || (t += dt) < 26) return; gone = true; four.classList.add('in'); }; return b;
 }

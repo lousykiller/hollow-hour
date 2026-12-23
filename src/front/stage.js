@@ -22,28 +22,34 @@ function projector({ pos, look, fov }, w, h) {
 
 /** createStage({ audio }) -> { view(dt, {w,h}), mode(k), pick(char), roster(list), on(fn), beat(k) } */
 export function createStage({ gentle = () => false, still = () => false, noflash = () => false, onBeat = () => {}, seed = 7 } = {}) {
-  let mode = 'title', t = 0, cam = null, free = null, sel = null, selT = 0, dip = 0, s = seed, next = 7, stage = 0, lastBeat = '', px = 0, py = 0, tx = 0, ty = 0, punch = 0, hushT = -1, hush = null, act = null, look = {}, scaredT = 0, idle = 0, lights = 'off';
+  let mode = 'title', t = 0, cam = null, free = null, sel = null, selT = 0, dip = 0, s = seed, next = 7, stage = 0, lastBeat = '', px = 0, py = 0, tx = 0, ty = 0, punch = 0, hushT = -1, hush = null, act = null, look = {}, scaredT = 0, idle = 0, lights = 'off', seenWren = false;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const yawTo = (x, z, X, Z) => Math.atan2(x - X, z - Z); // yaw 0 looks toward -z
 
   // ---- the house does something, then waits. She never comes past the gate.
   const NEAR = [[2.6, 0, 20.5], [1.6, 0, 28], [1.2, 0, 33.2]];
+  const at = i => mode === 'line' ? [[-1.9, 0, 20.5], [-2.2, 0, 28], [-2.3, 0, 33.2]][i] : NEAR[i]; // in the line-up she stands in the empty place
   const BEATS = {
     windows() { act = { k: 'windows', t: 0, dur: 4.6 }; },
-    lightning() { act = { k: 'lightning', t: 0, dur: 1.4 }; hush = NEAR[stage]; stage = Math.min(NEAR.length, stage + 1); },
+    lightning() { act = { k: 'lightning', t: 0, dur: 1.4 }; hush = at(stage); stage = Math.min(NEAR.length, stage + 1); },
     door() { act = { k: 'door', t: 0, dur: 5.2 }; },
     dog() { act = { k: 'dog', t: 0, dur: 3 }; },
-    gate() { act = { k: 'gate', t: 0, dur: 5 }; hush = NEAR[2]; },
+    // once a night, if you wait: for one flash of lightning the empty place is not empty
+    wren() { act = { k: 'wren', t: 0, dur: 1.6 }; seenWren = true; },
+    // everyone has chosen. Upstairs, somebody comes to the window to look
+    notice() { act = { k: 'notice', t: 0, dur: 4.5 }; },
+    gate() { act = { k: 'gate', t: 0, dur: 5 }; hush = at(2); },
   };
   function beat(k) { lastBeat = k; BEATS[k](); onBeat(k, { stage }); }
   function choose() {
+    if (mode === 'line' && !seenWren && t > 40) return 'wren';
     if (stage >= NEAR.length) { stage = 0; return gentle() ? 'dog' : 'gate'; }
     const bag = ['lightning', 'lightning', 'windows', 'door', 'dog'].filter(k => k !== lastBeat); return bag[Math.floor(rnd() * bag.length)];
   }
 
   function mark(name, w, h) {
     if (name === 'line') { // all four and the gap, inside the part of the page nothing else covers
-      const [l, r, feet] = free || [0, w, h * 0.8], a = w / h, wide = clamp01((a - 0.8) / 0.6), W = 4.75 * w / Math.max(120, r - l), H = W / a, far = lerp(7.2, 5.4, wide);
+      const [l, r, feet] = free || [0, w, h * 0.8], a = w / h, wide = clamp01((a - 0.8) / 0.6), W = 5.05 * w / Math.max(120, r - l), H = W / a, far = lerp(7.2, 5.4, wide);
       const mid = BOOT[0] + (0.5 - (l + r) / 2 / w) * W; return { pos: [mid - 0.3 * wide, 1.35, LINE_Z + far], look: [mid, (feet / h - 0.5) * H, LINE_Z], fov: Math.atan(H / 2 / far) * 360 / Math.PI };
     }
     const m = MARK[name] || MARK.title; if (m.pos) return m;
@@ -61,10 +67,13 @@ export function createStage({ gentle = () => false, still = () => false, noflash
     const far = mode === 'title' ? 1 : 0.25, pos = [cam.pos[0] + px * 0.22 * calm + Math.sin(t * 0.31) * 0.05 * calm, cam.pos[1] - py * 0.08 * calm + Math.sin(t * 0.47) * 0.02 * calm, cam.pos[2]];
     const lookAt = [cam.look[0] + px * 1.6 * far * calm + Math.sin(t * 0.23) * 0.3 * far * calm, cam.look[1] - py * 0.8 * far * calm + Math.sin(t * 0.37) * 0.12 * far * calm, cam.look[2]];
 
+    if (punch > 0 && hush) { lookAt[0] = lerp(lookAt[0], hush[0], punch * 0.7); lookAt[1] = lerp(lookAt[1], 1.7, punch * 0.7); lookAt[2] = lerp(lookAt[2], hush[2], punch * 0.7); }
     // ---- light: one warm window is always on; the rest come and go
     lights = 'dim'; dip = Math.max(0, dip - dt); let base = 0.3, lamp = 0.92 + 0.08 * Math.sin(t * 7) * Math.sin(t * 3.1), figure = (t % 34) > 21 && (t % 34) < 31, all = 0;
     const doors = {}, foes = {}, npcs = {}, players = {}; let flash = false;
     if (act?.k === 'windows') { const u = act.t; all = u > 0.9 && u < 2.5 ? 1 : 0; lamp = u < 0.9 ? 1 : u < 2.5 ? 1.2 : u < 4.1 ? 0 : 1; figure = u > 0.9; base = all ? 0.4 : lamp ? 0.3 : 0.15; if (all) scaredT = Math.max(scaredT, 0.4); } // every window at once, then none
+    if (act?.k === 'notice') { figure = act.t > 0.5; lamp = act.t < 0.5 ? (Math.sin(act.t * 50) > 0 ? 0.15 : 1.1) : 1.25; }
+    if (act?.k === 'wren') { flash = act.t - dt <= 0.05 && act.t > 0.05; if (act.t < 0.45) players.gone = { char: 'wren', x: BOOT[0], y: 0, z: LINE_Z - 0.2, yaw: yawTo(BOOT[0], LINE_Z, pos[0], pos[2]), pitch: 0.2, st: 'ok', speed: 0, anim: 'idle', lit: 0.5, room: 'yard' }; }
     if (act?.k === 'door') doors.d_front = { open: act.t > 0.4 && act.t < 4.2 ? 1 : 0 };
     if (act?.k === 'gate') { lamp = act.t > 1.2 ? 0 : lamp; base = act.t > 1.2 ? 0.18 : base; }
     if (act?.k === 'lightning' || act?.k === 'gate') {
@@ -105,7 +114,7 @@ export function createStage({ gentle = () => false, still = () => false, noflash
     spots(w, h) {
       const P = projector(mark('line', w, h), w, h), out = {}, min = 52;
       const names = Object.keys(SPOTS).map(id => [id, SPOTS[id], LINE_Z, 1.86]).concat([['wren', BOOT[0], BOOT[1], 0.95]]).map(([id, x, z, tall]) => { const a = P(x, tall, z), b = P(x, -0.02, z); return { id, cx: a.x, top: a.y, bot: b.y }; }).sort((a, b) => a.cx - b.cx);
-      names.forEach((n, i) => { const L = i ? (n.cx + names[i - 1].cx) / 2 : n.cx - (names[1].cx - n.cx) / 2, R = i < names.length - 1 ? (n.cx + names[i + 1].cx) / 2 : n.cx + (n.cx - names[i - 1].cx) / 2, W = Math.max(min, Math.min(R - L - 4, (n.bot - n.top) * 0.95)); out[n.id] = { x: Math.round(n.cx - W / 2), y: Math.round(n.top), w: Math.round(W), h: Math.round(Math.max(min, n.bot - n.top)) }; });
+      names.forEach((n, i) => { const L = i ? (n.cx + names[i - 1].cx) / 2 : n.cx - (names[1].cx - n.cx) / 2, R = i < names.length - 1 ? (n.cx + names[i + 1].cx) / 2 : n.cx + (n.cx - names[i - 1].cx) / 2, W = Math.max(min, Math.min(2 * Math.min(n.cx - L, R - n.cx) - 4, (n.bot - n.top) * 0.95)); out[n.id] = { x: Math.round(n.cx - W / 2), y: Math.round(n.top), w: Math.round(W), h: Math.round(Math.max(min, n.bot - n.top)) }; });
       return out;
     },
   };
