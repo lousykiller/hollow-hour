@@ -29,7 +29,7 @@ export const STEPS = [
   { id: 'a0_van', lines: [], done: api => P(api).some(p => p.z < 29.5), solve: all('yd_porch') },
   { id: 'a0_porch', lines: [[3, 'a0_wren_cold'], [9, 'a0_snow']], done: api => api.all('porch', id => porch(api.state.players[id]) || api.state.players[id].room === 'foyer'), solve: all('yd_porch'), exit: api => open(api, 'd_front') },
   { id: 'a0_enter', done: api => api.all('enter', id => { const p = api.state.players[id]; return p.room === 'foyer' && p.z < 14.6; }), solve: all('fo_biscuit'),
-    exit(api) { P(api).forEach((p, i) => { if (p.st !== 'away' && p.room !== 'foyer') { const s = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(Object.keys(api.state.players)[i], s.x, s.y, s.z, 0); } }); api.lock('d_front', 'story'); api.sfx('door_slam', 0, 1.5, 16); api.shake(0.6); api.checkpoint('n_foyer'); api.scene('title', 6); } },
+    exit(api) { P(api).forEach((p, i) => { if (p.st !== 'away' && p.room !== 'foyer') { const s = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(Object.keys(api.state.players)[i], s.x, s.y, s.z, 0); } }); api.lock('d_front', 'story'); api.checkpoint('n_foyer'); api.scene('title'); } },
 
   { id: 'a1_cards', enter(api) { const n = api.present().length || P(api).length; sayLater(api, [7, 'a1_voice_hello_1'], [10, 'a1_voice_count_' + Math.min(4, Math.max(1, n))], [16, 'a1_voice_wren'], [21, 'a1_sage_children'], [32, 'a1_voice_table']); },
     done: api => F(api).places_done, solve: places.solve, exit: api => { sayLater(api, [2, 'a1_voice_table_done']); biscuit.steal(api); } },

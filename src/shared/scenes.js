@@ -25,6 +25,15 @@ export const SCENES = {
       [41.5, 'sfx', 'clock_strike', { at: [0, 18, 9] }], [41.5, 'sfx', 'sting_mid'],
     ],
   },
+  // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is.
+  title: {
+    dur: 7.6,
+    cues: [
+      [0, 'music', ''], [0.15, 'sfx', 'door_creak', { at: [0, 1.5, 16] }], [1.5, 'sfx', 'door_slam', { at: [0, 1.5, 16], vol: 1.2 }], [1.5, 'shake', 0.9], [1.62, 'sfx', 'gasp'],
+      [2.3, 'sfx', 'lights_pop', { at: [-6, 6, 11], vol: 0.5 }], [2.7, 'sfx', 'lights_pop', { at: [6, 6, 8], vol: 0.6 }],
+      [4.0, 'sfx', 'clock_strike', { at: [0, 7, 0.5] }], [4.0, 'sfx', 'sting_mid'], [4.0, 'shake', 0.4], [6.7, 'sfx', 'whisper', { at: [2, 6, 14] }],
+    ],
+  },
 };
 /** Seconds a line is likely to take when no recording says otherwise. */
 export const sayLen = text => 0.6 + text.length / 13;

@@ -9,8 +9,9 @@ import { SCENES, sayLen } from '../../shared/scenes.js';
 import { createCineUI } from '../../ui/cine.js';
 import { clamp, pathAt, shotAt, stepAt, keyLight } from './kit.js';
 import intro from './stage/intro.js';
+import title from './stage/title.js';
 
-export const STAGES = { intro };
+export const STAGES = { intro, title };
 const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
@@ -91,5 +92,5 @@ export function createCinema({ render, audio, ui, line, send, host }) {
     /** Dev: the line being spoken at T, if any. */
     line(k, T) { for (const [t, kind, key, o = {}] of SCENES[k].cues) if (kind === 'say' && T >= t && !(o.if === 'shut' && !on?.c.out.length)) { const who = o.who || on?.stage.speaker?.(key), l = line(key, who ? { who, char: who } : {}); if (T < t + (audio.voiceSecs?.(l) || sayLen(l.text))) return l; } return null; },
     /** Dev and tests: draw scene k at time T with nothing running. view needs state.players and me. */
-    still(k, T, view, steps = 12) { if (on && on.k !== k) close(); view.state.scene = { k, t0: 0, dur: SCENES[k].dur, data: {} }; const s = on || open(view); let v; for (let i = steps; i >= 0; i--) v = picture(s, view, clamp(T - i / 30, 0, 1e9), 1 / 30); s.T = T; screen.show({ ...s.stage.screen?.(T), black: s.stage.fade?.(T) || 0, skip: { votes: 0, voters: 1 } }, 9); return { ...v, snap: true }; } };
+    still(k, T, view, steps = 12) { if (on && on.k !== k) close(); view.state.scene = { k, t0: 0, dur: SCENES[k].dur, data: {} }; const s = on || open(view); let v; for (let i = steps; i >= 0; i--) v = picture(s, view, clamp(T - i / 30, 0, 1e9), 1 / 30); s.T = T; screen.show({ ...s.stage.screen?.(T), black: s.stage.fade?.(T) || 0, skip: SCENES[k].skip ? { votes: 0, voters: 1 } : null }, 9); return { ...v, snap: true }; } };
 }

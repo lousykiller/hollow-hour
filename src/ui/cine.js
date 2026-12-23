@@ -29,7 +29,7 @@ const CSS = `
 .hh-cine .skip.on{opacity:.88;visibility:visible}.hh-cine .skip.mine{background:var(--amber);color:var(--ink);opacity:1}
 body .hh-cine .rec.up{left:calc(50% - 36vh);right:calc(50% - 36vh);box-shadow:0 0 0 100vw rgba(3,3,6,.93)}.hh-cine .rec.up .k:nth-of-type(n){--in:5%}.tall .hh-cine .rec.up{left:0;right:0}
 .tall .hh-cine .cap{top:calc(var(--m-t) + 12%);max-width:84%}.tall .hh-cine .cap.low{top:21%;bottom:auto;left:calc(7% + 14px)}.hh-cine .ttl .w{font-style:normal;display:inline-block;white-space:nowrap}
-.tall .hh-cine .ttl b{font-size:13.2vmin}.tall .hh-cine .skip{bottom:calc(var(--m-b) + 10%)}
+.tall .hh-cine .ttl b{font-size:13.2vmin}.hh-cine .ttl.slam{background:none;place-content:center end;padding-right:9%}body .hh-cine .ttl.slam b{font-size:clamp(84px,33vmin,240px);letter-spacing:.02em}.tall .hh-cine .ttl.slam{place-content:end center;padding:0 0 calc(var(--m-b) + 24%)}.tall .hh-cine .skip{bottom:calc(var(--m-b) + 10%)}
 `;
 const seed = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 
@@ -69,10 +69,10 @@ export function createCineUI(root, { onSkip } = {}) {
       }
       setCls(rec, 'on', !!o.rec); if (o.rec) { setCls(rec, 'up', !!o.rec.upright); const s = Math.max(0, o.rec.secs | 0); setText(secs, `REC 0:${String(s).padStart(2, '0')}`); setText(clk, o.rec.clock); setCls(clk, 'new', !!o.rec.flip); }
       setCls(tear, 'on', !!o.static); if (o.static) fuzz(dt);
-      const t = o.title; setCls(ttl, 'on', !!t);
+      const t = o.title; setCls(ttl, 'on', !!t); if (t) setCls(ttl, 'slam', !!t.slam);
       if (t) {
         const b = ttl.firstChild; if (titleKey !== t.text) { titleKey = t.text; b.replaceChildren(...t.text.split(/(\s)/).map(w => w === '\n' ? h('br') : w === ' ' ? ' ' : h('i.w', ...[...w].map(x => h('span', x))))); b._l = [...b.querySelectorAll('span')]; }
-        b._l.forEach((e, i) => { const k = clamp((t.t - 0.1 - seed(i + 3) * 1.1) / 0.5, 0, 1); e.style.opacity = k.toFixed(2); e.style.transform = `translateY(${((1 - k) * 12).toFixed(1)}px)`; });
+        b._l.forEach((e, i) => { const k = t.slam ? clamp(t.t / 0.09, 0, 1) : clamp((t.t - 0.1 - seed(i + 3) * 1.1) / 0.5, 0, 1); e.style.opacity = k.toFixed(2); e.style.transform = t.slam ? `scale(${(1 + (1 - clamp(t.t / 0.16, 0, 1)) * 0.7).toFixed(2)})` : `translateY(${((1 - k) * 12).toFixed(1)}px)`; });
       }
       const s = o.skip; setCls(skip, 'on', !!s); if (s) { votes = s.votes; voters = Math.max(1, s.voters); paint(); }
     },
