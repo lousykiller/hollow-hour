@@ -1,0 +1,86 @@
+// Through your own eyes: the same puppet, seen by the one who lives in it. The head is folded away, the hands follow the view,
+// and ink creeps in from the edge of the picture on the side where something is hunting you.
+import * as THREE from 'three';
+import { V, clamp, lerp, smooth } from './core.js';
+
+const TAU = Math.PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// where a hand wants to be, in the view: right, up, forward; then roll about its own length and how far the fingers tip up
+const HANDS = {
+  low: { L: [-0.34, -0.62, 0.1, 0, 0], R: [0.34, -0.62, 0.1, 0, 0] },
+  torch: { R: [0.215, -0.205, 0.4, 0, 0.05] },
+  run: { L: [-0.27, -0.27, 0.34, 0.5, 0.5], R: [0.27, -0.27, 0.34, 0.5, 0.5] },
+  sneak: { L: [-0.2, -0.2, 0.42, 1.2, 1.0], R: [0.3, -0.36, 0.3, 0.6, 0.5] },
+  fear: { L: [-0.17, -0.17, 0.34, 0.9, 1.15], R: [0.17, -0.18, 0.34, 0.9, 1.15] },
+  hold: { L: [-0.13, -0.2, 0.42, 0.7, 0.25], R: [0.13, -0.2, 0.42, 0.7, 0.25] },
+  brace: { L: [-0.2, -0.04, 0.4, 1.5, 1.35], R: [0.2, -0.04, 0.4, 1.5, 1.35] },
+  hidden: { L: [-0.055, -0.15, 0.2, 1.5, 0.9], R: [0.2, -0.16, 0.34, 1.4, 1.2] }, // one hand over your own mouth, the other on the door
+  gasp: { L: [-0.14, -0.13, 0.3, -1.4, 0.7], R: [0.14, -0.13, 0.3, -1.4, 0.7] }, // are these still my hands?
+  arms: { L: [-0.1, -0.27, 0.3, -0.9, 0.1], R: [0.1, -0.27, 0.3, -0.9, 0.1] },
+};
+const STANCE = { run: 'run', sneak: 'sneak', scared: 'fear', hold: 'hold', pet: 'hold', brace: 'brace', hidden: 'hidden', wakeGasp: 'gasp', carry: 'arms', dance: 'run', scream: 'fear' };
+
+export function createEyes() {
+  const at = {}, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), pq = new THREE.Quaternion(), ps = V(), F = V(), U = V(), R = V(), w = V(), sh = V(), el = V(), pole = V(), a = V(), b = V(), m = new THREE.Matrix4(), X = V(), Y = V(), Z = V();
+  let t = 0, beat = 0, last = null;
+  const collar = new THREE.Mesh(new THREE.SphereGeometry(0.066, 14, 6, 0, TAU, 0, Math.PI / 2).scale(1, 0.35, 0.9), new THREE.MeshBasicMaterial({ color: 0x05060c })); collar.visible = false; collar.name = 'own-neck'; // the shadow under your chin; without it you can see down inside yourself
+  const reset = () => { last = null; collar.visible = false; for (const k in at) delete at[k]; };
+  // turn a bone so that its rest direction points along `dir` (world) and its own -Z leans towards `up`
+  function aim(bone, rest, dir, up) {
+    bone.parent.matrixWorld.decompose(ps, pq, a); pq.normalize();
+    Y.copy(dir).negate().normalize(); Z.copy(up).negate(); Z.addScaledVector(Y, -Z.dot(Y)).normalize(); X.crossVectors(Y, Z); q.setFromRotationMatrix(m.makeBasis(X, Y, Z));
+    if (rest) q.multiply(q2.setFromUnitVectors(rest, b.set(0, -1, 0))); // the arm hangs a little outwards at rest
+    bone.quaternion.copy(pq.invert().multiply(q)); bone.updateMatrixWorld(true);
+  }
+  const restDir = (rig, x, y) => V().copy(rig.rest[y]).sub(rig.rest[x]).normalize();
+  /** after c.update: o = { anim, torch, fear 0..1, speed, busy } */
+  function pose(c, camera, dt, o) {
+    const B = c.rig?.by; if (!B?.shL || !B.head) return; t += dt; const k = Math.min(1, dt * 11), tick = Math.floor(t * 12) / 12, fear = clamp(o.fear, 0, 1);
+    collar.visible = true; B.head.parent.updateWorldMatrix(true, false); collar.position.copy(B.head.position); collar.position.y -= 0.055; collar.position.z += 0.05; B.head.parent.localToWorld(collar.position); B.head.parent.getWorldQuaternion(collar.quaternion); B.head.scale.setScalar(0.0001); if (B.phonesEars) B.phonesEars.scale.setScalar(0.0001);
+    camera.updateMatrixWorld(); q.setFromRotationMatrix(camera.matrixWorld); F.set(0, 0, -1).applyQuaternion(q); U.set(0, 1, 0).applyQuaternion(q); R.set(1, 0, 0).applyQuaternion(q);
+    // stand a step behind your own eyes, or you look down into your collar
+    const flat = Math.hypot(F.x, F.z) || 1, back = 0.13 - 0.05 * smooth(-0.35, -0.85, F.y); c.root.position.x = camera.position.x - F.x / flat * back; c.root.position.z = camera.position.z - F.z / flat * back; c.root.updateMatrixWorld(true);
+    const base = HANDS[STANCE[o.anim]] || HANDS.low; beat += dt * (o.speed > 0.4 ? clamp(o.speed, 1, 6) * 2.6 : 1.3);
+    if (last === null) last = 1;
+    const F0 = F.clone(), U0 = U.clone(), R0 = R.clone(), scale = c.body.scale.y || 1;
+    for (const [S, d] of [['L', -1], ['R', 1]]) {
+      const lit = S === 'R' && o.torch, G = lit ? HANDS.torch.R : fear > 0.45 && base === HANDS.low ? HANDS.fear[S] : base[S], h = at[S] ||= [...HANDS.low[S]];
+      for (let i = 0; i < 5; i++) h[i] += (G[i] - h[i]) * k;
+      const run = o.anim === 'run' ? 1 : 0, ph = beat + (d > 0 ? Math.PI : 0), sh1 = fear * 0.011 + (o.anim === 'wakeGasp' ? 0.006 : 0), jx = Math.sin(tick * 71 + d) * sh1, jy = Math.sin(tick * 83 + d * 2) * sh1; // held poses, so the shaking is a rattle and not a wobble
+      const px = h[0] + jx + run * 0.02 * Math.sin(ph), py = h[1] + jy + (run ? 0.06 * Math.sin(ph) * (lit ? 0.5 : 1) : 0.006 * Math.sin(beat)) + (o.speed > 0.4 && !run ? 0.012 * Math.abs(Math.sin(beat)) : 0), pf = h[2] + (run ? 0.09 * Math.cos(ph) * (lit ? 0.4 : 1) : 0);
+      w.copy(camera.position).addScaledVector(R0, px).addScaledVector(U0, py).addScaledVector(F0, pf);
+      // two bones; the shoulder may slide, because nobody can see it from in here
+      const l1 = 0.258 * scale, l2 = 0.241 * scale, s1 = B['sh' + S], e1 = B['el' + S], h1 = B['ha' + S]; s1.position.copy(c.rig.rest['sh' + S]).sub(c.rig.rest.chest); s1.updateMatrixWorld(true); s1.getWorldPosition(sh);
+      a.copy(w).sub(sh); let L = a.length(); const max = (l1 + l2) * 0.97; if (L > max) { sh.addScaledVector(a.normalize(), L - max); s1.parent.worldToLocal(b.copy(sh)); s1.position.copy(b); s1.updateMatrixWorld(true); a.copy(w).sub(sh); L = a.length(); }
+      a.normalize(); pole.set(0, -1, 0).addScaledVector(R0, d * 0.55).addScaledVector(F0, -0.2); pole.addScaledVector(a, -pole.dot(a)).normalize();
+      const ca = clamp((l1 * l1 + L * L - l2 * l2) / (2 * l1 * L), -1, 1), sa = Math.sqrt(1 - ca * ca); el.copy(sh).addScaledVector(a, l1 * ca).addScaledVector(pole, l1 * sa);
+      aim(s1, restDir(c.rig, 'sh' + S, 'el' + S), Z.copy(el).sub(sh).normalize().clone(), F0); e1.getWorldPosition(el); aim(e1, restDir(c.rig, 'el' + S, 'ha' + S), w.clone().sub(el).normalize(), U0);
+      const tip = h[4], dir = F0.clone().multiplyScalar(Math.cos(tip)).addScaledVector(U0, Math.sin(tip)), up = U0.clone().multiplyScalar(Math.cos(tip)).addScaledVector(F0, -Math.sin(tip)).applyAxisAngle(dir, h[3] * d);
+      if (lit) { dir.addScaledVector(R0, -0.12 + jx * 6).addScaledVector(U0, 0.05 + jy * 6).normalize(); } aim(h1, null, dir, up);
+    }
+    if (B.torch) { if (o.torch) { B.torch.position.y -= 0.055; B.torch.scale.setScalar(1.12); } else B.torch.scale.setScalar(0.0001); } // pushed out of the fist, so that you see what you hold
+  }
+
+  // ------------------------------------------------------------ ink at the edge
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, uniforms: { uA: { value: 0 }, uB: { value: 0 }, uT: { value: 0 }, uAsp: { value: 2 } },
+    vertexShader: 'varying vec2 v; void main(){ v = position.xy; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `varying vec2 v; uniform float uA, uB, uT, uAsp;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)))*43758.5453); }
+      float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.0-2.0*f); return mix(mix(h(i), h(i+vec2(1,0)), f.x), mix(h(i+vec2(0,1)), h(i+vec2(1,1)), f.x), f.y); }
+      void main(){ // uB: 0 ahead, +-pi/2 beside you, pi behind. uA: how close
+        vec2 d = vec2(sin(uB), -max(0.0, -cos(uB))); d /= max(length(d), 0.001);
+        float side = dot(v, d), across = dot(v, vec2(-d.y, d.x)) * mix(1.0, uAsp, abs(d.y));
+        float k = across*8.0 + 0.5*n(vec2(side*6.0, uT*0.9)), id = floor(k), fx = abs(fract(k) - 0.5)*2.0, len = h(vec2(id, 3.0))*0.75 + 0.25*sin(uT*1.7 + id*2.3); // long ink fingers, each with its own reach
+        float bed = 0.07 + 0.05*n(vec2(across*5.0, uT)), reach = uA * (1.0 - 0.45*abs(across)) * (bed + 0.62*max(0.0, len)*pow(1.0 - fx, 0.75));
+        float e = 1.0 - side, ink = smoothstep(reach + 0.012, reach - 0.012, e);
+        float hatch = smoothstep(0.55, 0.75, abs(fract((v.x*uAsp*0.62 + v.y*0.785)*26.0 + 0.3*n(v*9.0)) - 0.5)*2.0) * smoothstep(reach*2.1 + 0.05, reach, e) * uA;
+        float al = max(ink, hatch*0.75); if (al < 0.01) discard; gl_FragColor = vec4(0.004, 0.005, 0.012, al*0.96); }` });
+  const quad = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)), mat); quad.frustumCulled = false; quad.renderOrder = 9999; quad.visible = false; quad.name = 'edge-ink';
+  let amt = 0, ang = 0, ink = 0;
+  /** threats: [{x, z, w}] on your floor that are after somebody; w = how much it means you */
+  function edge(camera, yaw, threats, dt, asp) {
+    let best = 0, dir = ang; for (const f of threats) { const dx = f.x - camera.position.x, dz = f.z - camera.position.z, d = Math.hypot(dx, dz), a0 = wrap(yaw - Math.atan2(-dx, -dz)), out = smooth(0.75, 1.15, Math.abs(a0)), v = out * smooth(13, 2.5, d) * f.w; if (v > best) { best = v; dir = a0; } }
+    amt += (best - amt) * Math.min(1, dt * (best > amt ? 3.2 : 5)); if (best > 0.02) ang = amt < 0.06 ? dir : ang + wrap(dir - ang) * Math.min(1, dt * 6);
+    quad.visible = amt > 0.02; const u = mat.uniforms; u.uA.value = amt; u.uB.value = ang; u.uT.value = Math.floor((ink += dt) * 8) / 8; u.uAsp.value = asp; return amt;
+  }
+  return { pose, reset, edge, quad, collar, get amount() { return amt; }, get side() { return Math.sin(ang); }, dispose() { quad.geometry.dispose(); mat.dispose(); quad.removeFromParent(); collar.geometry.dispose(); collar.material.dispose(); collar.removeFromParent(); } };
+}
