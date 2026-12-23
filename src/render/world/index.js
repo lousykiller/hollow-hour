@@ -64,7 +64,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
   /** Before the camera moves: doors follow the state. */
   function tick(view, dt) {
     const snap = first || !!view.snap; time += dt;
-    for (const [id, d] of Object.entries(mansion.doors)) if (d.group) { d.set(view.state?.doors?.[id]?.open ? 1 : 0, snap); d.update(dt); }
+    for (const [id, d] of Object.entries(mansion.doors)) if (d.leaf) { d.set(view.state?.doors?.[id]?.open ? 1 : 0, snap); d.update(dt); }
   }
 
   /** After the camera is placed. o: { cam:{yaw,pitch}, me, firstPerson, free(x,y,z), during(ctx) } */
@@ -75,7 +75,6 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     const start = new Set([here]), mine = roomAt(me.x, me.y + 0.5, me.z); if (mine) start.add(mine);
     visible = cull(camera, start);
     for (const id of mansion.ids) mansion.rooms[id].visible = visible.has(id);
-    for (const d of Object.values(mansion.doors)) if (d.group) d.group.visible = visible.has(d.def.a) || visible.has(d.def.b);
 
     const open = visible.has('yard') || visible.has('tower') || visible.has('maze') || visible.has('glasshouse');
     sky.mesh.visible = open; sky.mesh.position.copy(camera.position); sky.set(visible.has('tower') ? TOWER_MOON : YARD_MOON, shared.uRoomW.value[mansion.index[visible.has('tower') ? 'tower' : here === 'maze' || here === 'glasshouse' ? here : 'yard']].z);
@@ -149,7 +148,7 @@ export function createWorldView({ renderer, scene, quality = 2, map, syncBake = 
     lightning() { roomLights.bolt(); },
     dawn: id => shared.uRoomW.value[mansion.index[id] ?? 0].z,
     stats() {
-      let tex = paint.texture.image.width ** 2 * 4 * 1.33; for (const s of Object.values(textures.sets)) tex += s.n * s.n * 4 * 1.33 * 2 + (s.n / 2) ** 2 * 4 * 1.33;
+      const tex = paint.texture.image.width ** 2 * 4 * 1.33 + textures.bytes();
       let geo = 0; group.traverse(q => { const g = q.geometry; if (!g) return; for (const a of Object.values(g.attributes)) geo += a.array.byteLength; geo += g.index?.array.byteLength || 0; });
       return { textureMB: +(tex / 1048576).toFixed(1), geometryMB: +(geo / 1048576).toFixed(1), ...mansion.parts.count(), missing: mansion.missing.length };
     },

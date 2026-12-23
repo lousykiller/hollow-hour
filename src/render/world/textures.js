@@ -119,7 +119,7 @@ const GEN = {
     const c = (1 - step(0.003, 0.012, cr)) * gate * step(0.5, 0.75, fbm(u, v, 6, 39)); o[0] *= 1 - c * 0.55; o[1] *= 1 - c * 0.55; o[2] *= 1 - c * 0.55; o[3] -= c * 0.4; stain(o, u, v, 71);
   },
   marble: () => (u, v, o) => {
-    const x = u * 4, y = v * 4, ix = Math.floor(x), iy = Math.floor(y), black = (ix + iy) & 1;
+    const x = u * 2, y = v * 2, ix = Math.floor(x), iy = Math.floor(y), black = (ix + iy) & 1;
     const w = fbm(u, v, 4, 41), vein = Math.abs(Math.sin((u * 3 + v * 2) * 6.2832 + w * 14)), vv = 1 - step(0.0, 0.22, vein), v2 = 1 - step(0, 0.08, Math.abs(fbm(u, v, 12, 43) - 0.5));
     const edge = Math.min(x - ix, 1 - x + ix, y - iy, 1 - y + iy), seam = step(0, 0.012, edge);
     if (black) { set(o, [26, 28, 36], 0.9 + w * 0.35, 0.5, 0.16); blend(o, [120, 118, 126], vv * 0.4 + v2 * 0.15); }
@@ -222,56 +222,50 @@ function rug(mm, field, dark, gold) {
 
 // name -> [pixels, metres per tile, normal strength, base colour]
 export const SETS = {
-  oak: [1024, 2.6, 2.2, '#5a3a22'], panel: [512, 1.6, 2.0, '#3c2216'], damaskOx: [512, 1.2, 1.4, '#64202a'], damaskGreen: [512, 1.2, 1.4, '#224a38'],
-  damaskBlue: [512, 1.2, 1.4, '#222c52'], stars: [512, 1.6, 0.8, '#364a74'], plaster: [512, 3.0, 2.0, '#a89c8a'], marble: [1024, 3.2, 1.2, '#706a68'],
+  oak: [512, 1.5, 2.2, '#5a3a22'], panel: [512, 1.6, 2.0, '#3c2216'], damaskOx: [512, 1.2, 1.4, '#64202a'], damaskGreen: [512, 1.2, 1.4, '#224a38'],
+  damaskBlue: [512, 1.2, 1.4, '#222c52'], stars: [512, 1.6, 0.8, '#364a74'], plaster: [512, 3.0, 2.0, '#a89c8a'], marble: [512, 1.6, 1.2, '#706a68'],
   tile: [512, 1.8, 2.4, '#848a7e'], flag: [512, 2.6, 4.0, '#54504e'], brick: [512, 1.8, 3.5, '#6e4236'], carpet: [512, 1, 1.0, '#6a1a22'],
   runner: [512, 2.4, 1.0, '#6a1a22'], brass: [256, 0.8, 0.7, '#b48a44'], copper: [256, 0.8, 2.0, '#a45c3c'], velvet: [256, 0.6, 0.8, '#c8c8c8'],
   linen: [256, 0.5, 1.6, '#bcb29c'], parchment: [256, 1, 1.0, '#c4aa7a'], porcelain: [256, 1, 0.8, '#e4e0d8'], snow: [512, 4, 2.6, '#c8d4ee'], soot: [256, 1.2, 3, '#242020'],
   timber: [512, 1.1, 1.2, '#7a4e30'], leather: [256, 0.5, 1.6, '#c4c0ba'], iron: [256, 0.9, 1.6, '#54565e'], leaf: [512, 1.5, 3.4, '#26402a'], wicker: [128, 0.35, 2.4, '#9a7448'],
 };
 
+/** Every surface pattern, drawn into two texture arrays: colour + roughness, and bumps. One layer per name. */
 export function createTextures({ scale = 1, anisotropy = 4 } = {}) {
-  const sets = {};
-  const tex = (n, fill, srgb) => {
-    const c = document.createElement('canvas'); c.width = c.height = n; const g = c.getContext('2d'); g.fillStyle = fill; g.fillRect(0, 0, n, n);
-    const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = anisotropy; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t;
-  };
-  for (const [name, [px, tile, ns, base]] of Object.entries(SETS)) {
-    const n = Math.max(128, px * scale) | 0;
-    sets[name] = { map: tex(n, base, true), normalMap: tex(n, '#8080ff', false), roughnessMap: tex(n >> 1, '#d0d0d0', false), tile, ns, n };
-  }
+  const names = Object.keys(SETS), N = Math.max(128, 512 * scale) | 0, L = names.length, sets = {}, A = new Uint8Array(N * N * 4 * L), B = new Uint8Array(N * N * 2 * L);
+  names.forEach((name, layer) => { const [px, tile, ns] = SETS[name]; sets[name] = { layer, tile, ns, n: Math.min(N, Math.max(128, px * scale) | 0) }; });
+  const arr = (data, format, srgb) => { const t = new THREE.DataArrayTexture(data, N, N, L); t.format = format; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anisotropy; t.unpackAlignment = 1; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const colour = arr(A, THREE.RGBAFormat, true), normal = arr(B, THREE.RGFormat, false);
   function* gen(name) {
-    const s = sets[name], n = s.n;
-    const mm = name.startsWith('damask') ? damaskMask() : name === 'stars' ? starMask() : name === 'carpet' ? rugMask(false) : name === 'runner' ? rugMask(true) : null;
+    const s = sets[name], n = s.n, mm = name.startsWith('damask') ? damaskMask() : name === 'stars' ? starMask() : name === 'carpet' ? rugMask(false) : name === 'runner' ? rugMask(true) : null;
     const f = GEN[name](mm, mm); yield;
-    const cg = s.map.image.getContext('2d'), img = cg.createImageData(n, n), d = img.data, H = new Float32Array(n * n), R = new Float32Array(n * n), o = [0, 0, 0, 0, 0];
-    for (let y = 0; y < n; y++) {
-      for (let x = 0; x < n; x++) { const i = y * n + x; f((x + 0.5) / n, (y + 0.5) / n, o); d[i * 4] = o[0]; d[i * 4 + 1] = o[1]; d[i * 4 + 2] = o[2]; d[i * 4 + 3] = 255; H[i] = o[3]; R[i] = o[4]; }
-      if ((y & 15) === 15) yield;
-    }
-    cg.putImageData(img, 0, 0); s.map.needsUpdate = true; yield;
-    const ng = s.normalMap.image.getContext('2d'), ni = ng.createImageData(n, n), nd = ni.data, k = s.ns * n / 512;
-    for (let y = 0; y < n; y++) {
-      const up = ((y - 1 + n) % n) * n, dn = ((y + 1) % n) * n, row = y * n;
-      for (let x = 0; x < n; x++) {
-        // canvas y runs down, texture v runs up (flipY), so +green = row above
-        const dx = (H[row + ((x + 1) % n)] - H[row + ((x - 1 + n) % n)]) * k, dy = (H[up + x] - H[dn + x]) * k, l = 127 / Math.sqrt(dx * dx + dy * dy + 1), i = (row + x) * 4;
-        nd[i] = 128 - dx * l; nd[i + 1] = 128 - dy * l; nd[i + 2] = 128 + l; nd[i + 3] = 255;
+    const px = new Float32Array(n * n * 5), o = [0, 0, 0, 0, 0];
+    for (let y = 0; y < n; y++) { for (let x = 0; x < n; x++) { f((x + 0.5) / n, (y + 0.5) / n, o); px.set(o, (y * n + x) * 5); } if ((y & 15) === 15) yield; }
+    // small patterns are enlarged smoothly to the layer size; rows run upward in the texture
+    const k = N / n, at = s.layer * N * N, H = new Float32Array(N * N), clip = v => v < 0 ? 0 : v > 255 ? 255 : v;
+    for (let Y = 0; Y < N; Y++) {
+      const fy = (Y + 0.5) / k - 0.5, y0 = Math.floor(fy), b = fy - y0, ya = ((y0 + n) % n) * n, yb = ((y0 + 1) % n) * n, row = (N - 1 - Y) * N;
+      for (let X = 0; X < N; X++) {
+        const fx = (X + 0.5) / k - 0.5, x0 = Math.floor(fx), a = fx - x0, xa = (x0 + n) % n, xb = (x0 + 1) % n, p = (ya + xa) * 5, q = (ya + xb) * 5, r = (yb + xa) * 5, t = (yb + xb) * 5, w0 = (1 - a) * (1 - b), w1 = a * (1 - b), w2 = (1 - a) * b, w3 = a * b, i = (at + row + X) * 4;
+        for (let c = 0; c < 3; c++) A[i + c] = clip(px[p + c] * w0 + px[q + c] * w1 + px[r + c] * w2 + px[t + c] * w3);
+        H[Y * N + X] = px[p + 3] * w0 + px[q + 3] * w1 + px[r + 3] * w2 + px[t + 3] * w3; A[i + 3] = clip((px[p + 4] * w0 + px[q + 4] * w1 + px[r + 4] * w2 + px[t + 4] * w3) * 255);
       }
+      if ((Y & 63) === 63) yield;
+    }
+    const g = s.ns * N / 512 * (0.5 + 0.5 / k);
+    for (let y = 0; y < N; y++) {
+      const up = ((y - 1 + N) % N) * N, dn = ((y + 1) % N) * N, row = y * N, out = (N - 1 - y) * N;
+      for (let x = 0; x < N; x++) { const dx = (H[row + ((x + 1) % N)] - H[row + ((x - 1 + N) % N)]) * g, dy = (H[up + x] - H[dn + x]) * g, l = 127 / Math.sqrt(dx * dx + dy * dy + 1), i = (at + out + x) * 2; B[i] = 128 - dx * l; B[i + 1] = 128 - dy * l; }
       if ((y & 63) === 63) yield;
     }
-    ng.putImageData(ni, 0, 0); s.normalMap.needsUpdate = true; yield;
-    const h = n >> 1, rg = s.roughnessMap.image.getContext('2d'), ri = rg.createImageData(h, h), rd = ri.data;
-    for (let y = 0; y < h; y++) for (let x = 0; x < h; x++) { const i = (y * h + x) * 4, v = clamp(R[(y * 2) * n + x * 2]) * 255; rd[i] = rd[i + 1] = rd[i + 2] = v; rd[i + 3] = 255; }
-    rg.putImageData(ri, 0, 0); s.roughnessMap.needsUpdate = true;
   }
   async function generate(onProgress) {
-    const names = Object.keys(SETS); let t0 = performance.now(), worst = 0;
-    for (let i = 0; i < names.length; i++) {
+    let t0 = performance.now(), worst = 0;
+    for (let i = 0; i < L; i++) {
       for (const _ of gen(names[i])) { const dt = performance.now() - t0; if (dt > 14) { worst = Math.max(worst, dt); await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); } }
-      onProgress?.((i + 1) / names.length);
+      onProgress?.((i + 1) / L);
     }
-    return { worstSlice: worst };
+    colour.needsUpdate = normal.needsUpdate = true; return { worstSlice: worst };
   }
-  return { sets, generate, dispose() { for (const s of Object.values(sets)) { s.map.dispose(); s.normalMap.dispose(); s.roughnessMap.dispose(); } } };
+  return { sets, colour, normal, generate, bytes: () => N * N * L * 6 * 1.33, dispose() { colour.dispose(); normal.dispose(); } };
 }

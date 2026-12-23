@@ -47,26 +47,25 @@ function panelLeaf(B, w, h, kind, mirrored) {
   }
 }
 
-export function buildDoor(d, ROOMS, matlib) {
-  const group = new THREE.Group(); group.name = d.id;
+/** Leaves are moving parts, so all doors in the house share the parts batches. */
+export function buildDoor(d, ROOMS, matlib, parts, index) {
   const dbl = d.kind === 'double' || d.kind === 'clock';
   const w = dbl ? d.w / 2 : d.w, h = d.h - 0.01;
   const b = ROOMS[d.b].b, bc = d.axis === 'x' ? (b[1] + b[3]) / 2 : (b[0] + b[2]) / 2;
   const sign = d.axis === 'x' ? (bc < d.z ? 1 : -1) : (bc > d.x ? 1 : -1);
   const pivots = [];
   for (let k = 0; k < (dbl ? 2 : 1); k++) {
-    const B = new Builder(1.5); B.uvScale = matlib.tileSizes(); B.setRoom(d.id, 0);
+    const B = new Builder(1.5); B.uvScale = matlib.tileSizes(); B.setRoom(d.id, index[d.a]);
     panelLeaf(B, w, h, d.kind === 'double' ? 'panel' : d.kind, k === 1);
-    const pivot = new THREE.Group();
-    for (const g of B.geometries()) { const m = new THREE.Mesh(g.geometry, matlib.get(g.mat, true)); m.matrixAutoUpdate = false; m.receiveShadow = true; m.castShadow = g.mat === 'panel'; pivot.add(m); }
+    const pivot = parts.node(d.a); pivot.room2 = d.b; pivot.userData = {}; for (const g of B.geometries()) parts.geometry(pivot, g.mat, g.geometry);
     const off = (k ? 1 : -1) * d.w / 2;
     if (d.axis === 'x') { pivot.position.set(d.x + off, d.y, d.z); pivot.userData.base = k ? Math.PI : 0; }
     else { pivot.position.set(d.x, d.y, d.z + off); pivot.userData.base = k ? Math.PI / 2 : -Math.PI / 2; }
     pivot.userData.sign = k ? -sign : sign; pivot.rotation.y = pivot.userData.base;
-    group.add(pivot); pivots.push(pivot);
+    pivots.push(pivot);
   }
   const max = d.kind === 'bookcase' ? 1.55 : d.kind === 'clock' ? 1.75 : 1.65;
-  return { def: d, group, pivots, open: 0, target: 0,
+  return { def: d, leaf: true, pivots, open: 0, target: 0,
     update(dt) {
       if (this.open === this.target) return;
       const sp = dt * (d.kind === 'bookcase' || d.kind === 'clock' ? 0.55 : d.id === 'd_front' ? 1.6 : 2.2);
