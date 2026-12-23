@@ -29,6 +29,8 @@ def e_nettle(x):
     return room(mix((x, 1, 0), (whisper(x), .16, 0), (tk, 1, 0)), .6, .1, 7000)
 def e_latch(x): return room(mix((x, 1, 0), (whisper(x), .14, 0), (body(x, 1.04), .2, .045)), .35, .05, 6000)
 def e_thorne(x): n = len(x) + SR // 2; wind = band(np.random.default_rng(1).standard_normal(n) * .012, 250, 900, 2); return room(mix((x, 1, 0), (body(x, .92), .25, 0), (whisper(x), .15, 0), (wind, 1, 0)), 1.1, .1, 4000)
+def e_ghost(x): # Pip, as Rama chose her: weak, wispy, higher, an echo that arrives just before she speaks
+    y = body(x, 1.08, 3.2); d = band(mix((y, .72, 0), (whisper(y), .32, 0), (band(body(y, 1, 12), 2500), .05, .02)), 190); return swell(room(d, 2.4, .2, 8000), .5, .12)
 def e_far(x): return room(x, 1.5, .11, 6500)
 C = {
  'voice':  ('A warm, refined English gentleman in his late sixties. Rich, amused, velvety low tenor, 1920s manners, the host of the best party in town who is delighted you came. Close to the microphone, unhurried, kind. Perfect audio quality.', '[warmly]', .5, e_tube),
@@ -38,8 +40,7 @@ C = {
  'latch':  ('An immaculate English butler, fifties. Soft, close, nasal murmur right behind your ear, clipped consonants, faintly offended, too calm. Perfect audio quality.', '[murmurs]', .5, e_latch),
  'thorne': ('A very old Yorkshire gardener left out in the frost for a century. Slow, dry, cracked, rasping whisper of a voice, like roots and dead leaves, but a kind man underneath. Perfect audio quality.', '[hoarse, slowly]', .5, e_thorne),
  'odette': ('A gentle English mother in her thirties. Low, husky, exhausted, tender voice, barely above a whisper, as if using it for the first time in a hundred years. Perfect audio quality.', '[softly, tired]', .5, e_far),
- 'pip':    ('An adult woman, a professional English animation voice actress in her thirties, performing the role of a little girl in a cartoon film. Small, clear, high, light voice. Plain, serious and matter-of-fact, never cute, never spooky. Perfect audio quality.', '', .5, e_far),
- 'pip_b':  ('From the voice library.', '', .5, e_far),
+ 'pip':    ('An adult woman, a professional English animation voice actress in her thirties, performing the role of a little girl in a cartoon film. Small, clear, high, light voice. Plain, serious and matter-of-fact, never cute, never spooky. Perfect audio quality.', '[weak, breathy, barely there]', .5, e_ghost),
  'wren':   (KID + 'American woman, 21. Light, quick, dry, bright, slightly raspy, sarcastic, talks fast when nervous.', '[quick, whispering a little]', 0, light(.35, .05)),
  'milo':   (KID + 'American man, 21. Light tenor, cheerful, rambling, nervous jokes, talks to fill silence.', '[nervous, joking]', 0, light()),
  'sage':   (KID + 'American woman, 22. Precise, smart, cool alto, deadpan, crisp consonants even when alarmed.', '[deadpan]', .5, light()),
@@ -74,6 +75,7 @@ BORROW = {'a4_hedge_mimic': 'wren', 'a4_wren_mimic': 'wren'} # lines spoken in s
 def take(ids, who, text, seed=7, act=None, fx=None):
     whose, tag, stab, f0 = role(who); said = f'{tag} {text}'.strip()
     if act: said, stab = act if isinstance(act, list) else (act, .5)
+    if act and who == 'pip': said, stab = f'{tag} {said}', .5
     body = {'text': said, 'model_id': 'eleven_v3', 'seed': seed, 'voice_settings': {'stability': stab, 'similarity_boost': .8, 'use_speaker_boost': True}}
     f = f'{RAW}/{hashlib.sha1(json.dumps([ids[whose], body], sort_keys=True).encode()).hexdigest()[:16]}.mp3'
     if not os.path.exists(f): d = call(f'text-to-speech/{ids[whose]}?output_format=mp3_44100_128', body); open(f, 'wb').write(d)
@@ -124,7 +126,7 @@ def main():
                 if r > .84 or song: break
             r, x, seed, h = best; name = k.replace('.', '-') + '.m4a'; write(x, f'{out}/{name}')
             if r <= .84: print(f'CHECK {k} {who} {r:.2f} want: {t} | heard: {h}', flush=True)
-            return k, [name, round(len(x) / SR, 2)]
+            loud = np.flatnonzero(np.abs(x) > .06 * np.abs(x).max()); return k, [name, round(min(len(x), loud[-1] + .12 * SR) / SR, 2)] # when the words end, not the echo
         with ThreadPoolExecutor(4) as p: lines = dict(p.map(one, jobs))
         if only: lines = {**old.get('lines', {}), **lines}
         json.dump({'v': int(time.time()), 'lines': lines, 'fx': old.get('fx', {})}, open(idx, 'w'), separators=(',', ':'))

@@ -72,12 +72,6 @@ false
 false
 ],
 [
-"ghost_arrive",
-2.2,
-"Horror game sound effect, close and dry, no music, no speech. A cold ghostly presence arriving, reversed breath swelling into silence, airy and icy.",
-false
-],
-[
 "hedge_rustle",
 2,
 "Horror game sound effect, close and dry, no music, no speech. Dense frozen hedge moving by itself, icy leaves rustling as something large shifts inside.",
@@ -330,12 +324,6 @@ false
 false
 ],
 [
-"thorne_dazzled",
-1.4,
-"Horror game sound effect, close and dry, no music, no speech. Old gravelly man recoiling, dry leafy groan, branches scraping, no words.",
-false
-],
-[
 "thorne_roar",
 2.2,
 "Horror game sound effect, close and dry, no music, no speech. Ancient dry wooden roar, old man's rasp mixed with splitting timber and wind, no words.",
@@ -441,6 +429,36 @@ false
 "thunder",
 4,
 "Horror game sound effect, close and dry, no music, no speech. Close violent thunder crack rolling over a mansion at night.",
+false
+],
+[
+"lamp_gutter",
+2,
+"Horror game sound effect, close and dry, no music, no speech. Big gas lamp choking, flaring up and dying with a pop and hiss.",
+false
+],
+[
+"keeper_reach",
+2,
+"Horror game sound effect, close and dry, no music, no speech. Huge brass mechanical arm unfolding and reaching, heavy ratchet and deep metal groan.",
+false
+],
+[
+"brass_close",
+0.9,
+"Horror game sound effect, close and dry, no music, no speech. Heavy brass mechanical fingers snapping shut, hard metal clank.",
+false
+],
+[
+"thorne_dazzled",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Deep wooden old man's grunt with leaves and branches shaking, no words.",
+false
+],
+[
+"ghost_arrive",
+2.2,
+"Horror game sound effect. A cold breath drawn in, icy air, one faint music box note.",
 false
 ]
 ]
