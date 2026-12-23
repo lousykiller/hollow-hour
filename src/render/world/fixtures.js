@@ -88,7 +88,7 @@ export function curtain(C, F, sEdge, side, width, y0, y1, color) {
     const tie = Math.exp(-((t - 0.62) ** 2) * 28), w = width * (1 - 0.55 * tie - 0.15 * t);
     const uu = side < 0 ? u : 1 - u, edge = side < 0 ? sEdge + uu * w : sEdge - uu * w;
     return F.p(edge, y0 + (y1 - y0) * v, 0.14 + Math.sin(uu * Math.PI * 7) * 0.055 * (1 - 0.6 * tie));
-  }, 14, 9, { color, uv: (u, v) => [u * 3, v * (y1 - y0) / 0.6] });
+  }, 12, 6, { color, uv: (u, v) => [u * 3, v * (y1 - y0) / 0.6] });
 }
 
 /** Window trim, glazing, mullions, curtains, moon shaft and moonlight lamp. The wall opening is cut by the shell. */
