@@ -9,7 +9,7 @@ import { signOf } from '../shared/foes.js';
 
 const SLEEP = 20, MAX_PROMPTS = 2, HEAD = 2.05;
 export const SLOT_COLOURS = ['#f0b148', '#7fc6a6', '#ee8d74', '#bfa3ea'];
-const CTX = ['brace', 'slam', 'throw', 'crawl'], TAP = { slam: 'SLAM', throw: 'THROW', crawl: 'CRAWL ON' };            // prompt icons that live on the big thumb button, not in the world
+const CTX = ['brace', 'slam', 'throw', 'crawl', 'hit'], TAP = { slam: 'SLAM', throw: 'THROW', crawl: 'CRAWL ON', hit: 'HIT' };            // prompt icons that live on the big thumb button, not in the world
 const EMOTE_NAMES = Object.fromEntries(EMOTES);
 const short = (s, n = 18) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '.' : s; };
 export const nameOf = p => short(p?.name || CHARS[p?.char]?.name || 'Friend');
@@ -259,7 +259,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     if (want?.id !== ctx?.id || want?.kind !== ctx?.kind) { const was = ctx; ctxDrop(); if (want) { ctx = { ...want, on: false, held: false }; ctxB.querySelector('.ico').replaceWith(icon(want.kind)); } if (!was !== !want) dirty = 0; }
     if (ctx) {
       const strain = want.p ?? 0; ctx.mash = ctx.kind === 'brace' && (strain > 0.55 || !!cp?.mash);
-      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? 'HOLD BREATH' : TAP[ctx.kind] ? TAP[ctx.kind] : ctx.mash ? 'MASH!' : ctx.on ? 'HOLD IT!' : 'BRACE');
+      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? 'HOLD BREATH' : ctx.kind === 'hit' ? ctx.label.toUpperCase() : TAP[ctx.kind] ? TAP[ctx.kind] : ctx.mash ? 'MASH!' : ctx.on ? 'HOLD IT!' : 'BRACE');
       setVar(ctxB, '--p', ctx.kind === 'brace' ? clamp(1 - strain, 0, 1).toFixed(2) : (want.p ?? 1)); setCls(ctxB, 'shake', ctx.on || ctx.mash); setCls(ctxB, 'calm', ctx.kind === 'breath');
       if (ctxOff > 0 && !ctx.held) { ctxOff -= dt; if (ctxOff <= 0) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } }
     }
