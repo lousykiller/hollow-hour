@@ -916,5 +916,95 @@ false
 1,
 "Horror game sound effect, close and dry, no music, no speech. A glass jar with a tiny clock inside rattling on a shelf.",
 false
+],
+[
+"scare_thread_snap",
+0.7,
+"Horror game sound effect, close and dry, no music, no speech. One thick waxed stitch bursting under tension, a single dry snap with a tiny pluck of thread.",
+false
+],
+[
+"scare_hands_close",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Two cloth gloved hands slowly closing over a face, soft fabric creak tightening, muffling at the end.",
+false
+],
+[
+"scare_hands_shut",
+0.8,
+"Horror game sound effect, close and dry, no music, no speech. Two heavy cloth hands clapping shut together very close, one deep soft muffled thump.",
+false
+],
+[
+"scare_drag_boards",
+2.6,
+"Horror game sound effect, close and dry, no music, no speech. A body being dragged backwards fast over old wooden floorboards, heels scraping and bumping, boards creaking.",
+false
+],
+[
+"scare_torch_drop",
+1.0,
+"Horror game sound effect, close and dry, no music, no speech. A metal flashlight dropped on a wooden floor, one hard clack and two small bounces.",
+false
+],
+[
+"scare_torch_roll",
+2.2,
+"Horror game sound effect, close and dry, no music, no speech. A metal flashlight rolling slowly across bare floorboards, ticking over each gap, then coming to rest.",
+false
+],
+[
+"scare_hem",
+1.8,
+"Horror game sound effect, close and dry, no music, no speech. The hem of a long heavy silk dress sliding slowly over wooden boards, quiet and very close.",
+false
+],
+[
+"scare_brass_tap",
+0.8,
+"Horror game sound effect, close and dry, no music, no speech. One brass fingertip tapping twice on wood, slow, small and precise.",
+false
+],
+[
+"scare_brass_reach",
+1.8,
+"Horror game sound effect, close and dry, no music, no speech. A jointed brass arm unfolding slowly, small ratchet clicks and a thin metal creak, reaching closer.",
+false
+],
+[
+"scare_eye_click",
+0.6,
+"Horror game sound effect, close and dry, no music, no speech. A porcelain doll eye clicking open, one tiny hollow glass click.",
+false
+],
+[
+"scare_cloth_pass",
+1.2,
+"Horror game sound effect, close and dry, no music, no speech. A heavy cloth figure rushing past very close from left to right, one soft fast whoosh of fabric.",
+false
+],
+[
+"scare_strings_up",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Dozens of puppet strings yanked tight upward at once, a rushing twang of threads and creaking wood joints.",
+false
+],
+[
+"strings_up",
+1.4,
+"Horror game sound effect, close and dry, no music, no speech. Dozens of puppet strings pulled tight upward at once, rushing threads whirring up into rafters, wooden joints clacking.",
+false
+],
+[
+"scare_shoe_drop",
+0.9,
+"Horror game sound effect, close and dry, no music, no speech. One small child shoe dropping onto a wooden floor from a low height, one light thud and a tip over.",
+false
+],
+[
+"phone_buzz",
+0.9,
+"Horror game sound effect, close and dry, no music, no speech. A mobile phone vibrating twice against a hand, two short low buzzes.",
+false
 ]
 ]
