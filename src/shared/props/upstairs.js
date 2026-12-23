@@ -7,6 +7,7 @@ export default {
     put('wallclock', -7.24, 5.1, 90, { id: 'wh_clock', y: 5.75 }); // hung low enough for a child to wind
     put('loose', -10.62, 3.3, 270, { id: 'wh_doll', y: 5.5 }); E('bracket', -7.8, { id: 'wh_bracket', y: 6.0 });
     for (const [z, kid] of [[12.9, 0], [11.9, 3], [5.0, 1], [4.1, 4], [1.2, 2], [0.2, 5], [-0.8, 0]]) put('kidportrait', -10.8, z, 270, { y: 6.3, kid }); for (const z of [3.05, 2.15, -1.8]) put('paleframe', -10.84, z, 270, { y: 6.3 });
+    put('falltub', -9.35, 5.0, 0, { id: 'wh_tub' }); put('rubble', -10.45, 4.75, 270); // the bath from the floor above, half way through the ceiling
     put('kidportrait', -7.2, 4, 90, { id: 'wh_portrait', y: 6.3, kid: 6 }); for (const [z, kid] of [[10.4, 4], [8.9, 1], [3, 5], [0.6, 2], [-5.2, 3], [-6.3, 0]]) put('kidportrait', -7.2, z, 90, { y: 6.3, kid }); for (const z of [9.65, -0.3]) put('paleframe', -7.16, z, 90, { y: 6.3 });
   },
   nursery({ put, N, S, W, E }) {
@@ -25,12 +26,13 @@ export default {
     put('starsong', -19.6, -2.9, 0, { id: 'pr_song', y: 9.37 }); put('boats', -16.6, -7.6, 0, { id: 'pr_boats' }); put('chalkbox', -17.4, -6.8, 0, { id: 'pr_chalks' }); put('petbeds', -11.65, -0.6, 90, { id: 'pr_pets' });
   },
   easthall({ put, N, S, W, E }) {
-    // the line of sheeted shapes: like = what stands under the cloth
-    W('sheeted', 2.6, { like: 'tall' }); W('sheeted', 5.4, { h: 1.3, like: 'child' }); W('sheeted', 8.6, { like: 'reach' }); W('sheeted', 11.2, { h: 1.9, like: 'bow' }); E('sheeted', 2.2, { h: 1.25, like: 'chair' }); E('console', 5.2, { d: 0.36 });
+    // the ones who could not get a place, like = what stands under the cloth; and the audience, still facing the singer's door
+    W('sheeted', 5.6, { id: 'easthall_sheeted_2', h: 1.3, like: 'child' }); W('sheeted', 8.6, { id: 'easthall_sheeted_3', like: 'reach' }); W('sheeted', 11.2, { id: 'easthall_sheeted_4', h: 1.9, like: 'bow' });
+    put('crowd', 9, 1.45, 180, { id: 'eh_crowd' }); put('sheetarch', 9, 3.15, 180, { id: 'eh_arch' }); put('slungsheet', 9, 11.2, 180, { id: 'eh_slung', y: 8.1 }); E('console', 5.2, { d: 0.36 });
     put('portrait', 10.8, 13, 90, { id: 'eh_portrait', y: 6.2 }); put('footprints', 9, 11, 0, { id: 'eh_steps' });
     put('wasdoor', 7.215, 7.9, 270, { id: 'eh_wall', cold: 1 }); // the other side of fo_wall
-    for (const [z, w, h, year, o] of [[12.15, 0.42, 0.56, 1], [10.75, 0.55, 0.7, 0], [6.55, 0.55, 0.72, 2, { peek: 1 }], [3.6, 0.6, 0.8, 3], [1.6, 0.45, 0.55, 4]]) put('turnedpic', 10.8, z, 90, { y: 6.35, w, h, year, ...o });
-    for (const [z, w, h, year] of [[13.1, 0.55, 0.75, 5], [9.95, 0.5, 0.62, 6], [7.0, 0.62, 0.82, 7], [4.05, 0.44, 0.58, 8]]) put('turnedpic', 7.2, z, 270, { y: 6.4, w, h, year }); put('turnedpic', 10.62, 9.75, 78, { y: 5.02, w: 0.6, h: 0.8, year: 9, lean: 1 });
+    for (const [z, w, h, year, o] of [[12.15, 0.42, 0.56, 1], [10.75, 0.55, 0.7, 0], [6.55, 0.55, 0.72, 2, { peek: 1 }], [4.3, 0.6, 0.8, 3]]) put('turnedpic', 10.8, z, 90, { y: 6.35, w, h, year, ...o });
+    for (const [z, w, h, year] of [[13.1, 0.55, 0.75, 5], [9.95, 0.5, 0.62, 6], [7.0, 0.62, 0.82, 7], [4.2, 0.44, 0.58, 8]]) put('turnedpic', 7.2, z, 270, { y: 6.4, w, h, year }); put('turnedpic', 10.62, 9.75, 78, { y: 5.02, w: 0.6, h: 0.8, year: 9, lean: 1 });
     put('cobweb', 7.95, 0.95, 180, { y: 8.0, w: 1.6, d: 1.6, h: 1.4 }); put('cobweb', 10.05, 0.95, 90, { y: 8.2, w: 1.6, d: 1.6, h: 1.2 }); put('cobweb', 10.15, 15.15, 0, { y: 8.1, w: 1.4, d: 1.4, h: 1.3 }); put('cobweb', 7.6, 4.0, 270, { y: 5.1, w: 2.0, h: 1.3, d: 0.5, sheet: 1 });
   },
   odette({ put, N, S, W, E }) {
