@@ -1,7 +1,8 @@
 // Where every piece of furniture stands and what it blocks. Pure data, no THREE. Used by movement, monster paths, camera, light bake and rendering.
 //
-// PROPS[i]     = { id, type, room, x, y, z, ry, w, h, d, col, low, see, hide, o }   ry in degrees: 0 faces -Z, 90 -X, 180 +Z, 270 +X
-// COLLIDERS[i] = { b:[x0,y0,z0,x1,y1,z1], room, id, type, low, see, flag }          world space boxes, already rotated: ignore ry
+// PROPS[i]     = { id, type, room, x, y, z, ry:0, col:[w,h,d], low, see, flag }       what blocks people, as docs/TECH.md defines it. One entry per box, already turned, so ry is always 0.
+// COLLIDERS[i] = { b:[x0,y0,z0,x1,y1,z1], room, id, type, low, see, flag }            the same boxes by their corners
+// FURNITURE[i] = { id, type, room, x, y, z, ry, w, h, d, solid, low, see, hide, o }   what to draw. ry in degrees: 0 faces -Z, 90 -X, 180 +Z, 270 +X
 //   low  true: a person can vault it with JUMP (tops out under 1.0 m)
 //   see  true: does not block line of sight or light much (tables, chairs, railings)
 //   flag set: the box only counts while state.flags[flag] is falsy (something that moves away or breaks)
@@ -21,7 +22,7 @@ function placer(room) {
   const put = (type, x, z, ry = 0, o = {}) => {
     const S = SIZES[type]; if (!S) throw new Error('no size for prop ' + type);
     const [w, h, d, tags = ''] = S, p = { id: o.id || null, type, room, x, y: o.y ?? base, z, ry, w: o.w ?? w, h: o.h ?? h, d: o.d ?? d };
-    p.col = o.col ?? !tags.includes('ghost'); p.low = o.low ?? (tags.includes('low') && p.h < 1); p.see = o.see ?? tags.includes('see'); p.hide = tags.includes('hide');
+    p.solid = o.col ?? !tags.includes('ghost'); p.low = o.low ?? (tags.includes('low') && p.h < 1); p.see = o.see ?? tags.includes('see'); p.hide = tags.includes('hide');
     if (o.flag) p.flag = o.flag;
     p.o = o; raw.push(p); return p;
   };
@@ -34,22 +35,23 @@ function placer(room) {
 for (const file of [front, service, upstairs, grand, garden]) for (const [room, fn] of Object.entries(file)) fn(placer(room));
 
 const seen = new Map();
-export const PROPS = raw.map(p => { if (!p.id) { const n = (seen.get(p.room + p.type) || 0) + 1; seen.set(p.room + p.type, n); p.id = `${p.room}_${p.type}_${n}`; } return p; });
+export const FURNITURE = raw.map(p => { if (!p.id) { const n = (seen.get(p.room + p.type) || 0) + 1; seen.set(p.room + p.type, n); p.id = `${p.room}_${p.type}_${n}`; } return p; });
 
 function boxes(p) {
   const a = p.ry * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), out = [], mk = (lx, lz, w, d) => {
     const x = p.x + lx * c + lz * s, z = p.z - lx * s + lz * c, hx = (Math.abs(c) * w + Math.abs(s) * d) / 2, hz = (Math.abs(s) * w + Math.abs(c) * d) / 2;
     const yy = p.o.cy ?? 0; out.push([x - hx, p.y + yy, z - hz, x + hx, p.y + yy + p.h, z + hz]);
   };
-  const cols = Array.isArray(p.col) ? p.col : [[0, 0, p.w, p.d]]; // custom: [[localX, localZ, w, d], ...]
+  const cols = Array.isArray(p.solid) ? p.solid : [[0, 0, p.w, p.d]]; // custom: [[localX, localZ, w, d], ...]
   const skew = Math.abs(Math.sin(2 * a)) > 0.05;
   for (const [lx, lz, w, d] of cols) {
     if (!skew) { mk(lx, lz, w, d); continue; }
     const nx = Math.max(1, Math.round(w / 0.4)), nz = Math.max(1, Math.round(d / 0.4)); // turned pieces become small steps
-    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) if (nx < 3 || nz < 3 || i === 0 || j === 0 || i === nx - 1 || j === nz - 1) mk(lx - w / 2 + (i + 0.5) * w / nx, lz - d / 2 + (j + 0.5) * d / nz, w / nx * 0.85, d / nz * 0.85);
+    for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) mk(lx - w / 2 + (i + 0.5) * w / nx, lz - d / 2 + (j + 0.5) * d / nz, w / nx * 0.85, d / nz * 0.85);
   }
   return out;
 }
 const R3 = v => Math.round(v * 1000) / 1000;
-export const COLLIDERS = PROPS.filter(p => p.col).flatMap(p => boxes(p).map(b => ({ b: b.map(R3), room: p.room, id: p.id, type: p.type, low: p.low, see: p.see, ...(p.flag ? { flag: p.flag } : {}) })));
-export const PROP = Object.fromEntries(PROPS.map(p => [p.id, p]));
+export const COLLIDERS = FURNITURE.filter(p => p.solid).flatMap(p => boxes(p).map(b => ({ b: b.map(R3), room: p.room, id: p.id, type: p.type, low: p.low, see: p.see, ...(p.flag ? { flag: p.flag } : {}) })));
+export const PROPS = COLLIDERS.map(({ b, ...c }) => ({ ...c, x: R3((b[0] + b[3]) / 2), y: b[1], z: R3((b[2] + b[5]) / 2), ry: 0, col: [R3(b[3] - b[0]), R3(b[4] - b[1]), R3(b[5] - b[2])] }));
+export const PROP = Object.fromEntries(FURNITURE.map(p => [p.id, p]));

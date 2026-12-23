@@ -1,5 +1,5 @@
 // Furniture sanity: inside its room, doors clear, every anchor reachable, chase routes open. node tests/world/props.mjs [out.json for the plan drawing]
-import { ROOMS, DOORS, RAMPS, MAZE, NIGHTLIGHTS } from '../../src/shared/mapdata.js'; import { ANCHORS } from '../../src/shared/anchors.js'; import { PROPS, COLLIDERS } from '../../src/shared/props.js';
+import { ROOMS, DOORS, RAMPS, MAZE, NIGHTLIGHTS } from '../../src/shared/mapdata.js'; import { ANCHORS } from '../../src/shared/anchors.js'; import { FURNITURE as PROPS, COLLIDERS } from '../../src/shared/props.js';
 import { writeFileSync } from 'node:fs';
 let bad = 0; const fail = (...a) => { bad++; console.log('FAIL', ...a); };
 for (const p of PROPS) if (p.type !== '_block' && p.type !== '_post') { const [x0, z0, x1, z1] = ROOMS[p.room].b; if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) fail('outside room', p.id); }
@@ -14,6 +14,7 @@ for (const L of levels) {
   if (L === 5) { fill(-6.55, 13.3, 6.55, 15.55, 0); fill(-9.05, -9.6, -7.45, -9, 0); }
   for (const c of COLLIDERS) { const [x0, y0, z0, x1, y1, z1] = c.b; if (y1 > L + 0.25 && y0 < L + 1.5) fill(x0 - RAD, z0 - RAD, x1 + RAD, z1 + RAD, 1); }
   if (L === 0) for (const [x0, z0, x1, z1] of MAZE.hedges) fill(Math.min(x0, x1) - 0.35 - RAD, Math.min(z0, z1) - 0.35 - RAD, Math.max(x0, x1) + 0.35 + RAD, Math.max(z0, z1) + 0.35 + RAD, 1);
+  if (L === 0) for (const s of [-1, 1]) fill(Math.min(s * 4.5, s * 7) - RAD, 4 - RAD, Math.max(s * 4.5, s * 7) + RAD, 13 + RAD, 1);
   if (L === 0) { fill(-6.5, 3.3, -4.95, 4.5, 0); fill(4.95, 3.3, 6.5, 4.5, 0); }
   for (const d of DOORS) if (d.y === L) { const h = d.w / 2 - RAD; d.axis === 'x' ? fill(d.x - h, d.z - 0.6, d.x + h, d.z + 0.6, 0) : fill(d.x - 0.6, d.z - h, d.x + 0.6, d.z + h, 0);
     for (const c of COLLIDERS) { const [x0, y0, z0, x1, y1, z1] = c.b, hw = d.w / 2 - 0.05, D = 1.0; if (y1 < L + 0.2 || y0 > L + 1.8) continue; const [a, b, e, f] = d.axis === 'x' ? [d.x - hw, d.z - D, d.x + hw, d.z + D] : [d.x - D, d.z - hw, d.x + D, d.z + hw]; if (x1 > a && x0 < e && z1 > b && z0 < f) fail('door', d.id, 'blocked by', c.id); } }
@@ -32,6 +33,13 @@ for (const a of [...Object.values(ANCHORS), ...NIGHTLIGHTS]) {
 // chase legs: walking distance close to the straight line
 function walk(L, a, b) { const g = grids[L], s = cell(a.x, a.z), t = cell(b.x, b.z), D = new Map([[s, 0]]), q = [s]; for (let h = 0; h < q.length; h++) { const c = q[h]; if (Math.hypot((c % NX) - (t % NX), ((c / NX) | 0) - ((t / NX) | 0)) < 3) return D.get(c) * G; for (const [d, w] of [[1, 1], [-1, 1], [NX, 1], [-NX, 1], [NX + 1, 1.41], [NX - 1, 1.41], [1 - NX, 1.41], [-1 - NX, 1.41]]) { const n = c + d; if (n < 0 || n >= NX * NZ || g[n] || D.has(n)) continue; D.set(n, D.get(c) + w); q.push(n); } } return Infinity; }
 for (const k of ['c1', 'c2', 'c3', 'c4']) { const ids = [k + '_s', ...Array.from({ length: 12 }, (_, i) => `${k}_${i + 1}`), k + '_end'].filter(i => ANCHORS[i]); for (let i = 0; i < ids.length - 1; i++) { const a = ANCHORS[ids[i]], b = ANCHORS[ids[i + 1]]; if (a.y !== b.y || onRamp(a) && onRamp(b)) continue; const st = Math.hypot(a.x - b.x, a.z - b.z), w = walk(a.y, a, b); if (w > st * 1.7 + 1.5) fail('chase', ids[i], '->', ids[i + 1], 'straight', st.toFixed(1), 'walk', w === Infinity ? 'none' : w.toFixed(1)); } }
+// sealed pockets: every spot the game's own navigation calls standable must connect to the rest of its floor
+{ const { buildWorld } = await import('../../src/shared/world.js'), MAP = await import('../../src/shared/mapdata.js'), { PROPS: BLOCK } = await import('../../src/shared/props.js');
+  const N = buildWorld(MAP, BLOCK).warmNav(), comp = new Int32Array(N.nodes.length).fill(-1), sets = [];
+  for (const s of N.nodes) { if (comp[s.id] >= 0) continue; const c = sets.length, q = [s]; comp[s.id] = c; for (let h = 0; h < q.length; h++) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const m = N.near(q[h].i + i, q[h].j + j, q[h].y); if (m && comp[m.id] < 0) { comp[m.id] = c; q.push(m); } } sets.push(q); }
+  sets.sort((a, b) => b.length - a.length); const main = new Set([sets[0], sets.find(s => s[0].y === 20)]);
+  const spot = n => [n.i, n.j, n.y.toFixed(1)].join(), ok = new Set([...main].flatMap(s => s.map(spot))); // shared room edges are stored twice: same spot, not a pocket
+  for (const s of sets) if (!main.has(s) && !s.every(n => ok.has(spot(n)))) fail('sealed pocket', s.length, 'cells at', s[0].x.toFixed(1), s[0].y.toFixed(1), s[0].z.toFixed(1)); }
 console.log(bad ? bad + ' problems' : 'props ok', PROPS.length, 'props', COLLIDERS.length, 'colliders');
 if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify({ ROOMS, DOORS, RAMPS, props: PROPS, COLLIDERS, hedges: MAZE.hedges, anchors: Object.values(ANCHORS), night: NIGHTLIGHTS }));
 process.exit(bad ? 1 : 0);

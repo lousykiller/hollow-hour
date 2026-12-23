@@ -13,8 +13,7 @@ export default {
     for (const s of [-1, 1]) { put('topiary', s * 6.2, 21, 0); put('topiary', s * 6.2, 25, 0); }
   },
   foyer({ put, N, S, W, E }) {
-    // stairs: solid up to just under the treads, so nobody walks in from the side
-    for (const s of [-1, 1]) for (let i = 1; i < 9; i++) put('_block', s * 5.75, 4.5 + i, 0, { w: 2.5, d: 1, h: Math.max(0.1, i * 5 / 9 - 0.15) });
+    // the stairs themselves are solid in shared/world.js
     for (const s of [-1, 1]) { put('_post', s * 4.5, 13.24, 0, { h: 4.55 }); put('_post', s * 4.5, 3.95, 0, { w: 0.34, d: 0.34, h: 1.4 }); put('_block', s * 1.4, 0.47, 0, { w: 0.76, h: 9, d: 0.65 }); put('_candelabra', s * 4.35, 0.55); }
     N('console', -3.1, { id: 'fo_console', w: 1.0 }); put('tubes', -2.15, 0.28, 180, { id: 'fo_tubes' });
     N('armour', 5.5, { id: 'fo_armour' });
