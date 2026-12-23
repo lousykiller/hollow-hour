@@ -9,6 +9,7 @@ import { CASES, ITEMS, KEEPSAKES, LINES, AGAIN } from '../../shared/text/puzzles
 import { ANCHORS } from '../../shared/anchors.js';
 import { PLACES, SEATS, KEYS, halves } from '../../sim/features/act1.js';
 import { DOLL_ROOMS, windows, CANDLE_S } from '../../sim/features/act3.js';
+import { planPanel } from './plan.js';
 import { KIDS } from '../../sim/features/jars.js';
 import { RHYTHM } from '../../sim/features/gerald.js';
 import { bookPages } from '../../sim/features/cases.js';
@@ -232,5 +233,5 @@ function casebook(ctx, d) {
       if (tab === 'hints') list.replaceChildren(...(s.puz.hint.shown.length ? s.puz.hint.shown.map(t => h('p.hp-clue', t)) : [h('p.hp-tip', 'Ask Biscuit. The longer you are stuck, the more he will tell you.')]), h('button.hp-chip', { onclick: () => ctx.hint() }, icon('paw'), 'Ask Biscuit'));
     } }; return p;
 }
-export const PANELS = { places, piano, musicbox, fuses, dollhouse, library, gerald, phone, jars, case: choice, guestbook, note, casebook };
+export const PANELS = { places, piano, musicbox, fuses, dollhouse, library, gerald, phone, jars, case: choice, guestbook, note, casebook, plan: planPanel };
 export const spotOf = id => ANCHORS[id];

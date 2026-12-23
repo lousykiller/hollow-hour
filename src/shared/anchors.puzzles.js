@@ -8,6 +8,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'ce_post', room: 'cellar', x: -8.6, y: -5, z: -2.2, ry: 90, type: 'clue', h: 1.2 },
   { id: 'ga_note', room: 'gallery', x: 10.6, y: 0, z: -2.2, ry: 90, type: 'clue', h: 1.5 },
   { id: 'pr_stars', room: 'piproom', x: -20.4, y: 5, z: -2.4, ry: 0, type: 'clue', h: 2 },
+  { id: 'fo_plan', room: 'foyer', x: -4.32, y: 0, z: 4.0, ry: 270, type: 'pickup', h: 0.98 },   // on the newel post, on the way to the dining room
   { id: 'fo_phone', room: 'foyer', x: -3.3, y: 0, z: 15.4, ry: 0, type: 'telephone', h: 0.9 },
   // Speaking tubes (fo_tube is the first)
   { id: 'pa_tube', room: 'parlor', x: -7.4, y: 0, z: 12.6, ry: 90, type: 'speaking_tube', h: 1.4 },

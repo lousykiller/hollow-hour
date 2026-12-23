@@ -2,6 +2,20 @@
 // Lines: who is the speaker key, or null for a caption. {name} is filled in from vars.
 import { register } from './index.js';
 export const LINES = {
+  // One line of story when a puzzle is solved. Drafts: the story thread's won_ lines in script.js win.
+  won_cards: { who: null, title: '', text: 'Four cards, four chairs. For a moment, nobody is missing.' },
+  won_song: { who: null, title: '', text: 'It was a lullaby. Upstairs, somebody stopped to listen.' },
+  won_kitchen: { who: null, title: '', text: 'She would not step into the little light.' },
+  won_suet: { who: null, title: '', text: 'No child goes hungry in his house. He can stop cooking now.' },
+  won_dolls: { who: null, title: '', text: 'Everyone back where they were at seven past three.' },
+  won_nettle: { who: null, title: '', text: 'She promised never to take her eyes off Pip. Now she can close them.' },
+  won_wren: { who: null, title: '', text: 'You came for one friend, and you got her back.' },
+  won_flower: { who: null, title: '', text: 'She only ever opens for the moon.' },
+  won_thorne: { who: null, title: '', text: 'He kept the paths clear, so nobody would be lost. You were not.' },
+  won_books: { who: null, title: '', text: 'Father, Mother, Nanny, Pip. The family, in order.' },
+  won_clocks: { who: null, title: '', text: 'Four clocks, and for once they are all right.' },
+  won_latch: { who: null, title: '', text: 'Somebody finally said it back.' },
+  won_machine: { who: null, title: '', text: 'Three promises, in their own voices.' },
   // Notes and clues, readable again in the casebook
   note_portrait: { who: null, title: 'Family portrait', text: 'Brass plaque: "Supper. Father at the head, beneath the mantel clock. Mother facing him. Pip at Mother\'s right hand. Nanny across from Pip."' },
   note_sheet: { who: null, title: 'Torn sheet music', text: 'Torn down the middle. In the margin, in pencil: "Left page first. The star comes twice."' },
@@ -224,7 +238,7 @@ export const LINES = {
 export const ITEMS = {
   truth_suet: { name: 'Pip\'s supper tray', icon: 'soup' }, truth_nettle: { name: 'The night book', icon: 'book' }, truth_thorne: { name: 'The doctor\'s bag', icon: 'bag' }, truth_latch: { name: 'The guest list', icon: 'sheet' },
   card_alistair: { name: 'Place card: Father', icon: 'card' }, card_odette: { name: 'Place card: Mother', icon: 'card' }, card_pip: { name: 'Place card: Pip', icon: 'card' }, card_nettle: { name: 'Place card: Nanny', icon: 'card' },
-  tuning_key: { name: 'Tuning key', icon: 'key' }, sheet_a: { name: 'Torn music, left half', icon: 'sheet' }, sheet_b: { name: 'Torn music, right half', icon: 'sheet' }, kitchen_key: { name: 'Kitchen key', icon: 'key' },
+  floor_plan: { name: 'Floor plan', icon: 'map' }, tuning_key: { name: 'Tuning key', icon: 'key' }, sheet_a: { name: 'Torn music, left half', icon: 'sheet' }, sheet_b: { name: 'Torn music, right half', icon: 'sheet' }, kitchen_key: { name: 'Kitchen key', icon: 'key' },
   fuse_copper: { name: 'Copper fuse', icon: 'fuse' }, fuse_glass: { name: 'Glass fuse', icon: 'fuse' }, fuse_iron: { name: 'Iron fuse', icon: 'fuse' },
   nursery_key: { name: 'Nursery key', icon: 'key' }, garden_key: { name: 'Garden key', icon: 'key' }, library_key: { name: 'Library key', icon: 'key' },
   doll_pip: { name: 'Pip doll', icon: 'doll' }, doll_nettle: { name: 'Nanny doll', icon: 'doll' }, doll_odette: { name: 'Mother doll', icon: 'doll' }, doll_alistair: { name: 'Father doll', icon: 'doll' },
@@ -250,6 +264,7 @@ export const KEEPSAKES = {
 
 // Three hints a puzzle: where to look, how to read it, the answer.
 export const HINTS = {
+  a1_plan: ['There is a paper nailed to the stairs.', 'The left stairs, at the bottom.', 'Walk to the bottom of the left stairs and press the button.'],
   case_suet_truth: ['The ice has cracked open behind him.', 'Something in there is still steaming.', 'Take Pip\'s tray from the cold room, at the back of the kitchen.'],
   case_suet_replay: ['The tray belongs on a table.', 'The little one, where he always lays it.', 'Bring it to the little table by the door.'],
   case_suet_choose: ['The tally says SERVED, thousands. EATEN, none.', 'He never turned the note over.', 'Serve Pip\'s own tray, and read him the note.'],
@@ -324,14 +339,37 @@ export const OBJECTIVES = {
   case_thorne_truth: 'Something is caught in the hedge.', case_thorne_replay: 'Open the bag at the sundial.', case_thorne_choose: 'What does he need?', case_thorne_choose2: 'Read him the doctor\'s note.', case_thorne_release: 'Read him the note. Hold the light steady.', case_thorne_again: 'That wasn\'t it. Light the dark lantern.', case_thorne_rest: '',
   case_latch_truth: 'Find the guest list.', case_latch_replay: 'Read the last name at his door.', case_latch_choose: 'What does he need?', case_latch_choose2: 'Bring him Pip.', case_latch_release: 'Walk Pip across the floor.', case_latch_again: 'That wasn\'t it. Find him again.', case_latch_rest: '',
   a1_hunt_back: 'Back to the dining room. She has not gone far.', a2_chase_back: 'Back down to the cellar. He is still hungry.', a3_carry_back: 'Go back for Wren.', a4_chase_back: 'Back into the maze. He is still trimming.', a6_fold_back: 'Back to the workshop. Then up, before it folds.',
-  a0_van: 'Find Wren. Follow the path.', a0_porch: 'Everyone to the porch.', a0_enter: '',
-  a1_cards: 'Set the table as the portrait shows.', a1_piano: 'Mend the song and play it.', a1_door: 'Unlock the kitchen.', a1_hunt: 'RUN.',
-  a2_sneak: 'Cross the kitchen. Quietly.', a2_fuses: 'Find three fuses.', a2_valve: 'Hold the valve. Throw the lever.', a2_chase: 'RUN.', a2_boss: 'Ring a bell. Don\'t be near it.', a2_soup: 'Sit down. Eat the soup.',
-  a3_up: 'Find the nursery.', a3_dolls: 'Put the family where they were at 3:07.', a3_nettle: 'Don\'t blink. Wind three keys.', a3_wren: 'Find Wren.', a3_carry: 'Get Wren out.',
-  a4_ice: 'Get out of this house.', a4_panes: 'Bring the moonlight to the flower.', a4_maze: 'Take the garden key. Open the gate.', a4_lamps: 'Relight the four lanterns.', a4_sundial: 'Find the middle of the maze.', a4_chase: 'Light the way home. RUN.',
-  a5_open: 'Unlock the library.', a5_books: 'Shelve the books in the family\'s order.', a5_clocks: 'Set each clock by its portrait.', a5_latch: 'Find the dancer with no reflection.', a5_night: 'Say goodnight.',
-  a6_clock: 'Take the cylinders to the great clock.', a6_film: 'Crank the projector.', a6_give: 'Hold out the last cylinder.', a6_fold: 'The lift. GO.',
-  a7_p1: 'Ring a bell. Make him strike himself.', a7_p2: 'Watch the faces. Crank the regulator.', a7_p3: 'Burn the lenses.', a7_p4: 'Play her song on the bells.', a7_letgo: 'Hold on. Then let go.', end_minute: '', a7_dawn: 'Give back what you found. Then walk out together.', end: '',
+  lesson_hide: 'Hide! Any cupboard or table.', hunted: 'She is after you! Hide, or run to a night-light.',
+  a0_van: 'Find Wren. Follow the path to the front door.', a0_porch: 'Everyone onto the porch, by the front door.', a0_enter: '',
+  a1_plan: 'Take the floor plan, at the foot of the left stairs.', a1_plan_got: 'Open the floor plan. Tap the map button.', a1_hide: 'Wait in the front hall. Listen.',
+  a1_cards_go: 'Go to the dining room. It is past the left stairs.', a1_cards_find: 'Find the family\'s {n} lost place cards: hall, parlor, dining room.', a1_cards_find_last: 'Find the last place card: hall, parlor or dining room.', a1_cards_see: 'Look at the painting in the parlor, next to the dining room.', a1_cards: 'Dining room: give everyone their own chair, like the painting.',
+  a1_piano_go: 'Go to the piano in the parlor.', a1_piano_dog: 'Biscuit has your key. Sit down and he will bring it.', a1_piano_find: 'Find {n} halves of torn music: parlor, dining room.', a1_piano_find_last: 'Find the other half of the music: parlor or dining room.', a1_piano_tune: 'Tune the piano in the parlor.', a1_piano: 'Play the torn music on the parlor piano.',
+  a1_door: 'Unlock the kitchen, at the far end of the dining room.', a1_hunt: 'RUN! Round to the kitchen door!', a1_hunt_door: 'Hold the key in the kitchen door!',
+  a2_sneak: 'Sneak past the cook to the cellar door, far left corner.', a2_fuses: 'Find {n} fuses in the cellar.', a2_fuses_last: 'Find the last fuse in the cellar.', a2_fuses_set: 'Put the fuses in the cellar fuse box, as the lid says.', a2_valve: 'Cellar: one holds the valve, one throws the lever.', a2_valve_solo: 'Cellar: hold the valve, then run and throw the lever.',
+  a2_chase: 'RUN! Up the cellar stairs to the kitchen!', a2_boss: 'Kitchen: ring a bell, then get away from it.', a2_soup: 'Sit down in the kitchen. Eat the soup.',
+  a3_up: 'Go up to the nursery. The stairs are off the kitchen.', a3_dolls_find: 'Find {n} family dolls upstairs.', a3_dolls_find_last: 'Find the last family doll upstairs.', a3_dolls: 'Dollhouse: put the family where they were at 3:07.', a3_dolls_lit: 'One of you watch here. Send the others to the lit rooms.', a3_nettle: 'Nursery: stare at Nanny while you wind three keys.', a3_wren: 'Find Wren in Pip\'s room.', a3_carry: 'RUN! Carry Wren down to the dining room!',
+  a4_ice: 'Get out of this house. Try the front door.', a4_panes: 'Glasshouse: bring the moonlight to the flower.', a4_maze: 'Take the garden key. Open the maze gate.', a4_lamps: 'Light the four lanterns in the corners of the maze.', a4_sundial: 'Go to the sundial in the middle of the maze.', a4_chase: 'RUN! Light the lanterns again!',
+  a5_open: 'Unlock the library, off the front hall.', a5_books_find: 'Find {n} of the family\'s books.', a5_books_find_last: 'Find the last of the family\'s books.', a5_books: 'Library: shelve the books in the family\'s order.', a5_clocks: 'Gallery: set each clock by its portrait.', a5_latch: 'Ballroom: find the dancer with no reflection.', a5_night: 'Ballroom: say goodnight to Mr. Latch.',
+  a6_clock: 'Take the cylinders to the great clock in the front hall.', a6_film: 'Workshop: crank the projector.', a6_give: 'Hold out the last cylinder to her.', a6_fold: 'RUN! Upstairs, then down to the lift!',
+  a7_p1: 'Ring a bell. Make him strike himself.', a7_p2: 'Watch the faces. Crank the regulator.', a7_p3: 'Burn the lenses with your light.', a7_p4: 'Play her song on the bells.', a7_letgo: 'Hold on. Then let go.', end_minute: '', a7_dawn: 'Give back what you found. Then walk out together.', end: '',
+};
+
+// What a solved puzzle gave them, and what it opens. The story line above it is won_<id>.
+export const GAINS = {
+  cards: { icon: 'card', got: 'Supper is served.', opens: 'Something in the parlor wants to be played.' }, song: { icon: 'key', got: 'Kitchen key.', opens: 'It opens the door past the dining room.' },
+  kitchen: { icon: 'lamp', got: 'A night-light.', opens: 'You are safe beside it, and you wake up there. The cellar door is across the kitchen.' }, suet: { icon: 'key', got: 'Nursery key, and a voice cylinder.', opens: 'The back stairs go up to the children.' },
+  dolls: { icon: 'doll', got: 'The nursery music box.', opens: 'Now she knows you are here. Do not look away.' }, nettle: { icon: 'cylinder', got: 'A second voice cylinder.', opens: 'Wren is in Pip\'s room, next door.' },
+  wren: { icon: 'heart', got: 'Wren is with you.', opens: 'Try the front door.' }, flower: { icon: 'key', got: 'Garden key.', opens: 'It opens the gate to the maze.' },
+  thorne: { icon: 'key', got: 'Library key.', opens: 'The library is off the front hall.' }, books: { icon: 'door', got: 'A way through the bookcase.', opens: 'There is a gallery behind it.' },
+  clocks: { icon: 'door', got: 'The ballroom.', opens: 'Its doors are open. Somebody is dancing.' }, latch: { icon: 'cylinder', got: 'The last voice cylinder.', opens: 'All three fit the great clock in the hall.' }, machine: { icon: 'door', got: 'The room behind the clock.', opens: 'He never put it on the plan.' },
+};
+
+// Words on the floor plan. need: what a locked door is waiting for.
+export const PLAN = {
+  floors: { up: 'Upstairs', ground: 'Ground floor', down: 'Cellar', out: 'Gardens' }, secret: { den: 'up', workshop: 'ground', tower: 'up' },
+  here: 'You are here.', goal: 'Here: ', locked: 'Locked.', unseen: 'Nobody has been in yet.', lost: 'Something small is still lost in here.', quiet: 'You have been here.',
+  need: { nursery_key: 'The cook has the key.', garden_key: 'The flower has the key.', library_key: 'The key is in the maze.', story: 'It will not open yet.' },
+  got: 'You have the floor plan. Tap the map whenever you are lost.', brought: 'Biscuit has brought you the floor plan. Tap the map whenever you are lost.', off: 'The plan does not go this high.',
 };
 
 // The choice at the end of each resident's case.

@@ -7,7 +7,7 @@ const W = getWorld();
 // What the monsters thread's fights and chases set when they end.
 // [step, flag, when]. A calm flag that a wrong choice cleared comes back the same way.
 const lit = s => s.puz.lamps.lit.every(Boolean), done = id => s => s.puz.case[id].done;
-export const FOE_FLAGS = [['a1_hunt', 'hunt1_done'], ['a2_chase', 'cook_done'], ['a2_boss', 'suet_calm', s => s.puz.bells.n > 0], ['a2_soup', 'suet_rest', done('suet')], ['a3_nettle', 'nettle_calm', s => s.puz.musicbox.ok], ['a3_nettle', 'nettle_rest', done('nettle')], ['a3_carry', 'carry_done'],
+export const FOE_FLAGS = [['a1_hide', 'lesson_hide'], ['a1_hunt', 'hunt1_done'], ['a2_chase', 'cook_done'], ['a2_boss', 'suet_calm', s => s.puz.bells.n > 0], ['a2_soup', 'suet_rest', done('suet')], ['a3_nettle', 'nettle_calm', s => s.puz.musicbox.ok], ['a3_nettle', 'nettle_rest', done('nettle')], ['a3_carry', 'carry_done'],
   ['a4_chase', 'thorne_calm', lit], ['a4_chase', 'thorne_rest', done('thorne')], ['a5_latch', 'latch_pinned'], ['a5_night', 'latch_rest', done('latch')], ['a6_fold', 'fold_done'], ['a7_p1', 'keeper_p1'], ['a7_p2', 'keeper_p2'], ['a7_p3', 'keeper_p3'], ['a7_p4', 'keeper_dark'], ['a7_letgo', 'keeper_rest', s => s.flags.let_go]];
 
 export function party(n, seed, o = {}) {

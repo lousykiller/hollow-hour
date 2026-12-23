@@ -29,7 +29,7 @@ export const biscuit = {
   step(api, dt) {
     const n = api.state.npcs.biscuit, z = api.state.puz.dog; if (!n || api.state.flags.biscuit_busy || api.state.act === 0) return;
     const [who, d] = nearest(api, n), p = who && api.state.players[who];
-    if (!z.stole && api.t > (api.state.flags.supper ?? Infinity) + 4.5) biscuit.steal(api);   // never on top of the laugh
+    if (!z.stole && is(api, 'a1_piano') && api.t > (api.state.flags.supper ?? Infinity) + 4.5) biscuit.steal(api);   // never on top of the laugh
     if (z.key) {
       n.mode = 'keyrun'; const ps = api.present();
       if ((ps.length && ps.every(q => api.state.players[q].emote === 'sit')) || api.t - z.t > 40) return biscuit.drop(api);
