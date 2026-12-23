@@ -126,6 +126,6 @@ async function touch() {
   await fresh(); await p.evaluate(() => { ui.say('dex', 'I am not scared. I am walking fast on purpose.'); step(1); }); a = await p.evaluate(() => document.querySelectorAll('.hh-sub i.on').length / document.querySelectorAll('.hh-sub p i').length); check(a > 0.3 && a < 0.7, 'letters keep pace with the voice', a);
   rows.push(['touch, keys, mouse, safety', `${ok}/${n}`]); await p.context().close();
 }
-await Promise.all([...layout, only ? null : touch()]);
+await Promise.all(layout); if (!only) await touch(); // alone: flicks are timed, and a busy machine drops them
 await browser.close(); for (const e of [...new Set(errors)].slice(0, 5)) console.log('console error:', e.slice(0, 300)); if (errors.length) fails++;
 console.log(rows.sort().map(r => r[0].padEnd(30) + r[1]).join('\n') + `\nconsole errors: ${errors.length}   ${((Date.now() - T0) / 1000).toFixed(0)} s`); process.exit(fails ? 1 : 0);

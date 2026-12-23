@@ -88,7 +88,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     audio.listener(mover.x, mover.y + 1.5, mover.z, mover.yaw);
     for (const [id, q] of Object.entries(V.players)) {
       const o = others[id] || (others[id] = { x: q.x, z: q.z, d: 0 }), d = Math.hypot(q.x - o.x, q.z - o.z); o.x = q.x; o.z = q.z; if (d > 2 || q.st !== 'ok') continue;
-      o.d += d; const stride = q.anim === 'run' ? 1.5 : q.anim === 'sneak' ? 0.9 : 1.15; if (o.d > stride && q.anim !== 'jump' && q.anim !== 'fall') { o.d = 0; audio.sfx(foot(world.roomAt(q.x, q.y + 0.2, q.z)), { x: q.x, y: q.y, z: q.z, vol: q.anim === 'run' ? 1 : q.anim === 'sneak' ? 0.22 : 0.6 }); }
+      o.d += d; const stride = q.anim === 'run' ? 1.5 : q.anim === 'sneak' ? 0.9 : 1.15; if (o.d > stride && q.anim !== 'jump' && q.anim !== 'fall') { o.d = 0; audio.sfx(foot(world.roomAt(q.x, q.y + 0.2, q.z)), { x: q.x, y: q.y, z: q.z, vol: (q.anim === 'run' ? 0.62 : q.anim === 'sneak' ? 0.13 : 0.4) * (id === session.pid ? 1 : 1.3) }); }
     }
     presence.update(V, session.pid, dt); presence.house(dt, mover, p.st === 'ok' && !state.chase && !state.boss && !state.scene && !Object.values(V.foes).some(f => f.vis !== 0 && f.vis !== false && Math.hypot(f.x - mover.x, f.z - mover.z) < 12) && world.roomAt(mover.x, mover.y + 0.2, mover.z) !== 'yard');
     // dread rises with whatever is hunting nearby
