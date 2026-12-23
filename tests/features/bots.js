@@ -9,7 +9,7 @@ export const FOE_FLAGS = { a1_hunt: ['hunt1_done'], a2_chase: ['cook_done'], a2_
 const READY = { a2_soup: s => s.flags.soup_eaten, a3_nettle: s => s.puz.musicbox.ok, a4_chase: s => s.puz.lamps.lit.every(Boolean), a5_night: s => s.flags.goodnights, a7_letgo: s => s.flags.let_go, a2_boss: s => s.puz.bells.n > 0 };
 
 export function party(n, seed, o = {}) {
-  const s = createSim({ seed, settings: o.settings }); s.strict = true; for (let i = 0; i < n; i++) s.addPlayer('p' + i, { slot: i, char: ['milo', 'sage', 'dex', 'ivy'][i], name: 'Bot' + i });
+  const s = createSim({ seed, settings: { ...(o.foes ? {} : { nofoes: 1 }), ...o.settings } }); s.strict = true; for (let i = 0; i < n; i++) s.addPlayer('p' + i, { slot: i, char: ['milo', 'sage', 'dex', 'ivy'][i], name: 'Bot' + i });
   const b = { s, events: [], log: [['a0_van', 0]], n };
   b.live = () => Object.keys(b.s.state.players).filter(p => b.s.state.players[p].st !== 'away');
   b.tick = (k = 1) => { for (let i = 0; i < k; i++) { for (const p of b.live()) if (!o.idle?.includes(p)) b.s.state.players[p].seen = b.s.state.t; b.s.step(STEP); if (b.log.at(-1)?.[0] !== b.s.state.step) b.log.push([b.s.state.step, Math.round(b.s.state.t)]); b.events.push(...b.s.drain()); } };
