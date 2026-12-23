@@ -1,6 +1,6 @@
 // The four residents' cases (docs/CASES.md). Find their truth, bring it to them, watch their 3:07, then choose what they need.
 // puz.case[id] = { truth, replay, wrong, ready, done, order, votes, lies }. The foes set the calm flag; a wrong pick clears it and they fight one more stage.
-import { P, key, panel, nearP, flag, is, find, sayLater, walkTo, okP, cool, dist, holding } from './lib.js';
+import { P, key, panel, nearP, flag, is, find, sayLater, walkTo, okP, cool, dist, holding, aloud } from './lib.js';
 
 export const REPLAY_S = 9, WATCH_S = 5, READ_S = 5, VOTE_S = 12, VOTE_R = 8;
 export const CASE = {
@@ -126,6 +126,7 @@ export const bowl = {
   step(api) {
     const z = api.state.puz.bowl ??= { pid: null, ok: 0, t: 0, n: 0 }, s = api.state.foes.suet?.seat ?? null; // the cook clears the table by clearing this
     if (s !== z.pid) { Object.assign(z, { pid: s, ok: s ? 1 : 0, good: 1, t: api.t, n: 0 }); if (s) sayLater(api, [2.5, 'case_suet_empty']); }
+    if (s && aloud(api.state.players[s] ?? {})) { z.good = 0; if (cool(api, 'bowl_laugh', 8)) api.say('bowl_laugh', { to: s }); }   // somebody at this table is trying to make you laugh
     if (s) z.ok = z.good && api.t - z.t <= BEAT[1] + (z.n ? 0 : 1.2) ? 1 : 0; // a moment to work out what is going on
   },
 };
