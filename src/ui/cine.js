@@ -1,0 +1,78 @@
+// What a cutscene draws over the picture: black, captions, the phone's camera screen, the title, the Skip button. Its own styles, so the rest of the interface never has to know.
+import { h, setText, setCls, clamp } from './dom.js';
+import { CHARS } from './text.js';
+
+const CSS = `
+.hh-cine{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.hh-cine .blk{position:absolute;inset:0;background:#000;opacity:0}
+.hh-cine .wait{position:absolute;left:0;right:0;bottom:calc(var(--m-b) + 14%);text-align:center;font:400 17px/1.2 var(--display);color:var(--paper2);letter-spacing:.06em;opacity:0;transition:opacity .8s}.hh-cine .wait.on{opacity:.85}
+.hh-cine .cap{position:absolute;left:calc(var(--m-l) + 4%);top:calc(var(--m-t) + 13%);max-width:46%;visibility:hidden;text-shadow:0 2px 14px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.9)}
+.hh-cine .cap.on{visibility:visible}.hh-cine .cap.right{left:auto;right:calc(var(--m-r) + 4%);text-align:right}
+.hh-cine .cap.low{top:auto;bottom:calc(var(--m-b) + 32%);left:calc(var(--m-l) + 8%);max-width:21%}
+.hh-cine .cap b{display:block;font:400 clamp(34px,11vmin,64px)/.95 var(--display);color:var(--c);letter-spacing:.02em}
+.hh-cine .cap b i{font-style:normal;color:var(--chalk);opacity:.85;margin-left:.18em}
+.hh-cine .cap p{margin:5px 0 0;font:500 clamp(17px,4.6vmin,25px)/1.2 var(--text);color:var(--chalk)}
+.hh-cine .cap em{display:inline-block;margin-top:8px;padding:3px 10px 4px;font:800 14px/1.1 var(--text);background:var(--c);color:var(--ink);border-radius:2px}
+.hh-cine .rec{position:absolute;inset:0;visibility:hidden;font:500 15px/1 ui-monospace,Menlo,Consolas,monospace;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.8)}.hh-cine .rec.on{visibility:visible}
+.hh-cine .rec::before{content:"";position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 55%,rgba(0,0,0,.5)),repeating-linear-gradient(0deg,rgba(255,255,255,.028) 0 1px,transparent 1px 3px)}
+.hh-cine .rec .k{position:absolute;width:30px;height:30px;border:solid rgba(255,255,255,.85);border-width:2px 0 0 2px}
+.hh-cine .rec .k:nth-of-type(1){left:7%;top:13%}.hh-cine .rec .k:nth-of-type(2){right:7%;top:13%;rotate:90deg}.hh-cine .rec .k:nth-of-type(3){right:7%;bottom:13%;rotate:180deg}.hh-cine .rec .k:nth-of-type(4){left:7%;bottom:13%;rotate:270deg}
+.hh-cine .rec .dot{position:absolute;left:calc(7% + 14px);top:calc(13% + 13px);display:flex;gap:8px;align-items:center}.hh-cine .rec .dot::before{content:"";width:11px;height:11px;border-radius:50%;background:#ff3b30;animation:hhrec 1.2s steps(2) infinite}@keyframes hhrec{50%{opacity:.15}}
+.hh-cine .rec .clk{position:absolute;right:calc(7% + 14px);top:calc(13% + 9px);font-size:21px}.hh-cine .rec .clk.new{color:#ff6a5a}
+.hh-cine .rec .bat{position:absolute;right:calc(7% + 14px);top:calc(13% + 38px);width:27px;height:13px;border:1.5px solid #fff;border-radius:3px;padding:1.5px}.hh-cine .rec .bat i{display:block;height:100%;width:22%;background:#ff3b30}
+.hh-cine .tear{position:absolute;inset:0;visibility:hidden;background:#0a0d12}.hh-cine .tear.on{visibility:visible}.hh-cine .tear canvas{width:100%;height:100%;image-rendering:pixelated}
+.hh-cine .ttl{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;visibility:hidden;background:radial-gradient(ellipse at center,rgba(4,3,6,.55),rgba(4,3,6,0) 70%)}.hh-cine .ttl.on{visibility:visible}
+.hh-cine .ttl b{font:400 clamp(44px,15.5vmin,132px)/.98 var(--display);color:var(--chalk);letter-spacing:.05em;text-shadow:0 0 34px rgba(242,169,59,.5),0 3px 18px #000}.hh-cine .ttl b span{display:inline-block;opacity:0}
+.hh-cine .goal{position:absolute;left:0;right:0;top:34%;text-align:center;font:400 clamp(26px,8vmin,54px)/1.12 var(--display);color:var(--chalk);text-shadow:0 0 22px rgba(0,0,0,.95),0 2px 8px #000;opacity:0;padding:0 6%;letter-spacing:.03em}
+.hh-cine .skip{position:absolute;right:calc(var(--m-r) + 6px);bottom:calc(var(--m-b) + 9% + 6px);pointer-events:auto;min-width:92px;height:48px;padding:0 16px;border:1.5px solid rgba(234,215,172,.55);border-radius:24px;background:rgba(10,7,5,.62);color:var(--chalk);font:800 16px/1 var(--text);opacity:0;visibility:hidden;transition:opacity .4s,visibility .4s}
+.hh-cine .skip.on{opacity:.88;visibility:visible}.hh-cine .skip.mine{background:var(--amber);color:var(--ink);opacity:1}
+.tall .hh-cine .cap{top:calc(var(--m-t) + 12%);max-width:84%}.tall .hh-cine .cap.low{top:21%;bottom:auto;left:calc(7% + 14px)}.hh-cine .ttl .w{font-style:normal;display:inline-block;white-space:nowrap}
+.tall .hh-cine .ttl b{font-size:13.2vmin}.tall .hh-cine .skip{bottom:calc(var(--m-b) + 10%)}
+`;
+const seed = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
+
+export function createCineUI(root, { onSkip } = {}) {
+  if (!document.getElementById('hh-cine-css')) { const st = document.createElement('style'); st.id = 'hh-cine-css'; st.textContent = CSS; document.head.append(st); }
+  const blk = h('div.blk'), wait = h('div.wait', 'Waiting for the others to arrive...'), capB = h('b'), capP = h('p'), capE = h('em'), cap = h('div.cap', capB, capP, capE);
+  const clk = h('div.clk'), secs = h('span'), rec = h('div.rec', h('i.k'), h('i.k'), h('i.k'), h('i.k'), h('div.dot', secs), clk, h('div.bat', h('i')));
+  const snow = document.createElement('canvas'); snow.width = 96; snow.height = 44; const tear = h('div.tear', snow);
+  const ttl = h('div.ttl', { role: 'status' }, h('b')), goal = h('div.goal', { role: 'status' });
+  let mine = false; const skip = h('button.skip', { onclick: () => { mine = !mine; onSkip?.(mine); paint(); }, 'aria-label': 'Skip this scene' });
+  const el = h('div.hh-cine', rec, tear, cap, ttl, blk, wait, goal, skip); root.insertBefore(el, root.querySelector('.hh-sub'));
+  let capKey = '', titleKey = '', goalT = 0, goalMax = 0, votes = 0, voters = 1, waitT = 0, snowT = 0;
+  const paint = () => { setText(skip, voters > 1 ? `Skip ${votes}/${voters}` : 'Skip'); setCls(skip, 'mine', mine && voters > 1); };
+  const opacity = (e, v) => { v = Math.round(clamp(v, 0, 1) * 100) / 100; if (e._o !== v) { e._o = v; e.style.opacity = v; e.style.visibility = v ? 'visible' : 'hidden'; } };
+
+  function fuzz(dt) { // television snow, twelve pictures a second, never brighter than grey
+    if ((snowT -= dt) > 0) return; snowT = 0.083; const g = snow.getContext('2d'), d = g.createImageData(96, 44); for (let i = 0; i < d.data.length; i += 4) { const y = (i / 4 / 96) | 0, v = Math.random() * (y % 11 < 2 ? 130 : 82); d.data[i] = v; d.data[i + 1] = v * 1.02; d.data[i + 2] = v * 1.12; d.data[i + 3] = 255; } g.putImageData(d, 0, 0);
+  }
+  const quiet = () => { opacity(blk, 0); setCls(cap, 'on', false); setCls(rec, 'on', false); setCls(tear, 'on', false); setCls(ttl, 'on', false); setCls(wait, 'on', false); setCls(skip, 'on', false); mine = false; capKey = titleKey = ''; waitT = 0; };
+  return {
+    el,
+    /** o: { black, waiting, caption:{who, text, you, by, side, u}, rec:{secs, clock, flip}, static, title:{text, t}, skip:{votes, voters, mine} } */
+    show(o, dt = 0.016) {
+      opacity(blk, o.black || 0); waitT = o.waiting ? waitT + dt : 0; setCls(wait, 'on', waitT > 1.5);
+      const c = o.caption; setCls(cap, 'on', !!c);
+      if (c) {
+        if (capKey !== c.who + c.text) { // "DEX, 16. Made the dare." -> a big name, then the rest
+          capKey = c.who + c.text; const m = /^([^,]+), (\d+)\. (.*)$/.exec(c.text) || [0, c.text, '', '']; capB.replaceChildren(m[1], m[2] ? h('i', m[2]) : ''); setText(capP, m[3]);
+          cap.style.setProperty('--c', c.colour || CHARS[c.who]?.colour || '#ffdf5a'); setText(capE, c.you ? 'This is you' : c.by || ''); capE.hidden = !(c.you || c.by); setCls(cap, 'right', c.side === 'right'); setCls(cap, 'low', c.side === 'low');
+        }
+        cap.style.opacity = clamp(c.u * 4, 0, 1); cap.style.transform = `translate3d(${((1 - clamp(c.u * 3, 0, 1)) ** 2 * -26 * (c.side === 'right' ? -1 : 1)).toFixed(1)}px,0,0)`;
+      }
+      setCls(rec, 'on', !!o.rec); if (o.rec) { const s = Math.max(0, o.rec.secs | 0); setText(secs, `REC 0:${String(s).padStart(2, '0')}`); setText(clk, o.rec.clock); setCls(clk, 'new', !!o.rec.flip); }
+      setCls(tear, 'on', !!o.static); if (o.static) fuzz(dt);
+      const t = o.title; setCls(ttl, 'on', !!t);
+      if (t) {
+        const b = ttl.firstChild; if (titleKey !== t.text) { titleKey = t.text; b.replaceChildren(...t.text.split(/(\s)/).map(w => w === '\n' ? h('br') : w === ' ' ? ' ' : h('i.w', ...[...w].map(x => h('span', x))))); b._l = [...b.querySelectorAll('span')]; }
+        b._l.forEach((e, i) => { const k = clamp((t.t - 0.1 - seed(i + 3) * 1.1) / 0.5, 0, 1); e.style.opacity = k.toFixed(2); e.style.transform = `translateY(${((1 - k) * 12).toFixed(1)}px)`; });
+      }
+      const s = o.skip; setCls(skip, 'on', !!s); if (s) { votes = s.votes; voters = Math.max(1, s.voters); paint(); }
+    },
+    fade(v) { opacity(blk, v); },
+    /** The scene is over. A few words stay up as the players take control. */
+    end(text) { quiet(); opacity(blk, 1); goalT = text ? 4.6 : 0; goalMax = goalT; setText(goal, text || ''); },
+    idle(dt) { if (goalT > 0) { goalT -= dt; opacity(goal, Math.min(1, goalT / 0.8, (goalMax - goalT) / 0.6)); } },
+    clear() { quiet(); goalT = 0; opacity(goal, 0); },
+  };
+}

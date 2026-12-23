@@ -9,17 +9,24 @@ import { library, gallery, goodnight } from './features/act5.js';
 import { cylinders, film, gift, greatbells, letgo } from './features/act6.js';
 import { cases, phase, caseNow } from './features/cases.js';
 import { biscuit } from './features/pets.js';
-import { viaDoors, sayLater, doorPos, flag } from './features/lib.js';
+import { viaDoors, sayLater, cool, doorPos, flag } from './features/lib.js';
 
 const F = api => api.state.flags, P = api => Object.values(api.state.players);
 const anyIn = (api, ...rooms) => P(api).some(p => p.st === 'ok' && rooms.includes(p.room));
 const porch = p => p.room === 'yard' && p.z < 20.5 && Math.abs(p.x) < 5;
+// Breakfast ends when everybody has walked out, or LEAVE_S after the first one did. One keen friend must not end it for the rest.
+export const LEAVE_S = 90;
+function leaving(api) {
+  const S = api.state, ps = api.present(), out = ps.filter(id => porch(S.players[id])); if (!out.length) { delete S.flags.leave_t; return false; }
+  if (!S.flags.leave_t) { S.flags.leave_t = api.t; if (out.length < ps.length && cool(api, 'porch_wait', 25)) api.say('porch_wait', { vars: { name: S.players[out[0]].name || S.players[out[0]].char } }); }
+  return out.length === ps.length || api.t - S.flags.leave_t > LEAVE_S;
+}
 const wait = go => () => [{ go, wait: 1 }];
 const all = go => () => [{ go, who: 'all' }];
 const open = (api, ...ids) => ids.forEach(id => { api.unlock(id, true); api.openDoor(id); });
 
 export const STEPS = [
-  { id: 'a0_van', lines: [[1, 'a0_wren_in_1'], [6, 'a0_wren_in_2'], [14, 'a0_wren_shut'], [19, 'a0_dex_going']], done: api => P(api).some(p => p.z < 29.5), solve: all('yd_porch') },
+  { id: 'a0_van', lines: [], done: api => P(api).some(p => p.z < 29.5), solve: all('yd_porch') },
   { id: 'a0_porch', lines: [[3, 'a0_wren_cold'], [9, 'a0_snow']], done: api => api.all('porch', id => porch(api.state.players[id]) || api.state.players[id].room === 'foyer'), solve: all('yd_porch'), exit: api => open(api, 'd_front') },
   { id: 'a0_enter', done: api => api.all('enter', id => { const p = api.state.players[id]; return p.room === 'foyer' && p.z < 14.6; }), solve: all('fo_biscuit'),
     exit(api) { P(api).forEach((p, i) => { if (p.st !== 'away' && p.room !== 'foyer') { const s = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(Object.keys(api.state.players)[i], s.x, s.y, s.z, 0); } }); api.lock('d_front', 'story'); api.sfx('door_slam', 0, 1.5, 16); api.shake(0.6); api.checkpoint('n_foyer'); api.scene('title', 6); } },
@@ -67,14 +74,14 @@ export const STEPS = [
   { id: 'a7_p4', done: api => api.state.puz.greatbells.ok, solve: greatbells.solve },
   { id: 'a7_letgo', done: api => F(api).let_go && (F(api).keeper_rest || api.t - (F(api).let_go_t ??= api.t) > 25) && !api.state.scene, solve: letgo.solve, exit: api => { flag(api, 'dawn'); api.scene('years', 26); } }, // a hundred years of days and nights
   { id: 'end_minute', side: 1, enter: api => { api.scene('minute', 16); sayLater(api, [1, 'end_stay_1'], [5, 'end_stay_2'], [20, 'end_stay_retry'], [25, 'end_stay_wren']); }, done: () => false, solve: letgo.solve },
-  { id: 'a7_dawn', enter(api) { /* the party is moved when the years stop */ }, done: api => F(api).morning && !api.state.scene && P(api).some(p => p.st === 'ok' && porch(p)), solve: api => [{ go: 'yd_porch', who: 'all' }] },
+  { id: 'a7_dawn', enter(api) { /* the party is moved when the years stop */ }, done: api => F(api).morning && !api.state.scene && leaving(api), solve: api => [{ go: 'yd_porch', who: 'all' }] },
   { id: 'end', enter(api) { api.broadcast({ t: 'end' }); const S = api.state, n = S.puz.awards.plates; flag(api, 'ending', S.flags.gerald_found ? 'home' : 'morning'); api.say(n >= 10 ? 'end_all' : n ? 'end_some' : 'end_0', { vars: { n: ['', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight', 'Nine'][n] } }); if (S.flags.pizza) sayLater(api, [6, 'end_pizza']); api.emit({ t: 'end', awards: S.puz.awards });
     S.flags.awards = S.puz.awards.list.map(a => ({ ...a, char: S.players[a.pid]?.char, name: S.players[a.pid]?.name, line: a.text })); S.flags.keepsakes = S.found.filter(f => f.startsWith('k_')); },
     during(api) { if (api.state.stepT > 16 && !api.state.flags.credits) { flag(api, 'credits'); api.scene('credits', 3600); } }, done: () => false, solve: () => [] },
 ];
 const BY = Object.fromEntries(STEPS.map((s, i) => [s.id, { ...s, i }]));
 // Inside a resident's case the goal changes several times in one step, so hints and objectives follow the case.
-export function goal(api) { const id = caseNow(api), ph = id && phase(api, id); return id && !['fight', 'again', 'goodnight'].includes(ph) ? `case_${id}_${ph}` : api.state.step; }
+export function goal(api) { const id = caseNow(api), ph = id && phase(api, id); return id && !['fight', 'goodnight'].includes(ph) ? `case_${id}_${ph}` : api.state.step; }
 export const HINT_AT = [35, 80, 130]; // seconds in a step before each hint may be asked for
 
 function setObjective(api) {
@@ -112,6 +119,7 @@ export function hint(api, pid) {
 }
 export function sceneEnd(api, k) {
   if (k !== 'years') return; const S = api.state; flag(api, 'morning'); api.lightsAll('dawn'); S.foes = {}; for (const id in S.doors) { S.doors[id].locked = 0; S.doors[id].open = 1; } for (const k of ['biscuit', 'willow', 'roadie', 'pip']) delete S.npcs[k];
-  for (const [id, p] of Object.entries(S.players)) if (p.st !== 'away') { api.setSt(id, 'ok'); p.wear ??= null; const a = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(id, a.x, a.y, a.z, Math.PI); }
+  for (const [id, p] of Object.entries(S.players)) if (p.st !== 'away') { api.setSt(id, 'ok'); p.wear ??= null; const a = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(id, a.x, a.y, a.z, Math.PI / 2); }   // facing breakfast, with the open door beside them
+  const v = api.anchors.yd_van; S.npcs.willow = { kind: 'willow', x: v.x, y: v.y, z: v.z, yaw: 0, mode: 'sit', living: 1, stay: 1, high: 1 }; S.npcs.roadie = { kind: 'roadie', x: v.x - 1.6, y: v.y, z: v.z - 1.2, yaw: 0, mode: 'idle', living: 1, stay: 1, on: null, shiver: 0 };
   sayLater(api, [5, 'ep_latch_door'], [12, 'ep_wren_dare'], [16, 'ep_dex'], [19, 'ep_wren_five']);
 }

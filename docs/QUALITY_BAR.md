@@ -9,7 +9,7 @@ Ship only when every HARD GATE passes and an independent reviewer who did not bu
 | No dead ends | Any player can leave or join at any act; host leaving moves the game on in under 6 s |
 | Online | 4 browser clients play the same session over the real transport code; also with direct connections blocked |
 | Clean | Zero console errors in a full run |
-| Phone budget | Under 160 draw calls and 220k triangles in any view; under 6 MB to start playing (voices stream in after, under 12 MB in all); under 300 MB JS heap |
+| Phone budget | Under 160 draw calls and 220k triangles in any view; under 6 MB to start playing (voices stream in after, an act at a time, under 3 MB each); under 300 MB JS heap |
 | Phone layout | Nothing cut off or overlapping at 667x375, 844x390, 932x430, 390x844; tap targets 48 px or more |
 | Join | Room code to standing beside a friend in under 12 s |
 | Flash safety | The racing-time ending never swings brightness more than 3 times a second; with Reduce flashing it is one slow sweep |

@@ -1,10 +1,11 @@
-// node tests/play/run.mjs [-n players] [-s seed] [-v] [-drop] [-t wallSeconds]   : the whole story on foot, with the real monsters.
+// node tests/play/run.mjs [-n players] [-s seed] [-v] [-drop] [-w: choose wrong first in every case] [-t wallSeconds]   : the whole story on foot, with the real monsters.
 // Average players: real mover, real prompts, late reactions, thinking time. They follow quest solve(), run chases with the
 // foe tests' runner(), and fight bosses with FIGHTS (tests/foes/brains.js).
 // With no -n it runs 1, 2 and 4 players side by side. Prints minutes per act, naps, wipes, and where a run gets stuck.
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 import * as B from '../foes/bots.js'; import { FIGHTS, BOSSES, tear } from '../foes/brains.js'; import { solve } from '../../src/sim/quest.js'; import { CHASES } from '../../src/shared/foes.js';
 const { rig, runner, STEP, ANCHORS } = B, A = process.argv.slice(2), arg = (k, d) => { const i = A.indexOf(k); return i < 0 ? d : A[i + 1]; };
+const WRONG = A.includes('-w'), wrongFirst = (s, a) => { const z = Object.values(s.puz.case).find(z => z.order.includes(a.pick)); return z.wrong ? a : { pick: z.order.find(k => k !== a.pick) }; };
 const CLEAN = q => q;
 const V = A.includes('-v'), WALL = +arg('-t', 55) * 1000, near = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), spot = g => (typeof g === 'string' ? ANCHORS[g] : g);
 
@@ -35,8 +36,8 @@ export function play(n, seed, o = {}) {
     const j = jobs.get(b.pid); if (!j) return b.mem.sneak ? { sneak: true } : {}; const q = spot(j.go); if (think > 0) return {};
     const to = reach(g, b, q), w = g.walk(b, to, { sprint: near(q, p) > 9 && !b.mem.sneak, sneak: b.mem.sneak > 0, stop: j.wait ? 0.9 : 0.55 }); const can = near(q, p) < 2.6 && Math.abs(q.y - p.y) < 1.6 && (j.puz || (j.use || j.hold) && g.prompts(b).some(r => r.id === (j.use || j.hold))); if (!can && !w.there && (near(to, p) > 1.1 || Math.abs(q.y - p.y) > 1.6)) return w;
     if (j.wait) return { yaw: g.face(b, q) }; if ((b.mem.act = (b.mem.act || 0) - STEP) > 0) return { yaw: g.face(b, q) }; const id = j.use || j.hold;
-    if (j.hold && p.hold?.id === j.hold) return {}; if (id && !g.prompts(b).some(r => r.id === id)) return near(q, p) > 0.3 ? { ...w, yaw: g.face(b, q), mz: 1, sneak: true } : { yaw: b.m.yaw + 0.4 };
-    b.mem.act = j.hold ? 0.4 : 0.9 + R() * 1.4; if (j.use) g.intent(b, { t: 'use', id }); else if (j.hold) g.intent(b, { t: 'hold', id, on: true }); else if (j.puz) g.intent(b, { t: 'puz', id: j.puz, a: j.a }); else if (j.emote) g.intent(b, { t: 'emote', k: j.emote }); else if (j.release) g.intent(b, { t: 'hold', on: false }); return { yaw: g.face(b, q) };
+    if (j.hold && p.hold?.id === j.hold) return j.look ? { yaw: g.face(b, j.look) } : {}; if (id && !g.prompts(b).some(r => r.id === id)) return near(q, p) > 0.3 ? { ...w, yaw: g.face(b, q), mz: 1, sneak: true } : { yaw: b.m.yaw + 0.4 };
+    b.mem.act = j.hold ? 0.4 : 0.9 + R() * 1.4; if (j.use) g.intent(b, { t: 'use', id }); else if (j.hold) g.intent(b, { t: 'hold', id, on: true }); else if (j.puz) g.intent(b, { t: 'puz', id: j.puz, a: WRONG && j.puz === 'cases' ? wrongFirst(s, j.a) : j.a }); else if (j.emote) g.intent(b, { t: 'emote', k: j.emote }); else if (j.release) g.intent(b, { t: 'hold', on: false }); return { yaw: g.face(b, q) };
   };
   while (s.step !== 'end') {
     if (s.step !== last) { if (V) console.log((s.t / 60).toFixed(1).padStart(5), s.step, 'naps', s.catches.length, 'wipes', s.wipes); last = s.step; stepAt = s.t; think = 3 + R() * 7; jobs.clear(); }
@@ -56,5 +57,5 @@ export function play(n, seed, o = {}) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const show = r => console.log(`${r.stuck ? 'STUCK ' : 'DONE  '} ${r.n}p seed ${r.seed}  ${r.min} min (ran ${r.wall}s)  naps ${r.naps} wipes ${r.wipes}  acts ${JSON.stringify(r.acts)}  chases ${JSON.stringify(r.chases)}  ${r.ending || ''}${r.drops ? '  left and came back ' + r.drops + ' times' : ''}${r.stuck ? '\n   at ' + r.stuck + ' ' + JSON.stringify(r.where) : ''}`);
   if (arg('-n')) { const r = play(+arg('-n'), +arg('-s', 1), { drop: A.includes('-drop') }); if (process.send) process.send(r); else show(r); if (r.stuck) process.exitCode = 1; }
-  else for (const p of [1, 2, 4].map(n => new Promise(ok => fork(fileURLToPath(import.meta.url), ['-n', n, '-s', arg('-s', 1), '-t', arg('-t', 55), ...(A.includes('-drop') ? ['-drop'] : [])]).on('message', ok)))) { const r = await p; show(r); if (r.stuck) process.exitCode = 1; }
+  else for (const p of [1, 2, 4].map(n => new Promise(ok => fork(fileURLToPath(import.meta.url), ['-n', n, '-s', arg('-s', 1), '-t', arg('-t', 55), ...(A.includes('-drop') ? ['-drop'] : []), ...(WRONG ? ['-w'] : [])]).on('message', ok)))) { const r = await p; show(r); if (r.stuck) process.exitCode = 1; }
 }

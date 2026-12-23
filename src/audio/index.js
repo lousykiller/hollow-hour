@@ -3,15 +3,18 @@ import { render, release, cached, noiseBuffer, rng, shaperCurve, stats as synthS
 import { SFX as BASE } from './sfx.js';
 import { INTENSE } from './sfx_intense.js';
 import { COMEDY } from './sfx_comedy.js';
+import { CINE } from './sfx_cine.js';
 import { INST, instBuffer } from './inst.js';
 import { TRACKS } from './music.js';
 import { ROOM_AMB, AMB_SFX } from './ambience.js';
 import { VOICES, plan, build } from './babble.js';
 
-export const SFX = { ...COMEDY, ...BASE, ...INTENSE };
+export const SFX = { ...COMEDY, ...CINE, ...BASE, ...INTENSE };
 SFX.sting_big = { ...SFX.sting_big, scare: true };
 export const SFX_KEYS = Object.keys(SFX), MUSIC_KEYS = Object.keys(TRACKS), VOICE_KEYS = Object.keys(VOICES), ROOM_KEYS = Object.keys(ROOM_AMB);
 const MAX_VOICES = 24;
+// recorded scare sounds that sneak up instead of hitting: they never silence the house
+const CREEP = new Set('nettle_lean china_creak china_tick coats gear_ticks hand_creep hand_gone hush_hold lamp_out pat pip_giggle shadow_go bib seat latch_sink brass_drag'.split(' ').map(k => 'scare_' + k));
 const LEAD = 0.45; // seconds of near silence before a full-mode scare lands
 const LAYER_AT = [-1, 0.12, 0.38, 0.64]; // closeness at which each chase layer starts to fade in
 const layerGain = (c, i) => clamp((c - LAYER_AT[i]) / 0.22, 0, 1);
@@ -123,7 +126,7 @@ export function createAudio(opts = {}) {
   function soften(k, s, o) { return gentle && s.soft ? { vol: (o.vol ?? 1) * (s.scare || k.startsWith('sting') ? 0.1 : 0.55), lowpass: 2200 } : null; }
   function sfx(k, o = {}) {
     if (!ac || !unlocked) return;
-    const rec = vo.index?.fx?.[k], s = recipe(k) || (rec && { p: k.startsWith('scare_') ? 9 : 6, w: 0.2, j: 0.03, v: 1, scare: k.startsWith('scare_') && !k.startsWith('scare_nettle_lean'), soft: k.startsWith('scare_') }); if (!s) return;
+    const rec = vo.index?.fx?.[k], s = recipe(k) || (rec && { p: k.startsWith('scare_') ? 9 : 6, w: 0.2, j: 0.03, v: 1, scare: k.startsWith('scare_') && !CREEP.has(k), soft: k.startsWith('scare_') }); if (!s) return;
     if (rec) return recorded(k, rec, s, o);
     const variant = Math.floor(rand() * s.v), r = getSfx(k, variant, false, true);
     const jolt = s.scare && !gentle, lead = jolt ? o.lead ?? LEAD : 0, wait = (o.delay || 0) + lead;
@@ -148,6 +151,8 @@ export function createAudio(opts = {}) {
     fxBufs.set(file, p); return p;
   }
   async function preloadFx() { const f = Object.entries(vo.index?.fx || {}).sort(([a], [b]) => b.startsWith('scare_') - a.startsWith('scare_')); for (const [, [file]] of f) { if (disposed) return; await fxBuf(file); } }
+  /** Near silence, now, for `secs`. Returns how long until the hit may land. */
+  function silence(secs = LEAD) { if (!ac || !unlocked || gentle) return 0; silenceUntil(ac.currentTime + secs); return secs; }
   // pull everything else away, then let it creep back once the hit has rung out
   function silenceUntil(at) {
     const p = G.hush.gain, t = ac.currentTime;
@@ -319,7 +324,7 @@ export function createAudio(opts = {}) {
     voBuf(file).then(buf => {
       if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
       const prev = vo.now.get(who + ':v'); if (prev) prev.kill(ac.currentTime);
-      const v = playBuf(buf, { ...o, prio: 9, bus: l.radio ? radio() : G.voice, wet: l.radio ? 0 : 0.08 }); if (v) { vo.now.set(who + ':v', v); duck(0.55, secs); }
+      const v = playBuf(buf, { ...o, prio: 9, bus: l.radio ? radio() : G.voice, wet: l.radio ? 0 : 0.08 }); if (v) { vo.now.set(who + ':v', v); duck(0.4, secs); }
     });
     return secs;
   }
@@ -378,7 +383,7 @@ export function createAudio(opts = {}) {
   }
 
   return {
-    unlock, sfx, loop, stopLoop, music: setMusic, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), note, duck, preload, pump, closeness,
+    unlock, silence, hushVoices() { for (const m of [speaking, vo.now]) { for (const [k, v] of m) if (k.endsWith(':v')) v.kill?.(ac.currentTime); m.clear(); } }, sfx, loop, stopLoop, music: setMusic, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },
     setVolume(master, mus) {

@@ -5,8 +5,9 @@ import { createBiscuit } from './biscuit.js';
 import { PETS } from './pets.js';
 import { KEEPER_KINDS } from './keeper.js';
 import { THORNE_KINDS } from './thorne.js';
+import { EXTRA_KINDS } from './extras.js';
 
-const FOES = { ...ENEMIES, ...KEEPER_KINDS, ...THORNE_KINDS };
+const FOES = { ...ENEMIES, ...KEEPER_KINDS, ...THORNE_KINDS, ...EXTRA_KINDS };
 
 export { hookMaterial, bodyMaterial, countTris, atlas } from './core.js';
 export { EXPRESSIONS } from './face.js';
@@ -21,5 +22,7 @@ export function createCharacter(kind, opts = {}) {
   throw new Error('unknown character ' + kind);
 }
 export { createWillow, createRoadie } from './pets.js';
+export { ghostly, createBriarWrap } from './extras.js';
 export { HATS, hatGeometry } from './hats.js';
 export { createCleaver, createWaltzers } from './enemies.js';
+export { createActors } from './actors.js';

@@ -53,10 +53,10 @@ export function createStage(scene) {
   const st = {
     root, veil, heroes, hero, aspect: 2, tan: 0.6, amt: 1, gentle: false, view: null,
     begin(camera, o) { // wipe last frame's settings
-      st.t = o.t; st.amt = o.reduceMotion ? 0.15 : 1; st.gentle = !!o.gentle; st.noFlash = !!o.reduceFlash || !!o.gentle; st.cast = [];
+      st.aspect = camera.aspect; v.uAsp.value = camera.aspect; st.t = o.t; st.amt = o.reduceMotion ? 0.15 : 1; st.gentle = !!o.gentle; st.noFlash = !!o.reduceFlash || !!o.gentle; st.cast = [];
       Object.assign(st, { view: { yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, z: 0, fov: 0, abs: 0 } });
       v.uWhite.value = v.uBlack.value = v.uLid.value = v.uEdge.value = v.uCrack.value = 0; v.uIris.value = 9; v.uIrisC.value.set(0, 0, 0); v.uWhiteC.value.set(5, 5, 5.4); v.uEdgeC.value.set(0.5, 0, 0.02); v.uT.value = o.t; bu.uKeep.value = 0.2; bu.uTint.value.set(0, 0, 0);
-      rig.uT.value = o.t; rig.uGain.value = 1; rig.uFlat.value = 0; rig.uFar.value = 1.6; rig.uP0.value.set(0.12, -0.5, -0.12); rig.uC0.value.set(2.4, 2.0, 1.6); rig.uP1.value.set(0.6, 0.6, -0.1); rig.uC1.value.set(0.5, 0.7, 1.4); rig.uAmb.value.set(0.03, 0.03, 0.05); rig.uRimC.value.set(0.3, 0.4, 0.8);
+      rig.uT.value = o.t; if (o.keepRig) return; rig.uGain.value = 1; rig.uFlat.value = 0; rig.uFar.value = 1.6; rig.uP0.value.set(0.12, -0.5, -0.12); rig.uC0.value.set(2.4, 2.0, 1.6); rig.uP1.value.set(0.6, 0.6, -0.1); rig.uC1.value.set(0.5, 0.7, 1.4); rig.uAmb.value.set(0.03, 0.03, 0.05); rig.uRimC.value.set(0.3, 0.4, 0.8);
     },
     lens(camera) { st.aspect = camera.aspect; st.tan = Math.tan((camera.fov + st.view.fov) * Math.PI / 360); v.uAsp.value = camera.aspect; },
     /** put a hero's face on screen: x,y in -1..1 of the frame, s = share of the frame it fills (1 = edge to edge on the tight side) */
