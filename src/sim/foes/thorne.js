@@ -19,7 +19,7 @@ export default {
       if (s.boss?.id === 'thorne') { s.boss = null; s.chase = null; dropAll(s, 'briar_'); drop(s, 'shears'); f._see = null; f._rch = null; f._path = null; for (const p of list(s)) { p.snag = 0; if (p.st === 'asleep') api.wake(p.pid); } api.music('calm'); }
       const a = api.anchors.mz_sundial, q = { x: a.x + 1.5, y: 0, z: a.z + 1 }; if (!f._at) { if (dist(f, q) > 22) Object.assign(f, { x: a.x + 3.2, z: a.z + 1 }); const r = go(api, f, q, 1.9, dt); setMode(f, 'walk'); if (r === 'there' || r === 'stuck') f._at = 1; if (!caseOf(s, 'thorne')) f._at = 1; return; }
       if (!released(s, 'thorne', 1)) { setMode(f, 'listen'); const p = upright(s).filter(out).sort((x, y) => dist(x, f) - dist(y, f))[0]; if (p) turn(f, yawTo(f, p), 1.5, dt); return; }
-      const k = caseOf(s, 'thorne'); if (k && f._rel > 11 || !k) setMode(f, 'rest'); else setMode(f, 'listen'); if (release(api, f, dt, k ? [[0.5, 'case_thorne_home_1', 'thorne'], [5, 'case_thorne_home_2', 'thorne'], [11.5, 'a4_thorne_rest_1', 'thorne'], [16, 'a4_thorne_rest_2', 'thorne']] : [[0, 'a4_thorne_rest_1', 'thorne'], [4.5, 'a4_thorne_rest_2', 'thorne']], k ? 18 : 0)) s.flags.thorne_rest = 1; return;
+      const k = caseOf(s, 'thorne'); if (k && f._rel > 14.5 || !k) setMode(f, 'rest'); else setMode(f, 'listen'); if (release(api, f, dt, k ? [[15, 'a4_thorne_rest_1', 'thorne'], [19.5, 'a4_thorne_rest_2', 'thorne']] : [[0, 'a4_thorne_rest_1', 'thorne'], [4.5, 'a4_thorne_rest_2', 'thorne']], k ? 22 : 0)) s.flags.thorne_rest = 1; return;
     }
     f._at = 0;
     if (s.boss?.id !== 'thorne') s.boss = { id: 'thorne', ph: 1, t: 0, prog: 0, goal: 4, lamps: [0, 0, 0, 0] };

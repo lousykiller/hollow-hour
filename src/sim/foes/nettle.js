@@ -16,6 +16,7 @@ export default {
     if (!s.flags.nettle_met) return this.inspect(api, f, B, dt);
     if (f.mode === 'grab') { if (f.modeT > 1.6) { const h = api.anchors.nu_nettle; Object.assign(f, { x: h.x, y: h.y, z: h.z, _path: null, _wait: 4 }); setMode(f, 'watched'); } return; }
     if (f._wait > 0) { f._wait -= dt; return; }
+    if (gagged(api, f, dt, ['roadie'])) { f._creak = 0; setMode(f, 'watched'); return; } // a very small dog has her by the hem
     const ps = upright(s); let seen = ps.some(p => sees(api, p, f, NETTLE.view, NETTLE.viewR));
     if (size(s) === 1) { // solo: Biscuit stares for you in short windows
       const T = NETTLE.dogOn + NETTLE.dogOff, k = B.t % T, on = k < NETTLE.dogOn, d = s.npcs.biscuit; s.flags.biscuit_busy = 1; if (on !== !!B.dog) { B.dog = on ? 1 : 0; api.sfx(on ? 'dog_growl' : 'dog_whine', -15, 5, 11); }
