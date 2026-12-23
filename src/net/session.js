@@ -21,8 +21,9 @@ function storedKey() {
 /**
  * createHostSim(stateOrNull) returns the sim of TECH.md. create:true for the phone that made the room.
  * transport:null is solo play. onStatus: 'connecting'|'host'|'client'|'migrating'|'full'|'noroom'|'closed'.
+ * build: which version of the game this is. The host's version wins: onBuild(host's build or null) is called once if it differs.
  */
-export function createSession({ transport = null, me, create = false, createHostSim, onState, onEvent, onRoster, onStatus, silence = () => HOST_SILENCE,
+export function createSession({ transport = null, me, create = false, createHostSim, onState, onEvent, onRoster, onStatus, build = null, onBuild, silence = () => HOST_SILENCE,
   now = () => performance.now() }) {
   const myId = transport?.id ?? 'solo';
   const key = me.key ?? (transport ? storedKey() : 'solo');
@@ -65,7 +66,7 @@ export function createSession({ transport = null, me, create = false, createHost
     for (const [pid, e] of here) if (!sim.state.players[pid] || sim.state.players[pid].st === 'away') sim.addPlayer(pid, { slot: e.slot, char: e.char, name: e.name });
   }
 
-  function sendRoster(to = null) { post(to, { m: 'roster', term: auth.term, slot: auth.slot, list }); }
+  function sendRoster(to = null) { post(to, { m: 'roster', term: auth.term, slot: auth.slot, list, b: build }); }
   function sendFull(to) { post(to, { m: 'slow', term: auth.term, slot: auth.slot, full: true, d: state }); }
 
   function admit(from, msg) {
@@ -162,6 +163,7 @@ export function createSession({ transport = null, me, create = false, createHost
 
   const handlers = {
     roster(m) {
+      if (onBuild && (m.b ?? null) !== build) { const f = onBuild; onBuild = null; f(m.b ?? null); }
       list = m.list;
       publishRoster();
     },
