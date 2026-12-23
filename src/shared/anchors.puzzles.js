@@ -45,7 +45,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'ba_chair', room: 'ballroom', x: 26.6, y: 0, z: -10, ry: 90, type: 'gilt_chair', h: 0.6 },
   // Hidden ducks: eight of these fourteen are used each run
   ...[['cellar', -8.32, -5, -3.4, 0.58], ['foyer', 0.3, 5, 15.45, 0.01], ['parlor', -17.9, 0, 14.9, 1.8], ['dining', -13, 0, -1.2, 0.79], ['cellar', -20.8, -5, 4.68, 1.4], ['westhall', -7.3, 5, -7.8, 1.2], ['nursery', -20.35, 5, 2.4, 1.42],
-    ['piproom', -14.4, 5, -8.4, 0.01], ['odette', 12, 5, 13, 0.01], ['library', 18.6, 0, 0.5, 1.92], ['gallery', 10.5, 0, -7.9, 2.0], ['ballroom', 20, 0, -10.8, 0.01], ['workshop', 6.4, 0, -5.6, 0.95], ['glasshouse', -13.6, 0, -30.2, 0.5]]
+    ['piproom', -14.4, 5, -8.4, 0.01], ['odette', 12.2, 5, 13.6, 0.01], ['library', 18.6, 0, 0.5, 1.92], ['gallery', 10.5, 0, -7.9, 2.0], ['ballroom', 20, 0, -10.8, 0.01], ['workshop', 6.4, 0, -5.6, 0.95], ['glasshouse', -13.6, 0, -30.2, 0.5]]
     .map(([room, x, y, z, h], i) => ({ id: 'dk_' + (i + 1), room, x, y, z, ry: 0, type: 'hidden_duck', h })),
 ];
 PUZZLE_ANCHORS.push(
