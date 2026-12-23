@@ -4,6 +4,7 @@ import { createUI } from './ui/index.js';
 import { createAudio } from './audio/index.js';
 import { createRender } from './render/index.js';
 import { createActors } from './render/actors.js';
+import { createMenuScene } from './front/scene.js';
 import { createPanels } from './ui/panels/index.js';
 import { createGame, loadSave, clearSave } from './game.js';
 import { genRoomCode, normalizeRoomCode } from './net/code.js';
@@ -27,12 +28,12 @@ function build() {
     const { getWorld } = await import('./sim/index.js');
     render = createRender(canvas, { quality: q.has('q') ? +q.get('q') : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
-    await render.ready; actors = createActors(render); await actors.ready; render.update({ snap: true, state: {} }, 0.016); ready = true; progress = 1; if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData());
+    await render.ready; actors = createActors(render); await actors.ready; createMenuScene(render); render.update({ snap: true, state: {} }, 0.016); ready = true; progress = 1; ui.front.ready(); if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData());
   })().catch(e => { console.error(e); building = null; ui.show('closed', { title: 'The house would not open', text: 'This phone could not draw the 3D world. Close other tabs, then try again.' }); throw e; });
 }
 
 function leave() { game?.leave(); game = null; panels?.close(); actors?.clear?.(); mode = 'title'; room = null; started = false; scene = null; lastAct = null; credits = null; ui.block(false); lock?.release?.().catch(() => {}); lock = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
-function title() { leave(); const s = loadSave(); audio.music('title'); ui.show('title', { canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
+function title() { leave(); const s = loadSave(); audio.music('title'); if (!building) setTimeout(() => build().catch(() => {}), 400); ui.show('title', { canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
 const lobbyData = () => ({ code: room, solo, status: game?.session.status, isHost: !!game?.session.isHost, roster: (game?.session.roster || []).map(e => { const p = game.state?.players[e.pid]; return { ...e, char: p?.char || e.char, name: p?.name || e.name, me: e.pid === game.session.pid, host: e.pid === game.state?.host || e.host }; }), char: me.char, busy: !ready });
 const url = () => location.origin + location.pathname + '#' + room;
 
@@ -96,10 +97,11 @@ function frame(t) {
       }
     }
   }
+  if (render && ready && !view) { view = ui.front.view(dt); if (view?.flash) render.flash(); menu = !!view; } else if (menu) { menu = false; actors.clear?.(); }
   if (render && ready && view) { actors.update(view, dt, render.camera, render.visibleRooms); render.update(view, dt); }
-  ui.update(view || {}, dt);
+  ui.update(view && !view.menu ? view : {}, dt);
 }
-let wasSt = 'ok';
+let wasSt = 'ok', menu = false;
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && mode === 'play') { audio.unlock?.(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
 // snagged by a hedge: any tap tears at it
 document.addEventListener('pointerdown', () => { if (mode === 'play' && game?.state?.players[game.session.pid]?.snag > 0) { const p = game.prompts.find(r => /tear/i.test(r.label)); if (p) game.press(p.id); } }, true);

@@ -112,6 +112,8 @@ export function createUI(host, { audio = null } = {}) {
     /** A puzzle panel is open: hide the controls, keep subtitles and toasts. */
     block(on) { on = !!on; if (on !== blocked) { blocked = on; root.classList.toggle('blocked', on); sync(); } },
     nudgeHint: on => hud.nudgeHint(on),
+    /** The title and lobby backdrop: front.view(dt) is a picture for render, front.ready() once the house is built. */
+    front: screens.front,
     get settings() { return { ...S }; }, setSetting,
     get screen() { return screens.name || 'hud'; }, get sheet() { return screens.over; }, get mouse() { return inp.kbm; },
     update(view, dt = 1 / 60) {

@@ -1,0 +1,112 @@
+// The live 3D picture behind the title and the lobby: the drive at night, seen from the dead van. It makes an ordinary `view`
+// (state, input, shot), so the world and the actors draw it exactly as they draw the game. Knows nothing about the interface.
+import { CHAR_IDS } from '../ui/text.js';
+
+const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+// Where everyone stands in the headlights. The gap between the second and third belongs to Wren.
+const LINE_Z = 37.6, SPOTS = { milo: -4.02, sage: -3.06, dex: -1.38, ivy: -0.42 };
+export const BOOT = [-2.22, 37.8];
+const HOUSE = [0, 7.2, 16];
+/** Camera marks: [x, y, z] position, look-at, vertical fov. wide = landscape, tall = portrait. */
+const MARK = {
+  title: { wide: { pos: [-4.2, 1.62, 44.4], look: [-5.6, 6.2, 16], fov: 44 }, tall: { pos: [-2.6, 1.62, 44.6], look: [0.9, 8.6, 16], fov: 60 } },
+  intro: { pos: [-6, 1.6, 47], look: [0, 5, 16], fov: 50 },
+};
+
+/** Where a point in the world lands on the page, for a camera at a mark. No 3D library needed. */
+function projector({ pos, look, fov }, w, h) {
+  const n = v => { const l = Math.hypot(...v); return v.map(x => x / l); }, X = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+  const f = n(look.map((v, i) => v - pos[i])), r = n(X(f, [0, 1, 0])), u = X(r, f), k = h / 2 / Math.tan(fov * Math.PI / 360);
+  return (x, y, z) => { const d = [x - pos[0], y - pos[1], z - pos[2]], q = dot(d, f); return { x: w / 2 + dot(d, r) / q * k, y: h / 2 - dot(d, u) / q * k }; };
+}
+
+/** createStage({ audio }) -> { view(dt, {w,h}), mode(k), pick(char), roster(list), on(fn), beat(k) } */
+export function createStage({ gentle = () => false, still = () => false, noflash = () => false, onBeat = () => {}, seed = 7 } = {}) {
+  let mode = 'title', t = 0, cam = null, free = null, sel = null, selT = 0, dip = 0, s = seed, next = 7, stage = 0, lastBeat = '', px = 0, py = 0, tx = 0, ty = 0, punch = 0, hushT = -1, hush = null, act = null, look = {}, scaredT = 0, idle = 0, lights = 'off';
+  const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  const yawTo = (x, z, X, Z) => Math.atan2(x - X, z - Z); // yaw 0 looks toward -z
+
+  // ---- the house does something, then waits. She never comes past the gate.
+  const NEAR = [[2.6, 0, 20.5], [1.6, 0, 28], [1.2, 0, 33.2]];
+  const BEATS = {
+    windows() { act = { k: 'windows', t: 0, dur: 4.6 }; },
+    lightning() { act = { k: 'lightning', t: 0, dur: 1.4 }; hush = NEAR[stage]; stage = Math.min(NEAR.length, stage + 1); },
+    door() { act = { k: 'door', t: 0, dur: 5.2 }; },
+    dog() { act = { k: 'dog', t: 0, dur: 3 }; },
+    gate() { act = { k: 'gate', t: 0, dur: 5 }; hush = NEAR[2]; },
+  };
+  function beat(k) { lastBeat = k; BEATS[k](); onBeat(k, { stage }); }
+  function choose() {
+    if (stage >= NEAR.length) { stage = 0; return gentle() ? 'dog' : 'gate'; }
+    const bag = ['lightning', 'lightning', 'windows', 'door', 'dog'].filter(k => k !== lastBeat); return bag[Math.floor(rnd() * bag.length)];
+  }
+
+  function mark(name, w, h) {
+    if (name === 'line') { // all four and the gap, inside the part of the page nothing else covers
+      const [l, r, feet] = free || [0, w, h * 0.8], a = w / h, wide = clamp01((a - 0.8) / 0.6), W = 4.75 * w / Math.max(120, r - l), H = W / a, far = lerp(7.2, 5.4, wide);
+      const mid = BOOT[0] + (0.5 - (l + r) / 2 / w) * W; return { pos: [mid - 0.3 * wide, 1.35, LINE_Z + far], look: [mid, (feet / h - 0.5) * H, LINE_Z], fov: Math.atan(H / 2 / far) * 360 / Math.PI };
+    }
+    const m = MARK[name] || MARK.title; if (m.pos) return m;
+    const k = clamp01((w / h - 0.75) / 0.6), a = m.tall, b = m.wide, mix = (p, q) => p.map((v, i) => lerp(v, q[i], k));
+    return { pos: mix(a.pos, b.pos), look: mix(a.look, b.look), fov: lerp(a.fov, b.fov, k) };
+  }
+
+  function view(dt, { w = 844, h = 390 } = {}) {
+    t += dt; idle += dt; selT += dt; scaredT = Math.max(0, scaredT - dt); punch = Math.max(0, punch - dt * 2.2);
+    if (act) { act.t += dt; if (act.t > act.dur) { act = null; hush = null; next = 6 + rnd() * 7; } } else if (mode !== 'intro' && (next -= dt) < 0) beat(choose());
+    // camera: springs towards its mark, breathes, and follows the finger a little
+    const want = mark(mode, w, h), k = cam ? 1 - Math.exp(-dt * 2.6) : 1, calm = still() ? 0 : 1; cam ||= { pos: [...want.pos], look: [...want.look], fov: want.fov };
+    for (let i = 0; i < 3; i++) { cam.pos[i] = lerp(cam.pos[i], want.pos[i], k); cam.look[i] = lerp(cam.look[i], want.look[i], k); } cam.fov = lerp(cam.fov, want.fov, k);
+    px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
+    const far = mode === 'title' ? 1 : 0.25, pos = [cam.pos[0] + px * 0.22 * calm + Math.sin(t * 0.31) * 0.05 * calm, cam.pos[1] - py * 0.08 * calm + Math.sin(t * 0.47) * 0.02 * calm, cam.pos[2]];
+    const lookAt = [cam.look[0] + px * 1.6 * far * calm + Math.sin(t * 0.23) * 0.3 * far * calm, cam.look[1] - py * 0.8 * far * calm + Math.sin(t * 0.37) * 0.12 * far * calm, cam.look[2]];
+
+    // ---- light: one warm window is always on; the rest come and go
+    lights = 'dim'; dip = Math.max(0, dip - dt); let base = 0.3, lamp = 0.92 + 0.08 * Math.sin(t * 7) * Math.sin(t * 3.1), figure = (t % 34) > 21 && (t % 34) < 31, all = 0;
+    const doors = {}, foes = {}, npcs = {}, players = {}; let flash = false;
+    if (act?.k === 'windows') { const u = act.t; all = u > 0.9 && u < 2.5 ? 1 : 0; lamp = u < 0.9 ? 1 : u < 2.5 ? 1.2 : u < 4.1 ? 0 : 1; figure = u > 0.9; base = all ? 0.4 : lamp ? 0.3 : 0.15; if (all) scaredT = Math.max(scaredT, 0.4); } // every window at once, then none
+    if (act?.k === 'door') doors.d_front = { open: act.t > 0.4 && act.t < 4.2 ? 1 : 0 };
+    if (act?.k === 'gate') { lamp = act.t > 1.2 ? 0 : lamp; base = act.t > 1.2 ? 0.18 : base; }
+    if (act?.k === 'lightning' || act?.k === 'gate') {
+      flash = act.t - dt <= 0.05 && act.t > 0.05; if (flash) scaredT = 2.4;
+      const on = act.k === 'gate' ? act.t < 4.2 : act.t < 0.62;
+      if (hush && on) foes.hush = { kind: 'hush', x: hush[0], y: 0, z: hush[2], yaw: yawTo(hush[0], hush[2], pos[0], pos[2]), anim: act.k === 'gate' && act.t > 2.6 ? 'lunge' : 'idle', st: 'idle', vis: 1, room: 'yard' };
+      if (act.k === 'gate' && act.t > 2.6 && act.t - dt <= 2.6) { punch = 1; flash = true; onBeat('lunge', {}); }
+    }
+    if (act?.k === 'dog') { const u = act.t / act.dur; npcs.biscuit = { kind: 'biscuit', x: lerp(4.6, -7, u), y: 0, z: 39.6, yaw: Math.PI / 2, anim: 'run', speed: 3.6, vis: 1, room: 'yard' }; }
+
+    // ---- the four friends
+    if (mode !== 'title') for (const id of CHAR_IDS) {
+      const mine = id === sel, x0 = SPOTS[id], fwd = mine ? ease(clamp01(selT / 0.5)) * 0.5 : 0, x = lerp(x0, lerp(x0, BOOT[0], 0.1), fwd), z = LINE_Z + fwd + (id === 'sage' || id === 'dex' ? 0.12 : -0.1);
+      const l = look[id] ||= { until: 2 + rnd() * 5, back: false }; if ((l.until -= dt) < 0) { l.back = !l.back; l.until = l.back ? 1.4 + rnd() * 1.6 : 5 + rnd() * 7; }
+      const face = yawTo(x, z, pos[0], pos[2]), turned = l.back && !mine && scaredT <= 0;
+      players['c_' + id] = { char: id, x, y: 0, z, yaw: turned ? face + (x0 < -2 ? -2.2 : 2.2) : face, pitch: 0, st: 'ok', speed: 0, anim: 'idle', scared: scaredT > 0, emote: mine && selT < 2.1 ? { milo: 'dance', sage: 'point', dex: 'wave', ivy: 'wave' }[id] : null, torch: false, lit: mine ? 1 : 0.42 };
+    }
+    // headlights: two borrowed flashlights, low and behind the camera
+    const hl = mode === 'title' || (dip > 0 && (noflash() ? dip > 0.35 : Math.sin(dip * 40) > 0)) || (act?.k === 'gate' && act.t > 1.2 && act.t < 2.6) ? 0 : 1;
+    const beam = (x, z, X, Y, Z, y = -0.45) => ({ char: 'milo', x, y, z, yaw: yawTo(x, z, X, Z), pitch: Math.atan2(Y - (y + 1.25), Math.hypot(X - x, Z - z)), st: 'away', room: 'yard', torch: hl > 0 });
+    players.me = beam(-3.4, 43.4, -2.5, 0.95, 37.6); if (hl) { players.h2 = beam(-0.6, 43.4, -1.7, 0.95, 37.6); }
+    const input = { yaw: players.me.yaw, pitch: players.me.pitch, zoom: 0 };
+    return { me: 'me', input, prompts: [], reduceMotion: still(), reduceFlash: noflash(), fear: act?.k === 'gate' && act.t > 1.2 ? 0.7 : 0, exposure: mode === 'title' ? 1.35 : 1.15, menu: { base, window: lamp, figure, all }, state: { t, players, foes, npcs, doors, lights: { yard: lights }, flags: {}, puz: {} }, shot: { pos, look: lookAt, fov: cam.fov * (1 - punch * 0.45) }, flash };
+  }
+
+  return {
+    view, beat, get mode() { return mode; }, get act() { return act; }, get selected() { return sel; }, SPOTS, BOOT, LINE_Z,
+    set(m) { if (m !== mode) { mode = m; idle = 0; if (m === 'title') sel = null; } },
+    cut() { cam = null; },
+    pick(id) { if (id !== sel) { sel = id; selT = 0; } },
+    pointer(x, y) { tx = x; ty = y; idle = 0; },
+    get idle() { return idle; },
+    /** The part of the page the line of people may use: [left, right, where the feet go], px. */
+    room(f) { free = f; },
+    /** Somebody arrived: the headlights dip. */
+    jolt() { dip = 0.7; },
+    /** Screen boxes for the people in the line, {x,y,w,h} in CSS px, from the camera's resting place. */
+    spots(w, h) {
+      const P = projector(mark('line', w, h), w, h), out = {}, min = 52;
+      const names = Object.keys(SPOTS).map(id => [id, SPOTS[id], LINE_Z, 1.86]).concat([['wren', BOOT[0], BOOT[1], 0.95]]).map(([id, x, z, tall]) => { const a = P(x, tall, z), b = P(x, -0.02, z); return { id, cx: a.x, top: a.y, bot: b.y }; }).sort((a, b) => a.cx - b.cx);
+      names.forEach((n, i) => { const L = i ? (n.cx + names[i - 1].cx) / 2 : n.cx - (names[1].cx - n.cx) / 2, R = i < names.length - 1 ? (n.cx + names[i + 1].cx) / 2 : n.cx + (n.cx - names[i - 1].cx) / 2, W = Math.max(min, Math.min(R - L - 4, (n.bot - n.top) * 0.95)); out[n.id] = { x: Math.round(n.cx - W / 2), y: Math.round(n.top), w: Math.round(W), h: Math.round(Math.max(min, n.bot - n.top)) }; });
+      return out;
+    },
+  };
+}

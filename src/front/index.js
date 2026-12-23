@@ -1,0 +1,119 @@
+// The front of the house: title, join, host, who you are, and loading. Owns the van, the ice, the live 3D stage behind them, and what happens if you just sit there.
+import { h, setText, setCls, clamp } from '../ui/dom.js';
+import { icon } from '../ui/icons.js';
+import { portrait } from '../ui/portraits.js';
+import { CHARS, CHAR_IDS, NICKS, TIPS, NET } from '../ui/text.js';
+import { SLOT_COLOURS, nameOf } from '../ui/hud.js';
+import { createStage } from './stage.js';
+import { createGlass, polaroid } from './glass.js';
+import { logo } from './logo.js';
+import { POSTER, WAITING } from './text.js';
+
+export const CODE_LETTERS = 'BCDFGHJKMNPRSTVWXZ';
+export const cleanCode = s => String(s ?? '').toUpperCase().replace(/[^A-Z]/g, '').split('').filter(c => CODE_LETTERS.includes(c)).join('').slice(0, 4);
+const MODES = { title: 'title', join: 'join', create: 'create', lobby: 'line', loading: 'loading' };
+
+export function createFront({ root, base, emit, audio, settings, share, go, openOver, data }) {
+  const sfx = (k, o) => audio?.sfx?.(k, o), gentle = () => settings().scares === 'gentle', calm = () => !!settings().reduceMotion;
+  const glass = createGlass({ calm }), stage = createStage({ gentle, still: calm, noflash: () => !!settings().reduceFlash, onBeat, seed: 1 + (Date.now() % 9973) });
+  root.insertBefore(glass.el, base);
+  const tapped = (fn, k = 'ui_tap') => e => { sfx(k); fn(e); };
+  const word = (label, fn, { cls = '', sub, ico } = {}) => h(`button.fr-word${cls ? '.' + cls : ''}`, { onclick: tapped(fn) }, ico && icon(ico), h('span', label, sub && h('small', sub)));
+  const back = (fn, label = 'Back') => h('button.fr-back', { 'aria-label': label, onclick: tapped(fn, 'ui_back') }, icon('back'));
+  const plate = code => h('div.fr-plate', { 'aria-label': 'Party code ' + (code || '').split('').join(' ') }, ...(code || '    ').slice(0, 4).split('').map(x => h('b', x)));
+  let mode = null, live = null, mark = null, blackT = 0;
+
+  // ---- what the house does while you wait
+  function onBeat(k, d = {}) {
+    if (!mode) return;
+    if (k === 'lightning' || k === 'gate') { glass.flash(settings().reduceFlash ? 0.12 : 0.5); mark?.stare(1.4); setTimeout(() => sfx('thunder', { vol: 0.8 }), k === 'gate' ? 150 : 500); if (k === 'gate') sfx('hum', { vol: 0.5 }); }
+    else if (k === 'lunge') { glass.flash(settings().reduceFlash ? 0.1 : 0.6); if (!gentle()) { sfx('scare_hush', { vol: 0.8 }); navigator.vibrate?.([60, 40, 120]); } mark?.stare(3); }
+    else if (k === 'windows') sfx('lights_pop', { vol: 0.5 });
+    else if (k === 'door') { sfx('door_creak', { vol: 0.6 }); setTimeout(() => mode && sfx('door_slam', { vol: 0.6 }), 4300); }
+    else if (k === 'dog') { sfx('bark', { vol: 0.35 }); setTimeout(() => { if (mode === 'title') { glass.paw(); sfx('whine', { vol: 0.5 }); } }, 2400); }
+  }
+
+  const V = {
+    title(d) {
+      const more = d.canContinue ? word('Continue', () => emit('continue'), { sub: d.continueText }) : null; mark = logo();
+      const el = h('div.fr.fr-title', h('div.lock', mark, h('p.tag', 'It has been 3:07 AM for a hundred years.')),
+        h('nav.menu', word('Play with friends', () => emit('create'), { cls: 'lead' }), h('div.pair', word('Join code', () => go('join', {})), word('Play solo', () => emit('solo'))), more),
+        h('button.fr-back.gear', { 'aria-label': 'Settings', onclick: tapped(() => openOver('settings', {})) }, icon('gear')), polaroid(() => sfx('ui_open')));
+      setCls(el, 'cont', !!more); el._tick = dt => mark.tick(dt); return el;
+    },
+    join(d) {
+      let code = cleanCode(d.code); const cells = [0, 1, 2, 3].map(() => h('b')), msg = h('p.msg', { role: 'status' });
+      const open = word('Open the door', () => submit(), { cls: 'solid' });
+      const draw = () => { cells.forEach((c, i) => { setText(c, code[i] || ''); setCls(c, 'cur', i === code.length); }); open.disabled = code.length < 4 || !!data().busy; };
+      const submit = () => { if (code.length === 4) emit('join', { code }); };
+      const type = c => { if (code.length < 4 && CODE_LETTERS.includes(c)) { code += c; sfx('window_tap', { vol: 0.5 }); setText(msg, ''); draw(); } };
+      const del = () => { code = code.slice(0, -1); draw(); };
+      const el = h('div.fr.fr-join', back(() => emit('title')), h('section', h('h2', 'Got an invitation?'), h('p', 'Write the four letters your friend sent you.'), h('div.scrawl', { 'aria-label': 'Code' }, ...cells), msg, open),
+        h('div.keys', { role: 'group', 'aria-label': 'Letters' }, ...CODE_LETTERS.split('').map(c => h('button', { onpointerdown: e => { e.preventDefault(); type(c); }, onkeydown: e => { if (e.key === 'Enter') type(c); } }, c)), h('button.del', { 'aria-label': 'Delete', onclick: del }, icon('back'), 'Delete')));
+      el._key = c => { if (c === 'Backspace') del(); else if (c === 'Enter') submit(); else if (/^Key[A-Z]$/.test(c)) type(c.slice(3)); else return false; return true; };
+      el._set = x => { setText(msg, x.error || (x.busy ? NET.connecting : '')); setCls(msg, 'bad', !!x.error); if (x.code) code = cleanCode(x.code); draw(); };
+      el._paste = t => { const c = cleanCode(t.includes('#') ? t.split('#').pop() : t); if (c.length === 4) { code = c; draw(); } };
+      el._set(d); return el;
+    },
+    create(d) {
+      const st = h('p.net'), tiles = h('div.hold'), send = word('Send the link', () => share(data()), { cls: 'solid', ico: 'share' }), next = word('Pick a character', () => go('lobby', data()), { cls: 'line' });
+      const el = h('div.fr.fr-create', back(() => emit('leave')), h('section', h('h2', 'You are the host'), h('p', 'Up to three friends can join you. Send the link, or read them the code.'), tiles, st, h('div.pair', send, next)));
+      let shown; el._set = x => { if (shown !== x.code) { shown = x.code; tiles.replaceChildren(plate(x.code)); setCls(tiles, 'wait', !x.code); } send.disabled = next.disabled = !x.code; st.replaceChildren(h('i.lamp', { 'data-s': x.code ? 'on' : 'wait' }), x.statusText || (x.code ? NET.host : NET.opening)); };
+      el._set(d); return el;
+    },
+    lobby(d) {
+      let nick = 0, mine = CHARS[d.char] ? d.char : null, seen = null, here = 0, gone = false; const nm = () => (NICKS[nick] ? NICKS[nick] + ' ' : '') + CHARS[mine || 'milo'].name;
+      const send = () => { data().char = mine; emit('pick', { char: mine || 'milo', name: nm() }); el._set(data()); };
+      const st = h('p.net'), start = word('Go inside', () => { if (gone) return; gone = true; glass.black(true, 0.5); blackT = 4; sfx('gasp', { vol: 0.4 }); emit('start'); setTimeout(() => { gone = false; }, 1500); }, { cls: 'solid.start' }), startT = start.querySelector('span');
+      const chip = h('button.chip', { onclick: tapped(() => share(data())), 'aria-label': 'Send the link' }, h('small', 'Send code'), h('b'), icon('share'));
+      const nickB = h('button.nick', { onclick: tapped(() => { nick = (nick + 1) % NICKS.length; if (seen === 'wren') seen = null; send(); }) }, h('small', 'Tap for a nickname'), h('b'));
+      const row = h('div.line'), C = {};
+      for (const id of [...CHAR_IDS, 'wren']) { const w = id === 'wren', c = w ? { name: 'Wren', colour: '#f2c62a' } : CHARS[id], tags = h('div.tags'), f = h('i.face', portrait(id));
+        const b = h(w ? 'button.gap' : 'button.char', { style: `--c:${c.colour}`, 'aria-label': w ? 'Wren. Missing.' : `${c.name}. ${c.perk}. ${c.bio}`, onclick: e => { if (w) { seen = 'wren'; sfx('sting_soft', { vol: 0.5 }); el._set(data()); return; } sfx('torch_on'); seen = null; mine = id; send(); } }, f, tags, h('b', c.name)); C[id] = { el: b, tags }; row.append(b); }
+      const pic = h('i.pic'), P = { head: h('b.miss', 'MISSING'), name: h('b.who'), facts: h('dl'), note: h('p.note'), perk: h('p.perk') }, poster = h('section.poster', { 'aria-live': 'polite' }, h('i.tape'), P.head, h('div.mid', pic, h('div', P.name, P.facts)), P.note, P.perk); let up = null;
+      const pin = id => { if (up === id) return; const first = up === null; up = id; const c = CHARS[id], p = POSTER[id]; pic.replaceChildren(portrait(id)); setText(P.name, `${c?.full || p.full}, ${p.age}`); P.facts.replaceChildren(h('dt', 'Last seen'), h('dd', p.seen), h('dt', 'Wearing'), h('dd', p.wearing)); setText(P.note, c?.bio || p.bio); P.perk.replaceChildren(...(c ? [icon(c.icon), h('span', h('b', c.perk), c.perkText)] : [])); P.perk.hidden = !c; setCls(poster, 'wren', !c); if (!first && !calm()) { poster.style.animation = 'none'; poster.offsetWidth; poster.style.animation = ''; } };
+      const el = h('div.fr.fr-lobby', h('header', back(() => emit('leave'), 'Leave'), h('div.head', h('h2', 'Who is going in?'), st), !d.solo && chip), row, h('aside', poster, h('div.go', nickB, start)));
+      el._set = x => {
+        const me = (x.roster || []).find(p => p.me); if (!mine && CHARS[me?.char]) mine = me.char; if (CHARS[x.char]) mine = x.char;
+        const list = (x.roster || []).filter(p => p.on !== false).slice(0, 4); if (me && !x._nick) { const k = NICKS.indexOf(String(me.name || '').split(' ')[0]); if (k > 0) nick = k; x._nick = true; }
+        if (list.length > here && here) { sfx('door_pound', { vol: 0.5 }); stage.jolt(); } here = list.length;
+        setText(chip.querySelector('b'), x.code || '....'); setText(nickB.querySelector('b'), nm()); stage.pick(mine); pin(seen || mine || 'milo');
+        for (const id of CHAR_IDS) { setCls(C[id].el, 'mine', mine === id); C[id].el.setAttribute('aria-pressed', mine === id); C[id].tags.replaceChildren(...list.filter(p => p.char === id && !p.me).map(p => h('i', { style: `--c:${SLOT_COLOURS[p.slot] || SLOT_COLOURS[0]}` }, nameOf(p)))); }
+        const host = x.solo || x.isHost; start.disabled = !host || !mine || !!x.busy; setText(startT, x.busy && host ? 'Opening...' : !mine ? 'Pick someone' : host ? (x.solo || list.length > 1 ? 'Go inside' : 'Go in alone') : `Waiting for ${nameOf(list.find(p => p.host))}`);
+        st.replaceChildren(h('i.lamp', { 'data-s': x.status === 'connecting' || x.status === 'migrating' ? 'wait' : x.status === 'offline' ? 'off' : 'on' }), x.statusText || (x.solo ? 'Just you and the house.' : x.status && x.status !== 'host' ? NET[x.status] || '' : list.length > 1 ? `${list.length} of 4 are here.` : 'Waiting for your friends.'));
+      };
+      // the buttons sit on the real people
+      let key = '', size = ''; const head = el.querySelector('header'), aside = el.querySelector('aside'); el._place = () => { const W = root.clientWidth, H = root.clientHeight; if (W + ',' + H !== size) { size = W + ',' + H; const a = aside.getBoundingClientRect(), o = root.getBoundingClientRect(), hd = head.getBoundingClientRect(); stage.room(W > H ? [hd.left - o.left - 4, a.left - o.left - 10, H - Math.max(64, o.bottom - a.bottom + 54)] : [hd.left - o.left, hd.right - o.left, H * 0.55]); } const spots = stage.spots(W, H), k = W + ',' + H + JSON.stringify(spots); if (k === key) return; key = k; for (const id in C) { const s = spots[id], e = C[id].el.style; e.left = s.x + 'px'; e.top = s.y + 'px'; e.width = s.w + 'px'; e.height = s.h + 'px'; } };
+      el._tick = el._place; el._set(d); return el;
+    },
+    loading(d) {
+      const led = h('b.led'), what = h('p.what'), tip = h('p.tip'), bar = h('i'); let i = Math.floor(Math.random() * TIPS.length), t = 0, p = 0, goal = 0;
+      const el = h('div.fr.fr-loading', h('div.set', led, h('div.bar', bar), what, tip)); const put = () => setText(tip, TIPS[i % TIPS.length]); put();
+      el._set = x => { goal = clamp(+x.progress || 0, 0, 1); setText(what, x.text || WAITING[Math.min(4, goal * 4.01 | 0)]); };
+      el._tick = dt => { p += (goal - p) * Math.min(1, dt * 6); if (goal - p < 0.004) p = goal; const m = Math.round(p * 187); setText(led, `${(m / 60 | 0) || 12}:${String(m % 60).padStart(2, '0')}`); bar.style.transform = `scaleX(${p.toFixed(3)})`; t += dt; if (t > 5) { t = 0; i++; put(); } };
+      el._set(d); el._tick(0); return el;
+    },
+  };
+
+  // wiping the glass, and turning your head
+  const at = e => { const r = root.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top, r.width, r.height]; }; let held = false;
+  base.addEventListener('pointerdown', e => { if (!mode) return; held = true; const [x, y] = at(e); if (e.target.closest?.('button')) { if (mode === 'title') glass.hand(x, y); } else glass.wipe(x, y, true); });
+  base.addEventListener('pointermove', e => { if (!mode) return; const [x, y, w, hh] = at(e), nx = clamp(x / w * 2 - 1, -1, 1), ny = clamp(y / hh * 2 - 1, -1, 1); stage.pointer(nx, ny); glass.parallax(nx, ny); mark?.look(nx, ny); if (held && !e.target.closest?.('button')) glass.wipe(x, y); });
+  for (const k of ['pointerup', 'pointercancel', 'pointerleave']) base.addEventListener(k, () => { held = false; });
+
+  return {
+    views: V, glass, stage,
+    /** screens.go tells us which page is up; null means the game (or nothing) is. */
+    shown(name, el) {
+      const was = mode; mode = MODES[name] || null; live = mode ? el : null; root.classList.toggle('front', !!mode); if (name !== 'title') mark = null;
+      if (!mode) { glass.mode('off'); glass.black(false); return; }
+      if (name !== 'loading' && was !== name) glass.black(false); glass.mode(mode); stage.set(mode === 'line' ? 'line' : 'title'); live?._place?.();
+      if (was === null && name !== 'loading') { audio?.ambience?.('yard', 'dim'); stage.cut(); }
+    },
+    /** The house is built: the ice may melt. */
+    ready() { glass.melt(); },
+    /** The picture behind the page, or null when no page needs one. */
+    view(dt) { return mode && mode !== 'loading' && glass.isReady ? stage.view(dt, { w: root.clientWidth || 844, h: root.clientHeight || 390 }) : null; },
+    update(dt) { if (!mode) return; glass.update(dt); if (blackT > 0 && (blackT -= dt) <= 0 && mode === 'line') glass.black(false); },
+  };
+}
