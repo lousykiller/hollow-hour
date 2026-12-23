@@ -147,6 +147,7 @@ function porch(C, F) {
   for (const x of [-1.55, 1.55]) box(C, 'stone', x - 0.22, 0, dz, x + 0.22, 3.4, dz + 0.2, stone.map(c => c * 0.66));
   box(C, 'stone', -1.95, 3.4, dz, 1.95, 3.78, dz + 0.3, stone.map(c => c * 0.66));
   for (const x of [-1.3, 1.3]) B.quad('stone', [x, 0, x < 0 ? dz : 16], [0, 0, x < 0 ? 16 - dz : dz - 16], [0, 3.4, 0], { color: [0.4, 0.4, 0.45] });
+  B.box('stone', -1.34, 3.395, 15.99, 1.34, 3.46, dz + 0.02, { color: [0.4, 0.4, 0.45] }); // the underside of the lintel
   // hanging lantern
   const y = 3.45, z = 17.9;
   B.tube('soot', [[0, y + 0.22, z, 0.012], [0, 4.05, z, 0.012]], 3);
