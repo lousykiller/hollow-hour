@@ -1,7 +1,7 @@
 // The game itself. Runs on one phone, the host's; fixed 20 steps a second.
 import { buildWorld } from '../shared/world.js';
 import * as MAP from '../shared/mapdata.js';
-import { PROPS } from '../shared/props.js';
+import { COLLIDERS } from '../shared/props.js';
 import { ANCHORS } from '../shared/anchors.js';
 import { newState } from './state.js';
 import { makeApi } from './api.js';
@@ -14,7 +14,7 @@ import * as QUEST from './quest.js';
 export { getPrompts };
 export const STEP = 0.05;
 let sharedWorld = null;
-export const getWorld = () => sharedWorld || (sharedWorld = buildWorld(MAP, PROPS));
+export const getWorld = () => sharedWorld || (sharedWorld = buildWorld(MAP, COLLIDERS));
 const CHARS = new Set(['milo', 'sage', 'dex', 'ivy']);
 const EMOTES = new Set(['wave', 'dance', 'scream', 'point', 'sit', 'come', 'goodnight', 'pet', 'laugh', 'shh']);
 
