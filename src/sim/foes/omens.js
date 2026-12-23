@@ -11,7 +11,7 @@ export default {
     const s = api.state, set = SAY[s.act]; if (!set || s.scene) return; const O = api._omen ||= { act: null, t: 0, i: 0, n: 0 }, ps = awake(s); if (!ps.length) return;
     if (O.act !== s.act) { O.act = s.act; O.t = OMEN.open[0] + api.rng() * OMEN.open[1]; O.n = 0; }
     if (O.n > 0) { if ((O.d -= dt) <= 0) { O.n--; O.d = 0.55; api.sfx(O.k, O.x, O.y, O.z); } return; }
-    if (s.chase || s.boss || s.visit || Object.values(s.foes).some(f => f.vis && !/rest|unmasked|sit/.test(f.mode) && ps.some(p => dist(p, f) < OMEN.near && Math.abs(p.y - f.y) < 3))) { O.t = Math.max(O.t, OMEN.gap[0]); return; }
+    if (s.chase || s.boss || s.visit || Object.values(s.foes).some(f => f.vis && f.kind !== 'sheet' && !/rest|unmasked|sit/.test(f.mode) && ps.some(p => dist(p, f) < OMEN.near && Math.abs(p.y - f.y) < 3))) { O.t = Math.max(O.t, OMEN.gap[0]); return; }
     if ((O.t -= dt) > 0 || !api.quiet()) return; O.t = OMEN.gap[0] + api.rng() * OMEN.gap[1];
     const L = set(s), [k, up, n = 1] = L[O.i++ % L.length], p = ps[Math.floor(api.rng() * ps.length)], a = p.yaw + (api.rng() - 0.5) * 2.4, r = OMEN.far[0] + api.rng() * (OMEN.far[1] - OMEN.far[0]); // behind them, more often than not
     Object.assign(O, { k, n, d: 0, x: p.x + Math.sin(a) * r, y: p.y + 1 + up, z: p.z + Math.cos(a) * r });

@@ -4,7 +4,7 @@ import { createStage, key } from './stage.js';
 import { CATCHES, gentleCatch } from './catches.js';
 import { CAM, WORLD, QUIET, SOFT, snagFrame, TOYS } from './moments.js';
 import { HUSH } from './hush4.js';
-import { NIGHTS } from './nights.js';
+import { NIGHTS } from './nights.js'; import { AGAIN } from './again.js';
 import { createPuffs, createBits } from './fx.js';
 import { createReplay } from './replay.js';
 import { createCharacter } from '../characters/index.js';
@@ -12,11 +12,11 @@ import { haloTexture } from '../characters/core.js';
 import { ROOMS } from '../../shared/mapdata.js';
 
 export { SOFT };
-const DEFS = { ...CAM, ...CATCHES }, defOf = (k, o) => k === 'catch_hush' ? HUSH[(((o.v ?? o.seed ?? 0) % 4) + 4) % 4] : NIGHTS[k]?.[o.v]?.cam ?? DEFS[k], wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const DEFS = { ...CAM, ...CATCHES }, defOf = (k, o) => k === 'catch_hush' ? HUSH[(((o.v ?? o.seed ?? 0) % 4) + 4) % 4] : (o.again === 1 && AGAIN[k]) || (NIGHTS[k]?.[o.v]?.cam ?? DEFS[k]), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** ctx (all optional): renderer, view() -> last view, foe(id) -> live foe record, make(kind, opts) -> character, puffs, bits, waltz(on), flash(), mark(id, {look, face, freeze}) */
 export function createScares(scene, { onSfx, ctx = {} } = {}) {
-  const stage = createStage(scene), extras = {}, actors = {}; let cur = null, me = null, last = 0, spots = 0, turn = 0; const place = o => { if (o.k === 'toy_eyes' && !o.placed) [o.x, o.y, o.z] = TOYS[((o.n || 1) - 1) % TOYS.length]; return o; }; // the event says who, not which toy
+  const stage = createStage(scene), extras = {}, actors = {}; let cur = null, me = null, last = 0, spots = 0, turn = 0, times = {}; const place = o => { if (o.k === 'toy_eyes' && !o.placed) [o.x, o.y, o.z] = TOYS[((o.n || 1) - 1) % TOYS.length]; return o; }; // the event says who, not which toy
   const own = { puffs: ctx.puffs ? null : createPuffs(scene), bits: ctx.bits ? null : createBits(scene, 60) };
   stage.extra = (id, make) => { const o = extras[id] ||= make(); o.rotation.order = 'ZYX'; return o; };
   stage.actor = kind => { // a whole character standing on the stage in front of the lens
@@ -87,6 +87,7 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
       if (k === 'snag_free' || k === 'snag') { if (snag.on) { snag.on = false; sfx('scare_briar_tear', o); } return true; }
       if (k === 'catch_hush' && o.slip) o.v = 0; // torn loose in half a second: it has to be her face
       else if (k === 'catch_hush') { o.v ??= o.seed ?? turn; turn = (o.v + 1) % 4; }
+      if (AGAIN[k] && o.again === undefined) { const n = times[k] = (times[k] ?? -1) + 1; o.again = n % 2; } // the same face twice in one night is only a face
       startWorld(k, o); const def = defOf(k, o); if (!def) return !!WORLD[k] || QUIET.has(k);
       const pri = d => d.hero ? 4 : d.pri || 0; if (cur && pri(cur.def) > pri(def)) return true; // never step on a catch
       cur = { k, def, o, t: 0, fired: 0 }; return true;
@@ -114,7 +115,7 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
     replay: createReplay(W),
     /** build what can be built early: one thing per call, false when there is nothing left */
     warm: (() => { const jobs = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne'].map(n => () => stage.hero(n)); return () => { const j = jobs.shift(); if (j) j(); return jobs.length > 0; }; })(),
-    clear(camera) { cur = null; spots = 0; turn = 0; Object.assign(snag, { on: false, k: 0, t: 0, tear: 0, want: 0 }); while (world.length) world.pop().it.dispose(); if (camera) clean(camera); else stage.off(); },
+    clear(camera) { cur = null; spots = 0; turn = 0; times = {}; Object.assign(snag, { on: false, k: 0, t: 0, tear: 0, want: 0 }); while (world.length) world.pop().it.dispose(); if (camera) clean(camera); else stage.off(); },
     dispose() { api.clear(); api.replay.dispose(); for (const c of Object.values(actors)) c.dispose(); own.puffs?.dispose(); own.bits?.dispose(); stage.dispose(); },
   };
   return api;

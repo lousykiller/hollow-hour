@@ -1,7 +1,7 @@
 // Everybody on screen: players, residents, pets, foes and what the bosses throw, plus the scares. Options and the hook are at the end of the file.
 import * as THREE from 'three';
 import { createCharacter, createCleaver, createWaltzers, ghostly, HUMANS } from './index.js';
-import { clamp, lerp, smooth } from './core.js';
+import { clamp, lerp, smooth, halo } from './core.js';
 import { createScares, SOFT } from '../scares/index.js';
 import { hushTurn } from '../scares/hush4.js';
 import { createTaken, TAKERS, EYES } from '../scares/taken.js';
@@ -14,7 +14,7 @@ import { createStrings, HUNG } from './strings.js';
 import { hand, ownRig } from '../scares/kit.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
-import { KEEPER } from '../../shared/foes.js';
+import { KEEPER, LATCH, THORNE } from '../../shared/foes.js';
 import { heavyOf } from '../../shared/powers.js';
 
 const PI = Math.PI, TAU = PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), human = new Set(HUMANS);
@@ -26,7 +26,7 @@ const MODE = {
   human: { wander: 'walk', follow: 'walk', sleep: 'asleep', cry: 'scared', talk: 'idle', still: 'idle' },
 };
 const STILL = new Set(['sleep', 'rest', 'sit', 'unmasked', 'still', 'sing', 'stroke', 'letgo', 'carry']), HUNT = new Set(['chase', 'charge', 'reach', 'lunge', 'scuttle', 'creep', 'track', 'slam', 'grab', 'pounce']);
-const TALL = { hush: 2.7, suet: 2.8, keeper: 9, thorne: 2.9, beast: 2, arm: 3, face: 1.6, latch: 2, nettle: 2, shears: 1.6, topiary: 1.4, willow: 0.5, roadie: 0.4, benny: 0.65, coat: 1.9, longarm: 1.7 };
+const TALL = { hush: 2.7, suet: 2.8, keeper: 9, thorne: 2.9, beast: 2, arm: 3, face: 1.6, latch: 2, nettle: 2, shears: 1.6, topiary: 1.4, willow: 0.5, roadie: 0.4, benny: 0.65, coat: 1.9, longarm: 1.7, sheet: 1.6 };
 const NEXT = [['milo', 'hush'], ['hush', 'roadie', 'willow', 'suet'], ['suet', 'gerald', 'nettle', 'pip'], ['nettle', 'wren', 'pip', 'hush', 'thorne', 'beast'], ['thorne', 'beast', 'benny', 'latch', 'odette', 'shears', 'topiary'], ['latch', 'alistair', 'arm', 'hush'], ['arm', 'pip', 'alistair', 'keeper'], ['keeper', 'face', 'arm', 'hush', 'donna']];
 const roomAt = (x, y, z) => { let b = null; for (const [id, r] of Object.entries(ROOMS)) if (x >= r.b[0] && x <= r.b[2] && z >= r.b[1] && z <= r.b[3] && y >= (r.low ?? r.y) - 0.6 && y < r.y + r.h) { b = id; if (!r.outdoor) break; } return b; };
 const now = () => performance.now();
@@ -195,7 +195,7 @@ export function createActors(scene, opts = {}) {
     // Wren rides on a back and Roadie in somebody's arms
     for (const e of list) e.ride = (e.kind === 'wren' || e.kind === 'roadie') && e.r.on && live.get('p:' + e.r.on) || null; list.sort((a, b) => (a.ride ? 1 : 0) - (b.ride ? 1 : 0));
     for (const e of list) try { step(e, s, dt, camera, ctx, pid0, fade); } catch (err) { oops(e.kind + ':' + (e.r.mode || e.r.anim || e.r.st), err); e.c.root.position.set(e.r.x, e.r.y || 0, e.r.z); }
-    safe('strings', () => stepStrings(s, dt, camera, me, vw)); safe('prints', () => stepPrints(s)); safe('waltz', () => stepWaltz(s, dt, visible)); safe('boss', () => stepBoss(s, dt, camera)); bits.update(dt);
+    safe('strings', () => stepStrings(s, dt, camera, me, vw)); safe('prints', () => stepPrints(s)); safe('waltz', () => stepWaltz(s, dt, visible)); safe('boss', () => stepBoss(s, dt, camera)); safe('tells', () => stepTells(s, dt, camera)); bits.update(dt);
     if (me) scares.setSnag(me.st === 'ok' ? me.snag || 0 : 0, settings()); scares.setMe(me ? { ...me } : null);
     if (lodStep()) { /* one level set a frame */ } else if (dt < 0.04) idle(s); cost += (now() - t0 - cost) * 0.05;
   }
@@ -229,7 +229,7 @@ export function createActors(scene, opts = {}) {
     if (e.kind === 'cleaver') { c.root.position.set(r.x, r.y || 0, r.z); c.root.rotation.y = (r.yaw || 0) + PI / 2; c.u.uLit.value = e.lit; if (r.mode === 'stuck') c.spin.rotation.set(0, 0, -2.3 + 0.12 * Math.sin(e.mt * 60) * Math.exp(-e.mt * 7)); else c.spin.rotation.z = -T * 19; return; }
     if (e.kind === 'topiary') { c.update(d, { x: r.x, y: 0, z: r.z, yaw: r.yaw, grow: e.grow ??= s.flags?.topiary || 0, look: null, seen: true, lit: e.lit, tint: e.tint }); return; }
     if (c.briar) { poseBriar(e, r, d, camera); return; }
-    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, marks[e.pid]?.lit || 0), tint, speed: e.sp };
+    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, marks[e.pid]?.lit || 0, 1.15 * (e.tell || 0)), tint, speed: e.sp };
 
     if (r.who) { mimic(e, r, s, d, base); return; }
     if (e.group === 'p' || human.has(e.kind)) { // people
@@ -261,6 +261,17 @@ export function createActors(scene, opts = {}) {
     const dd = mk.freeze ? 0 : d; mk.pose?.(c, 0); c.update(dd, { ...only(r), ...base, yaw: r.yaw ?? 0, mode, anim: mode, look, modeT: e.mt, tgt: r.tgt }); c.root.position.set(r.x, y, r.z); e.tilt = (e.tilt || 0) + ((r.mode === 'fly' ? -0.75 : 0) - (e.tilt || 0)) * Math.min(1, d * 7); if (e.kind === 'hush') { c.root.rotation.order = 'YXZ'; c.root.rotation.x = e.tilt; } mk.pose?.(c, 1); if (mk.hide) c.root.visible = false;
     if (e.kind === 'keeper' && s.npcs?.roadie?.mode === 'bite') e.bt ??= T; const g = s.npcs?.roadie || r, gt = e.bt === undefined ? 9 : T - e.bt; if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
     if (r.ghost) ghostly(c, 0xffc070, smooth(0, 0.8, e.mt) * (r.mode === 'rest' ? 1 : smooth(7, 6, T - e.born)));
+  }
+  // ABOUT TO STRIKE. The house is dark and the hands are low, so the warning is in the head: the fire behind the cook's grate, the lamps on the coat
+  // stand, the clock in the Keeper's face, the gardener's lantern. It swells while he winds up and is brightest just before. When it goes out, move.
+  const TELL = { suet: [0xff6a1c, 1.5, (r) => r.tell || 0], latch: [0xffb45a, 1.25, (r, s) => r.mode === 'bow' && s.boss?.id === 'latch' && !(s.boss.shy > 0) ? (r.modeT || 0) / LATCH.tell : 0],
+    keeper: [0xffd27a, 3.4, (r, s) => s.boss?.id === 'keeper' && s.boss.slam && s.boss.slam.t > 0 ? s.boss.slam.t / s.boss.slam.dur : 0], thorne: [0xffdf9a, 1.5, r => r.mode === 'lunge' ? (r.modeT || 0) / THORNE.reachT : 0] }, flares = {}, hv = new THREE.Vector3();
+  function stepTells(s, dt, camera) {
+    for (const k in flares) flares[k].on = 0;
+    for (const e of live.values()) { const T1 = TELL[e.kind], r = s.foes?.[e.id] || s.foes?.[e.pid]; if (!T1 || !r || r.ghost) continue; const want = clamp(T1[2](r, s), 0, 1); e.tell = want > (e.tell || 0) ? e.tell + (want - e.tell) * Math.min(1, dt * 20) || want : (e.tell || 0) * Math.exp(-dt * 16);
+      if (e.tell < 0.02 || !e.show) { if (e.tell < 0.02) e.tell = 0; continue; } const h = flares[e.id] ||= (() => { const m = halo(T1[0], 1, 0); scene.add(m); return { m }; })(); h.on = 1; const q = e.tell; e.c.headWorld(hv); const D = hv.distanceTo(camera.position) || 1; hv.lerp(camera.position, Math.min(0.5, 0.45 * T1[1] / 1.5 / D)); // in front of the face, not inside it
+      h.m.position.copy(hv); h.m.scale.setScalar(T1[1] * (0.35 + 0.65 * q * q) * (view?.reduceFlash ? 1 : 0.96 + 0.04 * Math.sin(T * 38))); h.m.material.opacity = 0.12 + 0.78 * q * q; }
+    for (const k in flares) flares[k].m.visible = !!flares[k].on;
   }
   // The Understudy: your friend's own puppet, but somebody else is moving it. No torch, a head that is a little late.
   function mimic(e, r, s, d, base) {
@@ -330,7 +341,7 @@ export function createActors(scene, opts = {}) {
     /** the live body for a player, npc or foe: 'p:<pid>', 'n:<id>', 'f:<id>' */
     body: id => live.get(id)?.c || null,
     stats() { let draws = 0, n = 0, full = 0; const t = o => { o.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) { draws++; const g = m.geometry, k = m.isPoints || !g ? 0 : (g.index ? Math.min(g.index.count, g.drawRange.count) : g.attributes.position.count) / 3; n += k * (m.isInstancedMesh ? m.count : 1); } }); }; for (const e of live.values()) if (e.c.root.visible) { t(e.c.root); if (e.lvl <= 0) full++; if (e.c.taken?.partner) t(e.c.taken.partner.root); } for (const m of [puffs.points, ...extras()]) if (m?.visible) t(m); return { actors: live.size, shown: [...live.values()].filter(e => e.show).length, full, draws, triangles: Math.round(n), ms: +cost.toFixed(2), createMs: { ...born }, pooled: [...pool.values()].reduce((a, b) => a + b.length, 0) }; },
-    clear() { for (const id of [...live.keys()]) gone(id); scares.clear(); bits.clear(); for (const m of extras()) if (m) m.visible = false; strings.clear(); puffs.begin(); puffs.end(); for (const o of [marks, talk, wakeT]) for (const k in o) delete o[k]; act = -1; view = null; waltzHold = false; turns.clear(); lastC = null; for (const k in nth) delete nth[k]; },
+    clear() { for (const id of [...live.keys()]) gone(id); for (const k in flares) { flares[k].m.removeFromParent(); flares[k].m.material.dispose(); delete flares[k]; } scares.clear(); bits.clear(); for (const m of extras()) if (m) m.visible = false; strings.clear(); puffs.begin(); puffs.end(); for (const o of [marks, talk, wakeT]) for (const k in o) delete o[k]; act = -1; view = null; waltzHold = false; turns.clear(); lastC = null; for (const k in nth) delete nth[k]; },
     dispose() { auto = false; api.clear(); for (const f of pool.values()) for (const c of f) c.kill(); pool.clear(); scares.dispose(); puffs.dispose(); bits.dispose(); eyes.dispose(); strings.dispose(); rt?.dispose(); for (const m of extras()) if (m) scene.remove(m); },
   };
   return api;

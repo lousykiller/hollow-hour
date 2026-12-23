@@ -7,9 +7,9 @@ import { THORNE_KINDS } from './thorne.js';
 import { EXTRA_KINDS } from './extras.js';
 import { HOST_KINDS } from './host.js';
 import { GUEST_KINDS } from './guests.js';
-import { LONGARM_KINDS } from './longarm.js';
+import { LONGARM_KINDS } from './longarm.js'; import { SHEET_KINDS } from './sheet.js';
 
-const FOES = { ...ENEMIES, ...KEEPER_KINDS, ...THORNE_KINDS, ...EXTRA_KINDS, ...GUEST_KINDS, ...LONGARM_KINDS, ...HOST_KINDS };
+const FOES = { ...ENEMIES, ...KEEPER_KINDS, ...THORNE_KINDS, ...EXTRA_KINDS, ...GUEST_KINDS, ...LONGARM_KINDS, ...SHEET_KINDS, ...HOST_KINDS };
 
 export { hookMaterial, bodyMaterial, countTris, atlas } from './core.js';
 export { EXPRESSIONS } from './face.js';

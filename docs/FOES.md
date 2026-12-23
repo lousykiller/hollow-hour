@@ -108,3 +108,8 @@ What to aim for: a chase catches somebody in roughly half of all runs; hardly an
 - **Her first visit**: phase `near` takes her to about 3 m from every hiding place with somebody in it, one after another.
 - **Routes**: c3 ends at the night-light by the front door; c4 goes up the east stairs and across the balcony, and has a second stuck door (`d_servtop`).
 - Targets, checked with `tests/play/run.mjs`: at most 2 wipes in a run for one or two players, no attempt at a chase over 75 s, no more than about 90 s of danger in a row.
+- **Warnings** (`stepTells` in render/characters/actors.js): while Suet, Latch, Thorne or the Keeper winds up, a light swells in the head and is brightest just before the strike. It is read from `f.tell`, `modeT` in `bow` and `lunge`, and `state.boss.slam`. Latch now winds up for 1.2 s.
+- **Second catches** (scares/again.js): Suet, Nettle, Latch, Thorne and the Keeper each have two, shown in turns on each phone. A slip counts as the first.
+
+## The twelfth sheet (sheet.js)
+Once a night, in act 5, the first time somebody is in the East Hall with nothing hunting: `foes.sheet` (kind `sheet`, modes `stand`, `fall`) stands in front of the eleven figures on the stage. It moves only while nobody at all is looking (`sees`, 18 m), and stops 1.35 m from somebody. Walk into it, or turn round and find it there, and the sheet falls empty; 1.7 s later small feet run behind that player. Harmless, not solid, leaves for any chase, boss or the Hush. Test: `node tests/foes/sheet.mjs`.
