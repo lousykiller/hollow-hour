@@ -9,20 +9,20 @@
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
-    dur: 44.9, skip: true, wait: true, // wait: hold on black until every phone has loaded
+    dur: 44.6, skip: true, wait: true, // wait: hold on black until every phone has loaded
     cues: [
       // Wren's phone, a few minutes ago. No music, only what the phone heard.
-      [0, 'music', ''], [0.6, 'sfx', 'phone_rec'], [0.6, 'sfx', 'wind_gust'], [1.1, 'say', 'title_dare_1'], [4.9, 'say', 'title_dare_2'], [7.4, 'say', 'title_dare_3'],
-      [9.7, 'sfx', 'lights_buzz', { at: [0, 3, 18] }], [9.8, 'say', 'title_dare_4'], [10.6, 'sfx', 'door_creak', { at: [0, 1, 16] }], [13.3, 'sfx', 'phone_glitch'], [13.3, 'music', 'tension'],
+      [0, 'music', ''], [0.6, 'sfx', 'phone_rec'], [0.6, 'sfx', 'wind_gust'], [1.1, 'say', 'title_dare_1'], [3.3, 'say', 'title_dare_2'], [5.5, 'say', 'title_dare_3'],
+      [8.5, 'sfx', 'lights_buzz', { at: [0, 3, 18] }], [8.7, 'say', 'title_dare_4'], [9.6, 'sfx', 'door_creak', { at: [0, 1, 16] }], [12.6, 'sfx', 'phone_glitch'], [12.6, 'music', 'tension'],
       // the dead van, and the walkie
-      [14.0, 'sfx', 'engine_die', { at: [2, 1, 41.6], vol: 0.7 }], [14.4, 'say', 'in_van_1'], [18.1, 'sfx', 'radio_on'], [18.3, 'say', 'a0_wren_in_1', { radio: 1 }], [22.1, 'say', 'in_dex_laugh'],
-      [24.0, 'sfx', 'door_slam', { at: [0, 1, 16] }], [24.0, 'shake', 0.5], [24.5, 'sfx', 'radio_on'], [24.7, 'say', 'a0_wren_shut', { radio: 1 }],
-      [25.7, 'sfx', 'lights_pop', { at: [-14, 6, 17], vol: 0.35 }], [26.4, 'sfx', 'lights_pop', { at: [12, 6, 17], vol: 0.4 }], [27.1, 'sfx', 'lights_pop', { at: [-4, 6, 17], vol: 0.45 }], [27.8, 'sfx', 'lights_pop', { at: [4, 2, 17], vol: 0.5 }],
-      [28.6, 'say', 'in_ivy_window'], [30.6, 'sfx', 'sting_soft'], [32.7, 'sfx', 'lights_pop', { at: [0, 7, 17], vol: 0.6 }],
-      [33.0, 'say', 'in_dex_sister'], [35.6, 'say', 'a0_dex_going'], [35.9, 'sfx', 'torch_on'], [36.15, 'sfx', 'torch_on'], [36.4, 'sfx', 'torch_on'],
+      [13.2, 'sfx', 'engine_die', { at: [2, 1, 41.6], vol: 0.7 }], [13.8, 'say', 'in_van_1'], [17.4, 'sfx', 'radio_on'], [17.6, 'say', 'a0_wren_in_1', { radio: 1 }], [21.4, 'say', 'in_dex_laugh'],
+      [23.3, 'sfx', 'door_slam', { at: [0, 1, 16] }], [23.3, 'shake', 0.5], [23.8, 'sfx', 'radio_on'], [24.0, 'say', 'a0_wren_shut', { radio: 1 }],
+      [25.0, 'sfx', 'lights_pop', { at: [-14, 6, 17], vol: 0.35 }], [25.7, 'sfx', 'lights_pop', { at: [12, 6, 17], vol: 0.4 }], [26.4, 'sfx', 'lights_pop', { at: [-4, 6, 17], vol: 0.45 }], [27.1, 'sfx', 'lights_pop', { at: [4, 2, 17], vol: 0.5 }],
+      [28.4, 'say', 'in_ivy_window'], [30.6, 'sfx', 'sting_soft'], [32.7, 'sfx', 'lights_pop', { at: [0, 7, 17], vol: 0.6 }],
+      [33.3, 'say', 'in_dex_sister'], [35.0, 'say', 'a0_dex_going'], [35.2, 'sfx', 'torch_on'], [35.45, 'sfx', 'torch_on'], [35.7, 'sfx', 'torch_on'],
       // the gate
-      [38.1, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [38.9, 'sfx', 'gate_slam', { at: [0, 1, 36] }], [38.9, 'shake', 0.7], [39.4, 'say', 'in_gate', { if: 'shut' }],
-      [41.8, 'sfx', 'clock_strike', { at: [0, 18, 9] }], [41.8, 'sfx', 'sting_mid'],
+      [37.5, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [38.3, 'sfx', 'gate_slam', { at: [0, 1, 36] }], [38.3, 'shake', 0.7], [38.8, 'say', 'in_gate', { if: 'shut' }],
+      [41.5, 'sfx', 'clock_strike', { at: [0, 18, 9] }], [41.5, 'sfx', 'sting_mid'],
     ],
   },
 };
