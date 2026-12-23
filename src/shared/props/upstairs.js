@@ -20,10 +20,12 @@ export default {
     put('loose', -20.86, 2.36, 180, { id: 'nu_puppet', y: 6.402 }); put('chart', -11.17, 5.6, 90, { id: 'nu_chart', y: 6.35 });
   },
   piproom({ put, N, S, W, E }) {
-    put('fort', -21.25, -6.4, 270, { id: 'pr_fort', col: [[0, 1.1, 2.4, 0.15], [-1.2, 0, 0.15, 2.2], [1.2, 0, 0.15, 2.2]] }); W('wardrobe', -3.4, { id: 'pr_wardrobe' });
+    // the fort stands in the moonlight by the big window, half open toward the hall door; the walk from door to bed (z -5 to -3.4) stays clear
+    put('fort', -17.0, -6.85, 235, { id: 'pr_fort', w: 3.8, h: 3.4, d: 3.5, col: [[0, 1.6, 2.6, 0.15], [-1.55, 0.3, 0.15, 2.6], [1.55, 0.3, 0.15, 2.6]], mop: [-20.72, 7.55, -1.6], lines: [[[-20.72, 7.55, -1.6], 0.22], [[-11.2, 8.0, -7.6], 0.3]] });
+    put('bigblocks', -15.35, -2.7, 270, { id: 'pr_blocks', s: 0.34 }); W('wardrobe', -3.4, { id: 'pr_wardrobe' });
     put('bed', -21.75, -0.95, 270, { id: 'pr_hide' }); W('sidetable', 0.05, { id: 'pr_bedside' }); S('desk', -20.2, { id: 'pr_desk' }); put('calendar', -20.2, 1.82, 0, { id: 'pr_calendar', y: 6.15 });
-    put('chalkwall', -13.4, -8.8, 180, { id: 'pr_chalk' }); N('toyshelf', -19.2, { w: 0.9, h: 0.8, id: 'pr_shelf' }); S('chest', -13.6, { w: 1.0, id: 'pr_toybox' }); put('_candelabra', -11.5, 1.45); N('sidetable', -11.6, { id: 'pr_corner' });
-    put('starsong', -19.6, -2.9, 0, { id: 'pr_song', y: 9.37 }); put('boats', -16.6, -7.6, 0, { id: 'pr_boats' }); put('chalkbox', -17.4, -6.8, 0, { id: 'pr_chalks' }); put('petbeds', -11.65, -0.6, 90, { id: 'pr_pets' });
+    put('chalkwall', -13.4, -8.8, 180, { id: 'pr_chalk' }); N('toyshelf', -21.7, { w: 0.9, h: 0.8, id: 'pr_shelf' }); S('chest', -13.6, { w: 1.0, id: 'pr_toybox' }); put('_candelabra', -11.5, 1.45); N('sidetable', -11.6, { id: 'pr_corner' });
+    put('starsong', -19.6, -2.9, 0, { id: 'pr_song', y: 9.37 }); put('boats', -21.3, -6.6, 90, { id: 'pr_boats' }); put('chalkbox', -14.5, -7.5, 0, { id: 'pr_chalks' }); put('petbeds', -11.65, -0.6, 90, { id: 'pr_pets' });
   },
   easthall({ put, N, S, W, E }) {
     // the ones who could not get a place, like = what stands under the cloth; and the audience, still facing the singer's door

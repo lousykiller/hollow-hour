@@ -35,8 +35,8 @@ export default {
   piproom({ put, N, S, W, E }) {
     E('lv_gap', -6.55, { id: 'gap_piproom' });
     put('lv_sun', -14.9, -2.6, 270, { id: 'lv_sun', y: 6.95 }); S('lv_winch', -15.1, { id: 'lv_winch' });
-    put('lv_class', -13.2, -1.35, 0, { id: 'lv_class' }); put('lv_slate', -13.2, -0.2, 0, { id: 'lv_slate' }); put('lv_bottles', -17.3, -8.62, 180, { id: 'lv_bottles' });
-    put('lv_bathchair', -18.8, 0.95, 24, { id: 'lv_bathchair' }); put('lv_wilf', -12.95, -6.5, 0, { id: 'lv_wilf' });
+    put('lv_class', -13.2, -1.35, 0, { id: 'lv_class' }); put('lv_slate', -13.2, -0.2, 0, { id: 'lv_slate' }); put('lv_bottles', -20.0, -8.66, 180, { id: 'lv_bottles' });
+    put('lv_bathchair', -18.8, 0.95, 24, { id: 'lv_bathchair' }); put('lv_wilf', -15.6, -4.2, 0, { id: 'lv_wilf', start: 5.2, via: [[-17.0, -6.6], [-15.9, -5.95], [-14.4, -5.7], [-13.1, -5.2], [-12.9, -3.9], [-13.9, -3.0], [-14.5, -1.7], [-15.9, -1.0], [-17.8, -1.1], [-19.0, -2.4], [-18.5, -3.8], [-17.0, -4.3], [-16.0, -5.1], [-16.6, -6.0]] });
   },
   westhall({ put, N, S, W, E }) {
     W('lv_gap', -6.55, { id: 'gap_westhall' });
