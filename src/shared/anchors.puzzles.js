@@ -67,4 +67,8 @@ PUZZLE_ANCHORS.push(
   { id: 'di_wind', room: 'dining', x: -11.55, y: 0, z: -7.0, ry: 180, type: 'winder', h: 1.75 },
   { id: 'li_wind', room: 'library', x: 20, y: 0, z: 8, ry: 90, type: 'winder', h: 1.75 },
   { id: 'od_bed', room: 'odette', x: 19.4, y: 5, z: 2.6, ry: 0, type: 'bed', h: 0.7 },
+  // Act 6: something for everybody. The great pendulum, and the two sides of the sheet
+  { id: 'fo_pend', room: 'foyer', x: -1.4, y: 0, z: 1.3, ry: 180, type: 'puzzle', h: 1.6 },
+  { id: 'ws_sheet_l', room: 'workshop', x: -1.95, y: 0, z: -13.0, ry: 180, type: 'puzzle', h: 1.5 },
+  { id: 'ws_sheet_r', room: 'workshop', x: 1.95, y: 0, z: -13.0, ry: 180, type: 'puzzle', h: 1.5 },
 );

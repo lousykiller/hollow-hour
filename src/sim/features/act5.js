@@ -1,5 +1,5 @@
 // The last dance: the humming books, the gallery clocks, goodnight.
-import { P, key, panel, nearP, flag, cool, is, sayLater, again, holding } from './lib.js';
+import { P, key, panel, nearP, flag, cool, is, sayLater, again, holding, linkedN } from './lib.js';
 
 export const BOOKS = ['escapements', 'songs', 'nurse', 'mornings'];
 export const library = {
@@ -61,7 +61,6 @@ export const goodnight = {
 // Each runs down by itself: soon with friends, so that you have to spread out, and slowly for somebody alone, who has to run.
 // Every time they all run down it gets kinder. state.puz.wind = { read, left: [s, s, s], fails }.
 export const WINDERS = ['wh_wind', 'di_wind', 'li_wind'], RUNS = [0, 55, 26, 13, 13], TURN_S = 1.4;
-const linkedN = api => Math.min(4, Math.max(1, Object.values(api.state.players).filter(p => p.st !== 'away').length));
 export const runs = api => RUNS[linkedN(api)] * (1 + 0.5 * Math.min(4, api.state.puz.wind.fails));
 export const wind = {
   id: 'wind',

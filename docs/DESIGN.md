@@ -116,3 +116,17 @@ Puzzles that want the party spread through the house. Every one of them can be f
 | Act 5, winding the house | Three clocks, in the west hall, the dining room and the library, all ticking at once. The time a clock runs gets shorter with more players: 55, 26, 13, 13 s, and half as long again after each failure | 55 s is enough for the round trip, and it grows |
 
 The dollhouse shows the Hush only where she really is. The pale doll beside somebody answering a candle is a scare and never the real one. She does not come into the kitchen or the nursery while the candles are lit.
+
+## Something to do for everybody
+
+Steps that used to keep one player busy. A missing job makes the step slower, never impossible, and the jobs only appear with that many players.
+
+| Where | What the party does | Playing alone |
+| --- | --- | --- |
+| Act 2, Pip's supper | Everybody finishes the bowl together. 4 s with every spoon, 10 s with one of four | 4 s |
+| Act 5, Pip's hand | A little way across the floor she asks for a second hand. After 9 s she goes on without it. She asks only if somebody is near enough | She does not ask |
+| Act 6, the great clock | The pendulum swings from the winding until the machine has its voices, and a bell pull on the left pedestal jerks with it. One holds it still (1.2 s a voice, otherwise 3.2 s). Each of the others gets a different voice | 3.2 s a voice, no pendulum button |
+| Act 6, the film | One cranks. With two, a flashlight shone into the projector makes the picture bright (no button). With three or four, a hand at one or both sides pulls the sheet straight. 20 s with everybody, 50 s with only the crank | 20 s with the crank |
+| Act 6, the blank cylinder | One holds it out, and she only comes nearer while nobody in the room walks. After 25 s she stops minding | 2 s |
+
+Steps that are left alone on purpose: the short walks between rooms, which are the quiet moments, and act 1, where the place cards already split four ways.
