@@ -33,7 +33,7 @@ The game is built for first person and for third person, one tap apart. Eye heig
 
 - Every room has one surprise up close, put where a torch will find it.
 - **Not while you watch.** Things in the house change only when you are not looking at them, and a change never moves a collider. The sim (or the scare director) raises `state.shift[room]` by one, at any time. Each player's own game then waits until that thing is out of their view and shows its next version. So nobody ever sees it happen, even with four players, and nothing extra goes over the network.
-- **Strings.** Everyone held by a promise hangs from fine pale threads that rise into the dark. They show only in torchlight. When the promise is let go they fall slack. Characters carry them (monsters thread); in the house they hold the sheeted figures, the dolls and the great pendulum (world thread).
+- **Strings.** Everyone held by a promise hangs from fine pale threads that rise into the dark. They show only in torchlight. When the promise is let go they fall slack. Who has them (STORY.md): the residents, the Hush, Pip and the Keeper. Players only in the One More Minute ending. Gerald and the pets never. In the house they also hold the dolls, the sheeted figures and the great pendulum. Characters are the monsters thread's, the house is the world thread's.
 
 ## Screens: menu, HUD, puzzle panels, captions
 
