@@ -91,12 +91,6 @@ function hatch(P) {
   let a = 0; P.update(S => { const p = S.near(9), rest = !!S.flags.suet_rest, seen = p && looks(p, P.pos[0], P.pos[2], 0.82), out = p && !seen && !rest && !(S.state.foes?.suet && S.state.foes.suet.room === 'dining') ? 1 : 0; a += (out - a) * Math.min(1, S.dt * (out ? 0.7 : 7)); hands.forEach((n, i) => { n.position.z = -0.02 + (1 - a) * 0.2; n.visible = a > 0.04; n.rotation.x = 0.1 * Math.sin(S.t * 3 + i) * a; }); shut.position.y = y0 + 0.1 + 0.24 * a + (rest ? 0.4 : 0); });
 }
 
-/** Biscuit's bowl. */
-function di_bowl(P) {
-  const { B } = P, r = P.w / 2, h = P.h; const lab = P.paint('biscuit', 118, 30, (g, W, H) => { g.fillStyle = '#7d2a24'; g.fillRect(-3, -3, W + 6, H + 6); write(g, T.bowl, W / 2, 22, 15, { align: 'center', color: '#efe2c4', width: 2.6, wobble: 0.6 }); });
-  B.lathe('lacquer', 0, 0, 0, [[r * 0.98, 0], [r, 0.02], [r * 0.86, h * 0.9], [r * 0.82, h], [r * 0.74, h * 0.94], [r * 0.6, 0.03], [0, 0.026]], 18, { color: [0.36, 0.1, 0.09] }); B.surf('paint', (u, v) => { const a = (0.5 - u) * 2.0, R = r * (1.0 - 0.135 * v) + 0.002; return [Math.sin(a) * R, 0.02 + v * (h * 0.86 - 0.02), -Math.cos(a) * R]; }, 8, 1, { uv: (u, v) => [lab[0] + (lab[2] - lab[0]) * u, lab[1] + (lab[3] - lab[1]) * v] });
-  const full = P.part('bones', [0, 0.05, 0], b => { for (let i = 0; i < 5; i++) b.at({ y: 0.012 * i, ry: i * 67, x: 0.02 * (i % 3 - 1) }, () => { b.tube('bone', [[-0.05, 0, 0, 0.012], [0.05, 0, 0, 0.012]], 5, { color: [0.75, 0.5, 0.28] }); for (const s of [-1, 1]) for (const q of [-1, 1]) b.pillow('bone', s * 0.055, 0, q * 0.012, 0.028, 0.024, 0.026, { e: 1, nu: 6, nv: 4, color: [0.75, 0.5, 0.28] }); }); }, { hidden: true }); P.when(S => !!S.puz.dog?.fed, v => { full.visible = v; }); P.B.tube('leather', [[0.24, 0.012, 0.1, 0.012], [0.3, 0.015, 0.02, 0.012], [0.27, 0.012, -0.06, 0.011], [0.2, 0.012, -0.05, 0.011]], 5, { color: [0.28, 0.13, 0.08] });
-}
 
 /** Coal box by the fire, shut. */
 function coalbox(P) {
@@ -105,4 +99,4 @@ function coalbox(P) {
 }
 /** The same clock half as big again, and stooping. */
 const bigclock = P => { bend(P, ([x, y, z]) => [x * 1.4 + y * y * 0.16, y * 1.4, z * 1.25], () => mantelclock(P)); for (const n of Object.values(P.parts)) n.scale.setScalar(1.4); };
-export default { di_table, mantelclock: bigclock, di_sideboard: crooked(di_sideboard, { from: 9, top: 0, foot: 0.03, lean: 0, wob: 0.01 }), di_hide: crooked(di_hide, { from: 9, top: 0.04, foot: 0.03, lean: 0.06, wob: 0.008 }), chinacab: crooked(chinacab, { from: 9, top: 0.05, foot: 0.05, lean: 0.05, wob: 0.006 }), hatch, di_bowl, coalbox };
+export default { di_table, mantelclock: bigclock, di_sideboard: crooked(di_sideboard, { from: 9, top: 0, foot: 0.03, lean: 0, wob: 0.01 }), di_hide: crooked(di_hide, { from: 9, top: 0.04, foot: 0.03, lean: 0.06, wob: 0.008 }), chinacab: crooked(chinacab, { from: 9, top: 0.05, foot: 0.05, lean: 0.05, wob: 0.006 }), hatch, coalbox };

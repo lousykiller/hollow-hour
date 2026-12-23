@@ -589,7 +589,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const addMesh = (room, name, geometry, prop) => {
     const m = new THREE.Mesh(geometry, matlib.get(name)); m.matrixAutoUpdate = false; m.userData = { room, mat: name }; m.name = room + ':' + name + (prop ? ':props' : '');
     m.receiveShadow = !UNLIT.has(name); m.castShadow = name === 'solid' && (prop || CAST.has(room)); m.renderOrder = { shaft: 6, mirror: 2, decal: 1, glass: 4 }[name] || 0;
-    out.rooms[room].add(m); out.meshes.push(m); if (m.castShadow) thriftyShadow(m, ROOMS[room]); return m;
+    out.rooms[room].add(m); out.meshes.push(m); return m;
   };
   for (const g of B.geometries()) addMesh(g.room, g.mat, g.geometry);
   // furniture: standing pieces merge per room, moving pieces and door leaves go into shared batches
@@ -620,7 +620,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
 }
 
 /** A flashlight shadow does not need every triangle: floors, snow, crumbs under 3 cm and anything far overhead stay out of it. Casting triangles go to the front of the index. */
-function thriftyShadow(m, r) {
+export function thriftyShadow(m, r) {
   const g = m.geometry, ix = g.index?.array, p = g.attributes.position.array; if (!ix) return;
   const base = r.low ?? r.y, tall = r.outdoor ? base + 4.6 : base + 9, cast = [], rest = [];
   for (let i = 0; i < ix.length; i += 3) {

@@ -20,7 +20,7 @@ export default {
     N('console', -3.1, { id: 'fo_console', w: 1.0 }); put('tubes', -2.15, 0.28, 180, { id: 'fo_tubes' });
     N('armour', 5.5, { id: 'fo_armour' });
     S('coatcloset', 5.9, { id: 'fo_hide' }); S('luggage', 3.9); put('nightlight', 2.6, 14.6, 0, { id: 'n_foyer' });
-    S('lectern', -2.1, { id: 'fo_guestbook' }); S('phonetable', -3.3, { id: 'fo_telephone' }); S('umbrellas', 1.75); S('hallchair', -4.25); N('phonotable', 2.65); put('giantduck', 2.6, 9, 200, { id: 'fo_duck' });
+    S('lectern', -2.1, { id: 'fo_guestbook' }); S('phonetable', -3.3, { id: 'fo_telephone' }); S('umbrellas', 1.75); S('hallchair', -4.25); N('phonotable', 2.65);
     put('portrait', -2.8, 0.18, 180, { y: 5.2, w: 1.1, h: 1.55, who: 'judge' }); put('portrait', 2.8, 0.18, 180, { y: 5.2, w: 1.1, h: 1.55, who: 'bride' });
     put('bench', 4.12, 8.6, 90); put('sidetable', 4.1, 5.6, 90, { id: 'fo_sidetable' }); put('palm', 4.1, 11.6, 0);
     S('bench', 0, { y: 5, w: 1.9 }); put('stand', 3.2, 15.4, 0, { y: 5, top: 'fern' }); put('stand', -3.2, 15.4, 0, { y: 5, top: 'globe' });
