@@ -14,6 +14,13 @@ import grounds from './grounds.js';      // yard, glasshouse, maze
 export const MODELS = { ...common, ...entry, ...below, ...childhood, ...grand, ...works, ...grounds };
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 1) % 2147483646 + 1; };
 
+/** Soft dark patch where furniture meets the floor: the edges keep their softness whatever the size. */
+function contactShadow(B, paint, w, d) {
+  const r = paint.add('contact', 64, 64, (g, W) => { const im = g.createRadialGradient(W / 2, W / 2, 0, W / 2, W / 2, W / 2); for (let i = 0; i <= 8; i++) { const t = i / 8; im.addColorStop(t, `rgba(0,0,2,${(0.78 * (1 - t) ** 1.7).toFixed(3)})`); } g.fillStyle = im; g.fillRect(0, 0, W, W); });
+  const m = 0.26, cut = 0.05, X = [-w - m, -w + Math.min(cut, w * 0.5), w - Math.min(cut, w * 0.5), w + m], Z = [-d - m, -d + Math.min(cut, d * 0.5), d - Math.min(cut, d * 0.5), d + m], U = [0, 0.5, 0.5, 1];
+  for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) B.surf('decal', (u, v) => [X[i] + (X[i + 1] - X[i]) * u, 0.012, Z[j + 1] + (Z[j] - Z[j + 1]) * v], 1, 1, { uv: (u, v) => [r[0] + (r[2] - r[0]) * (U[i] + (U[i + 1] - U[i]) * u), r[1] + (r[3] - r[1]) * (U[j + 1] + (U[j] - U[j + 1]) * v)] });
+}
+
 export function buildProps(C, list, { parts, paint, only }) {
   const props = {}, updaters = [], missing = new Set(), tiles = C.B.uvScale;
   list.forEach((f, own) => {
@@ -38,7 +45,7 @@ export function buildProps(C, list, { parts, paint, only }) {
         const outer = P.B, holder = outer.m, keep = node; let parent = keep;
         if (!keep) { parent = parts.node(f.room); if (holder) { parent.matrixAutoUpdate = false; parent.matrix.copy(holder); parent.updateMatrix = () => {}; } }
         const n = parts.node(f.room, parent); n.position.set(...pivot); if (o.rx || o.ry || o.rz) n.rotation.set((o.rx || 0) * Math.PI / 180, (o.ry || 0) * Math.PI / 180, (o.rz || 0) * Math.PI / 180); if (o.hidden) n.visible = false;
-        const b = new Builder(1.2); b.uvScale = tiles; b.setRoom(f.room, 0); node = n; P.B = b; try { fn(b, n); } finally { P.B = outer; node = keep; }
+        const b = new Builder(1.2); b.uvScale = tiles; b.setRoom(f.room, C.index[f.room]); node = n; P.B = b; try { fn(b, n); } finally { P.B = outer; node = keep; }
         for (const g of b.geometries()) parts.geometry(n, g.mat, g.geometry); if (name) P.parts[name] = n; return n;
       },
       /** fn(S) runs each frame while the room is in view. S: {state, puz, flags, t, dt, players, me, reduceFlash, glow, hint, emit, near(m)}. */
@@ -51,7 +58,7 @@ export function buildProps(C, list, { parts, paint, only }) {
     const draw = () => { if (model) model(P); else { missing.add(f.type); P.B.bevel('linen', -f.w / 2, 0, -f.d / 2, f.w / 2, f.h, f.d / 2, 0.02, { color: [0.35, 0.3, 0.32] }); } };
     main.at(base, () => {
       if (f.flag || f.dyn) { const n = P.part('all', [0, 0, 0], draw); if (f.flag) P.update(S => { n.visible = !S.flags[f.flag]; }); } // dyn: the whole thing is one moving part
-      else { draw(); if (f.solid && f.o.contact !== 0 && !MODELS[f.type]?.noContact) { const m = 0.3, w = f.w / 2, d = f.d / 2; main.surf('contact', (u, v) => [(u - 0.5) * 2 * (w + m), 0.012, -(v - 0.5) * 2 * (d + m)], 1, 1, { color: [w, d, 0.28], uv: (u, v) => [(u - 0.5) * 2 * (w + m), (v - 0.5) * 2 * (d + m)] }); } }
+      else { draw(); if (f.solid && f.o.contact !== 0 && !MODELS[f.type]?.noContact) contactShadow(main, paint, f.w / 2, f.d / 2); }
     });
     main.own = -1;
   });

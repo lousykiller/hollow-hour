@@ -8,15 +8,15 @@ export function createParts(matlib) {
     nodes,
     /** A node is a plain Object3D: set position, rotation, scale, visible. node.tint(r,g,b) multiplies its colour (above 1 glows). */
     node(room, parent) {
-      const n = new THREE.Object3D(); n.rotation.order = 'YXZ'; n.room = room; n.slots = []; n.flames = []; n.halos = []; n.shown = false; n.dirty = true;
+      const n = new THREE.Object3D(); n.rotation.order = 'YXZ'; n.room = room; n.room2 = null; n.slots = []; n.flames = []; n.halos = []; n.shown = false; n.dirty = true;
       n.tint = (r, g, b) => { for (const s of n.slots) s.mesh?.setColorAt(s.id, _w.setRGB(r, g, b)); return n; };
       if (parent) parent.add(n); nodes.push(n); return n;
     },
-    geometry(node, mat, geometry) { geometry.deleteAttribute('aRoom'); const s = { geometry, node, mesh: null, id: -1 }; node.slots.push(s); if (!byMat.has(mat)) byMat.set(mat, []); byMat.get(mat).push(s); },
+    geometry(node, mat, geometry) { const s = { geometry, node, mesh: null, id: -1 }; node.slots.push(s); if (!byMat.has(mat)) byMat.set(mat, []); byMat.get(mat).push(s); },
     finish(group) {
       for (const [mat, list] of byMat) {
         const nv = list.reduce((a, s) => a + s.geometry.attributes.position.count, 0), ni = list.reduce((a, s) => a + s.geometry.index.count, 0);
-        const b = new THREE.BatchedMesh(list.length, nv, ni, matlib.get(mat, true)); b.name = 'parts:' + mat; b.frustumCulled = false; b.sortObjects = false; b.receiveShadow = true; b.castShadow = !/glow|glass|paint|decal/.test(mat); if (/glass|decal/.test(mat)) b.renderOrder = 4;
+        const b = new THREE.BatchedMesh(list.length, nv, ni, matlib.get(mat, true)); b.name = 'parts:' + mat; b.frustumCulled = false; b.sortObjects = false; b.receiveShadow = true; b.castShadow = mat === 'solid' || mat === 'gloss'; if (mat === 'glass') b.renderOrder = 4; if (mat === 'decal') b.renderOrder = 1;
         for (const s of list) { s.mesh = b; s.id = b.addInstance(b.addGeometry(s.geometry)); b.setVisibleAt(s.id, false); b.setColorAt(s.id, _w.setRGB(1, 1, 1)); s.geometry.dispose(); s.geometry = null; }
         meshes.push(b); group.add(b);
       }
@@ -25,7 +25,7 @@ export function createParts(matlib) {
     /** Push this frame's transforms. sprites gets the flames and halos that ride on parts. */
     update(visible, sprites) {
       for (const n of nodes) {
-        let on = visible.has(n.room); if (on) for (let q = n; q; q = q.parent) if (!q.visible) { on = false; break; }
+        let on = visible.has(n.room) || n.room2 && visible.has(n.room2); if (on) for (let q = n; q; q = q.parent) if (!q.visible) { on = false; break; }
         if (on !== n.shown) { n.shown = on; for (const s of n.slots) s.mesh.setVisibleAt(s.id, on); }
         if (!on) continue;
         n.updateMatrix(); if (n.parent) _m.multiplyMatrices(n.parent.matrixWorld, n.matrix); else _m.copy(n.matrix);

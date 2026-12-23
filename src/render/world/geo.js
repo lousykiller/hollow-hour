@@ -1,5 +1,6 @@
 // Geometry accumulator: faces go into buckets keyed by (room, material) and become one merged mesh each.
 import * as THREE from 'three';
+import { groupOf, idOf, bothSides } from './matnames.js';
 
 export class Builder {
   constructor(cell = 0.5) { this.cell = cell; this.buckets = new Map(); this.room = 'foyer'; this.ri = 0; this.uvScale = {}; this.m = null; this.own = -1; }
@@ -81,21 +82,27 @@ export class Builder {
         return [a[0] + (c[0] - a[0]) * v + s[0] * cs + t[0] * sn, a[1] + (c[1] - a[1]) * v + s[1] * cs + t[1] * sn, a[2] + (c[2] - a[2]) * v + s[2] * cs + t[2] * sn]; }, seg, 1, o);
     }
   }
-  geometries() {
-    const out = [];
-    for (const b of this.buckets.values()) {
-      const g = new THREE.BufferGeometry(), n = b.ri.length;
-      g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3));
-      g.setAttribute('normal', new THREE.Float32BufferAttribute(b.nrm, 3));
-      g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2));
-      g.setAttribute('color', new THREE.Float32BufferAttribute(b.col, 3));
-      g.setAttribute('aRoom', new THREE.BufferAttribute(Uint8Array.from(b.ri), 1));
-      g.setIndex(new THREE.BufferAttribute(n > 65535 ? Uint32Array.from(b.idx) : Uint16Array.from(b.idx), 1));
-      g.computeBoundingSphere(); g.computeBoundingBox();
-      if (this.own !== -1 || b.own.some(i => i !== -1)) g.userData.own = Int16Array.from(b.own); // which prop each vertex belongs to, for the light bake
-      out.push({ room: b.room, mat: b.mat, geometry: g });
-    }
-    return out;
+  /** One packed geometry per room and draw group (matnames.js). pick(bucket) limits which buckets go in. */
+  geometries(pick = null) {
+    const sets = new Map();
+    for (const b of this.buckets.values()) { if (pick && !pick(b)) continue; const g = groupOf(b.mat), k = b.room + '|' + g; if (!sets.has(k)) sets.set(k, { room: b.room, mat: g, list: [] }); sets.get(k).list.push(b); }
+    return [...sets.values()].map(({ room, mat, list }) => {
+      const n = list.reduce((a, b) => a + b.ri.length * (bothSides(b.mat) ? 2 : 1), 0), m = list.reduce((a, b) => a + b.idx.length * (bothSides(b.mat) ? 2 : 1), 0);
+      const pos = new Float32Array(n * 3), nrm = new Int8Array(n * 4), uv = new Float32Array(n * 2), col = new Uint8Array(n * 4), am = new Uint8Array(n * 4), own = new Int16Array(n), idx = n > 65535 ? new Uint32Array(m) : new Uint16Array(m);
+      let v = 0, t = 0, owned = false;
+      for (const b of list) { const id = idOf(b.mat);
+        for (const side of bothSides(b.mat) ? [1, -1] : [1]) { const start = v;
+          for (let i = 0; i < b.ri.length; i++, v++) {
+            const a = i * 3, o = v * 3, q = v * 4; pos[o] = b.pos[a]; pos[o + 1] = b.pos[a + 1]; pos[o + 2] = b.pos[a + 2]; for (let c = 0; c < 3; c++) { nrm[q + c] = Math.round(b.nrm[a + c] * 127 * side); col[q + c] = Math.min(255, Math.sqrt(Math.max(0, b.col[a + c]) / 4) * 255 + 0.5); }
+            col[q + 3] = 255; uv[v * 2] = b.uv[i * 2]; uv[v * 2 + 1] = b.uv[i * 2 + 1]; am[q] = id; am[q + 1] = b.ri[i]; own[v] = b.own[i]; if (b.own[i] !== -1) owned = true;
+          }
+          for (let i = 0; i < b.idx.length; i += 3, t += 3) { idx[t] = start + b.idx[i]; idx[t + 1] = start + b.idx[i + (side > 0 ? 1 : 2)]; idx[t + 2] = start + b.idx[i + (side > 0 ? 2 : 1)]; }
+        } }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nrm, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+      g.setAttribute('aCol', new THREE.BufferAttribute(col, 4, true)); g.setAttribute('aMat', new THREE.BufferAttribute(am, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.computeBoundingBox();
+      if (owned) g.userData.own = own; // which prop each vertex belongs to, for the light bake
+      return { room, mat, geometry: g };
+    });
   }
 }
 export const WHITE = [1, 1, 1];

@@ -54,7 +54,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
       el._set(d); return el;
     },
     create(d) {
-      const st = h('p.net'), tiles = h('div'), share1 = shareB(d), next = btn('Pick your character', () => go('lobby', data), { ico: 'users' });
+      const st = h('p.net'), tiles = h('div'), share1 = shareB(d), next = btn('Pick a character', () => go('lobby', data));
       const el = h('div.hh-page.create', backB(() => emit('leave')), paper('.slip.wide.burnt', burn(), h('h2', 'You are the host'), h('p', 'Up to three friends can join you. Send the link, or read them the code.'), tiles, st, h('div.two', share1, next)));
       let shown = null;
       el._set = x => { if (shown !== x.code) { shown = x.code; tiles.replaceChildren(x.code ? codeTiles(x.code) : spin()); } share1.disabled = next.disabled = !x.code; st.replaceChildren(h('i.lamp', { 'data-s': x.code ? 'on' : 'wait' }), x.statusText || (x.code ? NET.host : NET.opening)); };
@@ -102,7 +102,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
     // ---- sheets over the game
     pause(d) {
       return sheet('The house does not pause', '.pause', h('p', d.solo ? 'It is only you in here, so we did stop the clocks. More than usual.' : 'Your friends are still playing. Find a quiet corner first.'), !d.solo && d.code && h('div.partycode', h('small', 'Party code'), codeTiles(d.code)),
-        h('div.stack', btn('Keep playing', closeOver, { cls: 'primary', ico: 'torch' }), !d.solo && btn('Invite friends', () => share(data.code ? data : d), { ico: 'share' }), btn('Settings', () => openOver('settings', { from: 'pause', d }), { ico: 'gear' }), btn('Leave the house', () => openOver('leave', d), { ico: 'leave' })));
+        h('div.stack', btn('Keep playing', closeOver, { cls: 'primary', ico: 'torch' }), !d.solo && btn('Invite friends', () => share(data.code ? data : d), { ico: 'share' }), btn('Settings', () => openOver('settings', { from: 'pause', d }), { ico: 'gear' }), btn('Leave', () => openOver('leave', d), { ico: 'leave' })));
     },
     leave(d) { return sheet('Leave the house?', '.ask', h('p', d.solo ? 'Your place is saved. The house will remember you.' : 'Your friends can carry on without you. You can come back with the same code.'), h('div.stack', btn('Stay', closeOver, { cls: 'primary' }), btn('Leave', () => { closeOver(); emit('leave'); }, { ico: 'leave' }))); },
     satchel(d) { const it = d.items || []; return sheet('Satchel', '.satchel', h('p', it.length ? 'Shared by everyone, so nobody can run off with the key.' : 'Empty. Go and find something.'), h('div.items', { 'data-scroll': true }, ...it.map(g => h('div', d.iconOf(g.id), h('span', g.name, g.n > 1 && h('em', ' x' + g.n)))))); },
