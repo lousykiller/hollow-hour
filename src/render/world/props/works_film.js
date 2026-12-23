@@ -1,0 +1,53 @@
+// "For Pip": the film in the workshop, cut like a shadow puppet play. Eight plates; the projector steps through them (state.puz.film.p).
+import { write } from '../paint.js';
+import { WORLD_TEXT } from '../../../shared/text/world.js';
+export const FW = 208, FH = 156; export const FRAMES = 8;
+const INK = '#120c0a', TAU = Math.PI * 2;
+
+/** Lamplit linen, brighter in the middle, with a ragged paper arch round it. t: tint of the light. */
+function sheet(g, t = ['#fff0c8', '#e0b173', '#6f4326']) {
+  const r = g.createRadialGradient(104, 74, 8, 104, 78, 132); r.addColorStop(0, t[0]); r.addColorStop(0.5, t[1]); r.addColorStop(1, t[2]); g.fillStyle = r; g.fillRect(0, 0, FW, FH);
+  g.strokeStyle = 'rgba(70,35,15,0.10)'; g.lineWidth = 1; for (let i = 0; i < 40; i++) { g.beginPath(); g.moveTo(0, i * 4 + Math.sin(i) * 1.5); g.lineTo(FW, i * 4 + Math.cos(i * 2.1) * 1.5); g.stroke(); }
+}
+function arch(g) { // cut paper at the edges: branches that are nearly fingers
+  g.fillStyle = INK; g.beginPath(); g.moveTo(0, FH); g.lineTo(0, 0); g.lineTo(FW, 0); g.lineTo(FW, FH); g.lineTo(FW - 5, FH);
+  for (let i = 0; i <= 26; i++) { const t = i / 26, a = -0.12 + t * (Math.PI + 0.24), k = i % 2 ? 0 : 5 + 4 * Math.sin(i * 2.3); g.lineTo(FW / 2 + Math.cos(a) * (98 - k), 90 - Math.sin(a) * (83 - k)); } g.lineTo(5, FH); g.closePath(); g.fill();
+  g.fillRect(0, FH - 13, FW, 13); g.beginPath(); for (let i = 0; i < 27; i++) { g.moveTo(i * 8, FH - 12); g.lineTo(i * 8 + 3, FH - 12 - 3 - 3 * Math.abs(Math.sin(i * 1.7))); g.lineTo(i * 8 + 7, FH - 12); } g.fill();
+}
+const line = (g, pts, w, c = INK) => { g.strokeStyle = c; g.lineWidth = w; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.stroke(); };
+const blob = (g, pts) => { g.fillStyle = INK; g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+const hole = (g, x, y, r, c = '#ffe3a6') => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+/** A jointed paper puppet. (x,y) feet, h tall, s 1 faces right, -1 left. arms: hand spots in units of h from the shoulder. rods run down to whoever is holding it. */
+function puppet(g, kind, x, y, h, s = 1, arms = [], o = {}) {
+  g.save(); g.translate(x, y); g.scale(s, 1); if (o.lean) g.rotate(o.lean); const u = h; g.fillStyle = INK;
+  if (kind === 'man') { // coat tails, stoop, a hat too tall for the room
+    blob(g, [[-0.09 * u, 0], [-0.03 * u, 0], [-0.01 * u, -0.4 * u], [0.03 * u, -0.4 * u], [0.06 * u, 0], [0.13 * u, 0], [0.07 * u, -0.45 * u], [0.11 * u, -0.66 * u], [0.05 * u, -0.77 * u], [-0.06 * u, -0.75 * u], [-0.13 * u, -0.6 * u], [-0.08 * u, -0.45 * u], [-0.2 * u, -0.17 * u], [-0.12 * u, -0.2 * u]]);
+    blob(g, [[0.0, -0.76 * u], [0.01 * u, -0.9 * u], [0.11 * u, -0.9 * u], [0.12 * u, -0.845 * u], [0.19 * u, -0.82 * u], [0.12 * u, -0.8 * u], [0.1 * u, -0.765 * u]]); blob(g, [[-0.06 * u, -0.89 * u], [0.16 * u, -0.91 * u], [0.16 * u, -0.93 * u], [0.105 * u, -0.93 * u], [0.12 * u, -1.12 * u], [-0.01 * u, -1.1 * u], [0.01 * u, -0.92 * u], [-0.06 * u, -0.91 * u]]); hole(g, 0.085 * u, -0.86 * u, 0.012 * u);
+  } else if (kind === 'woman') { // one long bell of a skirt, a neck like a stem
+    g.beginPath(); g.moveTo(-0.27 * u, 0); g.quadraticCurveTo(-0.05 * u, -0.3 * u, -0.035 * u, -0.5 * u); g.lineTo(-0.075 * u, -0.7 * u); g.lineTo(-0.012 * u, -0.74 * u); g.lineTo(-0.008 * u, -0.85 * u); g.lineTo(0.03 * u, -0.85 * u); g.lineTo(0.03 * u, -0.74 * u); g.lineTo(0.08 * u, -0.7 * u); g.lineTo(0.035 * u, -0.5 * u); g.quadraticCurveTo(0.06 * u, -0.28 * u, 0.25 * u, 0); g.fill();
+    g.beginPath(); g.ellipse(0.015 * u, -0.9 * u, 0.058 * u, 0.078 * u, 0.15, 0, 7); g.fill(); g.beginPath(); g.arc(-0.05 * u, -0.965 * u, 0.055 * u, 0, 7); g.fill(); if (!o.mute) { blob(g, [[0.055 * u, -0.89 * u], [0.1 * u, -0.875 * u], [0.055 * u, -0.86 * u]]); } hole(g, 0.035 * u, -0.905 * u, 0.012 * u);
+    if (o.mute) line(g, [[0.03 * u, -0.862 * u], [0.075 * u, -0.862 * u]], 0.03 * u); if (o.sing) { g.fillStyle = '#ffe3a6'; g.beginPath(); g.ellipse(0.056 * u, -0.87 * u, 0.014 * u, 0.02 * u, 0, 0, 7); g.fill(); }
+  } else { // the girl: a bell with two shoes and a bow bigger than her head
+    g.beginPath(); g.moveTo(-0.22 * u, -0.16 * u); g.quadraticCurveTo(-0.05 * u, -0.4 * u, -0.05 * u, -0.62 * u); g.lineTo(0.05 * u, -0.62 * u); g.quadraticCurveTo(0.07 * u, -0.4 * u, 0.22 * u, -0.16 * u); g.fill(); for (const q of [-0.07, 0.07]) { g.fillRect((q - 0.02) * u, -0.18 * u, 0.04 * u, 0.18 * u); g.fillRect((q - 0.02) * u, -0.04 * u, 0.09 * u, 0.04 * u); }
+    g.beginPath(); g.arc(0.01 * u, -0.76 * u, 0.145 * u, 0, 7); g.fill(); blob(g, [[-0.03 * u, -0.9 * u], [-0.22 * u, -1.03 * u], [-0.2 * u, -0.86 * u]]); blob(g, [[-0.03 * u, -0.9 * u], [0.13 * u, -1.06 * u], [0.16 * u, -0.9 * u]]); hole(g, 0.08 * u, -0.77 * u, 0.018 * u);
+  }
+  const sy = (kind === 'girl' ? -0.55 : -0.68) * u; for (const [ax, ay, bend = 0.1] of arms) { const X = ax * u, Y = sy + ay * u, mx = X / 2 - (Y - sy) * bend, my = (sy + Y) / 2 + Math.abs(X) * bend + 0.05 * u; line(g, [[0, sy], [mx, my], [X, Y]], 0.035 * u); hole(g, mx, my, 0.009 * u); for (const q of [-0.35, 0, 0.35]) line(g, [[X, Y], [X + Math.cos(Math.atan2(Y - my, X - mx) + q) * 0.06 * u, Y + Math.sin(Math.atan2(Y - my, X - mx) + q) * 0.06 * u]], 0.012 * u); line(g, [[X, Y], [X + 0.02 * u, 0.1 * u]], 0.8, 'rgba(18,12,10,0.55)'); }
+  g.restore();
+}
+function clock(g, x, y, r, hour, min, tone = '#ffe9b8') { g.fillStyle = INK; g.beginPath(); for (let i = 0; i < 48; i++) { const a = i / 48 * TAU, q = r * (i % 4 < 2 ? 1.2 + 0.05 * Math.sin(i * 5) : 1.05); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); hole(g, x, y, r * 0.86, tone); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; line(g, [[x + Math.sin(a) * r * 0.7, y - Math.cos(a) * r * 0.7], [x + Math.sin(a) * r * 0.8, y - Math.cos(a) * r * 0.8]], r * 0.06); } const hd = (a, l, w) => line(g, [[x, y], [x + Math.sin(a) * r * l, y - Math.cos(a) * r * l]], r * w); hd((hour + min / 60) / 12 * TAU, 0.42, 0.09); hd(min / 60 * TAU, 0.68, 0.06); }
+const bed = (g, x, y, w, sleeper = true) => { blob(g, [[x, y], [x, y - 42], [x + 4, y - 47], [x + 8, y - 42], [x + 8, y - 20], [x + w - 6, y - 17], [x + w - 6, y - 28], [x + w - 2, y - 32], [x + w + 2, y - 28], [x + w + 2, y], [x + w - 4, y], [x + w - 4, y - 8], [x + 6, y - 8], [x + 6, y]]); if (sleeper) { g.fillStyle = INK; g.beginPath(); g.ellipse(x + w * 0.56, y - 20, w * 0.34, 8, 0.02, 0, 7); g.fill(); g.beginPath(); g.arc(x + 19, y - 26, 7, 0, 7); g.fill(); blob(g, [[x + 16, y - 31], [x + 6, y - 38], [x + 11, y - 27]]); line(g, [[x + 22, y - 26], [x + 25, y - 25.4]], 0.9, '#ffe3a6'); } };
+const notes = (g, pts, c = INK) => pts.forEach(([x, y, r], i) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, r, r * 0.7, -0.4, 0, 7); g.fill(); line(g, [[x + r * 0.9, y - 1], [x + r * 1.1, y - r * 3.4], [x + r * 2.3, y - r * 2.6]], 1.1, c); });
+const horn = (g, x, y, s) => { g.save(); g.translate(x, y); g.scale(s, 1); blob(g, [[0, -3], [22, -16], [27, -17], [27, 17], [22, 15], [0, 3], [-8, 2], [-8, -2]]); g.restore(); };
+const drums = (g, x, y) => { blob(g, [[x - 16, y], [x - 13, y - 14], [x + 13, y - 14], [x + 16, y]]); g.fillStyle = INK; g.fillRect(x - 10, y - 25, 20, 9); for (let i = 0; i < 4; i++) line(g, [[x - 8 + i * 5, y - 25], [x - 8 + i * 5, y - 16]], 0.7, '#d9a765'); };
+
+const PLATES = [
+  g => { sheet(g); puppet(g, 'man', 78, 143, 86, 1, [[0.3, 0.2]]); puppet(g, 'girl', 122, 143, 46, -1, [[0.42, -0.2, 0.05], [-0.3, 0.12]]); hole(g, 150, 46, 13, '#fff6dc'); write(g, WORLD_TEXT.works.film, 104, 34, 15, { align: 'center', color: INK, width: 2.4 }); },
+  g => { sheet(g, ['#ffe9bd', '#d79f5e', '#5c3520']); blob(g, [[104, 143], [108, 104], [102, 101], [102, 97], [176, 97], [176, 101], [170, 104], [174, 143], [168, 143], [163, 106], [115, 106], [110, 143]]); clock(g, 138, 72, 19, 9, 10); puppet(g, 'man', 82, 143, 92, 1, [[0.42, -0.03, 0.12], [0.36, 0.13]]); puppet(g, 'girl', 182, 143, 36, -1, [[0.3, -0.35]]); for (const [x, y, r] of [[50, 48, 11], [36, 66, 8]]) { g.strokeStyle = INK; g.lineWidth = 3; g.setLineDash([3, 2]); g.beginPath(); g.arc(x, y, r, 0, 7); g.stroke(); g.setLineDash([]); } },
+  g => { sheet(g, ['#fff4d2', '#ecc07c', '#7a4a28']); puppet(g, 'woman', 82, 143, 104, 1, [[0.26, -0.06, 0.2], [0.24, 0.2]], { sing: 1 }); notes(g, [[104, 52, 3], [120, 42, 4], [139, 46, 4.4], [157, 60, 4], [165, 78, 3.4]]); puppet(g, 'girl', 154, 143, 46, -1, [[0.36, -0.3, 0.05], [-0.36, -0.3, 0.05]]); },
+  g => { sheet(g, ['#dfe6ea', '#8fa0b4', '#26304a']); hole(g, 150, 44, 12, '#f4f8ff'); g.fillStyle = INK; g.fillRect(148, 30, 3, 30); g.fillRect(132, 43, 36, 2.4); bed(g, 72, 143, 84); puppet(g, 'man', 52, 143, 80, 1, [[0.36, 0.22, 0.06]], { lean: 0.16 }); clock(g, 62, 42, 11, 3, 7, '#cfdbe8'); },
+  g => { sheet(g, ['#ffeec4', '#d8a86a', '#4d3222']); bed(g, 90, 143, 84); puppet(g, 'woman', 62, 143, 104, 1, [[0.36, 0.24, 0.06], [0.22, 0.3, 0.05]], { sing: 1, lean: 0.08 }); notes(g, [[94, 60, 3], [108, 70, 3.6], [120, 84, 3.4], [128, 100, 3]]); for (let i = 0; i < 3; i++) clock(g, 118 + i * 26, 38 + (i === 1 ? -5 : 3), 8, 9 + i * 2, 15 * i + 5); },
+  g => { sheet(g, ['#ffd9a0', '#c4702f', '#3c130c']); puppet(g, 'woman', 58, 143, 104, 1, [[-0.16, -0.3, 0.2], [0.16, 0.3]], { sing: 1, lean: -0.1 }); horn(g, 112, 54, -1); drums(g, 138, 84); line(g, [[120, 54], [132, 56], [138, 62]], 3); puppet(g, 'man', 166, 143, 100, -1, [[0.42, -0.02, 0.08], [0.24, 0.16]]); blob(g, [[122, 143], [126, 84], [150, 84], [154, 143], [149, 143], [146, 90], [130, 90], [127, 143]]); g.strokeStyle = '#fff3cf'; g.lineWidth = 1.6; g.beginPath(); g.moveTo(66, 53); g.bezierCurveTo(74, 44, 78, 64, 88, 54); g.stroke(); notes(g, [[72, 44, 2.4], [80, 64, 2.4]], '#fff3cf'); },
+  g => { sheet(g, ['#ffe2a8', '#c98a45', '#34190f']); clock(g, 112, 66, 44, 3, 7, '#ffeec2'); puppet(g, 'man', 76, 143, 88, 1, [[0.62, -0.42, 0.02], [0.52, -0.3, 0.02]], { lean: 0.14 }); for (let i = 0; i < 7; i++) { const x = 116 + i * 11, y = 143; puppet(g, 'girl', x, y, 22 + (i % 3) * 3, i % 2 ? 1 : -1); line(g, [[x, y - 14], [x - 6 - i * 3, y - 40]], 0.8, 'rgba(18,12,10,0.8)'); } },
+  g => { sheet(g, ['#cfd9e6', '#5f7391', '#0d1428']); g.fillStyle = INK; g.fillRect(100, 20, 7, 124); hole(g, 103.5, 92, 2, '#cfd9e6'); puppet(g, 'woman', 52, 143, 124, 1, [[0.33, 0.12, 0.05], [0.2, 0.36]], { mute: 1, lean: 0.06 }); puppet(g, 'girl', 150, 143, 46, -1, [[0.86, -0.42, 0.02], [0.3, 0.2]]); for (let i = 0; i < 9; i++) hole(g, 118 + (i * 37) % 70, 30 + (i * 23) % 80, 1.1, '#e8f0ff'); },
+];
+export const filmPlates = P => PLATES.map((draw, i) => P.paint('ws_film_' + i, FW, FH, g => { draw(g); arch(g); }));

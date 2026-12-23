@@ -25,7 +25,7 @@ export default {
   workshop({ put, N, S, W, E }) {
     for (const [x, z] of [[-6.4, -13.3], [6.4, -13.3], [-6.4, -0.7]]) put('_candelabra', x, z);
     put('projector', 0, -6.5, 0, { id: 'ws_projector' }); N('filmscreen', 0, { id: 'ws_screen' }); put('nightlight', 6, -1.2, 0, { id: 'n_workshop' });
-    E('workbench', -4.6, { id: 'ws_bench' }); W('cylrack', -5, { id: 'ws_blank' }); W('tubehub', -9.6, { id: 'ws_tubes' }); E('jars', -11.8, { id: 'ws_jars' }); N('clockworks', -4.4, { id: 'ws_clockworks' }); N('clockworks', 4.2, { w: 1.8, h: 2.6, d: 0.9 });
+    E('workbench', -4.6, { id: 'ws_bench' }); W('cylrack', -5, { id: 'ws_blank' }); W('tubehub', -9.6, { id: 'ws_tubes' }); E('jars', -11.8, { id: 'ws_jars' }); N('clockworks', -4.2, { id: 'ws_clockworks', w: 3.3, h: 3.7, d: 0.95 }); N('clockworks', 4.1, { id: 'ws_clockworks_2', w: 3.1, h: 3.4, d: 0.95, mirror: 1 }); S('greatworks', 0, { id: 'ws_great' });
     put('stool', 4.9, -4.6, 90); W('trunk', -2.4); S('desk', -4.2, { id: 'ws_desk' });
   },
   tower({ put }) {

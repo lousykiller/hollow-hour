@@ -52,11 +52,11 @@ export default {
     B.lathe('brass', 0, 0.3, 0, [[0.045, 0], [0.03, 0.08], [0.06, 0.13], [0.028, 0.2], [0.026, 0.42], [0.055, 0.46], [0.03, 0.52], [0.05, 0.58]], 9, { color: GOLD });
     P.part('head', [0, H, 0], b => {
       b.tube('brass', Array.from({ length: 13 }, (_, i) => { const a = Math.PI + i / 12 * Math.PI; return [Math.cos(a) * 0.5, Math.sin(a) * 0.5, 0, 0.028]; }), 6, { color: GOLD }); for (const s of [-1, 1]) { b.pillow('brass', s * 0.5, 0.01, 0, 0.11, 0.11, 0.11, { nu: 8, nv: 5, e: 1, color: GOLD }); }
-      b.tube('brass', Array.from({ length: 29 }, (_, i) => { const a = i / 28 * TAU; return [Math.cos(a) * 0.43, Math.sin(a) * 0.43, 0, 0.038]; }), 7, { color: [1.3, 1, 0.6] }); rivets(b, 'brass', [-0.15, 0.4, -0.04], [0.15, 0.4, -0.04], 3, 0.016);
-      b.pillow('glass', 0, 0, 0, 0.82, 0.82, 0.16, { e: 1, nu: 24, nv: 12, color: [0.7, 0.95, 1.2] }); for (let i = 0; i < 11; i++) { const a = 0.32 + i * 0.25 + wob(i, 3) * 0.04, l = 0.15 + 0.07 * Math.sin(i / 10 * Math.PI) + wob(i, 7) * 0.02; b.tube('brass', [[Math.cos(a) * 0.44, Math.sin(a) * 0.44, 0, 0.02], [Math.cos(a + 0.05) * (0.44 + l * 0.6), Math.sin(a + 0.05) * (0.44 + l * 0.6), -0.05, 0.012], [Math.cos(a + 0.14) * (0.44 + l), Math.sin(a + 0.14) * (0.44 + l), -0.13, 0.002]], 5, { color: GOLD }); } // lashes: it is an eye
+      b.tube('brass', Array.from({ length: 25 }, (_, i) => { const a = i / 24 * TAU; return [Math.cos(a) * 0.43, Math.sin(a) * 0.43, 0, 0.038]; }), 5, { color: [1.3, 1, 0.6] }); rivets(b, 'brass', [-0.15, 0.4, -0.04], [0.15, 0.4, -0.04], 3, 0.016);
+      b.pillow('glass', 0, 0, 0, 0.82, 0.82, 0.16, { e: 1, nu: 18, nv: 7, color: [0.7, 0.95, 1.2] }); for (let i = 0; i < 11; i++) { const a = 0.32 + i * 0.25 + wob(i, 3) * 0.04, l = 0.15 + 0.07 * Math.sin(i / 10 * Math.PI) + wob(i, 7) * 0.02; b.tube('brass', [[Math.cos(a) * 0.44, Math.sin(a) * 0.44, 0, 0.02], [Math.cos(a + 0.05) * (0.44 + l * 0.6), Math.sin(a + 0.05) * (0.44 + l * 0.6), -0.05, 0.012], [Math.cos(a + 0.14) * (0.44 + l), Math.sin(a + 0.14) * (0.44 + l), -0.13, 0.002]], 5, { color: GOLD }); } // lashes: it is an eye
       b.tube('brass', [[0.43, 0, 0, 0.02], [0.56, 0.0, 0.12, 0.016], [0.56, -0.12, 0.2, 0.022]], 6, { color: GOLD });
     });
-    P.part('glow', [0, H, 0], b => b.pillow('glowA', 0, 0, 0, 0.74, 0.74, 0.1, { e: 1, nu: 18, nv: 8, color: [1, 0.72, 0.34] }), { hidden: true });
+    P.part('glow', [0, H, 0], b => b.pillow('glowA', 0, 0, 0, 0.74, 0.74, 0.1, { e: 1, nu: 14, nv: 5, color: [1, 0.72, 0.34] }), { hidden: true });
     P.part('shut', [0, H, -0.1], b => { for (let i = 0; i < 8; i++) b.at({ rz: i * 45 }, () => b.cut('iron', [[0, 0], [0.42, -0.02], [0.4, 0.16], [0.3, 0.31]], -0.006 - i * 0.002, 0.006 - i * 0.002, { color: [0.3 + i * 0.02, 0.3, 0.36] })); }, { hidden: true }); // iris blades
     const { head, glow, shut } = P.parts, i = P.o.n || 0; let sh = 0;
     P.update(S => { const b = S.state.boss, on = b?.id === 'keeper', q = on ? b.lens?.[i] || 0 : 0; sh += ((on && b.shut ? 1 : 0) - sh) * Math.min(1, S.dt * 7); shut.visible = sh > 0.03; shut.scale.set(0.3 + sh * 0.7, 0.3 + sh * 0.7, 1); shut.rotation.z = (1 - sh) * 1.2;
@@ -91,7 +91,7 @@ export default {
       for (let i = 0; i < 3; i++) b.lathe('iron', 0, i * 0.52, 0, [[0, 0], [r * 0.94, 0], [r, 0.03], [r, 0.45], [r * 0.94, 0.48], [0, 0.48]], 18, { color: [0.5 + i * 0.06, 0.5 + i * 0.06, 0.6 + i * 0.06] });
       b.lathe('brass', 0, 1.52, 0, [[r * 0.5, 0], [r * 0.36, 0.1], [0.05, 0.18]], 12, { color: GOLD }); b.tube('iron', Array.from({ length: 13 }, (_, i) => { const a = i / 12 * TAU; return [Math.cos(a) * 0.08, 1.8 + Math.sin(a) * 0.1, 0, 0.02]; }), 5, { color: DARK });
       for (let i = 0; i < 40; i++) { const y = 1.95 + i * 0.2; b.at({ y, ry: i % 2 ? 90 : 0 }, () => b.tube('iron', [[-0.05, 0, 0, 0.02], [-0.05, 0.2, 0, 0.02], [0.05, 0.2, 0, 0.02], [0.05, 0, 0, 0.02]], 3, { color: DARK })); }
-      b.surf('decal', (u, v) => { const a = Math.PI + 0.55 - u * 1.1; return [Math.sin(a) * (r + 0.004), 0.57 + v * 0.36, Math.cos(a) * (r + 0.004)]; }, 8, 1, { uv: (u, v) => [chalk[0] + (chalk[2] - chalk[0]) * u, chalk[1] + (chalk[3] - chalk[1]) * v] });
+      b.surf('decal', (u, v) => { const a = Math.PI - 0.55 + u * 1.1; return [Math.sin(a) * (r + 0.004), 0.57 + v * 0.36, Math.cos(a) * (r + 0.004)]; }, 8, 1, { uv: (u, v) => [chalk[0] + (chalk[2] - chalk[0]) * u, chalk[1] + (chalk[3] - chalk[1]) * v] });
     });
     const load = P.parts.load, y0 = load.position.y; P.update(S => { const p = race(S)?.p ?? 0; load.position.y = y0 + (up ? -1.9 : 1.9) * p + Math.sin(S.t * 0.8 + P.pos[0]) * 0.006; load.rotation.y = Math.sin(S.t * 0.23 + P.pos[0]) * 0.05; }); // one hand unwinds, the other winds
   },
