@@ -1,0 +1,274 @@
+// Everybody on screen: players, residents, pets, foes and what the bosses throw, plus the scares. Options and the hook are at the end of the file.
+import * as THREE from 'three';
+import { createCharacter, createCleaver, createWaltzers, ghostly, HUMANS } from './index.js';
+import { clamp, lerp, smooth } from './core.js';
+import { createScares, SOFT } from '../scares/index.js';
+import { createTaken } from '../scares/taken.js';
+import { createPuffs, createBits } from '../scares/fx.js';
+import { levels, lodStep, simplify } from '../scares/lod.js';
+import { hand, ownRig } from '../scares/kit.js';
+import { ROOMS } from '../../shared/mapdata.js';
+import { ANCHORS } from '../../shared/anchors.js';
+import { KEEPER } from '../../shared/foes.js';
+
+const PI = Math.PI, TAU = PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), human = new Set(HUMANS);
+const LIGHT = { off: 0.2, dim: 0.62, on: 1, flicker: 0.6, red: 0.7, dawn: 1.15 }, TINT = { off: 0x8fa4dc, dim: 0xc8cbe8, on: 0xfff0dc, flicker: 0xdfe4ff, red: 0xff5a48, dawn: 0xffe2c4 };
+// names the simulation uses -> names the models know
+const MODE = {
+  hush: { glide: 'patrol', walk: 'patrol' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
+  roadie: { held: 'carried', shake: 'shiver', on: 'carried' }, willow: { purr: 'rub', swat: 'pounce', smug: 'groom', paw: 'stretch' }, biscuit: { wait: 'lead', keyrun: 'trot', run: 'trot', eat: 'playbow', point: 'growl', shake: 'sit' },
+  human: { wander: 'walk', follow: 'walk', sleep: 'asleep', cry: 'scared', talk: 'idle', still: 'idle' },
+};
+const STILL = new Set(['sleep', 'rest', 'sit', 'unmasked', 'still', 'sing', 'letgo', 'carry']), HUNT = new Set(['chase', 'charge', 'reach', 'lunge', 'scuttle', 'creep', 'track', 'slam', 'grab', 'pounce']);
+const TALL = { hush: 2.7, suet: 2.8, keeper: 9, thorne: 2.9, beast: 2, arm: 3, face: 1.6, latch: 2, nettle: 2, shears: 1.6, topiary: 1.4, biscuit: 0.75, willow: 0.5, roadie: 0.4 };
+const NEXT = [['milo', 'biscuit', 'hush'], ['hush', 'biscuit', 'roadie', 'willow', 'suet'], ['suet', 'gerald', 'nettle', 'pip'], ['nettle', 'wren', 'pip', 'hush', 'thorne', 'beast'], ['thorne', 'beast', 'latch', 'odette', 'shears', 'topiary'], ['latch', 'alistair', 'arm', 'hush'], ['arm', 'pip', 'alistair', 'keeper'], ['keeper', 'face', 'arm', 'hush', 'donna']];
+const roomAt = (x, y, z) => { let b = null; for (const [id, r] of Object.entries(ROOMS)) if (x >= r.b[0] && x <= r.b[2] && z >= r.b[1] && z <= r.b[3] && y >= (r.low ?? r.y) - 0.6 && y < r.y + r.h) { b = id; if (!r.outdoor) break; } return b; };
+const now = () => performance.now();
+
+export function createActors(scene, opts = {}) {
+  const render = opts.render || null, renderer = opts.renderer || render?.renderer || null, q0 = () => clamp(render?.quality ?? opts.quality ?? 2, 0, 2);
+  const live = new Map(), pool = new Map(), born = {}, bad = new Set(), marks = {}, talk = {}, wakeT = {}; let view = null, T = 0, frame = 0, cost = 0, act = -1, waltzHold = false, warmQ = [], warmAt = 0, seenCtx = null, cine = false, auto = !!render?.onFrame;
+  const puffs = createPuffs(scene, 260), bits = createBits(scene, 200), eye = new THREE.Vector3(), v = new THREE.Vector3(), sph = new THREE.Sphere(), fr = new THREE.Frustum(), pm = new THREE.Matrix4();
+
+  // ---------------------------------------------------------------- making and keeping bodies
+  function make(kind, { variant = 0 } = {}) {
+    const key = kind + ':' + variant, free = pool.get(key); if (free?.length) { const c = free.pop(); c.placed = false; c.lastKey = ''; c.setFace?.(null); return c; }
+    const t = now(), c = createCharacter(kind, { variant, quality: q0() }), d = now() - t; born[kind] = Math.max(born[kind] || 0, +d.toFixed(1));
+    c.poolKey = key; c.meshes = []; c.root.traverse(o => { if (o.isMesh) { c.meshes.push(o); o.userData.shadow = o.castShadow; } }); const kill = c.dispose.bind(c); c.dispose = () => { c.root.removeFromParent(); c.root.scale.setScalar(1); if (c.materials.some(m => m.userData.gh)) { kill(); return; } const f = pool.get(key) || []; if (f.length < (human.has(kind) ? 1 : 3)) { pool.set(key, f); f.push(c); } else kill(); }; c.kill = kill; return c;
+  }
+  const taken = createTaken({ bits, make(kind, o) { const c = make(kind, o); c.dispose = c.kill; scene.add(c.root); return c; } }); // a borrowed shadow is changed for good, so it never goes back
+  function get(id, kind, o) {
+    let e = live.get(id); if (e && (e.kind !== kind || e.variant !== (o?.variant || 0))) { gone(id); e = null; } if (e) return e; if (bad.has(kind)) return null;
+    let c; try { c = kind === 'cleaver' ? cleaver() : kind === 'briar' ? briar() : make(kind, o); } catch (err) { bad.add(kind); console.warn('actors: no model for', kind); return null; }
+    e = { id, kind, variant: o?.variant || 0, c, lvl: -1, seen: 0, off: 9, sp: 0, px: null, pz: 0, lit: 0.6, look: null, lookT: Math.random() * 0.25, tint: new THREE.Color(1, 1, 1), born: T }; live.set(id, e); scene.add(c.root); return e;
+  }
+  function gone(id) { const e = live.get(id); if (!e) return; if (e.c.taken) taken.close(e.c); if (e.c.setHat && e.hat) e.c.setHat(null); level(e, 0); e.c.dispose(); live.delete(id); }
+  function level(e, l) { if (e.lvl === l || !e.c.meshes || e.kind === 'topiary') return; let ok = true; for (const m of e.c.meshes) { if ((m.geometry.index?.count || 0) < 2400 || m.isInstancedMesh) continue; const L = levels(m.userData.full ||= m.geometry, e.c.height || 1.6); if (!L) { ok = false; continue; } m.geometry = L[l]; } for (const m of e.c.meshes) m.castShadow = l < 2 && !!m.userData.shadow && !e.dark && !e.r?.ghost; if (ok) e.lvl = l; }
+  const tris = e => { let n = 0; if (e.kind === 'topiary') return 3000; for (const m of e.c.meshes || []) if (m.visible) n += (m.geometry.index?.count || m.geometry.attributes.position.count) / 3; return n; };
+
+  // ---------------------------------------------------------------- props with no skeleton
+  function cleaver() { const m = createCleaver(), root = new THREE.Group(), g = new THREE.Group(); g.add(m); m.position.y = -0.28; root.add(g); m.castShadow = true; return { root, height: 0.6, spin: g, u: m.material.userData.u, meshes: [m], dispose() { root.removeFromParent(); m.material.dispose(); } }; }
+  function briar() { // thorny hands out of the hedge, about 0.9 m
+    const root = new THREE.Group(), hs = [[-0.13, 0.62, 1, 0.42], [0.17, 0.34, -1, 0.36]].map(([x, y, side, s]) => { const h = hand('briar', side), g = new THREE.Group(); h.scale.setScalar(s); g.add(h); g.position.set(x, y, 0); root.add(g); return { h, g, s }; }), R = ownRig(root);
+    return { root, R, hs, height: 1, briar: true, dispose() { root.removeFromParent(); for (const q of hs) q.h.children[0].material.dispose(); } };
+  }
+  function poseBriar(e, f, dt, cam) {
+    const { root, hs, R } = e.c, t = e.mt ?? 0; root.position.set(f.x, f.y || 0, f.z); root.rotation.y = f.yaw || 0; const L = e.lit;
+    hs.forEach(({ h }, i) => { const Q = Math.floor(T * 8) / 8, j = Math.sin(Q * 27 + i * 2) * 0.03, len = f.mode === 'tell' ? lerp(-0.55, -0.12, smooth(0, 0.9, t)) + 0.02 * Math.sin(T * 19 + i) : f.mode === 'grab' ? lerp(-0.12, 0.52, 1 - 2 ** (-14 * t)) : f.mode === 'hold' ? 0.5 + 0.05 * Math.sin(T * 5 + i) : lerp(0.5, -0.6, smooth(0, 0.6, t));
+      const c = f.mode === 'tell' ? 0.12 + 0.1 * Math.sin(T * 6 + i * 2) : f.mode === 'grab' ? (t < 0.13 ? 0 : 0.7) : f.mode === 'hold' ? 0.72 + 0.06 * Math.sin(T * 9 + i) : 0.4; h.curl(c); h.rotation.set(-PI / 2 - (i ? -0.12 : 0.16) + j, 0, j + (i ? 0.12 : -0.1)); h.position.set(0, 0, -len - 0.05); });
+    const lp = v.set(lerp(f.x, eye.x, 0.35), 1.5, lerp(f.z, eye.z, 0.35)).applyMatrix4(cam.matrixWorldInverse); R.uP0.value.copy(lp); R.uC0.value.setRGB(1.6 * L + 0.4, 1.7 * L + 0.4, 2.1 * L + 0.5); R.uP1.value.set(f.x + 0.4, 2.2, f.z).applyMatrix4(cam.matrixWorldInverse); R.uC1.value.setRGB(1.5, 1.9, 3.0); R.uAmb.value.setRGB(0.07, 0.09, 0.14); R.uRimC.value.setRGB(0.25, 0.35, 0.6);
+    if (f.mode === 'tell' || (f.mode === 'grab' && t < 0.2)) for (let i = 0; i < 9; i++) { const k = (T * 1.7 + i * 0.37) % 1, a = f.yaw || 0; puffs.add(f.x - Math.sin(a) * 0.12 + Math.cos(a) * (((i * 0.61) % 1) - 0.5) * 0.8, 1.35 - k * k * 1.3, f.z - Math.cos(a) * 0.12 - Math.sin(a) * (((i * 0.61) % 1) - 0.5) * 0.8, 0.09 + 0.12 * k, 0.75, 0.82, 0.95, 0.5 * (1 - k) * smooth(0, 0.3, t + 0.2)); }
+  }
+
+  // ---------------------------------------------------------------- things on the floor
+  const DECAL = { vertexShader: 'varying vec2 vU; void main(){ vU = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 };
+  const flat = new THREE.PlaneGeometry(2, 2).rotateX(-PI / 2);
+  const ring = new THREE.Mesh(flat, new THREE.ShaderMaterial({ ...DECAL, blending: THREE.AdditiveBlending, uniforms: { uK: { value: 0 }, uT: { value: 0 }, uC: { value: new THREE.Color(3.2, 0.7, 0.15) }, uA: { value: 1 } }, fragmentShader: `varying vec2 vU; uniform float uK, uT, uA; uniform vec3 uC; void main(){ float r = length(vU) * 1.12, a = atan(vU.y, vU.x); if (r > 1.12) discard;
+    float edge = smoothstep(0.05, 0.0, abs(r - 1.0)), fill = smoothstep(uK + 0.01, uK - 0.12, r) * smoothstep(1.02, 0.98, r) * (0.35 + 0.65 * smoothstep(uK - 0.35, uK, r)), tick = smoothstep(0.35, 0.5, abs(fract(a / 6.2832 * 12.0 + uT * 0.25) - 0.5)) * smoothstep(0.1, 0.06, abs(r - 0.88)); float p = 0.75 + 0.25 * sin(uT * (10.0 + 22.0 * uK)); gl_FragColor = vec4(uC * (edge * 1.1 + fill * (0.18 + 0.5 * uK) + tick * 0.7) * p * uA, 1.0); }` }));
+  ring.renderOrder = 4; ring.visible = false; ring.frustumCulled = false; scene.add(ring); const rings = [ring]; const ringN = i => { if (!rings[i]) { const m = new THREE.Mesh(flat, ring.material.clone()); m.renderOrder = 4; m.frustumCulled = false; scene.add(m); rings[i] = m; } return rings[i]; };
+  let handM = null; function minuteHand() { // the big one: a brass blade with a hot edge, and its shadow on the boards
+    if (handM) return handM; const g = new THREE.Group(), sh = new THREE.Shape(); [[-0.16, -1.1], [0.16, -1.1], [0.2, 0], [0.13, 2], [0.24, 6.4], [0.42, 7.3], [0.1, 8.3], [0, 9.6], [-0.1, 8.3], [-0.42, 7.3], [-0.24, 6.4], [-0.13, 2], [-0.2, 0]].forEach((p, i) => i ? sh.lineTo(...p) : sh.moveTo(...p)); const h = new THREE.Path(); [[0, 6.7], [0.2, 7.3], [0, 7.9], [-0.2, 7.3]].forEach((p, i) => i ? h.lineTo(...p) : h.moveTo(...p)); sh.holes.push(h);
+    const geo = new THREE.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 1 }).rotateX(-PI / 2), m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xb8842c, metalness: 0.55, roughness: 0.32, emissive: 0x3a1c06, emissiveIntensity: 1 })); m.position.y = 0.56; m.castShadow = true; g.add(m);
+    const glow = new THREE.Mesh(flat, new THREE.ShaderMaterial({ ...DECAL, uniforms: { uT: { value: 0 } }, fragmentShader: 'varying vec2 vU; uniform float uT; void main(){ float x = abs(vU.x), y = -vU.y; float d = smoothstep(1.0, 0.0, x), e = smoothstep(1.0, 0.9, y) * smoothstep(-1.0, -0.9, y); float c = smoothstep(0.42, 0.25, x); gl_FragColor = vec4(mix(vec3(1.0, 0.34, 0.06) * 1.5, vec3(0.0), c), (c * 0.6 + d * d * (0.4 + 0.12 * sin(uT * 9.0)) * (1.0 - c)) * e); }' })); glow.scale.set(0.75, 1, 4.6); glow.position.set(0, 0.02, -5.0); glow.renderOrder = 3; g.add(glow); g.glow = glow; g.blade = m; g.visible = false; scene.add(g); return handM = g;
+  }
+  const PR = 520; let prints = null, printKey = ''; function footprints() {
+    const g = new THREE.PlaneGeometry(0.15, 0.32).rotateX(-PI / 2); const a = new THREE.InstancedBufferAttribute(new Float32Array(PR * 2), 2); g.setAttribute('aT', a);
+    const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, uniforms: { uNow: { value: 0 } }, vertexShader: 'attribute vec2 aT; uniform float uNow; varying vec2 vU; varying float vA; void main(){ vU = uv * 2.0 - 1.0; if (aT.y < 0.0) vU.x = -vU.x; float g = uNow - aT.x; vA = smoothstep(40.0, 22.0, g) * smoothstep(-0.1, 0.15, g); vec4 p = modelViewMatrix * instanceMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * p; vA *= smoothstep(26.0, 12.0, -p.z); }',
+      fragmentShader: 'varying vec2 vU; varying float vA; void main(){ vec2 p = vU; p.x -= 0.10 * p.y; float s = length(vec2(p.x / 0.78, (p.y - 0.34) / 0.62)), h = length(vec2(p.x / 0.6, (p.y + 0.62) / 0.36)); float d = min(s, h), i = smoothstep(1.0, 0.82, d), tr = 0.75 + 0.25 * step(0.0, sin(p.y * 26.0)), rim = smoothstep(1.28, 1.02, d) * (1.0 - i); if (i + rim < 0.01) discard; gl_FragColor = vec4(mix(vec3(0.62, 0.72, 0.95), vec3(0.035, 0.05, 0.11) * tr, i / (i + rim + 1e-4)), (i * 0.78 + rim * 0.3) * vA); }' }), PR); m.frustumCulled = false; m.renderOrder = 2; m.count = 0; scene.add(m); return prints = m;
+  }
+  function stepPrints(s) {
+    const tr = s.tracks; if (!tr?.length) { if (prints) prints.visible = false; return; } const m = prints || footprints(), key = tr.length + ':' + tr[0][2] + ':' + tr[tr.length - 1][2]; m.visible = true; m.material.uniforms.uNow.value = s.t; if (key === printKey) return; printKey = key;
+    const mx = new THREE.Matrix4(), a = m.geometry.attributes.aT, from = Math.max(0, tr.length - PR / 2); let n = 0; for (let i = from; i < tr.length; i++) { const [x, z, t, , yaw = 0] = tr[i]; for (const k of [-1, 1]) { mx.makeRotationY(yaw - k * 0.1).setPosition(x + Math.cos(yaw) * 0.11 * k - Math.sin(yaw) * 0.24 * k, 0.022, z - Math.sin(yaw) * 0.11 * k - Math.cos(yaw) * 0.24 * k); m.setMatrixAt(n, mx); a.setXY(n, t + (k > 0 ? 0.15 : 0), k); n++; } } m.count = n; m.instanceMatrix.needsUpdate = true; a.needsUpdate = true;
+  }
+  let waltz = null; function stepWaltz(s, dt, visible) { // the crowd
+    const on = visible?.has?.('ballroom') !== false && (s.act === 5 || s.boss?.id === 'latch') && !s.flags?.latch_rest && !s.flags?.waltz_gone; if (!on) { if (waltz) waltz.visible = false; return; }
+    if (!waltz) { const at = [], n = [9, 13, 18][q0()], b = ROOMS.ballroom.b, cx = (b[0] + b[2]) / 2, cz = (b[1] + b[3]) / 2; for (let i = 0; i < n; i++) { const a = i * 2.39996, r = 0.42 + 0.55 * Math.sqrt((i + 0.6) / n); at.push([cx + Math.cos(a) * r * 6.7, cz + Math.sin(a) * r * 7.4]); } waltz = createWaltzers(at); waltz.geometry = simplify(waltz.geometry, [0.085, 0.07, 0.055][q0()]); waltz.frustumCulled = true; scene.add(waltz); }
+    waltz.visible = true; waltz.setStopped(waltzHold || s.boss?.stop > 0); waltz.setLookAt({ x: eye.x, y: 0, z: eye.z }); waltz.setLit(LIGHT[s.lights?.ballroom] ?? 0.6); waltz.update(dt);
+  }
+  let slam = null, shock = null;
+  let claw = null; function reach(q, s, camera, Y) { // his other hand: huge, brass, and coming down for one of you
+    if (!claw) { const h = hand('brass', 1), g = new THREE.Group(); g.add(h); h.rotation.order = 'YXZ'; claw = { g, h, R: ownRig(g) }; g.scale.setScalar(2.1); scene.add(g); }
+    const { g, h, R } = claw, t = q.t, D = q.dur || 1.7, left = D - t, hold = Math.floor(t * 8) / 8, k = smooth(0, D - 0.65, hold), drop = left < 0.16 ? 1 - left / 0.16 : 0, f = Object.values(s.foes || {}).find(o => o.kind === 'keeper') || { x: 0, z: -22 }, a = Math.atan2(q.x - f.x, q.z - f.z);
+    g.visible = true; const y = lerp(lerp(6, 2.5, k), 1.05, drop * drop); g.position.set(q.x - Math.sin(a) * 0.35, Y + y, q.z - Math.cos(a) * 0.35); g.rotation.set(0, a, 0); h.rotation.set(PI + 0.42 - 0.2 * drop, 0, 0.12 * Math.sin(hold * 9)); h.curl(left < 0.1 ? 0.85 : 0.06 + 0.12 * Math.abs(Math.sin(hold * 13)));
+    const M = camera.matrixWorldInverse; R.uP0.value.set(q.x, Y + 0.4, q.z + 1).applyMatrix4(M); R.uC0.value.setRGB(9, 5.4, 2.2); R.uP1.value.set(q.x + 2.5, Y + 6, q.z).applyMatrix4(M); R.uC1.value.setRGB(9, 11, 17); R.uAmb.value.setRGB(0.05, 0.05, 0.08); R.uRimC.value.setRGB(0.3, 0.35, 0.6); R.uFar.value = 0;
+  }
+  function stepBoss(s, dt, camera) {
+    let n = 0; const B = s.boss || {}; const put = (x, y, z, r, k, a, c) => { const m = ringN(n++), u = m.material.uniforms; m.visible = true; m.position.set(x, y + 0.03, z); m.scale.set(r * 1.12, 1, r * 1.12); u.uK.value = k; u.uT.value = T; u.uA.value = a; u.uC.value.setRGB(...c); };
+    const Y = ROOMS.tower.y;
+    if (claw) claw.g.visible = false; if (B.slam) { const g = B.slam.grab; put(B.slam.x, Y, B.slam.z, g ? KEEPER.reachR : KEEPER.slamR, clamp(B.slam.t / (B.slam.dur || 1.5), 0, 1), 1, g ? [2.6, 1.7, 0.35] : [3.4, 0.7, 0.12]); if (g) reach(B.slam, s, camera, Y); slam = { ...B.slam }; } else if (slam) { if (slam.t > (slam.dur || 1.5) - 0.4 && !slam.grab) shock = { x: slam.x, z: slam.z, t: 0 }; slam = null; }
+    if (shock) { shock.t += dt; const k = shock.t / 0.45; if (k >= 1) shock = null; else { put(shock.x, Y, shock.z, 1.7 + 1.5 * k, 1, (1 - k) * 1.3, [3, 1.8, 0.8]); for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; puffs.add(shock.x + Math.sin(a) * (1.2 + k * 1.6), Y + 0.15 + k * 0.4, shock.z + Math.cos(a) * (1.2 + k * 1.6), 0.5 + k * 0.7, 0.5, 0.44, 0.4, 0.35 * (1 - k)); } } }
+    for (const j of B.jets || []) { const t = j.t; if (t < 1) { put(j.x, Y, j.z, 1.1, t, 0.8, [1.6, 1.8, 2.2]); for (let i = 0; i < 4; i++) { const k = (T * 1.6 + i / 4) % 1; puffs.add(j.x + Math.sin(i * 2.4) * 0.3, Y + k * 0.5, j.z + Math.cos(i * 2.4) * 0.3, 0.16 + k * 0.2, 0.8, 0.84, 0.9, 0.25 * (1 - k) * t); } }
+      else { const f = smooth(0, 0.08, t - 1) * smooth(1.2, 0.8, t - 1); for (let i = 0; i < 22; i++) { const k = (T * 2.4 + i / 22) % 1, r = 0.1 + k * 0.85; puffs.add(j.x + Math.sin(i * 2.4 + k * 2) * r * 0.7, Y + 0.1 + k * 3.4, j.z + Math.cos(i * 2.4 + k * 2) * r * 0.7, 0.45 + k * 0.9, 0.86, 0.9, 0.96, 0.42 * (1 - k * k) * f); } } }
+    for (let i = n; i < rings.length; i++) rings[i].visible = false;
+    const sweep = B.id === 'keeper' && B.hand !== undefined && B.ph !== 2 && B.ph < 4; if (sweep || handM) { const h = minuteHand(); h.visible = sweep; if (sweep) { h.position.set(0, Y, -19); h.rotation.y = B.hand; h.glow.material.uniforms.uT.value = T; h.blade.material.emissiveIntensity = 1 + 0.4 * Math.sin(T * 9); } }
+  }
+
+  // ---------------------------------------------------------------- where people look, and how frightened they are
+  function interest(e, x, y, z, yaw, pid, s) {
+    let best = null, bw = 0.12; const go = (o, w, h) => { const dx = o.x - x, dz = o.z - z, d = Math.hypot(dx, dz); if (d < 0.35 || d > 11 || Math.abs((o.y || 0) - y) > 3) return; const a = Math.abs(wrap(Math.atan2(-dx, -dz) - yaw)); if (a > 1.75) return; const q = w / (1 + d * 0.28) * (a > 1.2 ? 0.5 : 1) * (e.lookId === o ? 1.2 : 1); if (q > bw) { bw = q; best = { x: o.x, y: (o.y || 0) + h, z: o.z, o }; } };
+    for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined) go(f, STILL.has(f.mode) ? 1.4 : 3, (TALL[f.kind] || 1.8) * 0.8);
+    for (const [id, p] of Object.entries(s.players || {})) if (id !== pid && p.st !== 'away' && p.st !== 'hidden') go(p, p.emote ? 2.2 : talk[id] > T ? 1.4 : p.st === 'asleep' ? 0.9 : 0.35, p.st === 'asleep' ? 0.5 : 1.35);
+    for (const [id, p] of Object.entries(s.npcs || {})) if (p.x !== undefined && p.on !== pid && id !== e.npc && p.vis !== 0) go(p, talk[id] > T ? 2 : id === 'biscuit' || id === 'willow' || id === 'roadie' ? 0.8 : 1, (TALL[p.kind || id] || 1.55) * 0.82);
+    return best;
+  }
+  const dread = (x, y, z, s) => { let d = 99; for (const f of Object.values(s.foes || {})) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && HUNT.has(f.mode) && Math.abs((f.y || 0) - y) < 3) d = Math.min(d, Math.hypot(f.x - x, f.z - z)); return d; };
+  const roomLit = (id, s, ctx) => opts.lightLevel ? opts.lightLevel(id, s) : LIGHT[ctx?.lightState?.(id) || s.lights?.[id]] ?? 0.62;
+
+  function playerPose(e, id, p, s, dt) { // state + anim -> what the body does
+    const moving = e.sp > 0.35; let anim = p.anim || 'idle', torch = p.torch && p.st !== 'scene' ? 1 : 0, emote = null, scared = (e.dread ?? 99) < 7;
+    if (p.st === 'waking') wakeT[id] = 2.6; else if (wakeT[id] > 0) { wakeT[id] -= dt; if (moving && wakeT[id] < 1.6) wakeT[id] = 0; }
+    if (p.st === 'held' || p.st === 'dragged' || p.st === 'thrown') anim = p.st; else if (p.st === 'hidden') { anim = 'hidden'; torch = 0; } else if (p.st === 'waking' || wakeT[id] > 0) { anim = 'wakeGasp'; torch = 0; }
+    else if (p.st === 'ok' || p.st === 'scene') {
+      const h = p.hold?.id || (typeof p.hold === 'string' ? p.hold : '');
+      if (anim === 'idle' || (p.st === 'scene' && !p.anim)) {
+        if (p.emote) emote = p.emote; else if (/brace|chase:bar|chase:gate/.test(h)) { anim = 'brace'; torch = 0; } else if (/wake:|:pet|biscuit:/.test(h)) { anim = 'pet'; torch = 0; } else if (h) { anim = 'hold'; torch = 0; } else if (p.snag > 0) { anim = 'scared'; torch = 0; } else if (scared && !torch && e.dread < 5) anim = 'scared';
+      }
+      if (p.carry === 'wren' && ['idle', 'walk', 'run', 'sneak', 'scared'].includes(anim)) { anim = 'carry'; emote = null; torch = 0; }
+    }
+    return { anim, emote, torch, scared };
+  }
+  // models that hold a pose for several frames leave the bones alone in between, so an extra turn must not pile up on itself
+  const nudge = (b, ax, d) => { const N = b.userData.nudge ||= {}, q = N[ax], r = b.rotation; let val = r[ax]; if (q && val === q.v) val -= q.d; r[ax] = val + d; N[ax] = { v: r[ax], d }; };
+  function shiver(e, amt) { const B = e.c.rig?.by; if (!B?.chest || amt <= 0.01) return; const t = T * 38 + e.born * 7; nudge(B.chest, 'z', Math.sin(t) * 0.014 * amt); if (B.head) nudge(B.head, 'z', Math.sin(t * 1.27) * 0.016 * amt); if (B.shL && B.shR) { nudge(B.shL, 'z', -0.05 * amt); nudge(B.shR, 'z', 0.05 * amt); } }
+  function cradle(e) { const B = e.c.rig?.by; if (!B?.elR) return; B.shR.rotation.set(0.55, 0.95, 0.12); B.elR.rotation.x = 1.35; B.haR.rotation.x = 0.2; B.shL.rotation.set(0.4, -0.95, -0.12); B.elL.rotation.x = 1.5; B.haL.rotation.x = 0.2; } // an armful of chihuahua
+
+  const extras = () => [waltz, prints, handM, claw?.g, bits.mesh, ...rings];
+  // the party in box, round the sundial: one each
+  const SUN = ANCHORS.mz_sundial, KIDS = ['milo', 'sage', 'dex', 'ivy'];
+  function topiary(s, add) {
+    if (!SUN || (s.act !== undefined && s.act !== 4) || Math.hypot(eye.x - SUN.x, eye.z - SUN.z) > 40 || eye.y > 4.5) return;
+    Object.values(s.players || {}).forEach((p, i) => { if (i > 3) return; const a = PI * 0.25 + i * PI / 2 + 0.35, x = SUN.x + Math.sin(a) * 3, z = SUN.z + Math.cos(a) * 3; add('t:' + i, 'topiary', { x, y: 0, z, yaw: Math.atan2(x - SUN.x, z - SUN.z), variant: Math.max(0, KIDS.indexOf(p.char)) }, 't', 't' + i, 'maze'); });
+  }
+
+  // ---------------------------------------------------------------- the frame
+  // nothing in here may stop the game: a problem is reported once and the frame goes on
+  const said = new Set(), oops = (k, err) => { if (!said.has(k)) { said.add(k); console.warn('actors:', k, err?.stack?.split('\n').slice(0, 3).join(' ') || err); } }, safe = (k, f) => { try { return f(); } catch (err) { oops(k, err); } };
+  const update = (...a) => { safe('update', () => frameOf(...a)); };
+  function frameOf(vw, dt, camera, visible, ctx) {
+    const t0 = now(); view = vw; const s = vw?.state; if (!s) return; dt = Math.min(dt, 0.1); T += dt; frame++;
+    if (vw.cine) { if (!cine) { cine = true; for (const e of live.values()) { e.c.root.visible = false; if (e.c.taken) taken.close(e.c); } for (const m of extras()) if (m) m.visible = false; scares.clear(); } puffs.begin(); return; } cine = false; // a cutscene brings its own cast
+    ctx ||= seenCtx; const pid0 = vw.me, me = s.players?.[pid0]; if (visible && !visible.has) visible = new Set(visible);
+    camera.updateMatrixWorld(); camera.getWorldPosition(eye); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); puffs.begin(); if (s.act !== undefined && s.act !== act) { act = s.act; plan(act); }
+    const list = [], fade = scares.busy ? 0 : vw.playerFade ?? render?.playerFade ?? 1; // a catch looks out of your own eyes
+    for (const e of live.values()) e.seen = 0;
+    const add = (key, kind, r, group, id, room) => { const e = get(key, kind, r); if (!e) return; e.seen = 1; e.r = r; e.group = group; e.pid = id; e.room = room; list.push(e); };
+    const roomOf = r => r.room ?? roomAt(r.x, (r.y || 0) + 0.3, r.z);
+    for (const [id, p] of Object.entries(s.players || {})) if (p.st !== 'away' && p.x !== undefined) add('p:' + id, p.char || 'milo', p, 'p', id, roomOf(p));
+    for (const [id, n] of Object.entries(s.npcs || {})) if (n && n.x !== undefined && n.vis !== 0 && n.vis !== false) add('n:' + id, n.kind || id, n, 'n', id, roomOf(n));
+    else if (n?.on && s.players?.[n.on]) add('n:' + id, n.kind || id, { ...n, ...pick(s.players[n.on]) }, 'n', id, roomOf(s.players[n.on]));
+    for (const [id, f] of Object.entries(s.foes || {})) if (f && f.vis !== 0 && f.vis !== false && f.x !== undefined && f.kind !== 'arms') add('f:' + id, f.kind || id, f, 'f', id, roomOf(f));
+    topiary(s, add); for (const [id, e] of live) if (!e.seen) gone(id);
+
+    // who can be seen, and how much they deserve
+    for (const e of list) { const r = e.r, h = e.c.height || TALL[e.kind] || 1.7, y = r.y || 0; e.d = Math.hypot(r.x - eye.x, y + h * 0.5 - eye.y, r.z - eye.z); sph.center.set(r.x, y + h * 0.5, r.z); sph.radius = h * 0.75 + 0.6 + (e.kind === 'keeper' ? 6 : e.kind === 'arm' ? 2 : 0); e.show = (!visible || !e.room || visible.has(e.room)) && fr.intersectsSphere(sph) && !(e.group === 'p' && e.pid === pid0 && fade < 0.04); if (e.group === 'p' && r.st === 'hidden' && e.d > 9) e.show = false; }
+    const vis = list.filter(e => e.show).sort((a, b) => (a.d - (a.group === 'f' ? 3 : 0)) - (b.d - (b.group === 'f' ? 3 : 0))), Q = q0(); let left = Q === 0 ? 45000 : 80000; if (waltz?.visible) left -= waltz.geometry.index.count / 3 * waltz.count;
+    vis.forEach((e, i) => { const big = e.kind === 'keeper' ? 3 : 1, near = [4, 5.5, 7][Q] * big, far = [8, 11, 14][Q] * big; let l = i >= 5 ? 1 : 0; if (e.d > near || i > 2 && e.d > near * 0.75) l = 1; if (e.d > far || i >= 8) l = 2; if (e.lvl === l + 1 && e.d > (l ? far : near) - 0.7) l = e.lvl; e.want = Math.min(2, l); level(e, e.want); });
+    if (!opts.noBudget) { let sum = vis.reduce((n, e) => n + tris(e), 0); for (let i = vis.length - 1; i >= 0 && sum > left; i--) { const e = vis[i]; if (e.lvl < 2 && e.lvl >= 0) { sum -= tris(e); level(e, i > 1 ? 2 : 1); sum += tris(e); } } }
+
+    // Wren rides on a back and Roadie in somebody's arms
+    for (const e of list) e.ride = (e.kind === 'wren' || e.kind === 'roadie') && e.r.on && live.get('p:' + e.r.on) || null; list.sort((a, b) => (a.ride ? 1 : 0) - (b.ride ? 1 : 0));
+    for (const e of list) try { step(e, s, dt, camera, ctx, pid0, fade); } catch (err) { oops(e.kind + ':' + (e.r.mode || e.r.anim || e.r.st), err); e.c.root.position.set(e.r.x, e.r.y || 0, e.r.z); }
+    safe('prints', () => stepPrints(s)); safe('waltz', () => stepWaltz(s, dt, visible)); safe('boss', () => stepBoss(s, dt, camera)); bits.update(dt);
+    if (me) scares.setSnag(me.st === 'ok' ? me.snag || 0 : 0, settings()); scares.setMe(me ? { ...me } : null);
+    if (lodStep()) { /* one level set a frame */ } else if (dt < 0.04) idle(s); cost += (now() - t0 - cost) * 0.05;
+  }
+  const pick = p => ({ x: p.x, y: p.y, z: p.z, yaw: p.face ?? p.yaw });
+
+  function step(e, s, dt, camera, ctx, pid0, fade) {
+    const r = e.r, c = e.c, mine = e.group === 'p' && e.pid === pid0; e.off = e.show ? 0 : e.off + dt; c.root.visible = e.show;
+    // speed from what we actually see move
+    if (e.px !== null && dt > 0) { const v1 = Math.min(9, Math.hypot(r.x - e.px, r.z - e.pz) / dt); e.sp += ((v1 > 8.5 ? 0 : v1) - e.sp) * Math.min(1, dt * 9); } e.px = r.x; e.pz = r.z;
+    if (r.mode !== e.mode) { e.mode = r.mode; e.mt = r.modeT < 0.5 ? r.modeT : 0; } else e.mt = (e.mt || 0) + dt;
+    if (!e.show) { if (e.kind === 'topiary') { const p = nearest(s, r)?.p; e.grow = s.flags?.topiary || 0; c.update(0.03, { x: r.x, y: 0, z: r.z, yaw: r.yaw, grow: e.grow, look: p ? { x: p.x, y: (p.y || 0) + 1.35, z: p.z } : null, seen: false, lit: e.lit }); } if (c.taken && e.off > 1) { /* keep the look, skip the work */ } return; }
+    const want = roomLit(e.room, s, ctx) * (r.lit ?? 1); e.lit += (want - e.lit) * Math.min(1, dt * 4); e.tint.lerp(_c.set(TINT[ctx?.lightState?.(e.room) || s.lights?.[e.room]] ?? 0xffffff), Math.min(1, dt * 4));
+    e.acc = (e.acc || 0) + dt; if (e.lvl === 2 && !mine && (frame + (e.born * 60 | 0)) % (e.d > 18 ? 3 : 2)) { c.root.position.set(r.x, r.y || 0, r.z); return; } const d = Math.min(0.1, e.acc); e.acc = 0; if (e.off === 0 && e.hid) c.placed = false; e.hid = 0;
+
+    if (e.kind === 'cleaver') { c.root.position.set(r.x, r.y || 0, r.z); c.root.rotation.y = (r.yaw || 0) + PI / 2; c.u.uLit.value = e.lit; if (r.mode === 'stuck') c.spin.rotation.set(0, 0, -2.3 + 0.12 * Math.sin(e.mt * 60) * Math.exp(-e.mt * 7)); else c.spin.rotation.z = -T * 19; return; }
+    if (e.kind === 'topiary') { c.update(d, { x: r.x, y: 0, z: r.z, yaw: r.yaw, grow: e.grow ??= s.flags?.topiary || 0, look: null, seen: true, lit: e.lit, tint: e.tint }); return; }
+    if (c.briar) { poseBriar(e, r, d, camera); return; }
+    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: e.lit, tint, speed: e.sp };
+
+    if (e.group === 'p' || human.has(e.kind)) { // people
+      if ((e.lookT -= d) < 0) { e.lookT = 0.22 + Math.random() * 0.12; e.npc = e.group === 'n' ? e.pid : null; const L = interest(e, r.x, y, r.z, yaw, e.group === 'p' ? e.pid : null, s); e.goal = L; e.lookId = L?.o; e.dread = dread(r.x, y, r.z, s); }
+      if (e.goal) { const o = e.goal.o, gx = o?.x ?? e.goal.x, gz = o?.z ?? e.goal.z; e.look ||= { x: gx, y: e.goal.y, z: gz }; const k = Math.min(1, d * 7); e.look.x += (gx - e.look.x) * k; e.look.y += (e.goal.y - e.look.y) * k; e.look.z += (gz - e.look.z) * k; } else e.look = null;
+      const hat = r.wear || null; if (e.group === 'p' && !mine && !!r.noshadow !== !!e.dark) { e.dark = !!r.noshadow; e.lvl = -1; level(e, e.want ?? 0); } if (hat !== e.hat) { e.hat = hat; c.setHat?.(hat); } const says = talk[e.pid] > T ? 0.35 + 0.55 * Math.abs(Math.sin(T * 13 + e.born) * Math.sin(T * 7.3)) : r.talk || 0; e.dread ??= 99;
+      if (e.group === 'p') {
+        if (mine) { fadeMe(e, fade); }
+        if (r.st === 'asleep') { taken.step(c, r.by || 'hush', d, base); return; }
+        const q = playerPose(e, e.pid, r, s, d); c.update(d, { ...base, anim: q.anim, emote: q.emote, torch: q.torch, scared: q.scared, talk: says, pitch: r.pitch || 0, look: q.torch && !(e.dread < 9) ? null : e.look, speed: r.speed ?? e.sp });
+        if (r.carry === 'roadie' || Object.values(s.npcs || {}).some(n => n.on === e.pid && (n.kind || '') === 'roadie')) { cradle(e); e.arms = 1; } if (q.scared && q.anim !== 'run') shiver(e, clamp(1.4 - e.dread / 6, 0, 1)); if (c.taken) taken.after(c, d, base); return;
+      }
+      if (e.ride) { const R = e.ride, p = R.r; c.update(d, { ...base, x: p.x, y: p.y, z: p.z, yaw: R.c.yaw ?? (p.face ?? p.yaw), anim: 'carried', speed: R.sp, scared: true, talk: says, look: e.look }); c.phase = R.c.phase; return; }
+      const m = MODE.human[r.mode] || r.anim || r.mode || 'idle', walk = e.sp > 0.3 && !['carried', 'asleep', 'held'].includes(m); c.update(d, { ...base, anim: walk ? (e.sp > 3.4 ? 'run' : 'walk') : m === 'walk' || m === 'run' ? 'idle' : m, talk: says, look: r.look || e.look, scared: e.dread < 7, torch: r.torch }); return;
+    }
+    const M = MODE[e.kind] || {}, mk = marks[e.pid] || {}; let mode = M[r.mode] || r.mode, look = null;
+    if (e.group === 'n') { // pets
+      if (e.ride && e.kind === 'roadie') { const a = e.ride.c.anchors?.chest, P = e.ride; if (a && P.show) { a.getWorldPosition(v); const w = P.c.yaw; c.update(d, { ...base, x: v.x - Math.sin(w) * 0.2, y: v.y - 0.02, z: v.z - Math.cos(w) * 0.2, yaw: w, mode: 'carried', fear: r.shiver || 0, speed: 0 }); if (P.pid === pid0 && fade < 0.5) c.root.visible = false; } else c.root.visible = false; if (r.shiver > 0.3) jitter(c, r.shiver); return; }
+      if ((mode === 'idle' || mode === 'sit' || !mode) && e.sp > 0.5) mode = e.kind === 'biscuit' ? (e.sp > 2 ? 'trot' : 'walk') : e.sp > 2 ? 'run' : 'walk'; const n = nearest(s, r); if (n && n.d < 5) look = { x: n.p.x, y: (n.p.y || 0) + 1.3, z: n.p.z };
+      c.update(d, { ...base, ...only(r), mode, anim: mode, look, key: r.mode === 'keyrun', holding: r.mode === 'keyrun', petted: r.mode === 'pet' || r.mode === 'purr', fear: r.shiver || 0 }); if (e.kind === 'roadie' && r.shiver > 0.3) jitter(c, r.shiver); return;
+    }
+    // foes
+    const prey = r.tgt && s.players?.[r.tgt]; if (prey) look = { x: prey.x, y: (prey.y || 0) + (prey.st === 'asleep' ? 0.4 : 1.35), z: prey.z }; else if (mode !== 'rest' && mode !== 'sit') { const n = nearest(s, r); if (n && n.d < 4 && e.kind !== 'beast') look = { x: n.p.x, y: (n.p.y || 0) + 1.35, z: n.p.z }; }
+    if (mk.look !== undefined && mk.look !== null) look = mk.look ? { x: eye.x, y: eye.y, z: eye.z } : null; if (mk.face !== e.mface) { e.mface = mk.face; c.setFace?.(mk.face || null); }
+    if (r.anim && e.sp < 0.4 && ['walk', 'chase', 'idle', 'track', 'patrol'].includes(mode)) mode = M[r.anim] || r.anim; // a one-off gesture, only while standing
+    const dd = mk.freeze ? 0 : d; c.update(dd, { ...only(r), ...base, yaw: r.yaw ?? 0, mode, anim: mode, look, modeT: e.mt, tgt: r.tgt }); c.root.position.set(r.x, y, r.z);
+    const g = s.flags?.gag, gt = g?.k === 'roadie' ? (s.t ?? 0) - g.t : 9; if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
+    if (r.ghost) ghostly(c, 0xffc070, smooth(0, 0.8, e.mt) * (r.mode === 'rest' ? 1 : smooth(7, 6, T - e.born)));
+  }
+  const BOSS = new Set(['keeper', 'latch', 'nettle', 'thorne', 'suet']);
+  function flinch(c, r, g, k) { const a = Math.atan2(r.x - g.x, r.z - g.z), h = c.height || 2; c.root.position.x += Math.sin(a) * 0.17 * h * k; c.root.position.z += Math.cos(a) * 0.17 * h * k; const B = c.rig?.by; if (!B) return; for (const [n, x] of [['spine', 0.2], ['chest', 0.22], ['neck', 0.2], ['head', 0.25]]) if (B[n]) nudge(B[n], 'x', x * k); for (const [n, z] of [['shL', -0.7], ['shR', 0.7]]) if (B[n]) nudge(B[n], 'z', z * k); }
+  const _c = new THREE.Color(), SKIP = new Set(['x', 'y', 'z', 'yaw', 'mode', 'anim', 'look', 'lit', 'tint', 'speed', 'kind', 'tgt']);
+  const only = r => { const o = {}; for (const k in r) if (k[0] !== '_' && !SKIP.has(k)) o[k] = r[k]; return o; };
+  const nearest = (s, r) => { let b = null, d = 1e9; for (const p of Object.values(s.players || {})) if (p.st !== 'away' && Math.abs((p.y || 0) - (r.y || 0)) < 3) { const q = Math.hypot(p.x - r.x, p.z - r.z); if (q < d) { d = q; b = p; } } return b && { p: b, d }; };
+  const jitter = (c, a) => { c.root.position.x += Math.sin(T * 71) * 0.004 * a; c.root.position.z += Math.sin(T * 83) * 0.004 * a; };
+  function fadeMe(e, f) { // your own body melts away as the camera comes in to your eyes
+    if (!e.mine) { e.mine = 1; for (const m of e.c.materials) if (!m.transparent) { m.userData.solid = 1; m.transparent = true; m.forceSinglePass = true; m.needsUpdate = true; } }
+    for (const m of e.c.materials) { const u = m.userData.u; if (u && m.userData.solid) u.uFade.value = f; } for (const m of e.c.meshes) if (m.userData.shadow) m.castShadow = f > 0.5 && !e.r.noshadow;
+  }
+
+  // ---------------------------------------------------------------- building things before they are needed
+  const rt = renderer ? new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }) : null, wc = new THREE.PerspectiveCamera(60, 1, 0.05, 6);
+  function upload(obj) { // draw it once where nobody looks, with the real lights, so its shaders and buffers are ready
+    if (!renderer) return; const p = obj.position.clone(), vis = obj.visible, par = obj.parent; obj.position.set(0, -400, 0); obj.visible = true; scene.add(obj); wc.position.set(0, -399, 4); wc.updateMatrixWorld(); const old = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate; const fc = []; obj.traverse(o => { if (o.isMesh) { fc.push([o, o.frustumCulled]); o.frustumCulled = false; } }); renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.render(scene, wc); renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = au; for (const [o, f] of fc) o.frustumCulled = f; obj.position.copy(p); obj.visible = vis; if (par) par.add(obj); else obj.removeFromParent();
+  }
+  const job = (kind, variant = 0) => () => { const key = kind + ':' + variant; if (bad.has(kind) || pool.get(key)?.length || [...live.values()].some(e => e.c.poolKey === key)) return; let c; try { c = make(kind, { variant }); } catch { bad.add(kind); return; } upload(c.root); for (const m of c.meshes) if ((m.geometry.index?.count || 0) >= 2400) levels(m.userData.full ||= m.geometry, c.height || 1.6); c.dispose(); };
+  function plan(a) { const L = [...(NEXT[clamp(a, 0, 7)] || []), ...(NEXT[clamp(a + 1, 0, 7)] || [])]; warmQ = [...new Set(L)].map(k => job(k)); if (a >= 0) warmQ.push(...Array.from({ length: 7 }, () => () => { scares.warm(); })); }
+  function idle(s) { if (s.chase && s.chase.ph !== 'armed' || T - warmAt < 0.6 || !warmQ.length) return; warmAt = T; warmQ.shift()(); }
+  /** for the loading screen: everything the first act can throw, a slice at a time */
+  async function prewarm({ kinds = [...HUMANS.slice(0, 4), 'biscuit', 'hush', 'arm', 'willow', 'roadie'], heroes = true, onProgress } = {}) {
+    const jobs = [...kinds.map(k => job(k)), ...(heroes ? [() => { while (scares.warm()); }, () => { for (const k of ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne']) { const h = scares.stage.hero(k); upload(h.group); for (const x of h.extra) upload(x); } for (const x of [scares.stage.root, scares.stage.veil]) upload(x); scares.stage.off(); }] : []), () => { while (lodStep()); }];
+    for (let i = 0; i < jobs.length; i++) { try { jobs[i](); } catch (e) { console.warn('actors: prewarm', e.message); } onProgress?.((i + 1) / jobs.length); await new Promise(r => setTimeout(r, 0)); }
+  }
+
+  // ---------------------------------------------------------------- scares
+  const settings = () => ({ gentle: view?.gentle, reduceFlash: view?.reduceFlash, reduceMotion: view?.reduceMotion });
+  const scares = createScares(scene, { onSfx: opts.onSfx, ctx: { renderer, puffs, bits, quality: q0, flash: () => render?.flash?.(), waltz: on => { waltzHold = on; }, foes: kind => Object.values(view?.state?.foes || {}).filter(f => f.kind === kind && f.vis !== 0 && f.x !== undefined), foe: id => { const f = view?.state?.foes?.[id]; return f && f.vis !== 0 ? f : null; }, mark: (id, k, val) => { (marks[id] ||= {})[k] = val; }, make } });
+  const shoot = (camera, dt) => { let on = false; try { on = scares.camera(camera, Math.min(dt, 0.1)); } catch (err) { oops('scare', err); safe('scare', () => scares.clear(camera)); } puffs.end(); return on; };
+  render?.onFrame?.((vw, dt, c) => { seenCtx = c; if (auto) shoot(c.camera, dt); }); // works by itself; steps back as soon as somebody calls scareCamera
+  const api = {
+    update, scares,
+    /** k is any name in scares.kinds. Fields of the scare event can be passed straight in. */
+    playScare(k, o = {}) { if (o.to && view?.me && o.to !== view.me) return false; if (k === 'snag' && typeof o.k !== 'number' && view) return true; return safe('playScare ' + k, () => scares.play(k, { ...settings(), ...o })) ?? false; },
+    /** LAST thing to touch the camera. True while a scare has it. */
+    scareCamera(camera, dt) { auto = false; return shoot(camera, dt); },
+    get blackout() { return scares.blackout; }, get busy() { return scares.busy; }, isSoft: k => SOFT.has(k),
+    /** one old catch from outside, by time alone: record is an entry of state.catches, t in seconds (about 4.2 long). False once it is over. */
+    replayCatch(record, o = {}) { const p = view?.state?.players?.[record.pid]; return scares.replay.frame(record, { kind: p?.char, variant: p?.variant, wear: p?.wear, ...o }); },
+    event(e) { if (e?.t === 'say') { const who = e.who || e.pid; if (who) talk[who] = T + (e.dur || 2.4); } },
+    prewarm, get ready() { return (api._ready ||= prewarm()); }, hazards: () => [],
+    /** the live body for a player, npc or foe: 'p:<pid>', 'n:<id>', 'f:<id>' */
+    body: id => live.get(id)?.c || null,
+    stats() { let draws = 0, n = 0, full = 0; const t = o => { o.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) { draws++; const g = m.geometry, k = m.isPoints || !g ? 0 : (g.index ? Math.min(g.index.count, g.drawRange.count) : g.attributes.position.count) / 3; n += k * (m.isInstancedMesh ? m.count : 1); } }); }; for (const e of live.values()) if (e.c.root.visible) { t(e.c.root); if (e.lvl <= 0) full++; if (e.c.taken?.partner) t(e.c.taken.partner.root); } for (const m of [puffs.points, ...extras()]) if (m?.visible) t(m); return { actors: live.size, shown: [...live.values()].filter(e => e.show).length, full, draws, triangles: Math.round(n), ms: +cost.toFixed(2), createMs: { ...born }, pooled: [...pool.values()].reduce((a, b) => a + b.length, 0) }; },
+    clear() { for (const id of [...live.keys()]) gone(id); scares.clear(); bits.clear(); for (const m of extras()) if (m) m.visible = false; puffs.begin(); puffs.end(); for (const o of [marks, talk, wakeT]) for (const k in o) delete o[k]; act = -1; view = null; waltzHold = false; },
+    dispose() { auto = false; api.clear(); for (const f of pool.values()) for (const c of f) c.kill(); pool.clear(); scares.dispose(); puffs.dispose(); bits.dispose(); rt?.dispose(); for (const m of extras()) if (m) scene.remove(m); },
+  };
+  return api;
+}
+
+/* THE HOOK
+     actors = createActors(render.scene, { quality: render.quality, render, onSfx: k => audio.sfx(k) });   await actors.ready;   // builds and uploads act 1 in slices
+     each frame:  actors.update(view, dt, render.camera, render.visibleRooms);  render.update(view, dt);
+   With `render` given, the camera part of the scares registers itself through render.onFrame (after the camera rig, before the picture is drawn), so there is nothing else to call.
+   Without it, call actors.scareCamera(camera, dt) as the LAST thing that touches the camera.
+   Useful: view.fade = Math.max(view.fade, actors.blackout) keeps a catch black until the wake scene. Skip render.playScare(k) and the buzz when actors.isSoft(k): the quiet ones must not shake.
+   Options: quality, render (gives renderer, playerFade, flash, live quality) or renderer, lightLevel(roomId, state) -> 0..1.2, onSfx(k, opts). */
