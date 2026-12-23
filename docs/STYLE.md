@@ -27,6 +27,16 @@ The house is a stop-motion stage. Everyone in it is a hand-made puppet, lit like
 4. **Time and memories** turn a room to old gold and let go. **Dawn** is the only light that comes in level through the windows.
 5. Nothing strobes: at most two dips a second, three gentle swings a second, one slow sweep with reduced flashing.
 
+### The dark (src/render/world/dark)
+
+- **How far you see is the design.** The torch is a hard circle that reaches about 7 m. Outside it, moonlight reaches 5 m, then solid ink. Windows, night-lights and lamps still show from far off, and a long dark room keeps one far light to walk toward (`FAR` in sight.js).
+- **A real choice.** Torch on: you see, and are seen. Torch off: over about four seconds your eyes open up and moonlight reaches further. Switching back on dazzles for a moment.
+- **She carries the dark.** Bulbs, fires, windows and moonlight die around the Hush (`uGloom`) and creep back once she has gone. Night-lights never do. Before chase one the dark rolls out from where she stands. Her long shadow lies on the floor ahead of her.
+- **Electric light is pools, not safety**: some bulbs are dead, some buzz.
+- **Scratchboard.** Where it is solid ink, post.js draws the pen line pale instead of black, so frames, stairs and figures can just be made out. The low quality tier has no pen line, so its moonlight reaches further.
+- `view.dark` (0 to 1) sets how much of this applies. Cutscenes default to 0.4, the menu to 0, dawn rooms to 0. Puzzles you lean in to are always readable. Gentle and Settings > Brightness raise it all.
+- New shaders in the house: spread `DARK` into the uniforms and use `hhGloom` from dark/glsl.js, or the thing will glow while the lights around it are dead. `node tests/world/dark.mjs` checks the flash rule.
+
 ## Through your own eyes
 
 The game is built for first person and for third person, one tap apart. Eye height is 1.5 m, so what matters is what is at arm's length and what the torch circle lands on: door frames, handles, the edge of a table, the ceiling when you look up.
