@@ -25,7 +25,7 @@ export const STYLE = {
   service: { paper: 'plaster', wains: 1.1, floor: 'flag', ceil: 'plaster', paperTint: [0.62, 0.58, 0.5] },
   cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.8, 0.8, 0.84] },
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
-  nursery: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', trim: [2.6, 2.5, 2.3], wainsMat: 'linen', curtain: [0.4, 0.28, 0.06] },
+  nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.35, 1.1, 0.95], ceil: 'plaster', paperTint: [0.8, 0.45, 0.44], trim: [2.7, 2.35, 1.95], wainsMat: 'linen', curtain: [0.62, 0.42, 0.34] },
   piproom: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.95, 1.0], trim: [2.4, 2.1, 2.0], wainsMat: 'linen', curtain: [0.45, 0.12, 0.16] },
   odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 1.0, 1.35], curtain: [0.18, 0.03, 0.16] },
   library: { paper: 'panel', wains: 0, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.1, 0.07] },
@@ -381,7 +381,7 @@ function dress(C, id, r, st, shell) {
   const S = side => shells[side].F;
   const at = (side, world) => side === 'N' || side === 'S' ? sOf(S(side), world, S(side).o[2]) : sOf(S(side), S(side).o[0], world);
   const sc = (side, w, y = 2.15, o) => sconce(C, S(side), at(side, w), y, o);
-  if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : id === 'piproom' || id === 'nursery' ? { color: [0.35, 0.4, 0.62] } : {});
+  if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : id === 'piproom' ? { color: [0.35, 0.4, 0.62] } : id === 'nursery' ? { color: [0.8, 0.66, 0.58] } : {});
   switch (id) {
     case 'foyer': {
       grandStairs(C); balcony(C); grandClock(C, S('N'));
@@ -438,7 +438,7 @@ function dress(C, id, r, st, shell) {
     case 'westhall': case 'easthall': {
       beams(C, r, 0, id === 'westhall' ? 7 : 4, 0.14, 0.14);
       rug(C, cx - 0.85, z0 + 0.6, cx + 0.85, z1 - 0.6, r.y, 'runner');
-      const zs = id === 'westhall' ? [-6.5, 2, 6, 13] : [2.5, 6, 11.5];
+      const zs = id === 'westhall' ? [-6.5, 2, 7.2, 13] : [2.5, 6, 11.5];
       zs.forEach((z, i) => sc(id === 'westhall' ? (i & 1 ? 'E' : 'W') : (i & 1 ? 'W' : 'E'), z, 2.1, { i: 1.5, r: 6.5 }));
       for (const z of id === 'westhall' ? [-3, 8] : [8]) bareBulb(C, cx, top - 0.8, z, top, 1.1, true);
       break;
@@ -447,12 +447,14 @@ function dress(C, id, r, st, shell) {
       beams(C, r, 2, 0, 0.14, 0.14, [1.6, 1.5, 1.4]); rose(C, cx, top, cz, 0.7);
       chandelier(C, cx, r.y + 3.3, cz, top, 0.55, 5, 0.9);
       let s = id === 'nursery' ? 7 : 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-      for (let i = 0; i < 46; i++) { const x = x0 + 0.6 + R() * (x1 - x0 - 1.2), z = z0 + 0.6 + R() * (z1 - z0 - 1.2), k = 0.03 + R() * 0.05;
+      if (id === 'nursery') nurseryPaper(C, st, shells); // Pip's ceiling stars spell the lullaby on the bed side (prop pr_song); these are the leftovers
+      else for (let i = 0; i < 26; i++) { const x = x0 + 5.4 + R() * (x1 - x0 - 6), z = z0 + 0.6 + R() * (z1 - z0 - 1.2), k = 0.03 + R() * 0.05;
         B.quad('glowA', [x - k, top - 0.012, z], [k, 0, -k], [k, 0, k], { color: [0.55, 0.62, 0.4], cell: 9 }); }
       // paper moon and star mobile
       const mx = cx + 2.4, mz = cz - 1.6; B.tube('brass', [[mx - 0.8, top - 0.5, mz, 0.008], [mx + 0.8, top - 0.5, mz, 0.008]], 3); B.tube('brass', [[mx, top - 0.5, mz, 0.006], [mx, top, mz, 0.006]], 3);
       for (let i = 0; i < 5; i++) { const x = mx - 0.8 + i * 0.4, y = top - 0.85 - (i % 2) * 0.3; B.tube('brass', [[x, top - 0.5, mz, 0.003], [x, y, mz, 0.003]], 3); B.lathe('glowB', x, y, mz, [[0, -0.09], [0.075 + (i === 2) * 0.04, 0], [0, 0.09]], 5, { color: [0.9, 0.65, 0.25] }); }
-      if (id === 'nursery') { rug(C, cx - 2.6, cz - 2.6, cx + 2.6, cz + 2.6, r.y, 'carpet', [0.9, 1.3, 1.9]); sc('N', -20); sc('N', -13.5); sc('E', 13); sc('E', 5); }
+      if (id === 'nursery') { for (let i = 0; i < 9; i++) B.lathe('linen', cx, r.y + 0.004, cz, [[2.7 - i * 0.29, 0], [2.68 - i * 0.29, 0.016], [2.44 - i * 0.29, 0.016]], 36, { color: i % 3 === 0 ? [0.95, 0.38, 0.36] : i % 3 === 1 ? [1.6, 1.35, 1.1] : [0.55, 0.62, 0.7] }); // braided rag rug
+        sc('N', -20); sc('N', -13.5); sc('E', 13); sc('E', 5); }
       else { rug(C, cx - 2.2, cz - 2.2, cx + 2.2, cz + 2.2, r.y, 'carpet', [1.8, 1.4, 1.5]); sc('S', -21); sc('S', -13.5); sc('E', -7); sc('E', 0); }
       break;
     }
@@ -513,6 +515,27 @@ function dress(C, id, r, st, shell) {
       break;
     }
   }
+}
+
+/** Nursery wallpaper: cream stripes on dusty rose, and a painted parade above the rail. Every animal in it is walking to Pip's door. */
+function nurseryPaper(C, st, shells) {
+  for (const [side, { F, sh, ops }] of Object.entries(shells)) {
+    const w = 0.4, n = Math.round(F.L / w);
+    for (let i = 0; i < n; i += 2) { const a = i * F.L / n, b = a + 0.17, H = 4.1, cut = ops.filter(q => q.s1 + 0.16 > a && q.s0 - 0.16 < b); let y = st.wains + 0.09; for (const q of cut) { if (q.y0 - 0.1 > y) F.patch(C.B, 'linen', a, b, y, q.y0 - 0.1, 0.003, { color: [1.12, 0.78, 0.7], nu: 1 }); y = q.y1 + 0.28; } if (y < H) F.patch(C.B, 'linen', a, b, y, H, 0.003, { color: [1.12, 0.78, 0.7], nu: 1 }); }
+    const r = C.paint?.('parade', 288, 40, parade); if (!r) continue;
+    const door = side === 'N' ? sOf(F, -17, F.o[2]) : side === 'W' ? F.L : side === 'E' ? 0 : F.L / 2; // nearest way to the door
+    for (const [a, b] of sh.gaps(1.1, 1.5, 0.2)) { const k = Math.max(1, Math.round((b - a) / 1.7)); for (let i = 0; i < k; i++) { const p = a + (b - a) * i / k, q = p + (b - a) / k, right = (p + q) / 2 < door; F.patch(C.B, 'decal', p, q, 1.13, 1.13 + (q - p) / 288 * 40, 0.006, { nu: 3, nv: 1, uv: (u, v) => [right ? r[0] + (r[2] - r[0]) * u : r[2] - (r[2] - r[0]) * u, r[1] + (r[3] - r[1]) * v] }); } }
+  }
+}
+function parade(g, W, H) { // rabbit, goose, bear, mouse, hedgehog, fox: heads right, one round white eye each
+  const E = (x, y, a, b, c, t = 0) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, a, b, t, 0, 7); g.fill(); }, leg = (x, c) => { g.fillStyle = c; g.fillRect(x, H - 10, 3, 8); }, eye = (x, y) => { E(x, y, 2.6, 2.6, '#f4ecd8'); E(x + 0.9, y, 1.2, 1.4, '#1c1210'); };
+  g.fillStyle = 'rgba(90,40,40,.5)'; g.fillRect(0, H - 2.4, W, 1.6); const c = ['#6b4a3a', '#8a7f74', '#4e3428', '#6a6470', '#5a4632', '#8c4a2c'];
+  for (const x of [14, 26]) leg(x, c[0]); E(20, 24, 12, 8, c[0]); E(33, 17, 6.5, 6, c[0]); E(30, 6, 2, 7, c[0], -0.2); E(34, 6, 2, 7, c[0], 0.1); E(8, 21, 3, 3, '#e6d8c4'); eye(35, 16);
+  for (const x of [66, 72]) leg(x, '#b8743a'); E(68, 24, 13, 7, c[1]); E(81, 14, 2.6, 11, c[1], 0.2); E(84, 6, 5, 4, c[1]); E(90, 7, 4, 1.6, '#b8743a'); eye(85, 5);
+  for (const x of [106, 114, 124, 130]) leg(x, c[2]); E(118, 21, 16, 11, c[2]); E(136, 14, 8, 7.5, c[2]); E(131, 7, 3, 3, c[2]); E(143, 16, 4, 3, '#8a6a52'); eye(138, 12);
+  for (const x of [164, 174]) leg(x, c[3]); E(169, 26, 10, 6.5, c[3]); E(180, 21, 5.5, 5, c[3]); E(176, 15, 4, 4, '#a08c94'); g.strokeStyle = c[3]; g.lineWidth = 1.4; g.beginPath(); g.moveTo(160, 26); g.quadraticCurveTo(152, 18, 150, 28); g.stroke(); eye(182, 20);
+  for (const x of [204, 214]) leg(x, c[4]); g.fillStyle = c[4]; g.beginPath(); g.moveTo(194, 32); for (let i = 0; i <= 9; i++) { const a = Math.PI * (1 - i / 9); g.lineTo(209 + Math.cos(a) * 18, 30 - Math.sin(a) * 19); g.lineTo(209 + Math.cos(a - 0.15) * 13, 31 - Math.sin(a - 0.15) * 13); } g.fill(); E(222, 27, 8, 5, '#a8855e'); eye(223, 25);
+  for (const x of [250, 270]) leg(x, c[5]); E(260, 24, 13, 7, c[5]); E(244, 20, 9, 3.6, c[5], 0.5); E(275, 16, 7, 5.6, c[5]); E(271, 8, 2.4, 4, c[5]); E(277, 8, 2.4, 4, c[5]); E(283, 18, 4, 2.2, '#e6d8c4'); eye(277, 15);
 }
 
 export function bareBulb(C, x, y, z, ceil, i = 1.2, lantern = false) {
@@ -576,7 +599,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
     fixture(type, p, w, d) { out.fixtures.push({ type, room: C.id, x: p[0], y: p[1], z: p[2], w, d }); },
     dial(x, y, z, R, n, opts) { out.dials.push({ room: C.id, x, y, z, R, n, ...opts }); },
     animate(obj, fn) { out.animated.push({ room: C.id, obj, fn }); },
-    index, matlib,
+    index, matlib, paint: paint?.add,
   };
   for (const [id, r] of Object.entries(ROOMS)) {
     if (only && !only.includes(id)) continue;

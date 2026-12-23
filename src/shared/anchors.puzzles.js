@@ -7,7 +7,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'ki_board', room: 'kitchen', x: -14.4, y: 0, z: -8.4, ry: 0, type: 'clue', h: 1.6 },
   { id: 'ce_post', room: 'cellar', x: -13.2, y: -5, z: -6.2, ry: 0, type: 'clue', h: 1.2 },
   { id: 'ga_note', room: 'gallery', x: 10.6, y: 0, z: -2.2, ry: 90, type: 'clue', h: 1.5 },
-  { id: 'pr_stars', room: 'piproom', x: -21.6, y: 5, z: -7, ry: 0, type: 'clue', h: 2 },
+  { id: 'pr_stars', room: 'piproom', x: -20.4, y: 5, z: -2.4, ry: 0, type: 'clue', h: 2 },
   { id: 'fo_phone', room: 'foyer', x: -2.6, y: 0, z: 15.4, ry: 0, type: 'telephone', h: 0.9 },
   // Speaking tubes (fo_tube is the first)
   { id: 'pa_tube', room: 'parlor', x: -7.4, y: 0, z: 12.6, ry: 90, type: 'speaking_tube', h: 1.4 },
@@ -31,7 +31,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'w_lampshade', room: 'parlor', x: -14, y: 0, z: 13.2, ry: 0, type: 'wear', h: 1.3 },
   { id: 'w_colander', room: 'kitchen', x: -15.2, y: 0, z: -12.4, ry: 0, type: 'wear', h: 1.0 },
   { id: 'w_stockpot', room: 'kitchen', x: -12.4, y: 0, z: -15.4, ry: 0, type: 'wear', h: 1.0 },
-  { id: 'w_wig', room: 'westhall', x: -7.5, y: 5, z: 7.4, ry: 90, type: 'wear', h: 1.1 },
+  { id: 'w_wig', room: 'westhall', x: -7.4, y: 5, z: 7.4, ry: 90, type: 'wear', h: 1.3 },
   { id: 'w_bucket', room: 'glasshouse', x: -18.4, y: 0, z: -32.6, ry: 0, type: 'wear', h: 0.2 },
   // Gags
   { id: 'ki_duck', room: 'kitchen', x: -14.6, y: 0, z: -16.6, ry: 40, type: 'duck', h: 0.05 },
@@ -43,7 +43,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'ar_5', room: 'ballroom', x: 14.4, y: 0, z: -16, ry: 200, type: 'armour_dancing', h: 1.2 },
   { id: 'ba_chair', room: 'ballroom', x: 26.6, y: 0, z: -10, ry: 90, type: 'gilt_chair', h: 0.6 },
   // Hidden ducks: eight of these fourteen are used each run
-  ...[['cellar', -9, -5, -3.4, 0.6], ['foyer', 0, 5, 15.3, 0.1], ['parlor', -18.4, 0, 14, 2.1], ['dining', -13, 0, -1.2, 0.85], ['cellar', -20.8, -5, 5.2, 1.4], ['westhall', -7.5, 5, -7.8, 1.2], ['nursery', -13.4, 5, 7.2, 1.7],
+  ...[['cellar', -9, -5, -3.4, 0.6], ['foyer', 0, 5, 15.3, 0.1], ['parlor', -18.4, 0, 14, 2.1], ['dining', -13, 0, -1.2, 0.85], ['cellar', -20.8, -5, 5.2, 1.4], ['westhall', -7.3, 5, -7.8, 1.2], ['nursery', -20.35, 5, 2.4, 1.42],
     ['piproom', -14.4, 5, -8.4, 0.1], ['odette', 12, 5, 13, 0.1], ['library', 18.6, 0, 0.6, 2.0], ['gallery', 10.6, 0, -7.6, 1.9], ['ballroom', 20, 0, -10.8, 0.05], ['workshop', 6.4, 0, -5.6, 1.1], ['glasshouse', -13.4, 0, -28.6, 0.6]]
     .map(([room, x, y, z, h], i) => ({ id: 'dk_' + (i + 1), room, x, y, z, ry: 0, type: 'hidden_duck', h })),
 ];

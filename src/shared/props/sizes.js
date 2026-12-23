@@ -14,7 +14,7 @@ export const SIZES = {
   toyshelf: [1.6, 1.4, 0.4, 'see'], chest: [1.2, 0.6, 0.65, 'low see'], trunk: [1.1, 0.65, 0.6, 'low see'], stack: [3.0, 2.4, 0.62], catalogue: [1.2, 1.25, 0.45, 'see'], jars: [1.8, 2.1, 0.4], preserves: [1.6, 1.9, 0.4], cylrack: [1.3, 1.6, 0.4],
   winerack: [11.5, 2.1, 0.6], crate: [1.2, 0.8, 1.0, 'low see'], barrel: [0.75, 1.0, 0.75, 'see'], hidebarrel: [1.1, 1.5, 1.1, 'hide'], sacks: [0.9, 0.7, 0.8, 'low see'], luggage: [1.2, 0.75, 0.6, 'low see'],
   // beds and nursery
-  bed: [1.3, 1.1, 2.1, 'hide see'], canopybed: [2.0, 2.6, 2.3, 'see'], crib: [1.4, 1.9, 0.8, 'see'], dollhouse: [1.8, 2.0, 1.1], rockinghorse: [0.5, 1.0, 1.1, 'see'], fort: [2.6, 1.9, 2.4, 'see'], pram: [0.65, 1.0, 1.0, 'see'], windtoy: [0.55, 1.1, 0.55, 'see'],
+  bed: [1.3, 1.1, 2.1, 'hide see'], canopybed: [2.0, 2.6, 2.3, 'see'], crib: [1.4, 1.9, 0.8, 'see'], dollhouse: [1.8, 2.0, 1.1], rockinghorse: [0.5, 1.0, 1.1, 'see'], littlebed: [0.8, 0.28, 1.4, 'low see'], musicbox: [1.0, 1.0, 0.5, 'see'], eyejar: [0.46, 0.7, 0.42, 'see'], fort: [2.6, 1.9, 2.4, 'see'], pram: [0.65, 1.0, 1.0, 'see'], windtoy: [0.55, 1.1, 0.55, 'see'], wigform: [0.5, 1.5, 0.45, 'see'],
   // set pieces
   piano: [1.5, 1.05, 2.0, 'see'], gramophone: [0.6, 1.3, 0.6, 'see'], screen: [1.6, 1.8, 0.35, 'hide'], armour: [0.75, 2.0, 0.6], palm: [0.6, 2.0, 0.6, 'see'], umbrellas: [0.4, 0.8, 0.4, 'see'], coatcloset: [1.4, 2.3, 0.85, 'hide'],
   trimirror: [2.3, 2.4, 0.5], dressform: [0.6, 1.8, 0.6, 'see'], sheeted: [0.85, 1.75, 0.85], globe: [1.5, 1.9, 1.5], bust: [0.45, 1.75, 0.45, 'see'], ropes: [2.2, 0.95, 0.12, 'see'], bandstand: [3.8, 0.3, 3.6, 'see'], fallenlight: [2.4, 1.1, 2.4, 'see'],
@@ -25,7 +25,9 @@ export const SIZES = {
   flowerbed: [2.2, 0.6, 2.2, 'low see'], pane: [0.9, 2.1, 0.5, 'see'], planter: [2.4, 0.75, 0.8, 'low see'], bigpot: [0.7, 1.4, 0.7, 'see'], potcupboard: [1.3, 2.1, 0.7, 'hide'], fernwall: [1.6, 2.4, 0.6], basinpool: [1.6, 0.6, 1.6, 'low see'],
   sundial: [0.8, 1.05, 0.8, 'see'], grave: [0.7, 0.9, 0.25, 'see'], pathlantern: [0.4, 2.4, 0.4, 'see'], statue: [0.8, 2.3, 0.8], hollowhedge: [1.3, 2.2, 0.9, 'hide'], gardenbench: [1.5, 0.85, 0.55, 'low see'],
   // the den (1986)
-  nest: [2.5, 0.45, 2.0, 'low see'], milkcrate: [0.42, 0.36, 0.42, 'low see'], bowlstack: [1.2, 1.0, 0.5, 'see'], bike: [1.6, 1.0, 0.4, 'see'], dumbwaiter: [1.1, 1.9, 0.3, 'ghost'], comics: [1.2, 0.2, 0.9, 'ghost'], tallywall: [3.2, 1.8, 0.03, 'ghost'], drawnmap: [1.5, 1.1, 0.03, 'ghost'], stringlights: [7, 0.4, 9, 'ghost'], backpack: [0.4, 0.5, 0.3, 'ghost'],
+  nest: [2.5, 0.45, 2.0, 'low see'], milkcrate: [0.42, 0.36, 0.42, 'low see'], bowlstack: [1.2, 1.0, 0.5, 'see'], bike: [1.6, 1.0, 0.4, 'see'], dumbwaiter: [1.1, 1.9, 0.3, 'ghost'], comics: [1.2, 0.2, 0.9, 'ghost'], tallywall: [3.2, 1.8, 0.03, 'ghost'], drawnmap: [1.5, 1.1, 0.03, 'ghost'], stringlights: [7, 0.4, 9, 'ghost'], backpack: [0.4, 0.5, 0.3, 'ghost'], poster: [0.62, 0.82, 0.02, 'ghost'], keepout: [0.6, 0.7, 0.02, 'ghost'],
+  // childhood rooms, small things and marks
+  groove: [0.9, 0.01, 2.0, 'ghost'], teaparty: [1.4, 0.5, 1.3, 'ghost'], chart: [1.1, 0.85, 0.03, 'ghost'], crack: [0.6, 0.9, 0.02, 'ghost'], floorblocks: [1.2, 0.2, 0.6, 'ghost'], bracket: [0.5, 0.3, 0.2, 'ghost'], paleframe: [0.55, 0.7, 0.01, 'ghost'], calendar: [0.4, 0.55, 0.02, 'ghost'], starsong: [1.2, 0.02, 7.0, 'ghost'], boats: [2.4, 0.2, 1.4, 'ghost'], chalkbox: [0.5, 0.1, 0.4, 'ghost'], petbeds: [1.0, 0.35, 0.7, 'ghost'],
   // yard
   log: [5.6, 0.75, 0.8, 'low see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], topiary: [1.0, 2.0, 1.0],
   // things on walls or ceilings, or too small to block anyone
