@@ -31,12 +31,12 @@ export function createPost(renderer) {
       if (uSleep > 0.01) { vec3 b = vec3(0.0); float rad = uSleep * (0.012 + 0.006 * sin(uTime * 1.6));
         for (int i = 0; i < 8; i++) { float a = float(i) * 0.785; b += texture2D(t, uv + vec2(cos(a), sin(a) * uRes.x / uRes.y) * rad).rgb; } c = mix(c, b / 8.0, min(1.0, uSleep * 1.4)); }
       if (uLine > 0.0) { // pen line round every shape: where 1 / distance bends or breaks
-        vec2 w = (0.55 + 0.35 * sin(uv.x * 61.0 + sin(uv.y * 47.0) * 2.0)) * uInkPx * 0.26 / uRes; float m = iz(uv), a = iz(uv + vec2(w.x, 0.0)), b = iz(uv - vec2(w.x, 0.0)), u = iz(uv + vec2(0.0, w.y)), v = iz(uv - vec2(0.0, w.y));
+        vec2 w = (0.72 + 0.2 * sin(uv.x * 61.0 + sin(uv.y * 47.0) * 2.0)) * uInkPx * 0.26 / uRes; float m = iz(uv), a = iz(uv + vec2(w.x, 0.0)), b = iz(uv - vec2(w.x, 0.0)), u = iz(uv + vec2(0.0, w.y)), v = iz(uv - vec2(0.0, w.y));
         float bend = max(abs(a + b - 2.0 * m), abs(u + v - 2.0 * m)) / m, far = smoothstep(0.03, 0.09, m);
         float pen = uLine * far * smoothstep(0.012, 0.05, bend); c *= 1.0 - pen * 0.88;
         // scratchboard: in solid dark the same line is scratched out pale, so a door frame, a banister or somebody standing there can just be made out
-        float gone = 1.0 - smoothstep(0.004, 0.05, dot(c, vec3(0.3, 0.6, 0.1))), hand = 0.72 + 0.28 * sin(uv.x * 43.0 + sin(uv.y * 29.0) * 3.0);
-        c += vec3(0.020, 0.034, 0.066) * uScratch.x * pen * gone * hand * smoothstep(1.0 / uScratch.y, 2.6 / uScratch.y, m); }
+        float gone = 1.0 - smoothstep(0.004, 0.05, dot(c, vec3(0.3, 0.6, 0.1))), edge = smoothstep(0.02, 0.055, bend), hand = 0.8 + 0.2 * sin(uv.x * 43.0 + sin(uv.y * 29.0) * 3.0);
+        c += vec3(0.060, 0.098, 0.170) * uScratch.x * uLine * far * edge * gone * hand * smoothstep(1.0 / uScratch.y, 2.6 / uScratch.y, m); }
       c += texture2D(bloom, uv).rgb * uBloom;
       c = aces(c * uExposure);
       float l = dot(c, vec3(0.2126, 0.7152, 0.0722));
