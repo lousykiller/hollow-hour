@@ -24,7 +24,7 @@ export default {
     for (const x of [-0.16, 0, 0.16]) rod(B, 'brass', [[x, y + 0.42, d / 2 - 0.03], [x, y + 0.41, d / 2 - 0.07], [x, y + 0.435, d / 2 - 0.085]], 0.006, { color: DULL, seg: 5 }); B.tube('leather', arc(20, 0, 1, t => [-0.16 + 0.05 * Math.sin(t * TAU), y + 0.42 - 0.15 * (1 - Math.cos(t * TAU)), d / 2 - 0.075 + 0.01 * t, 0.007]), 4, { color: [1.1, 0.24, 0.2] }); ring(B, 'velvet', 0.16, y + 0.37, d / 2 - 0.07, 0.05, 0.007, { n: 16, color: [0.5, 0.3, 0.95] }); ball(B, 'brass', 0.16, y + 0.308, d / 2 - 0.074, 0.014, DULL);
     const F = P.paint('pawwall', 128, 64, g => { for (const [x, y] of [[14, 50], [38, 40], [62, 28], [88, 20], [112, 10]]) mark(g, 'paw', x, y, 7, 'rgba(70,40,24,.6)'); }); B.card('decal', F, 0, 0.42, d / 2 - 0.004, 0.44, 0.22);
   },
-  /** High shelf over the dining room night-light: a china cat at each end and a gap in the middle, worn clean. Anything could sit there in the dark. After a look away the china cats have turned to watch the gap. */
+  /** High shelf just inside the kitchen: a china cat at each end and a gap in the middle, worn clean. Anything could sit there in the dark. After a look away the china cats have turned to watch the gap. */
   catshelf(P) {
     const { B, w, d } = P, c = [0.62, 0.42, 0.34], china = [[1.25, 1.22, 1.12], [0.42, 0.5, 0.72]];
     B.bevel('wood', -w / 2, -0.035, -d / 2, w / 2, 0, d / 2, 0.01, { color: c }); B.bevel('wood', -w / 2 + 0.04, -0.075, d / 2 - 0.03, w / 2 - 0.04, -0.035, d / 2, 0.006, { color: c });
