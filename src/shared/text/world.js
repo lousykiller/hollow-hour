@@ -1,6 +1,12 @@
 // Every word painted into the world: plaques, labels, chalk, notes. Keyed by zone, then by thing. Story canon is docs/STORY.md; do not contradict it.
 export const WORLD_TEXT = {
-  entry: {},
+  entry: {
+    motto: 'ONE MORE MINUTE',
+    supper: 'SUPPER, 1926',
+    supper2: 'Father. Mother. Pip. Nanny.',
+    palm: 'FERNANDO\n1919 - 1926\nmy fault. T.',
+    backSoon: 'Back soon.\nDo not look.',
+  },
   below: {},
   childhood: {},
   grand: {},
