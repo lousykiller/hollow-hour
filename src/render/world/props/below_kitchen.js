@@ -4,9 +4,10 @@ import { T, TAU, OAK, DARK, PINE, BLACK, COPPER, CREAM, RUST, FILLS, landed, hid
 const crack = P => P.paint('b_crack', 128, 128, (g, W) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(6,4,4,.9)'); r.addColorStop(0.4, 'rgba(10,6,5,.55)'); r.addColorStop(1, 'rgba(10,6,5,0)'); g.fillStyle = r; g.fillRect(0, 0, W, W); g.strokeStyle = 'rgba(4,3,3,.95)'; g.lineCap = 'round'; for (let i = 0; i < 11; i++) { let a = i / 11 * TAU + 0.2, x = 64 + Math.cos(a) * 10, y = 64 + Math.sin(a) * 10; g.lineWidth = 3.6; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(x, y); a += Math.sin(i * 7.3 + k * 2.1) * 0.6; x += Math.cos(a) * 13; y += Math.sin(a) * 13; g.lineTo(x, y); g.stroke(); g.lineWidth *= 0.66; } } });
 const frost = P => P.paint('b_frost', 224, 224, (g, W, H) => {
   let s = 77; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
-  for (let i = 0; i < 90; i++) { const x = R() * W, y = H - R() * R() * H * 0.9, r = 8 + R() * 26, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, 'rgba(214,232,255,.5)'); q.addColorStop(1, 'rgba(214,232,255,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
-  g.strokeStyle = 'rgba(236,246,255,.8)'; g.lineCap = 'round'; const fern = (x, y, a, l, d) => { if (l < 4 || d > 4) return; const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; g.lineWidth = Math.max(0.7, 2.4 - d * 0.55); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); fern(X, Y, a + (R() - 0.5) * 0.5, l * 0.78, d + 0.5); fern(X, Y, a + 0.95, l * 0.5, d + 1); fern(X, Y, a - 0.95, l * 0.5, d + 1); };
-  for (let i = 0; i < 17; i++) fern(R() * W, H - 2, -Math.PI / 2 + (R() - 0.5) * 1.3, 24 + R() * 26, 0);
+  for (let i = 0; i < 90; i++) { const x = R() * W, y = H - R() * R() * H * 0.9, r = 8 + R() * 26, q = g.createRadialGradient(x, y, 0, x, y, r); q.addColorStop(0, `rgba(196,216,245,${0.3 * y / H})`); q.addColorStop(1, 'rgba(214,232,255,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  g.strokeStyle = 'rgba(226,238,255,.42)'; g.lineCap = 'round'; const fern = (x, y, a, l, d) => { if (l < 4 || d > 4) return; const X = x + Math.cos(a) * l, Y = y + Math.sin(a) * l; g.lineWidth = Math.max(0.7, 2.4 - d * 0.55); g.beginPath(); g.moveTo(x, y); g.lineTo(X, Y); g.stroke(); fern(X, Y, a + (R() - 0.5) * 0.5, l * 0.78, d + 0.5); fern(X, Y, a + 0.95, l * 0.5, d + 1); fern(X, Y, a - 0.95, l * 0.5, d + 1); };
+  for (let i = 0; i < 13; i++) fern(R() * W, H - 2, -Math.PI / 2 + (R() - 0.5) * 1.3, 24 + R() * 26, 0);
+  g.globalCompositeOperation = 'destination-out'; for (const [x0, x1] of [[0, 34], [W, W - 34]]) { const q = g.createLinearGradient(x0, 0, x1, 0); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(Math.min(x0, x1), 0, 34, H); }
 });
 export const puff = (S, p, o) => S.emit(p[0] + (Math.random() - 0.5) * 0.12, p[1], p[2] + (Math.random() - 0.5) * 0.12, o);
 
@@ -17,8 +18,8 @@ function ki_stove(P) {
   B.box('soot', -1.14, 0.07, F + 0.1, 1.14, 0.13, -0.1, { color: [0.3, 0.3, 0.3] }); for (const x of [-1.08, 1.08]) B.lathe('iron', x, 0, F + 0.12, [[0.05, 0.07], [0.075, 0.09], [0.035, 0.13]], 8, { color: iron });
   // the fire mouth, barred like teeth
   B.cut('iron', [[-0.34, 0.2], [0.34, 0.2], [0.34, 0.62], [0.2, 0.8], [-0.2, 0.8], [-0.34, 0.62]], F - 0.005, F + 0.05, { color: [0.75, 0.72, 0.72], holes: [[[-0.25, 0.4], [0.25, 0.4], [0.25, 0.6], [0.14, 0.73], [-0.14, 0.73], [-0.25, 0.6]]] });
-  B.quad('glowB', [0.25, 0.38, F + 0.035], [-0.5, 0, 0], [0, 0.35, 0], { color: p => [1.9 - (p[1] - 0.4) * 3.6, 0.52 - (p[1] - 0.4) * 1.2, 0.07] }); for (let i = -2; i <= 2; i++) B.box('iron', i * 0.09 - 0.013, 0.385, F - 0.012, i * 0.09 + 0.013, 0.74 - Math.abs(i) * 0.05, F + 0.012, { color: [0.5, 0.4, 0.38], skip: 'yY' });
-  B.bevel('iron', -0.2, 0.23, F - 0.025, 0.2, 0.35, F, 0.01, { color: iron }); B.lathe('brass', 0, 0.28, F - 0.05, [[0, 0], [0.025, 0.012], [0, 0.03]], 7); P.flame(0, 0.53, F - 0.01, 0.2); P.flame(-0.14, 0.5, F - 0.01, 0.14); P.flame(0.13, 0.5, F - 0.01, 0.15); P.halo(0, 0.56, F - 0.2, 1.7, 'base', 0.55);
+  B.quad('glowB', [0.25, 0.38, F + 0.035], [-0.5, 0, 0], [0, 0.35, 0], { color: p => [1.5 - (p[1] - 0.4) * 3.0, 0.32 - (p[1] - 0.4) * 0.8, 0.03] }); for (let i = -2; i <= 2; i++) B.box('iron', i * 0.09 - 0.013, 0.385, F - 0.012, i * 0.09 + 0.013, 0.74 - Math.abs(i) * 0.05, F + 0.012, { color: [0.5, 0.4, 0.38], skip: 'yY' });
+  B.bevel('iron', -0.2, 0.23, F - 0.025, 0.2, 0.35, F, 0.01, { color: iron }); B.lathe('brass', 0, 0.28, F - 0.05, [[0, 0], [0.025, 0.012], [0, 0.03]], 7); P.flame(0, 0.52, F + 0.0, 0.16); P.flame(-0.14, 0.48, F + 0.0, 0.1); P.flame(0.13, 0.48, F + 0.0, 0.11); P.halo(0, 0.56, F - 0.15, 1.5, 'base', 0.26);
   plaque(B, label(P, 'range', T.range, 160, 26, { bg: '#c29a4e', color: '#2c1a08', edge: 0, size: 13 }), 0, 0.853, F - 0.022, 0.52, 0.062);
   const door = b => { b.bevel('iron', -0.76, 0, -0.045, 0, 0.5, 0, 0.018, { color: [0.6, 0.6, 0.64] }); b.bevel('iron', -0.66, 0.09, -0.06, -0.1, 0.41, -0.04, 0.012, { color: iron }); for (const y of [0.1, 0.4]) b.box('brass', -0.16, y - 0.02, -0.066, 0.02, y + 0.02, -0.05); b.lathe('brass', -0.7, 0.23, -0.075, [[0, 0], [0.03, 0.015], [0.02, 0.045], [0, 0.05]], 8); };
   B.at({ x: 1.14, y: 0.27, z: F + 0.035 }, () => door(B)); // left as you face it: whole for ever
@@ -43,7 +44,7 @@ function ki_stove(P) {
   B.flatCard('decal', egg, -0.62, 0.994, -0.13, 0.29, 0.29);
   // pans on the hood rail
   B.tube('brass', [[-1.25, 2.12, -0.5, 0.014], [1.25, 2.12, -0.5, 0.014]], 6); for (const x of [-1.2, 1.2]) B.tube('brass', [[x, 2.12, -0.5, 0.012], [x, 2.24, -0.44, 0.012]], 4);
-  [[-1.02, 0.15, 0.2], [-0.62, 0.12, 0.17], [-0.25, 0.1, 0.16], [0.86, 0.13, 0.18], [1.12, 0.09, 0.14]].forEach(([x, r, l], i) => hungPan(B, x, 2.1, -0.5, r, l, { color: i & 1 ? [1.0, 0.78, 0.7] : COPPER, seg: 10 }));
+  [[-1.02, 0.15, 0.2], [-0.62, 0.12, 0.17], [-0.25, 0.1, 0.16], [0.86, 0.13, 0.18], [1.12, 0.09, 0.14]].forEach(([x, r, l], i) => hungPan(B, x, 2.1, -0.5, r, l, { color: i & 1 ? [0.66, 0.86, 0.9] : COPPER, seg: 10 }));
   for (const x of [0.12, 0.34, 0.54]) { B.tube('brass', [[x, 2.11, -0.5, 0.007], [x, 1.84, -0.5, 0.008]], 4); B.pillow('brass', x, 1.8, -0.5, 0.075, 0.075, 0.04, { e: 1, nu: 7, nv: 4 }); }
   let n = 0; P.update(S => { const eaten = suetDone(S), k = eaten ? 0 : Math.max(0, Math.sin(S.t * 1.7) + Math.sin(S.t * 4.3) - 0.7); lid.rotation.z = Math.sin(S.t * 31) * 0.018 * k; lid.position.y = 1.41 + 0.012 * k; if (!eaten && S.t > n) { n = S.t + 0.42; puff(S, B2w(P, 0.62 + (Math.random() - 0.5) * 0.3, 1.46, -0.13), { vy: 0.42, life: 2.2, size: 0.16, grow: 0.22, alpha: 0.13, color: [0.75, 0.72, 0.68] }); } });
 }
@@ -79,7 +80,7 @@ function hangpots(P) {
   for (const dy of [0, 0.05]) B.tube('iron', Array.from({ length: 21 }, (_, i) => { const [x, z] = ring(i / 20 * TAU); return [x, y + dy, z, 0.013]; }), 4, { color: [0.7, 0.66, 0.66] });
   for (const x of [-0.8, 0, 0.8]) { const z = rz * Math.sqrt(1 - (x / rx) ** 2); B.tube('iron', [[x, y, -z, 0.011], [x, y, z, 0.011]], 4, { color: [0.7, 0.66, 0.66] }); }
   for (const x of [-0.95, 0.95]) { for (const e of [-1, 1]) B.tube('brass', [[x + e * 0.2, y + 0.03, e * 0.27, 0.007], [x, 1.45, 0, 0.007]], 3); B.tube('brass', [[x, 1.45, 0, 0.012], [x, 2.0, 0, 0.012]], 4); B.lathe('brass', x, 1.96, 0, [[0.03, -0.05], [0.09, 0]], 8); }
-  const N = [], tone = [COPPER, [1.3, 1.0, 0.86], [0.9, 0.66, 0.6], [1.1, 0.95, 0.7]];
+  const N = [], tone = [COPPER, [1.0, 1.42, 1.4], [0.58, 0.74, 0.76], [0.95, 1.4, 1.05]];
   const spots = [[0.2, 1, 'pan', 0.17], [0.75, 1, 'pot', 0.14], [1.3, 1, 'pan', 0.12], [1.85, 1, 'pan', 0.15], [2.45, 1, 'pot', 0.17], [3.0, 1, 'pan', 0.19], [3.5, 1, 'ladle', 0.1], [3.95, 1, 'pan', 0.14], [4.5, 1, 'sieve', 0.15], [5.05, 1, 'pan', 0.11], [5.6, 1, 'pot', 0.15], [6.05, 1, 'ladle', 0.1], [1.57, 0.55, 'pan', 0.2], [4.71, 0.6, 'pot', 0.19], [4.71, 0.12, 'pan', 0.15]];
   spots.forEach(([a, k, kind, r], i) => {
     const [x, z] = ring(a, k), c = tone[i % 4], len = 0.16 + P.rnd(0, 0.16);
@@ -98,16 +99,16 @@ function hangpots(P) {
 /** Welsh dresser. Every plate has been washed every night. The second charge brings it down. */
 function dresser(P) {
   const { B, w, h, d } = P, X = w / 2, F = -d / 2, K = d / 2, c = [0.82, 0.9, 0.86]; // old green-white paint, brown where hands went
-  const paint = p => { const e = 0.72 + 0.28 * Math.min(1, p[1] / 0.35); return [1.05 * e, 1.3 * e, 1.22 * e]; };
-  B.bevel('wood', -X, 0.06, F + 0.02, X, 0.88, K, 0.015, { color: paint, skip: 'Z' }); B.bevel('wood', -X - 0.02, 0.88, F - 0.02, X + 0.02, 0.93, K, 0.012, { color: OAK, skip: 'Z' }); B.box('wood', -X + 0.04, 0, F + 0.07, X - 0.04, 0.07, K, { color: DARK, skip: 'yYZ' });
-  for (const x of [-0.66, 0, 0.66]) { B.bevel('wood', x - 0.3, 0.7, F, x + 0.3, 0.85, F + 0.03, 0.01, { color: [1.2, 1.42, 1.34] }); B.lathe('brass', x, 0.765, F - 0.02, [[0, 0], [0.022, 0.01], [0, 0.026]], 7); }
-  const leaf = (b, s) => { const x = s < 0 ? -0.6 : 0; b.bevel('wood', x, 0, -0.02, x + 0.6, 0.56, 0.01, 0.01, { color: [1.2, 1.42, 1.34] }); b.bevel('wood', x + 0.07, 0.07, -0.032, x + 0.53, 0.49, -0.015, 0.01, { color: [1.0, 1.2, 1.14] }); b.lathe('brass', 0.55 * s, 0.3, -0.045, [[0, 0], [0.02, 0.01], [0, 0.026]], 7); };
+  const paint = p => { const e = 0.72 + 0.28 * Math.min(1, p[1] / 0.35); return [0.5 * e, 0.62 * e, 0.56 * e]; };
+  B.bevel('bone', -X, 0.06, F + 0.02, X, 0.88, K, 0.015, { color: paint, skip: 'Z' }); B.bevel('wood', -X - 0.02, 0.88, F - 0.02, X + 0.02, 0.93, K, 0.012, { color: OAK, skip: 'Z' }); B.box('wood', -X + 0.04, 0, F + 0.07, X - 0.04, 0.07, K, { color: DARK, skip: 'yYZ' });
+  for (const x of [-0.66, 0, 0.66]) { B.bevel('bone', x - 0.3, 0.7, F, x + 0.3, 0.85, F + 0.03, 0.01, { color: [0.6, 0.72, 0.65] }); B.lathe('brass', x, 0.765, F - 0.02, [[0, 0], [0.022, 0.01], [0, 0.026]], 7); }
+  const leaf = (b, s) => { const x = s < 0 ? -0.6 : 0; b.bevel('bone', x, 0, -0.02, x + 0.6, 0.56, 0.01, 0.01, { color: [0.6, 0.72, 0.65] }); b.bevel('bone', x + 0.07, 0.07, -0.032, x + 0.53, 0.49, -0.015, 0.01, { color: [0.46, 0.57, 0.51] }); b.lathe('brass', 0.55 * s, 0.3, -0.045, [[0, 0], [0.02, 0.01], [0, 0.026]], 7); };
   for (const x of [-0.96, -0.3]) B.at({ x, y: 0.11, z: F + 0.015 }, () => leaf(B, 1));
   B.box('soot', 0.36, 0.12, F + 0.012, 0.96, 0.66, F + 0.014, { color: [0.12, 0.1, 0.1], skip: 'xXyYZ' });
   // back boards and cornice stay up, sulking
-  const zb = K - 0.03, zf = K - 0.27; for (let i = 0; i < 8; i++) B.box('wood', -X + 0.03 + i * (w - 0.06) / 8, 0.93, zb - 0.01, -X + 0.03 + (i + 1) * (w - 0.06) / 8 - 0.006, h - 0.1, zb, { color: p => { const k = 0.5 + (i % 3) * 0.06; return [k, k * 1.25, k * 1.2]; }, skip: 'xXyYZ' });
-  for (const s of [-1, 1]) B.bevel('wood', s > 0 ? X - 0.05 : -X, 0.93, zf, s > 0 ? X : -X + 0.05, h - 0.1, zb, 0.01, { color: paint });
-  B.bevel('wood', -X - 0.03, h - 0.1, zf - 0.04, X + 0.03, h - 0.04, K, 0.015, { color: paint }); B.cut('wood', Array.from({ length: 21 }, (_, i) => [-X + i * w / 20, h - 0.1 - 0.05 - 0.045 * Math.cos(i * Math.PI * 0.5)]).concat([[X, h - 0.09], [-X, h - 0.09]]), zf - 0.02, zf, { color: [1.1, 1.36, 1.28], sides: false });
+  const zb = K - 0.03, zf = K - 0.27; for (let i = 0; i < 8; i++) B.box('wood', -X + 0.03 + i * (w - 0.06) / 8, 0.93, zb - 0.01, -X + 0.03 + (i + 1) * (w - 0.06) / 8 - 0.006, h - 0.1, zb, { color: p => { const k = 0.26 + (i % 3) * 0.03; return [k, k * 1.2, k * 1.12]; }, skip: 'xXyYZ' });
+  for (const s of [-1, 1]) B.bevel('bone', s > 0 ? X - 0.05 : -X, 0.93, zf, s > 0 ? X : -X + 0.05, h - 0.1, zb, 0.01, { color: paint });
+  B.bevel('bone', -X - 0.03, h - 0.1, zf - 0.04, X + 0.03, h - 0.04, K, 0.015, { color: paint }); B.cut('bone', Array.from({ length: 21 }, (_, i) => [-X + i * w / 20, h - 0.1 - 0.05 - 0.045 * Math.cos(i * Math.PI * 0.5)]).concat([[X, h - 0.09], [-X, h - 0.09]]), zf - 0.02, zf, { color: [0.6, 0.7, 0.64], sides: false });
   const plateArt = (k, tall) => P.paint('b_plate' + k, 88, 88, (g, W) => {
     g.fillStyle = '#e6e2d6'; g.beginPath(); g.arc(44, 44, 43, 0, 7); g.fill(); g.strokeStyle = '#2f4f86'; g.lineWidth = 2.6; g.beginPath(); g.arc(44, 44, 38, 0, 7); g.stroke(); g.lineWidth = 3; g.setLineDash([3, 5]); g.beginPath(); g.arc(44, 44, 33, 0, 7); g.stroke(); g.setLineDash([]); g.beginPath(); g.arc(44, 44, 27, 0, 7); g.stroke();
     g.fillStyle = '#2f4f86'; g.fillRect(20, 58, 48, 2); if (tall) { g.beginPath(); g.moveTo(44, 22); g.lineTo(50, 58); g.lineTo(38, 58); g.fill(); g.beginPath(); g.arc(44, 23, 4, 0, 7); g.fill(); g.fillRect(55, 50, 3, 8); g.beginPath(); g.arc(56.5, 48, 2.6, 0, 7); g.fill(); } // one plate is not like the others: a tall veiled lady, holding out a hand to a child
@@ -115,15 +116,15 @@ function dresser(P) {
   });
   const A = plateArt(1), L = plateArt(2, true), plate = (b, x, y, z, r, rect, rz = 0) => b.at({ x, y: y + r, z, rx: 9, rz }, () => { b.card('decal', rect, 0, 0, 0, r * 2, r * 2); });
   const whole = P.part('whole', [0, 0, 0], b => {
-    [1.27, 1.6, 1.9].forEach(y => { b.bevel('wood', -X + 0.05, y - 0.025, zf + 0.01, X - 0.05, y, zb, 0.008, { color: [1.0, 1.22, 1.16] }); });
+    [1.27, 1.6, 1.9].forEach(y => { b.bevel('bone', -X + 0.05, y - 0.025, zf + 0.01, X - 0.05, y, zb, 0.008, { color: [0.56, 0.66, 0.6] }); });
     for (let k = 0; k < 3; k++) for (let i = 0; i < 7 - (k === 2 ? 1 : 0); i++) { const y = [0.932, 1.272, 1.602][k], r = k === 0 ? 0.135 : k === 1 ? 0.125 : 0.115; plate(b, -0.81 + i * 0.27 + (k === 2 ? 0.13 : 0), y, zb - 0.07, r, k === 1 && i === 4 ? L : A); }
     for (let i = 0; i < 6; i++) { const x = -0.7 + i * 0.28; b.lathe('porcelain', x, 1.5, zf + 0.02, [[0.022, 0], [0.036, 0.02], [0.04, 0.06], [0.034, 0.058], [0, 0.02]], 7, { color: [0.95, 0.96, 1.0] }); b.tube('brass', [[x, 1.6, zf + 0.02, 0.003], [x, 1.555, zf + 0.02, 0.003]], 3); }
   });
   const wreck = P.part('wreck', [0, 0, 0], b => {
-    b.at({ x: -X + 0.05, y: 1.6, z: 0, rz: -17 }, () => { b.bevel('wood', 0, -0.025, zf + 0.01, 1.85, 0, zb, 0.008, { color: [1.0, 1.22, 1.16] }); }); b.at({ x: 0.1, y: 0.95, z: F + 0.1, rz: 38, ry: 14 }, () => b.bevel('wood', 0, 0, -0.1, 1.1, 0.025, 0.12, 0.008, { color: [0.9, 1.1, 1.04] }));
+    b.at({ x: -X + 0.05, y: 1.6, z: 0, rz: -17 }, () => { b.bevel('bone', 0, -0.025, zf + 0.01, 1.85, 0, zb, 0.008, { color: [0.56, 0.66, 0.6] }); }); b.at({ x: 0.1, y: 0.95, z: F + 0.1, rz: 38, ry: 14 }, () => b.bevel('bone', 0, 0, -0.1, 1.1, 0.025, 0.12, 0.008, { color: [0.5, 0.6, 0.55] }));
     plate(b, -0.7, 1.66, zb - 0.07, 0.115, A, 20); plate(b, -0.81, 0.932, zb - 0.07, 0.135, A); plate(b, 0.0, 0.932, zb - 0.08, 0.125, L); // the lady, naturally, is fine
     let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) { const x = -1 + R() * 2, z = F - 0.1 - R() * R() * 1.1, r = 0.03 + R() * 0.06, a = R() * 6; b.at({ x, y: 0.008, z, ry: a * 60, rx: R() * 12 }, () => b.cut('porcelain', [[0, 0], [r, r * 0.2], [r * 0.7, r], [r * 0.1, r * 0.8]], 0, 0.006, { color: i % 3 ? [1, 1, 1] : [0.5, 0.62, 0.95] })); }
-    b.at({ x: 0.97, y: 0.11, z: F + 0.015, ry: 62, rz: -9 }, () => leaf(b, -1)); b.card('decal', crack(P), 0.3, 1.45, zb - 0.02, 1.2, 1.1);
+    b.at({ x: 0.97, y: 0.11, z: F + 0.015, ry: -62, rz: -9 }, () => leaf(b, -1)); b.card('decal', crack(P), 0.3, 1.45, zb - 0.02, 1.2, 1.1);
   }, { hidden: true });
   const last = P.part('leaf', [0.97, 0.11, F + 0.015], b => leaf(b, -1)); P.when(landed, n => { whole.visible = last.visible = n < 2; wreck.visible = n >= 2; });
   // on top of the counter: bread, a jug, and a list of who is allergic to what (nobody, any more)
@@ -132,20 +133,20 @@ function dresser(P) {
 
 /** Pip's supper, sent back in 1926: soup, one bite out of the bread, and a note nobody turned over. */
 export function supperTray(P, b) {
-  b.bevel('wood', -0.23, 0, -0.15, 0.23, 0.018, 0.15, 0.008, { color: [1.3, 0.8, 0.62] }); for (const s of [-1, 1]) b.box('wood', s * 0.23 - 0.01, 0.01, -0.15, s * 0.23 + 0.01, 0.045, 0.15, { color: [1.1, 0.66, 0.5] }); bowl(b, 0.05, 0.018, 0, 0.09, [1.2, 1.12, 0.95], 12); b.lathe('lacquer', 0.05, 0.06, 0, [[0.072, 0], [0, 0.004]], 12, { color: [1.3, 0.66, 0.2] }); spoon(b, -0.09, 0.018, 0.03); b.pillow('leather', 0.17, 0.04, 0.07, 0.07, 0.04, 0.06, { e: 0.7, nu: 7, nv: 4, color: [1.1, 0.75, 0.4] });
+  b.bevel('wood', -0.23, 0, -0.15, 0.23, 0.018, 0.15, 0.008, { color: [1.17, 0.94, 0.81] }); for (const s of [-1, 1]) b.box('wood', s * 0.23 - 0.01, 0.01, -0.15, s * 0.23 + 0.01, 0.045, 0.15, { color: [0.99, 0.77, 0.65] }); bowl(b, 0.05, 0.018, 0, 0.09, [1.2, 1.12, 0.95], 12); b.lathe('lacquer', 0.05, 0.06, 0, [[0.072, 0], [0, 0.004]], 12, { color: [1.3, 0.66, 0.2] }); spoon(b, -0.09, 0.018, 0.03); b.pillow('leather', 0.17, 0.04, 0.07, 0.07, 0.04, 0.06, { e: 0.7, nu: 7, nv: 4, color: [1.1, 0.75, 0.4] });
   b.at({ x: -0.14, y: 0.02, z: 0.09, rx: -16, ry: -12 }, () => b.card('paint', P.paint('b_note', 128, 100, (g, W, H) => { g.fillStyle = '#e4d8b8'; g.fillRect(0, 0, W, H); specks(g, W, H, 18, 'rgba(120,80,30,.14)', 1, 12, 9); g.strokeStyle = 'rgba(110,80,40,.35)'; g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke(); T.note.split('\n').forEach((l, i) => write(g, l, 9, 27 + i * 21, i === 2 ? 17 : 10.5, { style: 'crayon', color: i === 2 ? '#2d4f9a' : '#b03a2c', width: 1.8, seed: 31 + i, wobble: 0.9 })); g.strokeStyle = '#d49a20'; g.lineWidth = 2.5; g.beginPath(); g.arc(104, 82, 8, 0, 7); g.stroke(); }), 0, 0.075, 0, 0.19, 0.15));
 }
 
 /** Ice room. Frost creeps out from under the door. Behind it, once it breaks: Pip's supper tray, still steaming after a hundred years. */
 function coldroom(P) {
-  const { B, w, h, d } = P, X = w / 2, F = -d / 2, K = d / 2, dx = 0.52, dh = 2.02, rime = p => { const k = 0.85 + 0.5 * Math.max(0, 1 - p[1] / 0.9); return [1.05 * k, 1.12 * k, 1.3 * k]; };
-  B.box('wood', -X, 0, F, -dx, dh, K, { color: rime, skip: 'yYZX' }); B.box('wood', dx, 0, F, X, dh, K, { color: rime, skip: 'yYZx' }); B.bevel('wood', -X, dh, F, X, h - 0.08, K, 0.015, { color: rime, skip: 'Z' }); B.bevel('wood', -X - 0.04, h - 0.1, F - 0.05, X + 0.04, h, K, 0.02, { color: [0.9, 0.95, 1.1], skip: 'Z' });
+  const { B, w, h, d } = P, X = w / 2, F = -d / 2, K = d / 2, dx = 0.52, dh = 2.02, rime = p => { const k = 0.85 + 0.5 * Math.max(0, 1 - p[1] / 0.9); return [0.5 * k, 0.56 * k, 0.64 * k]; };
+  B.box('bone', -X, 0, F, -dx, dh, K, { color: rime, skip: 'yYZX' }); B.box('bone', dx, 0, F, X, dh, K, { color: rime, skip: 'yYZx' }); B.bevel('bone', -X, dh, F, X, h - 0.08, K, 0.015, { color: rime, skip: 'Z' }); B.bevel('bone', -X - 0.04, h - 0.1, F - 0.05, X + 0.04, h, K, 0.02, { color: [0.42, 0.48, 0.56], skip: 'Z' });
   for (const s of [-1, 1]) for (const y of [0.3, 1.1, 1.8]) B.box('iron', s > 0 ? dx + 0.03 : -X - 0.004, y, F - 0.012, s > 0 ? X + 0.004 : -dx - 0.03, y + 0.07, F + 0.01, { color: [0.8, 0.85, 0.95] });
   for (const s of [-1, 1]) B.bevel('wood', s > 0 ? dx - 0.02 : -dx - 0.05, 0, F - 0.03, s > 0 ? dx + 0.05 : -dx + 0.02, dh + 0.04, F + 0.03, 0.012, { color: [0.75, 0.72, 0.8] }); B.bevel('wood', -dx - 0.05, dh, F - 0.03, dx + 0.05, dh + 0.07, F + 0.03, 0.012, { color: [0.75, 0.72, 0.8] });
   plaque(B, label(P, 'cold', T.cold + '\n' + T.shut, 128, 52, { bg: '#b8c4cf', color: '#1d2c44' }), 0, 2.3, F - 0.02, 0.62, 0.25, { mat: 'iron' });
   // inside: white walls, two shelves, frozen things
   B.quad('snow', [dx, 0.02, K - 0.02], [-2 * dx, 0, 0], [0, dh, 0], { color: [0.8, 0.95, 1.25] }); for (const s of [-1, 1]) B.quad('snow', [s * dx, 0, s > 0 ? F : K], [0, 0, s > 0 ? d : -d], [0, dh, 0], { color: [0.6, 0.75, 1.05] }); B.quad('snow', [-dx, 0.02, K], [2 * dx, 0, 0], [0, 0, -d], { color: [0.8, 0.9, 1.2] });
-  for (const y of [0.85, 1.42]) B.box('wood', -dx, y, F + 0.03, dx, y + 0.035, K - 0.02, { color: [0.95, 1.05, 1.2], skip: 'xXZ' });
+  for (const y of [0.85, 1.42]) B.box('bone', -dx, y, F + 0.03, dx, y + 0.035, K - 0.02, { color: [0.55, 0.62, 0.72], skip: 'xXZ' });
   for (const [x, r] of [[-0.3, 0.13], [0.28, 0.11]]) { B.pillow('leather', x, 1.62 + r * 0.4, 0.1, r * 2, r * 2.5, r * 1.8, { e: 0.9, nu: 9, nv: 6, color: p => [0.9, 0.78, 0.86] }); } for (const x of [-0.32, 0.05, 0.36]) B.bevel('lacquer', x - 0.14, 0.02, -0.02, x + 0.13, 0.3 + Math.abs(x) * 0.3, 0.24, 0.03, { color: [0.62, 0.85, 1.1] });
   for (let i = 0; i < 9; i++) { const x = -dx + 0.06 + i * 0.115, l = 0.08 + P.rnd(0, 0.2); B.lathe('porcelain', x, dh - l, F - 0.01, [[0, 0], [0.016, l * 0.7], [0.022, l]], 5, { color: [0.8, 0.98, 1.3] }); }
   // Pip's tray
@@ -153,13 +154,13 @@ function coldroom(P) {
     supperTray(P, b);
   });
   const shut = P.part('shut', [dx - 0.02, 0.03, F - 0.02], b => {
-    const D = 2 * dx - 0.04; for (let i = 0; i < 5; i++) b.bevel('wood', -D + i * D / 5 + 0.003, 0, -0.05, -D + (i + 1) * D / 5 - 0.003, dh - 0.05, 0.03, 0.012, { color: p => { const k = (0.85 + (i % 2) * 0.14) * (1 + 0.55 * Math.max(0, 0.6 - p[1])); return [k * 0.95, k * 1.05, k * 1.28]; } });
+    const D = 2 * dx - 0.04; for (let i = 0; i < 5; i++) b.bevel('wood', -D + i * D / 5 + 0.003, 0, -0.05, -D + (i + 1) * D / 5 - 0.003, dh - 0.05, 0.03, 0.012, { color: p => { const k = (0.85 + (i % 2) * 0.14) * (1 + 0.55 * Math.max(0, 0.6 - p[1])); return [k * 0.4, k * 0.47, k * 0.56]; } });
     for (const y of [0.32, 1.62]) { b.cut('iron', [[0, y - 0.045], [-0.75, y - 0.02], [-0.8, y], [-0.75, y + 0.02], [0, y + 0.045]], -0.07, -0.05, { color: [0.95, 1.0, 1.15] }); } b.bevel('iron', -D + 0.03, 0.92, -0.1, -D + 0.12, 1.14, -0.05, 0.015, { color: [0.8, 0.84, 0.95] }); b.tube('iron', [[-D + 0.08, 1.04, -0.1, 0.016], [-D + 0.08, 1.04, -0.15, 0.016], [-D + 0.3, 1.0, -0.16, 0.02]], 6, { color: [1.1, 1.15, 1.3] });
     b.card('decal', frost(P), -D / 2, 0.55, -0.076, D, 1.1); b.at({ x: -D / 2, y: dh - 0.28, z: -0.054, rz: 180 }, () => b.card('decal', frost(P), 0, 0, 0, D, 0.52));
   });
   const split = P.part('split', [0, 0, 0], b => {
-    b.at({ x: dx - 0.02, y: 0.05, z: F - 0.02, ry: 74, rz: 5 }, () => { b.cut('wood', [[0, 0], [-0.36, 0], [-0.32, 0.5], [-0.42, 0.8], [-0.3, 1.2], [-0.4, 1.62], [-0.28, 1.97], [0, 1.97]], -0.05, 0.03, { color: [0.95, 1.05, 1.28] }); b.box('iron', -0.4, 1.59, -0.066, 0, 1.66, -0.05, { color: [0.95, 1, 1.15] }); });
-    for (const [x, z, ry, l, v] of [[-0.3, -0.62, 66, 1.3, 0.2], [0.35, -0.78, -72, 1.0, 0.19], [0.1, -0.52, 84, 0.8, 0.16]]) b.at({ x, y: 0.0, z, ry, rx: 1.5 }, () => { b.at({ rx: -90 }, () => b.cut('wood', [[-v / 2, -l / 2], [v / 2, -l / 2 + 0.1], [v / 2, l / 2 - 0.16], [0, l / 2], [-v / 2, l / 2 - 0.09]], 0.005, 0.06, { color: [0.95, 1.05, 1.28] })); });
+    b.at({ x: dx - 0.02, y: 0.05, z: F - 0.02, ry: -74, rz: 5 }, () => { b.cut('bone', [[0, 0], [-0.36, 0], [-0.32, 0.5], [-0.42, 0.8], [-0.3, 1.2], [-0.4, 1.62], [-0.28, 1.97], [0, 1.97]], -0.05, 0.03, { color: [0.4, 0.47, 0.56] }); b.box('iron', -0.4, 1.59, -0.066, 0, 1.66, -0.05, { color: [0.95, 1, 1.15] }); });
+    for (const [x, z, ry, l, v] of [[-0.3, -0.62, 66, 1.3, 0.2], [0.35, -0.78, -72, 1.0, 0.19], [0.1, -0.52, 84, 0.8, 0.16]]) b.at({ x, y: 0.0, z, ry, rx: 1.5 }, () => { b.at({ rx: -90 }, () => b.cut('bone', [[-v / 2, -l / 2], [v / 2, -l / 2 + 0.1], [v / 2, l / 2 - 0.16], [0, l / 2], [-v / 2, l / 2 - 0.09]], 0.005, 0.06, { color: [0.4, 0.47, 0.56] })); });
     for (const [x, z, s, r] of [[-0.75, -0.7, 0.13, 20], [0.55, -0.62, 0.1, 50], [0.05, -0.55, 0.16, 75], [-0.35, -0.92, 0.09, 10], [0.75, -0.95, 0.11, 35]]) b.at({ x, y: s * 0.4, z, ry: r, rx: r }, () => b.bevel('lacquer', -s / 2, -s / 2, -s / 2, s / 2, s / 2, s / 2, s * 0.2, { color: [0.7, 0.95, 1.25] }));
   }, { hidden: true });
   P.when(landed, n => { shut.visible = n < 3; split.visible = n >= 3; });
@@ -168,7 +169,7 @@ function coldroom(P) {
   let t = 0, t2 = 0; P.update(S => {
     const n = landed(S); creep.scale.z = 1 + 0.09 * Math.sin(S.t * 0.23) + n * 0.14; const gone = !!S.puz.case?.suet?.truth || suetDone(S); tray.visible = !gone;
     if (S.t > t) { t = S.t + (n >= 3 ? 0.22 : 0.5); S.emit(...B2w(P, (Math.random() - 0.5) * 0.9, n >= 3 ? 0.4 + Math.random() : 0.08, F - 0.1), { vx: Math.sin(P.ry * Math.PI / 180) * -0.3, vz: -Math.cos(P.ry * Math.PI / 180) * 0.3, vy: -0.03, life: 2.6, size: 0.25, grow: 0.3, alpha: 0.1, color: [0.65, 0.78, 1.0] }); }
-    if (n >= 3 && !gone) { const p = B2w(P, TX + 0.05, 1.0, F + 0.17); S.hint(p[0], p[1] + 0.15, p[2] + 0.45, 0xffb45c, 1.6, 2.6); S.glow(p[0], p[1], p[2] + 0.1, 0.9, 0.42, 0.24, 0.08); if (S.t > t2) { t2 = S.t + 0.3; puff(S, p, { vy: 0.3, life: 1.8, size: 0.07, grow: 0.12, alpha: 0.24, color: [1.0, 0.86, 0.66] }); } }
+    if (n >= 3 && !gone) { const p = B2w(P, TX + 0.05, 1.0, F + 0.17); S.hint(p[0], p[1] + 0.15, p[2] + 0.45, 0xffa860, 0.75, 2.4); S.glow(p[0], p[1], p[2] + 0.1, 0.8, 0.2, 0.11, 0.035); if (S.t > t2) { t2 = S.t + 0.3; puff(S, p, { vy: 0.3, life: 1.8, size: 0.07, grow: 0.12, alpha: 0.24, color: [1.0, 0.86, 0.66] }); } }
   });
 }
 export default { ki_stove, island, hangpots, dresser, coldroom };
