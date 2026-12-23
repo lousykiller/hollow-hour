@@ -2,14 +2,27 @@
 import * as THREE from 'three';
 
 export class Builder {
-  constructor(cell = 0.5) { this.cell = cell; this.buckets = new Map(); this.room = 'foyer'; this.ri = 0; this.uvScale = {}; }
+  constructor(cell = 0.5) { this.cell = cell; this.buckets = new Map(); this.room = 'foyer'; this.ri = 0; this.uvScale = {}; this.m = null; this.own = -1; }
+  /** Run fn with everything it draws moved by t = {x,y,z, rx,ry,rz (degrees), s (scale, number or [x,y,z])}. Nests. Textures stay glued to the object. */
+  at(t, fn) {
+    const keep = this.m, D = Math.PI / 180, s = t.s ?? 1;
+    const m = new THREE.Matrix4().compose(new THREE.Vector3(t.x || 0, t.y || 0, t.z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler((t.rx || 0) * D, (t.ry || 0) * D, (t.rz || 0) * D, 'YXZ')), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s));
+    this.m = keep ? keep.clone().multiply(m) : m; this.m.nm = new THREE.Matrix3().getNormalMatrix(this.m); try { fn(this); } finally { this.m = keep; }
+    return this;
+  }
+  /** Where a local point ends up in the world. */
+  world(x, y, z) { if (!this.m) return [x, y, z]; const v = new THREE.Vector3(x, y, z).applyMatrix4(this.m); return [v.x, v.y, v.z]; }
   setRoom(id, index) { this.room = id; this.ri = index; return this; }
   bucket(mat) {
     const k = this.room + '|' + mat; let b = this.buckets.get(k);
-    if (!b) this.buckets.set(k, b = { room: this.room, mat, pos: [], nrm: [], uv: [], col: [], ri: [], idx: [] });
+    if (!b) this.buckets.set(k, b = { room: this.room, mat, pos: [], nrm: [], uv: [], col: [], ri: [], own: [], idx: [] });
     return b;
   }
-  vert(b, p, n, u, v, c) { b.pos.push(p[0], p[1], p[2]); b.nrm.push(n[0], n[1], n[2]); b.uv.push(u, v); b.col.push(c[0], c[1], c[2]); b.ri.push(this.ri); return b.ri.length - 1; }
+  vert(b, p, n, u, v, c) {
+    if (this.m) { const e = this.m.elements, q = this.m.nm.elements, [x, y, z] = p, [i, j, k] = n;
+      p = [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]];
+      n = norm([q[0] * i + q[3] * j + q[6] * k, q[1] * i + q[4] * j + q[7] * k, q[2] * i + q[5] * j + q[8] * k]) || n; }
+    b.own.push(this.own); b.pos.push(p[0], p[1], p[2]); b.nrm.push(n[0], n[1], n[2]); b.uv.push(u, v); b.col.push(c[0], c[1], c[2]); b.ri.push(this.ri); return b.ri.length - 1; }
   tileOf(mat) { return this.uvScale[mat] || 1; }
   worldUV(mat, p, n) {
     const s = 1 / this.tileOf(mat), ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
@@ -79,6 +92,7 @@ export class Builder {
       g.setAttribute('aRoom', new THREE.BufferAttribute(Uint8Array.from(b.ri), 1));
       g.setIndex(new THREE.BufferAttribute(n > 65535 ? Uint32Array.from(b.idx) : Uint16Array.from(b.idx), 1));
       g.computeBoundingSphere(); g.computeBoundingBox();
+      if (this.own !== -1 || b.own.some(i => i !== -1)) g.userData.own = Int16Array.from(b.own); // which prop each vertex belongs to, for the light bake
       out.push({ room: b.room, mat: b.mat, geometry: g });
     }
     return out;

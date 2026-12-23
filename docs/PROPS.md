@@ -1,0 +1,43 @@
+# Modelling props
+
+Every model is a small function in `src/render/world/props/<zone>.js`, keyed by furniture `type` (or by one prop's `id`, which wins). Where things stand is data in `src/shared/props/*.js`; sizes are in `src/shared/props/sizes.js`. Read `common.js` first: `sidetable` and `nightlight` are worked examples.
+
+```js
+export default {
+  stool(P) { P.B.bevel('wood', -P.w/2, P.h - 0.05, -P.d/2, P.w/2, P.h, P.d/2, 0.015); P.B.legs('wood', P.w, P.d, 0, P.h - 0.05, 0.025, 'baluster'); },
+};
+```
+
+## Space
+You draw in the prop's own space, in metres. (0,0,0) is the middle of its footprint at its base. **The front faces -Z**, width runs along X. `P.w P.h P.d` are its size: the model must fill that box and not stick out of it more than a few centimetres, because the same box blocks people. `P.o` holds placement options, `P.rnd(a,b)` and `P.pick([...])` are seeded per prop, so copies differ and every phone agrees.
+
+## Drawing: `P.B`
+From `geo.js`: `quad box lathe tube surf`. From `shapes.js`: `bevel` (use it instead of box for anything seen close), `pillow` (cushions, sacks, stones, heads), `cut` (flat outline cut from board, carved shapes), `post`, `legs` (turned legs), `cloth` (drapes), `card`, `flatCard` (pictures). `B.at({x,y,z,rx,ry,rz,s}, () => {...})` moves and turns whatever is drawn inside, and nests. Everything takes `{color}`: `[r,g,b]` multiplied with the texture (may exceed 1), or a function of the point, good for dirt near the floor and fading.
+
+Materials: `wood panel oak bark` · `brass copper iron` · `velvet linen leather carpet wicker` · `porcelain lacquer marble stone tile bone` · `parchment plaster brick flag soot snow` · `leaf snowleaf` · `glass` (see-through) · `mirror` · `glowA` (always lit, colour = brightness), `glowB` (follows candles), `glowE` (follows electric light), `glowPaint` (picture lit from inside) · `paint` (cards from the picture sheet) · `decal` (pictures with see-through edges laid 2 mm off another surface: stains, chalk, lace, cobweb).
+
+`velvet leather lacquer linen porcelain` are pale, so tint them to any colour. Real things are not one flat colour: vary boards, darken undersides, add a worn edge.
+
+## Pictures and writing
+`P.paint(key, w, h, (g, w, h) => {...})` draws on the one shared 2048 sheet and returns a rect for `card`/`flatCard`. Budget: about 256x320 for a hero portrait, 128 for small things; reuse keys for copies. `import { write, specks } from '../paint.js'` gives stroke handwriting in `ink`, `chalk` or `crayon`. Never use system fonts for in-world handwriting. Words players read live in `src/shared/text/world.js` under your zone's key.
+
+## Light
+`P.candle(x,y,z)`, `P.lamp(x,y,z,[r,g,b],strength,reach,channel)` (0 follows candles and moon, 1 electric), `P.flame`, `P.halo`. Lamps are baked, cost nothing per frame, and must stay where they are. Use few and mean it: every view wants cold moonlight plus one warm place to look. All `fixtures.js` functions accept `P` in place of `C`.
+
+## Moving pieces
+`P.part(name, [x,y,z], (b, node) => {...}, {hidden, rx, ry, rz})` makes a piece with its own pivot. Draw with `b` (or `P.B`, the same thing inside). It returns an Object3D: set `position`, `rotation`, `scale`, `visible`, or `node.tint(r,g,b)`. Parts nest. They are batched, so they are cheap, but only make a part when it moves, hides or changes colour.
+
+`P.update(S => {...})` runs every frame while the room can be seen. `S` = `{ state, puz, flags, items, t, dt, snap, players, me, dist, near(m), light(room), glow, hint, emit, reduceFlash }`. `P.when(S => value, (value, instant) => {...})` runs only on change; jump straight to the end pose when `instant`. No `Math.random()` in anything two friends would compare; decoration may differ.
+
+The world never decides anything: it shows `state`. Decorative life (a rocking chair that stops when you look, a curtain, an eye that follows) is welcome and local. No strobing: nothing brighter or darker more than 3 times a second, and calmer when `S.reduceFlash`.
+
+## Bar
+- **Silhouette first.** Recognisable at arm's length on a phone, in the dark, by torchlight. Chunky, slightly crooked storybook shapes. No bare boxes.
+- **Then one surprise up close.** Something only a curious kid notices.
+- PG-14: creepy, sad and funny. Stains are fine, gore is not. No real brands, no copied characters.
+- Budget: ordinary piece 200 to 900 triangles, hero piece up to 4,000, whole room's furniture under 25,000.
+
+## Looking
+`node tools/look.mjs .shots/a.png --rooms kitchen "near('ki_stove')" "near('ki_stove',{side:-60,torch:true,lights:'dim'})" "setView('kitchen',0.5,-0.05)"` then read the PNGs. `near(id,{dist,side,up,at,torch,lights,puz,flags,players})`. `W=800 python3 tools/sheet.py .shots/s.png 2 a.png b.png` makes a contact sheet. Look at every model you make from two sides, in `dim` with the torch and in `on`, and fix what is ugly. Then look at the room from its doors.
+
+Before you hand over: `node tests/world/props.mjs`, `node tests/shared/map.mjs`, `node tools/build.mjs`, and zero console errors.

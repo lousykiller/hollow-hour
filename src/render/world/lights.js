@@ -73,11 +73,12 @@ export function buildSprites(mansion) {
     const m = new THREE.Mesh(g, mat); m.frustumCulled = false; m.renderOrder = 7; m.userData.sprites = true; mansion.rooms[id].add(m);
   }
   // dynamic halos (hazard lights, friends' torches, ghosts)
-  const N = 32, g = quadGeo(N, true), mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 8; let n = 0;
+  const N = 128, g = quadGeo(N, true), mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 8; let n = 0;
   return {
     mesh,
     begin() { n = 0; },
     add(x, y, z, size, r, gr, b) { if (n >= N) return; g.attributes.iPos.setXYZ(n, x, y, z); g.attributes.iA.setXYZW(n, size, 1, 2, 0); g.attributes.iC.setXYZ(n, r, gr, b); n++; },
+    flame(x, y, z, size) { if (n >= N) return; g.attributes.iPos.setXYZ(n, x, y, z); g.attributes.iA.setXYZW(n, size * 1.5, 0, 2, 0); g.attributes.iC.setXYZ(n, 1, 1, 1); n++; },
     end() { g.instanceCount = n; mesh.visible = n > 0; for (const k of ['iPos', 'iA', 'iC']) g.attributes[k].needsUpdate = true; },
   };
 }

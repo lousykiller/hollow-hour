@@ -35,7 +35,14 @@ hhW = modelMatrix * hhW; vHW = hhW.xyz;
   #ifdef HH_BAKED
   l0 = aL0; l1 = aL1; l2 = aL2; ri = int(aRoom + 0.5);
   #else
-  vec3 wn = normalize(mat3(modelMatrix) * objectNormal);
+  vec3 on = objectNormal;
+  #ifdef USE_BATCHING
+  on = mat3(batchingMatrix) * on;
+  #endif
+  #ifdef USE_INSTANCING
+  on = mat3(instanceMatrix) * on;
+  #endif
+  vec3 wn = normalize(mat3(modelMatrix) * on);
   vec3 dims = vec3(textureSize(uProbe0, 0));
   vec3 cell = (hhW.xyz + wn * 0.4 - uProbeMin) / uProbeStep;
   vec3 tc = (cell + 0.5) / dims;
@@ -150,4 +157,27 @@ export function shaftMaterial() {
         float near = smoothstep(0.4, 2.2, distance(vP, cameraPosition));
         gl_FragColor = vec4(vC * e * n * near * (1.0 + uFlash * 3.0), 1.0); }`,
   });
+}
+/** Glow for moving parts: one shared batch, so no room attribute. Colour comes from vertices times the part's own colour. */
+export function partGlowMaterial() {
+  return new THREE.ShaderMaterial({ vertexColors: true,
+    vertexShader: `#include <batching_pars_vertex>
+      varying vec3 vC; void main(){
+      #include <batching_vertex>
+      vC = color;
+      #ifdef USE_BATCHING_COLOR
+      vC *= getBatchingColor( getIndirectIndex( gl_DrawID ) ).rgb;
+      #endif
+      vec4 p = vec4(position, 1.0);
+      #ifdef USE_BATCHING
+      p = batchingMatrix * p;
+      #endif
+      gl_Position = projectionMatrix * modelViewMatrix * p; }`,
+    fragmentShader: `varying vec3 vC; void main(){ gl_FragColor = vec4(vC, 1.0); }` });
+}
+/** Soft dark patch where furniture meets the floor. uv = metres from the centre, color.xy = half size, color.z = softness. */
+export function contactMaterial() {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, vertexColors: true, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+    vertexShader: `varying vec2 vU; varying vec3 vC; void main(){ vU = uv; vC = color; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `varying vec2 vU; varying vec3 vC; void main(){ vec2 q = abs(vU) - vC.xy + 0.06; float d = length(max(q, 0.0)) + min(max(q.x, q.y), 0.0); float a = 1.0 - smoothstep(-0.10, vC.z, d); gl_FragColor = vec4(0.0, 0.0, 0.004, a * a * 0.72); }` });
 }

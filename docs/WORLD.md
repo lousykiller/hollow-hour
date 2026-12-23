@@ -19,7 +19,7 @@ PG-14: dried stains, a drag mark from the kitchen to the cellar door, one handpr
 | Geometry | Generated in code from small kits (bevelled box, lathe, sweep, cloth sheet, panel) | Contract: no model files |
 | Textures | Drawn once at load by GPU shaders into two 512 px texture arrays (colour + height; normal + roughness + metal). 256 px on low tier | No download, and one material for the whole static house |
 | Draw calls | Static room = one opaque mesh, plus at most one cut-out and one glow mesh. Layer index is per vertex | 3 to 5 rooms in view stay under 25 calls, leaving the rest for characters and effects |
-| Light | Ray traced at BUILD time in Node, with bounces and soft shadows, on the same generated geometry. Shell: lightmap at about 8 cm. Props: per vertex | Film quality for the price of a texture read; no bake wait on the phone |
+| Light | Ray traced per vertex while the game loads, furniture included (under a second on a laptop) | Good enough already, and no baked files to go stale |
 | Light states | Four separate light layers: MOON, FLAME (fires, candles, night-lights), LAMP (electric, after the fuses), DAWN. Each has a live colour and strength per room | off, dim, on, flicker, red and dawn are only uniforms. The power-on moment and the final sunrise cost nothing |
 | Bumps under baked light | Each room passes its main lamp positions, so normal maps and polished floors respond to them | Baked light alone looks flat |
 | Reflections | One small box-corrected cube map per shiny room, captured at load | Wet-looking marble and parquet. The ballroom mirrors use one captured in 1926 gold |
@@ -86,4 +86,6 @@ Each milestone ships with a screenshot sheet of every room at 844x390 in every l
 ## 6. Agreements with the other threads
 - Puzzle spots live in `src/shared/anchors.puzzles.js` (puzzles thread writes ids, the world thread may move positions). `src/shared/anchors.js` spreads them in. `type` names the prop to model there. Nobody hard-codes a position.
 - Every player-facing word painted in the world (signs, plaques, room names) lives in `src/shared/text/world.js`, keyed by id.
-- Not approved yet, so not built: an attic den above the nursery and Pip's Room (floor near y 10), reached by a dumbwaiter in the kitchen. Kept free for it: the space above the west wing, and the kitchen's west wall from z -17 to z -13.
+- **The Den** (approved): above the nursery, floor y 10, reached by the dumbwaiter hatch on the kitchen's west wall at z -10.2.
+- **Cases** (docs/CASES.md): the Signs of each resident are ours. Each truth object and gold replay needs a clear 4 by 4 m patch beside it.
+- How to model: docs/PROPS.md.
