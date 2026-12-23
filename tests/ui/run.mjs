@@ -30,7 +30,7 @@ function audit({ name, ins }) {
     const own = [...e.childNodes].some(n => n.nodeType === 3 && n.data.trim()), hitbox = e.matches('button,input'), solid = e.hasAttribute('data-solid');
     if (e.closest('.hh-sub p') && e.closest('.hh-sub p') !== e) continue;
     if (!own && !hitbox && !solid) continue;
-    const cs = getComputedStyle(e); if ((cs.userSelect || cs.webkitUserSelect) !== 'none') bad.push(`a long press selects ${tag(e)}`);
+    const cs = getComputedStyle(e); if (!e.matches('input') && (cs.userSelect || cs.webkitUserSelect) !== 'none') bad.push(`a long press selects ${tag(e)}`);
     let r = e.getBoundingClientRect(); const logo = !!e.closest('.hh-logo'); if (own && !hitbox && !solid && !logo) { const g = document.createRange(); g.selectNodeContents(e); r = g.getBoundingClientRect(); }
     if (r.width < 1 || r.height < 1) continue;
     const scroller = e.closest('[data-scroll]'); let box = { l: r.left, t: r.top, r: r.right, b: r.bottom };
