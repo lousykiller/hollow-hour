@@ -41,7 +41,9 @@ export const dollhouse = {
   id: 'dollhouse',
   init(api) { api.state.puz.dollhouse = { dolls: { pip: null, nettle: null, odette: null, alistair: null }, win: null, face: 0, falls: 0, duck: 0, pokeT: {} }; },
   step(api, dt) {
-    windows.step(api, dt); const s = api.state, c = s.puz.dollhouse.call; if (!c) return;
+    windows.step(api, dt); const s = api.state, z = s.puz.dollhouse, c = z.call;
+    for (const p in z.warned ?? {}) { const w = z.warned[p], q = s.players[p]; if (!q || s.t - w.t > 60) delete z.warned[p]; else if (s.t - w.t > 5 && danger(api, q, 13) >= 13) { delete z.warned[p]; if (nearP(api, w.by, 'nu_dollhouse', 4)) api.say('a3_watch_clear', { who: w.by, to: p }); } }   // and when she has gone by
+    if (!c) return;
     if (s.t - c.t > CALL_S || api.present().some(p => p !== c.by && s.players[p].room === c.r)) delete s.puz.dollhouse.call;
   },
   prompts(api, pid, out) { P(api, pid, out, 'dollhouse', 'look', 'nu_dollhouse', 'Look inside', { icon: 'house', pri: 2 }); },
@@ -53,7 +55,7 @@ export const dollhouse = {
       if (!DOLL_ROOMS.includes(a.call) || a.call === 'clock' || linked(api) < 2 || !cool(api, 'dh_call_' + pid, 0.5)) return; if (z.call?.r === a.call) { delete z.call; return; }
       const m = mid(a.call); z.call = { r: a.call, by: pid, t: api.t }; api.sfx('candle', m.x, m.y + 1, m.z); for (const p of api.present()) if (p !== pid) { api.sfx('tiny_creak', undefined, undefined, undefined, { to: p }); if (!(z.told ??= {})[p]) { z.told[p] = 1; api.say('dh_call', { to: p }); } } return;
     }
-    if (a.warn) { const p = api.state.players[a.warn]; if (p?.st === 'ok' && a.warn !== pid && cool(api, 'dh_warn_' + a.warn, WARN_S)) { api.sfx('whisper', undefined, undefined, undefined, { to: a.warn }); api.say('dh_warn', { to: a.warn }); } return; }
+    if (a.warn) { const p = api.state.players[a.warn]; if ((p?.st === 'ok' || p?.st === 'hidden') && a.warn !== pid && cool(api, 'dh_warn_' + a.warn, WARN_S)) { api.sfx('whisper', undefined, undefined, undefined, { to: a.warn }); api.say('a3_watch_hide', { who: pid, to: a.warn }); (z.warned ??= {})[a.warn] = { by: pid, t: api.t }; } return; }
     if (a.poke) return dollhouse.poke(api, pid, a.poke);
     if (a.duck) { if (z.duck || !api.take('duck')) return; z.duck = 1; flag(api, 'big_duck'); api.sfx('squeak', q.x, q.y + 1, q.z); api.say('g_bigduck'); api.shake(0.8); api.badge('big_duck'); api.stat(pid, 'gags', 1); return; }
     if (api.state.flags.dollhouse_done || z.win || !(a.doll in DOLLS)) return;

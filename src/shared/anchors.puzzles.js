@@ -61,5 +61,10 @@ PUZZLE_ANCHORS.push(
   ...[22.2, 23.2, 24.6, 25.6].map((x, i) => ({ id: 'ba_hook_' + (i + 1), room: 'ballroom', x, y: 0, z: -18.9, ry: 0, type: 'coat_hook', h: 1.6 })),
   { id: 'fo_book', room: 'foyer', x: -2.1, y: 0, z: 15.4, ry: 180, type: 'guest_book', h: 1.2 },
   { id: 'ws_jars', room: 'workshop', x: 6.3, y: 0, z: -11.8, ry: 90, type: 'jars', h: 1.2 },
+  // The serving hatch, from the dining room side, and the three clocks that wind the house
+  { id: 'di_hatch', room: 'dining', x: -16.9, y: 0, z: -7.4, ry: 180, type: 'hatch', h: 1.3 },
+  { id: 'wh_wind', room: 'westhall', x: -7.4, y: 5, z: 5.1, ry: 90, type: 'winder', h: 1.3 },
+  { id: 'di_wind', room: 'dining', x: -11.55, y: 0, z: -7.0, ry: 180, type: 'winder', h: 1.75 },
+  { id: 'li_wind', room: 'library', x: 20, y: 0, z: 8, ry: 90, type: 'winder', h: 1.75 },
   { id: 'od_bed', room: 'odette', x: 19.4, y: 5, z: 2.6, ry: 0, type: 'bed', h: 0.7 },
 );

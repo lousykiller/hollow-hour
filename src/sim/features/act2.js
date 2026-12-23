@@ -48,7 +48,7 @@ export const fuses = {
   },
 };
 
-// The serving hatch between the dining room and the kitchen. Knock and he comes to it, and while he listens there he hears little else, so
+// The serving hatch between the dining room and the kitchen. Ring and he comes to it, and while he listens there he hears little else, so
 // the others can slip past behind him. Nobody has to: he can always be sneaked past. Let go, and he stays LINGER seconds (longer for somebody on their own).
 // After HATCH_S he hands out a plate, slams it, and goes back to his rounds. state.puz.hatch = { until, t, off }. foes/suet.js reads until.
 export const HATCH_S = 22, LINGER = [9, 3], HATCH_REST = 9;
@@ -56,11 +56,11 @@ const PASSING = ['a2_sneak', 'a2_fuses', 'a2_valve'];
 export const hatch = {
   id: 'hatch',
   init(api) { api.state.puz.hatch = { until: 0, t: 0, off: 0 }; },
-  prompts(api, pid, out) { const z = api.state.puz.hatch; if (z && is(api, ...PASSING) && !api.state.flags.power_on && api.t > z.off) P(api, pid, out, 'hatch', 'knock', 'di_hatch', 'Knock on the hatch', { hold: 99, icon: 'hand', pri: 2, p: z.t / HATCH_S }); },
+  prompts(api, pid, out) { const z = api.state.puz.hatch; if (z && is(api, ...PASSING) && !api.state.flags.power_on && api.t > z.off) P(api, pid, out, 'hatch', 'ring', 'di_hatch', 'Ring for the cook', { hold: 99, icon: 'bell', pri: 2, p: z.t / HATCH_S }); },
   step(api, dt) {
     const z = (api.state.puz.hatch ??= { until: 0, t: 0, off: 0 }), q = api.anchors.di_hatch; if (!is(api, ...PASSING)) { z.t = z.until = 0; return; }
-    const on = api.t > z.off && holding(api, 'hatch:knock')[0]; if (!on) { z.t = Math.max(0, z.t - dt); return; }
-    z.t += dt; z.until = api.t + LINGER[api.present().length > 1 ? 1 : 0]; if (cool(api, 'hatch', 1.1)) api.sfx('knock', q.x, q.y + 1.2, q.z);
+    const on = api.t > z.off && holding(api, 'hatch:ring')[0]; if (!on) { z.t = Math.max(0, z.t - dt); return; }
+    z.t += dt; z.until = api.t + LINGER[api.present().length > 1 ? 1 : 0]; if (cool(api, 'hatch_line', 14)) api.say('a2_suet_bell', { who: 'suet' }); if (cool(api, 'hatch', 1.3)) api.sfx('servant_bell', q.x, q.y + 1.2, q.z);
     if (z.t < HATCH_S) return;
     z.t = z.until = 0; z.off = api.t + HATCH_REST; api.sfx('slam', q.x, q.y + 1.2, q.z); api.say(z.fed ? 'hatch_again' : 'hatch_plate', { to: on }); z.fed = 1; api.stat(on, 'gags', 1);
   },

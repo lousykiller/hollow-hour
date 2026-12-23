@@ -74,7 +74,7 @@ export const STEPS = [
   { id: 'a5_night', lines: [[2, 'new_goodnight']], done: api => F(api).goodnights && F(api).latch_rest, back: api => !F(api).latch_pinned && !api.state.puz.case.latch.done && 'a5_latch', solve: api => (phase(api, 'latch') === 'goodnight' ? goodnight.solve(api) : cases.solve(api, 'latch')), exit(api) { api.give('cyl_3'); api.toast('cyl_3'); sayLater(api, [2, 'a5_cylinder']); } },
 
   // The great clock will not open until the house is wound, and that takes three clocks at once.
-  { id: 'a5_wind', done: api => F(api).house_wound, solve: wind.solve },
+  { id: 'a5_wind', lines: [[29, 'a5_wind_pip']], done: api => F(api).house_wound, solve: wind.solve },
 
   { id: 'a6_clock', done: api => F(api).cylinders_in, solve: cylinders.solve, exit: api => { open(api, 'd_clock'); sayLater(api, [2, 'a6_clock_open']); } },
   { id: 'a6_film', during(api) { if (api.state.cp !== 'n_workshop' && anyIn(api, 'workshop')) api.checkpoint('n_workshop'); }, done: api => F(api).film_done && !api.state.scene, solve: film.solve, exit(api) { const c = herCatches(api.state); api.scene(c.length ? 'truth' : 'truth_free', 0, { c }); } },

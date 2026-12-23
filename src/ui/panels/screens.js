@@ -107,9 +107,10 @@ const HUNT = ['hush', 'suet', 'nettle', 'thorne', 'latch', 'keeper'];
 const roomAt = f => Object.keys(ROOM).find(k => { const r = ROOMS[k], b = r.b; return f.x >= b[0] && f.x <= b[2] && f.z >= b[1] && f.z <= b[3] && Math.abs(f.y - r.y) < 3.2; });
 const puppet = (art, cls = '') => h('i.hp-pup' + cls, svg(art));
 function dollhouse(ctx) {
+  const pals = s => Object.entries(s.players).filter(([id, q]) => q.st !== 'away' && id !== ctx.me()), out = s => HUNT.some(k => { const f = s.foes?.[k]; return f && f.vis !== 0 && !calm(f); }) || !!s.foes_near;
   const c = carry(ctx, { prefix: 'doll_', put: (room, k) => ctx.send({ doll: k, room }), take: room => { const z = ctx.state().puz.dollhouse.dolls, k = Object.keys(z).find(d => z[d] === room); if (k) ctx.send({ doll: k, room: null }); } }), B = {}, side = h('div.hp-side'), pups = h('div.hp-pups'), P = {}; let done = null, fin = 0, mark = null, gasp = null, look = 0, off = [];
   const pct = k => { const [x, y, w, q] = RECT[k]; return `left:${x / HOUSE_W * 100}%;top:${y / HOUSE_H * 100}%;width:${w / HOUSE_W * 100}%;height:${q / HOUSE_H * 100}%`; };
-  for (const k in ROOM) B[k] = h('button.hp-room', { 'data-spot': k, style: pct(k), onclick: () => c.spot(k, B[k]._full) }, h('span', ROOM[k]), h('i.hp-cand', icon('candle')));
+  for (const k in ROOM) B[k] = h('button.hp-room', { 'data-spot': k, style: pct(k), onclick: () => { if (!c.sel && !B[k]._full && pals(ctx.state()).length) { ctx.sfx('ui_tap'); ctx.send({ call: k }); } else c.spot(k, B[k]._full); } }, h('span', ROOM[k]), h('i.hp-cand', icon('candle')));
   B.clock = h('button.hp-clockface', { 'data-spot': 'clock', style: pct('clock'), 'aria-label': 'The little clock', onclick: () => { const z = ctx.state().puz.dollhouse; if (!z.face) { ctx.sfx('tiny_creak'); ctx.send({ face: 1 }); } else c.spot('clock', B.clock._full); } });
   const pic = svg(HOUSE()), el = h('div.hp-scene.hp-house', { style: '--ar:1.939' }, pic, ...Object.keys(ROOM).map(k => B[k]), B.clock, pups), lamps = Object.fromEntries([...pic.querySelectorAll('.room')].map(g => [g.dataset.r, g]));
   /** Stand a puppet in a room, u across (0 to 1). Walks if the room is the same, blinks over if not. */
@@ -119,15 +120,15 @@ function dollhouse(ctx) {
     if (q.room !== room || Math.abs(left - q.left) > 0.35) { setCls(e, 'walk', q.room === room); clearTimeout(q.t); q.t = setTimeout(() => setCls(e, 'walk', false), 420); e.style.left = left + '%'; e.style.top = top + '%'; e.style.setProperty('--h', (at ? 0.42 : size) * 138 / HOUSE_H * 100 + '%'); q.left = left; q.room = room; }
   }
   const U = { pip: 0.5, nettle: 0.72, odette: 0.55, alistair: 0.5 };
-  const p = { title: 'The dollhouse', hero: 1, at: 'nu_dollhouse', el, side, off: () => off.forEach(clearTimeout), sig: s => [{ ...s.puz.dollhouse, win: s.puz.dollhouse.win?.left }, s.satchel, s.found.length, s.flags.dollhouse_done, Object.values(s.players).map(q => q.st)],
+  const p = { title: 'The dollhouse', hero: 1, at: 'nu_dollhouse', el, side, off: () => off.forEach(clearTimeout), sig: s => [{ ...s.puz.dollhouse, win: s.puz.dollhouse.win?.left }, s.satchel, s.found.length, s.flags.dollhouse_done, Object.values(s.players).map(q => q.st), out(s)],
     live(s) { // everybody in the house, where they are right now. Including what should not be.
       const t = performance.now(); if (t < look) return; look = t + 160; const seen = new Set();
       for (const [id, q] of Object.entries(s.players)) { const r = q.st !== 'away' && roomAt(q); if (r) seen.add(r); const b = r && ROOMS[r].b; stand('p' + id, () => { const e = puppet(KID(colourOf(q)), '.kid'); e.append(h('i', portrait(q.char))); return e; }, r, b ? (q.x - b[0]) / (b[2] - b[0]) : 0, 0.56); if (P['p' + id]) { setCls(P['p' + id].el, 'asleep', q.st !== 'ok'); setCls(P['p' + id].el, 'me', id === (mark ?? ctx.me())); } }
       for (const k of HUNT) { const f = s.foes?.[k], r = f && f.vis !== 0 && !calm(f) && roomAt(f), b = r && ROOMS[r].b; stand('f' + k, () => puppet(DOLLART.five(), '.five'), r, b ? (f.x - b[0]) / (b[2] - b[0]) : 0, 0.78); if (r) seen.add('!' + r); }
-      for (const k in lamps) { setCls(lamps[k], 'on', seen.has(k)); setCls(lamps[k], 'bad', seen.has('!' + k)); }
+      const nr = s.foes_near?.x !== undefined && roomAt({ y: 0, ...s.foes_near }), cl = s.puz.dollhouse.call?.r;   // the room she is about to step into, a few seconds early
+      for (const k in lamps) { setCls(lamps[k], 'on', seen.has(k)); setCls(lamps[k], 'bad', seen.has('!' + k)); setCls(lamps[k], 'soon', nr === k && !seen.has('!' + k)); if (B[k]) setCls(B[k], 'called', cl === k); }
       // A candle in a window means go there alone. Whoever is watching the dollhouse sees what is in the room with them.
       const w = s.puz.dollhouse.win, lit = windows.lit(s); setCls(el, 'calling', lit.length > 0); for (const k in ROOM) { setCls(B[k], 'cand', lit.includes(k)); setCls(B[k], 'lean', !!s.puz.dollhouse.win?.at[k]?.say); setCls(lamps[k], 'cand', lit.includes(k)); } if (w && !done) { const r = Object.keys(w.at)[0], a = r && w.at[r], q = a && s.players[a.p], b = r && ROOMS[r].b, u = q ? (q.x - b[0]) / (b[2] - b[0]) : 0, side = u > 0.5 ? -1 : 1; if (a && a.p !== gasp) ctx.sfx('sting_soft'); gasp = a?.p ?? null; stand('five', () => puppet(DOLLART.five(), '.five'), q ? r : null, q ? Math.min(1, Math.max(0, u + side * (0.62 - 0.44 * Math.floor(a.t / CANDLE_S * 4) / 4))) : 0, 0.8); }
-      if (done && !fin) { const me = s.players[ctx.me()], r = me && roomAt(me), b = r && ROOMS[r].b; stand('five', () => puppet(DOLLART.five(), '.five'), r, b ? Math.min(1, (me.x - b[0]) / (b[2] - b[0]) + 0.16) : 0, 0.82); }
     },
     draw(s) {
       const z = s.puz.dollhouse, now = !!s.flags.dollhouse_done; c.draw(s, k => h('button.hp-chip.hp-dollchip', puppet(DOLLART[k](), '.still'), DOLL[k]));
@@ -135,10 +136,11 @@ function dollhouse(ctx) {
       for (const d in DOLL) stand('d' + d, () => puppet(DOLLART[d]()), z.dolls[d], U[d]);
       setCls(B.clock, 'open', !!z.face); B.clock.replaceChildren(z.face ? '' : icon('clock')); setCls(el, 'duck', !!z.duck);
       if (now && done === false) finale(s); done = now;
-      const pals = Object.entries(s.players).filter(([id, q]) => q.st !== 'away' && id !== ctx.me());
-      side.replaceChildren(...(now ? [h('p.hp-tip', 'Everyone is where they were at 3:07.')] : z.win ? [h('p.hp-tip', 'A candle in a window. Send somebody there, alone.')] : [h('h3', 'Dolls'), c.tray]), ...['note_watch', 'note_diary', 'note_order', 'note_photo'].map(n => (now || z.win ? null : clue(s, n))).filter(Boolean),
-        h('h3', 'There is a tiny you in here'), h('div.hp-row', ...pals.map(([id, q]) => h('button.hp-flick', { style: `--c2:${colourOf(q)}`, 'aria-label': 'Flick ' + nameOf(q), onclick: () => ctx.send({ poke: id }) }, portrait(q.char))),
-          h('button.hp-chip', { onclick: () => { el.classList.remove('shaking'); void el.offsetWidth; el.classList.add('shaking'); ctx.send({ shake: 1 }); } }, icon('warn'), 'Shake it'), s.satchel.includes('duck') && !z.duck ? h('button.hp-chip', { onclick: () => ctx.send({ duck: 1 }) }, icon('duck'), 'Put the duck in') : null));
+      const L = pals(s), hot = out(s);
+      side.replaceChildren(...(z.win && !now ? [h('p.hp-tip', 'A candle in a window. Send somebody there, alone.')] : now ? [] : [h('h3', 'Dolls'), c.tray]), ...['note_watch', 'note_diary', 'note_order', 'note_photo'].map(n => (now || z.win ? null : clue(s, n))).filter(Boolean),
+        // Somebody can stay here and guide the others. With her about, a friend's face warns them. With nobody about, it is a finger.
+        ...(L.length ? [h('h3', hot ? 'She is out. Tap a friend to warn them' : 'There is a tiny you in here'), h('div.hp-row' + (hot ? '.hot' : ''), ...L.map(([id, q]) => h('button.hp-flick', { style: `--c2:${colourOf(q)}`, 'aria-label': (hot ? 'Warn ' : 'Flick ') + nameOf(q), onclick: () => { if (hot) ctx.sfx('ui_tap'); ctx.send(hot ? { warn: id } : { poke: id }); } }, portrait(q.char)))), h('p.hp-tip', 'Tap a room to light the way there.')] : now ? [h('p.hp-tip', 'Everybody in the house is in here too. Everybody.')] : []),
+        s.satchel.includes('duck') && !z.duck ? h('button.hp-chip', { onclick: () => ctx.send({ duck: 1 }) }, icon('duck'), 'Put the duck in') : '');
     } };
   /** The lamps go out one room at a time. The nursery comes back on, and there are five. */
   function finale(s) {
