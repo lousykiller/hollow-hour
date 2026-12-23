@@ -66,7 +66,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
   let eDown = false; const eUp = e => { if (e.code === 'KeyE') eDown = false; }; addEventListener('keyup', eUp);
 
   let party = {};   // last known {code, url, solo}, for the pause sheet and the link
-  const OVER = { pause: 1, settings: 1, leave: 1, chapters: 1 }, NOTICE = { full: 1, noroom: 1, offline: 1, closed: 1, lost: 1 };
+  const OVER = { pause: 1, settings: 1, leave: 1, chapters: 1, full_how: 1 }, NOTICE = { full: 1, noroom: 1, offline: 1, closed: 1, lost: 1 };
   /** Screens: title create join lobby loading hud credits. Sheets: pause settings leave wheel. Moments: card blackout wake. Trouble: connecting reconnecting hostchanged full noroom offline closed lost. */
   function show(screen, data = {}) {
     for (const k of ['code', 'url', 'solo']) if (data[k] !== undefined) party[k] = data[k];
