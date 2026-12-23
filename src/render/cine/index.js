@@ -11,6 +11,7 @@ import { clamp, pathAt, shotAt, stepAt, keyLight } from './kit.js';
 import intro from './stage/intro.js';
 
 export const STAGES = { intro };
+const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
 export function createCinema({ render, audio, ui, line, send, host }) {
@@ -53,24 +54,24 @@ export function createCinema({ render, audio, ui, line, send, host }) {
       else if (kind === 'shake') render.shake(key);
       else if (kind === 'say') {
         const who = o.who || (s.stage.speaker?.(key)), l = line(key, who ? { who, char: who } : {}), secs = audio.voiceSecs?.(l) || sayLen(l.text); if (late > secs * 0.5) continue;
-        s.c.talk[who || l.who] = t + secs - 0.2; ui.say({ ...l, now: true, dur: Math.max(l.dur || 0, secs + 0.3) });
+        s.c.talk[who || l.who] = t + secs - 0.2; ui.say({ ...l, radio: o.radio, now: true, dur: Math.max(l.dur || 0, secs + 0.3) });
       }
     }
   }
 
   function update(view, dt) {
     const sc = view.state?.scene;
-    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } close(); audio.music(view.state.flags.music || 'explore1'); after = 1; screen.end(k === 'intro' ? line('in_goal').text : ''); return { ...view, snap: true }; }
+    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.T > 3) markSeen(k); if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } close(); audio.music(view.state.flags.music || 'explore1'); after = 1; screen.end(k === 'intro' ? line('in_goal').text : ''); return { ...view, snap: true }; }
     if (!sc || !STAGES[sc.k]) { if (after > 0) { after -= dt; screen.fade(clamp(after)); } screen.idle(dt); return view; }
     const s = on || open(view), D = sc.data || {}, first = s.wait && !D.wait;
-    if (D.wait) { if ((hereT -= dt) < 0) { hereT = 1; send({ t: 'here' }); } }
+    if (D.wait) { if ((hereT -= dt) < 0) { hereT = 1; send({ t: 'here', seen: seenIt(sc.k) ? 1 : 0 }); } }
     else { // ride our own clock, eased toward the host's
       const host = view.hostT - sc.t0; s.T = first || Math.abs(host - s.T) > 0.5 ? host : s.T + dt + (host - s.T) * Math.min(1, dt * 2); if (first) s.last = s.T > 2 ? s.T - 0.1 : -0.001; s.wait = false;
     }
     const T = clamp(s.T, 0, s.c.dur); if (!D.wait) { if (!D.cut) cues(s, s.last, T); s.last = Math.max(s.last, T); }
     s.cut = D.cut ? Math.min(1, s.cut + dt / 0.4) : 0;
     const v = picture(s, view, T, dt);
-    const voters = Object.values(view.state.players).filter(p => p.st === 'scene').length, votes = Object.keys(D.skip || {}).length;
+    const need = Object.entries(view.state.players).filter(([id, p]) => p.st === 'scene' && !D.seen?.[id]), voters = need.length, votes = need.filter(([id]) => D.skip?.[id]).length; // friends who have seen it are happy to skip
     screen.show({ ...s.stage.screen?.(T), waiting: D.wait ? Object.values(view.state.players).filter(p => p.st !== 'away').length > 1 : false, black: D.wait ? 1 : Math.max(s.cut, s.stage.fade?.(T) || 0), skip: !D.wait && !D.cut && SCENES[s.k].skip && T > 1.5 && T < s.c.dur - 2 ? { votes, voters, mine: !!D.skip?.[view.me] } : null }, dt);
     return { ...v, snap: first };
   }

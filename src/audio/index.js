@@ -302,7 +302,7 @@ export function createAudio(opts = {}) {
       pend.delete(pr); release(key);
       if (!buf || speaking.get(name) !== id || disposed) return;
       const prev = speaking.get(name + ':v'); if (prev && !offline) prev.kill(ac.currentTime);
-      const v = playBuf(buf, { ...o, prio: 8, bus: G.voice, wet: name === 'wren' ? 0.03 : name.startsWith('keeper') || name === 'odette' ? 0.6 : 0.2 });
+      const v = playBuf(buf, { ...o, prio: 8, bus: o.radio ? radio() : G.voice, wet: o.radio ? 0 : name === 'wren' ? 0.03 : name.startsWith('keeper') || name === 'odette' ? 0.6 : 0.2 });
       if (v) speaking.set(name + ':v', v);
     });
     pend.add(pr);
@@ -321,12 +321,12 @@ export function createAudio(opts = {}) {
   function speak(l, o = {}) {
     const k = voKey(l); if (!k) return 0; const [file, secs] = vo.index.lines[k]; if (!ac || !unlocked) return secs;
     const who = l.char || l.who, id = ++babbleId, asked = ac.currentTime; vo.now.set(who, id);
-    voBuf(file).then(buf => {
-      if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
+    const pr = voBuf(file).then(buf => {
+      pend.delete(pr); if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
       const prev = vo.now.get(who + ':v'); if (prev) prev.kill(ac.currentTime);
       const v = playBuf(buf, { ...o, prio: 9, bus: l.radio ? radio() : G.voice, wet: l.radio ? 0 : 0.08 }); if (v) { vo.now.set(who + ':v', v); duck(0.4, secs); }
     });
-    return secs;
+    pend.add(pr); return secs;
   }
   // the walkie-talkie: recordings are clean, so the same voice can be on the radio now and beside you later
   function radio() {

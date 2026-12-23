@@ -17,9 +17,9 @@ export const scenes = {
       if (api.state.step === 'a0_van') api.goto('a0_van'); // the objective and the hints start counting now
     }
   },
-  /** A phone says its picture is up. */
-  here(api, pid) { const s = api.state.scene; if (s?.data.wait) { s.data.here ??= {}; s.data.here[pid] = 1; s.data.first ??= api.t; } },
-  /** A vote to skip. {on:false} takes it back. */
+  /** A phone says its picture is up, and whether it has shown this scene before. */
+  here(api, pid, i) { const s = api.state.scene; if (s?.data.wait) { s.data.here ??= {}; s.data.here[pid] = 1; if (i.seen) { s.data.seen ??= {}; s.data.seen[pid] = 1; } s.data.first ??= api.t; } },
+  /** A vote to skip. {on:false} takes it back. Only first-timers have to agree: once everyone has seen it, one vote skips. */
   skip(api, pid, i) { const s = api.state.scene; if (!s || !SCENES[s.k]?.skip || s.data.cut) return; s.data.skip ??= {}; if (i.on === false) delete s.data.skip[pid]; else s.data.skip[pid] = 1; },
   step(api) {
     const s = api.state.scene; if (!s) return; const d = s.data, all = Object.entries(api.state.players).filter(([, p]) => p.st !== 'away');
@@ -28,8 +28,8 @@ export const scenes = {
       if (all.every(([id]) => d.here?.[id]) || api.t - d.since > WAIT_FIRST || (d.first !== undefined && api.t - d.first > WAIT_REST)) { d.wait = 0; delete d.skip; }
       return;
     }
-    if (!d.skip || d.cut) return;
+    if (!d.skip || d.cut || !Object.keys(d.skip).length) return;
     const watching = all.filter(([, p]) => awake(api, p)); // a phone that is locked or gone never holds up the rest
-    if (watching.length ? watching.every(([id]) => d.skip[id]) : Object.keys(d.skip).length) { d.cut = 1; s.dur = Math.min(s.dur, api.t - s.t0 + CUT_S); }
+    if (watching.every(([id]) => d.skip[id] || d.seen?.[id])) { d.cut = 1; s.dur = Math.min(s.dur, api.t - s.t0 + CUT_S); }
   },
 };
