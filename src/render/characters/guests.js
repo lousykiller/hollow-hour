@@ -78,7 +78,7 @@ export function createGuest({ variant, look = variant, quality } = {}) {
     const arms = (r, l) => { P.rot('shR', r[0], r[1], r[2]); P.rot('elR', r[3], r[4] || 0, 0); P.rot('shL', l[0], l[1], l[2]); P.rot('elL', l[3], l[4] || 0, 0); };
     switch (mode) {
       case 'waltz': P.mov('sway', 0, 0.035 * Math.abs(beat), 0); P.rot('sway', 0.02, 0.12 * sw, 0.09 * sw); P.rot('hat', 0.05 * beat, -0.1 * sw, 0.09 * sw); P.mov('hat', 0, 0.012 * beat, 0); arms([1.15, -0.55, 0.75, 0.55 + 0.06 * beat], [1.0, 0.75, -0.45, 1.25 + 0.05 * beat]); break; // one arm out, one round a waist that is not there
-      case 'notice': P.rot('sway', -0.12, 0, 0.16); P.rot('hat', 0.1, 0, 0.32); arms([0.25, 0, 0.3, 0.35], [0.25, 0, -0.3, 0.35]); break; // head on one side. Did somebody move?
+      case 'notice': P.rot('sway', -0.12 + 0.03 * Math.sin(T * 1.9 + ph), 0, 0.16 + 0.03 * Math.sin(T * 1.1)); P.rot('hat', 0.1, 0.05 * Math.sin(T * 1.5), 0.32); arms([0.25, 0, 0.3, 0.35], [0.25, 0, -0.3, 0.35]); break; // head on one side. Did somebody move?
       case 'ask': P.rot('sway', -0.14 - 0.05 * beat, 0, 0.05 * sw); P.rot('hat', -0.12, 0, 0); arms([1.45 + 0.08 * beat, 0.05, 0.12, 0.25], [1.45 - 0.08 * beat, -0.05, -0.12, 0.25]); break; // both arms out. May I
       case 'take': P.mov('sway', 0, 0.06, 0); P.rot('sway', -0.2, 0, 0.1 * Math.sin(T * 12)); P.rot('hat', 0.2, 0, 0.2 * Math.sin(T * 9)); arms([1.5, 0.45, 0, 0.9], [1.5, -0.45, 0, 0.9]); break;
       case 'bow': { const k = smooth(0, 0.7, t) * smooth(2.2, 1.6, t); P.rot('sway', -0.75 * k, 0, 0); P.rot('waist', 0.55 * k); P.rot('hat', 0.2 * k); P.mov('hat', 0, 0.05 * k, -0.16 * k); arms([0.75 * k, -0.9 * k, 0.1, 1.2 * k], [-0.5 * k, 0, -0.35, 0.2]); break; }

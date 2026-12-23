@@ -121,6 +121,8 @@ function glove(face, side, grip, pull) {
   g.updateMatrixWorld = () => { face.updateWorldMatrix(true, false); const o = g.out * lerp(0.80, 1, smooth(0, 0.4, g.k || 0)); m.visible = g.out > 0.02; T.makeTranslation(pull[0] * (1 - o), pull[1] * (1 - o), pull[2] * (1 - o)); g.matrixWorld.copy(face.matrixWorld); m.matrixWorld.multiplyMatrices(face.matrixWorld, M.multiplyMatrices(T, grip)); if (side < 0) m.matrixWorld.multiply(FLIP); };
   g.curl(0); return g;
 }
+/** the same tailor made one more, for something with a much longer arm. A loose prop: group, curl(0..1) */
+export function longGlove() { const geo = once('long:glove', () => { const q = heroMesh([...gloveParts().map(o => o.color === '#f0ece2' ? { ...o, color: '#d9d4c6' } : o), { color: '#12141d', k: K.cloth, rough: 0.95, g: tube([V(0, -0.35, 0), V(0, -1.2, -0.02), V(0.05, -3, -0.1), V(0, -7, -0.2)], t => 0.106 + 0.05 * t + 0.007 * Math.sin(t * 170), { seg: 90, sides: 14, flat: 0.8, normal: [1, 0, 0] }) }], {}).geometry; q.translate(0, -0.3, 0); return q; }), m = new THREE.Mesh(geo, heroMaterial()), g = new THREE.Group(); m.frustumCulled = false; m.renderOrder = 1001; g.add(m); g.mat = m.material; g.mesh = m; g.curl = v => { m.material.uniforms.uM.value = clamp(v, 0, 1) * 1.05; }; return g; }
 const FLIP = new THREE.Matrix4().makeScale(-1, 1, 1);
 const hold = (x, y, z, up, palm, k = 1) => { const Y = V(...up).normalize(), Z = V(...palm).addScaledVector(Y, -V(...palm).dot(Y)).normalize(), X = V().crossVectors(Y, Z); return new THREE.Matrix4().makeBasis(X, Y, Z).scale(V(k, k, k)).setPosition(x, y, z); };
 

@@ -108,7 +108,7 @@ export function tryReach(api, f, ps, reach, reachT, dt) { // returns the caught 
 }
 // EVERY FOE TEACHES FIRST. Before anybody in this house can take you there is one safe beat that shows how it works (docs/FOES.md, First lessons).
 // The foe plays the beat itself at the start of its first scene and sets flags.lesson_<id>, so a chapter jump can never leave it out. Until then it can only throw you.
-const NEED = { suet: 'suet', nettle: 'nettle', thorne: 'thorne', latch: 'latch' };
+const NEED = { suet: 'suet', nettle: 'nettle', thorne: 'thorne', latch: 'latch', longhand: 'longhand' };
 export const knows = (s, id) => !!s.flags['lesson_' + id];
 export const learn = (s, id) => { s.flags['lesson_' + id] = 1; };
 /** A teaching line: once a night, and only if it has been written. */

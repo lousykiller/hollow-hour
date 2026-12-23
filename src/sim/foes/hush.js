@@ -78,12 +78,12 @@ export default {
     // her visit runs out, whatever she is doing: walking, listening or stopped in a doorway
     f._srch = Math.max(0, (f._srch || 0) - dt); f._stay = (f._stay ?? 45) - dt; const by1 = awake(s).some(p => near(p, f, 10)); f._near = by1 ? (f._near || 0) + dt : Math.max(0, (f._near || 0) - dt * 0.5);
     if (!f._spot || dist(f._spot, f) > 1.2) f._spot = { x: f.x, z: f.z, t: 0 }; else f._spot.t += dt;
-    if (!(f._srch > 0) && (f._stay <= 0 || f._near > HUSH.loiter) || f._spot.t > HUSH.idle) return bye(api, f, by(s, HUSH.rest) * 0.6);
+    if (!(f._srch > 0) && (f._stay <= 0 || f._near > HUSH.loiter) || f._spot.t > HUSH.idle) return bye(api, f, by(s, HUSH.rest) * 0.9);
     if (f._ear > 0) { f._ear -= dt; if (f._go) turn(f, face(f, f._go), 3, dt); return; }
     if (f._pause > 0) { f._pause -= dt; setMode(f, 'listen'); f.yaw = wrap(f.yaw + Math.sin(api.t * 0.9) * dt * 0.8); return; }
     // walk the rounds: a few rooms, never the same one twice, then away
     if (!f._go) { const hot = f._srch > 0 && f._see, B = f._been ||= {}, all = awake(s), want = q => (hot ? dist(q, hot) + Math.abs(q.y - hot.y) * 3 : Math.abs(Math.min(...all.map(p => dist(p, q) + Math.abs(p.y - q.y) * 2.5)) - 9) + dist(q, f) * 0.3 + (B[q.room] ? 14 : 0) - (watched(s) && WATCH[q.room] ? 12 : 0)) + api.rng() * 6;
-      const c = stops(api).filter(q => dist(q, f) > 1.5 || Math.abs(q.y - f.y) > 2).map(q => [want(q), q]).sort((a, b) => a[0] - b[0]); let q = null; for (const e of c.slice(0, 5)) if (way(api, f, e[1])) { q = e[1]; break; } if (!q) return bye(api, f, by(s, HUSH.rest) * 0.6); B[q.room] = 1; f._go = { x: q.x, y: q.y, z: q.z, why: 'round' }; }
+      const c = stops(api).filter(q => dist(q, f) > 1.5 || Math.abs(q.y - f.y) > 2).map(q => [want(q), q]).sort((a, b) => a[0] - b[0]); let q = null; for (const e of c.slice(0, 5)) if (way(api, f, e[1])) { q = e[1]; break; } if (!q) return bye(api, f, by(s, HUSH.rest) * 0.9); B[q.room] = 1; f._go = { x: q.x, y: q.y, z: q.z, why: 'round' }; }
     const r = this.walk(api, f, f._go, f._srch > 0 ? HUSH.search : HUSH.patrol, dt, f._go.why === 'round'); setMode(f, r === 'door' ? 'reach' : 'glide');
     if (r === 'there' || r === 'stuck' || r === 'halt') { f._go = null; f._pause = 1.5 + api.rng() * 2.5; }
   },
