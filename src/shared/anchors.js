@@ -234,6 +234,8 @@ const list = [
   { id: 'mz_sundial', room: 'maze', x: MAZE.centre.x, y: 0, z: MAZE.centre.z, ry: 0, type: 'use', h: 1.05 },
   { id: 'mz_grave_pip', room: 'maze', x: MAZE.centre.x - 2.6, y: 0, z: MAZE.centre.z - 3, ry: 180, type: 'clue' },
   { id: 'fo_brick', room: 'foyer', x: 7, y: 5, z: 7.9, ry: 90, type: 'mark' }, // the papered-over door the Hush leaves through
+  { id: 'di_shelf', room: 'dining', x: -7.15, y: 0, z: -6.5, ry: 90, type: 'mark', h: 1.9 }, // Willow's gap between the china cats, over the night-light
+  { id: 'wh_wolf', room: 'westhall', x: -10.98, y: 5, z: 11.7, ry: 270, type: 'mark' }, // middle of the bare wall, 5 m wide, the night-light 3.5 m across from it
   { id: 'mz_grave_biscuit', room: 'maze', x: MAZE.centre.x - 1, y: 0, z: MAZE.centre.z - 3, ry: 180, type: 'clue' },
 ];
 export const ANCHORS = Object.fromEntries(list.map(a => [a.id, a]));
