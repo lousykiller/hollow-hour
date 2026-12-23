@@ -273,7 +273,6 @@ export const SCRIPT = {
   // Morning: Gerald was not found
   ep_chair: { who: 'pip', tag: 'chalk', text: 'MAMA SAID I COULD' }, // under Mother's chair, in the epilogue dining room
   ep_window: { who: 'wren', text: "There's a light on in the attic. Did we do the attic?", dur: 5 },
-  ep_window_card: { who: 'house', tag: 'card', text: 'The attic light goes out.', dur: 5 },
   // Everybody Home: Gerald was found. Donna is at the gate, with a thermos, as she is every year.
   ep_donna_1: { who: 'donna', text: 'Gerald?', dur: 5 },
   ep_donna_2: { who: 'gerald', text: 'Donna? You got tall.', dur: 5 },
