@@ -97,7 +97,7 @@ export function wayBack(api) {
 }
 function setObjective(api) {
   const back = wayBack(api); if (back) { api.state.objective = { id: api.state.step + '_back', text: OBJECTIVES[api.state.step + '_back'], x: back.x, y: back.y, z: back.z, room: back.room ?? null }; return; }
-  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = (!api.state.chase && OBJECTIVES[id + '_back']) || OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
+  const id = goal(api), g = solve(api)[0], a = g && (typeof g.go === 'string' ? api.anchors[g.go] : g.go), t = OBJECTIVES[id]; api.state.objective = t ? { id, text: t, ...(a ? { x: a.x, y: a.y, z: a.z, room: a.room ?? null } : {}) } : null;
 }
 export function goto(api, id) {
   const s = BY[id]; if (!s) return; const S = api.state; S.step = id; S.stepT = 0; S.act = id === 'end' ? 8 : id === 'end_minute' ? 7 : +id[1]; S.guide = guideFor(S.act); S.puz.hint = { n: 0, shown: [], k: goal(api), t: 0 };
