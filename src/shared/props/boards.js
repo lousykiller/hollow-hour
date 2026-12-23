@@ -4,6 +4,6 @@ const SIGNED = [['d_parlor', 'foyer'], ['d_dining', 'foyer'], ['d_library', 'foy
 const file = {};
 for (const [id, from] of SIGNED) {
   const d = DOORS.find(q => q.id === id), to = d.a === from ? d.b : d.a, b = ROOMS[from].b, before = file[from], x = d.axis === 'x', side = x ? Math.sign((b[1] + b[3]) / 2 - d.z) : Math.sign((b[0] + b[2]) / 2 - d.x);
-  file[from] = P => { before?.(P); P.put('roomboard', d.x + (x ? 0 : side * 0.28), d.z + (x ? side * 0.28 : 0), x ? (side > 0 ? 180 : 0) : (side > 0 ? 270 : 90), { y: d.y + d.h + 0.22, text: to }); };
+  file[from] = P => { before?.(P); P.put('roomboard', d.x + (x ? 0 : side * 0.28), d.z + (x ? side * 0.28 : 0), x ? (side > 0 ? 180 : 0) : (side > 0 ? 270 : 90), { y: d.y + d.h + 0.2, text: to }); };
 }
 export default file;
