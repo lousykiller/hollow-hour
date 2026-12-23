@@ -24,6 +24,8 @@ export const SIZES = {
   // garden
   flowerbed: [2.2, 0.6, 2.2, 'low see'], pane: [0.9, 2.1, 0.5, 'see'], planter: [2.4, 0.75, 0.8, 'low see'], bigpot: [0.7, 1.4, 0.7, 'see'], potcupboard: [1.3, 2.1, 0.7, 'hide'], fernwall: [1.6, 2.4, 0.6], basinpool: [1.6, 0.6, 1.6, 'low see'],
   sundial: [0.8, 1.05, 0.8, 'see'], grave: [0.7, 0.9, 0.25, 'see'], pathlantern: [0.4, 2.4, 0.4, 'see'], statue: [0.8, 2.3, 0.8], hollowhedge: [1.3, 2.2, 0.9, 'hide'], gardenbench: [1.5, 0.85, 0.55, 'low see'],
+  // the den (1986)
+  nest: [2.5, 0.45, 2.0, 'low see'], milkcrate: [0.42, 0.36, 0.42, 'low see'], bowlstack: [1.2, 1.0, 0.5, 'see'], bike: [1.6, 1.0, 0.4, 'see'], dumbwaiter: [1.1, 1.9, 0.3, 'ghost'], comics: [1.2, 0.2, 0.9, 'ghost'], tallywall: [3.2, 1.8, 0.03, 'ghost'], drawnmap: [1.5, 1.1, 0.03, 'ghost'], stringlights: [7, 0.4, 9, 'ghost'], backpack: [0.4, 0.5, 0.3, 'ghost'],
   // yard
   log: [5.6, 0.75, 0.8, 'low see'], fountain: [3.2, 2.4, 3.2, 'see'], sledge: [0.6, 0.35, 1.2, 'low see'], mailbox: [0.4, 1.3, 0.4, 'see'], topiary: [1.0, 2.0, 1.0],
   // things on walls or ceilings, or too small to block anyone

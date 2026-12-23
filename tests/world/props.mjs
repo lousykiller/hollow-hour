@@ -5,7 +5,7 @@ let bad = 0; const fail = (...a) => { bad++; console.log('FAIL', ...a); };
 for (const p of PROPS) if (p.type !== '_block' && p.type !== '_post') { const [x0, z0, x1, z1] = ROOMS[p.room].b; if (p.x < x0 || p.x > x1 || p.z < z0 || p.z > z1) fail('outside room', p.id); }
 { const ids = new Set(); for (const p of PROPS) { if (ids.has(p.id)) fail('duplicate id', p.id); ids.add(p.id); } }
 // one occupancy grid per floor level
-const G = 0.1, RAD = 0.3, X0 = -36, Z0 = -75, NX = 660, NZ = 1200, levels = [0, 5, -5, 20], grids = {};
+const G = 0.1, RAD = 0.3, X0 = -36, Z0 = -75, NX = 660, NZ = 1200, levels = [0, 5, -5, 20, 10], grids = {};
 const lvl = r => r.low ?? r.y;
 for (const L of levels) {
   const g = new Uint8Array(NX * NZ).fill(1), fill = (x0, z0, x1, z1, v, high) => { for (let k = Math.max(0, Math.ceil((z0 - Z0) / G)); k <= Math.min(NZ - 1, Math.floor((z1 - Z0) / G)); k++) for (let i = Math.max(0, Math.ceil((x0 - X0) / G)); i <= Math.min(NX - 1, Math.floor((x1 - X0) / G)); i++) g[i + k * NX] = v; };
@@ -21,7 +21,7 @@ for (const L of levels) {
   grids[L] = g;
 }
 const cell = (x, z) => Math.round((x - X0) / G) + Math.round((z - Z0) / G) * NX;
-const seeds = { 0: [[0, 38], [0, 10], [-13, 3], [-8.2, -19.2], [9, -4], [0, -4]], 5: [[-9, 8], [9, 9], [0, 13.6]], '-5': [[-20.5, -6.4]], 20: [[-4, -21]] }, reach = {};
+const seeds = { 0: [[0, 38], [0, 10], [-13, 3], [-8.2, -19.2], [9, -4], [0, -4]], 5: [[-9, 8], [9, 9], [0, 13.6]], '-5': [[-20.5, -6.4]], 20: [[-4, -21]], 10: [[-16, 9]] }, reach = {};
 const N8 = [1, -1, NX, -NX];
 for (const L of levels) { const seen = new Uint8Array(NX * NZ), q = []; for (const [x, z] of seeds[L]) { const c = cell(x, z); if (grids[L][c]) fail('seed blocked', L, x, z); else if (!seen[c]) { seen[c] = 1; q.push(c); } } for (let h = 0; h < q.length; h++) for (const d of N8) { const n = q[h] + d; if (n >= 0 && n < NX * NZ && !seen[n] && !grids[L][n]) { seen[n] = 1; q.push(n); } } reach[L] = seen; }
 const near = (L, x, z, r) => { const n = Math.ceil(r / G); let best = 9; for (let k = -n; k <= n; k++) for (let i = -n; i <= n; i++) { const c = cell(x + i * G, z + k * G); if (reach[L][c]) best = Math.min(best, Math.hypot(i, k) * G); } return best; };
@@ -34,10 +34,10 @@ for (const a of [...Object.values(ANCHORS), ...NIGHTLIGHTS]) {
 function walk(L, a, b) { const g = grids[L], s = cell(a.x, a.z), t = cell(b.x, b.z), D = new Map([[s, 0]]), q = [s]; for (let h = 0; h < q.length; h++) { const c = q[h]; if (Math.hypot((c % NX) - (t % NX), ((c / NX) | 0) - ((t / NX) | 0)) < 3) return D.get(c) * G; for (const [d, w] of [[1, 1], [-1, 1], [NX, 1], [-NX, 1], [NX + 1, 1.41], [NX - 1, 1.41], [1 - NX, 1.41], [-1 - NX, 1.41]]) { const n = c + d; if (n < 0 || n >= NX * NZ || g[n] || D.has(n)) continue; D.set(n, D.get(c) + w); q.push(n); } } return Infinity; }
 for (const k of ['c1', 'c2', 'c3', 'c4']) { const ids = [k + '_s', ...Array.from({ length: 12 }, (_, i) => `${k}_${i + 1}`), k + '_end'].filter(i => ANCHORS[i]); for (let i = 0; i < ids.length - 1; i++) { const a = ANCHORS[ids[i]], b = ANCHORS[ids[i + 1]]; if (a.y !== b.y || onRamp(a) && onRamp(b)) continue; const st = Math.hypot(a.x - b.x, a.z - b.z), w = walk(a.y, a, b); if (w > st * 1.7 + 1.5) fail('chase', ids[i], '->', ids[i + 1], 'straight', st.toFixed(1), 'walk', w === Infinity ? 'none' : w.toFixed(1)); } }
 // sealed pockets: every spot the game's own navigation calls standable must connect to the rest of its floor
-{ const { buildWorld } = await import('../../src/shared/world.js'), MAP = await import('../../src/shared/mapdata.js'), { PROPS: BLOCK } = await import('../../src/shared/props.js');
-  const N = buildWorld(MAP, BLOCK).warmNav(), comp = new Int32Array(N.nodes.length).fill(-1), sets = [];
+{ const { buildWorld } = await import('../../src/shared/world.js'), MAP = await import('../../src/shared/mapdata.js');
+  const N = buildWorld(MAP, COLLIDERS).warmNav(), comp = new Int32Array(N.nodes.length).fill(-1), sets = [];
   for (const s of N.nodes) { if (comp[s.id] >= 0) continue; const c = sets.length, q = [s]; comp[s.id] = c; for (let h = 0; h < q.length; h++) for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const m = N.near(q[h].i + i, q[h].j + j, q[h].y); if (m && comp[m.id] < 0) { comp[m.id] = c; q.push(m); } } sets.push(q); }
-  sets.sort((a, b) => b.length - a.length); const main = new Set([sets[0], sets.find(s => s[0].y === 20)]);
+  sets.sort((a, b) => b.length - a.length); const main = new Set([sets[0], sets.find(s => s[0].y === 20), sets.find(s => s[0].y === 10)].filter(Boolean));
   const spot = n => [n.i, n.j, n.y.toFixed(1)].join(), ok = new Set([...main].flatMap(s => s.map(spot))); // shared room edges are stored twice: same spot, not a pocket
   for (const s of sets) if (!main.has(s) && !s.every(n => ok.has(spot(n)))) fail('sealed pocket', s.length, 'cells at', s[0].x.toFixed(1), s[0].y.toFixed(1), s[0].z.toFixed(1)); }
 console.log(bad ? bad + ' problems' : 'props ok', PROPS.length, 'props', COLLIDERS.length, 'colliders');

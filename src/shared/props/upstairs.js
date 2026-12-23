@@ -1,4 +1,4 @@
-// West Hall, Nursery, Pip's Room, East Hall, Odette's Room (all at y 5)
+// West Hall, Nursery, Pip's Room, East Hall, Odette's Room (all at y 5), and the Den above the nursery (y 10)
 export default {
   westhall({ put, N, S, W, E }) {
     W('wardrobe', 15.1, { id: 'wh_hide', w: 1.2 }); E('closet', -1.5, { id: 'wh_toilet' }); put('nightlight', -7.5, 11.5, 90, { id: 'n_west' });
@@ -25,5 +25,11 @@ export default {
     N('canopybed', 20.7, { id: 'od_bed' }); N('sidetable', 19.25, { id: 'od_bedside' }); N('trimirror', 13.3, { id: 'od_mirror' });
     S('vanity', 17, { id: 'od_vanity' }); put('stool', 17, 14.6, 0); S('sidetable', 12.0, { id: 'od_tray' }); put('dressform', 21.7, 14.6, 45); put('chaise', 18.8, 9.6, 60);
     W('desk', 3.6, { id: 'od_desk' }); W('trunk', 12.2); put('birdcage', 21.9, 11.2, 0, { y: 7.4 });
+  },
+  den({ put, N, S, W, E }) {
+    put('dumbwaiter', -13.32, 5, 90, { id: 'de_dumb', y: 10.35 }); put('nest', -19.35, 6.6, 270, { id: 'de_bed' }); put('tallywall', -16.5, 4.18, 180, { id: 'de_wall', y: 10.5 });
+    put('milkcrate', -15, 13.45, 0, { id: 'de_radio' }); put('milkcrate', -14.4, 13.4, 20); put('milkcrate', -19.6, 8.3, 10, { id: 'de_crate' }); W('bowlstack', 11.3, { id: 'de_bowls' });
+    put('bike', -13.7, 8.6, 90, { id: 'de_bike' }); put('comics', -17.4, 8.4, 25, { id: 'de_comics' }); put('drawnmap', -17.9, 13.8, 0, { id: 'de_map', y: 10.7 }); put('backpack', -18.7, 5.0, 200, { id: 'de_pack' }); put('stringlights', -17, 9, 0, { id: 'de_lights', y: 12.3 });
+    E('trunk', 11.6, { id: 'de_trunk', w: 1.0 });
   },
 };

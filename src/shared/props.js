@@ -1,7 +1,6 @@
 // Where every piece of furniture stands and what it blocks. Pure data, no THREE. Used by movement, monster paths, camera, light bake and rendering.
 //
-// PROPS[i]     = { id, type, room, x, y, z, ry:0, col:[w,h,d], low, see, flag }       what blocks people, as docs/TECH.md defines it. One entry per box, already turned, so ry is always 0.
-// COLLIDERS[i] = { b:[x0,y0,z0,x1,y1,z1], room, id, type, low, see, flag }            the same boxes by their corners
+// COLLIDERS[i] = { b:[x0,y0,z0,x1,y1,z1], room, id, type, low, see, flag }            what blocks people, one entry per box. Read by shared/world.js
 // FURNITURE[i] = { id, type, room, x, y, z, ry, w, h, d, solid, low, see, hide, o }   what to draw. ry in degrees: 0 faces -Z, 90 -X, 180 +Z, 270 +X
 //   low  true: a person can vault it with JUMP (tops out under 1.0 m)
 //   see  true: does not block line of sight or light much (tables, chairs, railings)
@@ -10,7 +9,7 @@ import { ROOMS } from './mapdata.js';
 import { SIZES } from './props/sizes.js';
 import front from './props/front.js';        // yard, foyer, parlor, dining
 import service from './props/service.js';    // kitchen, stairs, cellar
-import upstairs from './props/upstairs.js';  // west hall, nursery, Pip's room, east hall, Odette
+import upstairs from './props/upstairs.js';  // west hall, nursery, Pip's room, east hall, Odette, the Den
 import grand from './props/grand.js';        // library, gallery, ballroom, workshop, tower
 import garden from './props/garden.js';      // glasshouse, maze
 
@@ -53,5 +52,4 @@ function boxes(p) {
 }
 const R3 = v => Math.round(v * 1000) / 1000;
 export const COLLIDERS = FURNITURE.filter(p => p.solid).flatMap(p => boxes(p).map(b => ({ b: b.map(R3), room: p.room, id: p.id, type: p.type, low: p.low, see: p.see, ...(p.flag ? { flag: p.flag } : {}) })));
-export const PROPS = COLLIDERS.map(({ b, ...c }) => ({ ...c, x: R3((b[0] + b[3]) / 2), y: b[1], z: R3((b[2] + b[5]) / 2), ry: 0, col: [R3(b[3] - b[0]), R3(b[4] - b[1]), R3(b[5] - b[2])] }));
 export const PROP = Object.fromEntries(FURNITURE.map(p => [p.id, p]));

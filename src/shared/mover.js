@@ -17,19 +17,21 @@ export function createMover(char = 'milo') {
     if (sprinting) { m.stam = Math.max(0, m.stam - dt / sprintTime); if (m.stam === 0) m.winded = MOVE.winded; } else if (!m.winded) m.stam = Math.min(1, m.stam + dt / MOVE.refill);
     let v = mag < 0.08 ? 0 : carrying ? MOVE.carry : m.sneak ? MOVE.sneak : sprinting ? MOVE.sprint : MOVE.walk;
     if (m.winded) v *= 0.8; if (m.stumble) v *= 0.25; v *= slow;
-    const s = Math.sin(m.yaw), c = Math.cos(m.yaw), tx = (c * mx - s * mz) * v, tz = (-s * mx - c * mz) * v, k = 1 - Math.exp(-dt * (m.ground ? 14 : 5));
+    const s = Math.sin(m.yaw), c = Math.cos(m.yaw), tx = (c * mx - s * mz) * v, tz = (-s * mx - c * mz) * v, k = 1 - Math.exp(-dt * (m.knocked > 0 ? 1.5 : m.ground ? 14 : 5)); m.knocked = Math.max(0, (m.knocked || 0) - dt);
     m.vx += (tx - m.vx) * k; m.vz += (tz - m.vz) * k;
     if (v === 0 && Math.hypot(m.vx, m.vz) < 0.05) m.vx = m.vz = 0;
     const jumped = !frozen && !carrying && input.jump && m.ground && !m.stumble; if (jumped) { m.vy = MOVE.jump; m.ground = false; }
     const ox = m.x, oz = m.z; m.hit = world.moveBody(m, m.vx * dt, m.vz * dt, dt, doorsOpen);
     m.speed = Math.hypot(m.x - ox, m.z - oz) / Math.max(dt, 1e-4); m.jumped = jumped;
     if (m.speed > 0.4) m.face = Math.atan2(-(m.x - ox), -(m.z - oz));
-    m.anim = !m.ground ? (m.vy > 0 ? 'jump' : 'fall') : m.stumble ? 'stumble' : m.speed < 0.3 ? 'idle' : m.sneak ? 'sneak' : m.speed > 4.4 ? 'run' : 'walk';
+    m.anim = m.knocked > 0 ? 'thrown' : !m.ground ? (m.vy > 0 ? 'jump' : 'fall') : m.stumble ? 'stumble' : m.speed < 0.3 ? 'idle' : m.sneak ? 'sneak' : m.speed > 4.4 ? 'run' : 'walk';
     m.noise = (m.landed > 3 ? NOISE.land : m.speed < 0.3 ? 0 : m.sneak ? NOISE.sneak : m.speed > 4.4 ? NOISE.sprint : NOISE.walk) * soft;
     if (m.ground && m.speed > 0.3) { m.step += m.speed * dt; }
     if (input.torch !== undefined) m.torch = !!input.torch;
     m.batt = m.torch && !arena ? Math.max(0.15, m.batt - dt / battery) : Math.min(1, m.batt + (m.torch ? 0 : dt / MOVE.recharge));
   };
+  /** A shove from a boss: {vx,vy,vz,stun}. */
+  m.knock = e => { m.vx = +e.vx || 0; m.vz = +e.vz || 0; m.vy = +e.vy || 3; m.ground = false; m.knocked = m.stumble = Math.min(3, +e.stun || 0.8); };
   m.teleport = e => { m.x = e.x; m.y = e.y; m.z = e.z; if (e.yaw !== undefined) m.yaw = e.yaw; m.vy = m.vx = m.vz = 0; m.ground = true; if (e.n !== undefined) m.n = e.n; };
   const r2 = v => Math.round(v * 100) / 100;
   m.pose = () => ({ x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r2(m.yaw), face: r2(m.face ?? m.yaw), pitch: r2(m.pitch), anim: m.anim, torch: m.torch ? 1 : 0, sneak: m.sneak ? 1 : 0, noise: r2(m.noise), stam: r2(m.stam), batt: r2(m.batt), n: m.n });
