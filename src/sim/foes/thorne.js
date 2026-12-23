@@ -2,9 +2,10 @@
 // leaves none, and crossing your own trail confuses him. Lit lanterns slow him and calm the hedge.
 import { THORNE as T, BRIAR } from '../../shared/foes.js';
 import { MAZE } from '../../shared/mapdata.js';
-import { caseOf, released, release, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, hear, sees, gagged, later, canCatch, size } from './util.js';
+import { caseOf, released, release, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, hear, sees, gagged, later, canCatch, size, stepTo, wrap, knows, learn, teach } from './util.js';
 
 const STEPS = ['a4_lamps', 'a4_sundial', 'a4_chase'], out = p => p.z < -34 && p.y < 3, LAMPS = ['mz_lamp_1', 'mz_lamp_2', 'mz_lamp_3', 'mz_lamp_4'];
+const THORNE_READ = 2.5; // how fast he reads, bent over
 const isLit = (api, i) => { const l = api.state.puz.lamps?.lit; return !!l && !!l[i]; };
 const lampNear = (api, o, r = T.lampR) => LAMPS.some((id, i) => isLit(api, i) && dist(api.anchors[id], o) < r);
 
@@ -24,6 +25,7 @@ export default {
     f._at = 0;
     if (s.boss?.id !== 'thorne') s.boss = { id: 'thorne', ph: 1, t: 0, prog: 0, goal: 4, lamps: [0, 0, 0, 0] };
     const B = s.boss, ps = upright(s).filter(out), hot = st === 'a4_chase'; B.t += dt; B.lamps = [0, 1, 2, 3].map(i => +isLit(api, i)); B.prog = B.lamps.reduce((a, b) => a + b, 0); B.ph = hot ? 2 : 1;
+    if (!knows(s, 'thorne')) { if (hot) learn(s, 'thorne'); else { this.prints(api, ps); this.lesson(api, f, ps, dt); return; } }
     this.prints(api, ps); this.briars(api, ps, dt); this.beasts(api, f, ps, dt); if (s.boss !== B) return; this.trim(api, f, ps, dt); trail(f, api.t);
     if (hot) {
       if (!s.chase) { s.chase = { id: 'c5', ph: 'dread', t: 0, leg: 0, gap: 20, heat: 0.4, prog: 0 }; B.t = 0; api.say('c5_thorne_start', { who: 'thorne' }); api.music('chase'); f._wait = s.flags.c5_soft ? 6 : 3; f._see = null; setMode(f, 'listen'); f._rch = null; }
@@ -48,6 +50,25 @@ export default {
     if (hot) { // no print to read in the dark: he storms toward whoever is nearest, faster the further away he is
       const p = ps.reduce((a, q) => !a || dist(q, f) < dist(a, f) ? q : a, null), d = dist(p, f); f.tgt = p.pid; s.chase.gap = d; s.chase.heat = clamp(1.05 - d / 22, 0.4, 1); go(api, f, p, (d > 18 ? by(s, T.c5)[2] : by(s, T.c5)[0]) * slow, dt); setMode(f, 'chase'); return; }
     this.read(api, f, ps, slow, dt);
+  },
+  // The lesson. Small footprints come round the corner, past whoever is standing there, and stop. A minute behind them comes somebody very tall, bent double,
+  // reading them one at a time. He goes by close enough to touch and does not look up. Where they stop, he stops. Then something rings a long way off.
+  lesson(api, f, ps, dt) {
+    const s = api.state, L = f._les ||= { ph: 0, t: 0 }; L.t += dt;
+    if (L.ph === 0) {
+      const p = s.stepT > 9 && !s.scene && ps.find(p => p.z < -38); f.vis = 0; // after the chapter card and Pip's first line
+      if (!p) return; const way = api.world.path(p, api.anchors.mz_sundial, s), P = [{ x: p.x, z: p.z }]; if (!way?.length) return learn(s, 'thorne'), void (f.vis = 1);
+      let left = 15; for (const q of way) { const a = P[P.length - 1], d = dist(a, q); if (d < 0.05) continue; const k = Math.min(1, left / d); P.push({ x: a.x + (q.x - a.x) * k, z: a.z + (q.z - a.z) * k }); left -= d * k; if (left <= 0) break; }
+      const gate = api.anchors.mz_in, b = dist(gate, p) || 1, back = Math.min(3.2, b); P.unshift({ x: p.x + (gate.x - p.x) / b * back, z: p.z + (gate.z - p.z) / b * back }); P.reverse();
+      const T0 = []; for (let i = 1; i < P.length; i++) { const a = P[i - 1], c = P[i], d = dist(a, c), n = Math.max(1, Math.round(d / 0.55)); for (let j = 0; j < n; j++) T0.push([a.x + (c.x - a.x) * j / n, a.z + (c.z - a.z) * j / n, Math.atan2(a.x - c.x, a.z - c.z)]); }
+      for (const q of T0) { const dx = q[0] - p.x, dz = q[1] - p.z, d = Math.hypot(dx, dz); if (d < 2.4) { const nx = Math.cos(q[2]), nz = -Math.sin(q[2]), k = 0.95 * (1 - (d / 2.4) ** 2); q[0] += nx * k; q[1] += nz * k; } } // round the player, not through them
+      L.p = T0.map(q => [+q[0].toFixed(2), +q[1].toFixed(2), +q[2].toFixed(2)]); s.tracks = [...(s.tracks || []), ...L.p.map((q, i) => [q[0], q[1], +(api.t - 6 + i * 0.05).toFixed(2), 'old', q[2]])].sort((a, b) => a[2] - b[2]); L.i = 0; L.ph = 1; L.t = 0; Object.assign(f, { x: L.p[0][0], y: 0, z: L.p[0][1], yaw: L.p[0][2], _path: null }); return;
+    }
+    const at = L.p[L.i]; if (L.ph === 1) { if (L.t < 1.6) return; f.vis = 1; if (L.t - dt < 1.6) api.sfx('thorne_sniff', f.x, 0.5, f.z); f.sniff = 1; f.tgt = null; setMode(f, 'track'); let m = THORNE_READ * dt; while (m > 0 && L.i < L.p.length) { const q = { x: L.p[L.i][0], y: 0, z: L.p[L.i][1] }, r = stepTo(api, f, q, m, dt, { ghost: 1, turn: 4 }); m -= r.m; if (dist(q, f) < 0.05) { if (++L.i % 7 === 0) api.sfx('thorne_sniff', f.x, 0.5, f.z); } else break; } if (L.i >= L.p.length) { L.ph = 2; L.t = 0; f.sniff = 0; } return; }
+    if (L.ph === 2) { setMode(f, L.t < 0.5 ? 'track' : 'puzzled'); if (L.t > 0.9) teach(api, 'new_tracks', 'pip'); if (L.t > 4.6) { L.ph = 3; L.t = 0; L.i = L.p.length - 1; api.sfx('lantern', L.p[0][0], 1, L.p[0][1]); api.sfx('hedge_rustle', L.p[0][0], 1, L.p[0][1]); } return; }
+    if (L.ph === 3) { setMode(f, 'listen'); turn(f, wrap(L.p[Math.max(0, L.i - 1)][2] + Math.PI), 3, dt); if (L.t > 1.1) { L.ph = 4; L.t = 0; } return; }
+    let m = 4.4 * dt; setMode(f, 'walk'); while (m > 0 && L.i >= 0) { const q = { x: L.p[L.i][0], y: 0, z: L.p[L.i][1] }; m -= stepTo(api, f, q, m, dt, { ghost: 1, turn: 6 }).m; if (dist(q, f) < 0.05) L.i--; else break; }
+    if (L.i < 0 && (L.t > 9 || !ps.some(p => dist(p, f) < 30 && clear(api, p, f, 1.5, 2)))) { learn(s, 'thorne'); s.tracks = (s.tracks || []).filter(k => k[3] !== 'old'); const h = api.anchors.mz_thorne; Object.assign(f, { x: h.x, y: h.y, z: h.z, _les: null, _path: null, _wait: 4, vis: 1 }); setMode(f, 'track'); }
   },
   // follow the trail: nearest fresh print, then the next one by the same feet
   read(api, f, ps, slow, dt) {

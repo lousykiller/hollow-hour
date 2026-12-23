@@ -1,6 +1,7 @@
 // Shared helpers for hunters. Pure over the plain-JSON state. Keys starting with _ are host bookkeeping: still JSON (a new host
 // needs them) but never drawn.
 import { DOORS, NIGHTLIGHTS } from '../../shared/mapdata.js';
+import { SCRIPT } from '../../shared/script.js';
 
 export const TAU = Math.PI * 2;
 export const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
@@ -105,9 +106,16 @@ export function tryReach(api, f, ps, reach, reachT, dt) { // returns the caught 
   for (const p of ps) if (p.st === 'ok' && canCatch(api, p) && Math.abs(p.y - f.y) < 1.4 && dist(f, p) < reach + 0.35 && clear(api, f, p, 1.3, 1)) { f._rch = { pid: p.pid, t: 0 }; return null; }
   return null;
 }
+// EVERY FOE TEACHES FIRST. Before anybody in this house can take you there is one safe beat that shows how it works (docs/FOES.md, First lessons).
+// The foe plays the beat itself at the start of its first scene and sets flags.lesson_<id>, so a chapter jump can never leave it out. Until then it can only throw you.
+const NEED = { suet: 'suet', nettle: 'nettle', thorne: 'thorne', latch: 'latch' };
+export const knows = (s, id) => !!s.flags['lesson_' + id];
+export const learn = (s, id) => { s.flags['lesson_' + id] = 1; };
+/** A teaching line: once a night, and only if it has been written. */
+export function teach(api, id, who, sec = 0) { const T = api.state.taught ||= {}; if (T[id] || !SCRIPT[id]) return false; T[id] = 1; later(api, sec, id, who); return true; }
 // Everyone's way of being caught goes through here: play it, then hand the body to the lead's down rules.
 export function caught(api, f, p, kind) {
-  if (!canCatch(api, p)) return;
+  if (!canCatch(api, p)) return; if (NEED[kind] && !knows(api.state, NEED[kind])) { if (f) blow(api, p, f, kind, 5, 2); return; }
   api.emit({ t: 'scare', k: 'catch_' + kind, to: p.pid, x: p.x, y: p.y, z: p.z });
   if (f) { setMode(f, 'grab'); f.modeT = 0; f.tgt = p.pid; f._rch = null; }
   if (kind === 'hush' && (api.state.flags.hush_catches = (api.state.flags.hush_catches || 0) + 1) === 2) later(api, 8, 'clue_ankle');

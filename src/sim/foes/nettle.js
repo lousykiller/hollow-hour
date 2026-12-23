@@ -1,6 +1,6 @@
 // NANNY NETTLE. She moves only when nobody is looking. Someone must watch while others wind three keys and play the song.
 import { NETTLE } from '../../shared/foes.js';
-import { list, caseOf, released, release, upright, dist, clamp, clear, spawn, drop, setMode, go, caught, by, sees, yawTo, turn, size, gagged, near, later, canCatch, petWatch, petFree } from './util.js';
+import { list, caseOf, released, release, upright, dist, clamp, clear, spawn, drop, setMode, go, caught, by, sees, yawTo, turn, size, gagged, near, later, canCatch, petWatch, petFree, knows, learn, teach } from './util.js';
 export default {
   id: 'nettle',
   step(api, dt) {
@@ -14,6 +14,7 @@ export default {
     if (s.flags.nettle_rest) return;
     if (box.ok) { s.flags.nettle_calm = 1; f._cy = 0; api.music('calm'); return; }
     if (!s.flags.nettle_met) return this.inspect(api, f, B, dt);
+    if (!knows(s, 'nettle')) return this.lesson(api, f, dt);
     if (f.mode === 'grab') { if (f.modeT > 1.6) { const h = api.anchors.nu_nettle; Object.assign(f, { x: h.x, y: h.y, z: h.z, _path: null, _wait: 4 }); setMode(f, 'watched'); } return; }
     if (f._wait > 0) { f._wait -= dt; return; }
     if (gagged(api, f, dt, ['roadie'])) { f._creak = 0; setMode(f, 'watched'); return; } // a very small dog has her by the hem
@@ -32,9 +33,18 @@ export default {
     const s = api.state, I = B.insp ||= { t: 0, ph: 0, i: 0, d: 0, eyes: 0, bad: {}, at: {} }, beds = NETTLE.beds, ps = upright(s).filter(p => p.x < -11 && p.y > 3 && p.z > 2), n = Math.max(3, Math.min(5, size(s) + 1)), bedOf = p => beds.slice(0, n).findIndex(b => Math.hypot(p.x - b[0], p.z - b[1]) < 0.95); B.ph = 0; I.t += dt; s.flags.beds = n;
     const end = () => { s.flags.nettle_met = 1; s.flags.beds = 0; B.ph = 1; B.t = 0; B.insp = null; f._wait = 4; setMode(f, 'watched'); };
     if (I.ph === 0) { f.x = beds[0][0] - 1.9; f.z = NETTLE.lineZ; f.y = NETTLE.bedY; f.yaw = -Math.PI / 2; setMode(f, 'watched'); if (!I.said) { I.said = 1; api.light('nursery', 'on'); api.say('case_nettle_beds', { who: 'nettle' }); api.sfx('nettle_stop', f.x, f.y + 1.5, f.z); } if (I.t > 3 && ps.length && new Set(ps.map(bedOf).filter(i => i >= 0)).size >= ps.length || I.t > 15) { I.ph = 1; I.t = 0; } return; }
-    for (const p of ps) { const l = I.at[p.pid], v = l ? Math.hypot(p.x - l[0], p.z - l[1]) / dt : 0; I.at[p.pid] = [p.x, p.z]; const ok = bedOf(p) >= 0 && v < 0.5 && sees(api, p, f, 0.8, 16); I.bad[p.pid] = ok ? 0 : (I.bad[p.pid] || 0) + dt; if (I.bad[p.pid] > 1) { I.bad[p.pid] = -2.5; I.eyes++; api.emit({ t: 'scare', k: 'toy_eyes', to: p.pid, n: I.eyes, x: p.x, y: p.y, z: p.z }); api.sfx('toy_eye', p.x + 2, p.y + 1, p.z); if (I.eyes >= NETTLE.eyes + size(s) - 1) { end(); f._wait = 0; Object.assign(f, { x: p.x, z: p.z - 0.9 }); return caught(api, f, p, 'nettle'); } } }
+    for (const p of ps) { const l = I.at[p.pid], v = l ? Math.hypot(p.x - l[0], p.z - l[1]) / dt : 0; I.at[p.pid] = [p.x, p.z]; const ok = bedOf(p) >= 0 && v < 0.5 && sees(api, p, f, 0.8, 16); I.bad[p.pid] = ok ? 0 : (I.bad[p.pid] || 0) + dt; if (I.bad[p.pid] > 1) { I.bad[p.pid] = -2.5; I.eyes++; api.emit({ t: 'scare', k: 'toy_eyes', to: p.pid, n: I.eyes, x: p.x, y: p.y, z: p.z }); api.sfx('toy_eye', p.x + 2, p.y + 1, p.z); if (I.eyes >= NETTLE.eyes + size(s) - 1) { if (!knows(s, 'nettle')) { end(); api.emit({ t: 'scare', k: 'nettle_lean', to: p.pid, soft: 1, x: f.x, y: f.y, z: f.z }); return; } end(); f._wait = 0; Object.assign(f, { x: p.x, z: p.z - 0.9 }); return caught(api, f, p, 'nettle'); } } }
     const b = beds[I.i], q = { x: b[0], y: f.y, z: NETTLE.lineZ }, d = Math.abs(f.x - q.x); if (d > 0.05) { f.x += Math.sign(q.x - f.x) * Math.min(d, 1.5 * dt); f.yaw = -Math.PI / 2; setMode(f, 'inspect'); I.d = 0; return; }
     turn(f, Math.PI, 6, dt); setMode(f, 'lean'); if (!I.d) { const p = ps.find(o => bedOf(o) === I.i); f.tgt = p?.pid || null; if (p) { api.say('case_nettle_inspect', { who: 'nettle' }); api.emit({ t: 'scare', k: 'nettle_lean', to: p.pid, soft: 1, x: f.x, y: f.y, z: f.z }); } else if (I.i === n - 1) { api.say('case_nettle_count', { who: 'nettle' }); if (ps[0]) later(api, 2.5, 'case_nettle_extra', ps[0].pid); } } I.d += dt; if (I.d > NETTLE.look) { I.i++; I.d = 0; if (I.i >= n) end(); }
+  },
+  // The lesson: she stands quite still. The lamp gutters, once. She is still standing quite still, and she is very much closer. Until it is over she stops short of you.
+  lesson(api, f, dt) {
+    const s = api.state, L = f._les ||= { t: 0, ph: 0, seen: 0 }, ps = upright(s).filter(p => p.x < -10.8 && p.y > 3); if (!ps.length) return; L.t += dt; const p = ps.reduce((a, q) => dist(q, f) < dist(a, f) ? q : a), seen = ps.some(q => sees(api, q, f, 0.6, 18)); f.tgt = p.pid;
+    if (L.ph === 0) { setMode(f, 'watched'); if (L.t > 1.6 && (seen || L.t > 6)) { L.ph = 1; L.t = 0; api.emit({ t: 'scare', k: 'nettle_blink', x: f.x, y: f.y, z: f.z }); api.light('nursery', 'off'); api.sfx('nettle_creak', f.x, f.y + 1.5, f.z); } return; }
+    const slip = (v, stop) => { if (dist(p, f) > stop) { go(api, f, p, v, dt, { every: 0.2 }); setMode(f, 'scuttle'); } else { turn(f, yawTo(f, p), 9, dt); setMode(f, 'watched'); } };
+    if (L.ph === 1) { slip(9, 2.4); if (L.t > 0.75) { L.ph = 2; L.t = 0; f.yaw = yawTo(f, p); f.pose = (f.pose + 3) % 7; f.crack = clamp(f.crack + 0.12, 0, 1); setMode(f, 'watched'); api.light('nursery', 'dim'); api.sfx('nettle_stop', f.x, f.y + 1.5, f.z); teach(api, 'new_blink', 'wren', 1.1); } return; }
+    if (seen) { L.seen += dt; setMode(f, 'watched'); } else if (L.t > 1.5) slip(NETTLE.speed[0] * 0.6, 1.5); // look away and she comes on, and stops
+    if (L.t > 6 && L.seen > 1 || L.t > 11) { learn(s, 'nettle'); f._les = null; f._wait = 1.5; setMode(f, 'watched'); }
   },
   event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.boss?.id === 'nettle') { drop(s, 'nettle'); s.boss = null; petFree(s); } },
 };
