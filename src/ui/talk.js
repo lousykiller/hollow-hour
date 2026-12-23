@@ -19,7 +19,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
     cur = q.shift() || null; setCls(line, 'on', !!cur); hud.relayout(); if (!cur) return;
     const sp = SPEAKERS[cur.who] || [cur.name || 'Someone', '#e9d9b0'];
     setText(who, String(cur.name || sp[0]).slice(0, 24)); who.hidden = !who.textContent; line.style.setProperty('--c', sp[1]);
-    const silent = cur.quiet || ['card', 'chalk', 'note'].includes(cur.tag), rec = silent ? 0 : audio?.speak?.(cur) || 0, spoken = silent ? 0 : rec || audio?.babble?.(VOICE_OF[cur.who] || cur.who, cur.text) || 0, n = cur.text.length;
+    const silent = cur.quiet || ['card', 'chalk', 'note'].includes(cur.tag), rec = silent ? 0 : audio?.speak?.(cur) || 0, spoken = silent ? 0 : rec || audio?.babble?.(VOICE_OF[cur.who] || cur.who, cur.text, { radio: cur.radio }) || 0, n = cur.text.length;
     cur.type = clamp(spoken ? spoken - 0.35 : n * 0.035, 0.25, 7.5); cur.dur = Math.max(cur.dur || 0, cur.type + 1 + n * 0.018, 1.8); cur.t = 0; cur.shown = -1;
     // words stay whole and in place while letters ink in
     cur.spans = []; body.replaceChildren(); for (const w of cur.text.split(/(\s+)/)) { if (!w.trim()) { body.append(' '); continue; } const s = h('span'); for (const c of w) { const i = h('i', c); cur.spans.push(i); s.append(i); } body.append(s); }
