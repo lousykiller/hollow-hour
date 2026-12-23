@@ -1,9 +1,9 @@
 // The house material table. Every solid surface in the house is one shader reading one texture array; a vertex says which row of this table it is.
-//          texture layer, roughness x, metalness, sheen, { snow, rim, vary, both: seen from both sides, gloss: slightly see-through floor }
+//          texture layer, roughness x, metalness, sheen, { snow, rim, vary, calm: 0..1 fewer ink lines, both: seen from both sides, gloss: slightly see-through floor }
 export const DEF = {
   oak: ['oak', 0.9, 0, 0.35], oakGloss: ['oak', 0.55, 0, 0.6, { gloss: 1 }], panel: ['panel', 0.9, 0, 0.25],
   damaskOx: ['damaskOx', 1, 0, 0.1], damaskGreen: ['damaskGreen', 1, 0, 0.1], damaskBlue: ['damaskBlue', 1, 0, 0.1], stars: ['stars', 1, 0, 0.08],
-  plaster: ['plaster', 1, 0, 0.05], marble: ['marble', 0.8, 0, 0.55, { gloss: 1 }], stone: ['plaster', 1, 0, 0.1], tile: ['tile', 1, 0, 0.45],
+  plaster: ['plaster', 1, 0, 0.05, { calm: 0.55 }], marble: ['marble', 0.8, 0, 0.55, { gloss: 1 }], stone: ['plaster', 1, 0, 0.1, { calm: 0.35 }], tile: ['tile', 1, 0, 0.45],
   flag: ['flag', 1, 0, 0.2], brick: ['brick', 1, 0, 0.05], carpet: ['carpet', 1, 0, 0.02], runner: ['runner', 1, 0, 0.02],
   brass: ['brass', 1, 0.55, 0.6], copper: ['copper', 1, 0.55, 0.5], velvet: ['velvet', 1, 0, 0, { rim: 0.12, both: 1 }], linen: ['linen', 1, 0, 0.05],
   parchment: ['parchment', 1, 0, 0.05], porcelain: ['porcelain', 0.7, 0, 0.5], snow: ['snow', 1, 0, 0.3, { vary: 0 }], soot: ['soot', 1, 0, 0.02],

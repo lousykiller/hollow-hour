@@ -9,6 +9,7 @@ export const INK_UNIFORMS = { uInk: { value: 1 }, uInkTime: { value: 0 }, uInkPx
 export const inkScale = height => { INK_UNIFORMS.uInkPx.value = Math.max(3.6, 5.4 * (height / 390) ** 0.8); };
 export const INK_GLSL = /* glsl */`
   uniform float uInk, uInkTime, uInkPx;
+  float hhCalm = 0.0; // set it before hhInk: 0 all the lines, 1 none. For pictures people should read and for big bare walls
   // engraved lines across direction dir, w = how much of each gap is ink. Two spacings cross-fade with distance so lines stay as dense on screen.
   float hhStroke(vec2 q, vec2 dir, float w, float crawl){
     float d = dot(q, dir), along = dot(q, vec2(-dir.y, dir.x));
@@ -34,6 +35,7 @@ export const INK_GLSL = /* glsl */`
     float half1 = 1.0 - smoothstep(0.10, 0.50, tone), half2 = 1.0 - smoothstep(0.05, 0.20, tone), deep = 1.0 - smoothstep(0.015, 0.085, tone);
     float s = half1 > 0.01 ? hhStroke(q, vec2(0.62, 0.785), 0.56 * half1, crawl) : 0.0;
     if (half2 > 0.02) s = max(s, hhStroke(q, vec2(-0.80, 0.60), 0.46 * half2, crawl) * 0.9);
+    s *= 1.0 - hhCalm;
     c = mix(c, c * 0.16 + vec3(0.0006, 0.0008, 0.002), s * (0.9 - 0.4 * smoothstep(0.28, 0.6, al)) * (1.0 - deep * 0.85)); // pale walls take a lighter hand
     c += (albedo * 0.5 + vec3(0.05, 0.07, 0.13)) * (0.013 + 0.030 * s) * deep; // scratches of light in solid ink
     // silhouette: a dry pen line where a round form turns away

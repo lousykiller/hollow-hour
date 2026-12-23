@@ -97,12 +97,18 @@ uniform mediump sampler2DArray uTexA; uniform mediump sampler2DArray uTexB; flat
 #define HH_SNOW vMatB.x
 #define HH_RIM vMatB.y
 #define HH_VARY vMatB.z
+#define HH_CALM vMatB.w
 #else
 uniform float uSheen; uniform float uSnow; uniform float uRim;
 #define HH_SHEEN uSheen
 #define HH_SNOW uSnow
 #define HH_RIM uRim
 #define HH_VARY 0.0
+#ifdef HH_PACKED
+#define HH_CALM 0.8
+#else
+#define HH_CALM 0.0
+#endif
 #endif
 `;
 
@@ -160,7 +166,7 @@ export function makeLit(material, opts = {}) {
         outgoingLight += vBaked * HH_SHEEN * fr * 0.4;
         #endif
         outgoingLight += uRimColor * HH_RIM * fr * (0.15 + vBaked);
-        vec3 hhDrawn = hhInk(outgoingLight, diffuseColor.rgb, vHW, inverseTransformDirection(HH_GEO, viewMatrix), saturate(dot(normal, normalize(vViewPosition))), 0.0);
+        hhCalm = HH_CALM; vec3 hhDrawn = hhInk(outgoingLight, diffuseColor.rgb, vHW, inverseTransformDirection(HH_GEO, viewMatrix), saturate(dot(normal, normalize(vViewPosition))), 0.0);
         // past the reach of your eyes, only what a light touches is there at all
         { const vec3 LM = vec3(0.299, 0.587, 0.114); hhDrawn *= max(vSight, smoothstep(0.015, 0.09, dot(outgoingLight, LM) / max(dot(diffuseColor.rgb, LM), 0.05))); }
         // floors and snow near your feet keep fewer lines, so friends and small items stand out
@@ -178,7 +184,7 @@ export function makeLit(material, opts = {}) {
 
 /** The one material of the house. gloss: polished floors, slightly see-through so the mirrored lights below show. */
 export function houseMaterial(textures, { baked = true, lambert = false, gloss = false } = {}) {
-  const A = [], B = []; for (const m of MATS) { const [t, r, me, sh, x = {}] = DEF[m]; A.push(new THREE.Vector4(textures.sets[t].layer, r, me, sh)); B.push(new THREE.Vector4(x.snow || 0, x.rim || 0, x.vary ?? 1, 0)); }
+  const A = [], B = []; for (const m of MATS) { const [t, r, me, sh, x = {}] = DEF[m]; A.push(new THREE.Vector4(textures.sets[t].layer, r, me, sh)); B.push(new THREE.Vector4(x.snow || 0, x.rim || 0, x.vary ?? 1, x.calm || 0)); }
   const p = gloss ? { transparent: true, opacity: 0.86 } : {}, mat = lambert ? new THREE.MeshLambertMaterial(p) : new THREE.MeshStandardMaterial(p);
   return makeLit(mat, { baked, packed: true, house: { uMatA: { value: A }, uMatB: { value: B }, uTexA: { value: textures.colour }, uTexB: { value: textures.normal } } });
 }
@@ -234,10 +240,13 @@ export function windowMaterial() {
         float t = clamp(vUv.y / 3.0, 0.0, 1.0);
         vec3 c = mix(vec3(0.085, 0.14, 0.28), vec3(0.012, 0.022, 0.07), t);
         float tree = 0.55 + 0.35 * sin(p.x * 2.1) * sin(p.x * 5.3 + 1.0) + 0.18 * sin(p.x * 17.0);
-        c = mix(c, vec3(0.008, 0.012, 0.03), smoothstep(tree + 0.03, tree - 0.03, vUv.y));
+        float wood = smoothstep(tree + 0.03, tree - 0.03, vUv.y), far = smoothstep(0.03, -0.03, vUv.y - tree - 0.28 - 0.12 * sin(p.x * 1.1 + 2.0) - 0.05 * sin(p.x * 23.0));
+        c = mix(c, vec3(0.008, 0.012, 0.03), wood);
         c += vec3(0.5, 0.62, 0.85) * (flakes(p, 5.0, 2.2) * 0.55 + flakes(p + 3.7, 9.0, 3.0) * 0.35);
         c += uFlash * vec3(1.4, 1.7, 2.4) * (0.4 + t);
-        c = mix(c, mix(vec3(2.2, 1.35, 0.75), vec3(0.9, 1.1, 1.6), t), vDawn);
+        // morning: a gold sky you can look at, with the woods still standing in it
+        vec3 day = mix(vec3(1.25, 0.72, 0.34), vec3(0.56, 0.66, 0.84), smoothstep(0.1, 0.75, t)); day = mix(day, vec3(0.62, 0.42, 0.36), far * 0.75); day = mix(day, vec3(0.16, 0.12, 0.17), wood);
+        c = mix(c, day, vDawn);
         gl_FragColor = vec4(c * vC, 1.0);
       }`,
   });
