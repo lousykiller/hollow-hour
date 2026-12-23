@@ -7,7 +7,7 @@ import { NIGHTLIGHTS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
 import { guideOf } from '../../sim/features/plan.js';
 const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide'), far = (p, q) => Math.hypot(p.x - q.x, p.z - q.z) + Math.abs(p.y - (q.y ?? 0)) * 2.5;
-export const ASK_S = 15;
+export const ASK_S = 15, SEEK_S = 45;
 /** Should the flame show now? age = seconds since the goal changed. */
 export function wanted(g, age, asked, mark) { return g >= 3 || !!asked || !!mark || (g === 2 ? age < 12 || age > 40 : g === 1 ? age < 7 || age > 90 : false); }
 /** Where this player should be heading, or null. mem keeps their place on a chase route: two points ahead at most, because a route may pass its own start. */
@@ -18,7 +18,8 @@ export function aim(s, me, asked, mem = {}) {
   if (o.id === 'hunted') { const taken = new Set(Object.values(s.players).map(q => q.hide)), lit = NIGHTLIGHTS.findIndex(n => n.id === s.cp); return g < 2 && (s.hunts || 0) > 3 ? null : [...NIGHTLIGHTS.filter((n, i) => i <= lit), ...HIDES.filter(a => !taken.has(a.id))].reduce((b, q) => (!b || far(p, q) < far(p, b) ? q : b), null); }
   const at = o.each ? ANCHORS[o.each[me]] : o.x === undefined ? null : o; if (!at) return null; const age = s.t - o.t;
   if (o.each || o.id.startsWith('lesson_')) return at; if (!wanted(g, age, asked, o.mark)) return null;
-  if (o.find && p.room === o.room && !o.mark && !(g >= 3 && age > 25)) return null;   // the right room: now look for it
+  if (o.find && p.room === o.room) return null;   // the right room. The rest is theirs to find
+  if (o.find === 2 && !o.mark && age < SEEK_S) return null;   // searching is the puzzle: not even the room, for a while
   return at;
 }
 /** The next point on the way. path(a, b, doors, opts) comes from the shared world. */

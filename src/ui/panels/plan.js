@@ -7,6 +7,7 @@ import { PLAN, ITEMS } from '../../shared/text/puzzles.js';
 import { ROOMS, DOORS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
 import { guideOf } from '../../sim/features/plan.js';
+import { SEEK_S } from './lead.js';
 import { box, hatch, pen, seed, INK, FLAME } from './ink.js';
 
 // b = what the sheet covers in metres, x0 z0 x1 z1. North is up.
@@ -39,10 +40,12 @@ function sheet(s, f, sel) {
 function reach(s) {
   const seen = new Set(Object.values(s.players).map(p => p.room)), q = [...seen]; while (q.length) { const r = q.pop(); for (const d of DOORS) if (!s.doors[d.id]?.locked && (d.a === r || d.b === r)) { const o = d.a === r ? d.b : d.a; if (!seen.has(o)) { seen.add(o); q.push(o); } } } return seen;
 }
+/** May the plan show where the goal is? While the search is the puzzle, only after a good look round or a mark. */
+export const told = s => { const o = s.objective; return !!o && o.x !== undefined && (!!o.mark || guideOf(s) > 0 && !(o.find === 2 && s.t - o.t < SEEK_S)); };
 /** One plain line about a room. */
 export function about(s, id, me) {
   const o = s.objective, z = s.puz.plan, who = Object.entries(s.players).filter(([k, p]) => k !== me && p.room === id && p.st !== 'away').map(([, p]) => nameOf(p)), out = [];
-  if (o?.room === id && guideOf(s) + (o.mark || 0) > 0) out.push(PLAN.goal + o.text); else if (!reach(s).has(id)) { const d = DOORS.find(q => (q.a === id || q.b === id) && s.doors[q.id]?.locked), k = d && s.doors[d.id].locked; out.push(PLAN.locked + ' ' + (s.satchel.includes(k) ? `You have the ${ITEMS[k].name.toLowerCase()}.` : PLAN.need[k] ?? PLAN.need.story)); }
+  if (o?.room === id && told(s)) out.push(PLAN.goal + o.text); else if (!reach(s).has(id)) { const d = DOORS.find(q => (q.a === id || q.b === id) && s.doors[q.id]?.locked), k = d && s.doors[d.id].locked; out.push(PLAN.locked + ' ' + (s.satchel.includes(k) ? `You have the ${ITEMS[k].name.toLowerCase()}.` : PLAN.need[k] ?? PLAN.need.story)); }
   else if (!z.rooms[id]) out.push(PLAN.unseen); else if (Object.entries(s.puz.items).some(([k, a]) => k.startsWith('k_') && ANCHORS[a]?.room === id)) out.push(PLAN.lost); else out.push(s.players[me]?.room === id ? PLAN.here : PLAN.quiet);
   if (who.length) out.push(`${who.join(' and ')} ${who.length > 1 ? 'are' : 'is'} here.`); return out.join(' ');
 }
@@ -53,9 +56,9 @@ export function planPanel(ctx) {
   const hold = h('div.pl-hold', map, pins), at = (e, x, z) => { const [a, c, d, g] = FLOORS[f].b; e.style.left = (Math.max(a + 1, Math.min(d - 1, x)) - a) / (d - a) * 100 + '%'; e.style.top = (Math.max(c + 1, Math.min(g - 1, z)) - c) / (g - c) * 100 + '%'; };
   hold.addEventListener('click', e => { const r = hold.getBoundingClientRect(), [a, c, d, g] = FLOORS[f].b, x = a + (e.clientX - r.left) / r.width * (d - a), z = c + (e.clientY - r.top) / r.height * (g - c), s = ctx.state(); let best = null, bd = 2.5;
     for (const id in FLOORS[f].rooms) if (shown(s, id)) { const [p, q, u, v] = rect(f, id), k = Math.hypot(Math.max(p - x, 0, x - u), Math.max(q - z, 0, z - v)); if (k < bd) { bd = k; best = id; } } if (best) { sel = best; ctx.sfx('ui_tap'); p.draw(s); } });
-  const goalOn = s => { const o = s.objective; return o && o.x !== undefined && o.room in ROOMS && !['yard', 'tower'].includes(o.room) && guideOf(s) + (o.mark || 0) > 0 ? floorOf(o.room, o.y) : null; };
+  const goalOn = s => { const o = s.objective; return told(s) && o.room in ROOMS && !['yard', 'tower'].includes(o.room) ? floorOf(o.room, o.y) : null; };
   const p = { title: 'Floor plan', at: null, hero: 1, cls: 'hp-plan', el: hold, side: h('div.hp-side.pl-side', tabs, info),
-    sig: s => [f, sel, s.puz.plan.rooms, Object.values(s.doors).map(d => d.locked), s.objective?.text, s.objective?.room, s.objective?.mark, Object.values(s.players).map(q => [q.room, q.st]), s.satchel.length],
+    sig: s => [f, sel, s.puz.plan.rooms, Object.values(s.doors).map(d => d.locked), s.objective?.text, s.objective?.room, s.objective?.mark, told(s), Object.values(s.players).map(q => [q.room, q.st]), s.satchel.length],
     draw(s) {
       const o = s.objective, gf = goalOn(s), pick = sel ?? (gf === f && shown(s, o.room) ? o.room : mine().room in FLOORS[f].rooms ? mine().room : Object.keys(FLOORS[f].rooms)[0]), k = JSON.stringify([f, pick, s.puz.plan.rooms, Object.values(s.doors).map(d => d.locked)]);
       if (k !== drawn) { drawn = k; const [a, c, d, e] = FLOORS[f].b; hold.style.setProperty('--ar', (d - a) / (e - c)); map.replaceChildren(sheet(s, f, pick));

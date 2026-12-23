@@ -1,5 +1,6 @@
 // The spine of the story: one step at a time, in order. Each step says when it is done, what changes, and how to finish it.
 // solve(api) -> [{go: anchorId|{x,y,z}, use|hold+secs|puz+a|emote|release, who:'all'?, wait?}] : what players could do right now. Used by the hint dog and by the test bots.
+import { ROOMS } from '../shared/mapdata.js';
 import { OBJECTIVES, HINTS, HINTS2 } from '../shared/text/puzzles.js';
 import { places, piano, kdoor } from './features/act1.js';
 import { fuses, bells } from './features/act2.js';
@@ -101,18 +102,20 @@ export function wayBack(api) {
   if (S.step === 'a4_chase' && S.flags.c5_soft && !S.flags.thorne_calm && !P(api).some(p => p.st !== 'away' && p.room === 'maze')) return api.anchors.mz_in;   // the maze has no start line: it is on again as soon as one of them is inside
   return null;
 }
-// One step can hold several small jobs. Each gets its own plain goal: what to do, where, and the way there. {n} = how many are left.
-// Returns [text id, where, {n, find}] or null for the step's own goal. find = the pointer leads to the room, and only later to the thing itself.
+// One step can hold several small jobs. Each gets its own plain goal: where to go, and what is wrong there. {n} = how many are left.
+// Returns [text id, where, {n, find}] or null for the step's own goal. find 1 = we show the room and nothing more, find 2 = the search is the puzzle, so not even the room until they have looked for a while.
+// Finding the way is free and solving is theirs: only a door, a stair, a run or the thing with the riddle on it is ever pointed at exactly.
+const WAY = /^(a0_|a1_plan|a1_hide|a1_door|a1_hunt|a2_sneak|a2_chase|a3_up|a3_wren|a3_carry|a4_ice|a4_sundial|a5_open|a6_clock|a6_fold|a7_dawn)/;
 const left = (api, ids) => ids.filter(i => api.state.puz.items[i]);
-const seek = (api, id, items) => { const l = left(api, items); return l.length ? [id + (l.length === 1 ? '_last' : ''), api.state.puz.items[l[0]], { n: l.length, find: 1 }] : null; };
+const seek = (api, id, items) => { const l = left(api, items); return l.length ? [id + (l.length === 1 ? '_last' : ''), api.state.puz.items[l[0]], { n: l.length, find: 2 }] : null; };
 const JOBS = {
   a1_plan: api => (api.state.puz.plan.got ? ['a1_plan_got', null] : null),
-  a1_cards: api => (!api.state.puz.plan.rooms.dining ? ['a1_cards_go', 'di_table'] : seek(api, 'a1_cards_find', ['card_alistair', 'card_odette', 'card_nettle', 'card_pip']) ?? (!api.state.found.includes('note_portrait') ? ['a1_cards_see', 'pa_portrait'] : ['a1_cards', 'di_table'])),
-  a1_piano: api => { const z = api.state.puz.piano; return api.state.puz.dog?.key ? ['a1_piano_dog', api.state.npcs.biscuit] : seek(api, 'a1_piano_find', ['sheet_a', 'sheet_b']) ?? (z.tuned ? null : [api.has('tuning_key') ? 'a1_piano_tune' : 'a1_piano_go', 'pa_piano']); },
+  a1_cards: api => (!api.state.puz.plan.rooms.dining ? ['a1_cards_go', 'di_table'] : seek(api, 'a1_cards_find', ['card_alistair', 'card_odette', 'card_nettle', 'card_pip']) ?? ['a1_cards', 'di_table']),
+  a1_piano: api => (api.state.puz.dog?.key ? ['a1_piano_dog', api.state.npcs.biscuit] : seek(api, 'a1_piano_find', ['sheet_a', 'sheet_b']) ?? ['a1_piano', 'pa_piano', { find: 1 }]),
   a1_hunt: api => (kdoor.ready(api) && !F(api).kitchen_open ? ['a1_hunt_door', doorPos('d_kitchen')] : null),
   a2_fuses: api => seek(api, 'a2_fuses', ['fuse_copper', 'fuse_glass', 'fuse_iron']) ?? ['a2_fuses_set', 'ce_fusebox'],
-  a2_valve: api => (api.present().length > 1 ? null : ['a2_valve_solo', api.state.puz.fuses.steam > 2 ? 'ce_fusebox' : 'ce_valve']),
   a3_dolls: api => (api.state.puz.dollhouse.win ? ['a3_dolls_lit', null] : seek(api, 'a3_dolls_find', ['doll_pip', 'doll_nettle', 'doll_odette', 'doll_alistair']) ?? ['a3_dolls', 'nu_dollhouse']),
+  a4_maze: api => (api.state.puz.items.garden_key ? ['a4_maze', 'gh_flower', { find: 1 }] : ['a4_maze', 'mz_in']),
   a5_books: api => seek(api, 'a5_books_find', ['book_escapements', 'book_songs', 'book_nurse', 'book_mornings']) ?? ['a5_books', 'li_shelf'],
 };
 export function setObjective(api) {
@@ -120,10 +123,11 @@ export function setObjective(api) {
   if (L) { id = 'lesson_' + L.id; at = L.at; text = L.text ?? OBJECTIVES[id]; }                              // somebody is teaching something: that is the only goal. at may be {pid: anchorId}
   else if (/^h\d/.test(S.chase?.id ?? '')) { id = 'hunted'; at = null; }                                        // she is after somebody between set pieces
   else if (back) { id = S.step + '_back'; at = back; }
-  else { id = goal(api); const j = id === S.step ? JOBS[id]?.(api) : null, g = solve(api)[0]; at = g && !g.pid ? g.go : null; if (j) { [id, at] = j; n = j[2]?.n ?? 0; find = j[2]?.find ?? 0; } }
+  else { id = goal(api); const j = id === S.step ? JOBS[id]?.(api) : null, g = solve(api)[0]; at = g && !g.pid ? g.go : null; find = WAY.test(id) ? 0 : 1; if (j) { [id, at] = j; n = j[2]?.n ?? 0; find = j[2]?.find ?? 0; } }
   text ??= OBJECTIVES[id]; if (!text) { S.objective = null; return; } text = text.replace('{n}', n);
   const each = at && typeof at === 'object' && at.x === undefined ? at : null, a = each ? null : typeof at === 'string' ? api.anchors[at] : at, same = old?.id === id && old.text === text;
-  S.objective = { id, text, t: same ? old.t : api.t, ...(find ? { find } : {}), ...(S.puz.hint.mark ? { mark: 1 } : {}), ...(each ? { each } : {}), ...(a ? { x: a.x, y: a.y ?? 0, z: a.z, room: a.room ?? api.world.roomAt(a.x, (a.y ?? 0) + 0.3, a.z) ?? null } : {}) };
+  const room = a ? a.room ?? api.world.roomAt(a.x, (a.y ?? 0) + 0.3, a.z) ?? null : null, c = find && ROOMS[room]?.b;   // the middle of the room, so that nothing gives the spot away
+  S.objective = { id, text, t: same ? old.t : api.t, ...(find ? { find } : {}), ...(S.puz.hint.mark ? { mark: 1 } : {}), ...(each ? { each } : {}), ...(a ? { x: c ? (c[0] + c[2]) / 2 : a.x, y: a.y ?? 0, z: c ? (c[1] + c[3]) / 2 : a.z, room } : {}) };
 }
 export function goto(api, id) {
   const s = BY[id]; if (!s) return; const S = api.state; S.step = id; S.stepT = 0; S.act = id === 'end' ? 8 : id === 'end_minute' ? 7 : +id[1]; S.puz.hint = { n: 0, shown: [], k: goal(api), t: 0, mark: 0, stall: 0 };
@@ -150,7 +154,7 @@ export function step(api) {
   const now = (S.lesson ? 'L' + S.lesson.id : '') + (S.chase?.id ?? '') + (S.chase?.ph ?? '');
   if (S.puz.hint.now !== now || Math.floor(S.stepT) !== Math.floor(S.stepT - (api.dt || 0.05))) { S.puz.hint.now = now; setObjective(api); stall(api, k); }
 }
-// A stuck party gets help unasked, a little more each time: one line from the host or the first hint, then a plainer hint, then a mark on the map. Never the answer, and never before a stall.
+// A stuck party gets help unasked, a little more each time: one line from the host or the first hint, then a plainer hint, then a mark on the room. Never the answer, and never before a stall.
 export const STALL_S = [40, 90], HOST = { a1_cards: 'host_stuck_cards', a2_valve: 'host_stuck_valve', a2_boss: 'host_stuck_bells' };
 function stall(api, k) {
   const S = api.state, H = S.puz.hint; if (S.act < 1 || S.act > 7) return; const g = solve(api)[0], at = JSON.stringify([S.objective?.text, g?.go, g?.use, g?.a]);

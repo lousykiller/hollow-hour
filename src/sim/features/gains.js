@@ -1,4 +1,4 @@
-// After every solved puzzle: one line of story, what they gained, and what it opens. The words are GAINS in text/puzzles.js and the won_<id> lines in script.js.
+// After every solved puzzle: one line of story and what they have now, never what it is for. The words are GAINS in text/puzzles.js and the won_<id> lines in script.js.
 // Also the first time a small thing turns up: one short line, once a night (first_<id> in script.js).
 // state.puz.gains = { got: {id: 1}, q: [id, t]|null, next }. Never during danger: a card waits WAIT_S for a quiet moment, and then it is not worth saying any more.
 import { NIGHTLIGHTS } from '../../shared/mapdata.js';

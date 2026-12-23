@@ -5,6 +5,8 @@ import { solve, wayBack } from '../quest.js';
 import { SPOTS, wallOpen } from './gerald.js';
 
 const npc = (kind, a) => ({ kind, x: a.x, y: a.y, z: a.z, yaw: 0, mode: 'idle' });
+// He takes you to the room, and there he sits. Only somebody who has asked for the last hint is taken to the thing itself.
+const shows = s => { const o = s.objective; return o && o.x !== undefined && !(o.find && Object.values(s.players).some(p => p.st === 'ok' && p.room === o.room)) ? { go: { x: o.x, y: o.y, z: o.z } } : null; };
 export const biscuit = {
   id: 'biscuit',
   init(api) { api.state.npcs.biscuit = npc('biscuit', api.anchors.fo_biscuit); api.state.puz.dog = { key: 0, t: 0, lead: 0, fed: 0, run: 0 }; },
@@ -38,7 +40,7 @@ export const biscuit = {
     }
     if (n._pet > api.t || n._eat > api.t) return; if (!p) { n.mode = 'sleep'; return; }
     if (danger(api, n, 9) < 9) { n.mode = 'growl'; if (cool(api, 'growl', 8)) api.sfx('growl', n.x, n.y + 0.4, n.z); if (d > 3) walkTo(api, n, p, 5, dt); return; }
-    const goal = z.lead > api.t && !api.state.chase && (wayBack(api) ? { go: wayBack(api) } : solve(api).find(g => g.go && !g.wait)); let to = null;
+    const goal = z.lead > api.t && !api.state.chase && (wayBack(api) ? { go: wayBack(api) } : (api.state.puz.hint.n >= 3 ? solve(api).find(g => g.go && !g.wait) : shows(api.state))); let to = null;
     if (goal) { const g = pos(api, goal.go); if (dist(p, g) < 2.2) { n.mode = 'sit'; if (dist(n, g) > 1.2) walkTo(api, n, g, 5, dt); return; } if (d < 5) to = g; else { n.mode = 'wait'; n.yaw = Math.atan2(-(p.x - n.x), -(p.z - n.z)); return; } }
     if (to) { walkTo(api, n, to, 4.4, dt); n.mode = 'lead'; } else if (d > 2.6) { walkTo(api, n, p, d > 6 ? 5.4 : 3.2, dt); n.mode = d > 6 ? 'run' : 'walk'; } else n.mode = 'sit';
   },
