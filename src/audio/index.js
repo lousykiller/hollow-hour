@@ -3,12 +3,13 @@ import { render, release, cached, noiseBuffer, rng, shaperCurve, stats as synthS
 import { SFX as BASE } from './sfx.js';
 import { INTENSE } from './sfx_intense.js';
 import { COMEDY } from './sfx_comedy.js';
+import { CINE } from './sfx_cine.js';
 import { INST, instBuffer } from './inst.js';
 import { TRACKS } from './music.js';
 import { ROOM_AMB, AMB_SFX } from './ambience.js';
 import { VOICES, plan, build } from './babble.js';
 
-export const SFX = { ...COMEDY, ...BASE, ...INTENSE };
+export const SFX = { ...COMEDY, ...CINE, ...BASE, ...INTENSE };
 SFX.sting_big = { ...SFX.sting_big, scare: true };
 export const SFX_KEYS = Object.keys(SFX), MUSIC_KEYS = Object.keys(TRACKS), VOICE_KEYS = Object.keys(VOICES), ROOM_KEYS = Object.keys(ROOM_AMB);
 const MAX_VOICES = 24;
@@ -356,7 +357,7 @@ export function createAudio(opts = {}) {
   }
 
   return {
-    unlock, sfx, loop, stopLoop, music: setMusic, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), note, duck, preload, pump, closeness,
+    unlock, hushVoices() { for (const m of [speaking, vo.now]) { for (const [k, v] of m) if (k.endsWith(':v')) v.kill?.(ac.currentTime); m.clear(); } }, sfx, loop, stopLoop, music: setMusic, ambience, heartbeat, babble, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },
     setVolume(master, mus) {

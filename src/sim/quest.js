@@ -19,7 +19,7 @@ const all = go => () => [{ go, who: 'all' }];
 const open = (api, ...ids) => ids.forEach(id => { api.unlock(id, true); api.openDoor(id); });
 
 export const STEPS = [
-  { id: 'a0_van', lines: [[1, 'a0_wren_in_1'], [6, 'a0_wren_in_2'], [14, 'a0_wren_shut'], [19, 'a0_dex_going']], done: api => P(api).some(p => p.z < 29.5), solve: all('yd_porch') },
+  { id: 'a0_van', lines: [], done: api => P(api).some(p => p.z < 29.5), solve: all('yd_porch') },
   { id: 'a0_porch', lines: [[3, 'a0_wren_cold'], [9, 'a0_snow']], done: api => api.all('porch', id => porch(api.state.players[id]) || api.state.players[id].room === 'foyer'), solve: all('yd_porch'), exit: api => open(api, 'd_front') },
   { id: 'a0_enter', done: api => api.all('enter', id => { const p = api.state.players[id]; return p.room === 'foyer' && p.z < 14.6; }), solve: all('fo_biscuit'),
     exit(api) { P(api).forEach((p, i) => { if (p.st !== 'away' && p.room !== 'foyer') { const s = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(Object.keys(api.state.players)[i], s.x, s.y, s.z, 0); } }); api.lock('d_front', 'story'); api.sfx('door_slam', 0, 1.5, 16); api.shake(0.6); api.checkpoint('n_foyer'); api.scene('title', 6); } },

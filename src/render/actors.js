@@ -6,6 +6,7 @@ export function createActors(render) {
   return {
     ready: Promise.resolve(), hazards: () => [], event() {}, playScare() {}, clear() { for (const c of live.values()) { render.scene.remove(c.root); c.dispose?.(); } live.clear(); },
     update(view, dt, camera, visible) {
+      if (view.cine) { for (const c of live.values()) c.root.visible = false; return; } // a cutscene has its own cast
       const seen = new Set();
       for (const [g, set] of [['p', view.state.players], ['f', view.state.foes], ['n', view.state.npcs]]) for (const [id, e] of Object.entries(set || {})) {
         if (e.x === undefined || e.vis === 0 || e.st === 'away' || e.st === 'hidden') continue; const kind = g === 'p' ? e.char : KIND[e.kind] || e.kind || id, key = g + id + kind; seen.add(key);

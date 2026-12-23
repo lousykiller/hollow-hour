@@ -53,6 +53,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
       else if (i.t === 'hit') { for (const m of mods) guard(m, 'hit', api, pid, String(i.k).slice(0, 24)); }
       else if (i.t === 'breath') p.quiet = i.on && p.st === 'hidden' && (p.breath ?? 1) > 0.15 ? 1 : 0;
       else if (i.t === 'mash') { if (p.hold?.id === i.id && String(i.id).startsWith('core:brace:')) api.mash(p.hold.id.slice(11)); }
+      else if (i.t === 'skip' || i.t === 'here') { for (const m of mods) guard(m, i.t, api, pid, i); } // cutscenes
       else if (i.t === 'hint') { for (const m of mods) guard(m, 'hint', api, pid); }
       else if (i.t === 'carry') { if (!i.on) p.carry = null; }
     },
