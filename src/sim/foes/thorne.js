@@ -2,7 +2,7 @@
 // leaves none, and crossing your own trail confuses him. Lit lanterns slow him and calm the hedge.
 import { THORNE as T, BRIAR } from '../../shared/foes.js';
 import { MAZE } from '../../shared/mapdata.js';
-import { caseOf, released, release, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, hear, sees, gagged, later, canCatch, size, stepTo, wrap, knows, learn, teach } from './util.js';
+import { tearLoose, caseOf, released, release, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, hear, sees, gagged, later, canCatch, size, stepTo, wrap, knows, learn, teach } from './util.js';
 
 const STEPS = ['a4_lamps', 'a4_sundial', 'a4_chase'], out = p => p.z < -34 && p.y < 3, LAMPS = ['mz_lamp_1', 'mz_lamp_2', 'mz_lamp_3', 'mz_lamp_4'];
 const THORNE_READ = 2.5; // how fast he reads, bent over
@@ -28,10 +28,12 @@ export default {
     if (!knows(s, 'thorne')) { if (hot) learn(s, 'thorne'); else { this.prints(api, ps); this.lesson(api, f, ps, dt); return; } }
     this.prints(api, ps); this.briars(api, ps, dt); this.beasts(api, f, ps, dt); if (s.boss !== B) return; this.trim(api, f, ps, dt); trail(f, api.t);
     if (hot) {
-      if (!s.chase) { s.chase = { id: 'c5', ph: 'dread', t: 0, leg: 0, gap: 20, heat: 0.4, prog: 0 }; B.t = 0; api.say('c5_thorne_start', { who: 'thorne', now: 1 }); api.music('chase'); f._wait = s.flags.c5_soft ? 6 : 3; f._see = null; setMode(f, 'listen'); f._rch = null; }
+      if (!s.chase) { s.chase = { id: 'c5', ph: 'dread', t: 0, leg: 0, gap: 20, heat: 0.4, prog: 0 }; B.t = 0; api.say('c5_thorne_start', { who: 'thorne', now: 1 }); api.music('chase'); f._wait = s.flags.c5_soft ? 6 : 3; f._see = null; setMode(f, 'listen'); f._rch = null;
+        // taken once already: he is found by a lamp that burns, as far as can be from the ones still dark. He is never between you and the last flame.
+        if (s.flags.c5_soft) { const on = LAMPS.filter((_, i) => isLit(api, i)), off = LAMPS.filter((_, i) => !isLit(api, i)), A = api.anchors, d = q => Math.min(...off.map(o => dist(A[o], A[q]))), q = off.length && on.sort((a, b) => d(b) - d(a))[0]; if (q && ps.every(p => dist(p, A[q]) > 14)) { f.x = A[q].x; f.y = A[q].y; f.z = A[q].z; f._path = null; go(api, f, api.anchors.mz_thorne, 1.5, 0.6); } } }
       // a small party gets help: Wren has one flame going already, and lights another each time he has taken them twice. The last one is always theirs.
-      const L = s.puz.lamps, few = size(s) <= 2 ? 1 + Math.floor((s.flags.c5_soft || 0) / (size(s) === 1 ? 1 : 1.4)) : 0;
-      if (L && (s.flags.c5_wren || 0) < few && ps.length && s.chase.t > 1) { s.flags.c5_wren = (s.flags.c5_wren || 0) + 1; const dark = [0, 1, 2, 3].filter(i => !L.lit[i]).sort((a, b) => dist(api.anchors[LAMPS[b]], ps[0]) - dist(api.anchors[LAMPS[a]], ps[0])); if (dark.length > 1) { const i = dark[0], q = api.anchors[LAMPS[i]]; L.lit[i] = 1; L.prog[i] = 1; B.lamps[i] = 1; B.prog++; api.sfx('lantern', q.x, q.y + 1, q.z); } }
+      const L = s.puz.lamps, few = size(s) <= 2 ? 1 + Math.floor((s.flags.c5_soft || 0) / (size(s) === 1 ? 1 : 1.4)) : 0, late = Math.floor(s.chase.t / 30);
+      if (L && (s.flags.c5_wren || 0) < Math.max(few, late) && ps.length && s.chase.t > 1) { s.flags.c5_wren = (s.flags.c5_wren || 0) + 1; const dark = [0, 1, 2, 3].filter(i => !L.lit[i]).sort((a, b) => dist(api.anchors[LAMPS[b]], ps[0]) - dist(api.anchors[LAMPS[a]], ps[0])); if (dark.length > 1) { const i = dark[0], q = api.anchors[LAMPS[i]]; L.lit[i] = 1; L.prog[i] = 1; B.lamps[i] = 1; B.prog++; api.sfx('lantern', q.x, q.y + 1, q.z); } }
       const c = s.chase; c.t += dt; c.prog = B.prog / 4; if (B.prog > 0 && !c.said) { c.said = 1; api.say('c5_wren_lamp', { who: 'wren' }); }
       if (c.lit === undefined) c.lit = B.prog; if (B.prog > c.lit && B.prog < 4) { f._wait = by(s, T.dazzle) / ease(s); f._see = null; f._rch = null; setMode(f, 'puzzled'); api.sfx('thorne_dazzled', f.x, f.y + 2, f.z); api.emit({ t: 'fx', k: 'lens_burst', x: f.x, y: 2, z: f.z }); } c.lit = B.prog; // a flame blinds him for a while
       if (B.prog >= 4 && c.t > 5) { s.flags.thorne_calm = 1; return; }
@@ -40,7 +42,7 @@ export default {
     if (gagged(api, f, dt, ['lampshade', 'bucket'])) { setMode(f, 'puzzled'); return; }
     if (f._wait > 0) { if (!hot || ps.length) f._wait -= dt; return; } // the head start counts from the maze gate if (hot) s.chase.ph = 'run';
     if (!ps.length) { setMode(f, 'track'); go(api, f, api.anchors.mz_thorne, T.walk, dt); return; }
-    const slow = (lampNear(api, f) ? T.lampSlow : 1) * ease(s, hot ? 'c5_soft' : 'maze_soft'), got = tryReach(api, f, ps, T.reach, T.reachT, dt); if (got) { const c5 = s.chase; const k5 = hot ? 'c5_soft' : 'maze_soft'; s.flags[k5] = (s.flags[k5] || 0) + 1 / Math.sqrt(size(s)); if (!hot) s.chase = null; caught(api, f, got, 'thorne'); return c5; }
+    const slow = (lampNear(api, f) ? T.lampSlow : 1) * ease(s, hot ? 'c5_soft' : 'maze_soft'), got = tryReach(api, f, ps, T.reach, T.reachT, dt); if (got && tearLoose(api, f, got, 'thorne')) return; if (got) { const c5 = s.chase; const k5 = hot ? 'c5_soft' : 'maze_soft'; s.flags[k5] = (s.flags[k5] || 0) + 1 / Math.sqrt(size(s)); if (!hot) s.chase = null; caught(api, f, got, 'thorne'); return c5; }
     // he sees only a little way: his lantern is his face
     const eye = ps.filter(p => dist(p, f) < T.see * (p.sneak && !p.torch ? 0.6 : 1) && clear(api, f, p, 2, 1.1)).sort((a, b) => dist(a, f) - dist(b, f))[0]; if (eye) { if (!f._see) { api.sfx('thorne_roar', f.x, f.y + 2, f.z); if (!hot) api.say('a4_thorne_track', { who: 'thorne' }); } f._see = { pid: eye.pid, t: 0, x: eye.x, y: eye.y, z: eye.z }; }
     if (f._see) { const v = f._see, p = s.players[v.pid]; v.t += dt; if (p && p.st === 'ok' && v.t < 1.2) { v.x = p.x; v.y = p.y; v.z = p.z; }

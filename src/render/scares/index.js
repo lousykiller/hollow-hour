@@ -98,7 +98,8 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
       own.puffs?.begin(); stepWorld(dt, camera); own.puffs?.end(); own.bits?.update(dt); api.replay.sweep(dt);
       if (cur) {
         const c = cur; for (const [at, k] of c.def.sfx || []) if (at >= c.fired && at <= c.t && !(c.o.gentle && !c.def.soft)) sfx(k, c.o); c.fired = c.t + 1e-6;
-        draw(c.def, c.t, c.o, camera); c.t += dt; last = 1; if (c.t > c.def.dur + dt) { cur = null; clean(camera); } return true;
+        draw(c.def, c.t, c.o, camera); c.t += dt; last = 1; if (c.o.slip && c.t > c.o.slip) { cur = null; clean(camera); sfx('scare_briar_tear', c.o); api.play('hit', { ...c.o, slip: 0 }); return true; } // torn loose: it had you, and now it has not
+        if (c.t > c.def.dur + dt) { cur = null; clean(camera); } return true;
       }
       if ((snag.on || snag.t > 0) && drawSnag(camera, dt)) { last = 1; return true; }
       if (last) { last = 0; clean(camera); } return false;

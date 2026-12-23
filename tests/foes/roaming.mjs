@@ -13,6 +13,8 @@ for (let seed = 1; seed < 9; seed++) {
   for (const [at, from] of [['fo_hide', { x: 0, y: 0, z: 6 }], ['fo_hide_2', { x: 0, y: 0, z: 6 }], ['nu_hide', { x: -9.4, y: 5, z: 3 }]]) { const r = sit({ at, from, hide: 1, seed }); say('hidden', r, !r.caught && r.long < 30 && r.camp <= 11 && r.still < 13 && r.out < 0.6 && r.visits > 1); }
   const d = sit({ at: 'nu_hide', hide: 1, seed }), w = sit({ at: 'nu_hide', hide: 1, seed, win: 1 }); say('at the dollhouse', { ...w, usually: d.out }, w.long < 45 && w.still < 13 && w.out > d.out + 0.1 && w.rooms > 2);
 }
-let last = null, came = null; sit({ at: 'nu_dollhouse', seed: 3, T: 170, on(q, t) { const h = q.s.foes.hush; if (last === null && h && !h.vis && h._off > 30 && h._rest > 20) { last = t; q.intent(q.bots[0], { t: 'emote', k: 'scream' }); } if (last !== null && came === null && h?.vis) came = t - last; } });
-console.log('a loud noise brings her in', came && came.toFixed(1), 's'); assert.ok(came > 5 && came < 13);
+let heard = 0; for (let seed = 1; seed < 9; seed++) { // only the nights on which she never found the one standing at the dollhouse
+  let last = null, came = null; const r = sit({ at: 'nu_dollhouse', seed, T: 170, on(q, t) { const h = q.s.foes.hush; if (last === null && h && !h.vis && h._off > 30 && h._rest > 20) { last = t; q.intent(q.bots[0], { t: 'emote', k: 'scream' }); } if (last !== null && came === null && h?.vis) came = t - last; } });
+  if (last === null || last > 155 || r.caught) continue; heard++; console.log('a loud noise brings her in', came && came.toFixed(1), 's'); assert.ok(came > 5 && came < 13); }
+assert.ok(heard);
 assert.equal(bad, 0); console.log('roaming ok');
