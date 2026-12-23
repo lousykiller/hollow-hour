@@ -7,4 +7,5 @@ import below from './lived_below.js';
 import rooms from './lived_rooms.js';
 import years from './lived_years.js';
 import hides from './lived_hides.js';
-export default { ...odette, ...pip, ...halls, ...work, ...below, ...rooms, ...years, ...hides };
+import small from './lived_small.js';
+export default { ...odette, ...pip, ...halls, ...work, ...below, ...rooms, ...years, ...hides, ...small };

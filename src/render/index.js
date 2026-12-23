@@ -13,7 +13,7 @@ export { makeLit, shared, LAMPS, CLOCK_SOCKETS };
 export function createRender(canvas, opts = {}) {
   const auto = opts.quality === undefined || opts.quality === 'auto';
   const mobile = /Mobi|Android|iPhone|iPad/.test(navigator.userAgent), weak = (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
-  let tier = auto ? (weak ? 0 : mobile ? 1 : 2) : +opts.quality;
+  const light = opts.light || 0; let tier = light ? 0 : auto ? (weak ? 0 : mobile ? 1 : 2) : +opts.quality;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   // A phone may take the GPU away while the page sleeps. The house keeps no second copy to send again (world/index.js), so the page starts over.
   canvas.addEventListener('webglcontextrestored', () => opts.onLost ? opts.onLost() : location.reload());
@@ -26,12 +26,12 @@ export function createRender(canvas, opts = {}) {
   const rig = createRig(mapdata, { solids: world.solids, doors: world.doors });
 
   const extras = [], hooks = [];
-  let frameAvg = 16, goodT = 0, badT = 0, scale = 1, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
+  let frameAvg = 16, goodT = 0, badT = 0, scale = light > 1 ? 0.75 : 1, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
 
   function resize() {
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     const dpr = window.devicePixelRatio || 1;
-    const pr = (tier === 0 ? Math.min(dpr, 1) * 0.8 : tier === 1 ? Math.min(dpr, 1.35) : Math.min(dpr, 2)) * scale;
+    const pr = (tier === 0 ? Math.min(dpr, 1) * (light === 1 ? 1 : 0.8) : tier === 1 ? Math.min(dpr, 1.35) : Math.min(dpr, 2)) * scale;
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     post.setSize(Math.round(w * pr), Math.round(h * pr), tier);
@@ -98,7 +98,7 @@ export function createRender(canvas, opts = {}) {
       rig.shake(0.7 * strength); flashFear = Math.max(flashFear, 0.9 * strength);
       if (k === 'window' || k === 'lightning' || k === 'face') world.lightning();
     },
-    get quality() { return tier; },
+    get quality() { return tier; }, light,
     setQuality(q) { tier = q; scale = 1; resize(); },
     stats() {
       return { draws: info.draws, triangles: info.triangles, memory: { ...world.stats(), targetMB: +(post.bytes() / 1048576).toFixed(1), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }, tier, visible: [...world.visible] };

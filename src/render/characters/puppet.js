@@ -43,7 +43,7 @@ function drawFace(g, { expr, open }, st) {
   else { line([0.032, my, 0, my - 0.013, -0.036, my + (h.smirk ? 0.009 : 0.001)], 5.5); if (h.smirk) line([-0.034, my + 0.014, -0.041, my + 0.009, -0.039, my + 0.003], 3.6); }
   g.strokeStyle = 'rgba(60,24,18,0.45)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(0.012), Y(my - 0.03)); g.quadraticCurveTo(X(0), Y(my - 0.034), X(-0.012), Y(my - 0.03)); g.stroke();
 }
-const LIDS = { neutral: -0.1, smile: 0.26, scared: -0.3, talk: 0.02, asleep: 1, grit: 0.34, sad: 0.28, tired: 0.5, sing: 0.85 };
+const LIDS = { neutral: -0.1, smile: -0.04, scared: -0.3, talk: 0.02, asleep: 1, grit: 0.34, sad: 0.12, tired: 0.5, sing: 0.85 };
 
 /** pose(c, P, anim, t, at, s) and autoFace come from humans.js, so every animation there works here. */
 export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 'neck' } = {}, { pose, autoFace, armPose, clearArm, sleepers }) {

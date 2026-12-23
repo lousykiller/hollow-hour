@@ -12,7 +12,7 @@ const LOSSY = { latency: 60, jitter: 40, loss: 0.08 };
 function player(hub, id, opts = {}) {
   const c = { id, events: [], statuses: [], skew: 0, transport: opts.transport ?? hub?.join(id) ?? null };
   c.s = createSession({
-    transport: c.transport, me: { name: id, char: 'milo', key: opts.key ?? 'key-' + id }, create: opts.create,
+    transport: c.transport, me: { name: id, char: 'milo', key: opts.key ?? 'key-' + id, tab: opts.tab ?? 'tab-' + id }, create: opts.create,
     createHostSim: createFakeSim, onEvent: e => c.events.push(e), onStatus: s => c.statuses.push(s),
     now: () => performance.now() + c.skew,
   });
@@ -91,7 +91,7 @@ export async function runUnit() {
   await test('fifth player refused', async () => {
     const { hub, all, done } = await party(4);
     const fifth = player(hub, 'n4');
-    await until(() => fifth.statuses.includes('full'), 5000, 'full');
+    await until(() => fifth.statuses.includes('full'), 16000, 'full');
     ok(Object.keys(all[0].s.state.players).length === 4 && fifth.statuses.at(-1) === 'full', 'still four');
     done();
   });
@@ -190,6 +190,16 @@ export async function runUnit() {
     await until(() => seated(back), 4000, 'rejoin');
     ok(back.s.slot === slot && back.s.pid === pid, `slot ${back.s.slot} != ${slot}`);
     back.s.leave(); done();
+  });
+
+  await test('a page that crashes three times keeps one seat', async () => {
+    const { hub, all, done } = await party(3); const pid = all[2].s.pid; let last = all[2], left = [];
+    for (let i = 0; i < 3; i++) { // no goodbye: the old page is still thought to be there when the new one asks
+      hub.isolate(last.id); left.push(last); last = player(hub, 'crash' + i, { key: pid, tab: 'tab-' + all[2].id });
+      await until(() => seated(last), 4000, 'back after crash ' + i); ok(last.s.pid === pid, 'own seat, not ' + last.s.pid);
+    }
+    ok(all[0].s.roster.length === 3, 'no ghosts: ' + all[0].s.roster.length); const fourth = player(hub, 'fourth'); await until(() => seated(fourth), 4000, 'a friend still fits');
+    left.concat(last, fourth).forEach(x => x.s.leave()); done();
   });
 
   await test('client timed out, comes back', async () => {

@@ -7,7 +7,7 @@ import { mix, mix3, smooth } from '../kit.js';
 import { figure } from './shapes.js';
 
 const at = id => cueAt('intro', id), NAMES = ['milo', 'sage', 'dex', 'ivy'];
-export const GATE = 36, END = SCENES.intro.dur;
+export const GATE = 36, END = SCENES.intro.dur, AGAIN = SCENES.intro.again;
 // The picture hangs on the sounds: move a cue in shared/scenes.js and its shot moves too.
 const SHUT = at('gate_slam'), SLAM = at('door_slam'), TITLE = at('clock_strike'), DARK = at('sting_soft') + 2.6; // DARK: look again, and nobody is there
 const W = { phone: 0.6, self: at('title_dare_2') - 0.1, back: at('title_dare_3') - 0.05, door: at('title_dare_4') - 0.05, tear: at('phone_glitch'), van: at('phone_glitch') + 0.65, walkie: at('radio_on') }, GO = SHUT - 1.6;
@@ -15,7 +15,7 @@ const WIN = [4.2, 7.35, 16]; // WIN: the one window that never goes dark
 const VANL = [1.1, 0.95, 41.6];
 
 export default function intro(c) {
-  const { group } = c, S = c.party, keep = o => c.keep(o);
+  let again = false; const { group } = c, S = c.party, keep = o => c.keep(o);
   // ---- props: the shape in the window, the walkie, the phone
   const lean = bend([WIN[0], WIN[1], 16.2], [0, 0.07]); // the front of the house is not quite straight
   const pane = keep(new THREE.PlaneGeometry(1, 1));
@@ -94,7 +94,7 @@ export default function intro(c) {
       V.lights.yard = T < W.tear + 0.5 ? 'on' : 'dim'; V.lights.foyer = 'dim';
     },
     tick(T, dt, cam, view) {
-      c.T = T; const s = cam.shot; on('lens', s.pos); on('cam', s.pos); on('door', [0, 1.6, 16]); on('gate', [0, 1.4, 37]); on('window', win); on('walkie', [0.1, 1.05, 38]); on('phone', side('sage', 0.2, -0.45, -0.3)); on('dex_run', [0, 1.4, 26]);
+      c.T = T; again = !!view?.state.scene?.data.again; const s = cam.shot; on('lens', s.pos); on('cam', s.pos); on('door', [0, 1.6, 16]); on('gate', [0, 1.4, 37]); on('window', win); on('walkie', [0.1, 1.05, 38]); on('phone', side('sage', 0.2, -0.45, -0.3)); on('dex_run', [0, 1.4, 26]);
       // the window. One of you sees her a second before Ivy says so.
       const back = smooth(TITLE + 1.2, TITLE + 2.1, T), early = c.party[(c.state.seed || 0) % (c.party.length || 1)]?.me && T > at('in_ivy_window') - 1.15 && T < at('in_ivy_window') - 0.1;
       fig.visible = early || (T > DARK - 4 && T < DARK) || back > 0; if (fig.visible) shape.draw(back > 0 ? 1 : smooth(DARK - 2.2, DARK - 0.5, T), back > 0); fig.position.set(WIN[0] + lean[0] + Math.sin(T * 1.3) * 0.02, WIN[1] + lean[1] - 0.05, 16.3 + lean[2]); fig.scale.set(1.75, 2.7, 1);
@@ -104,7 +104,7 @@ export default function intro(c) {
       if (T >= W.van) c.light(1.0, 1.1, 39.6, 0xffd9a0, T > SHUT ? 5 : 4, 7); if (T >= W.van && T < W.walkie) { const h = H('sage'); c.light(h[0] + 0.15, h[1] - 0.35, h[2] - 0.4, 0x9fc4ff, 1.4, 2); }
       if (T < W.tear) c.light(s.pos[0], s.pos[1] + 0.15, s.pos[2], 0xfff2dc, T < W.self ? 2.2 : T < W.back ? 0.55 : 1.4, 6);
     },
-    fade: T => T < W.phone ? 1 : T > W.tear + 0.5 && T < W.van ? 1 : T >= W.van && T < W.van + 0.6 ? 1 - (T - W.van) / 0.6 : 0,
+    fade: T => again ? 1 - smooth(AGAIN, AGAIN + 0.6, T) : T < W.phone ? 1 : T > W.tear + 0.5 && T < W.van ? 1 : T >= W.van && T < W.van + 0.6 ? 1 - (T - W.van) / 0.6 : 0,
     handover: 1.2,
     /** Lit windows, in the order the front takes them: left wing, right wing, ground floor, upstairs, tower. The phone saw a house with its lights on. A minute later there is one. */
     windows: T => T < W.van ? undefined : [...[0, 1, 3, 2].map(i => 1 - smooth(W.van + 0.3 + i * 0.16, W.van + 0.4 + i * 0.16, T)), undefined], // they go as the picture comes back: you only half see it

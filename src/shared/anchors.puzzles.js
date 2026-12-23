@@ -8,6 +8,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'ce_post', room: 'cellar', x: -8.6, y: -5, z: -2.2, ry: 90, type: 'clue', h: 1.2 },
   { id: 'ga_note', room: 'gallery', x: 10.6, y: 0, z: -2.2, ry: 90, type: 'clue', h: 1.5 },
   { id: 'pr_stars', room: 'piproom', x: -20.4, y: 5, z: -2.4, ry: 0, type: 'clue', h: 2 },
+  { id: 'fo_plan', room: 'foyer', x: -4.32, y: 0, z: 4.0, ry: 270, type: 'pickup', h: 0.98 },   // on the newel post, on the way to the dining room
   { id: 'fo_phone', room: 'foyer', x: -3.3, y: 0, z: 15.4, ry: 0, type: 'telephone', h: 0.9 },
   // Speaking tubes (fo_tube is the first)
   { id: 'pa_tube', room: 'parlor', x: -7.4, y: 0, z: 12.6, ry: 90, type: 'speaking_tube', h: 1.4 },
@@ -44,7 +45,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'ba_chair', room: 'ballroom', x: 26.6, y: 0, z: -10, ry: 90, type: 'gilt_chair', h: 0.6 },
   // Hidden ducks: eight of these fourteen are used each run
   ...[['cellar', -8.32, -5, -3.4, 0.58], ['foyer', 0.3, 5, 15.45, 0.01], ['parlor', -17.9, 0, 14.9, 1.8], ['dining', -13, 0, -1.2, 0.79], ['cellar', -20.8, -5, 4.68, 1.4], ['westhall', -7.3, 5, -7.8, 1.2], ['nursery', -20.35, 5, 2.4, 1.42],
-    ['piproom', -14.4, 5, -8.4, 0.01], ['odette', 12, 5, 13, 0.01], ['library', 18.6, 0, 0.5, 1.92], ['gallery', 10.5, 0, -7.9, 2.0], ['ballroom', 20, 0, -10.8, 0.01], ['workshop', 6.4, 0, -5.6, 0.95], ['glasshouse', -13.6, 0, -30.2, 0.5]]
+    ['piproom', -14.4, 5, -8.4, 0.01], ['odette', 12.2, 5, 13.6, 0.01], ['library', 18.6, 0, 0.5, 1.92], ['gallery', 10.5, 0, -7.9, 2.0], ['ballroom', 20, 0, -10.8, 0.01], ['workshop', 6.4, 0, -5.6, 0.95], ['glasshouse', -13.6, 0, -30.2, 0.5]]
     .map(([room, x, y, z, h], i) => ({ id: 'dk_' + (i + 1), room, x, y, z, ry: 0, type: 'hidden_duck', h })),
 ];
 PUZZLE_ANCHORS.push(
@@ -52,7 +53,6 @@ PUZZLE_ANCHORS.push(
   { id: 'ge_1', room: 'kitchen', x: -10, y: 0, z: -11.6, ry: 90, type: 'blank_wall', h: 1.1 },
   { id: 'ge_2', room: 'nursery', x: -22.6, y: 5, z: 2.6, ry: 270, type: 'blank_wall', h: 1.1 },
   { id: 'ge_3', room: 'library', x: 20.5, y: 0, z: 6, ry: 90, type: 'blank_wall', h: 1.1 },
-  { id: 'pa_roadie', room: 'parlor', x: -12.8, y: 0, z: 8.2, ry: 180, type: 'npc', h: 0.5 },
   // The residents' cases: their truths, the coat check, the guest book
   { id: 'ki_tray', room: 'kitchen', x: -15, y: 0, z: -19.4, ry: 0, type: 'truth', h: 0.9 },
   { id: 'nu_rocker', room: 'nursery', x: -19.2, y: 5, z: 3.9, ry: 200, type: 'truth', h: 0.6 },
