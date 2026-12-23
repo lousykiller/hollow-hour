@@ -27,6 +27,9 @@ export default {
     this.prints(api, ps); this.briars(api, ps, dt); this.beasts(api, f, ps, dt); if (s.boss !== B) return; this.trim(api, f, ps, dt); trail(f, api.t);
     if (hot) {
       if (!s.chase) { s.chase = { id: 'c5', ph: 'dread', t: 0, leg: 0, gap: 20, heat: 0.4, prog: 0 }; B.t = 0; api.say('c5_thorne_start', { who: 'thorne' }); api.music('chase'); f._wait = s.flags.c5_soft ? 6 : 3; f._see = null; setMode(f, 'listen'); f._rch = null; }
+      // a small party gets help: Wren has one flame going already, and lights another each time he has taken them twice. The last one is always theirs.
+      const L = s.puz.lamps, few = size(s) <= 2 ? 1 + Math.floor((s.flags.c5_soft || 0) / (size(s) === 1 ? 1 : 1.4)) : 0;
+      if (L && (s.flags.c5_wren || 0) < few && ps.length && s.chase.t > 1) { s.flags.c5_wren = (s.flags.c5_wren || 0) + 1; const dark = [0, 1, 2, 3].filter(i => !L.lit[i]).sort((a, b) => dist(api.anchors[LAMPS[b]], ps[0]) - dist(api.anchors[LAMPS[a]], ps[0])); if (dark.length > 1) { const i = dark[0], q = api.anchors[LAMPS[i]]; L.lit[i] = 1; L.prog[i] = 1; B.lamps[i] = 1; B.prog++; api.sfx('lantern', q.x, q.y + 1, q.z); } }
       const c = s.chase; c.t += dt; c.prog = B.prog / 4; if (B.prog > 0 && !c.said) { c.said = 1; api.say('c5_wren_lamp', { who: 'wren' }); }
       if (c.lit === undefined) c.lit = B.prog; if (B.prog > c.lit && B.prog < 4) { f._wait = by(s, T.dazzle) / ease(s); f._see = null; f._rch = null; setMode(f, 'puzzled'); api.sfx('thorne_dazzled', f.x, f.y + 2, f.z); api.emit({ t: 'fx', k: 'lens_burst', x: f.x, y: 2, z: f.z }); } c.lit = B.prog; // a flame blinds him for a while
       if (B.prog >= 4 && c.t > 5) { s.flags.thorne_calm = 1; return; }
@@ -108,5 +111,5 @@ export default {
   event(api, ev) { const s = api.state; if (ev.t === 'wipe' && s.foes.thorne && !s.flags.thorne_rest) { drop(s, 'thorne'); dropAll(s, 'beast_'); dropAll(s, 'briar_'); s.tracks = []; for (const p of list(s)) p.snag = 0; if (s.chase?.id === 'c5') s.chase = null; if (s.boss?.id === 'thorne') s.boss = null; } },
 };
 // each time he takes somebody in the last run he tires a little, so nobody is stuck here for the night
-function ease(s) { return Math.max(T.easeMin, T.ease ** (s.flags.c5_soft || 0)); }
+function ease(s) { const [k, min] = size(s) === 1 ? T.easeSolo : [T.ease, T.easeMin]; return Math.max(min, k ** (s.flags.c5_soft || 0)); } // alone, faster and further
 function hedgeNear(x, z) { let b = null; for (const [x0, z0, x1, z1] of MAZE.hedges) { const cx = clamp(x, x0, x1), cz = clamp(z, z0, z1), d = Math.hypot(x - cx, z - cz); if (d > 0.36 && (!b || d < b.d)) { const k = 0.35 / d; b = { d, x: cx + (x - cx) * k, z: cz + (z - cz) * k }; } } return b; }

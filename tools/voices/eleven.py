@@ -6,7 +6,7 @@
   python eleven.py sfx LIST.json OUTDIR       LIST = [[id, seconds, prompt, loop], ...]
   python eleven.py music LIST.json OUTDIR     LIST = [[id, seconds, prompt], ...] instrumental, stereo mp3, raw. Never name a real artist or work.
 Raw takes are kept in $VO_RAW (default ~/eleven-raw) so effects can be changed without paying twice."""
-import sys, os, json, base64, hashlib, subprocess, urllib.request, urllib.error, time
+import sys, os, re, json, difflib, base64, hashlib, subprocess, urllib.request, urllib.error, time
 from concurrent.futures import ThreadPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(os.path.dirname(HERE)); sys.path.insert(0, HERE)
 import numpy as np
@@ -29,6 +29,8 @@ def e_nettle(x):
     return room(mix((x, 1, 0), (whisper(x), .16, 0), (tk, 1, 0)), .6, .1, 7000)
 def e_latch(x): return room(mix((x, 1, 0), (whisper(x), .14, 0), (body(x, 1.04), .2, .045)), .35, .05, 6000)
 def e_thorne(x): n = len(x) + SR // 2; wind = band(np.random.default_rng(1).standard_normal(n) * .012, 250, 900, 2); return room(mix((x, 1, 0), (body(x, .92), .25, 0), (whisper(x), .15, 0), (wind, 1, 0)), 1.1, .1, 4000)
+def e_ghost(x): # Pip, as Rama chose her: weak, wispy, higher, an echo that arrives just before she speaks
+    y = body(x, 1.08, 3.2); d = band(mix((y, .72, 0), (whisper(y), .32, 0), (band(body(y, 1, 12), 2500), .05, .02)), 190); return swell(room(d, 2.4, .2, 8000), .5, .12)
 def e_far(x): return room(x, 1.5, .11, 6500)
 C = {
  'voice':  ('A warm, refined English gentleman in his late sixties. Rich, amused, velvety low tenor, 1920s manners, the host of the best party in town who is delighted you came. Close to the microphone, unhurried, kind. Perfect audio quality.', '[warmly]', .5, e_tube),
@@ -38,19 +40,15 @@ C = {
  'latch':  ('An immaculate English butler, fifties. Soft, close, nasal murmur right behind your ear, clipped consonants, faintly offended, too calm. Perfect audio quality.', '[murmurs]', .5, e_latch),
  'thorne': ('A very old Yorkshire gardener left out in the frost for a century. Slow, dry, cracked, rasping whisper of a voice, like roots and dead leaves, but a kind man underneath. Perfect audio quality.', '[hoarse, slowly]', .5, e_thorne),
  'odette': ('A gentle English mother in her thirties. Low, husky, exhausted, tender voice, barely above a whisper, as if using it for the first time in a hundred years. Perfect audio quality.', '[softly, tired]', .5, e_far),
- 'pip':    ('An adult woman, a professional English animation voice actress in her thirties, performing the role of a little girl in a cartoon film. Small, clear, high, light voice. Plain, serious and matter-of-fact, never cute, never spooky. Perfect audio quality.', '', .5, e_far),
- 'pip_b':  ('From the voice library.', '', .5, e_far),
- 'wren':   (KID + 'American woman, 21. Light, quick, dry, bright, slightly raspy, sarcastic, talks fast when nervous.', '[quick, whispering a little]', 0, lambda x: walk(x)),
+ 'pip':    ('An adult woman, a professional English animation voice actress in her thirties, performing the role of a little girl in a cartoon film. Small, clear, high, light voice. Plain, serious and matter-of-fact, never cute, never spooky. Perfect audio quality.', '[weak, breathy, barely there]', .5, e_ghost),
+ 'wren':   (KID + 'American woman, 21. Light, quick, dry, bright, slightly raspy, sarcastic, talks fast when nervous.', '[quick, whispering a little]', 0, light(.35, .05)),
  'milo':   (KID + 'American man, 21. Light tenor, cheerful, rambling, nervous jokes, talks to fill silence.', '[nervous, joking]', 0, light()),
  'sage':   (KID + 'American woman, 22. Precise, smart, cool alto, deadpan, crisp consonants even when alarmed.', '[deadpan]', .5, light()),
  'dex':    (KID + 'American man, 22. Loud, confident, athletic, low easygoing voice, big energy.', '[loud, confident]', 0, light()),
  'ivy':    (KID + 'American woman, 21. Soft, dreamy, airy, slow, says strange true things without any weight.', '[quietly]', .5, light()),
  'gerald': ('American man, 21, Californian. Fast, friendly, nasal light tenor, laid-back 1980s movie enthusiasm, says whoa a lot. Perfect audio quality.', '[excited]', 0, light(.7, .1)),
- 'donna':  ('American woman, 50, Midwestern. Warm, steady, worn voice on the phone late at night, trying very hard not to cry. Perfect audio quality.', '[voice breaking slightly]', .5, lambda x: band(drive(x, 1.6), 330, 3300)),
+ 'donna':  ('American woman, 50, Midwestern. Warm, steady, worn voice on the phone late at night, trying very hard not to cry. Perfect audio quality.', '[voice breaking slightly]', .5, light(.3, .04)),
 }
-def walk(x): # Wren on the walkie, without the pitch shift the free voice needed
-    y = band(drive(x, 2.6), 420, 3200); n = len(y); clk = band(np.random.default_rng(9).standard_normal(int(.07 * SR)) * .16, 900, 3600, 2)
-    return mix((clk, 1, 0), (y + band(np.random.default_rng(1).standard_normal(n) * .012, 700, 3500, 2), 1, .09), (clk, .8, .10 + n / SR))
 hedge = lambda x: swell(mix((x, .7, 0), (whisper(x), .6, 0), (whisper(body(x, .85)), .25, .12), (whisper(body(x, 1.15)), .2, .22)), 1, .35)
 # a role that borrows somebody else's voice: (whose, tag, stability, effects)
 ALIAS = {'song': ('odette', '[singing softly, unaccompanied lullaby]', .5, e_far), 'hedge': ('nettle', '[whispers]', .5, hedge), 'walls': ('odette', '[whispers]', .5, lambda x: swell(mix((x, .8, 0), (whisper(x), .5, .02), (whisper(body(x, .85)), .25, .16)), 1, .35)),
@@ -72,12 +70,28 @@ voices = lambda: {v['name'][len(PRE):]: v['voice_id'] for v in json.loads(call('
 def decode(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], stdout=subprocess.PIPE, check=True).stdout, 'f4').astype('f8')
 def trim(x): i = np.flatnonzero(np.abs(x) > .012 * np.abs(x).max()); return x[max(0, i[0] - 600):i[-1] + 1800] if len(i) else x
 def role(who): return ALIAS[who] if who in ALIAS else (who, *C[who][1:])
-def take(ids, who, text, seed=7):
-    whose, tag, stab, fx = role(who); said = f'{tag} {text}'.strip()
+ACT = json.load(open(f'{HERE}/acting.json')) if os.path.exists(f'{HERE}/acting.json') else {}
+BORROW = {'a4_hedge_mimic': 'wren', 'a4_wren_mimic': 'wren'} # lines spoken in somebody else's voice
+def take(ids, who, text, seed=7, act=None, fx=None):
+    whose, tag, stab, f0 = role(who); said = f'{tag} {text}'.strip()
+    if act: said, stab = act if isinstance(act, list) else (act, .5)
+    if act and who == 'pip': said, stab = f'{tag} {said}', .5
     body = {'text': said, 'model_id': 'eleven_v3', 'seed': seed, 'voice_settings': {'stability': stab, 'similarity_boost': .8, 'use_speaker_boost': True}}
     f = f'{RAW}/{hashlib.sha1(json.dumps([ids[whose], body], sort_keys=True).encode()).hexdigest()[:16]}.mp3'
     if not os.path.exists(f): d = call(f'text-to-speech/{ids[whose]}?output_format=mp3_44100_128', body); open(f, 'wb').write(d)
-    return finish(fx(trim(decode(f))))
+    return finish((fx or f0)(trim(decode(f)))), f
+NUM = {'three': '3', 'oh': '0', 'seven': '7'}
+def words(t): return re.sub(r"[^a-z0-9 ]", '', re.sub(r"\[[^\]]*\]", ' ', t.lower()).replace("-", ' ').replace('\u2019', "'")).split()
+def heard(f):
+    """What a stranger hears in this take, by speech to text. Cached beside the file."""
+    c = f + '.txt'
+    if not os.path.exists(c):
+        r = subprocess.run(['curl', '-sS', '--retry', '4', 'https://api.elevenlabs.io/v1/speech-to-text', '-F', 'model_id=scribe_v1', '-F', 'language_code=en', '-F', 'tag_audio_events=false', '-F', f'file=@{f}'], capture_output=True, text=True).stdout
+        try: open(c, 'w').write(json.loads(r)['text'])
+        except Exception: return None
+    return open(c).read()
+def match(want, got):
+    a, b = ' '.join(words(want)), ' '.join(words(got or '')); return difflib.SequenceMatcher(None, a, b).ratio()
 def write(x, out):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'aac', '-b:a', '48k', '-movflags', '+faststart', out], input=x.astype('f4').tobytes(), check=True)
 
@@ -97,25 +111,36 @@ def main():
     elif cmd == 'say':
         import soundfile as sf
         ids = voices(); os.makedirs(a[1], exist_ok=True)
-        def one(l): x = take(ids, l[1], l[2]); sf.write(f'{a[1]}/{l[0]}.wav', x, SR); print(*l[:2], f'{len(x)/SR:.1f}s', flush=True)
+        def one(l): x, _ = take(ids, l[1], l[2]); sf.write(f'{a[1]}/{l[0]}.wav', x, SR); print(*l[:2], f'{len(x)/SR:.1f}s', flush=True)
         with ThreadPoolExecutor(3) as p: list(p.map(one, json.load(open(a[0]))))
-    elif cmd == 'game':
-        out = a[0] if a else f'{ROOT}/public/vo'; os.makedirs(out, exist_ok=True); ids = voices()
+    elif cmd == 'game': # python eleven.py game OUTDIR [id ...]   (ids limit it to those lines, for retakes and tests)
+        out = a[0] if a else f'{ROOT}/public/vo'; only = set(a[1:]); os.makedirs(out, exist_ok=True); ids = voices(); idx = f'{out}/index.json'; old = json.load(open(idx)) if os.path.exists(idx) else {}
         S = json.loads(subprocess.run(['node', '--input-type=module', '-e', "import {SCRIPT as S} from './src/shared/script.js';console.log(JSON.stringify(S))"], cwd=ROOT, stdout=subprocess.PIPE, check=True).stdout)
-        jobs = [(f'{id}.{v}' + (f'.{w}' if l['who'] == 'party' else ''), w, t) for id, l in S.items() if l.get('tag') not in ('card', 'chalk', 'note') and l['who'] != 'house'
+        jobs = [(id, v, w if l['who'] == 'party' else '', BORROW.get(id, w), t, l.get('tag')) for id, l in S.items() if l.get('tag') not in ('card', 'chalk', 'note') and l['who'] != 'house' and (not only or id in only)
                 for v, t in enumerate(l['text'] if isinstance(l['text'], list) else [l['text']]) for w in (('milo', 'sage', 'dex', 'ivy') if l['who'] == 'party' else (l['who'],))]
         def one(j):
-            x = take(ids, j[1], j[2]); f = j[0].replace('.', '-') + '.m4a'; write(x, f'{out}/{f}'); return j[0], [f, round(len(x) / SR, 2)]
-        with ThreadPoolExecutor(3) as p: lines = dict(p.map(one, jobs))
-        old = json.load(open(f'{out}/index.json')) if os.path.exists(f'{out}/index.json') else {}
-        json.dump({'v': int(time.time()), 'lines': lines, 'fx': old.get('fx', {})}, open(f'{out}/index.json', 'w'), separators=(',', ':'))
-        print(len(lines), 'lines', sum(os.path.getsize(f'{out}/{l[0]}') for l in lines.values()) // 1024, 'KB')
-    elif cmd == 'sfx':
-        os.makedirs(a[1], exist_ok=True)
-        for id, secs, prompt, *lp in json.load(open(a[0])):
-            f = f'{RAW}/{hashlib.sha1(json.dumps([secs, prompt, lp]).encode()).hexdigest()[:16]}.mp3'
+            id, v, w, who, t, tag = j; k = f'{id}.{v}' + (f'.{w}' if w else ''); act = ACT.get(k) or ACT.get(f'{id}.{v}'); song = 'sing' in str(act); best = None
+            for seed in (7, 21, 99): # a take that a stranger cannot follow is done again, at most twice
+                x, f = take(ids, who, t, seed, act, light(.6, .1) if tag == 'memory' else None); tmp = f'{RAW}/{k}.{seed}.m4a'; write(x, tmp); r = match(t, heard(tmp)); 
+                if not best or r > best[0]: best = (r, x, seed, heard(tmp))
+                if r > .84 or song: break
+            r, x, seed, h = best; name = k.replace('.', '-') + '.m4a'; write(x, f'{out}/{name}')
+            if r <= .84: print(f'CHECK {k} {who} {r:.2f} want: {t} | heard: {h}', flush=True)
+            loud = np.flatnonzero(np.abs(x) > .06 * np.abs(x).max()); return k, [name, round(min(len(x), loud[-1] + .12 * SR) / SR, 2)] # when the words end, not the echo
+        with ThreadPoolExecutor(4) as p: lines = dict(p.map(one, jobs))
+        if only: lines = {**old.get('lines', {}), **lines}
+        json.dump({'v': int(time.time()), 'lines': lines, 'fx': old.get('fx', {})}, open(idx, 'w'), separators=(',', ':'))
+        print(len(jobs), 'takes;', len(lines), 'lines', sum(os.path.getsize(f'{out}/{l[0]}') for l in lines.values()) // 1024, 'KB', sum(l[1] for l in lines.values()) // 60, 'min')
+    elif cmd == 'sfx': # python eleven.py sfx [LIST.json] [OUTDIR] [id ...]; adds them to index.json under fx
+        src, out, only = (a + [f'{HERE}/effects.json', f'{ROOT}/public/vo'][len(a):])[0], (a + [0, f'{ROOT}/public/vo'][len(a):])[1], set(a[2:]); os.makedirs(out, exist_ok=True)
+        def one(e):
+            id, secs, prompt, *lp = e; f = f'{RAW}/{hashlib.sha1(json.dumps([secs, prompt, lp]).encode()).hexdigest()[:16]}.mp3'
             if not os.path.exists(f): d = call('sound-generation?output_format=mp3_44100_128', {'text': prompt, 'duration_seconds': secs, 'prompt_influence': .5, 'loop': bool(lp and lp[0]), 'model_id': 'eleven_text_to_sound_v3'}); open(f, 'wb').write(d)
-            subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', f, '-ac', '1', '-c:a', 'aac', '-b:a', '64k', f'{a[1]}/{id}.m4a'], check=True); print(id, secs)
+            x = decode(f); pk = np.abs(x).max() + 1e-9; on = np.flatnonzero(np.abs(x) > .05 * pk); x = x[max(0, on[0] - 60):]; end = np.flatnonzero(np.abs(x) > .006 * pk)[-1]; x = x[:end + 1200] / pk * .92 # the hit must land at once
+            n = min(len(x) // 4, int(.08 * SR)); x[-n:] *= np.linspace(1, 0, n); loud = float(np.sqrt((x[:SR] ** 2).mean())); write(x, f'{out}/fx-{id}.m4a'); return id, [f'fx-{id}.m4a', round(len(x) / SR, 2), round(min(1, .22 / loud), 2)]
+        with ThreadPoolExecutor(3) as p: fx = dict(p.map(one, [e for e in json.load(open(src)) if not only or e[0] in only]))
+        idx = f'{out}/index.json'; old = json.load(open(idx)) if os.path.exists(idx) else {'lines': {}}
+        json.dump({'v': int(time.time()), 'lines': old['lines'], 'fx': {**old.get('fx', {}), **fx}}, open(idx, 'w'), separators=(',', ':')); print(len(fx), 'effects', sum(os.path.getsize(f'{out}/{e[0]}') for e in fx.values()) // 1024, 'KB')
     elif cmd == 'music':
         os.makedirs(a[1], exist_ok=True)
         for id, secs, prompt in json.load(open(a[0])):

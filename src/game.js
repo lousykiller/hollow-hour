@@ -33,7 +33,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
 
   function onEvent(e) {
     switch (e.t) {
-      case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; ui.say(l); break; }
+      case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; if (l.who === 'wren' && state && !state.flags.wren_found && state.act < 4 && !/mimic/.test(e.id)) l.radio = 1; ui.say(l); break; }
       case 'sfx': audio.sfx(e.k, { x: e.x, y: e.y, z: e.z, vol: e.vol, rate: e.rate }); break;
       case 'shake': render.shake(e.a); break;
       case 'scare': { const wait = audio.sfx(e.sfx || 'scare_' + e.k, { x: e.x, y: e.y, z: e.z }) || 0; setTimeout(() => { if (closed) return; actors.playScare?.(e.k, e); render.playScare(e.k, { gentle: gentle() }); navigator.vibrate?.(gentle() ? 40 : [80, 40, 200]); }, wait * 1000); break; }

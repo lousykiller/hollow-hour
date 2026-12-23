@@ -891,4 +891,6 @@ function createBeast({ variant = 0, quality = 2 } = {}) {
   return c;
 }
 
+// the foliage kit, shared with extras.js
+export const kit = { leaves, tuft, thorn, vine, snow, hedge, hedgeLimb, branch, sockets, bladeGeo, rust };
 export const THORNE_KINDS = { thorne: createThorne, beast: createBeast };
