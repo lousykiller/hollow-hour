@@ -13,6 +13,7 @@ export default {
     const B = s.boss, box = s.puz.musicbox || {}; B.t += dt; B.prog = box.wound || 0; if (B.prog >= 3) B.ph = 2;
     if (s.flags.nettle_rest) return;
     if (box.ok) { s.flags.nettle_calm = 1; f._cy = 0; api.music('calm'); return; }
+    if (!s.flags.nettle_met && B.t < NETTLE.breath) { B.rest = 1; setMode(f, 'watched'); return; } B.rest = 0; // a doll in a room full of dolls. She lets them find that out
     if (!s.flags.nettle_met) return this.inspect(api, f, B, dt);
     if (!knows(s, 'nettle')) return this.lesson(api, f, dt);
     if (f.mode === 'grab') { if (f.modeT > 1.6) { const h = api.anchors.nu_nettle; Object.assign(f, { x: h.x, y: h.y, z: h.z, _path: null, _wait: 4 }); setMode(f, 'watched'); } return; }

@@ -4,14 +4,14 @@ export const HUSH = {
   lose: 9, chaseMax: 34, near: 7, eyed: 4, rest: [130, 115, 105, 95], stall: 2, stallCd: 10, hurryT: 4, searchT: 10, hideLeave: 8, lightCone: 0.26, lightR: 9,
   stay: [38, 24], loiter: 15, idle: 9, leave: 2.6, gone: 11, leaveMax: 16, cueAfter: 28, cueIn: 7, loud: 12, // she never camps: how long a visit lasts [least, plus up to], how long near one player with nothing seen or heard, and what brings her back early
 };
-export const SUET = { hatch: { x: -16.9, y: 0, z: -9.9 }, walk: 1.6, hear: 1, tell: 1.2, charge: 7.0, lane: 0.6, reach: 1.25, stun: 4, listen: [8, 7, 6, 6], listenT: 2, bellLag: [2.5, 1.2, 1.2, 1.2], throwCd: 9, throwT: 1.1, cleaver: 11, need: ['stove', 'dresser', 'cold'], seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
+export const SUET = { breath: 10, hatch: { x: -16.9, y: 0, z: -9.9 }, walk: 1.6, hear: 1, tell: 1.2, charge: 7.0, lane: 0.6, reach: 1.25, stun: 4, listen: [8, 7, 6, 6], listenT: 2, bellLag: [2.5, 1.2, 1.2, 1.2], throwCd: 9, throwT: 1.1, cleaver: 11, need: ['stove', 'dresser', 'cold'], seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
 export const BELL_TARGET = { stove: 'ki_stove', dresser: 'ki_dresser', cold: 'ki_cold' };
-export const NETTLE = { speed: [2.2, 2.8, 3.2, 3.6], view: 0.52, viewR: 16, reach: 0.9, creak: 0.4, petOn: 6, petOff: 4, pet: [-15, 5, 11], blinkMin: 11, blinkT: 0.32,
+export const NETTLE = { breath: 8.5, speed: [2.2, 2.8, 3.2, 3.6], view: 0.52, viewR: 16, reach: 0.9, creak: 0.4, petOn: 6, petOff: 4, pet: [-15, 5, 11], blinkMin: 11, blinkT: 0.32,
   beds: [[-19.4, 11.7], [-17.6, 11.7], [-15.8, 11.7], [-14, 11.7], [-12.4, 11.7]], bedY: 5, lineZ: 10.45, look: 2.8, eyes: 3 }; // five little cots in a row; she inspects from lineZ
 export const LATCH = { waltz: 2.4, lunge: 6.6, tell: 0.9, reach: 1.0, tapEvery: [5, 3.8, 3.2, 2.8], decoys: [5, 7, 9, 11], beams: [1, 2, 2, 2], pinT: [3.4, 3, 3, 3], swap: [12, 10, 9, 8], pins: 3, slips: [[], [0.5], [0.35, 0.7]], cone: 0.17, beamR: 16, shy: 5 };
-export const THORNE = { track: 2.7, walk: 2.0, chase: 4.3, see: 6, reach: 1.1, reachT: 0.5, life: 40, stepLen: 1, confuse: 2.6, confuseCd: 9, lampR: 3.4, lampSlow: 0.55, lose: 3.5, c5: [[3.05, 3.5, 4.3], [3.4, 3.8, 4.8], [3.8, 4.2, 5.2], [3.9, 4.3, 5.2]], dazzle: [9, 6, 5, 4.5], ease: 0.9, easeMin: 0.7, easeSolo: [0.82, 0.5], beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
+export const THORNE = { breath: 10, track: 2.7, walk: 2.0, chase: 4.3, see: 6, reach: 1.1, reachT: 0.5, life: 40, stepLen: 1, confuse: 2.6, confuseCd: 9, lampR: 3.4, lampSlow: 0.55, lose: 3.5, c5: [[3.05, 3.5, 4.3], [3.4, 3.8, 4.8], [3.8, 4.2, 5.2], [3.9, 4.3, 5.2]], dazzle: [9, 6, 5, 4.5], ease: 0.9, easeMin: 0.7, easeSolo: [0.82, 0.5], beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
 export const BRIAR = { tell: 1.0, reach: 1.05, mash: 8, auto: 3.2, every: { a4_lamps: [15, 22], a4_sundial: [18, 26], a4_chase: [6, 9] } };
-export const KEEPER = {
+export const KEEPER = { breath: 8.5,
   cx: 0, cz: -19, y: 20, r: 9.6, handSpeed: 0.6, handPace: [0.72, 1, 1, 1], handH: 0.6, handW: 0.18, handR: 9.6, inner: 2.2, tell: 1.5, slamR: 1.7, slamCd: [3.8, 3.2, 2.8, 2.5], hits: [4, 5, 6, 6],
   face: 1.8, faces: [3, 4, 6, 8], windDown: [7, 6.5, 5, 4], reg: 24, dark: [12, 10, 9, 8], darkT: 0.9, burn: 4.6, reach: [13, 10, 8, 7], reachTell: [1.9, 1.7, 1.5, 1.5], reachR: 1.15, shutEvery: 8, shutT: 3, jetTell: 1, jetR: 1.1, jetEvery: [3.4, 2.8, 2.3, 2], cone: 0.17,
 };

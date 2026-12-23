@@ -32,7 +32,7 @@ function place(api, f) {
 }
 function arrive(api, f) {
   const s = api.state, q = f._at && unseen(api, f._at) ? f._at : place(api, f); f._at = null; if (!q) return false; const L = f._lure, w = watched(s);
-  Object.assign(f, { x: q.x, y: q.y, z: q.z, vis: 1, aware: 0, _path: null, _tr: [], _stay: (HUSH.stay[0] + api.rng() * HUSH.stay[1]) * (w ? 1.6 : 1), _been: {}, _near: 0, _bye: null, _srch: 0, _pause: 0, _see: null, _ear: 0, _spot: null, _lure: null,
+  Object.assign(f, { x: q.x, y: q.y, z: q.z, vis: 1, aware: 0, _hn: 0, _path: null, _tr: [], _stay: (HUSH.stay[0] + api.rng() * HUSH.stay[1]) * (w ? 1.6 : 1), _been: {}, _near: 0, _bye: null, _srch: 0, _pause: 0, _see: null, _ear: 0, _spot: null, _lure: null,
     _go: L && !barred(api, api.world.roomAt(L.x, L.y + 0.3, L.z)) && way(api, { ...f, ...q }, L) ? { ...L, why: 'noise' } : null }); setMode(f, 'glide'); return true;
 }
 /** She has found a gap with somebody in it: only they see her fingers come in, and stop just short. */
@@ -69,7 +69,7 @@ export default {
     if (gagged(api, f, dt, ['lampshade', 'piano', 'toilet'])) { setMode(f, 'listen'); return; }
     // light: a two second stall, then she hurries
     f._lit = Math.max(0, (f._lit || 0) - dt); f._hur = Math.max(0, (f._hur || 0) - dt); f.hurry = f._hur > 0 ? 1 : 0;
-    if (mode === 'flinch') { if (f.modeT > HUSH.stall) { f._hur = HUSH.hurryT; f._lit = HUSH.stallCd; const c = s.players[f.tgt]; if (c && !s.chase && (inLamp(s, c) || barred(api, roomOf(api, c)))) return bye(api, f, by(s, HUSH.rest)); /* a light in her face, from somewhere she will not go: that is enough for one night */ if (f.aware >= 1) { setMode(f, 'chase'); if (!s.chase && c) { scare(api, { k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: c.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); f._pre = pause(f, c); } this.start(s, f); } else setMode(f, 'listen'); } return; }
+    if (mode === 'flinch') { if (mine(s)) f._t += dt; if (f.modeT > HUSH.stall) { f._hur = HUSH.hurryT; f._lit = HUSH.stallCd; const c = s.players[f.tgt]; if (c && !s.chase && (inLamp(s, c) || barred(api, roomOf(api, c)))) return bye(api, f, by(s, HUSH.rest)); /* a light in her face, from somewhere she will not go: that is enough for one night */ if (f.aware >= 1) { setMode(f, 'chase'); if (!s.chase && c) { scare(api, { k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: c.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); f._pre = pause(f, c); } this.start(s, f); } else setMode(f, 'listen'); } return; }
     if (!f._lit) { const p = ps.find(q => lit(api, q, f, HUSH.lightCone, HUSH.lightR, 1.8)); if (p) { f.tgt = p.pid; f.aware = 1; f._see = { x: p.x, y: p.y, z: p.z }; f._seenT = 0; f._rch = null; setMode(f, 'flinch'); api.sfx('hush_flinch', f.x, f.y + 2, f.z); return; } }
     // senses
     let best = null, bv = 0; for (const p of ps) { if (!canCatch(api, p)) continue; const d = dist(f, p), r = p.torch ? HUSH.sightTorch : HUSH.sight * (p.sneak ? 0.7 : 1); if (d > r || Math.abs(p.y - f.y) > 2.2) continue; if (d > 1.8 && Math.abs(wrap(yawTo(f, p) - f.yaw)) > HUSH.cone / 2 + (mode === 'chase' ? 1 : 0)) continue; if (!clear(api, f, p, 2, 1.2)) continue; const v = 1.4 - d / r + taste(s, p) * 0.12; if (v > bv) { bv = v; best = p; } }
@@ -114,6 +114,7 @@ export default {
     let p = s.players[f.tgt]; if (best && (!p || p.st !== 'ok' || dist(best, f) < dist(p, f) - 2)) { f.tgt = best.pid; p = best; }
     if (best && best.pid === f.tgt) { f._see = { x: p.x, y: p.y, z: p.z }; f._seenT = 0; } else { f._seenT += dt; if (p && p.st === 'ok' && (p.noise > 0 && dist(p, f) < p.noise || f._seenT < 1.2)) f._see = { x: p.x, y: p.y, z: p.z }; }
     const safe = p && p.st === 'ok' && out(p), quit = f._t > HUSH.chaseMax || f._seenT > HUSH.lose || !p || (p.st !== 'ok' && p.st !== 'hidden');
+    if (f._t > HUSH.chaseMax || quit && ++f._hn > 1) return bye(api, f, by(s, HUSH.rest)); // a long hunt, or a second one: she has had her fun, and you are owed some quiet
     if (quit || safe && f._halt > 3) { f._halt = 0; f.aware = 0.3; f._srch = HUSH.searchT; f._go = this.haunt(api, f, p); setMode(f, 'listen'); f._pause = 1.5; over(s); f._stay = 0; f._near = 0; f._spot = null; api.music('calm'); if (safe) bye(api, f, by(s, HUSH.rest)); return; } // one last look where you like to hide, then she goes
     const got = tryReach(api, f, ps.filter(q => !out(q)), HUSH.reach, HUSH.reachT, dt); if (got) return this.catch(api, f, got);
     if (inGap(p) && dist(f, p) < 2.4) { f._gap = p.hide; f._rch = null; setMode(f, 'peer'); atGap(api, f, p.pid); return; }
