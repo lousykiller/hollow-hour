@@ -76,7 +76,7 @@ export const SCRIPT = {
   host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once
   host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
   host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // only if the party is stuck at the table, once
-  host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // act 2, the first night-light in the kitchen: two eyes open in the dark
+  host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // act 2, just inside the kitchen: two eyes open between two china cats
   host_fade_1: { who: 'voice', text: 'Forgive me. I am not quite myself this evening.' }, // after Suet is released
   host_fade_2: { who: 'voice', text: 'You hardly need me now, do you?' }, // after Nettle is released
   a1_voice_wren: { who: 'voice', text: 'Your friend is quite safe. She is upstairs, with the children.' },
