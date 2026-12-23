@@ -91,6 +91,7 @@ Everybody bound by a promise hangs from threads seen only in torchlight; the tab
 - `node tests/foes/habits.mjs`, `hiding.mjs`, `understudy.mjs`, `director.mjs`: a few seconds each
 - `settings.nofoes` in createSim: an empty house, for puzzle tests.
 - `node tests/foes/chases.mjs [seeds] [c1..c4] [-v players]`
+- `node tests/foes/fury.mjs`: the cook's repeated charges leave one player alone a way out from every spot in the kitchen.
 - `node tests/foes/fights.mjs [seeds] [meal|suet|nettle|latch|thorne|keeper|hush|case_*] [-v players]`
 - `tests/foes/brains.js`: how an average player fights each boss, `FIGHTS[step](g)` returns `(b, p) => input`.
 
