@@ -58,6 +58,18 @@ export const SCRIPT = {
   a1_voice_count_3: { who: 'voice', text: 'Three of you? Do stay in the light.' },
   a1_voice_count_4: { who: 'voice', text: 'Four of you? Do stay in the light.' },
   a1_voice_count_1: { who: 'voice', text: 'Just the one of you? How brave. Do stay in the light.' },
+  // The host: the Voice as a kind ghost, for as long as he can keep it up. When each line plays is in docs/STORY.md.
+  host_name: { who: 'voice', text: 'I am your host. I keep the time here.' },
+  host_plan: { who: 'voice', text: 'Do take the plan. The house is larger than it looks.' },
+  host_pip_1: { who: 'voice', text: 'A hundred years ago, a little girl in this house fell very ill.' },
+  host_pip_2: { who: 'voice', text: 'Everyone who loved her made her a promise. We are keeping them still.' },
+  host_hum: { who: 'voice', text: 'Do you hear humming? That is when you hide. In a cupboard, under a table, anywhere.' },
+  host_try: { who: 'voice', text: 'Go on. Try that one. I shall count.' },
+  host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // the cat bursts out of the hiding place
+  host_found: { who: 'voice', text: 'Very good. She went by right overhead.' }, // ONLY when the humming really has passed overhead
+  host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // the goal says to play it. He hates the song
+  host_fade_1: { who: 'voice', text: 'Forgive me. I am not quite myself this evening.' }, // after Suet is released
+  host_fade_2: { who: 'voice', text: 'You hardly need me now, do you?' }, // after Nettle is released
   a1_voice_wren: { who: 'voice', text: 'Your friend is quite safe. She is upstairs, with the children.' },
   a1_sage_children: { who: 'sage', text: 'Did he say children? Plural?' },
   a1_voice_table: { who: 'voice', text: 'The table is laid all wrong. I cannot bear it. Would you?' },

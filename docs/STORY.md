@@ -36,7 +36,34 @@ All of this is approved: the brass hand, Gerald, Pip's death as a release, the w
 7. Time runs at the same speed inside and out, but in the house nobody ages and nobody feels it go. Every clock and phone says 3:07. That is why Gerald's forty years felt like five hours, and why the players walk out on the same morning they went in.
 
 ## The Voice: fair play
-Warm, funny, and always right about puzzles. Players should like him. He never lies outright. His tells: he never says "morning", never mentions an exit, counts the players, and always sends them further in. The script test enforces the first two. Odette's name never shows before act 6.
+Warm, funny, and always right about puzzles. The one time he steers you away from something, the piano, it is because the song hurts him. Players should like him. He never lies outright. His tells: he never says "morning", never mentions an exit, counts the players, and always sends them further in. The script test enforces the first two. Odette's name never shows before act 6.
+
+## The host: the guide who fades
+The owner's idea after the first playtest: whoever talks to you at the start should be the guide, tell you enough of the story to care, and be needed less and less. So the Voice gets a body. He is the same man as the Keeper, which means the guide you trusted from the first minute is the twist.
+
+**What you see.** A kind old gentleman made of lamplight, gold and slightly see-through, fading out below the knee. He is always near a lamp and never follows. The glare hides his face, so nobody can quite describe him. An open pocket watch hangs in his left hand. **His right hand is always behind his back.** Nobody comments on it. It is the brass one.
+
+**What he does.** He says why and tells the story. The goal line says what and where. He never repeats the goal, and he gets one line per new thing. He speaks only in recorded lines, never in murmurs. Nobody has to stand still to listen.
+
+| When | He says | What it teaches |
+|---|---|---|
+| The door has shut, he lights up beside the plan | `a1_voice_hello_1`, `a1_voice_count_*`, `host_name`, `host_plan` | The action button and the map |
+| The plan is taken, or 30 s have passed | `host_pip_1`, `host_pip_2`, `a1_voice_wren`, `a1_sage_children`, `a1_voice_table` | The story, then the first puzzle |
+| The table is set and somebody is back in the foyer. Humming starts upstairs, unseen | `a1_voice_table_done`, `host_hum`, `host_try` | Hiding, before anything hunts you |
+| First hand on the cupboard: Willow bursts out, yowling | `host_cat` | The small early scare. You are allowed to laugh |
+| Somebody hides, and the humming crosses the floor above and goes | `host_found` | It worked |
+| They reach the parlor | `host_piano` | He does not want something. That is a first |
+| Act 2 | `a2_voice_cook` only | One hint |
+| Suet is released. He gutters, and for one frame there is brass | `a2_voice_after`, `host_fade_1` | Freeing people costs him |
+| Act 3 | `a3_voice_up` only, and he is only a lamp and an outline | |
+| Nettle is released | `host_fade_2` | You can do this now |
+| The glasshouse | `a4_voice_last`, and his lamp goes out | The tubes end here. You are on your own |
+| Act 5 | The `a5_voice_*` lines, with no body | He sends you further in |
+| Act 6 | The gold goes out and his right hand comes round | |
+
+The lesson never blocks anyone. If nobody hides within 45 s, the humming passes anyway, `host_found` is skipped, and the game moves on. The order for the Hush is hear her, then see her on the balcony (`a1_voice_balcony_1`), then be hunted by her.
+
+**Fair play.** Every word is true. Hiding from her really works. He wants you to hide because children she puts to sleep are no use to his clock.
 
 ## Cast
 - **Wren Calloway, 13.** Yellow raincoat, one red welly. Funny when frightened. Dex's step-sister. Once found, she refuses to leave without Pip. She is never a prize: in act 6 she is taken because she shoves a player clear.
