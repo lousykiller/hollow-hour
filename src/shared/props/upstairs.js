@@ -12,7 +12,7 @@ export default {
     W('sidetable', 10.85, { id: 'nu_night' }); W('toyshelf', 4.0, { w: 1.1, h: 0.9 }); W('windtoy', 13.85, { id: 'nu_key_2' }); E('windtoy', 12.5, { id: 'nu_key_1' }); N('windtoy', -14.5, { id: 'nu_key_3' });
     S('musicbox', -17.2, { id: 'nu_musicbox' }); put('rocker', -19.2, 3.9, 311, { id: 'nu_rocker' }); put('rockinghorse', -14.7, 14.1, 28, { id: 'nu_horse' });
     N('desk', -12.7, { id: 'nu_desk', w: 1.1, d: 0.5 }); N('toyshelf', -20.9); S('toyshelf', -12.3, { w: 1.1, h: 1.0 }); put('_candelabra', -11.5, 14.2);
-    N('eyejar', -18.62, { id: 'nu_eyes' }); put('groove', -18.05, 2.95, 311, { id: 'nu_groove', d: 2.3 }); put('teaparty', -22.05, 15.0, 0, { id: 'nu_tea' }); put('crack', -22.84, 2.7, 270, { id: 'nu_crack', y: 6.13 }); put('floorblocks', -14.2, 7.3, 0, { id: 'nu_blocks' });
+    N('eyejar', -15.55, { id: 'nu_eyes' }); put('groove', -18.05, 2.95, 311, { id: 'nu_groove', d: 2.3 }); put('teaparty', -22.05, 15.0, 0, { id: 'nu_tea' }); put('crack', -22.84, 2.7, 270, { id: 'nu_crack', y: 6.13 }); put('floorblocks', -14.2, 7.3, 0, { id: 'nu_blocks' });
     [-19.4, -17.6, -15.8, -14, -12.4].forEach((x, i) => put('littlebed', x, 11.7, 0, { id: 'nu_bed_' + (i + 1), i })); // the inspection row: she walks along z 10.45, keep z 9.8 to 11 clear
     put('chart', -11.17, 5.6, 90, { id: 'nu_chart', y: 6.35 });
   },

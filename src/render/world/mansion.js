@@ -26,7 +26,7 @@ export const STYLE = {
   service: { paper: 'plaster', wains: 1.1, floor: 'flag', ceil: 'plaster', paperTint: [0.62, 0.58, 0.5] },
   cellar: { paper: 'brick', wains: 0, floor: 'flag', ceil: 'brick', paperTint: [0.8, 0.8, 0.84] },
   hall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', curtain: [0.05, 0.04, 0.2] },
-  nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.35, 1.1, 0.95], ceil: 'plaster', paperTint: [0.8, 0.45, 0.44], trim: [2.7, 2.35, 1.95], wainsMat: 'linen', curtain: [0.62, 0.42, 0.34] },
+  nursery: { paper: 'linen', wains: 1.0, floor: 'oak', floorTint: [1.35, 1.1, 0.95], ceil: 'plaster', paperTint: [0.5, 0.37, 0.4], trim: [2.2, 2.05, 1.75], wainsMat: 'linen', curtain: [0.3, 0.1, 0.11] },
   piproom: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.95, 1.0], trim: [2.4, 2.1, 2.0], wainsMat: 'linen', curtain: [0.45, 0.12, 0.16] },
   odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 1.0, 1.35], curtain: [0.18, 0.03, 0.16] },
   library: { paper: 'panel', wains: 0, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.1, 0.07] },
@@ -382,7 +382,7 @@ function dress(C, id, r, st, shell) {
   const S = side => shells[side].F;
   const at = (side, world) => side === 'N' || side === 'S' ? sOf(S(side), world, S(side).o[2]) : sOf(S(side), S(side).o[0], world);
   const sc = (side, w, y = 2.15, o) => sconce(C, S(side), at(side, w), y, o);
-  if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : id === 'piproom' ? { color: [0.35, 0.4, 0.62] } : id === 'nursery' ? { color: [0.8, 0.66, 0.58] } : {});
+  if (id !== 'cellarstair' && id !== 'servstair') ceiling(C, r, st.ceil, id === 'cellar' || id === 'workshop' ? { color: [0.45, 0.42, 0.4] } : id === 'piproom' ? { color: [0.35, 0.4, 0.62] } : id === 'nursery' ? { color: [0.7, 0.64, 0.58] } : {});
   switch (id) {
     case 'foyer': {
       grandStairs(C); balcony(C); grandClock(C, S('N'));
@@ -454,7 +454,7 @@ function dress(C, id, r, st, shell) {
       // paper moon and star mobile
       const mx = cx + 2.4, mz = cz - 1.6; B.tube('brass', [[mx - 0.8, top - 0.5, mz, 0.008], [mx + 0.8, top - 0.5, mz, 0.008]], 3); B.tube('brass', [[mx, top - 0.5, mz, 0.006], [mx, top, mz, 0.006]], 3);
       for (let i = 0; i < 5; i++) { const x = mx - 0.8 + i * 0.4, y = top - 0.85 - (i % 2) * 0.3; B.tube('brass', [[x, top - 0.5, mz, 0.003], [x, y, mz, 0.003]], 3); B.lathe('glowB', x, y, mz, [[0, -0.09], [0.075 + (i === 2) * 0.04, 0], [0, 0.09]], 5, { color: [0.9, 0.65, 0.25] }); }
-      if (id === 'nursery') { for (let i = 0; i < 9; i++) B.lathe('linen', cx, r.y + 0.004, cz, [[2.7 - i * 0.29, 0], [2.68 - i * 0.29, 0.016], [2.44 - i * 0.29, 0.016]], 36, { color: i % 3 === 0 ? [0.95, 0.38, 0.36] : i % 3 === 1 ? [1.6, 1.35, 1.1] : [0.55, 0.62, 0.7] }); // braided rag rug
+      if (id === 'nursery') { for (let i = 0; i < 9; i++) B.lathe('linen', cx, r.y + 0.004, cz, [[2.7 - i * 0.29, 0], [2.68 - i * 0.29, 0.016], [2.44 - i * 0.29, 0.016]], 36, { color: i % 3 === 0 ? [0.5, 0.13, 0.13] : i % 3 === 1 ? [1.25, 1.12, 0.92] : [0.26, 0.33, 0.46] }); // braided rag rug
         sc('N', -20); sc('N', -13.5); sc('E', 13); sc('E', 5); }
       else { rug(C, cx - 2.2, cz - 2.2, cx + 2.2, cz + 2.2, r.y, 'carpet', [1.8, 1.4, 1.5]); sc('S', -21); sc('S', -13.5); sc('E', -7); sc('E', 0); }
       break;
@@ -522,7 +522,7 @@ function dress(C, id, r, st, shell) {
 function nurseryPaper(C, st, shells) {
   for (const [side, { F, sh, ops }] of Object.entries(shells)) {
     const w = 0.4, n = Math.round(F.L / w);
-    for (let i = 0; i < n; i += 2) { const a = i * F.L / n, b = a + 0.17, H = 4.1, cut = ops.filter(q => q.s1 + 0.16 > a && q.s0 - 0.16 < b); let y = st.wains + 0.09; for (const q of cut) { if (q.y0 - 0.1 > y) F.patch(C.B, 'linen', a, b, y, q.y0 - 0.1, 0.003, { color: [1.12, 0.78, 0.7], nu: 1 }); y = q.y1 + 0.28; } if (y < H) F.patch(C.B, 'linen', a, b, y, H, 0.003, { color: [1.12, 0.78, 0.7], nu: 1 }); }
+    for (let i = 0; i < n; i += 2) { const a = i * F.L / n, b = a + 0.17, H = 4.1, cut = ops.filter(q => q.s1 + 0.16 > a && q.s0 - 0.16 < b); let y = st.wains + 0.09; for (const q of cut) { if (q.y0 - 0.1 > y) F.patch(C.B, 'linen', a, b, y, q.y0 - 0.1, 0.003, { color: [0.82, 0.68, 0.62], nu: 1 }); y = q.y1 + 0.28; } if (y < H) F.patch(C.B, 'linen', a, b, y, H, 0.003, { color: [0.82, 0.68, 0.62], nu: 1 }); }
     const r = C.paint?.('parade', 288, 40, parade); if (!r) continue;
     const door = side === 'N' ? sOf(F, -17, F.o[2]) : side === 'W' ? F.L : side === 'E' ? 0 : F.L / 2; // nearest way to the door
     for (const [a, b] of sh.gaps(1.1, 1.5, 0.2)) { const k = Math.max(1, Math.round((b - a) / 1.7)); for (let i = 0; i < k; i++) { const p = a + (b - a) * i / k, q = p + (b - a) / k, right = (p + q) / 2 < door; F.patch(C.B, 'decal', p, q, 1.13, 1.13 + (q - p) / 288 * 40, 0.006, { nu: 3, nv: 1, uv: (u, v) => [right ? r[0] + (r[2] - r[0]) * u : r[2] - (r[2] - r[0]) * u, r[1] + (r[3] - r[1]) * v] }); } }
