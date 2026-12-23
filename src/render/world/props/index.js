@@ -10,8 +10,9 @@ import childhood from './childhood.js';  // west hall, nursery, Pip's room, the 
 import grand from './grand.js';          // east hall, Odette, library, gallery, ballroom
 import works from './works.js';          // workshop, tower
 import grounds from './grounds.js';      // yard, glasshouse, maze
+import items from './items.js';          // small things in every room
 
-export const MODELS = { ...common, ...entry, ...below, ...childhood, ...grand, ...works, ...grounds };
+export const MODELS = { ...common, ...entry, ...below, ...childhood, ...grand, ...works, ...grounds, ...items };
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 1) % 2147483646 + 1; };
 
 export function buildProps(C, list, { parts, paint, only }) {
