@@ -2,4 +2,5 @@
 import shared from './grand_shared.js';
 import upstairs from './grand_upstairs.js';
 import odette from './grand_odette.js';
-export default { ...shared, ...upstairs, ...odette };
+import library from './grand_library.js';
+export default { ...shared, ...upstairs, ...odette, ...library };
