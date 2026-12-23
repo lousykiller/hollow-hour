@@ -236,13 +236,20 @@ export function createActors(scene, opts = {}) {
   function upload(obj) { // draw it once where nobody looks, with the real lights, so its shaders and buffers are ready
     if (!renderer) return; const p = obj.position.clone(), vis = obj.visible, par = obj.parent; obj.position.set(0, -400, 0); obj.visible = true; scene.add(obj); wc.position.set(0, -399, 4); wc.updateMatrixWorld(); const old = renderer.getRenderTarget(), au = renderer.shadowMap.autoUpdate; const fc = []; obj.traverse(o => { if (o.isMesh) { fc.push([o, o.frustumCulled]); o.frustumCulled = false; } }); renderer.shadowMap.autoUpdate = false; renderer.setRenderTarget(rt); renderer.render(scene, wc); renderer.setRenderTarget(old); renderer.shadowMap.autoUpdate = au; for (const [o, f] of fc) o.frustumCulled = f; obj.position.copy(p); obj.visible = vis; if (par) par.add(obj); else obj.removeFromParent();
   }
-  const job = (kind, variant = 0) => () => { const key = kind + ':' + variant; if (bad.has(kind) || pool.get(key)?.length || [...live.values()].some(e => e.c.poolKey === key)) return; let c; try { c = make(kind, { variant }); } catch { bad.add(kind); return; } upload(c.root); for (const m of c.meshes) if ((m.geometry.index?.count || 0) >= 2400) levels(m.userData.full ||= m.geometry, c.height || 1.6); c.dispose(); };
+  /** let the phone build an object's shaders on its own threads, so drawing it never has to wait. Phones without that simply carry on. */
+  async function compile(...objs) {
+    if (!renderer?.compileAsync) return; const old = renderer.getRenderTarget(), all = []; renderer.setRenderTarget(rt);
+    try { for (const o of objs) all.push(renderer.compileAsync(o, wc, scene)); } finally { renderer.setRenderTarget(old); }
+    await Promise.race([Promise.all(all), new Promise(r => setTimeout(r, 6000))]);
+  }
+  const job = (kind, variant = 0) => async () => { const key = kind + ':' + variant; if (bad.has(kind) || pool.get(key)?.length || [...live.values()].some(e => e.c.poolKey === key)) return; let c; try { c = make(kind, { variant }); } catch { bad.add(kind); return; } await compile(c.root); upload(c.root); for (const m of c.meshes) if ((m.geometry.index?.count || 0) >= 2400) levels(m.userData.full ||= m.geometry, c.height || 1.6); c.dispose(); };
   function plan(a) { const L = [...(NEXT[clamp(a, 0, 7)] || []), ...(NEXT[clamp(a + 1, 0, 7)] || [])]; warmQ = [...new Set(L)].map(k => job(k)); if (a >= 0) warmQ.push(...Array.from({ length: 7 }, () => () => { scares.warm(); })); }
-  function idle(s) { if (s.chase && s.chase.ph !== 'armed' || T - warmAt < 0.6 || !warmQ.length) return; warmAt = T; warmQ.shift()(); }
+  function idle(s) { if (s.chase && s.chase.ph !== 'armed' || T - warmAt < 0.6 || !warmQ.length) return; warmAt = T; Promise.resolve(warmQ.shift()()).catch(e => console.warn('actors: warm', e.message)); }
   /** for the loading screen: everything the first act can throw, a slice at a time */
+  const HEROES = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne'];
   async function prewarm({ kinds = [...HUMANS.slice(0, 4), 'biscuit', 'hush', 'arm', 'willow', 'roadie'], heroes = true, onProgress } = {}) {
-    const jobs = [...kinds.map(k => job(k)), ...(heroes ? [() => { while (scares.warm()); }, () => { for (const k of ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne']) { const h = scares.stage.hero(k); upload(h.group); for (const x of h.extra) upload(x); } for (const x of [scares.stage.root, scares.stage.veil]) upload(x); scares.stage.off(); }] : []), () => { while (lodStep()); }];
-    for (let i = 0; i < jobs.length; i++) { try { jobs[i](); } catch (e) { console.warn('actors: prewarm', e.message); } onProgress?.((i + 1) / jobs.length); await new Promise(r => setTimeout(r, 0)); }
+    const jobs = [...kinds.map(k => job(k)), ...(heroes ? [...HEROES.map(k => async () => { const h = scares.stage.hero(k), L = [h.group, ...h.extra]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }), async () => { while (scares.warm()); const L = [scares.stage.root, scares.stage.veil]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }] : []), () => { while (lodStep()); }];
+    for (let i = 0; i < jobs.length; i++) { try { await jobs[i](); } catch (e) { console.warn('actors: prewarm', e.message); } onProgress?.((i + 1) / jobs.length); await new Promise(r => setTimeout(r, 0)); }
   }
 
   // ---------------------------------------------------------------- scares

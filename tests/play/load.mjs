@@ -1,0 +1,13 @@
+// node tests/play/load.mjs [slowdown] : how long the page freezes while the house is built. Lists every main-thread stall over 200 ms and the functions behind them.
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import fs from 'node:fs'; import { serveDist } from '../../tools/serve.mjs';
+const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const rate = +(process.argv[2] || 1), s = await serveDist(), b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 390, height: 700 }, hasTouch: true, isMobile: true })).newPage(), c = await p.context().newCDPSession(p);
+if (rate > 1) await c.send('Emulation.setCPUThrottlingRate', { rate });
+await p.addInitScript(() => { window.__long = []; new PerformanceObserver(l => { for (const e of l.getEntries()) __long.push([Math.round(e.startTime), Math.round(e.duration)]); }).observe({ entryTypes: ['longtask'] }); });
+await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 1000 }); await c.send('Profiler.start'); await p.goto(s.url + '?q=1'); await p.waitForFunction('window.__hh?.ready', null, { timeout: 90000 }); const at = await p.evaluate('Math.round(performance.now())'); await p.waitForTimeout(1500);
+const { profile } = await c.send('Profiler.stop'), long = (await p.evaluate('__long')).filter(e => e[1] > 200).sort((a, b) => b[1] - a[1]);
+const self = {}, dt = profile.timeDeltas, by = Object.fromEntries(profile.nodes.map(n => [n.id, n])); profile.samples.forEach((id, i) => { self[id] = (self[id] || 0) + dt[i] / 1000; }); const par = {}; for (const n of profile.nodes) for (const k of n.children || []) par[k] = n.id;
+const inc = {}, name = n => n.callFrame.functionName + '@' + (n.callFrame.lineNumber + 1) + ':' + n.callFrame.columnNumber; for (const id in self) { const seen = new Set(); for (let q = +id; q; q = par[q]) { const k = name(by[q]); if (!seen.has(k)) { seen.add(k); inc[k] = (inc[k] || 0) + self[id]; } } }
+console.log('ready at', at, 'ms; stalls', JSON.stringify(long.slice(0, 12)), 'total', long.reduce((a, e) => a + e[1], 0), 'ms');
+if (process.argv.includes('-v')) for (const [k, v] of Object.entries(inc).sort((a, b) => b[1] - a[1]).slice(0, 45)) { const m = k.match(/@(\d+):(\d+)$/), l = m && fs.readFileSync('dist/game.js', 'utf8').split('\n')[m[1] - 1] || ''; console.log(String(Math.round(v)).padStart(6), k.padEnd(24), l.slice(+m?.[2] || 0, (+m?.[2] || 0) + 90)); }
+await b.close(); s.close(); process.exit(0);

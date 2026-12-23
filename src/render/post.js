@@ -53,7 +53,7 @@ export function createPost(renderer) {
   let main = null, levels = [], msaa = 0, useBloom = false, W = 1, H = 1;
   const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(scene, cam); };
   return {
-    uniforms: fin.uniforms,
+    uniforms: fin.uniforms, aim() { renderer.setRenderTarget(main); },
     setSize(w, h, tier) {
       W = w; H = h; useBloom = tier >= 2; const s = tier >= 2 ? 4 : tier >= 1 ? 2 : 0;
       if (!main || s !== msaa) { main?.dispose(); msaa = s; main = rt(w, h, { depthBuffer: true, samples: s, ...(tier >= 1 ? { depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) } : {}) }); } else main.setSize(w, h);
