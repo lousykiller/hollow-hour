@@ -74,4 +74,19 @@ function phonotable(P) {
   P.update(S => { if (S.puz.cylinders?.in?.length) cyl.rotation.x = S.t * 3; });
 }
 
-export default { coatcloset: crooked(coatcloset, { top: 0.05, foot: 0.02, lean: 0.05, wob: 0.006 }), luggage, umbrellas, phonotable };
+/** Hooks by the door, at a child's height. One yellow raincoat and one red welly: Wren got this far. Each time the house shifts the room, one more small coat hangs there, in the colours of whoever is playing. */
+const KID = { milo: [[0.62, 0.34, 0.03], [0.75, 0.7, 0.62]], sage: [[0.06, 0.2, 0.1], [0.2, 0.07, 0.04]], dex: [[0.42, 0.03, 0.035], [0.8, 0.75, 0.65]], ivy: [[0.17, 0.07, 0.42], [0.04, 0.035, 0.05]] };
+function coathooks(P) {
+  const { B, w } = P, Y = 1.02, D = 0.05, X = i => -w / 2 + 0.2 + i * (w - 0.4) / 5, shoe = (b, x, c, z = -0.12) => { b.pillow('leather', x, 0.035, z - 0.03, 0.062, 0.07, 0.165, { color: c, nu: 7, nv: 4 }); b.lathe('leather', x, 0.05, z + 0.03, [[0.034, 0], [0.03, 0.05]], 7, { color: mul(c, 0.7) }); };
+  B.cut('wood', [[-w / 2, Y - 0.02], [w / 2, Y - 0.05], [w / 2 + 0.03, Y + 0.13], [w * 0.2, Y + 0.15], [0, Y + 0.24], [-w * 0.2, Y + 0.16], [-w / 2 - 0.02, Y + 0.12]], D - 0.03, D, { color: p => mul(MAHOG, 0.7 + 0.5 * Math.abs(Math.sin(p[0] * 9))) });
+  for (let i = 0; i < 6; i++) B.tube('brass', [[X(i), Y + 0.08, D - 0.03, 0.011], [X(i), Y + 0.03, D - 0.1, 0.009], [X(i), Y + 0.045, D - 0.135, 0.007], [X(i), Y + 0.085, D - 0.14, 0.011]], 5, { color: OLD });
+  B.at({ x: X(1), y: Y + 0.02, z: D - 0.12, rz: 4 }, () => coat(B, 0.32, 0.8, [0.58, 0.36, 0.025], { mat: 'lacquer', trim: [0.36, 0.2, 0.015], button: 'wood' }));
+  B.at({ x: X(1) + 0.02, z: -0.16, ry: 24 }, () => { B.pillow('lacquer', 0, 0.035, -0.03, 0.075, 0.075, 0.18, { color: [0.55, 0.03, 0.04], nu: 8, nv: 5 }); B.lathe('lacquer', 0, 0.04, 0.03, [[0.042, 0], [0.045, 0.16], [0.052, 0.17], [0.044, 0.165], [0, 0.1]], 10, { color: [0.6, 0.03, 0.045] }); }); // only one
+  B.surf('lacquer', (u, v) => { const a = -u * TAU, r = v * (0.2 + 0.05 * Math.sin(a * 3)); return [X(1) + Math.sin(a) * r * 1.3, 0.004, -0.12 + Math.cos(a) * r * 0.7]; }, 14, 1, { color: [0.05, 0.06, 0.09] });
+  const slots = [2, 3, 4, 0], kids = slots.map((at, i) => { const out = {}; for (const [who, [c, sh]] of Object.entries(KID)) out[who] = P.part('c' + i + who, [X(at), Y + 0.02, D - 0.12], b => { coat(b, 0.26, 0.6 + (i % 2) * 0.06, c, { trim: mul(c, 0.45), button: 'wood' }); b.at({ y: -Y - 0.02 }, () => { for (const s of [-1, 1]) shoe(b, s * 0.05, sh, 0.0); }); }, { hidden: true, ry: (i * 37) % 14 - 7 }); return out; });
+  const last = P.part('last', [X(5), Y + 0.02, D - 0.12], b => coat(b, 0.24, 0.62, [0.75, 0.72, 0.68], { trim: [0.42, 0.06, 0.07], double: true }), { hidden: true }); // one more. Nobody brought it.
+  let n = 0; const show = S => { const ps = Object.keys(S.state.players || {}).sort().slice(0, 4); kids.forEach((k, i) => { const who = i < n && ps[i] ? S.state.players[ps[i]].char || 'milo' : ''; for (const c in k) k[c].visible = c === who; }); last.visible = n > ps.length; };
+  P.shift(v => { n = v; }, { y: 0.8, r: 1.4 }); P.when(S => n + '/' + Object.values(S.state.players || {}).map(p => p.char).join(), () => { dirty = 1; }); let dirty = 0;
+  P.update(S => { if (dirty) { dirty = 0; show(S); } for (const k of kids) for (const c in k) if (k[c].visible) k[c].rotation.z = 0.012 * Math.sin(S.t * 0.9 + k[c].position.x * 7); });
+}
+export default { coathooks, coatcloset: crooked(coatcloset, { top: 0.05, foot: 0.02, lean: 0.05, wob: 0.006 }), luggage, umbrellas, phonotable };
