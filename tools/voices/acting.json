@@ -33,6 +33,8 @@
   "host_missed.0": "[quiet, shaken] The Hush SAW you, and she let you be. [grave] She will not do that twice.",
   "host_wall.0": "[straightening his cuffs, dry] There used to be a door there. [confiding] Nobody has told her.",
   "host_wall.1": "[weary sigh] I do wish she would use the stairs.",
+  "host_ears.0": "[whispers] Listen. Just behind that wall. [confiding, precise] The Hush hears your FEET long before she sees your face.",
+  "host_ears_done.0": "[hushed, easing] Much better. [soft, a little amused] She has gone to listen somewhere else.",
   "host_cards.0": "[fond, setting the scene] They each had their OWN chair. [small sigh] The place cards have wandered off. [warm] Do find them.",
   "host_cards_mother.0": "[confiding, amused] Pip knew NEVER to sit in her mother's. [with great care] Her mother was VERY particular about her space.",
   "host_cards_wrong.0": "[winces] Oh dear, no. [gently firm] Nobody sits there but her mother.",

@@ -97,6 +97,8 @@ export const SCRIPT = {
   host_found: { who: 'voice', text: 'When you hear the Hush humming, hide. When the humming stops, do not breathe.' }, // THE rule, for everybody, last thing before his welcome. Her humming fades as she leaves, and stops dead when she is listening
   host_gone: { who: 'voice', text: 'The Hush has gone to look somewhere else. She always comes back.' }, // once, the first time she gives up after a hunt
   // The table puzzle, straight after a1_voice_table
+  host_ears: { who: 'voice', text: 'Listen. Just behind that wall. The Hush hears your feet long before she sees your face.' }, // act 1, after the plan: she hums behind the wall, and it stops dead when anybody walks. Nobody can be caught here
+  host_ears_done: { who: 'voice', text: 'Much better. She has gone to listen somewhere else.' }, // only if they did creep. If the time ran out, he says nothing: he never lies
   host_cards: { who: 'voice', text: 'They each had their own chair. The place cards have wandered off. Do find them.' },
   host_cards_mother: { who: 'voice', text: 'Pip knew never to sit in her mother\'s. Her mother was very particular about her space.' }, // when the first card is picked up
   host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once

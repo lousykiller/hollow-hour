@@ -1,5 +1,5 @@
-// Offline synthesis toolkit. Every expensive sound is rendered once into an AudioBuffer
-// on an OfflineAudioContext (off the main thread) and cached for the life of the page.
+// Synthesis toolkit. Every sound the game makes itself was made beforehand (tools/sfx/bake.mjs) and lies in one small file, the bank: making them on the
+// phone took an audio engine of its own for each, two hundred in one night, and the phone closed the page. Making one on the spot is only for a missing bank.
 export const SR = 32000;
 const cache = new Map(), pending = new Map();
 let chain = Promise.resolve();
@@ -96,24 +96,55 @@ function seamless(ac, buf) {
   return out;
 }
 
-export const stats = { rendered: 0, maxBuildMs: 0, errors: 0, lastError: '' };
-export const cached = key => cache.get(key);
+export const stats = { rendered: 0, maxBuildMs: 0, errors: 0, lastError: '', last: '' };
+// The bank: 4 bits for each sample (IMA ADPCM), unpacked here in about a millisecond, so a sound is there the moment it is asked for and keeps its exact length.
+const STEP = Int16Array.from({ length: 89 }, (_, i) => Math.min(32767, Math.round(7 * 1.1 ** i))), MOVE = [-1, -1, -1, -1, 2, 4, 6, 8];
+const got = [], coming = []; let bank = null, home = '';
+export function unpack(bytes, at, n, out = new Float32Array(n)) {
+  let v = 0, i = 0;
+  for (let k = 0; k < n; k++) {
+    const b = bytes[at + (k >> 1)], c = k & 1 ? b >> 4 : b & 15, s = STEP[i]; let d = s >> 3; if (c & 4) d += s; if (c & 2) d += s >> 1; if (c & 1) d += s >> 2;
+    v = c & 8 ? v - d : v + d; v = v > 32767 ? 32767 : v < -32768 ? -32768 : v; i += MOVE[c & 7]; i = i < 0 ? 0 : i > 88 ? 88 : i; out[k] = v / 32768;
+  }
+  return out;
+}
+export function pack(f) {
+  const out = new Uint8Array(f.length + 1 >> 1); let v = 0, i = 0;
+  for (let k = 0; k < f.length; k++) {
+    const x = Math.max(-32768, Math.min(32767, Math.round(f[k] * 32768))), s = STEP[i]; let d = x - v, c = 0; if (d < 0) { c = 8; d = -d; }
+    if (d >= s) { c |= 4; d -= s; } if (d >= s >> 1) { c |= 2; d -= s >> 1; } if (d >= s >> 2) c |= 1;
+    let e = s >> 3; if (c & 4) e += s; if (c & 2) e += s >> 1; if (c & 1) e += s >> 2; v = c & 8 ? v - e : v + e; v = v > 32767 ? 32767 : v < -32768 ? -32768 : v;
+    i += MOVE[c & 7]; i = i < 0 ? 0 : i > 88 ? 88 : i; out[k >> 1] |= k & 1 ? c << 4 : c;
+  }
+  return out;
+}
+/** Fetch file i of the bank, { files, keys: { key: [file, first byte, samples, 2 for half rate] } }. */
+export function loadBank(all, i, base) {
+  bank = all; home = base;
+  return coming[i] ||= fetch(base + all.files[i]).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => { got[i] = new Uint8Array(b); }).catch(() => { coming[i] = null; });
+}
+function take(key) {
+  const e = bank?.keys[key], b = e && got[e[0]]; if (!b) return;
+  try { const a = new AudioBuffer({ length: e[2], sampleRate: SR / (e[3] || 1), numberOfChannels: 1 }); unpack(b, e[1], e[2], a.getChannelData(0)); cache.set(key, a); return a; } catch { return undefined; }
+}
+export const cached = key => cache.get(key) || take(key);
 export const release = key => cache.delete(key); // one-off renders (speech) are not kept
 // Render `build(toolkit)` into a buffer. Jobs run one at a time, each yielding to the page first.
 export function render(key, dur, level, build, { loop = false, urgent = false } = {}) {
-  if (cache.has(key)) return Promise.resolve(cache.get(key));
+  const had = cached(key); if (had) return Promise.resolve(had);
   if (pending.has(key)) return pending.get(key);
   const job = async () => {
     await new Promise(res => setTimeout(res, 0));
-    if (cache.has(key)) return cache.get(key);
+    const e = bank?.keys[key]; if (e) await loadBank(bank, e[0], home);
     try {
+      const had = cached(key); if (had) return had;
       const t0 = performance.now();
       const ac = new (OAC())(1, Math.ceil(dur * SR), SR);
       build(toolkit(ac, hash(key.replace(/~loop$/, ''))));
       stats.maxBuildMs = Math.max(stats.maxBuildMs, performance.now() - t0);
       let buf = await ac.startRendering();
       if (loop) buf = seamless(ac, buf);
-      finish(buf, level, loop); cache.set(key, buf); stats.rendered++; return buf;
+      finish(buf, level, loop); cache.set(key, buf); stats.rendered++; stats.last = key; return buf;
     } catch (e) { stats.errors++; stats.lastError = key + ': ' + e.message; return null; }
     finally { pending.delete(key); }
   };

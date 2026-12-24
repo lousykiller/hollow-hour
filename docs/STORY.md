@@ -120,7 +120,7 @@ The balcony before the first hunt is now the second time she stands there, and o
 The owner likes this name, and wants players to know it and be afraid of it. So it is given once, properly, and then everybody uses it.
 1. **Nobody says it before he does.** Her "Shhhhhhh" has a caption and no name. The goal line says "Hide".
 2. **He says it like something he would rather not say.** "Ah. You saw her." His lamp sinks. "We call her the Hush." On her name the card `name_hush` comes up, THE HUSH, in the lettering of 3:07, over dead silence, and the lamp comes back with "She takes children, I'm afraid."
-3. **The name comes with its rule.** `host_found`: "When you hear the Hush humming, hide. When the humming stops, do not breathe." So her sound must keep to it: when she leaves, the humming *fades away* into the distance. When she is listening for somebody, it *stops dead*. Never the other way round.
+3. **The name comes with its rule.** `host_found`: "When you hear the Hush humming, hide. When the humming stops, do not breathe." So her sound must keep to it: when she leaves, the humming *fades away* into the distance. When she is listening for somebody, it *stops dead*. Never the other way round. They get to try it once in safety, on the way to the place cards (`host_ears`): she hums behind a wall, stops dead when anybody walks, and goes on when they creep. If they never creep she still leaves, and he says nothing, because `host_ears_done` would be a lie.
 4. **The friends shout it.** `bark_hush_<who>`, when she starts to hunt. `hush_near`, whispered, when her humming comes near. `bark_chase_*` stays for everybody else who chases them.
 5. **The house is afraid of her too.** Suet lowers his voice. Nanny uses her to frighten children into behaving. Wren reports that the little girl upstairs drew her, and used up the whole black crayon (`a1_wren_hush`). Mr. Latch, who knows perfectly well who she is, says: "We do not use her name, sir. We say the Hush." That is a clue: she has one.
 6. **The lost children made up a rhyme.** Scratched inside hiding places, half in one and half in another, in different hands, and only after her first visit: HUSH IS HUMMING, RUN AND HIDE. HUSH IS QUIET, SHE'S OUTSIDE. Once somebody has read both halves: `hide_rhyme_say`.
@@ -162,7 +162,7 @@ The owner's rule: a new idea is introduced by a voice, smaller things by words o
 
 | Act | Teacher | Ideas |
 |---|---|---|
-| 1 | The host | The map, hiding, the table, staying in the light |
+| 1 | The host | The map, hiding, how well she hears, the table, staying in the light |
 | 2 | The host, less, and Wren on the walkie | Being quiet. `a2_back_key`: why anybody would go back into that kitchen, he has the key to Wren. `a2_still`: he listens for whoever rang. `new_case`: he is stuck, not mean |
 | 3 | Wren, through the wardrobe door | `new_blink`: do not look away |
 | 4 | Pip, and Wren | `new_tracks`: he follows where you have been. Lanterns and hedges (`c5_wren_lamp`, `a4_wren_hedge`) |
