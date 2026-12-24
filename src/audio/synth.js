@@ -78,15 +78,6 @@ function toolkit(ac, seed) {
   return h;
 }
 
-// Recipes leave plenty of room for a sound to die away, and every sample of it stays in memory for the whole night. What nobody can hear is cut off.
-const HEARD = 0.0008;
-function trim(ac, buf, level, loop) {
-  if (loop) return buf; const chans = []; for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
-  let peak = 0, end = 0; for (const d of chans) for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (v > peak) peak = v; }
-  const least = peak * HEARD / Math.max(level, 0.05); for (const d of chans) { let i = d.length - 1; while (i > end && !(Math.abs(d[i]) > least)) i--; end = Math.max(end, i); }
-  const n = end + 800; if (n > buf.length * 0.9) return buf;
-  const out = ac.createBuffer(chans.length, n, buf.sampleRate); chans.forEach((d, c) => out.getChannelData(c).set(d.subarray(0, n))); return out;
-}
 function finish(buf, level, loop) {
   const chans = []; for (let c = 0; c < buf.numberOfChannels; c++) chans.push(buf.getChannelData(c));
   let peak = 0; for (const d of chans) for (let i = 0; i < d.length; i++) { const v = d[i]; if (v !== v) d[i] = 0; else if (Math.abs(v) > peak) peak = Math.abs(v); }
@@ -121,7 +112,7 @@ export function render(key, dur, level, build, { loop = false, urgent = false } 
       build(toolkit(ac, hash(key.replace(/~loop$/, ''))));
       stats.maxBuildMs = Math.max(stats.maxBuildMs, performance.now() - t0);
       let buf = await ac.startRendering();
-      buf = loop ? seamless(ac, buf) : trim(ac, buf, level);
+      if (loop) buf = seamless(ac, buf);
       finish(buf, level, loop); cache.set(key, buf); stats.rendered++; return buf;
     } catch (e) { stats.errors++; stats.lastError = key + ': ' + e.message; return null; }
     finally { pending.delete(key); }
