@@ -6,7 +6,10 @@ const lerp = (a, b, t) => a + (b - a) * t, ease = t => t * t * (3 - 2 * t), clam
 // Where everyone stands in the headlights. The gap between the second and third belongs to Wren.
 const LINE_Z = 37.6, SPOTS = { milo: -4.02, sage: -3.06, dex: -1.38, ivy: -0.42 };
 export const BOOT = [-2.22, 37.8];
-const HOUSE = [0, 7.2, 16];
+const wideOf = (w, h) => clamp01((w / h - 0.8) / 0.6);
+/** Upright they stand closer together, around the empty place, so that each of them is bigger. */
+const xOf = (x, w, h) => BOOT[0] + (x - BOOT[0]) * lerp(0.79, 1, wideOf(w, h));
+const PANE = [4.3, 7.3, 16.4], CLOCK = [0, 19.8, 16]; // the lit window and the tower clock
 /** Camera marks: [x, y, z] position, look-at, vertical fov. wide = landscape, tall = portrait. */
 const MARK = {
   // tall is only a start: sky() turns and widens it so the tower clock hangs between the logo and the lit window
@@ -23,7 +26,7 @@ function projector({ pos, look, fov }, w, h) {
 
 /** createStage({ audio }) -> { view(dt, {w,h}), mode(k), pick(char), roster(list), on(fn), beat(k) } */
 export function createStage({ gentle = () => false, still = () => false, noflash = () => false, onBeat = () => {}, seed = 7 } = {}) {
-  let gap = null, mode = 'title', t = 0, cam = null, free = null, sel = null, selT = 0, dip = 0, s = seed, next = 7, stage = 0, lastBeat = '', px = 0, py = 0, tx = 0, ty = 0, punch = 0, hushT = -1, hush = null, act = null, look = {}, scaredT = 0, idle = 0, lights = 'off', seenWren = false, drift = 0;
+  let gap = null, mode = 'title', t = 0, cam = null, free = null, sel = null, selT = 0, dip = 0, s = seed, next = 7, stage = 0, lastBeat = '', px = 0, py = 0, tx = 0, ty = 0, punch = 0, hushT = -1, hush = null, act = null, look = {}, scaredT = 0, idle = 0, no = null, noT = 0, lights = 'off', seenWren = false, drift = 0;
   const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
   const yawTo = (x, z, X, Z) => Math.atan2(x - X, z - Z); // yaw 0 looks toward -z
 
@@ -58,7 +61,7 @@ export function createStage({ gentle = () => false, still = () => false, noflash
   }
   function mark(name, w, h) {
     if (name === 'line') { // all four and the gap, inside the part of the page nothing else covers
-      const [l, r, feet, head = 0] = free || [0, w, h * 0.8], a = w / h, wide = clamp01((a - 0.8) / 0.6), fit = 5.4 * w / Math.max(120, r - l), W = Math.max(fit, 1.95 * w / Math.max(60, feet - head)), H = W / a, // as large as the room across allows, or the room up and down
+      const [l, r, feet, head = 0] = free || [0, w, h * 0.8], a = w / h, wide = wideOf(w, h), fit = lerp(3.95, 5.4, wide) * w / Math.max(120, r - l), W = Math.max(fit, 1.95 * w / Math.max(60, feet - head)), H = W / a, // as large as the room across allows, or the room up and down
         far = lerp(7.2, 5.4, wide);
       const mid = BOOT[0] + (0.5 - (l + r) / 2 / w) * W; return { pos: [mid - 0.3 * wide, 1.35, LINE_Z + far], look: [mid, (feet / h - 0.5) * H, LINE_Z], fov: Math.atan(H / 2 / far) * 360 / Math.PI };
     }
@@ -68,10 +71,10 @@ export function createStage({ gentle = () => false, still = () => false, noflash
   }
 
   function view(dt, { w = 844, h = 390 } = {}) {
-    t += dt; idle += dt; selT += dt; scaredT = Math.max(0, scaredT - dt); punch = Math.max(0, punch - dt * 2.2);
+    t += dt; idle += dt; selT += dt; scaredT = Math.max(0, scaredT - dt); noT = Math.max(0, noT - dt); punch = Math.max(0, punch - dt * 2.2);
     if (act) { act.t += dt; if (act.t > act.dur) { act = null; hush = null; next = 6 + rnd() * 7; } } else if (mode !== 'intro' && (next -= dt) < 0) beat(choose());
     // camera: springs towards its mark, breathes, and follows the finger a little
-    const want = mark(mode, w, h), k = cam ? 1 - Math.exp(-dt * 2.6) : 1, calm = still() ? 0 : 1; cam ||= { pos: [...want.pos], look: [...want.look], fov: want.fov };
+    const want = mark(mode, w, h), k = cam ? 1 - Math.exp(-dt * (mode === 'line' ? 4 : 2.6)) : 1, calm = still() ? 0 : 1; cam ||= { pos: [...want.pos], look: [...want.look], fov: want.fov };
     for (let i = 0; i < 3; i++) { cam.pos[i] = lerp(cam.pos[i], want.pos[i], k); cam.look[i] = lerp(cam.look[i], want.look[i], k); } cam.fov = lerp(cam.fov, want.fov, k);
     px += (tx - px) * Math.min(1, dt * 3); py += (ty - py) * Math.min(1, dt * 3);
     const far = mode === 'title' ? 1 : 0.25, pos = [cam.pos[0] + px * 0.22 * calm + Math.sin(t * 0.31) * 0.05 * calm, cam.pos[1] - py * 0.08 * calm + Math.sin(t * 0.47) * 0.02 * calm, cam.pos[2]];
@@ -95,9 +98,9 @@ export function createStage({ gentle = () => false, still = () => false, noflash
 
     // ---- the four friends. Yours turns once so you can see the whole puppet. Leave it long enough and it is the one looking at the house
     if (mode !== 'title') for (const id of CHAR_IDS) {
-      const mine = id === sel, x0 = SPOTS[id], fwd = mine ? ease(clamp01(selT / 0.5)) * 0.5 : 0, x = lerp(x0, lerp(x0, BOOT[0], 0.1), fwd), z = LINE_Z + fwd + (id === 'sage' || id === 'dex' ? 0.12 : -0.1);
+      const mine = id === sel, x0 = xOf(SPOTS[id], w, h), fwd = mine ? ease(clamp01(selT / 0.5)) * 0.5 : 0, x = lerp(x0, lerp(x0, BOOT[0], 0.1), fwd), z = LINE_Z + fwd + (id === 'sage' || id === 'dex' ? 0.12 : -0.1);
       const l = look[id] ||= { until: 2 + rnd() * 5, back: false }; if ((l.until -= dt) < 0) { l.back = !l.back; l.until = l.back ? 1.4 + rnd() * 1.6 : 5 + rnd() * 7; }
-      const face = yawTo(x, z, pos[0], pos[2]), turned = l.back && !mine && scaredT <= 0;
+      const face = yawTo(x, z, pos[0], pos[2]) + (no === id && noT > 0 ? Math.sin(noT * 17) * Math.min(0.42, noT * 0.9) : 0), turned = l.back && !mine && scaredT <= 0 && !(no === id && noT > 0);
       players['c_' + id] = { char: id, x, y: 0, z, yaw: turned ? face + (x0 < -2 ? -2.2 : 2.2) : mine ? face + ease(clamp01((selT - 2.6) / 5)) * 6.283 + ease(clamp01((selT - 24) / 3)) * 2.5 : face, pitch: 0, st: 'ok', speed: 0, anim: scaredT > 0 ? 'scared' : 'idle', emote: mine && selT < 2.1 ? { milo: 'dance', sage: 'point', dex: 'wave', ivy: 'wave' }[id] : null, torch: false, lit: mine ? 1 : 0.42 };
     }
     // headlights: two borrowed flashlights, low and behind the camera
@@ -113,6 +116,19 @@ export function createStage({ gentle = () => false, still = () => false, noflash
     set(m) { if (m !== mode) { mode = m; idle = 0; if (m === 'title') sel = null; } },
     cut() { cam = null; },
     pick(id, again) { if (id !== sel || (again && selT > 8)) { sel = id; selT = 0; } },
+    /** This one is somebody else's already, and shakes their head. */
+    refuse(id) { no = id; noT = 1.1; },
+    /** Where the lit window and the great clock are on the title, px, for the still picture and the hole in the ice. */
+    marks(w, h) { const P = projector(mark('title', w, h), w, h); return [P(...PANE), P(...CLOCK)]; },
+    /** The same for the ground under the first and the last friend. */
+    ends(w, h) { const P = projector(mark('line', w, h), w, h); return [P(xOf(SPOTS.milo, w, h), 0, LINE_Z), P(xOf(SPOTS.ivy, w, h), 0, LINE_Z)]; },
+    /** For tools/stills.mjs: a camera that sees all any page of this shape will ever show, and where the two marks fall in it. */
+    still(name, shape, w, h) {
+      const tall = shape === 'tall', W = tall ? 5.2 : 13, far = tall ? 7.2 : 5.4, X = BOOT[0] + (tall ? 0 : 1.6), m = MARK.title[shape];
+      const shot = name === 'line' ? { pos: [X - (tall ? 0 : 0.3), 1.35, LINE_Z + far], look: [X, tall ? 1.1 : 1.3, LINE_Z], fov: Math.atan(W * h / w / 2 / far) * 360 / Math.PI } : { pos: m.pos, look: tall ? [1.2, 10.5, 16] : m.look, fov: tall ? 88 : 56 };
+      const P = projector(shot, w, h), k = tall ? [400, 720] : [844, 390]; return { shot, at: name === 'line' ? [P(xOf(SPOTS.milo, ...k), 0, LINE_Z), P(xOf(SPOTS.ivy, ...k), 0, LINE_Z)] : [P(...PANE), P(...CLOCK)] };
+    },
+    x: (id, w, h) => xOf(SPOTS[id], w, h),
     /** Nobody was watching: a panel or the iced glass covered the house. One thing is different now, and nothing moved while it changed. */
     unwatched() { drift = Math.min(4, drift + 1); },
     pointer(x, y) { tx = x; ty = y; idle = 0; },
@@ -123,10 +139,10 @@ export function createStage({ gentle = () => false, still = () => false, noflash
     sky(f) { gap = f; },
     /** Somebody arrived: the headlights dip. */
     jolt() { dip = 0.7; },
-    /** Screen boxes for the people in the line, {x,y,w,h} in CSS px, from the camera's resting place. */
+    /** Screen boxes for the people in the line, {x,y,w,h} in CSS px. While the camera glides in from the title, the names ride along. */
     spots(w, h) {
-      const P = projector(mark('line', w, h), w, h), out = {}, min = 52;
-      const names = Object.keys(SPOTS).map(id => [id, SPOTS[id], LINE_Z, 1.86]).concat([['wren', BOOT[0], BOOT[1], 0.95]]).map(([id, x, z, tall]) => { const a = P(x, tall, z), b = P(x, -0.02, z); return { id, cx: a.x, top: a.y, bot: b.y }; }).sort((a, b) => a.cx - b.cx);
+      const P = projector(cam && mode === 'line' ? cam : mark('line', w, h), w, h), out = {}, min = 52;
+      const names = Object.keys(SPOTS).map(id => [id, xOf(SPOTS[id], w, h), LINE_Z, 1.86]).concat([['wren', BOOT[0], BOOT[1], 0.95]]).map(([id, x, z, tall]) => { const a = P(x, tall, z), b = P(x, -0.02, z); return { id, cx: a.x, top: a.y, bot: b.y }; }).sort((a, b) => a.cx - b.cx);
       names.forEach((n, i) => { const L = i ? (n.cx + names[i - 1].cx) / 2 : n.cx - (names[1].cx - n.cx) / 2, R = i < names.length - 1 ? (n.cx + names[i + 1].cx) / 2 : n.cx + (n.cx - names[i - 1].cx) / 2, W = Math.max(min, Math.min(2 * Math.min(n.cx - L, R - n.cx) - 4, (n.bot - n.top) * 0.95)); out[n.id] = { x: Math.round(n.cx - W / 2), y: Math.round(n.top), w: Math.round(W), h: Math.round(Math.max(min, n.bot - n.top)) }; });
       return out;
     },

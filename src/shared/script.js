@@ -58,7 +58,28 @@ export const SCRIPT = {
   // The great clock, in the title scene, before anybody has seen who is talking. docs/STORY.md, "The clock that tries"
   host_clock_1: { who: 'voice', text: 'Seven minutes past three. It has been for a hundred years.' }, // the camera is on the dial as the second hand strains
   host_clock_2: { who: 'voice', text: 'It does keep trying, poor thing.' }, // it has just been dragged back
-  host_home: { who: 'voice', text: 'Now then. Do come in, and make yourselves at...' }, // cheerful again, and cut off by her. He stops dead
+  host_home: { who: 'voice', text: 'Now then. Do come in, and make yourselves at...' }, // the short opening of 12-23. Goes when the title scene no longer says it
+  // After the clock: the friends, together, for the first time in this house. Who says what depends on how many they are. docs/STORY.md, "The friends, and one laugh too many"
+  title_a_milo: { who: 'milo', text: 'Okay. So the door shut. Doors do that. That is a door thing.' }, // the first friend. True alone as well
+  title_a_sage: { who: 'sage', text: 'It locked itself. From the outside. Who puts a lock on the outside?' },
+  title_a_dex: { who: 'dex', text: "It's fine. It's an old door. I could totally break an old door." },
+  title_a_ivy: { who: 'ivy', text: 'That clock just tried to move. I saw it. It really tried.' },
+  title_b_milo: { who: 'milo', text: 'Cool. Cool, cool, cool. So we live here now.' }, // the second friend, whatever the first one said
+  title_b_sage: { who: 'sage', text: "Nobody panic. I'm only panicking on the inside." },
+  title_b_dex: { who: 'dex', text: 'Wren is going to laugh at us SO hard.' },
+  title_b_ivy: { who: 'ivy', text: "It's kind of pretty. For a place we're going to die in." },
+  title_c_milo: { who: 'milo', text: 'Group hug? No? Okay. Later.' }, // the third, only when there are four
+  title_c_sage: { who: 'sage', text: 'Everybody breathe. That was an order.' },
+  title_c_dex: { who: 'dex', text: 'Nobody tell my mom about this.' },
+  title_c_ivy: { who: 'ivy', text: 'Look at my hands. Why are they doing that?' },
+  title_laugh_milo: { who: 'milo', text: 'Ha ha ha.' }, // they all crack up, because they are scared. Together, and one after another they stop
+  title_laugh_sage: { who: 'sage', text: 'Ha ha ha.' },
+  title_laugh_dex: { who: 'dex', text: 'Ha ha ha.' },
+  title_laugh_ivy: { who: 'ivy', text: 'Ha ha ha.' },
+  hush_laugh: { who: 'hush', text: 'Mm hm hm hm.' }, // it starts under theirs and goes on after they have stopped. Mouth shut, warm, delighted. A mother who is pretending she cannot find somebody
+  title_who: { who: 'party', text: "Who's still laughing?" }, // whoever has not spoken yet, else the first friend again
+  title_alone: { who: 'party', text: "That wasn't me." }, // instead of title_who, for one player alone
+  host_dont: { who: 'voice', text: 'Oh dear. Quite still, all of you. Do not let her...' }, // whispered, as the camera goes in on her. Her Shhhhhhh cuts him off, and he stops dead
   hush_shh: { who: 'hush', text: 'Shhhhhhh.' }, // from the balcony, one long finger up. Breath, not a word. On a first night she is hushing them. In truth she is hushing him
   a1_voice_hello_1: { who: 'voice', text: 'Guests! At this hour. How lovely.' },
   a1_voice_count_2: { who: 'voice', text: 'Two of you? Do stay in the light.' }, // by party size, so it can be voiced
@@ -193,6 +214,7 @@ export const SCRIPT = {
   a5_wind_all_1: { who: 'voice', text: 'No. Not all of them. Not together.' }, // all three catch
   a5_wind_all_2: { who: 'pip', text: "Oh. I'd forgotten that sound.", dur: 4 },
   a5_pip_chair: { who: 'pip', text: 'I sat in Mama\'s chair once. She was cross for one whole minute. Then she laughed.' },
+  a5_pip_laugh: { who: 'pip', text: 'When Mama was looking for me, she laughed with her mouth shut. I always heard.' }, // act 5, after a5_pip_chair. The laugh on the balcony, explained by somebody who does not know it needs explaining
   a5_pip_willow: { who: 'pip', text: "Willow isn't scared of the tall lady. Willow is only scared of spoons." },
   a5_latch_mutter: { who: 'latch', tag: 'mutter', text: ['Leaving so soon?', 'Your coat, sir. Your coat. Your coat.', 'One more dance before the door.', 'We have not been properly introduced.', 'Nobody has said goodnight.', 'We do not use her name, sir. We say the Hush.'] },
   a5_latch_pinned: { who: 'latch', text: ['How rude. One does not POINT.', 'Kindly lower the lamp.'] },
@@ -286,7 +308,7 @@ export const SCRIPT = {
   ep_walkie: { who: 'pip', text: 'Good morning.', dur: 5 },
   // Morning: Gerald was not found
   ep_chair: { who: 'pip', tag: 'chalk', text: 'MAMA SAID I COULD' }, // under Mother's chair, in the epilogue dining room
-  ep_rhyme: { who: 'pip', tag: 'chalk', text: 'MAMA IS HUMMING, SLEEP TIGHT. MAMA IS QUIET, GOODNIGHT.' }, // epilogue: inside one hiding place, over the old rhyme
+  ep_rhyme: { who: 'pip', tag: 'chalk', text: 'MAMA IS HUMMING, SLEEP TIGHT. MAMA IS QUIET, GOODNIGHT.' }, // epilogue: inside the hall cupboard, beside the old rhyme and bigger
   ep_window: { who: 'wren', text: "There's a light on in the attic. Did we do the attic?", dur: 5 },
   // Everybody Home: Gerald was found. Donna is at the gate, with a thermos, as she is every year.
   ep_donna_1: { who: 'donna', text: 'Gerald?', dur: 5 },
@@ -518,6 +540,7 @@ export const SCRIPT = {
   om_ready: { who: 'onemore', text: 'Ready or not.', dur: 3 }, // it takes its hands down and turns round
   om_found: { who: 'onemore', text: 'Found you.', dur: 4 }, // the rush of years has stopped. It touches her sleeve
   om_pip_found: { who: 'pip', text: 'You found me! That took AGES.', dur: 4 },
+  a7_odette_laugh: { who: 'odette', text: 'Mm hm hm hm.' }, // straight after: the laugh from the balcony, and this time nobody is afraid of it
   om_pip_stop: { who: 'pip', text: 'You can stop counting now.', dur: 5 },
   a7_odette_onemore: { who: 'odette', text: 'There. I never could get that one to sleep.', dur: 5 }, // its spring has run down, against Pip's shoulder
   a6_film_count: { who: 'house', tag: 'card', text: 'COUNT TO A HUNDRED', dur: 4 }, // the first card of the film, before FOR PIP
@@ -638,6 +661,11 @@ export const SCRIPT = {
   grab_up: { who: 'party', tag: 'bark', text: ['Up. Up. UP!', 'Come on. I got you.'] }, // whoever is helping, while it lasts
   host_grab: { who: 'voice', text: 'The first time, one can wriggle free. The second time, one needs a friend.' }, // once a night, when the first chase with a grab in it is over
   host_grab_alone: { who: 'voice', text: 'The first time, one can wriggle free. There is no second time.' }, // the same, for one player alone
+  // The end of a chase or a fight: they made it. One friend says one of these, never two in a row
+  made_it_milo: { who: 'milo', text: ['Am I alive? Somebody check me.', 'For the record, I screamed first.', 'Never again. Never, ever again.'] },
+  made_it_sage: { who: 'sage', text: ['Is everyone here? Count off.', 'That was not in the plan.', 'Okay. Breathe. We made it.'] },
+  made_it_dex: { who: 'dex', text: ['YES! Who else wants some?', 'Coach would be so proud.', 'Where are my legs? I lost my legs.'] },
+  made_it_ivy: { who: 'ivy', text: ['Is it over? Is it really over?', 'I can hear my own heart.', 'We made it. We actually made it.'] },
   // The rhyme the lost children made up, scratched on the inside of hiding places, in different hands. Never in the first visit
   hide_rhyme_1: { who: 'house', tag: 'chalk', text: 'HUSH IS HUMMING, RUN AND HIDE' },
   hide_rhyme_2: { who: 'house', tag: 'chalk', text: "HUSH IS QUIET, SHE'S OUTSIDE" },

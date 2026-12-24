@@ -337,6 +337,7 @@ export function createAudio(opts = {}) {
   }
   /** Fetch the lines we will need soon, quietly, a few at a time. prefix 'a2_' loads act 2. */
   function preloadVoices(prefix, max = 14) { if (!ac || !vo.index) return; const f = Object.entries(vo.index.lines).filter(([k]) => k.startsWith(prefix)).slice(0, max).map(e => e[1][0]); (async () => { for (const x of f) await voBuf(x); })(); }
+  function warmLines(l) { if (ac && vo.index) for (const x of l) { const k = voKey(x); if (k) voBuf(vo.index.lines[k][0]); } } // fetched ahead, for lines that must land on time
   function duck(amount = 0.35, secs = 1.5) {
     if (!ac || !G) return;
     const p = G.duck.gain, t = ac.currentTime;
@@ -386,7 +387,7 @@ export function createAudio(opts = {}) {
   return {
     /** How loud the game itself is right now, in dB. */
     level() { const m = G?.meter; if (!m) return -100; const b = lvBuf ||= new Float32Array(1024); m.getFloatTimeDomainData(b); let q = 0; for (const x of b) q += x * x; return 10 * Math.log10(q / 1024 + 1e-10); },
-    unlock, silence, mouth, hushVoices() { for (const [k, v] of vo.now) if (k.endsWith(':v')) v.kill?.(ac.currentTime); vo.now.clear(); }, sfx, loop, stopLoop, music: offline && !opts.musicBase ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, speak, loadVoices, preloadVoices, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
+    unlock, silence, mouth, hushVoices() { for (const [k, v] of vo.now) if (k.endsWith(':v')) v.kill?.(ac.currentTime); vo.now.clear(); }, sfx, loop, stopLoop, music: offline && !opts.musicBase ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, speak, loadVoices, preloadVoices, warmLines, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },
     setVolume(master, mus) {

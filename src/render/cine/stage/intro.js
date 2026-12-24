@@ -90,7 +90,7 @@ export default function intro(c) {
     cast, shots, room: 'yard',
     speaker: id => id === 'in_gate' ? c.out[0] : null,
     state(T, V) { // the world as it was
-      V.doors.d_front = { ...V.doors.d_front, open: T >= W.door + 0.2 && T < SLAM ? 1 : 0 }; V.flags = { ...V.flags, gate_shut: T > SHUT - 0.47 ? 1 : 0 }; // the world's own gate: it takes half a second to slam
+      V.doors.d_front = { ...V.doors.d_front, open: T >= W.door + 0.2 && T < SLAM ? 1 : 0 }; V.flags = { ...V.flags, gate_shut: T > SHUT - 0.47 ? 1 : 0, sign_away: T > W.walkie && T < SHUT ? 1 : 0 }; // the world's own gate: it takes half a second to slam
       V.lights.yard = T < W.tear + 0.5 ? 'on' : 'dim'; V.lights.foyer = 'dim';
     },
     tick(T, dt, cam, view) {

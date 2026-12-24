@@ -636,6 +636,17 @@ export function poseHuman(c, P, anim, t, at, s) {
       P.mov('hips', j * 0.3, -0.05, 0.03); legPose(P, 'L', 0.35, -0.6, 0.25, -0.02); legPose(P, 'R', 0.1, -0.4, 0.3, -0.02);
       break;
     }
+    case 'laugh': { // the kind you cannot stop because you are frightened. mirth: 1 helpless, 0 over
+      const m = s.mirth ?? 1, b = Math.sin(t * 25 + c.phase) * 0.5 + 0.5, sway = Math.sin(t * 2.6); base(false);
+      armPose(P, 'L', 0.55 * m, 0.95 * m, 0.09, lerp(0.2, 1.75, m)); armPose(P, 'R', lerp(0.04, 0.3, m), 0.1, 0.1, lerp(0.18, 0.85, m));
+      P.rot('spine', -0.16 * m - b * 0.03 * m); P.rot('chest', -0.05 * m - b * 0.05 * m, 0, sway * 0.03 * m); P.rot('head', (0.16 + 0.1 * sway) * m - b * 0.05 * m, 0, sway * 0.07 * m); P.mov('chest', 0, b * 0.012 * m, 0); P.mov('hips', 0, -0.015 * m, 0);
+      break;
+    }
+    case 'tug': { // a hand goes out sideways, finds somebody's sleeve and holds on. tug: 0 to 1, how far it has got
+      const g = s.tug ?? 1, j = Math.sin(t * 7) * 0.03 * g; base(false);
+      armPose(P, 'L', 0.3 * g, 0, lerp(0.09, 0.72, g) + j, lerp(0.18, 0.3, g)); armPose(P, 'R', 0.42, -0.05, 0.1, 1.15); P.rot('chest', 0, 0, 0.05 * g); P.mov('hips', -0.02 * g, 0, 0);
+      break;
+    }
     case 'wave': {
       base(false); const w = Math.sin(t * 9);
       armPose(P, 'R', 0.25, 0, 2.35 + w * 0.12, 0.35 + w * 0.0); P.rot('elR', 0, 0, w * 0.45 + 0.35); armPose(P, 'L', 0.04, 0, 0.14, 0.2);
@@ -809,7 +820,7 @@ function zShape() {
   return [zGeo, zMat];
 }
 
-const AUTO_FACE = { asleep: 'asleep', cold: 'sad', scared: 'scared', held: 'scared', hidden: 'scared', scream: 'scared', fall: 'scared', dance: 'smile', wave: 'smile', dragged: 'scared', thrown: 'scared', ragdoll: 'scared', wakeGasp: 'scared', carried: 'scared', carry: 'grit', brace: 'grit', vault: 'grit', stumble: 'scared', pet: 'smile', come: 'smile', hold: 'grit' };
+const AUTO_FACE = { asleep: 'asleep', cold: 'sad', scared: 'scared', held: 'scared', hidden: 'scared', scream: 'scared', fall: 'scared', dance: 'smile', laugh: 'smile', wave: 'smile', dragged: 'scared', thrown: 'scared', ragdoll: 'scared', wakeGasp: 'scared', carried: 'scared', carry: 'grit', brace: 'grit', vault: 'grit', stumble: 'scared', pet: 'smile', come: 'smile', hold: 'grit' };
 
 /** what a puppet needs to be moved like a person: puppet.js, onemore.js */
 export const TOOLS = { get autoFace() { return AUTO_FACE; }, pose: poseHuman, armPose, clearArm, sleepers };

@@ -24,6 +24,8 @@ Playable (each has one power nobody else has, never the only way to finish; rule
 - MILO REYES, 15. Mustard hoodie, headphones. Jokes when scared. Power: finds the way. His flashlight shows small bare footprints that walk ahead of him to the next room.
 - SAGE OKAFOR, 16. Green cardigan, round glasses, notebook. Power: reads clues. Unread notes and loose things flash for her from across the room, and she pencils one observation on every clue, never the answer.
 - DEX MARLOW, 16. Red varsity jacket. Acts brave. Power: strong. Lifts and throws heavy things (the crash draws hunters), counts as two on a door, wakes friends fast, shoves the trunk in Odette's room aside.
+- ANYBODY can pick up one of the small things that lie where the Hush walks (a book, a boot, a cup) and throw it at her, above all to free a friend she has hold of. A miss fools nobody: there is no throwing to distract.
+- AIMING, for everything that is thrown (`AIM` in shared/powers.js): tap to aim and look with a free thumb, then tap to throw; or hold, slide, let go. An arc and a ring show where it lands, gold when it will hit somebody. Simple hands: one tap throws.
 - IVY CHEN, 15. Purple oversized jumper, paint on hands. Quiet, notices things. Power: fits anywhere. Crawls into gaps nobody else fits, some with a second way out. Nothing can catch her inside.
 Each also keeps a small edge: Milo's battery lasts longer, Sage sees glints from further away, Dex sprints longer, Ivy makes less noise.
 They bark contextual one-liners, reacting to each other (who is present is taken into account).

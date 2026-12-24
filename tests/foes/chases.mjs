@@ -1,7 +1,7 @@
 // node tests/foes/chases.mjs [seeds] [c1|c2|c3|c4|c5] : average players run every authored chase, one to four of them, one process per chase and party
 // size. Prints how often someone is caught on the first try, how often everyone is, and how long it takes.
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url';
-import { rig, runner, STEP, ANCHORS } from './bots.js'; import { CHASES } from '../../src/shared/foes.js'; import { BOSSES } from './brains.js'; import { MAZE } from '../../src/shared/mapdata.js';
+import { rig, runner, FUMBLE, STEP, ANCHORS } from './bots.js'; import { CHASES } from '../../src/shared/foes.js'; import { BOSSES } from './brains.js'; import { MAZE } from '../../src/shared/mapdata.js';
 const args = process.argv.slice(2), verbose = args.includes('-v'), SEEDS = +args[0] || 12, only = args.find(a => /^c\d$/.test(a)), LIMIT = 240;
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, med = a => a.sort((x, y) => x - y)[a.length >> 1] || 0;
 
@@ -23,7 +23,7 @@ function trial(id, n, k, log) {
   const brain = (b, p) => { const w = s.npcs.wren, c = s.chase;
     if (id === 'c3' && n > 1 && w && !w.on && (!c || c.ph === 'run' && Object.values(s.players).every(o => o === p || o.st !== 'ok' || g.dist(o, w) >= g.dist(p, w)))) { if (g.dist(w, p) < 1.6) { if (!p.hold) g.intent(b, { t: 'hold', id: 'chase:carry', on: true }); return {}; } return g.walk(b, w, { sprint: !!c }); }
     return c ? run(b, p) : g.walk(b, ANCHORS[C.start], { stop: 1 }); };
-  for (; t < LIMIT && !s.flags[C.done]; t += STEP) { on = false; g.step(brain); const c = s.chase; if (c?.ph === 'run') { out.total += STEP; if (t0 === null) t0 = s.t; if (c.gap < 90) out.gaps.push(c.gap); } if (!on || !c) key = c ? key : 0; else if ((key += STEP) >= (n > 1 ? 3.8 : 2.9)) s.flags.kitchen_open = 1;
+  for (; t < LIMIT && !s.flags[C.done]; t += STEP) { on = false; g.step(brain); const c = s.chase; if (c?.ph === 'run') { out.total += STEP; if (t0 === null) t0 = s.t; if (c.gap < 90) out.gaps.push(c.gap); } if (!on || !c) key = c ? key : 0; else if ((key += STEP) >= (n > 1 ? 3.8 : 2.9) + FUMBLE) s.flags.kitchen_open = 1;
     if (s.catches.length && s.wipes <= 1) out.first = 1; if (s.catches.length > nc) { nc = s.catches.length; if (lc) out.at.push(lc); } lc = c?.ph === 'run' ? c.leg : lc; if (log && Math.round(t * 20) % 20 === 0) console.log(t.toFixed(0), c?.ph || '-', 'leg', c?.leg, 'gap', c?.gap?.toFixed(1), Object.values(s.foes).filter(f => f.vis).map(f => `${f.kind}/${f.mode} ${f.x.toFixed(1)},${f.y.toFixed(1)},${f.z.toFixed(1)}`).join(' '), '|', Object.values(s.players).map(p => `${p.st} ${p.x.toFixed(1)},${p.y.toFixed(1)},${p.z.toFixed(1)}`).join(' ')); }
   out.torn = g.ev.some(e => e.t === 'scare' && e.slip) ? 1 : 0; out.wiped = s.wipes ? 1 : 0; out.tries = 1 + s.wipes; out.done = s.flags[C.done] ? 1 : 0; out.run = out.wiped ? null : s.t - t0; out.gap = med(out.gaps); delete out.gaps; return out;
 }

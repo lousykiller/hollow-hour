@@ -2,6 +2,7 @@
 // Lit from the outside while state.flags.hides_lit is set (P.parts.lit); never in the eyes of whoever is inside.
 import { T, TAU, BONE, MOSS, DARK, MID, BLACK, mul, arc, tag } from './lived_kit.js';
 import { MAHOG, OLD } from './entry_kit.js';
+import { strokes } from '../paint.js'; import { RHYMES, rhymeAt } from '../../../shared/rhymes.js'; import { SCRIPT } from '../../../shared/script.js';
 const AMBER = [2.0, 1.1, 0.42], EMBER = p => mul([1.25, 0.6, 0.2], 0.35 + 0.65 * Math.exp(-(((p[1] - 1.25) / 0.38) ** 2))), quad = (B, mat, a, b, d, color, n = 1) => B.surf(mat, (u, v) => a.map((q, i) => q + (b[i] - q) * u + (d[i] - q) * v), n, n, { color });
 
 /** The parts that glow. fn draws them; halos go in there too. warm = [x, y, z] of the faint warmth in the gap that is always there: warm means safe. */
@@ -18,20 +19,32 @@ export function inside(P, x0, x1, y1, z0, z1, [a, b, c, d], color = mul(MAHOG, 0
 /** Tilted slats between x0 and x1. Thin from inside, closed from above. */
 export function slats(P, x0, x1, y0, y1, z, color, step = 0.105, gone = -1) {
   const { B } = P, n = Math.round((y1 - y0) / step);
-  for (let i = 0; i < n; i++) if (i !== gone) B.at({ x: (x0 + x1) / 2, y: y0 + (i + 0.5) * (y1 - y0) / n, z, rx: -28, rz: P.rnd(-1.3, 1.3) }, () => B.box('wood', -(x1 - x0) / 2, -0.008, -0.034, (x1 - x0) / 2, 0.008, 0.034, { color: mul(color, P.rnd(0.8, 1.05)) }));
+  for (let i = 0; i < n; i++) if (![].concat(gone).includes(i)) B.at({ x: (x0 + x1) / 2, y: y0 + (i + 0.5) * (y1 - y0) / n, z, rx: -28, rz: P.rnd(-1.3, 1.3) }, () => B.box('wood', -(x1 - x0) / 2, -0.008, -0.034, (x1 - x0) / 2, 0.008, 0.034, { color: mul(color, P.rnd(0.8, 1.05)) }));
 }
+
+/** Three children, years apart: one who could not write straight yet, one with a nail and all night, one who had been taught. And Pip, in chalk. w: stroke in metres. */
+const HANDS = { small: { wobble: 1.5, slant: 0.02, seed: 23, w: 0.0046, c: [0.44, 0.34, 0.22] }, nail: { wobble: 0.75, slant: -0.14, seed: 91, w: 0.003, c: [0.4, 0.35, 0.28], twice: 1 }, neat: { wobble: 0.22, slant: 0.2, seed: 5, w: 0.003, c: [0.44, 0.36, 0.26] }, chalk: { wobble: 0.6, slant: 0.05, seed: 41, w: 0.0065, c: [0.95, 0.93, 0.85] } };
+/** The children's rhyme on the wood in front of whoever hides here (shared/rhymes.js). spot: where, facing +Z, its top left corner. wide: metres it may take. rows: how the words break. spot.pip: where she writes her answer, bigger than all of them. */
+export function rhyme(P, hide, spot, wide, rows) {
+  const R = RHYMES[hide]; if (!R) return; const put = (id, by, spot, wide, rows) => { const L = rows(SCRIPT[id]?.text || ''), H = HANDS[by], one = strokes(L, 8, H).flat(), size = 8 * wide / Math.max(...one.map(q => q[0]));
+    return P.part('rhyme_' + id, [spot.x, spot.y, spot.z], b => { for (let k = 0; k <= (H.twice || 0); k++) for (const l of strokes(L, size, H)) b.tube('glowA', l.map(([x, y], i) => [x + k * 0.0035 * (i % 2 ? 1 : -1), y - size + k * 0.004, 0.002, H.w * (i && i < l.length - 1 ? 1 : 0.6)]), 3, { color: H.c });
+      }, { ry: spot.ry || 0, rz: spot.rz || 0, hidden: true }); };
+  const old = put(R.id, R.by, spot, wide, rows), pip = R.after && put(R.after, 'chalk', spot.pip, spot.pip.w, t => t.replace(', ', ',\n').replace('. ', '.\n').replace('QUIET, ', 'QUIET,\n')); let inn = false; // it is there when you climb in, or it is not: nothing appears in front of anybody
+  P.update(S => { const now = S.me?.st === 'hidden' && S.me.hide === hide; if (now === inn && !S.snap) return; inn = now; const id = now ? rhymeAt(S.state, hide) : null; old.visible = !!id; if (pip) pip.visible = id === R.after; });
+}
+const oneRow = t => t, stack = t => t.replace(/ /g, '\n').replace('HUSH\nIS', 'HUSH IS').replace('RUN\nAND', 'RUN AND');
 
 /** What only the one inside sees, in every hiding place that has no real gap: slats, or the fold of a screen, with the dark round it. a = the hide anchor. */
 export function peephole(P, a) {
   const r = P.ry * Math.PI / 180, dx = a.x - P.pos[0], dz = a.z - P.pos[2], ex = dx * Math.cos(r) - dz * Math.sin(r), ez = dx * Math.sin(r) + dz * Math.cos(r) - a.peep, z = ez - 0.36, c = mul(P.type === 'potcupboard' ? [0.5, 0.56, 0.44] : MAHOG, 0.5);
-  const n = P.part('peep', [ex, 0, z], b => { const wall = (x0, y0, x1, y1) => quad(b, 'wood', [x1, y0, 0], [x0, y0, 0], [x1, y1, 0], mul(c, 0.4)), board = (x0, x1, y0, y1, k = 1) => b.box('wood', x0, y0, -0.03, x1, y1, 0.02, { color: mul(c, k) });
+  const n = P.part('peep', [ex, 0, z], b => { const wall = (x0, y0, x1, y1) => quad(b, 'wood', [x0, y0, 0], [x1, y0, 0], [x0, y1, 0], mul(c, 0.4)), board = (x0, x1, y0, y1, k = 1) => b.box('wood', x0, y0, -0.03, x1, y1, 0.02, { color: mul(c, k) });
     if (a.gap === 'grate') { // low down, on your stomach: a rough hole, two bars, and Pip's letter in chalk beside it
       const e = a.eye, k = a.hedge ? [0.1, 0.16, 0.1] : mul(c, 0.55), rim = [[-0.26, e - 0.22], [0.42, e - 0.21], [0.46, e + 0.02], [0.37, e + 0.17], [0.1, e + 0.21], [-0.2, e + 0.18], [-0.28, e + 0.05]];
       rim.forEach((q, i) => { const r = rim[(i + 1) % rim.length], o = v => [v[0] * 7, e + (v[1] - e) * 9, 0]; b.surf(a.hedge ? 'soot' : 'wood', (u, v) => { const A = [q[0] + (r[0] - q[0]) * u, q[1] + (r[1] - q[1]) * u, 0], O0 = o(q), O1 = o(r); return A.map((t, j) => t + (O0[j] + (O1[j] - O0[j]) * u - t) * v); }, 1, 1, { color: k }); b.surf(a.hedge ? 'soot' : 'wood', (u, v) => { const A = [r[0] + (q[0] - r[0]) * u, r[1] + (q[1] - r[1]) * u, 0], O0 = o(r), O1 = o(q); return A.map((t, j) => t + (O0[j] + (O1[j] - O0[j]) * u - t) * v); }, 1, 1, { color: k }); });
       for (const [x, l] of [[-0.08, 0.05], [0.22, -0.04]]) b.tube('iron', [[x, e - 0.32, -0.03, 0.013], [x + l, e, -0.045, 0.013], [x + l * 0.4, e + 0.33, -0.03, 0.013]], 5, { color: [0.5, 0.52, 0.6] });
       if (a.chalk) b.at({ x: -0.37, y: e - 0.02, z: 0.02, rz: 8 }, () => { const c = { color: [0.2, 0.19, 0.17] }; b.tube('glowA', [[-0.03, -0.075, 0, 0.0055], [-0.034, 0, 0.002, 0.007], [-0.03, 0.08, 0, 0.0055]], 4, c); b.tube('glowA', arc(8, t => [-0.032 + 0.066 * Math.sin(t * 3.1), 0.078 - 0.078 * t, 0, 0.0065 - 0.0015 * t]), 4, c); });
-    } else if (a.gap === 'slats') { wall(-3, 0, -0.62, 3.4); wall(0.62, 0, 3, 3.4); wall(-0.62, 0, 0.62, 1.0); wall(-0.62, 2.12, 0.62, 3.4); for (const x of [-0.62, 0, 0.62]) board(x - 0.035, x + 0.035, 0.95, 2.16); board(-0.62, 0.62, 0.93, 1.0, 1.2); board(-0.62, 0.62, 2.1, 2.17, 1.2); slats(P, -0.6, 0.6, 1.0, 2.1, 0, mul(c, 1.2), 0.125, 5); }
-    else for (const s of [-1, 1]) b.at({ x: s * 0.2, ry: s * 24 }, () => { b.box('lacquer', s < 0 ? -1.5 : 0, 0, -0.012, s < 0 ? 0 : 1.5, 3.4, 0.012, { color: [0.16, 0.13, 0.15] }); b.box('lacquer', -0.02, 0, -0.02, 0.02, 3.4, 0.02, { color: [0.36, 0.3, 0.32] }); });
+    } else if (a.gap === 'slats') { wall(-3, 0, -0.62, 3.4); wall(0.62, 0, 3, 3.4); wall(-0.62, 0, 0.62, 1.0); wall(-0.62, 2.12, 0.62, 3.4); for (const x of [-0.62, 0, 0.62]) board(x - 0.035, x + 0.035, 0.95, 2.16); board(-0.62, 0.62, 0.93, 1.0, 1.2); board(-0.62, 0.62, 2.1, 2.17, 1.2); slats(P, -0.6, 0.6, 1.0, 2.1, 0, mul(c, 1.2), 0.125, RHYMES[a.id] ? [4, 5] : 5); if (RHYMES[a.id]) { /* a plank over the gap instead of a slat, below the line of the goal on the screen. The kitchen's hider stands to one side */ const [x, y] = a.id === 'ki_hide_1' ? [-0.55, 1.59] : [-0.51, 1.632]; board(-0.6, 0.6, y, y + 0.1, 0.8); rhyme(P, a.id, { x, y: y + 0.078, z: 0.024 }, 1.0, oneRow); } }
+    else for (const s of [-1, 1]) b.at({ x: s * 0.2, ry: s * 24 }, () => { b.box('lacquer', s < 0 ? -1.5 : 0, 0, -0.012, s < 0 ? 0 : 1.5, 3.4, 0.012, { color: [0.16, 0.13, 0.15] }); b.box('lacquer', -0.02, 0, -0.02, 0.02, 3.4, 0.02, { color: [0.36, 0.3, 0.32] }); if (s < 0) rhyme(P, a.id, { x: -0.2 - 0.47 * 0.914 - 0.006, y: 1.72, z: -0.47 * 0.407 + 0.013, ry: -24 }, 0.36, stack); });
   }, { hidden: true });
   P.update(S => { n.visible = S.me?.st === 'hidden' && S.me.hide === a.id; });
 }
@@ -61,7 +74,7 @@ function lv_slats(P) {
     B.pillow('brass', s * 0.045, 0.98, -D - 0.02, 0.035, 0.035, 0.04, { e: 1, nu: 6, nv: 4, color: OLD }); for (const y of [0.35, 1.6]) B.box('iron', s * (X - 0.06) - 0.05, y, -D + 0.005, s * (X - 0.06) + 0.05, y + 0.035, -D + 0.02, { color: [0.5, 0.48, 0.5] }); }
   quad(B, 'soot', [X, y0, D - 0.004], [-X, y0, D - 0.004], [X, y1 + 0.08, D - 0.004], [0.16, 0.15, 0.2]); // the dark between the slats, from outside only
   B.tube('oak', [[X - 0.16, 0, -D - 0.09, 0.016], [X + 0.03, 1.5, -D - 0.03, 0.014]], 5, { color: MID }); B.lathe('wicker', X - 0.165, 0.0, -D - 0.09, [[0.1, 0], [0.075, 0.16], [0.02, 0.27]], 8, { color: [0.75, 0.62, 0.38] }); // a broom left against it
-  inside(P, -1.15, 1.15, 2.6, D + 0.02, 1.35, [-X + 0.03, 0, X - 0.03, h - 0.06], mul(MAHOG, 0.34));
+  inside(P, -1.15, 1.15, 2.6, D + 0.02, 1.35, [-X + 0.03, 0, X - 0.03, h - 0.06], mul(MAHOG, 0.34)); rhyme(P, P.id, { x: X + 0.02, y: 1.95, z: D + 0.024, pip: { x: 1.142, y: 1.86, z: D + 0.12, ry: -90, w: 0.8 } }, 0.42, stack);
   // boarded off under the stairs: what you see from the coat closet end
   B.surf('panel', (u, v) => [-1.15 - 0.02, 4.55 * v, 0.03 + (1 - u) * 2.38], 5, 4, { color: mul(MAHOG, 0.4) });
   lit(P, [0.1, 1.35, -D - 0.06], b => { quad(b, 'glowA', [X - 0.03, y0, D - 0.012], [-X + 0.03, y0, D - 0.012], [X - 0.03, y1 + 0.07, D - 0.012], EMBER, 5); P.halo(-0.34, 1.4, -D - 0.1, 1.2, 'base', 0.7); P.halo(0.34, 1.4, -D - 0.1, 1.2, 'base', 0.7); });

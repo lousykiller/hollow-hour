@@ -113,7 +113,7 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     const here = roomAt(camera.position.x, camera.position.y, camera.position.z) || me.room || 'foyer';
     const mem = state.scene?.k?.startsWith('replay_') ? state.scene : null, memSpot = mem && (mem.x !== undefined ? mem : mem.d || mem.data);
     for (let i = 0; i < 5; i++) shared.uWin.value[i] = view.windows?.[i] ?? -1; // cutscenes: [left wing, right wing, ground floor, upstairs, clock tower], each 0 (dark) to 1 (lit)
-    roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, snap, from: [me.x, me.z, me.y], memory: memSpot && roomAt(memSpot.x, memSpot.y + 0.5, memSpot.z) });
+    roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, held: view.bolt, snap, from: [me.x, me.z, me.y], memory: memSpot && roomAt(memSpot.x, memSpot.y + 0.5, memSpot.z) });
     sight.update(dt, time, { view, state, me, here, camera, snap, lights: state.lights, reduceFlash: view.reduceFlash });
     const start = new Set([here]), mine = roomAt(me.x, me.y + 0.5, me.z); if (mine) start.add(mine);
     visible = cull(camera, start);

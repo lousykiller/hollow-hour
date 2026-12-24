@@ -55,10 +55,10 @@ export default function years(c) {
   ];
   shots.push(
     { t: END - 0.1, pos: [[-3.35, Y + 1.2, -20.75], [-3.2, Y + 1.2, -20.85]], look: [[-1.85, Y + 1.02, -22.35], [-1.8, Y + 1.05, -22.35]], fov: [40, 36], hand: 0.5 }, // a hand on her sleeve
-    { t: END + 0.95, pos: [[-2.95, Y + 1.38, -22.0], [-2.85, Y + 1.38, -22.0]], look: low('onemore', 0.06), fov: [38, 33], hand: 0.4 }, // found you
-    { t: END + 3.05, pos: [[-1.75, Y + 1.12, -20.95], [-1.8, Y + 1.1, -21.05]], look: low('pip', 0.06), fov: [40, 35], hand: 0.5 },
+    { t: END + 0.95, pos: [[-2.98, Y + 1.62, -22.05], [-2.88, Y + 1.62, -22.05]], look: low('onemore', 0.06), fov: [38, 33], hand: 0.4 }, // found you
+    { t: END + 3.05, pos: [[-1.75, Y + 1.12, -20.95], [-1.8, Y + 1.1, -21.05]], look: low('pip', 0.06), fov: [46, 41], hand: 0.5 },
     { t: END + 9.35, pos: [[-2.75, Y + 1.12, -20.1], [-2.6, Y + 1.08, -20.45]], look: [[-1.85, Y + 0.98, -22.3], [-1.9, Y + 0.9, -22.3]], fov: [42, 36], hand: 0.4 }, // you can stop counting now
-    { t: END + 15.2, pos: [[-1.35, Y + 1.25, -20.3], [-1.5, Y + 1.22, -20.5]], look: [[-2.2, Y + 1.15, -22.7], [-2.2, Y + 1.1, -22.7]], fov: [44, 38], hand: 0.4 }); // the three of them
+    { t: END + 15.2, pos: [[-1.2, Y + 1.35, -19.9], [-1.35, Y + 1.3, -20.15]], look: [[-2.1, Y + 0.88, -22.7], [-2.1, Y + 0.82, -22.7]], fov: [46, 40], hand: 0.4 }); // the three of them
   // ---- before it begins: the snow has come down, and it is quiet
   const shift = l => l.map(([t, ...q]) => [t + LEAD, ...q]); for (const a of Object.values(cast)) { const [, x, z, yaw] = a.path[0]; a.path = [[0, x, z, yaw], ...shift(a.path)]; a.acts = shift(a.acts); if (a.from) a.from += LEAD; if (a.to) a.to += LEAD; } for (const s of shots) s.t += LEAD;
   for (const [id, a] of Object.entries(cast)) if (id[0] === 'p' && id !== 'pip' || id === 'wren' || id === 'gerald') a.acts.unshift([0, { look: 'high', face: 'neutral' }], [2.1, { look: 'onemore', face: 'scared' }], [LEAD - 0.5, { look: 'mates', face: 'scared' }]); // what was that?
