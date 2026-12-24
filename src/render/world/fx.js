@@ -82,11 +82,11 @@ export function createFx(scene, mansion) {
     sparkle(list) { sparkTargets = list || []; },
     /** 0..1, how hard the wind blows right now. Hedges, lanterns and curtains can lean with it. */
     get gust() { return gust; },
-    update(dt, { outdoor, indoorDust, viewWidth, viewHeight, fov, quality, ground = 0, dawn = false }) {
-      outT += dt; const g = Math.sin(outT * 0.31) + Math.sin(outT * 0.53 + 1.7) * 0.7 + Math.sin(outT * 0.117 + 4) * 0.6; gust += (Math.max(0, Math.min(1, g * 0.6)) - gust) * Math.min(1, dt * 1.2);
-      uGust.value = gust; uGround.value = ground; uWind.value.x += dt * (1.5 + gust * 5); uWind.value.y += dt * (0.4 + gust * 1.2); shared.uGust.value = gust; drift.visible = outdoor && quality > 0;
+    update(dt, { outdoor, indoorDust, viewWidth, viewHeight, fov, quality, ground = 0, dawn = false, calm = 0 }) {
+      outT += dt; const g = Math.sin(outT * 0.31) + Math.sin(outT * 0.53 + 1.7) * 0.7 + Math.sin(outT * 0.117 + 4) * 0.6; gust += (Math.max(0, Math.min(1, g * 0.6)) * (1 - 0.9 * calm) - gust) * Math.min(1, dt * 1.2);
+      uGust.value = gust; uGround.value = ground; const blow = 1.5 * (1 - 0.7 * calm); uWind.value.x += dt * (blow + gust * 5); uWind.value.y += dt * (0.4 + gust * 1.2); shared.uGust.value = gust; drift.visible = outdoor && quality > 0;
       uScale.value = viewHeight / (2 * Math.tan(fov * Math.PI / 360));
-      storm.update(outdoor, quality, viewWidth, viewHeight, 1.5 + gust * 5, 0.4 + gust * 1.2, dawn);
+      storm.update(outdoor, quality, viewWidth, viewHeight, blow + gust * 5, 0.4 + gust * 1.2, dawn ? 1 : calm);
       dust.visible = indoorDust && quality > 0;
       for (let i = 0; i < N; i++) {
         const p = parts[i];

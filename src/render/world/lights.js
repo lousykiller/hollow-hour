@@ -21,7 +21,7 @@ export function createRoomLights(ids, rooms = {}) {
     bolt() { flashT = 0; },
     state(id) { return mode[ids.indexOf(id)]; },
     /** from: where power comes back from or fails from; a change rolls through the house instead of landing everywhere at once. */
-    update(lights, dt, t, { reduceFlash = false, held, snap = false, from = null, memory = null } = {}) {
+    update(lights, dt, t, { reduceFlash = false, held, snap = false, from = null, memory = null, home = null } = {}) {
       flashT += dt; nextBolt -= dt;
       if (nextBolt <= 0) { flashT = 0; nextBolt = 18 + 25 * Math.abs(Math.sin(t * 13.7)); }
       let flash = flashT < 0.09 ? 1 : flashT < 0.16 ? 0.15 : flashT < 0.26 ? 0.75 : Math.max(0, 0.5 - (flashT - 0.26));
@@ -42,7 +42,7 @@ export function createRoomLights(ids, rooms = {}) {
         // a memory of the past plays here: the room warms to old gold, then lets go
         gold[i] += ((memory === ids[i] ? 1 : 0) - gold[i]) * (snap ? 1 : Math.min(1, dt * 1.6));
         if (gold[i] > 0.004) { const g = gold[i], w = shared.uRoomW.value[i], breathe = 1 + 0.05 * Math.sin(t * 1.3); w.x += (1.15 * breathe - w.x) * g; w.y += (0.75 * breathe - w.y) * g; shared.uRoomT.value[i].set(c[3] + (1.5 - c[3]) * g, c[4] + (0.98 - c[4]) * g, c[5] + (0.42 - c[5]) * g); }
-        else shared.uRoomT.value[i].set(c[3], c[4], c[5]);
+        else { const h = home?.(ids[i]) || 0; shared.uRoomW.value[i].x *= 1 - 0.3 * h; shared.uRoomT.value[i].set(c[3] * (1 + 0.12 * h), c[4], c[5] * (1 - 0.3 * h)); } // a freed room: lamplight, and less of the moon
       }
     },
   };

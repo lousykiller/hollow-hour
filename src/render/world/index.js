@@ -120,7 +120,7 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     const here = roomAt(camera.position.x, camera.position.y, camera.position.z) || me.room || 'foyer';
     const mem = state.scene?.k?.startsWith('replay_') ? state.scene : null, memSpot = mem && (mem.x !== undefined ? mem : mem.d || mem.data);
     for (let i = 0; i < 5; i++) shared.uWin.value[i] = view.windows?.[i] ?? -1; // cutscenes: [left wing, right wing, ground floor, upstairs, clock tower], each 0 (dark) to 1 (lit)
-    roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, held: view.bolt, snap, from: [me.x, me.z, me.y], memory: memSpot && roomAt(memSpot.x, memSpot.y + 0.5, memSpot.z) });
+    roomLights.update(state.lights, dt, time, { reduceFlash: view.reduceFlash, held: view.bolt, snap, from: [me.x, me.z, me.y], memory: memSpot && roomAt(memSpot.x, memSpot.y + 0.5, memSpot.z), home: sight.home });
     sight.update(dt, time, { view, state, me, here, camera, snap, lights: state.lights, reduceFlash: view.reduceFlash });
     const start = new Set([here]), mine = roomAt(me.x, me.y + 0.5, me.z); if (mine) start.add(mine);
     visible = cull(camera, start);
@@ -189,7 +189,7 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     const size = renderer.getDrawingBufferSize(_v2); inkScale(size.y);
     herald.update(dt, { foes: state.foes, me, room: ROOMS[here], here, snap, viewHeight: size.y, fov: camera.fov, quality });
     doorLight.update(dt, { state, me, way: view.way ?? state.guide?.door ?? guide.next, snap, visible, dawn: id => state.lights?.[id] === 'dawn' }); // the light under each door
-    fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewWidth: size.x, viewHeight: size.y, fov: camera.fov, quality, ground: me.y, dawn: state.lights?.yard === 'dawn' });
+    fx.update(dt, { outdoor: visible.has('yard') || visible.has('maze'), indoorDust: !ROOMS[here]?.outdoor, viewWidth: size.x, viewHeight: size.y, fov: camera.fov, quality, ground: me.y, dawn: state.lights?.yard === 'dawn', calm: here === 'maze' || here === 'glasshouse' ? sight.home('maze') : 0 });
     first = false;
     return { here };
   }
