@@ -1,7 +1,10 @@
-// Cutscenes as data: how long each one runs, and when each line and sound lands. Pure data, no imports.
+// Cutscenes as data: how long each one runs, and when each line and sound lands. Pure data; the only import is how long the recordings are.
+import { LINE_S } from './line_s.js';
 // The sim reads `dur` (api.scene takes its length from here), the picture is in render/cine/stage/<id>.js, the words are in script.js.
 // cues: [seconds, kind, key, options]
 //   say    a line from script.js. options.who: a friend's id, for lines whose speaker is 'party'. options.radio: heard over the walkie. options.over: seconds it may talk over the line before.
+//          options.p: which friend says it (0 is the first), for their mouth. options.keep: whoever is still being heard goes on. options.quiet: only the caption
+//   voice  a line from script.js that is only heard: no caption, and it stops nobody else
 //   sfx    a sound. options {at:[x,y,z], vol, rate}
 //   music  a recorded piece (audio/score.js), until the scene ends (then the game's own music comes back). '' is silence. options {fade: seconds, g: volume}.
 //          The build pieces climb and stop dead: leave a second or two of nothing after them, before the hit
@@ -37,6 +40,34 @@ const van = (dur, ...cues) => ({ dur, skip: true, cues: [
 /** The Years: seconds before the rush begins, how long the rush is (the sky in render/world/timerace.js runs on it), and when a hand touches her sleeve. */
 export const LEAD = 9.5, RUSH = 28.4, FOUND = LEAD + 26.6;
 const late = (d, cues) => cues.map(([t, ...q]) => [+(t + d).toFixed(2), ...q]);
+/** The title scene for whoever is playing (their characters, first friend first): who jokes, who asks who is still laughing, and so how long it takes. Times hang on the real length of each line. */
+const TRIES = [4.1, 6.35, 9.0]; // when the second hand tries: the third is the hardest (shared/clocktry.js)
+const MEET = 15.2, told = new Map(), S2 = x => Math.round(x * 100) / 100;
+function tell(cast) {
+  const c = cast?.length ? cast.slice(0, 4) : ['dex'], key = c.join(); if (told.has(key)) return told.get(key);
+  const n = c.length, say = []; let t = MEET + 0.9;
+  ['a', 'b', 'c'].slice(0, Math.max(1, Math.min(3, n === 3 ? 2 : n))).forEach((k, i) => { const id = `title_${k}_${c[i]}`; say.push([S2(t), 'say', id, { p: i }]); t += LINE_S[id] + 0.4; });
+  // they crack up together, and stop one after another. Hers started underneath, and is still going
+  const laugh = S2(t), asks = n > 2 ? n - 1 : 0, who = S2(laugh + 3.7), rise = S2(who + (n > 1 ? LINE_S.title_who : LINE_S.title_alone) + 1.1), bolt = S2(rise + 7), dont = S2(bolt + 2.6), shh = S2(dont + 4.2); // he is cut off in the middle of a word
+  const at = { meet: MEET, say: say.map(q => q[0]), laugh, stop: c.map((k, i) => S2(laugh + i * 0.22 + LINE_S['title_laugh_' + k])), who, asks, rise, bolt, dont, shh };
+  const r = { skip: true, dur: S2(shh + 2.7), at, cues: [
+    [0, 'music', ''], [0.15, 'sfx', 'door_creak', { at: [0, 1.5, 16] }], [1.5, 'sfx', 'door_slam', { at: [0, 1.5, 16], vol: 6 }], [1.5, 'shake', 0.9], [1.8, 'sfx', 'gasp', { vol: 0.6 }],
+    [2.3, 'sfx', 'lights_pop', { at: [-6, 6, 11], vol: 0.5 }], [2.7, 'sfx', 'lights_pop', { at: [6, 6, 8], vol: 0.6 }],
+    // the clock creaks and never ticks or strikes: the first tick of the night is in a5_wind
+    [3.4, 'say', 'host_clock_1'], [4.1, 'music', 'clock', { fade: 0.05, g: 1.4 }], ...TRIES.map((x, i) => [x, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: [0.6, 0.8, 1.3][i] }]), [10.6, 'cue', 'clock_lock'], [10.6, 'shake', 0.7],
+    [11.7, 'say', 'host_clock_2'], [14.4, 'music', '', { fade: 0.6 }],
+    ...say, ...c.map((k, i) => [S2(laugh + i * 0.22), 'voice', 'title_laugh_' + k, { p: i, vol: n > 1 ? 0.8 : 0.6 }]), [S2(laugh + 0.9), 'voice', 'hush_laugh'], [S2(laugh + 2.6), 'say', 'hush_laugh', { quiet: 1 }],
+    [who, 'say', n > 1 ? 'title_who' : 'title_alone', { who: c[asks], p: asks, keep: 1, over: 4 }],
+    // the lightning stays in the glass, and the thunder does not come: it lands in The Years, at 3:08
+    [rise, 'music', 'rise', { fade: 0.05, g: 1.4 }], [bolt, 'cue', 'bolt'], [bolt, 'shake', 0.5], [bolt, 'music', 'frozen', { fade: 0.05, g: 1.4 }],
+    [dont, 'say', 'host_dont'], [shh, 'music', '', { fade: 0.05 }], [shh, 'say', 'hush_shh', { over: 1 }],
+  ].sort((a, b) => a[0] - b[0]) };
+  told.set(key, r); return r;
+}
+/** A scene as it is told tonight. Most are always the same; some depend on who is in the party (data.cast). */
+export const sceneOf = (k, data) => SCENES[k]?.tell ? { ...SCENES[k], ...SCENES[k].tell(data?.cast) } : SCENES[k];
+/** The party as a scene counts it: their characters, in the order they joined. */
+export const castOf = players => Object.values(players).filter(p => p.st !== 'away').sort((a, b) => a.slot - b.slot).map(p => p.char);
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
@@ -56,19 +87,8 @@ export const SCENES = {
       [38.6, 'sfx', 'clock_strike'], [38.6, 'sfx', 'sting_mid'], [38.9, 'music', 'theme-house', { fade: 0.2 }],
     ],
   },
-  // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is.
-  title: {
-    dur: 22.2, skip: true, tries: [4.1, 6.35, 9.0], // when the second hand tries, in seconds: the third is the hardest (shared/clocktry.js)
-    cues: [
-      [0, 'music', ''], [0.15, 'sfx', 'door_creak', { at: [0, 1.5, 16] }], [1.5, 'sfx', 'door_slam', { at: [0, 1.5, 16], vol: 6 }], [1.5, 'shake', 0.9], [1.8, 'sfx', 'gasp', { vol: 0.6 }],
-      [2.3, 'sfx', 'lights_pop', { at: [-6, 6, 11], vol: 0.5 }], [2.7, 'sfx', 'lights_pop', { at: [6, 6, 8], vol: 0.6 }],
-      // the clock creaks and never ticks or strikes: the first tick of the night is in a5_wind
-      [3.4, 'say', 'host_clock_1'], [4.1, 'music', 'clock', { fade: 0.05, g: 1.4 }], [4.1, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.6 }], [6.35, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.8 }], [9.0, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 1.3 }], [10.6, 'cue', 'clock_lock'], [10.6, 'shake', 0.7],
-      [11.6, 'say', 'host_clock_2'],
-      // and somebody has been listening from the balcony. He is still being cheerful when she stops him: breath only, it is the one thing she can say
-      [13.9, 'music', 'above', { fade: 0.05, g: 4.5 }], [14.2, 'say', 'host_home'], [15.7, 'sfx', 'small_gasp', { at: [0, 1.2, 10.6] }], [17.4, 'music', '', { fade: 0.05 }], [17.5, 'say', 'hush_shh'],
-    ],
-  },
+  // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is. Then the friends, one laugh too many, and her.
+  title: { tries: TRIES, tell, ...tell(['sage', 'ivy', 'milo', 'dex']) }, // the longest telling. sceneOf() gives the one for tonight's party
   // The lever goes over and the house wakes, window by window. Somebody was standing in the dark with them.
   power: {
     dur: 11.9, skip: true,

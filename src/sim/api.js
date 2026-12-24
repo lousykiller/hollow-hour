@@ -3,7 +3,7 @@ import { ANCHORS } from '../shared/anchors.js';
 import { NIGHTLIGHTS, SPAWN } from '../shared/mapdata.js';
 import { LINE_S } from '../shared/line_s.js';
 import { SCRIPT } from '../shared/script.js';
-import { SCENES } from '../shared/scenes.js';
+import { SCENES, sceneOf, castOf } from '../shared/scenes.js';
 import { doorsApi } from './doors.js';
 import { playersApi } from './players.js';
 
@@ -39,7 +39,7 @@ export function makeApi(state, world, hooks) {
       const b = world.ROOMS[n.room].b, a = Math.atan2(-((b[0] + b[2]) / 2 - n.x), -((b[1] + b[3]) / 2 - n.z)) + (slot - 1.5) * 0.44; // fan toward the middle of the room
       const p = { x: n.x - Math.sin(a) * 0.95, y: n.y, z: n.z - Math.cos(a) * 0.95, vy: 0, ground: true }; world.pushOut(p, () => false); return { x: p.x, y: n.y, z: p.z, yaw: a };
     },
-    scene(k, dur, data = {}) { const s = SCENES[k]; if (s) { dur = s.dur; data = { ...data, ...(s.wait ? { wait: 1 } : {}) }; } state.scene = { k, t0: state.t, dur, data, ...(s?.free ? { free: 1 } : {}) }; if (!s?.free) for (const p of Object.values(state.players)) if (p.st !== 'away') { api.leave(p); p.st = 'scene'; p.hold = null; p.hide = null; } out.push({ t: 'scene', k, dur, data }); },
+    scene(k, dur, data = {}) { if (SCENES[k]?.tell) data = { ...data, cast: castOf(state.players) }; const s = sceneOf(k, data); if (s) { dur = s.dur; data = { ...data, ...(s.wait ? { wait: 1 } : {}) }; } state.scene = { k, t0: state.t, dur, data, ...(s?.free ? { free: 1 } : {}) }; if (!s?.free) for (const p of Object.values(state.players)) if (p.st !== 'away') { api.leave(p); p.st = 'scene'; p.hold = null; p.hide = null; } out.push({ t: 'scene', k, dur, data }); },
     endScene() { const s = state.scene; if (!s) return; state.scene = null; for (const p of Object.values(state.players)) if (p.st === 'scene') p.st = 'ok'; api.broadcast({ t: 'sceneEnd', k: s.k }); },
     badge(k, pid) { const f = state.flags; f.badges = f.badges || {}; const who = pid || 'all'; (f.badges[k] = f.badges[k] || []); if (!f.badges[k].includes(who)) { f.badges[k].push(who); out.push({ t: 'badge', k, ...(pid ? { to: pid } : {}) }); } },
     stat(pid, key, add = 1) { const p = state.players[pid]; if (p) p.stats[key] = (p.stats[key] || 0) + add; },
