@@ -33,11 +33,15 @@
  "build-1": "build-1-3e365ca0a3.mp3",
  "build-2": "build-2-155bc12d5b.mp3",
  "build-3": "build-3-27a2e0cc56.mp3",
- "p-hush": "p-hush-ed5bdc75a5.mp3",
  "s-suet": "s-suet-c45f56b429.mp3",
  "g-suet": "g-suet-8a422cb473.mp3",
  "s-wren": "s-wren-68e900e028.mp3",
  "g-wren": "g-wren-1b8eca6ea3.mp3",
  "s-arms": "s-arms-96ba8b0456.mp3",
- "g-arms": "g-arms-e10bcc5b57.mp3"
+ "g-arms": "g-arms-e10bcc5b57.mp3",
+ "hush-t1": "hush-t1-a88f6bdf33.mp3",
+ "hush-t2": "hush-t2-13c2b5c67e.mp3",
+ "hush-a": "hush-a-c8b13a7256.mp3",
+ "hush-b": "hush-b-79c10fb999.mp3",
+ "hush-c": "hush-c-b0fa148a22.mp3"
 }
