@@ -54,7 +54,7 @@ export function overFirst(c) {
   const at = c.at, END = c.dur, mark = marker(c), S = c.party.slice(0, 4), last = S.length - 1, cast = {};
   S.forEach((p, i) => {
     const [x, z] = INTO[i] || INTO[0], t0 = (2.6 + i * 1.5) / 4.6, holds = i === last, turn = at.knife + 0.25 + i * 0.12;
-    const path = holds ? [[0, -14, -6.4 + i * 1.5], [t0, -14, -8.9], [t0 + 0.3, -14.05, -9.5], [at.slam - 0.02, -14.05, -9.0, 180], [turn, -14.05, -9.0, 180], [turn + 0.7, -14.05, -9.3, 15]] : [[0, -14, -6.4 + i * 1.5], [t0, -14, -8.8], [t0 + 0.7, x, z], [t0 + 1.25, x, z, x < -14 ? -165 : 165], [turn, x, z, x < -14 ? -165 : 165], [turn + 0.7, x, z, x < -14 ? -20 : 20]];
+    const path = holds ? [[0, -14, -6.4 + i * 1.5], [t0, -14, -8.9], [t0 + 0.3, -14.05, -9.5], [at.slam - 0.02, -14.05, -9.0, 180], [turn, -14.05, -9.0, 180], [turn + 0.7, -14.05, -9.3, 15]] : [[0, -14, -6.4 + i * 1.5], [t0, -14, -8.8], ...(x < -15.4 ? [[t0 + 0.28, -14.45, -10.1], [t0 + 0.52, -15.3, -10.1]] : []) /* round the end of the open door, not through it */, [t0 + 0.7, x, z], [t0 + 1.25, x, z, x < -14 ? -165 : 165], [turn, x, z, x < -14 ? -165 : 165], [turn + 0.7, x, z, x < -14 ? -20 : 20]];
     cast['p' + i] = { ...who(p), path, acts: [[0, { ...CALM, face: 'scared' }], ...(holds ? [[at.slam - 0.1, { ...CALM, face: 'grit', anim: 'brace', look: 'door' }], [at.quiet, { ...CALM, face: 'scared', look: 'door' }]] : [[t0 + 0.8, { ...CALM, face: 'scared', look: 'door' }]]), [at.quiet + 0.3 + i * 0.15, { ...CALM, face: 'neutral', look: 'door' }], [turn, { ...CALM, face: 'scared', look: 'stove' }]] };
   });
   cast.her = { kind: 'hush', to: at.slam + 0.4, path: [[0, -13.9, 1.6], [at.slam, -14, -6.2]], acts: [[0, { mode: 'chase', lit: 0.9 }]] };
