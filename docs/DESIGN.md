@@ -111,7 +111,7 @@ Puzzles that want the party spread through the house. Every one of them can be f
 
 | Where | What the party does | Playing alone |
 | --- | --- | --- |
-| Act 2, the serving hatch | One rings the bell in the dining room. The cook goes to the hatch, faces it and hears little else, so the others can cross the kitchen. After 22 s he hands out a plate, slams it, and rests for 9 s | He stays 9 s after the last ring instead of 3 |
+| Act 2, the serving hatch | Three seconds on the bell rope in the dining room, and the cook goes to the hatch, faces it and hears little else for 18 s, whether or not anybody still holds the rope, so everybody can cross the kitchen. Then he hands out a plate, slams it, and rests for 6 s | He stays 26 s, long enough to walk round |
 | Act 3, the dollhouse | One watches. Tap an empty room to light a candle there for everybody else; tap a friend while she is out to warn only that friend. A room flickers just before she steps into it | The candles are answered alone, as before |
 | Act 5, winding the house | Three clocks, in the west hall, the dining room and the library, all ticking at once. The time a clock runs gets shorter with more players: 55, 26, 13, 13 s, and half as long again after each failure | 55 s is enough for the round trip, and it grows |
 
@@ -152,13 +152,15 @@ Kept the same on purpose: which doll belongs in which room and what each residen
 
 ## Tasks for the hands
 
+The ring round the thumb shows the work done as the host counts it, never the seconds the thumb has been down: a full ring means it is done.
+
 Rama, 2026-12-24: yes to turning the long button holds into tasks for the hands. Put your thumb on the button and it becomes the thing itself: turn, pull or swipe. No new buttons, and while a hand is busy the other prompts step aside. `src/shared/hands.js` lists every task and reads the thumb, `src/ui/grip.js` draws it, and `effort(api, pid)` in `features/lib.js` says how well it goes: 1 is a steady pace.
 
 | Where | The hand | What can go a little wrong |
 |---|---|---|
 | Tuning the piano | Turn the tuning key | |
-| Kitchen door, first chase | Twist the key | It sticks once, for about a second, with her behind you. Never twice |
-| The serving hatch | Pull the bell rope | Stop, and he goes back to his rounds |
+| Kitchen door, first chase | Twist the key | It sticks once, for less than a second, with her behind you. Never twice. What is turned stays turned, and alone it is shorter (1.8 s of turning, otherwise 2.4) |
+| The serving hatch | Pull the bell rope | Two or three good pulls, then he comes by himself |
 | The boiler valve | Turn the wheel, then hold it | |
 | Pip's supper | Dip the spoon | |
 | Nanny's toys | Twist the keys; two on one key are faster | |

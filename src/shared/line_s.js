@@ -439,6 +439,7 @@ export const LINE_S = {
   guest_chalk: 2.5,
   hand_joke: 6,
   hatch_again: 2.3,
+  hatch_come: 5.6,
   hatch_plate: 4.4,
   heckle_1: 3.4,
   heckle_2: 4.5,

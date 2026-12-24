@@ -165,7 +165,7 @@ const STOOD = { off: 2, lamp: 6, last: 9 }; // it leaves the way to come for you
 // Somebody's hands are on a door that will not open. It has time. It comes up behind them slowly, stops, and tilts its head; and only when it has seen enough does it reach out.
 function fumble(api, f, c, C, L, run, pace, dt) {
   const s = api.state, end = L.pts[L.pts.length - 1], doors = Object.keys(C.bars || {}).filter(d => s.doors[d].locked === 'stuck').map(d => [d, api.world.doorById[d]]); if (C.endFlag && s.flags[C.atEnd] && !s.flags[C.endFlag]) doors.push(['end', end]);
-  const at = doors.find(([, q]) => run.some(p => near(p, q, 2.8))); if (!at || run.some(p => !near(p, at[1], 6)) || f.mode === 'grab') return false; const M = c.fum ||= {}, left = of(c, CHASE.fumble) - (M[at[0]] || 0), p = run.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a); if (left <= 0 || dist(p, f) > CHASE.arm + 0.4 || Math.abs(p.y - f.y) > 1.5) return false;
+  const at = doors.find(([, q]) => run.some(p => near(p, q, 2.8))); if (!at || run.some(p => !near(p, at[1], 6)) || f.mode === 'grab') return false; const M = c.fum ||= {}, left = of(c, at[0] === 'end' ? CHASE.fumbleEnd : CHASE.fumble) - (M[at[0]] || 0), p = run.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a); if (left <= 0 || dist(p, f) > CHASE.arm + 0.4 || Math.abs(p.y - f.y) > 1.5) return false;
   M[at[0]] = (M[at[0]] || 0) + dt; trail(f, api.t); f.tgt = p.pid; f._rch = null; c.stood = null; c.gap = dist(p, f); c.heat = 1; setMode(f, f.kind === 'suet' ? 'idle' : 'still'); turn(f, yawTo(f, p), 3, dt); return true;
 }
 function hunt(api, f, c, C, L, run, pace, dt) {
