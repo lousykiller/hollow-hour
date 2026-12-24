@@ -29,9 +29,11 @@ def one(k):
     secs, prompt, vol = N[k]; body = dict(text=prompt + D, duration_seconds=secs, prompt_influence=.55, model_id='eleven_text_to_sound_v3'); b = json.dumps(body, sort_keys=True); f = f'{RAW}/s-{k}-{hashlib.sha1(b.encode()).hexdigest()[:8]}.mp3'
     if not os.path.exists(f): open(f + '.json', 'w').write(b); from_ = _c(['-H', 'Content-Type: application/json', '-d', '@' + f + '.json', API + 'sound-generation?output_format=mp3_44100_128'], f)
     x = load(f, 1); a = np.abs(x[:, 0]); on = np.flatnonzero(a > .02 * a.max()); x = filt(x[max(0, on[0] - 400):on[-1] + 4000], 'high', 45); n = len(x); q = min(n // 6, int(.25 * SR)); x[-q:] *= np.linspace(1, 0, q)[:, None] ** 1.5; x[:200] *= np.linspace(0, 1, 200)[:, None]
+    if k in SPEAKER: from speaker import knock; x = knock(x, SPEAKER[k])
     e = np.sort((x[:n // 2205 * 2205, 0].reshape(-1, 2205) ** 2).mean(1)); x *= .1 / np.sqrt(e[int(len(e) * .8):].mean()); x = np.where(np.abs(x) > .5, np.sign(x) * (.5 + .3 * np.tanh((np.abs(x) - .5) / .3)), x)
     save(f'{OUT}/s-{k}.m4a', x, '-c:a', 'aac', '-b:a', '56k', '-movflags', '+faststart'); return k, [f's-{k}.m4a', round(n / SR, 2), vol]
 from gen import _curl as _c
+SPEAKER = {'jar_hearts': 15, 'pendulum': 14, 'needle': 5} # dB a phone speaker should gain (speaker.py)
 # audio.cue(key, { x, y, z, vol }) plays any of these from the game
 if __name__ == '__main__':
     with ThreadPoolExecutor(3) as e: r = dict(e.map(one, sys.argv[1:] or N))

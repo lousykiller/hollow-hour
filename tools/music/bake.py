@@ -36,7 +36,10 @@ def add(k, y, inst, start_bar, bar, gap, up, vel, lead=1., **o):
 def bed(k, xf=4.0, start=0): # words-only takes: long crossfade into itself
     x = load(raw(k)); a = np.abs(x).max(1); on = np.flatnonzero(a > .004); x = x[on[0] + int(start * SR):on[-1]]; F = int(xf * SR); B = len(x) - F; r = np.linspace(0, 1, F)[:, None]; y = x[:B].copy(); y[:F] = y[:F] * np.sqrt(r) + x[B:] * np.sqrt(1 - r); return y
 PARTS = {'chase-hush': 4, **{'chase-' + k: 5 for k in ('suet', 'wren', 'arms')}, **{k: 3 for k in ('suet', 'nettle', 'thorne', 'waltz', 'keeper')}}   # sections of equal length that score.js may deal out in any order
+# pieces a phone speaker would lose, and how many dB it should gain (speaker.py). The loudness stays what it was
+SPEAKER = {'tense-kitchen': 8, 'tense-house': 3, 'dread': 5, 'kitchen': 3, 'sig-suet': 8, 'build-3': 4, 'yard': 5, 'nursery': 3}
 def write(k, y, lufs, lip=True, kb=72):
+    if k in SPEAKER: import speaker; y = speaker.glow(y, SPEAKER[k], lip)
     os.makedirs(OUT, exist_ok=True); y = loud(filt(y, 'high', 32), lufs); L = int(LIP * SR); z = np.vstack([y[-L:], y, y[:L]]) if lip else y; ch = 1 if kb < 50 else 2; z = z.mean(1, keepdims=True) if ch == 1 else z
     save(f'{OUT}/{k}.m4a', z, '-c:a', 'aac', '-b:a', f'{kb}k', '-movflags', '+faststart'); save(f'{CACHE}/{k}.final.wav', y)
     import fcntl; lk = open(CACHE + '/lock', 'w'); fcntl.flock(lk, fcntl.LOCK_EX)
