@@ -1,7 +1,7 @@
 // Tuning for everything that hunts. Pure data. Metres, seconds, radians. Arrays are by party size: [1, 2, 3, 4 players].
 export const HUSH = {
   patrol: 1.8, search: 3.0, chase: 3.75, hurry: 4.4, sight: 12, sightTorch: 16, cone: 1.22, spotT: 1.1, reachT: 0.5, reach: 1.0,
-  lose: 9, chaseMax: 34, near: 7, eyed: 4, rest: [130, 115, 105, 95], stall: 2, stallCd: 10, hurryT: 4, searchT: 10, hideLeave: 8, lightCone: 0.26, lightR: 9,
+  lose: 9, chaseMax: 34, near: 7, eyed: 4, rest: [130, 115, 105, 95], stall: 2, stallCd: 10, hurryT: 4, searchT: 10, elsewhere: 7, lightCone: 0.26, lightR: 9,
   stay: [38, 24], loiter: 15, idle: 9, leave: 2.6, gone: 11, leaveMax: 16, cueAfter: 28, cueIn: 7, loud: 12, // she never camps: how long a visit lasts [least, plus up to], how long near one player with nothing seen or heard, and what brings her back early
 };
 export const SUET = { breath: 10, hatch: { x: -16.9, y: 0, z: -9.9 }, walk: 1.6, home: 3.2, hear: 1, tell: 1.2, fury: [0, 2, 3, 2], furyTell: 0.95, charge: 7.0, lane: 0.6, reach: 1.25, stun: 4, listen: [8, 7, 6, 6], listenT: 2, bellLag: [2.5, 1.2, 1.2, 1.2], throwCd: 9, throwT: 1.1, cleaver: 11, need: ['stove', 'dresser', 'cold', 'cold'], seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
@@ -13,6 +13,9 @@ export const LATCH = { waltz: 2.4, lunge: 6.6, tell: 1.2, reach: 1.0, tapEvery: 
 export const HIT = { dex: 1.6, reach: 2.4, stun: 1.5, spin: 3.6, spinCd: 14, snowR: 8.5, snow: [2.6, 1.5], snowCd: [14, 20], bowFrom: 0.2, bow: 2.4, light: 0.15, ow: 2, jam: 3, kickCd: 8, down: 8, pushR: 2.1, fist: 1.5 };
 export const THORNE = { breath: 10, track: 2.7, walk: 2.0, chase: 4.3, see: 6, reach: 1.1, reachT: 0.6, mazeT: 0.7, life: 40, stepLen: 1, confuse: 2.6, confuseCd: 9, lampR: 3.4, lampSlow: 0.55, lose: 3.5, c5: [[3.05, 3.5, 4.3], [3.4, 3.8, 4.8], [3.8, 4.2, 5.2], [3.9, 4.3, 5.2]], dazzle: [9, 7.5, 9, 7], head: [3, 3, 4, 6.5], help: [18, 20, 22, 20], home: { wait: [4, 3, 4, 4], past: 9, r: 4.5, late: 8, max: 40 }, // head start, how often Wren lights one, and the last run to the sundial
   ease: 0.9, easeMin: 0.7, easeSolo: [0.82, 0.5], beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
+// At a hiding place (sim/foes/listen.js): seconds of held breath before it gives up, how near it stops to listen, how near a breath carries, one step closer at a time
+// (metres a second while it lasts), how near is the door and how long that takes to open, and what each earlier use of the place, or each time it was fooled there, adds.
+export const LISTEN = { hold: 2, from: 3.4, hear: 4.2, creep: 1.15, step: 0.7, stop: 0.65, fast: 3, rush: 1.5, door: 1.15, open: 0.9, known: 0.8, knownMax: 1.6, again: 1.3, deaf: 22 };
 export const SHEET = { at: { x: 9.7, y: 5, z: 3.4 }, wait: 3, view: 0.85, blink: 0.3, speed: 1.7, close: 1.35, touch: 0.95, stare: 0.45, run: 1.7 }; // the twelfth figure in the East Hall
 export const BRIAR = { tell: 1.0, reach: 1.05, mash: 8, auto: 3.2, every: { a4_lamps: [15, 22], a4_sundial: [18, 26], a4_chase: [6, 9] } };
 export const KEEPER = { breath: 8.5,

@@ -1,5 +1,6 @@
 // COOK SUET. Blind; he only hears. Sneak past him in act 2, then fight him with his own bells: hot, plated, put away.
 import { SUET, BELL_TARGET } from '../../shared/foes.js';
+import { listenAt, breathing, stopEar } from './listen.js';
 import { caseOf, released, release, list, upright, awake, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, stepTo, tryReach, trail, caught, blow, by, yawTo, turn, wrap, hear, cast, gagged, later, canCatch, knows, learn, teach } from './util.js';
 
 const HERE = o => o.x > -19.5 && o.x < -9 && o.z > -20.5 && o.z < -7 && o.y > -1.5 && o.y < 3; // the kitchen
@@ -40,6 +41,8 @@ export default {
     const knock = stealth && (s.puz.hatch?.until ?? 0) > api.t, n = f._quiet ? null : hear(api, f, SUET.hear * (knock ? 0.4 : 1), HERE);
     if (n) { f._quiet = 1.2; f._n = (f._n || 0) + 1; const d = dist(f, n); if (d > 4 && !f._cd && boss) { f._aim = { x: n.x, y: n.y, z: n.z }; f.yaw = yawTo(f, n); setMode(f, 'throw'); api.sfx('suet_grunt', f.x, 2, f.z); return; } api.say('a2_suet_hears', { who: 'suet' }); return charge(api, f, n, 'noise'); }
     if (knock) { const q = SUET.hatch; if (dist(f, q) > 0.4) { go(api, f, q, SUET.walk * 1.7, dt); setMode(f, 'walk'); } else { turn(f, Math.PI, 5, dt); setMode(f, 'listen'); } f._lis = by(s, SUET.listen); return; }
+    // he cannot see a cupboard door, and he can hear what breathes behind it
+    const br = !boss && breathing(api, f); if (br && HERE(br)) { const r = listenAt(api, f, br, dt); if (r === 'taken') return this.take(api, f, br); if (r === 'fooled') { f._quiet = 1; f._lis = by(s, SUET.listen); f._pat = (f._pat + 2) % 4; } return; } if (f.ear) stopEar(f);
     // walk his rounds, stopping to listen
     f._lis = (f._lis ?? by(s, SUET.listen)) - dt; if (f._lis < 0) { if (f.mode !== 'listen' && api.rng() < 0.4) api.say('a2_suet_mutter', { who: 'suet' }); setMode(f, 'listen'); if (f._lis < -SUET.listenT) f._lis = by(s, SUET.listen); return; }
     const q = api.anchors[PAT[f._pat]], r = go(api, f, q, SUET.walk, dt); setMode(f, 'walk'); if (r !== 'go') f._pat = (f._pat + (r === 'stuck' ? 2 : 1)) % 4;

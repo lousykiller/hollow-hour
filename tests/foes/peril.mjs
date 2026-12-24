@@ -1,0 +1,11 @@
+// node tests/foes/peril.mjs : the red edge (shared/peril.js). It grows as the hunter closes on you, only on you, falls to nothing when she vanishes, and nobody who is merely near sets it off.
+import assert from 'node:assert/strict'; import { peril } from '../../src/shared/peril.js'; import { rig, STEP, ANCHORS } from './bots.js';
+const S = (foe, more = {}) => ({ players: { a: { st: 'ok', x: 0, y: 0, z: 0 }, b: { st: 'ok', x: 30, y: 0, z: 0 } }, foes: { f: { vis: 1, x: 0, y: 0, z: 4, yaw: 0, tgt: 'a', ...foe } }, ...more });
+const hush = (mode, z = 4, o = {}) => peril(S({ kind: 'hush', mode, z, ...o }), 'a');
+assert.ok(hush('chase', 2) > hush('chase', 5) && hush('chase', 5) > hush('chase', 9) && hush('chase', 9) > 0 && hush('chase', 20) === 0, 'grows'); assert.equal(hush('chase', 1), 1);
+assert.equal(hush('glide'), 0); assert.equal(hush('listen'), 0); assert.equal(hush('chase', 4, { vis: 0 }), 0); assert.equal(hush('chase', 4, { tgt: 'b' }), 0, 'after somebody else'); assert.ok(hush('listen', 3, { ear: 'a', tgt: null }) > 0.7, 'at the door');
+assert.equal(peril(S({ kind: 'hush', mode: 'chase' }, { scene: { id: 'x' } }), 'a'), 0); assert.ok(peril(S({ kind: 'suet', mode: 'charge', tell: 0, tgt: null }), 'a') > 0.5, 'in his way'); assert.equal(peril(S({ kind: 'suet', mode: 'charge', yaw: Math.PI / 2, tgt: null }), 'a'), 0, 'out of his way');
+// the first hunt, played: nothing in the dark before she comes, and more when she is nearer
+const g = rig(2, 4), s = g.s; s.cp = 'n_foyer'; s.step = 'a1_hunt'; for (const d of Object.values(s.doors)) { d.open = 1; d.locked = 0; } g.put(ANCHORS.c1_s); const P = []; let dark = 0;
+for (let t = 0; t < 40 && !s.wipes; t += STEP) { g.step((b, p) => (b.i && s.chase?.ph === 'run' ? g.walk(b, ANCHORS.c1_s, { stop: 0.5 }) : {})); const f = s.foes.hush; if (!f || !s.chase) continue; const v = peril(s, 'p0'); if (s.chase.ph !== 'run') dark = Math.max(dark, v); else if (s.players.p0.st === 'ok' && f.vis) P.push([g.dist(f, s.players.p0), v]); }
+assert.equal(dark, 0, 'nothing while she only stands there, or is gone'); assert.ok(P.some(q => q[1] > 0.7)); for (const [d, v] of P) assert.ok(d > 12 ? v === 0 : v >= 0); console.log('peril ok', P.length);

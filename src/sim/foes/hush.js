@@ -6,7 +6,7 @@
 // see and hear: she turns her back and glides off, and is gone once nobody is looking. `f._bye` is that walk. Things that happen in the house
 // bring her back early (`cue`): a loud noise, or a puzzle solved. She goes to look at the place it came from.
 import { HUSH, PATROL, BARRED } from '../../shared/foes.js'; import { NIGHTLIGHTS } from '../../shared/mapdata.js';
-import { tearLoose, heardIn, list, awake, upright, near, dist, clamp, clear, spawn, drop, setMode, go, tryReach, trail, caught, by, roomOf, yawTo, turn, wrap, hear, inLamp, lit, lampOn, teach, gagged, pt, canCatch, passable, yawTo as face, scare } from './util.js'; import { knownHide, lastHide, taste } from './habits.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
+import { tearLoose, list, awake, upright, near, dist, clamp, clear, spawn, drop, setMode, go, tryReach, trail, caught, by, roomOf, yawTo, turn, wrap, hear, inLamp, lit, lampOn, teach, gagged, pt, canCatch, passable, yawTo as face, scare } from './util.js'; import { lastHide, taste } from './habits.js'; import { listenAt, breathing, atHide, stopEar } from './listen.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
 
 // Steps where she stays away: fights, chases, scenes, and everything from the twist on.
 const QUIET = /^(a0_|a1_cards|a1_piano|a1_door|a1_hunt|a2_chase|a2_boss|a2_soup|a3_nettle|a3_wren|a3_carry|a4_|a5_latch|a5_night|a6_|a7_)/;
@@ -43,9 +43,14 @@ const over = s => { if (mine(s)) s.chase = null; };
 function rest(api, f, sec) { over(api.state); setMode(f, 'idle'); f.vis = 0; if (watched(api.state)) sec = Math.min(sec, 16); f.tgt = null; f.aware = 0; f.hurry = 0; f._rest = sec; f._off = 0; f._bye = null; f._go = null; f._path = null; f._rch = null; api.music('calm'); }
 // She has had enough of this place. She turns away and goes, and she is not to be called back by a breath in a wardrobe.
 function bye(api, f, sec) {
-  over(api.state); f._bye = { t: 0, sec, x: f.x, z: f.z, still: 0 }; f.tgt = null; f.aware = 0; f._rch = null; f._path = null; f._pause = 0; f._ear = 0; f._hid = undefined; f._peek = 0; f._halt = 0; f._hur = 0; f.hurry = 0; api.music('calm'); api.sfx('hush_leave', f.x, f.y + 2, f.z);
+  over(api.state); f._bye = { t: 0, sec, x: f.x, z: f.z, still: 0 }; f.tgt = null; f.aware = 0; f._rch = null; f._path = null; f._pause = 0; f._ear = 0; f._hid = undefined; stopEar(f); f._halt = 0; f._hur = 0; f.hurry = 0; api.music('calm'); api.sfx('hush_leave', f.x, f.y + 2, f.z);
   const ps = awake(api.state), far = q => Math.min(30, ...ps.map(o => dist(o, q) + Math.abs(o.y - q.y) * 3)), c = stops(api).filter(q => dist(q, f) > 3).sort((a, b) => far(b) + (unseen(api, b) ? 8 : 0) - dist(b, f) * 0.5 - far(a) - (unseen(api, a) ? 8 : 0) + dist(a, f) * 0.5);
   f._go = null; for (const q of c.slice(0, 6)) if (way(api, f, q)) { f._go = { x: q.x, y: q.y, z: q.z, why: 'bye' }; break; } setMode(f, 'glide');
+}
+// Fooled at a hiding place: there is nobody in there after all. She turns round and goes to look somewhere else, another cupboard if there is one, and then she has had enough.
+function elsewhere(api, f, p) {
+  over(api.state); api.music('calm'); const Q = [...Object.values(api.anchors).filter(a => a.type === 'hide' && !a.small && a.id !== p.hide), ...stops(api)].filter(q => Math.abs(q.y - f.y) < 2 && dist(q, f) > 5 && dist(q, f) < 20 && !barred(api, roomOf(api, q)) && !awake(api.state).some(o => dist(o, q) < 3)).sort((a, b) => dist(a, f) - dist(b, f));
+  Object.assign(f, { aware: 0, _rch: null, _path: null, _hid: undefined, _pause: 0, _ear: 0, _see: null, _spot: null, _near: 0, _halt: 0, _srch: HUSH.elsewhere, _stay: 0, _go: null, tgt: null }); for (const q of Q.slice(0, 4)) if (way(api, f, q)) { f._go = { x: q.x, y: q.y, z: q.z, why: 'hide' }; break; } if (!f._go) return bye(api, f, by(api.state, HUSH.rest)); setMode(f, 'glide');
 }
 /** Something happened that she would want to look at. It only shortens a rest that has already lasted a while. */
 export function cue(api, at, sec = HUSH.cueIn) { const f = api.state.foes.hush; if (!f?._roam || !(f._rest > sec) || (f._off || 0) < HUSH.cueAfter) return false; f._rest = sec; f._at = null; f._lure = { x: at.x, y: at.y, z: at.z }; return true; }
@@ -80,6 +85,8 @@ export default {
       if (f.aware >= 1) { setMode(f, "chase"); this.start(s, f); f._pre = pause(f, best); scare(api, { k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: best.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); api.stat?.(best.pid, 'spotted', 1); }
       else if (f.aware > 0.35) { setMode(f, 'listen'); } if (f.aware > 0.35) return; }
     else f.aware = Math.max(0, f.aware - dt * 0.25);
+    // somebody is breathing in there
+    const br = !best && breathing(api, f); if (br && !barred(api, roomOf(api, br))) { if (f.ear !== br.pid) api.music('silence'); f._spot = null; const r = listenAt(api, f, br, dt); if (r === 'taken') this.catch(api, f, br); else if (r === 'fooled') elsewhere(api, f, br); return; } if (f.ear) { stopEar(f); api.music('calm'); }
     if (heard && !barred(api, api.world.roomAt(heard.x, heard.y + 0.3, heard.z))) { if (!f._go || f._go.why !== 'noise' || dist(f._go, heard) > 2) { f._go = { x: heard.x, y: heard.y, z: heard.z, why: 'noise' }; setMode(f, 'listen'); f._ear = 1.1; api.sfx('hush_hear', f.x, f.y + 2, f.z); } f._srch = Math.max(f._srch || 0, 5); }
     // her visit runs out, whatever she is doing: walking, listening or stopped in a doorway
     f._srch = Math.max(0, (f._srch || 0) - dt); f._stay = (f._stay ?? 45) - dt; const by1 = awake(s).some(p => near(p, f, 10)); f._near = by1 ? (f._near || 0) + dt : Math.max(0, (f._near || 0) - dt * 0.5);
@@ -119,8 +126,8 @@ export default {
     const got = tryReach(api, f, ps.filter(q => !out(q)), HUSH.reach, HUSH.reachT, dt); if (got) return this.catch(api, f, got);
     if (inGap(p) && dist(f, p) < 2.4) { f._gap = p.hide; f._rch = null; setMode(f, 'peer'); atGap(api, f, p.pid); return; }
     // hiding works only if she did not see you climb in
-    if (p.st === 'hidden') { if (dist(f, p) < 1.6) { if (f._hid === undefined) f._hid = f._seenT < 0.7 ? 1 : 0; if (f._hid) { f._hid = undefined; return this.catch(api, f, p); } f._peek = (f._peek || 0) + dt; setMode(f, 'listen'); if (f._peek > 0.5 && heardIn(api, p) || f._peek > 3.2 && knownHide(s, p) > 2) { f._peek = 0; f._hid = undefined; return this.catch(api, f, p); } if (f._peek > HUSH.hideLeave) { return bye(api, f, by(s, HUSH.rest)); } return; } }
-    else { f._hid = undefined; f._peek = 0; }
+    if (p.st === 'hidden') { if (atHide(f, p)) { if (f._hid === undefined) f._hid = f._seenT < 0.3 ? 1 : 0; if (!f._hid) { const r = listenAt(api, f, p, dt); if (r === 'taken') { f._hid = undefined; return this.catch(api, f, p); } if (r === 'fooled') return elsewhere(api, f, p); return; } if (dist(f, p) < 1.6) { f._hid = undefined; return this.catch(api, f, p); } } }
+    else { f._hid = undefined; if (f.ear) stopEar(f); }
     const band = dist(f, p) < 2.2 ? 0.9 : dist(f, p) > 9 ? 1.12 : 1, r = this.walk(api, f, f._see, (f.hurry ? HUSH.hurry : HUSH.chase) * band * Math.min(1, (f._slow ?? 0.8) + f._t * 0.025) * (s.settings.nightmare ? 1.08 : 1), dt);
     if (r === 'halt') { f._halt = (f._halt || 0) + dt; setMode(f, 'still'); f.mode = 'chase'; if (f._halt > 3 && !safe) { f._halt = 0; f._seenT = 99; } return; }
     f._halt = safe ? (f._halt || 0) + dt : 0;
