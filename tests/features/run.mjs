@@ -74,6 +74,7 @@ test('gallery clocks strike in the library when there are two of you', () => {
   const s = at('a5_clocks', 1); s.go('p0', 'ga_clock_1'); s.tick(); assert(/3 o'clock/.test(getPrompts(S(s), W, 'p0').find(p => p.id === 'gallery:0').label));
 });
 import { songOf, verse } from '../../src/shared/deal.js'; import { PATIENCE, IDLE_S, crewOf } from '../../src/sim/features/crew.js'; import { linesFor } from '../../src/sim/features/act5.js';
+import { rhymeAt } from '../../src/shared/rhymes.js';
 test('dealt: the same party always gets the same house, two games do not, and every clue says what is true', () => {
   const N = seed => createSim({ seed }).state, all = Array.from({ length: 300 }, (_, i) => N(i + 1)), kinds = f => new Set(all.map(f)).size;
   assert.deepEqual(N(7).puz.deal, N(7).puz.deal); assert.equal(kinds(s => JSON.stringify(s.puz.deal.places)), 24); assert.equal(kinds(s => JSON.stringify(s.puz.deal.fuses)), 6); assert.equal(kinds(s => s.puz.deal.books.join()), 24); assert.equal(kinds(s => s.puz.deal.hours.join()), 24); assert.equal(kinds(s => songOf(s).join()), 12);
@@ -98,6 +99,12 @@ test('dealt: the coloured glass, the dolls and the clocks too, and their clues a
     for (const k of ['a3_dolls', 'a4_panes', 'a5_wind']) { const h = hintsFor(k, s, HINTS[k]); assert(h.length === 3 && h.every(t => t && !/undefined/.test(t)), k); }
   }
   const w = at('a5_wind', 1), was = { ...S(w).puz.deal }; for (const k of ['wh_wind', 'nu_wind', 'di_wind', 'ki_wind', 'li_wind', 'od_wind']) { const i = ['wh', 'nu'].includes(k.slice(0, 2)) ? 0 : ['di', 'ki'].includes(k.slice(0, 2)) ? 1 : 2; S(w).puz.deal.clocks = was.clocks.map((c, j) => (j === i ? k : c)); S(w).puz.wind.read = 1; S(w).puz.wind.left = [0, 0, 0]; w.act('p0', { go: k, hold: 'wind:' + i }); w.wait(1.6); w.s.intent('p0', { t: 'hold', on: false }); assert(S(w).puz.wind.left[i] > 0, k + ' cannot be wound'); }
+});
+test('the rhyme in the hiding places: said once, by whoever has seen both halves, and Pip answers in the morning', () => {
+  const b = at('a5_books', 2), s = S(b), p = s.players.p0, all = []; delete s.foes.hush; s.flags.lesson_hide = 1; const say = b.s.api.say; b.s.api.say = (id, o) => { all.push([id, o?.who]); return say(id, o); };
+  const hide = h => { const a = ANCHORS[h]; b.s.api.tp('p0', a.x, a.y, a.z, 0); b.s.api.setSt('p0', 'hidden', { hide: h }); p.back = [a.x, a.y, a.z]; b.wait(3); b.s.api.setSt('p0', 'ok'); b.wait(1); }, n = () => all.filter(q => q[0] === 'hide_rhyme_say');
+  hide('di_hide'); hide('fo_hide_3'); assert.equal(n().length, 0, 'two times the same half'); hide('li_hide'); assert.deepEqual(n(), [['hide_rhyme_say', 'p0']]); hide('di_hide'); hide('wh_hide'); assert.equal(n().length, 1);
+  const m = at('a7_dawn', 1), q = S(m); q.flags.morning = 1; m.s.api.tp('p0', ANCHORS.fo_hide_3.x, ANCHORS.fo_hide_3.y, ANCHORS.fo_hide_3.z, 0); m.wait(0.2); const pr = getPrompts(q, W, 'p0').find(r => r.id === 'core:hide:fo_hide_3'); assert.equal(pr?.label, 'Look inside'); assert.equal(rhymeAt(q, 'fo_hide_3'), 'ep_rhyme');
 });
 test('dealt: every hiding place can be walked to and gives up its thing, and no room is left out', () => {
   const b = at('a7_dawn', 1); let n = 0; for (const { things, at: rooms } of HIDDEN) for (const spot of rooms.flat()) { assert(ANCHORS[spot], spot); S(b).puz.items[things[0]] = spot; if (S(b).satchel.includes(things[0])) b.s.api.take(things[0]); use(b, 'p0', spot, 'items:' + things[0]); assert(!S(b).puz.items[things[0]], spot + ' cannot be reached'); n++; }
@@ -314,4 +321,4 @@ test('solved: one card for each puzzle, none in danger, none when a chapter is s
 });
 test('Mother\'s chair: the host minds who sits there, once', () => { const b = at('a1_cards', 1); for (const c of ['pip', 'nettle']) { delete S(b).puz.items['card_' + c]; S(b).satchel.push('card_' + c); } b.go('p0', 'di_table'); const s = seatFor(S(b), 'odette'); puz(b, 'p0', 'di_table', 'places', { seat: s, card: 'pip' }); b.tick(); assert(said(b, 'host_cards_wrong')); b.events.length = 0; puz(b, 'p0', 'di_table', 'places', { seat: s, card: 'nettle' }); b.tick(); assert(!said(b, 'host_cards_wrong')); });
 test('all text exists, fits a phone, and has no long dashes', () => { const bad = checkText(); assert.equal(bad.length, 0, bad.join('; ')); });
-for (const [r, n, m, t] of T) console.log(r, n.padEnd(52), t.toFixed(0).padStart(6) + ' ms ', m); const bad = T.filter(t => t[0] === 'FAIL').length; console.log(`${T.length - bad}/${T.length} passed`); process.exit(bad ? 1 : 0);
+for (const [r, n, m, t] of T) console.log(r, n.padEnd(52), t.toFixed(0).padStart(6) + ' ms ', m); const bad = T.filter(t => t[0] === 'FAIL').length; console.log(`${T.length - bad}/${T.length} passed`); if (!T.length) console.log("nothing ran: quarters go from 0/4 to 3/4"); process.exit(bad || !T.length ? 1 : 0);
