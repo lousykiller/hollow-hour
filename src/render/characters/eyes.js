@@ -32,6 +32,10 @@ const GRIP = { low: [0.4, 0.45, 0.2, 0], run: [1.15, 1.2, 0.5, 0], sneak: [0.12,
 const TAKEN = ['hush', 'suet', 'nettle', 'thorne', 'latch'];
 const STANCE = { ...Object.fromEntries(TAKEN.map(k => ['taken_' + k, 'taken_' + k])), run: 'run', sneak: 'sneak', scared: 'fear', hold: 'hold', pet: 'hold', brace: 'brace', hidden: 'hidden', wakeGasp: 'gasp', carry: 'arms', heavy: 'heavy', heave: 'heave', dance: 'run', scream: 'fear' };
 
+// what has to stay under the picture when you look down, from the chest bone: up, forward. The front of the neckline, because nobody can see
+// down their own collar, and the front of the chest, which fills the screen from this close and is nothing to look at. Legs and shoes are left
+const BELOW = { milo: [[0.3, 0.1], [0.245, 0.15], [0.08, 0.19]], sage: [[0.28, 0.07], [0.225, 0.105], [0.08, 0.19]], dex: [[0.305, 0.112], [0.205, 0.17], [0.08, 0.235], [-0.1, 0.2]], ivy: [[0.262, 0.095], [0.235, 0.106], [0.06, 0.17]], built: [[0.14, 0.15], [0.1, 0.15], [0.05, 0.145], [0, 0.15], [-0.12, 0.17]] };
+
 export function createEyes() {
   const at = {}, q = new THREE.Quaternion(), q2 = new THREE.Quaternion(), pq = new THREE.Quaternion(), ps = V(), F = V(), U = V(), R = V(), w = V(), sh = V(), el = V(), pole = V(), a = V(), b = V(), m = new THREE.Matrix4(), X = V(), Y = V(), Z = V();
   let t = 0, beat = 0, last = null;
@@ -51,7 +55,12 @@ export function createEyes() {
     collar.visible = true; B.head.parent.updateWorldMatrix(true, false);
     camera.updateMatrixWorld(); q.setFromRotationMatrix(camera.matrixWorld); F.set(0, 0, -1).applyQuaternion(q); U.set(0, 1, 0).applyQuaternion(q); R.set(1, 0, 0).applyQuaternion(q);
     // stand a step behind your own eyes, or you look down into your collar
-    const flat = Math.hypot(F.x, F.z) || 1, back = 0.13 - 0.05 * smooth(-0.35, -0.85, F.y); c.root.position.x = camera.position.x - F.x / flat * back; c.root.position.z = camera.position.z - F.z / flat * back; c.root.updateMatrixWorld(true);
+    const flat = Math.hypot(F.x, F.z) || 1; let back = 0.13; const stand = () => { c.root.position.x = camera.position.x - F.x / flat * back; c.root.position.z = camera.position.z - F.z / flat * back; c.root.updateMatrixWorld(true); }; stand();
+    if (!o.by) { // and looking down, a little further: as far as it takes to leave neck and chest under the bottom edge of the picture
+      const chest = c.headless ? B.neck.parent : B.head.parent, low = clamp(-Math.asin(clamp(F.y, -1, 1)) + (camera.fov || 75) * Math.PI / 360 + 0.06 - Math.PI / 2, -1.2, 0.8); let more = 0;
+      for (const [y, z] of c.headless ? BELOW[c.kind] || BELOW.dex : BELOW.built) { chest.localToWorld(w.set(0, y, -z)).sub(camera.position); const f = (w.x * F.x + w.z * F.z) / flat; more = Math.max(more, w.y < 0 ? f - w.y * Math.tan(low) + 0.015 : f + 0.07); }
+      if (more > 0) { back += Math.min(more, 0.5); stand(); }
+    }
     const on = c.headless ? B.neck.parent : B.head.parent; if (c.headless) { c.headless(); on.updateWorldMatrix(true, false); const T = c.throat; collar.position.set(T[0], T[1] - (c.kind === 'dex' ? 0.035 : 0.004), T[2] - (c.kind === 'dex' ? 0.02 : 0.01)); collar.scale.set(Math.min(T[3], 0.092) / 0.066, 0.3, T[4] * (c.kind === 'dex' ? 1.4 : 1.2) / 0.06); } // a sculpted neck is long: put it away and close the collar
     else { collar.position.copy(B.head.position); collar.position.y -= 0.055; collar.position.z -= 0.04; collar.scale.setScalar(1); }
     on.localToWorld(collar.position); on.getWorldQuaternion(collar.quaternion); B.head.scale.setScalar(0.0001); if (B.phonesEars) B.phonesEars.scale.setScalar(0.0001);

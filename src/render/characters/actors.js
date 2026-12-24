@@ -325,7 +325,7 @@ export function createActors(scene, opts = {}) {
   /** for the loading screen: everything the first act can throw, a slice at a time */
   const HEROES = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne', 'heroLocker'];
   async function prewarm({ kinds = [...HUMANS.slice(0, 4), 'hush', 'arm', 'willow', 'roadie'], heroes = true, onProgress } = {}) {
-    await loadKids({ small: render?.quality < 2, none: !!render?.light }); // the sculpted four, or the ones drawn in code if the files do not come
+    await loadKids({ small: render?.quality < 2 || render?.light > 0, none: render?.light > 1 }); // the sculpted four, or the ones drawn in code if the files do not come
     const jobs = [...kinds.map(k => job(k)), ...(heroes ? [...HEROES.map(k => async () => { const h = scares.stage.hero(k), L = [h.group, ...h.extra]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }), async () => { while (scares.warm()); const L = [scares.stage.root, scares.stage.veil]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }] : []), () => { while (lodStep()); }];
     for (let i = 0; i < jobs.length; i++) { try { await jobs[i](); } catch (e) { console.warn('actors: prewarm', e.message); } onProgress?.((i + 1) / jobs.length); await new Promise(r => setTimeout(r, 0)); }
   }
