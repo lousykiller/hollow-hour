@@ -8,7 +8,7 @@ function ring(n, how, known = 1) { // how(t since the bell, i, told) -> input fo
   return { why, mark: mark && +mark.toFixed(2), taken: s.catches.length + g.ev.slice(from).filter(e => e.t === 'scare' && e.slip).length, hits: s.flags.suet_hits || 0, knocked: g.ev.slice(from).some(e => e.t === 'knock' && e.to === 'p0'), said: g.ev.slice(from).filter(e => e.t === 'say').map(e => e.id), p };
 }
 const go = { mx: 0, mz: 1, yaw: 0 }, still = () => null, run = told => told && { mz: 1, yaw: 0, sprint: true };
-const good = ring(1, (t, i, told) => told && { mz: 1, yaw: Math.PI, sprint: true }), creep = ring(1, t => t > 0.7 && t < 1.6 && { ...go, sneak: true }), first = ring(1, t => t > 0.7 && t < 1.6 && go, 0), early = ring(1, t => t < 0.3 && { ...go, sneak: true });
+const good = ring(1, (t, i, told) => told && { mz: 1, yaw: Math.PI, sprint: true }), creep = ring(1, t => t > 0.7 && t < 1.6 && { ...go, sneak: true }), first = ring(1, t => t > 0.7 && t < 1.1 && { ...go, sneak: true }, 0), early = ring(1, t => t < 0.3 && { ...go, sneak: true });
 const friend = ring(2, (t, i) => i === 1 && t > 0.6 && t < 1.4 && { mz: 1, yaw: Math.PI / 2 }), hush = ring(2, (t, i) => i === 1 && t > 0.6 && t < 1.4 && { mz: 1, yaw: Math.PI / 2, sneak: true });
 for (const [k, v] of Object.entries({ good, creep, first, early, friend, hush })) console.log(k.padEnd(7), 'goes for', v.why, 'after', v.mark, 's, taken', v.taken, 'hits', v.hits, v.said.join(' '));
 assert.equal(good.why, 'stove'); assert.ok(good.mark < SUET.bellLag[0] + 0.3); assert.equal(good.taken, 0, 'run when the mark shows, and he misses'); assert.equal(good.hits, 1);
