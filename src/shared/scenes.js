@@ -52,7 +52,7 @@ export const SCENES = {
       [29.9, 'music', 'theme-hum', { fade: 0.5, g: 0.6 }], [30.9, 'say', 'in_dex_sister'], [32.4, 'say', 'a0_dex_going'], [32.6, 'sfx', 'torch_on'], [32.85, 'sfx', 'torch_on'], [33.1, 'sfx', 'torch_on'],
       // the gate
       [33.8, 'music', '', { fade: 0.5 }], [34.4, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [35.2, 'sfx', 'gate_slam', { at: [0, 1, 36], vol: 2.2 }], [35.2, 'shake', 0.7], [35.7, 'say', 'in_gate', { if: 'shut' }],
-      [38.2, 'sfx', 'clock_strike', { at: [0, 18, 9], vol: 2.5 }], [38.2, 'sfx', 'sting_mid'], [38.5, 'music', 'theme-house', { fade: 0.2 }],
+      [38.2, 'sfx', 'clock_strike'], [38.2, 'sfx', 'sting_mid'], [38.5, 'music', 'theme-house', { fade: 0.2 }],
     ],
   },
   // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is.
@@ -71,7 +71,7 @@ export const SCENES = {
     dur: 11.9, skip: true,
     cues: [
       [0, 'music', '', { fade: 0.3 }], [0.1, 'sfx', 'clunk', { at: [-14, -3.6, 7.6] }], [0.7, 'sfx', 'lights_buzz', { at: [-14, -3.6, 7.6] }],
-      [2.2, 'sfx', 'power', { at: [0, 4, 20] }], [2.2, 'shake', 0.35], [2.6, 'sfx', 'clunk', { at: [-12, 5, 18] }], [3.0, 'sfx', 'clunk', { at: [10, 5, 18], rate: 0.9 }], [3.4, 'sfx', 'clunk', { at: [0, 8, 18], rate: 0.8 }], [3.9, 'sfx', 'clock_strike', { at: [0, 18, 9], vol: 0.8 }],
+      [2.2, 'sfx', 'power', { at: [0, 4, 20] }], [2.2, 'shake', 0.35], [2.6, 'sfx', 'clunk', { at: [-12, 5, 18] }], [3.0, 'sfx', 'clunk', { at: [10, 5, 18], rate: 0.9 }], [3.4, 'sfx', 'clunk', { at: [0, 8, 18], rate: 0.8 }], [3.9, 'sfx', 'clock_strain', { at: [0, 18, 9], vol: 1.4 }],
       [3.7, 'sfx', 'radio_on'], [4.0, 'say', 'a2_power_wren', { radio: 1 }],
       [8.2, 'sfx', 'lights_pop', { at: [-14, -2, 6], vol: 0.3 }], [8.8, 'sfx', 'lights_pop', { at: [-17, -2, 6], vol: 0.3 }], [9.8, 'cue', 'stomach', { at: [-20.4, -3.4, 6.2] }], // and then nothing at all
     ],
