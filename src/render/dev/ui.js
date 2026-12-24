@@ -49,7 +49,11 @@ const settle = () => { step(3.2); };                    // let the objective ann
 const hud = f => () => { ui.show('hud'); view.state.satchel = ITEMS.slice(0, 5); settle(); f?.(); };
 const chase = gap => { view.state.objective = { id: 'run', text: 'RUN. The kitchen door!' }; view.state.chase = { id: 'c1', leg: 2, gap }; view.state.players.a.stam = 0.35; view.state.players.a.noise = 14; };
 
+const hush = (z, o = {}) => ({ kind: 'hush', _roam: 1, vis: 1, mode: 'glide', x: 0, y: 0, z, yaw: 0, ...o });
+const earAs = (me, foe, o = {}) => () => { Object.assign(view.state.players.a, { room: 'foyer', anim: me.sneak ? 'sneak' : 'walk' }, me); if (foe) view.state.foes = { hush: foe }; Object.assign(view.state, o); step(0.5); if (me.heardNow) { view.state.players.a.heard = { k: 'hush', t: view.state.t }; step(0.25); } };
 const D = {
+  ear_still: hud(earAs({ noise: 0 })), ear_sneak: hud(earAs({ noise: 0, sneak: 1 })), ear_walk: hud(earAs({ noise: 5 })), ear_run: hud(earAs({ noise: 14 })), ear_near: hud(earAs({ noise: 5 }, hush(11, { mode: 'listen', sus: { a: 0.55 } }))), ear_heard: hud(earAs({ noise: 5, heardNow: 1 }, hush(11, { sus: { a: 1 } }))),
+  ear_learn: hud(earAs({ noise: 5 }, null, { ears: { ph: 'try', ok: {}, she: { ...hush(10.6), wall: 1, sus: { a: 0.3 } } } })), ear_learnt: hud(earAs({ noise: 0, sneak: 1 }, null, { ears: { ph: 'try', ok: { a: 1.6 }, she: { ...hush(10.6), wall: 1, sus: {} } } })), ear_first: () => { ui.show('hud'); settle(); earAs({ noise: 5 }, null, { ears: { ph: 'say', ok: {}, she: { ...hush(10.6), wall: 1, sus: { a: 0.6 } } } })(); },
   title_gate: () => ui.show('title', { gate: true }), title: () => ui.show('title'), title_resume: () => ui.show('title', { nights: NIGHTS.slice(0, 1) }), title_new: () => { ui.show('title', { nights: NIGHTS }); [...document.querySelectorAll('.menu button')].find(b => /New game/.test(b.textContent)).click(); }, nights: () => { ui.show('title', { nights: NIGHTS }); ui.show('nights', { nights: NIGHTS }); },
   join: () => ui.show('join', { code: 'BR' }), join_busy: () => ui.show('connecting', { code: 'BRKT' }), join_error: () => ui.show('join', { code: 'BRKT', error: 'Nobody answered at BRKT. Check the letters.' }),
   create_wait: () => ui.show('create', {}), create: () => ui.show('create', { code: 'BRKT', url: 'https://example.test/#BRKT' }),

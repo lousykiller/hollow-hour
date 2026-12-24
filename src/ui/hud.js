@@ -9,6 +9,7 @@ import { signOf, GRAB } from '../shared/foes.js';
 import { useful } from '../shared/bag.js';
 import { handOf, createThumb } from '../shared/hands.js';
 import { createGrip } from './grip.js';
+import { createEar } from './ear.js';
 import { createGrab, them } from './grab.js';
 import { pitchTo } from '../shared/powers.js';
 
@@ -64,8 +65,8 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const objText = h('span'), objective = solid('div.hh-objective', { role: 'status' }, objText);
   const strip = solid('div.hh-strip');
   // ---- bottom
-  const ear = h('div.hh-ear', { 'aria-hidden': true }, icon('ear'), h('i'), h('i'), h('i')), slots = h('div.slots');
-  const bag = h('button.hh-bag', { 'aria-label': 'Satchel', onclick: () => act('satchel') }, slots), bar = solid('div.hh-bar', {}, ear, bag);
+  const ear = createEar(), slots = h('div.slots');
+  const bag = h('button.hh-bag', { 'aria-label': 'Satchel', onclick: () => act('satchel') }, slots), bar = solid('div.hh-bar', {}, ear.el, bag);
   const world = h('div.hh-world'), bubblesEl = h('div.hh-bubbles');
   // A task for the hands: while it is held, the button becomes the thing itself, under the thumb. grip.js draws it, shared/hands.js reads the thumb.
   const grip = createGrip({ root, inp, snd, done: q => letGo(q) });
@@ -324,8 +325,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     const got = st === 'ok' && Object.entries(state.players || {}).find(([id, p]) => id !== meId && p.st === 'grabbed')?.[1], who = got && them(got.grab?.by);
     drawObjective(state.objective, asleep ? null : chase, dt, state.act, meId, got ? `${who.s} has ${nameOf(got)}! Knock ${who.o} off!` : null);
     const others = drawStrip(state, meId); drawBag(state);
-    const noise = scene || asleep ? 0 : +me?.noise || 0, lvl = noise <= 0.2 ? 0 : noise < 4 ? 1 : noise < 9 ? 2 : 3;
-    if (ear._l !== lvl) { ear._l = lvl; ear.dataset.l = lvl; }
+    ear.update(state, me, meId, dt, { off: scene || asleep || st === 'grabbed' || st === 'waking', chase: !!chase, kbm: inp.kbm });
 
     // dread
     const d = asleep || scene ? 0 : clamp(+view.peril || 0, 0, 1); // a red edge that grows inward as it closes on you, and only on you

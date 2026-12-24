@@ -13,6 +13,7 @@ The lead (thread "Build haunted mansion co-op game") owns everything not listed 
 | Player characters | src/render/characters/kids/** (Milo, Sage, Dex, Ivy), first person hands in src/render/characters/eyes.js; the ghost guide: src/render/characters/host.js, src/sim/features/host.js, tests/features/host.mjs |
 | Puzzles and comedy | src/sim/features/**, src/sim/quest.js, src/ui/panels/**, tests/features |
 | Character powers | src/shared/powers.js, src/sim/features/powers.js, src/render/powers.js, tests/features/powers.mjs, tests/play/powers.mjs |
+| Sound indicator and hearing | src/shared/hearing.js, src/ui/ear.js, src/sim/features/ears.js, tests/foes/earshot.mjs, tests/features/ears.mjs, tests/play/ear.mjs |
 | Menu and character select | src/front/** (title, join, host, line-up, loading, the live stage behind them), src/render/dev/front.js |
 | Story | docs/STORY.md (the one story canon), src/shared/script.js (every spoken or shown line) |
 Need a change in someone else's file? Message the owning thread; tiny additions at the end of anchors.js are fine by anyone.
