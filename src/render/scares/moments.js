@@ -5,7 +5,7 @@ import { THREE, clamp, lerp, smooth, PI, TAU, K, V, hand, rig, ownRig, heroMesh,
 import { key, pulse, U } from './stage.js';
 import { ROOMS, DOORS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
-import { SCREEN } from '../../shared/film.js';
+import { SCREEN, filmAt } from '../../shared/film.js';
 import { handprintTexture } from './fx.js';
 import { bodyMaterial } from '../characters/core.js';
 
@@ -364,7 +364,7 @@ export const WORLD = {
       vertexShader: 'varying vec2 vU; varying vec2 vP; void main(){ vU = uv; vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xy; gl_Position = projectionMatrix * viewMatrix * p; }',
       fragmentShader: `uniform sampler2D uS; uniform float uA; varying vec2 vU; varying vec2 vP; void main(){ float s = 0.0; for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) s += texture2D(uS, vU + vec2(float(i), float(j)) * 0.008).a / 9.0; // soft at the edges: she is nearer the lamp than the paper people are
           vec2 e = smoothstep(vec2(${(SCREEN.w / 2).toFixed(2)}, ${(SCREEN.h / 2).toFixed(2)}), vec2(${(SCREEN.w / 2 - 0.1).toFixed(2)}, ${(SCREEN.h / 2 - 0.1).toFixed(2)}), abs(vP - vec2(0.0, ${SCREEN.y}))); gl_FragColor = vec4(0.03, 0.018, 0.02, s * uA * e.x * e.y); }` })); m.renderOrder = 4; m.visible = false; W.scene.add(m); let A = 0;
-    return { update(t, dt) { const z = film(), p = z ? z.p : 0.4, run = z ? (z.run ? 1 : 0) : 1, late = smooth(0.89, 0.97, p), k = smooth(0.4, 5, t) * (1 - smooth(0.56, 0.66, p)) * 0.72 + late * 0.8; A += (run * k - A) * Math.min(1, dt * 4); m.visible = A > 0.01; m.material.uniforms.uA.value = A;
+    return { update(t, dt) { const z = film(), p = z ? z.p : 0.4, run = z ? (z.run ? 1 : 0) : 1, late = smooth(filmAt(0.89), filmAt(0.97), p), k = smooth(0.4, 5, t) * (1 - smooth(filmAt(0.56), filmAt(0.66), p)) * 0.72 + late * 0.8; A += (run * k - A) * Math.min(1, dt * 4); m.visible = A > 0.01; m.material.uniforms.uA.value = A;
       m.position.set(late > 0 ? -0.72 : 0.98 - 0.16 * smooth(0, 9, t) + 0.012 * Math.sin(t * 0.8), SCREEN.y - 0.1, SCREEN.z + 0.16); return t < 90 && (!z || z.p < 1); }, dispose() { W.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } };
   },
   // Your reflection is a little behind. Then it waves first.

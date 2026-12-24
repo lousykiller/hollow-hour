@@ -4,6 +4,7 @@
 
 // Whose rooms are whose. g and lp: how it is heard there (the Host's record plays in the parlor; elsewhere it comes through a wall).
 import { decode, MUSIC_HZ } from './decode.js';
+import { LEAD } from '../shared/scenes.js';
 export const AREA = {
   yard: { k: 'yard', who: null }, foyer: { k: 'host', who: 'host', g: 0.5, lp: 1100 }, guestroom: { k: 'host', who: null, g: 0.3, lp: 700 }, parlor: { k: 'host', who: 'host' }, dining: { k: 'host', who: 'host', g: 0.7, lp: 2200 },
   kitchen: { k: 'kitchen', who: 'suet' }, cellar: { k: 'kitchen', who: 'suet', g: 0.8, lp: 1500 }, cellarstair: { k: 'kitchen', who: 'suet', g: 0.6, lp: 900 },
@@ -34,7 +35,7 @@ export function cue(s, room, tense = false) {
   if (!s) return null;
   if (s.lobby) return { k: 'title' };
   const F = s.flags || {}, sc = s.scene?.k, m = F.music;
-  if (sc === 'years') return { k: 'years', once: 1, ...SHORT };
+  if (sc === 'years') return s.t - s.scene.t0 < LEAD ? null : { k: 'years', once: 1, ...SHORT };
   if (sc === 'minute' || s.step === 'end_minute' && s.stepT < 22) return { k: 'minute', once: 1, ...SHORT };
   if (sc === 'credits' || F.credits) return { k: 'credits' };
   if (F.dawn) return { k: 'dawn', fade: 4 };

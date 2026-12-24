@@ -4,6 +4,7 @@ import { ROOMS } from '../../shared/mapdata.js';
 import { upright, dist, near, spawn, drop, setMode, sees, roomOf, clear, size, scare, version, later, yawTo } from './util.js';
 import { startled } from './habits.js';
 import { SCRIPT } from '../../shared/script.js';
+import { filmAt } from '../../shared/film.js';
 const act = s => +(/^a(\d)/.exec(s.step || '')?.[1] ?? -1);
 const alone = (s, p) => upright(s).every(q => q.pid === p.pid || dist(q, p) > 7 || Math.abs(q.y - p.y) > 2);
 // The panes as they are built (WIN in render/world/mansion.js), pulled in to the glass.
@@ -32,7 +33,7 @@ const LIST = [
   { k: 'portrait', when: s => act(s) === 5, go(api, s) { const a = api.anchors.ga_today, seen = s.dir.seen ||= {}; for (const p of upright(s)) { const n = near(p, a, 3), q = seen[p.pid] ||= { n: 0, in: 0 }; if (n && !q.in) { q.n++; q.in = 1; if (q.n >= 2) return { k: 'portrait_shut', to: p.pid, x: a.x, y: a.y + 1.5, z: a.z }; } else if (!n) q.in = 0; } return false; } },
   { k: 'waltz', urgent: 1, when: s => s.step === 'a5_latch', go(api, s) { const n = api.noises.find(q => q.r >= 9 && q.x > 11 && q.z < 0); if (!n) return false; if (s.boss) { s.boss.stop = 2; s.boss.stopped = 1; } return { k: 'waltz_stop', x: n.x, y: n.y, z: n.z }; } },
   // The film has been running a little while. She is in the beam, behind them, hands at her sides. Nobody is told.
-  { k: 'beam', urgent: 1, when: s => s.step === 'a6_film' && s.puz.film?.run && s.puz.film.p > 0.22 && s.puz.film.p < 0.9, go(api, s) { const h = api.anchors.ws_hush; if (!s.foes.hush) spawn(s, 'hush', 'hush', { x: h.x, y: h.y, z: h.z + 1.2, ry: 0 }, 'still'); return { k: 'projector_shadow', x: h.x, y: h.y, z: h.z + 1.2 }; } },
+  { k: 'beam', urgent: 1, when: s => s.step === 'a6_film' && s.puz.film?.run && s.puz.film.p > filmAt(0.22) && s.puz.film.p < filmAt(0.9), go(api, s) { const h = api.anchors.ws_hush; if (!s.foes.hush) spawn(s, 'hush', 'hush', { x: h.x, y: h.y, z: h.z + 1.2, ry: 0 }, 'still'); return { k: 'projector_shadow', x: h.x, y: h.y, z: h.z + 1.2 }; } },
   { k: 'behind', urgent: 1, when: s => s.step === 'a6_give' && s.stepT > 10 && !s.foes.hush, go(api, s) { const h = api.anchors.ws_hush; if (!s.foes.hush) spawn(s, 'hush', 'hush', { x: h.x, y: h.y, z: h.z + 1.2, ry: 0 }, 'still'); return { k: 'hush_behind', x: h.x, y: h.y, z: h.z }; } },
 ];
 // Small personal things that can repeat, for whoever is alone.

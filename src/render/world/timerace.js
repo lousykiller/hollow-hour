@@ -5,6 +5,7 @@
 // SAFETY, do not loosen: brightness never swings more than 3 times a second. It swings fully only below about one day a second, the swing has
 // faded to nothing before the days reach 2.2 a second (hard shadows blur and fade by 1.1, and the minute hand never spins faster than 1.3 turns a second), and past that nothing flickers at all: the sun is drawn as a smooth band.
 // With reduced flashing on, the whole scene is one single slow day. tests: the numbers are checked by safe() below.
+import { LEAD, RUSH } from '../../shared/scenes.js';
 const TAU = Math.PI * 2, clamp = v => Math.max(0, Math.min(1, v));
 export const sm = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const mix = (a, b, k) => a + (b - a) * k, mix3 = (a, b, k) => [mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)];
@@ -49,9 +50,9 @@ export function swings(lum, fps, min = 0.05) {
   const turns = []; let ext = lum[0], dir = 0; lum.forEach((v, i) => { if (dir >= 0 && v > ext || dir <= 0 && v < ext) { ext = v; if (!dir) dir = 1; } else if (Math.abs(v - ext) > min) { turns.push(i); dir = v > ext ? 1 : -1; ext = v; } });
   let most = 0; for (let i = 0; i < turns.length; i++) { let n = 0; while (i + n < turns.length && turns[i + n] - turns[i] < fps) n++; most = Math.max(most, n); } return most / 2;
 }
-/** The scene as the state holds it ('years' in the sim): { p, dur } while it plays, p 1 for the morning after it, null before. */
+/** The scene as the state holds it ('years' in the sim): { p, dur, at } while it plays, p 1 for the morning after it, null before. at: seconds since the scene began; p waits at 0 for the first LEAD of them. */
 export function yearsOf(state) {
-  const s = state.scene, dev = state.puz?.dev_years; if (dev !== undefined) return { p: clamp(dev), dur: 26 }; // look.mjs: setView('tower', 0, 0.2, { puz: { dev_years: 0.4 } })
-  if (s && (s.k === 'years' || s.k === 'time_race')) return { p: clamp((state.t - s.t0) / (s.dur || 26)), dur: s.dur || 26 };
+  const s = state.scene, dev = state.puz?.dev_years; if (dev !== undefined) return { p: clamp(dev), dur: 26, at: state.puz.dev_at }; // look.mjs: setView('tower', 0, 0.2, { puz: { dev_years: 0.4 } })
+  if (s?.k === 'years') return { p: clamp((state.t - s.t0 - LEAD) / RUSH), dur: RUSH, at: state.t - s.t0 };
   return state.flags?.morning || state.flags?.dawn && (!s || s.k === 'morning') ? { p: 1, dur: 26 } : null;
 }
