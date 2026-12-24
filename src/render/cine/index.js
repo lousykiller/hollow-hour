@@ -36,7 +36,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
 
   function open(view) {
     const sc = view.state.scene, make = STAGES[sc.k]; if (!make) return null;
-    const say = sceneOf(sc.k, sc.data); screen.clear(); audio.warmLines?.(say.cues.filter(c => c[3]?.p !== undefined || c[1] === 'voice').map(c => ({ id: c[2], char: c[3]?.who }))); audio.score?.warm(say.cues.filter(c => (c[1] === 'music' || c[1] === 'cue') && c[2]).map(c => c[2]));
+    const say = sceneOf(sc.k, sc.data); screen.clear(); audio.warmLines?.(say.cues.filter(c => c[3]?.p !== undefined || c[1] === 'voice').map(c => ({ id: c[2], char: c[3]?.who }))); audio.warmFx?.(say.cues.filter(c => c[1] === 'sfx').map(c => c[2])); audio.score?.warm(say.cues.filter(c => (c[1] === 'music' || c[1] === 'cue') && c[2]).map(c => c[2]));
     const party = Object.entries(view.state.players).filter(([, p]) => p.st !== 'away').sort((a, b) => a[1].slot - b[1].slot).map(([pid, p]) => ({ pid, char: p.char, variant: p.variant || 0, slot: p.slot, name: (p.name || '').trim(), wear: p.wear, me: pid === view.me }));
     const group = new THREE.Group(); render.scene.add(group);
     const c = { k: sc.k, data: sc.data || {}, THREE, group, render, actors, party, state: view.state, me: party.find(p => p.me), out: FRIENDS.filter(k => !party.some(p => p.char === k)), dur: say.dur, at: say.at, talk: {}, text: (id, ev) => line(id, ev).text, playedBy: k => party.find(p => p.char === k && p.me) || party.find(p => p.char === k),

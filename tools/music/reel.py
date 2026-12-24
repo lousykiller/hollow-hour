@@ -21,7 +21,9 @@ def single(inst): # the two recordings of one note, trimmed to where it has bloo
     if inst not in _n:
         r = []
         for f in sorted(glob.glob(f'{RAW}/note-{inst}-*.mp3')):
-            x = load(f); m = x.mean(1).astype('f4'); f0, v, _ = librosa.pyin(m, fmin=40, fmax=2500, sr=SR, frame_length=4096); q = f0[~np.isnan(f0)]; c = np.median(q); q = q[np.abs(np.log2(q / c)) < .1]; e = np.sqrt(np.convolve(m ** 2, np.ones(2205) / 2205, 'same')); a = int(np.flatnonzero(e > .5 * np.percentile(e, 90))[0]); mid = 69 + 12 * np.log2(np.median(q) / 440)
+            x = load(f); m = x.mean(1).astype('f4'); c = f'{CACHE}/{os.path.basename(f)}.pitch.npy'
+            if not os.path.exists(c): np.save(c[:-4] + f'.{os.getpid()}.npy', librosa.pyin(m, fmin=40, fmax=2500, sr=SR, frame_length=4096)[0]); os.replace(c[:-4] + f'.{os.getpid()}.npy', c) # slow, so once
+            f0 = np.load(c); q = f0[~np.isnan(f0)]; c = np.median(q); q = q[np.abs(np.log2(q / c)) < .1]; e = np.sqrt(np.convolve(m ** 2, np.ones(2205) / 2205, 'same')); a = int(np.flatnonzero(e > .5 * np.percentile(e, 90))[0]); mid = 69 + 12 * np.log2(np.median(q) / 440)
             if inst == 'box' and len(q) < .3 * len(f0) or inst == 'box' and mid < 70: continue
             r.append((x[max(0, a - 400):] / (e.max() + 1e-9) * .2, mid))
         _n[inst] = r

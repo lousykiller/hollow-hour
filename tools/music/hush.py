@@ -58,7 +58,7 @@ def theme(k):
     def put(w, t, g): i = int(t * SR); w = w[:N - i]; y[i:i + len(w)] += w * g
     def line(q, t, gap, g, up=0, n=5, late=0): w = R.play5(q, [(j * gap + (late if j == 4 else 0), gap * (1.02 if j < 4 else 2), m + R.UPS[q] + up, 1) for j, m in enumerate(R.MOTIF[:n])], gap * 6.5 + late + 1.5); w = w / R.rms(w) * .1; w[-int(.5 * SR):] *= np.linspace(1, 0, int(.5 * SR))[:, None]; put(w, t, g)
     if k == 't1': # the dying music box they chose, alone. Her voice. Then the house
-        box = R.load(bake.OUT + '/title.m4a')[int(.1 * SR):]; box = box / R.rms(box) * .1; w = box[:int(16 * SR)].copy(); w[-4 * SR:] *= np.linspace(1, 0, 4 * SR)[:, None]; put(w, 0, 1); put(hum, 13, .5)
+        f = R.CACHE + '/title-box.wav'; box = R.load(f) if os.path.exists(f) else bake.horror('a'); box = box / R.rms(box) * .1; w = box[:int(16 * SR)].copy(); w[-4 * SR:] *= np.linspace(1, 0, 4 * SR)[:, None]; put(w, 0, 1); put(hum, 13, .5)
         line('horns', 32, 1.5, .35); line('violins', 40, 1.5, .4); line('horns', 48, 2, .7); line('brass', 48, 2, .7); line('choir', 48, 2, .4); line('horns', 61, 1.5, .25); line('box', 72, 1.5, .5, late=2.2) # the last note comes late
     else: # her voice is the tune of a waltz that goes wrong, and she is still humming when it is over
         put(hum, 1, .45); line('box', 20, 4 / 3, .4); line('horns', 26, 4 / 3, .5); line('violins', 32, 4 / 3, .45); line('brass', 36, 2, .75); line('violins', 36, 2, .5); line('organ', 36, 2, .5); line('horns', 50, 4 / 3, .4); w = hum[:int(9.2 * SR)].copy(); w[-int(.05 * SR):] *= np.linspace(1, 0, int(.05 * SR))[:, None]; put(w, 61.5, .5)

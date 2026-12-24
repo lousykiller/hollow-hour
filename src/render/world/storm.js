@@ -36,7 +36,7 @@ export function createStorm(scene, uWind) {
         gl_Position = vec4(at / uPx * a.w, a.z, a.w); }`,
     fragmentShader: `varying vec3 vQ; varying float vA; void main(){ float y = vQ.y - clamp(vQ.y, 0.0, vQ.z), d = length(vec2(vQ.x, y)), a = smoothstep(1.0, 0.45, d) * vA * (1.0 - 0.75 * clamp(vQ.y / (vQ.z + 1.0), 0.0, 1.0)); if (a < 0.01) discard; gl_FragColor = vec4(0.62, 0.74, 1.0, a); }` }));
   mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.name = 'storm'; scene.add(mesh);
-  return { mesh, update(outdoor, quality, viewW, viewH, vx, vz, calm) { mesh.visible = outdoor; if (!outdoor) return; uVel.value.set(vx, vz); uPx.value.set(viewW / 2, viewH / 2); mesh.geometry.instanceCount = Math.round((quality > 1 ? N : quality > 0 ? 1600 : 1100) * (calm ? 0.35 : 1)); } };
+  return { mesh, update(outdoor, quality, viewW, viewH, vx, vz, calm) { mesh.visible = outdoor; if (!outdoor) return; uVel.value.set(vx, vz); uPx.value.set(viewW / 2, viewH / 2); mesh.geometry.instanceCount = Math.round((quality > 1 ? N : quality > 0 ? 1600 : 1100) * (1 - 0.65 * calm)); } };
 }
 
 /** The snowflakes that have not landed. tick(t, players, dawn): players push them aside, dawn lets them fall. */

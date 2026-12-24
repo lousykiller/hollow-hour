@@ -1,6 +1,7 @@
 // The recorded score: decides what should be playing from the game state, streams it from public/music, and leaves long silences.
 // `cue` is pure so it can be tested. Everything here falls back to the generated tracks in music.js when a file is missing or late.
-// Pieces are made by tools/music. index.json: { v, tracks: { key: [file, loopStart, loopEnd, loops?1:0] }, sounds: { key: [file, seconds, volume] } }
+// Pieces are made by tools/music. index.json: { v, tracks: { key: [file, from, to, loops?1:0, sections, volume] }, sounds: { key: [file, seconds, volume] } }
+// Several keys may be portions of one file: the Hush's two themes are long, and different scenes and rooms borrow different parts of them.
 
 // Whose rooms are whose. g and lp: how it is heard there (the Host's record plays in the parlor; elsewhere it comes through a wall).
 import { decode, MUSIC_HZ } from './decode.js';
@@ -23,8 +24,10 @@ export const HAUNTS = {
 // Something is near: the dark music of each part of the house. Silence is the rule and this is the exception, so it always means something.
 const TENSE = { host: 'tense-house', suet: 'tense-kitchen', nettle: 'tense-nursery', thorne: 'tense-maze', latch: 'tense-ballroom', odette: 'tense-ballroom', keeper: 'tense-clock', gerald: 'tense-nursery' };
 const RUN = { c1: 'chase-hush', c2: 'chase-suet', c3: 'chase-wren', c4: 'chase-arms', c5: 'thorne' };
+// She was here before any of them. In some rooms, on some nights, what comes through the wall is a portion of one of her themes instead of their own piece.
+const HERS = { host: 'theme-box', nursery: 'theme-box', garden: 'theme-cello', library: 'waltz-alone', odette: 'theme-cello', workshop: 'waltz-end' };
 // generated stand-ins, used until a file has arrived or if it never does
-export const STAND_IN = { yard: 'title', host: 'explore1', kitchen: 'explore1', nursery: 'explore2', garden: 'explore2', library: 'explore2', odette: 'truth', workshop: 'tension', den: 'explore2', dread: 'tension', 'tense-house': 'tension', 'tense-kitchen': 'tension', 'tense-nursery': 'tension', 'tense-maze': 'tension', 'tense-ballroom': 'tension', 'tense-clock': 'tension', hunt: 'chase1', 'chase-hush': 'chase1', 'chase-suet': 'chase2', 'chase-wren': 'chase3', 'chase-arms': 'chase4', thorne: 'chase', keeper: 'keeper3', lullaby: 'keeper4', years: 'keeper3', minute: 'waltz', safe: null, title: 'title', suet: 'suet', nettle: 'nettle', waltz: 'waltz', letgo: 'letgo', dawn: 'dawn', credits: 'credits' };
+export const STAND_IN = { yard: 'title', host: 'explore1', kitchen: 'explore1', nursery: 'explore2', garden: 'explore2', library: 'explore2', odette: 'truth', workshop: 'tension', den: 'explore2', dread: 'tension', 'tense-house': 'tension', 'tense-kitchen': 'tension', 'tense-nursery': 'tension', 'tense-maze': 'tension', 'tense-ballroom': 'tension', 'tense-clock': 'tension', hunt: 'chase1', 'hunt-strike': 'chase1', 'theme-box': 'title', 'theme-hum': 'title', 'theme-house': 'title', 'theme-cello': 'explore2', 'waltz-alone': 'explore2', 'waltz-end': 'explore2', 'chase-hush': 'chase1', 'chase-suet': 'chase2', 'chase-wren': 'chase3', 'chase-arms': 'chase4', thorne: 'chase', keeper: 'keeper3', lullaby: 'keeper4', years: 'keeper3', minute: 'waltz', safe: null, title: 'title', suet: 'suet', nettle: 'nettle', waltz: 'waltz', letgo: 'letgo', dawn: 'dawn', credits: 'credits' };
 // names the cutscenes and menus may use for the older generated tracks
 const ALSO = { explore1: 'yard', explore2: 'nursery', tension: 'dread', truth: 'odette', latch: 'library', keeper1: 'workshop', keeper2: 'keeper', keeper3: 'keeper', keeper4: 'lullaby', calm: 'yard' };
 const VISIT = { visit: 1 }, SHORT = { fade: 0.35 };
@@ -57,25 +60,29 @@ export const atPeace = (s, who) => !!(s?.puz?.case?.[who]?.done || who === 'odet
 export const busy = s => !!(s?.chase || s?.boss || s?.scene || s?.flags?.music === 'hunt' || s?.flags?.dawn || s?.lobby);
 
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-let KEEP = 24e6; // bytes of decoded music held at once
+let KEEP = 24e6, HZ = MUSIC_HZ; // bytes of decoded music held at once, and how finely it is decoded
 /** For a phone with little memory. */
-export const thrifty = () => { KEEP = 12e6; };
+export const thrifty = () => { KEEP = 12e6; HZ = 24000; };
 // seconds. A resident's own music is heard once when you first walk into their rooms, then hardly ever again: the rest is footsteps and the house.
 const REST = [280, 460], FIRST = [3, 8], HAUNT = [13, 34], SIGN = [80, 170], BUILD = [110, 240], HUSHED = [14, 26];
 
 export function createScore({ ctx, graph, play, synth, rand = Math.random, ear = () => null, base = 'music/', wait = () => {}, fetcher = (...a) => fetch(...a) }) {
-  let index = null, now = null, want = null, state = null, room = null, close = 0, gentle = false, manual = null, visit = null, haunt = 0, sign = 0, last = '', asked = 0, tense = false, mute = 0, build = 0, bait = 0, met = new Set(), climb = null, stand = null, hunts = 0, hunting = false, whoNow;
+  let index = null, now = null, want = null, state = null, room = null, close = 0, gentle = false, manual = null, visit = null, haunt = 0, sign = 0, last = '', asked = 0, tense = false, mute = 0, build = 0, bait = 0, met = new Map(), climb = null, stand = null, hunts = 0, hunting = false, whoNow;
   const raw = new Map(), ready = new Map();
   const has = k => !!index?.tracks?.[k];
-  async function load(url = base + 'index.json') { try { const r = await fetcher(url); if (r.ok) index = await r.json(); } catch { /* no recordings: the generated score plays */ } if (index && want) { const w = want; want = null; go(w); } if (index) for (const k of ['dread', 'chase-hush', 'hunt', 'chase-suet']) await bytes(k); }
+  async function load(url = base + 'index.json') { try { const r = await fetcher(url); if (r.ok) index = await r.json(); } catch { /* no recordings: the generated score plays */ } if (index && want) { const w = want; want = null; go(w); } if (index) for (const k of ['dread', 'chase-hush', 'hunt', 'hunt-strike', 'chase-suet']) await bytes(k); }
   function bytes(k) { // the small file, kept; only decoding costs memory
     const t = index?.tracks?.[k] || index?.sounds?.[k]; if (!t) return Promise.resolve(null);
-    if (!raw.has(k)) raw.set(k, fetcher(base + t[0] + '?v=' + index.v).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => { raw.delete(k); return null; }));
-    return raw.get(k);
+    const f = t[0]; if (!raw.has(f)) raw.set(f, fetcher(base + f + '?v=' + index.v).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => { raw.delete(f); return null; }));
+    return raw.get(f);
+  }
+  function portion(k, b) { // keep only the part that this key plays, with a little room on both sides
+    const [, a, z] = index.tracks[k] || [], from = Math.max(0, a - 0.1), to = Math.min(b.duration, z + 0.1); if (!(to - from < b.duration * 0.8)) { b.from = 0; return b; }
+    const i = Math.floor(from * b.sampleRate), n = Math.floor((to - from) * b.sampleRate), c = ctx().createBuffer(b.numberOfChannels, n, b.sampleRate); for (let q = 0; q < b.numberOfChannels; q++) c.getChannelData(q).set(b.getChannelData(q).subarray(i, i + n)); c.from = i / b.sampleRate; return c;
   }
   function buffer(k) {
     if (ready.has(k)) { const p = ready.get(k); ready.delete(k); ready.set(k, p); return p; }
-    const e = { size: 0 }, p = bytes(k).then(b => b && decode(ctx(), b.slice(0), MUSIC_HZ)).then(b => { if (!b) { ready.delete(k); return null; } e.size = b.length * b.numberOfChannels * 4; trim(k); return b; }).catch(() => { ready.delete(k); return null; });
+    const e = { size: 0 }, p = bytes(k).then(b => b && decode(ctx(), b.slice(0), HZ)).then(b => { if (!b) { ready.delete(k); return null; } b = portion(k, b); e.size = b.length * b.numberOfChannels * 4; trim(k); return b; }).catch(() => { ready.delete(k); return null; });
     p.e = e; ready.set(k, p); return p;
   }
   function trim(k) { let sum = 0; for (const p of ready.values()) sum += p.e.size; for (const [n, p] of ready) { if (sum <= KEEP) break; if (n === k || now?.keys.includes(n) || want && want.k === n) continue; sum -= p.e.size; ready.delete(n); } }
@@ -97,9 +104,11 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
     if (over) stop(0.07);
     const fade = over && !c ? 0.07 : c?.fade ?? out ?? (old?.visit || !old ? 2.5 : 1.8);
     if (!c) return stop(fade);
-    if (c.visit) { stop(over ? 0.07 : old?.visit || !old ? 3 : 4); const seen = met.has(c.k); met.add(c.k); const [a, b] = seen ? REST : FIRST; visit = { at: ctx().currentTime + (seen ? 0.4 : 1) * (a + rand() * (b - a)) }; if (has(c.k)) bytes(c.k); return; }
+    if (c.visit) { stop(over ? 0.07 : old?.visit || !old ? 3 : 4); const seen = met.has(c.k), [a, b] = seen ? REST : FIRST; visit = book(c.k, ctx().currentTime + (seen ? 0.4 : 1) * (a + rand() * (b - a))); if (has(visit.k)) bytes(visit.k); return; }
     start(c, id, fade);
   }
+  /** When a room will next be heard, and as what: its own piece and hers take turns, and which comes first depends on the night. */
+  function book(k, at) { const n = met.get(k) ?? 0, h = HERS[k]; met.set(k, n); return { at, k: h && has(h) && ((state?.night ?? state?.seed ?? 0) + n) % 2 ? h : k }; }
   function start(c, id, fade) {
     const keys = has(c.k) ? [c.k] : [];
     const synthIn = () => { stop(fade); const k = STAND_IN[c.k] ?? c.k; if (k) { stand = k; synth(k, { fade }); } };
@@ -109,21 +118,21 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
     wait(Promise.all(keys.map(buffer)).then(bufs => {
       clearTimeout(late); if (asked !== id) return; if (!bufs[0]) return synthIn();
       const ac = ctx(), t = ac.currentTime + 0.03, out = ac.createGain(), lp = ac.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.3; lp.connect(out); stop(fade);
-      out.gain.setValueAtTime(0, t); out.connect(graph().music); const n = { keys, k: c.k, src: [], gains: [], out, lp, t, end: 0 };
+      out.gain.setValueAtTime(0, t); out.connect(graph().music); const n = { keys, k: c.k, src: [], gains: [], out, lp, t, end: 0, vol: index.tracks[keys[0]][5] ?? 1 };
       if (index.tracks[keys[0]][4] && !c.once) { n.seq = { b: bufs[0], i: -1, at: t, key: 0, run: 0 }; deal(n); }
-      else bufs.forEach((b, i) => { if (!b) return; const [, a, z, loops = 1] = index.tracks[keys[i]], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; if (loops && !c.once) { s.loop = true; s.loopStart = a; s.loopEnd = Math.min(z, b.duration); } s.connect(g); g.connect(lp); s.start(t, a); n.src.push(s); n.gains.push([keys[i], g]); if (!i) n.end = c.visit ? t + (z - a) : 0; });
-      now = n; heat(n, 0.001); shape(n, c, 0.001); const v = c.g ?? 1; out.gain.linearRampToValueAtTime(v, t + Math.max(0.05, Math.min(fade, 2.5))); n.full = t + Math.min(fade, 2.5);
+      else bufs.forEach((b, i) => { if (!b) return; const [, a, z, loops = 1] = index.tracks[keys[i]], s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; if (loops && !c.once) { s.loop = true; s.loopStart = a - b.from; s.loopEnd = Math.min(z - b.from, b.duration); } s.connect(g); g.connect(lp); if (s.loop) s.start(t, a - b.from); else s.start(t, a - b.from, z - a); n.src.push(s); n.gains.push([keys[i], g]); if (!i) n.end = c.visit ? t + (z - a) : 0; });
+      now = n; heat(n, 0.001); shape(n, c, 0.001); const v = (c.g ?? 1) * n.vol; out.gain.linearRampToValueAtTime(v, t + Math.max(0.05, Math.min(fade, 2.5))); n.full = t + Math.min(fade, 2.5);
     }));
   }
-  function shape(n, c, secs) { const t = ctx().currentTime; n.lp.frequency.setTargetAtTime(Math.min(c.lp || 20000, ctx().sampleRate * 0.45), t, secs); if (n.g !== undefined && n.g !== (c.g ?? 1) && !n.leaving) { n.out.gain.cancelScheduledValues(t); n.out.gain.setTargetAtTime(c.g ?? 1, t, 0.8); } n.g = c.g ?? 1; }
+  function shape(n, c, secs) { const t = ctx().currentTime; n.lp.frequency.setTargetAtTime(Math.min(c.lp || 20000, ctx().sampleRate * 0.45), t, secs); if (n.g !== undefined && n.g !== (c.g ?? 1) && !n.leaving) { n.out.gain.cancelScheduledValues(t); n.out.gain.setTargetAtTime((c.g ?? 1) * n.vol, t, 0.8); } n.g = c.g ?? 1; }
   // A chase or a fight is not a loop. Its recording holds sections of equal length, each cut on the beat, that may follow each other in any order. They are
   // dealt out as it goes: which one comes next depends on how close the hunter is, never the same twice running, and the pitch creeps up until it lets go.
   function deal(n) {
-    const q = n.seq, ac = ctx(); if (!q || n.leaving) return; const [, a, z, , count] = index.tracks[n.k], len = (Math.min(z, q.b.duration) - a) / count;
+    const q = n.seq, ac = ctx(); if (!q || n.leaving) return; const [, a, z, , count] = index.tracks[n.k], len = (Math.min(z, q.b.from + q.b.duration) - a) / count;
     while (q.at < ac.currentTime + 1.2) {
       if (q.at < ac.currentTime) q.at = ac.currentTime + 0.03; // the phone was away for a while
-      q.i = next(q, count); const rate = 2 ** (q.key / 12), src = ac.createBufferSource(), g = ac.createGain(), d = len / rate, t = q.at; src.buffer = q.b; src.playbackRate.value = rate; src.connect(g); g.connect(n.lp);
-      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.006); g.gain.setValueAtTime(1, t + d - 0.004); g.gain.linearRampToValueAtTime(0, t + d + 0.012); src.start(t, a + q.i * len); src.stop(t + d + 0.02);
+      q.i = n.k === 'hunt' ? rise(q, count) : next(q, count); const rate = 2 ** (q.key / 12), src = ac.createBufferSource(), g = ac.createGain(), d = len / rate, t = q.at; src.buffer = q.b; src.playbackRate.value = rate; src.connect(g); g.connect(n.lp);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.006); g.gain.setValueAtTime(1, t + d - 0.004); g.gain.linearRampToValueAtTime(0, t + d + 0.012); src.start(t, a - q.b.from + q.i * len); src.stop(t + d + 0.02);
       n.src = n.src.filter(x => x.till > ac.currentTime); src.till = t + d + 0.02; n.src.push(src); q.at = t + d; dealt.push(q.i); if (dealt.length > 40) dealt.shift();
     }
   }
@@ -138,13 +147,14 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
     const top = count - 1; // 3 is the attack; 4, where there is one, is the attack at its worst
     return pick(close > 0.6 ? [0, 1, 3, 3, top, top] : close > 0.3 ? [0, 1, 1, 3, top] : [0, 0, 1, 3]);
   }
-  /** The Hush hunts all night long, so she has two pieces and they take turns. */
-  function vary(c) { const on = c?.k === 'hunt'; if (on && !hunting) hunts++; hunting = on; return on && hunts % 2 ? { ...c, k: 'chase-hush' } : c; }
+  /** The climb only ever goes up, as far as she is close. At the top of what it is allowed it slips back a step and climbs again. */
+  function rise(q, count) { const cap = close < 0.3 ? 1 : close < 0.6 ? 2 : close < 0.8 ? 3 : count - 1; return q.i < 0 ? 0 : q.i < cap ? q.i + 1 : Math.max(0, Math.min(q.i, cap + 1) - 1); }
+  /** The Hush hunts all night long, so she has two pieces and they take turns: one that only climbs, and one that is mostly silence. */
+  function vary(c) { const on = c?.k === 'hunt'; if (on && !hunting) hunts++; hunting = on; return on && hunts % 2 === 0 ? { ...c, k: 'hunt-strike' } : c; }
   function heat(n, secs = 0.3) {
     const t = ctx().currentTime;
-    if (n.seq) { if (chasing(n)) n.lp.frequency.setTargetAtTime(Math.min(4200 + 15800 * clamp(close * 1.6, 0, 1), ctx().sampleRate * 0.45), t, secs); }
+    if (n.seq) { if (chasing(n) || n.k.startsWith('hunt')) n.lp.frequency.setTargetAtTime(Math.min(4200 + 15800 * clamp(close * 1.6, 0, 1), ctx().sampleRate * 0.45), t, secs); }
     else if (n.k.startsWith('tense')) for (const [i, [, g]] of n.gains.entries()) { g.gain.setTargetAtTime(0.25 + 0.75 * clamp(close * 1.4, 0, 1), t, secs); n.src[i].playbackRate.setTargetAtTime(0.94 + 0.08 * close, t, secs * 2); }
-    else if (n.k === 'hunt') for (const [, g] of n.gains) g.gain.setTargetAtTime(0.6 + 0.4 * close, t, secs);
   }
 
   /** Called a dozen times a second with the clock: brings visits and noises in and out. */
@@ -152,8 +162,8 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
     const ac = ctx(); if (!ac || !graph()) return; const t = ac.currentTime; hush(); if (now?.seq) deal(now);
     if (want?.visit) {
       if (visit && t < mute) visit.at = Math.max(visit.at, mute + 4);
-      if (visit && !now && t >= visit.at) { visit = null; start(want, asked, 3); }
-      else if (now && now.end && t > now.end - 5 && !now.leaving) { now.leaving = 1; const id = asked; stop(5); if (id === asked) visit = { at: t + 5 + REST[0] + rand() * (REST[1] - REST[0]) }; }
+      if (visit && !now && t >= visit.at) { const k = visit.k; met.set(want.k, (met.get(want.k) ?? 0) + 1); visit = null; start({ ...want, k }, asked, 3); }
+      else if (now && now.end && t > now.end - 5 && !now.leaving) { now.leaving = 1; const id = asked; stop(5); if (id === asked) visit = book(want.k, t + 5 + REST[0] + rand() * (REST[1] - REST[0])); }
     }
     const who = room && (AREA[room]?.who || (room === 'yard' ? 'yard' : null));
     if (who !== whoNow) { whoNow = who; haunt = t + 5 + rand() * 9; sign = t + 14 + rand() * 16; }
@@ -197,7 +207,7 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
     set(k, o = {}) { if (state && !state.lobby && !state.scene && k && k === (state.flags?.music || 'explore1')) { manual = null; return; } if (!k) state = null; k = ALSO[k] || k; manual = { k }; go(k ? { k, ...o } : null, o.fade); },
     closeness(v) { close = clamp(v || 0, 0, 1); if (now) heat(now); },
     /** A scare has just landed: whatever was climbing stops dead, and the house holds its breath for a while. */
-    hit() { const ac = ctx(); if (!ac || !graph()) return; const t = ac.currentTime; bait = 0; climb?.kill?.(t); climb = null; mute = t + HUSHED[0] + rand() * (HUSHED[1] - HUSHED[0]); if (want?.k.startsWith('tense')) { asked++; want = null; stop(0.07); } else if (want?.visit && now) { asked++; stop(0.12); visit = { at: mute + REST[0] * 0.3 }; } },
+    hit() { const ac = ctx(); if (!ac || !graph()) return; const t = ac.currentTime; bait = 0; climb?.kill?.(t); climb = null; mute = t + HUSHED[0] + rand() * (HUSHED[1] - HUSHED[0]); if (want?.k.startsWith('tense')) { asked++; want = null; stop(0.07); } else if (want?.visit && now) { asked++; stop(0.12); visit = book(want.k, mute + REST[0] * 0.3); } },
     /** The five notes in somebody's own sound: host suet nettle thorne latch odette keeper gerald */
     signature(who, o = {}) { noise('sig-' + who, { vol: 0.8, wet: 0.5, ...o }); },
     ready() { const w = want; if (w && !now) { want = null; go(w); } }, gentle(b) { gentle = !!b; },
