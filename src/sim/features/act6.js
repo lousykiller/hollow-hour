@@ -1,6 +1,7 @@
 // The truth, and 3:08: cylinders, projector, the gift, the great bells, letting go.
 import { P, key, flag, holding, is, SONG, cool, linkedN, holder } from './lib.js';
 import { lit } from '../foes/util.js';
+import { FILM_S, filmAt } from '../../shared/film.js';
 /** The great pendulum swings from the winding of the house until the machine has its voices. Then it stops by itself. */
 export const swinging = s => !!s.flags.house_wound && !s.flags.cylinders_in;
 
@@ -36,7 +37,7 @@ export const cylinders = {
 // and if nobody thinks of it the lamp gives in after a while. No picture until it burns; from then on it stays lit, the room goes dark, and everybody can watch.
 // Three or four: somebody pulls the sheet straight at each side. Without them it is slower and hangs crooked, and never stops.
 // state.puz.film = { p, turn, run, light, sheet }: turn = the crank is moving, run = the picture is, light = the lamp has caught, sheet 0 to 1 (render draws them).
-export const FILM_S = 26, FILM_MIN = 0.5, CATCH_S = 7, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
+export const FILM_MIN = 0.5, CATCH_S = 7, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
 export const film = {
   id: 'film',
   init(api) { api.state.puz.film = { p: 0, turn: 0, run: 0, light: 0, sheet: 1 }; },
@@ -60,10 +61,10 @@ export const film = {
     if (z.run && !run && z.p < 1) { api.sfx('film_sag', 0, 1.5, at.z); if (cool(api, 'film', 12)) api.say('film_stop'); } z.run = run; film.dark(api, !!run, dt); if (!run) return;
     const b = z.p; z.p = Math.min(1, z.p + dt / FILM_S * Math.max(FILM_MIN, (1 + Math.min(needEnds, ends.length)) / (1 + needEnds)));
     z.miss = z.sheet >= 1 ? 0 : (z.miss || 0) + dt; if (z.miss > 4 && !z.film_sheet && api.quiet()) { z.film_sheet = 1; api.say('film_sheet'); }
-    if (b < 0.76 && z.p >= 0.76) api.say('a6_film_2'); // the first card, FOR PIP, is painted on the film itself
-    if (b < 0.35 && z.p >= 0.35) for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p });
-    if (z.p > 0.55 && ends.length && !z.breath) { z.breath = 1; api.say('film_breath', { to: ends[0] }); }   // only the one with a hand on the sheet can tell
-    if (z.p > 0.55 && z.by && !z.shadow) { z.shadow = 1; api.say('film_shadow', { to: z.by }); }
+    const past = q => b < filmAt(q) && z.p >= filmAt(q); if (past(0.76)) api.say('a6_film_2'); // the first two cards, COUNT TO A HUNDRED and FOR PIP, are painted on the film itself
+    if (past(0.35)) for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p });
+    if (z.p > filmAt(0.55) && ends.length && !z.breath) { z.breath = 1; api.say('film_breath', { to: ends[0] }); }   // only the one with a hand on the sheet can tell
+    if (z.p > filmAt(0.55) && z.by && !z.shadow) { z.shadow = 1; api.say('film_shadow', { to: z.by }); }
     if (z.p >= 1) { flag(api, 'film_done'); z.run = z.turn = 0; }
   },
   solve(api) {

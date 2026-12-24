@@ -11,8 +11,10 @@
 // free: the players keep their hands and feet. The scene plays in the room around them, and the camera is their own.
 //   if     options.if: 'shut' only when a friend nobody plays was left outside the gate, 'ger' only when Gerald was found, 'noger' only when he was not
 const TW = [0, 2, -5]; // the middle of the workshop
-/** From the bare sheet on: her shadow, her, his voice, his hand, and Wren. */
-const after = t => [
+/** When the film has run out: first who is still counting on it, and why. BETTER seconds. Then her shadow, her, his voice, his hand, and Wren. */
+export const BETTER = 6.4;
+const after = (s, t = s + BETTER) => [
+  [s + 0.9, 'say', 'om_pip_better'],
   [t + 1.7, 'sfx', 'sting_soft'], [t + 3.2, 'loop', ''], [t + 3.3, 'music', 'build-3', { fade: 0.1, g: 0.9 }], // his voice comes in under the climb, which is over at t + 13.1
   [t + 5.6, 'say', 'a6_voice_ask_1'], [t + 9.0, 'say', 'a6_voice_ask_2'], [t + 14.0, 'say', 'a6_wren_move'], [t + 14.45, 'sfx', 'brass_punch', { at: TW }], [t + 14.45, 'shake', 1], [t + 14.5, 'sfx', 'sting_big'],
   [t + 15.7, 'say', 'a6_wren_shotgun'], [t + 21.4, 'sfx', 'floor_flip', { at: TW, vol: 1.6 }], [t + 21.4, 'shake', 0.8],
@@ -102,10 +104,10 @@ export const SCENES = {
   // Two endings. Somebody has been waiting at that gate since 1986; or nobody found him, and there is one more light on.
   home: van(57.2, [28.4, 'music', 'dawn', { fade: 1, g: 0.35 }], [29.2, 'say', 'ep_donna_1'], [31.6, 'say', 'ep_donna_2'], [36.4, 'say', 'ep_donna_3'], [40.8, 'say', 'ep_donna_4'], [43.8, 'say', 'ep_donna_5'], [47.8, 'sfx', 'cloth', { at: [-0.9, 1.2, 43.6] }], [47.6, 'music', 'dawn', { fade: 1, g: 0.75 }], [52.0, 'say', 'ep_donna_6']),
   van: van(41.2, [27.6, 'music', '', { fade: 2 }], [29.6, 'say', 'ep_window'], [37.8, 'sfx', 'lights_pop', { at: [0, 12.4, 16], vol: 0.5 }]),
-  truth: { dur: 41.2, skip: true, cues: [
+  truth: { dur: 47.6, skip: true, cues: [
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [0.7, 'sfx', 'drag'], [1.1, 'say', 'a6_replay_1'], [5.1, 'sfx', 'drag'], [5.4, 'say', 'a6_replay_2'], [10.6, 'sfx', 'drag'], [11.0, 'say', 'a6_replay_3'], ...after(16.2),
   ] },
-  truth_free: { dur: 31.5, skip: true, cues: [
+  truth_free: { dur: 37.9, skip: true, cues: [
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [1.3, 'say', 'a6_replay_none'], [2.5, 'sfx', 'brass_punch', { vol: 0.5 }], ...after(6.5),
   ] },
 };
