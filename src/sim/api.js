@@ -31,7 +31,8 @@ export function makeApi(state, world, hooks) {
     has: item => state.satchel.includes(item),
     light(room, mode) { state.lights[room] = mode; },
     lightsAll(mode) { for (const id in state.lights) state.lights[id] = mode; },
-    noise(x, y, z, r, pid = null) { if (r > 0) api.noises.push({ x, y, z, r, pid }); },
+    /** going: this is one tick of a sound that goes on (feet, a voice). Anything else is a single sudden sound, and the ear on that player's screen jumps at it (p.loud). */
+    noise(x, y, z, r, pid = null, going = 0) { if (!(r > 0)) return; api.noises.push({ x, y, z, r, pid, going }); const p = !going && state.players[pid]; if (p && !(p.loud?.t === state.t && p.loud.r > r)) p.loud = { r: Math.round(r * 10) / 10, t: state.t }; },
     checkpoint(id) { if (state.cp === id) return; state.cp = id; out.push({ t: 'checkpoint', id }); },
     cpSpot(slot = 0) {
       const n = NIGHTLIGHTS.find(q => q.id === state.cp); if (!n) return { x: SPAWN.x + slot - 1.5, y: 0, z: SPAWN.z, yaw: 0 };

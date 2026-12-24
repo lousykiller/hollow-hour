@@ -3,6 +3,7 @@
 import { GRAB } from '../../shared/foes.js'; import { grab } from './grab.js';
 import { DOORS, NIGHTLIGHTS } from '../../shared/mapdata.js';
 import { inGap } from '../../shared/powers.js';
+import { EARS, NOTICE, ONCE, spare, rate, creepRate, listens } from '../../shared/hearing.js';
 import { SCRIPT } from '../../shared/script.js';
 
 export const TAU = Math.PI * 2;
@@ -92,6 +93,20 @@ export function hear(api, f, gain = 1, pick) {
   const add = (n, r) => { const v = r * gain - Math.hypot(n.x - f.x, n.z - f.z) - Math.abs(n.y - f.y) * 1.5; if (v > bs && (!pick || pick(n))) { bs = v; b = { x: n.x, y: n.y, z: n.z, pid: n.pid || null, v }; } };
   for (const n of api.noises) add(n, n.r); // players' own noise is already in this list
   return b;
+}
+/** This player has been heard, by the foe's kind, or by the 'house' when it only brings her back. Their screen shows it (ui/ear.js). */
+export function heardYou(api, k, pid) { const p = api.state.players[pid]; if (p && !(p.heard?.k === k && api.t - p.heard.t < 2)) p.heard = { k, t: api.t }; }
+/** SUSPICION (shared/hearing.js). Call once a step while f is listening. Returns { heard, notice }: heard = where the sound is that has gone on too long or was too loud, as hear() gives it;
+ *  notice = the player it has begun to listen for, or null. The numbers live on f.sus and drain by themselves. keep: how suspicious it stays of somebody after it has acted on them. */
+export function suspect(api, f, dt, { keep = 1 } = {}) {
+  const s = api.state, E = EARS[f.kind], S = f.sus ||= {}, add = {}; let heard = null, notice = null;
+  for (const n of api.noises) { const p = n.pid && s.players[n.pid]; if (p) { const r = rate(f.kind, f, n, n.r, listens(s, f, p)); if (r) add[n.pid] = (add[n.pid] || 0) + r * (n.going ? dt : ONCE); } else { const v = spare(f, n, n.r, E.gain); if (v > 0 && !(heard?.v > v)) heard = { x: n.x, y: n.y, z: n.z, pid: null, v }; } } // a sound that is nobody's is simply heard
+  if (E.creep) for (const p of upright(s)) if (!add[p.pid] && p.sneak && p.anim === 'sneak' && listens(s, f, p)) { const r = creepRate(f.kind, f, p); if (r) add[p.pid] = r * dt; }
+  for (const pid of new Set([...Object.keys(S), ...Object.keys(add)])) {
+    const v = clamp((S[pid] || 0) + (add[pid] || -dt / E.calm), 0, 1), p = s.players[pid]; if (!p || v <= 0) { delete S[pid]; continue; } S[pid] = Math.round(v * 1000) / 1000;
+    if (v >= 1 && add[pid]) { const q = { x: p.x, y: p.y, z: p.z, pid, v: 20 - dist(f, p) }; if (!(heard?.v > q.v)) heard = q; } else if (v >= NOTICE && (!notice || v > S[notice.pid])) notice = p.pid ? p : { ...p, pid };
+  }
+  if (heard?.pid) { heardYou(api, f.kind, heard.pid); S[heard.pid] = keep; } return { heard, notice };
 }
 // Foes react to gags: one pause per gag. Returns true while pausing.
 export function gagged(api, f, dt, kinds) {
