@@ -52,7 +52,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | When | He says | What it teaches |
 |---|---|---|
 | In the title scene, before anybody has seen him, over the clock | `host_clock_1`, `host_clock_2` | Time has stopped here |
-| Still in the scene, cheerful, until she cuts him off | `host_home`, then her `hush_shh` | Be quiet in this house |
+| Still in the scene, whispering, until she cuts him off | `host_dont`, then her `hush_shh` | Be quiet in this house |
 | **Her first visit**, below. He is only a whisper | `host_coming`, `host_hurry`, `host_still` | Hiding, before anything hunts you |
 | She has gone. He lights up for the first time, by the left stairs, and bows as if nothing had happened | `host_wall`, `a1_voice_hello_1`, `a1_voice_balcony_1`, then `host_missed` if somebody did not hide, then `host_found` | Her name, and humming means hide |
 | Straight after | `host_name`, `host_plan` | The action button and the map |
@@ -86,17 +86,29 @@ The owner's idea: the first room inside must make it plain that time has stopped
 ### Her first visit
 The owner's scene, and the owner's "Shhhh". She sees you, you hide, and she comes through the hall. Nobody can be caught in it. It all runs on without a pause, so that being seen is the reason to hide.
 
-**In the title scene, after the clock:**
-1. The silence after "poor thing". He brightens: "Now then. Do come in, and make yourselves at..." One of them looks up. Then all of them.
-2. She is on the balcony above the front door. The camera goes past them and in on her. One long finger goes up. `hush_shh`. **His voice stops dead in the middle of his sentence,** and he does not finish it.
-3. Cut back to the four of them, and past them the balcony, empty. The scene ends there, and the players have their hands back at once. The learning is done by playing.
+**In the title scene, after the clock.** The first version went from the clock to her in seconds, and the owner found it jumpy: it needs the friends in it, and room. So the shots are few and long, about 40 s in all, and anybody can skip it.
+1. **The friends, together.** One slow, warm shot of all who are playing, close enough to see faces. They are frightened, so they joke. Everybody has something to do, whoever is in the party:
+
+| Playing | Who speaks |
+|---|---|
+| One | `title_a`, a small laugh at themselves (`title_laugh`), and after hers `title_alone`: "That wasn't me." |
+| Two | `title_a`, `title_b`, both laugh, then the first friend: `title_who` |
+| Three | `title_a`, `title_b`, all laugh, then the third: `title_who` |
+| Four | `title_a`, `title_b`, `title_c`, all laugh, then the fourth: `title_who` |
+
+2. **One laugh too many.** They crack up, all at once, because they are scared. One after another they stop. Somebody is still laughing. `hush_laugh` starts underneath theirs, so nobody can say when it began: soft, warm, delighted, with the mouth shut. "Who's still laughing?" It goes on.
+3. **Her.** Their faces come up, all of them. The camera pulls back over their heads and rises, past the stairs, to the dark balcony, where there is nothing to see. Lightning: the windows behind her go white, and she was standing there all along, much too tall. **The lightning does not go out.** It hangs in the glass for a long breath, like everything else here, and the thunder never comes.
+4. **In on her,** slowly, while the light in the window dies. Him, whispering, no longer cheerful: `host_dont`, "Oh dear. Quite still, all of you. Do not let her..." One long finger goes up. `hush_shh`. **His voice stops dead in the middle of his sentence,** and he does not finish it.
+5. **Straight to the players,** hands on, on her last breath. Nobody is on the balcony any more.
+
+**What pays off later.** The laugh is a mother's, playing hide and seek and pretending she cannot find anybody. In act 5 Pip explains it without knowing that she does (`a5_pip_laugh`: "she laughed with her mouth shut. I always heard."). In act 7, after "You found me!", the same laugh comes once more, close and dry, and it is the happiest sound in the game (`a7_odette_laugh`). And at 3:08, when all the stopped snow has landed, **the thunder from the first room finally arrives.**
 
 **In play:**
-4. Her steps, overhead and then down, toward the dining room door. All four hiding places in the hall glow, and nothing else does. Each player's own nearest free place glows brightest on their own phone, so four friends do not run for one cupboard. A whisper, from nowhere: `host_coming`. Anybody still in the open after about 8 s gets `host_hurry`. As she comes in, `host_still`. From here he is silent. **The glow is for this one time.** After it, players look for the places themselves.
-5. She walks to the middle of the hall and stops. The humming stops with her. She looks round slowly, at every hiding place in turn, and comes close to each. For anyone in the open, she looks straight at them and lets them be.
-6. She rises, and flies out through a wall, where the paper is paler in the shape of a door. The clock's hand is the first thing to move.
-7. Two seconds of nothing. From nowhere, `host_wall`, one of the two. Then his lamp comes up, and there he is for the first time, bowing: "Guests! At this hour. How lovely." Then `a1_voice_balcony_1`, which **introduces her properly, by name: the Hush** (the owner's ask; until then nobody has said it and her caption has no name), then `host_missed` if somebody did not hide, and last, for everybody, the rule: `host_found`. The joke is that he behaves as if nothing had happened.
-8. Then the welcome: `host_name`, `host_plan`, the plan, and the story of Pip.
+1. Her steps, overhead and then down, toward the dining room door. All four hiding places in the hall glow, and nothing else does. Each player's own nearest free place glows brightest on their own phone, so four friends do not run for one cupboard. A whisper, from nowhere: `host_coming`. Anybody still in the open after about 8 s gets `host_hurry`. As she comes in, `host_still`. From here he is silent. **The glow is for this one time.** After it, players look for the places themselves.
+2. She walks to the middle of the hall and stops. The humming stops with her. She looks round slowly, at every hiding place in turn, and comes close to each. For anyone in the open, she looks straight at them and lets them be.
+3. She rises, and flies out through a wall, where the paper is paler in the shape of a door. The clock's hand is the first thing to move.
+4. Two seconds of nothing. From nowhere, `host_wall`, one of the two. Then his lamp comes up, and there he is for the first time, bowing: "Guests! At this hour. How lovely." Then `a1_voice_balcony_1`, which **introduces her properly, by name: the Hush** (the owner's ask; until then nobody has said it and her caption has no name), then `host_missed` if somebody did not hide, and last, for everybody, the rule: `host_found`. The joke is that he behaves as if nothing had happened.
+5. Then the welcome: `host_name`, `host_plan`, the plan, and the story of Pip.
 
 **What it really was.** She was never hushing the children. She was hushing *him*. He is the one who was talking, and he is the one she has spent a hundred years trying to keep them from. The "Shhhh" is the only word she has until act 6 ("I'm sorry I couldn't say"). In act 6 she does it once more, straight to his face, just before "Go up. I have him" (`c4_odette_shh`), and this time it is plain who it is for. Until then nobody says so.
 
@@ -316,7 +328,7 @@ Gerald, 14, went in on a dare in 1986. His sister Donna, ten, bet him he would n
 ## The ending
 1. **Hold.** All awake players hold the minute hand. The Keeper holds the other side and offers them the deal: stay, never grow up, never say goodbye.
 2. **LET GO.** The prompt changes. Pip says she is tired of tonight. The hand moves when every thumb lifts, and his opens with theirs. An idle phone counts as letting go.
-3. **3:08.** One tick. All the frozen snow falls at once. In the quiet, somebody says `om_hundred`. See One More, below, for how its ending runs through the next two steps.
+3. **3:08.** One tick. All the frozen snow falls at once, and the thunder that never came in the first room rolls in at last. In the quiet after it, somebody says `om_hundred`. See One More, below, for how its ending runs through the next two steps.
 4. **The Years** (about 25 s). Time comes back for what it is owed. The sun rises and falls over the tower, one day at a time, then faster and faster, a hundred years of days and nights. Everyone HOLDS ON to each other, because the years only take what they are owed. Through the glass and down the stairs the house catches up: Suet hangs up his apron, Nettle closes her eyes, Thorne's lantern goes out at the end of a clear path, Latch opens the front door. Pip gets to be nine, for a moment. Safety rule: no strobing, at most 3 brightness swings a second, one slow sweep with reduced flashing on.
 5. **Morning.** The rush stops dead on one still, gold, ordinary sunrise. Quiet. Pip dies here, and it is a release. She is not taken and she is not afraid. She has been trapped in one night for a hundred years and she asks for it to be over. Her father puts it down. She lets her animals go, tells Wren that it is just morning, and walks into the light with her family. Never soften this into a cure, and never make it cruel.
 
