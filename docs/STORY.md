@@ -318,7 +318,8 @@ It takes the shape of whoever has wandered off, because a friend is what it want
 - **When it is seen through,** the borrowed face goes first. For one blink the china one is there with its hands over its eyes, as if you had caught it cheating. Then its strings take it up.
 - **It can also be a friend shut outside the gate,** calling "We'll keep the lights on!" from a dark corridor. This is how it works for one player alone.
 - **He does not lie about it.** The Voice never calls it by a player's name or says it is one of you. What he says is true: he counts one more than came in, and he made a great many toys.
-- Over the workshop bench, five china faces on pegs, each further on than the last: Sage, Ivy, Dex, Milo, and Wren, who is finished. Each time everybody looks away, one more has eyes. `om_faces`, once, from somebody who has found their own.
+- Over the workshop bench, five china faces on pegs, each further on than the last: Sage, Ivy, Dex, Milo, and Wren, who is finished. Each time everybody looks away, one more has eyes. `om_faces`, once, from somebody who has found their own. It comes before the picture runs, or while they look for something to give her afterwards.
+- **The guest book** has a page for it once Pip has said its name, what it needs is written there after the film, and it signs out at 3:08, a minute after everybody else.
 
 ### Rules
 - It never hurts, chases, blocks a door or takes anything while you watch. It never appears during a release, a boss, a chase, in the Den, or beside Pip's gravestone.
