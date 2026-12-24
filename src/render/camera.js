@@ -73,7 +73,7 @@ export function createRig(mapdata, mansion) {
       }
       else {
         const head = [p.x, sy + (p.sneak ? 1.3 : 1.65), p.z];
-        const wantSide = Math.min(0.5, zoom * 0.18), s = march(head, [rx, 0, rz], wantSide);
+        const wantSide = Math.min(0.8, zoom * 0.25), s = march(head, [rx, 0, rz], wantSide);
         side = snap || s < side ? s : side + (s - side) * Math.min(1, dt * 4);
         const piv = [head[0] + rx * side, head[1], head[2] + rz * side];
         const back = [-fx, -fy + 0.0, -fz], allow = march(piv, back, zoom);

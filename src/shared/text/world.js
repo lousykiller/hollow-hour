@@ -38,7 +38,7 @@ export const WORLD_TEXT = {
     flour: ['FLOUR', 'MORE FLOUR', 'BONES'], thanks: 'more please. G.',
     lift: 'NO CHILDREN IN THE LIFT', liftAdd: 'who says',
     feed: 'FEED ME', pantry: 'PANTRY',
-    fuse: ['Copper for Kitchen.', 'Glass for Great Hall.', 'Iron for Upstairs.', 'Steam before spark.'], slots: ['K', 'G', 'U'],
+    fuse: 'Steam before spark.', slots: ['K', 'G', 'U'],
     pip8: 'Pip, 8', crate: ['THIS WAY UP', 'VANE & CO. CLOCKS'], vintage: ['1926', '1926', '1926', 'STILL 1926'], valve: 'HOLD ON', nothere: 'NOT THIS WAY EITHER',
     butler: 'I did not see this.', kids: ['Tom', 'Bea', 'Wilf', 'Ada', 'Pip'], mouse: 'M. OUSE', tube: 'SPEAK UP',
     flight: { // the two back stairs
@@ -70,7 +70,7 @@ export const WORLD_TEXT = {
       comics: ['CAPTAIN GRAVY', 'ROBOT DAD', 'SLIME COP'], bowls: 'SOUP. DAY 1', bowlsAsk: 'WHO WASHES THESE', pack: 'GERALD', watch: '3:07' },
   },
   grand: {
-    riddle_head: 'THE RIDDLE', riddle_a: 'Who winds goes first. Who sings stands right after him.', riddle_b: 'Who sleeps stands last. Who watches stands just before her.',
+    riddle_head: 'THE RIDDLE',
     guest_in: 'IN', guest_out: 'OUT', coat_sign: 'COATS',
     back_name: 'PIP, 8', no_peeking: ['NO', 'PEEKING'], dear_pip: 'Dear Pip,', letter: ['Dear Pip,', 'Tonight I got as far as', 'your door again.', 'I could not say it.', 'I will try tomorrow.'], poster_a: 'THE OPERA HOUSE', poster_b: 'MADAME', poster_c: 'FAREWELL NIGHT', mirror: 'GO HOME',
     here: ['HERE', 'STILL HERE', 'HERE TOO', 'OUTSIDE', 'NOT YET'], sleep_shelf: 'SLEEPING SICKNESS', slots: ['I', 'II', 'III', 'IV'], cards: ['A - ALAS', 'B - BEDTIME', 'D - DAWN, see NEVER', 'N - NEVER'], gerald: 'behind the wall. do NOT tell the cook. G.',

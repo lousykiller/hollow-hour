@@ -30,6 +30,8 @@ export function party(n, seed, o = {}) {
     if (g.use || g.hold) { const id = g.use || g.hold; if (!getPrompts(b.s.state, W, pid, { slack: 0.8 }).some(r => r.id === id)) throw new Error(`${b.s.state.step}: no prompt ${id}; saw ${getPrompts(b.s.state, W, pid).map(r => r.id)}`); }
     if (g.use) it('use', { id: g.use }); else if (g.hold) { it('hold', { id: g.hold, on: true }); const p = b.s.state.players[pid]; if (g.look) p.yaw = Math.atan2(-(g.look.x - p.x), -(g.look.z - p.z)); } else if (g.puz) it('puz', { id: g.puz, a: g.a }); else if (g.shine) { const p = b.s.state.players[pid], q = b.pos(g.shine); it('hold', { on: false }); p.torch = 1; p.yaw = Math.atan2(-(q.x - p.x), -(q.z - p.z)); } else if (g.emote) it('emote', { k: g.emote }); else if (g.release) it('hold', { on: false });
   };
+  /** a step on the way to somewhere, without letting go of what is held */
+  b.lead = (pid, to, step = 0.9) => { const p = b.s.state.players[pid], path = W.path(p, to, () => true); let left = step; for (const q of path || []) { const d = Math.hypot(q.x - p.x, q.z - p.z), k = Math.min(1, left / Math.max(d, 1e-4)); p.x += (q.x - p.x) * k; p.z += (q.z - p.z) * k; if ((left -= d) <= 0) break; } };
   let last = '', t0 = 0;
   b.once = () => { // one round of everybody doing the next useful thing
     const st = b.s.state.step; if (st !== last) { last = st; t0 = b.s.state.t; if (o.onStep) { o.onStep(b, st); b.tick(); return; } }
@@ -39,7 +41,7 @@ export function party(n, seed, o = {}) {
     const g = solve(b.s.api), ps = b.live().filter(p => b.s.state.players[p].st === 'ok' && !o.idle?.includes(p));
     if (!g.length) { b.tick(4); return; }
     const jobs = new Map(); if (g[0].who === 'all') for (const p of ps) jobs.set(p, g[0]); else if (g[0].pid) for (const x of g) jobs.set(x.pid, x); else g.slice(0, ps.length).forEach((x, i) => { if (!x.wait) jobs.set(ps[i], x); });
-    for (const [p, x] of jobs) { const q = b.s.state.players[p]; if (b.s.state.step !== st || b.s.state.scene) break; if (x.hold && q.hold?.id === x.hold) continue; if (x.emote && q.emote === x.emote && b.s.state.t - q.emoteT < 2) continue; b.act(p, x); }
+    for (const [p, x] of jobs) { const q = b.s.state.players[p]; if (b.s.state.step !== st || b.s.state.scene) break; if (x.hold && q.hold?.id === x.hold) { if (x.lead) b.lead(p, x.lead); continue; } if (x.emote && q.emote === x.emote && b.s.state.t - q.emoteT < 2) continue; b.act(p, x); }
     for (const p of ps) if (!jobs.has(p) && b.s.state.players[p].hold) b.s.intent(p, { t: 'hold', on: false });
     b.tick(st === 'a7_p4' ? 12 : 6);
   };

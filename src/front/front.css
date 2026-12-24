@@ -33,7 +33,7 @@
 .fr-word:active{transform:translateX(5px);color:#fff!important}.fr-word:active::before{background:var(--gore);width:5px}
 .fr-word:disabled{opacity:.5;pointer-events:none}
 .fr-word.solid{justify-content:center;text-align:center;color:#fff!important;background:var(--wax)!important;padding:4px 20px 2px!important;clip-path:polygon(0 7%,3% 0,38% 4%,71% 0,98% 3%,100% 40%,98.6% 94%,66% 100%,30% 96%,2% 100%,.8% 62%);text-shadow:0 1px 3px rgba(40,0,0,.9)}.fr-word.solid::before{display:none}.fr-word.solid:active{transform:scale(.97);background:var(--wax2)!important}
-.fr-word.solid:disabled{background:#262d3d!important;opacity:.85;color:#c4d0e4!important}
+.fr-lobby .start:disabled{font-size:17px!important;line-height:1}.fr-word.solid:disabled{background:#262d3d!important;opacity:.85;color:#c4d0e4!important}
 .fr-word.line{justify-content:center;text-align:center;background:rgba(5,8,16,.55)!important;box-shadow:inset 0 0 0 1.4px rgba(200,220,250,.42)}.fr-word.line::before{display:none}
 .fr h2{font-size:26px;letter-spacing:.02em}.fr .net{color:var(--cold)}
 .fr .pair{display:flex;gap:8px}
@@ -48,6 +48,7 @@
 .fr-title .menu{position:absolute;left:calc(var(--m-l) + 12px);bottom:calc(var(--m-b) + 4px);display:grid;gap:1px;justify-items:start}
 .fr-title .lead{font-size:28px!important;min-height:54px}.fr-title .lead::before{background:var(--gore);width:6px;top:9px;bottom:9px}
 .fr-title .lead span::after{content:"";position:absolute;left:14px;right:6px;bottom:7px;height:4px;background:var(--gore);clip-path:polygon(0 30%,24% 0,52% 40%,80% 5%,100% 42%,82% 78%,50% 100%,20% 62%);transform-origin:0 50%;animation:slash .5s .5s cubic-bezier(.2,.8,.2,1) both}@keyframes slash{from{transform:scaleX(0)}}
+.fr-title .lead.with{padding-bottom:0!important}.fr-title .lead.with small{font-size:16px;margin-top:9px}.fr-title .lead.with span::after{bottom:auto;top:36px;right:auto;width:150px}
 .fr-title .gear{position:absolute!important;right:var(--m-r);top:var(--m-t)}
 .fr-photo{position:absolute!important;right:calc(var(--m-r) + 14px);bottom:calc(var(--m-b) + 6px);width:122px;height:92px;transform:rotate(5deg);perspective:500px;text-shadow:none}.fr-photo span{position:absolute;inset:0;background:#e9e4d6;color:#1d2433;box-shadow:0 5px 16px rgba(0,0,0,.7);backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .5s;display:grid;place-items:center;align-content:center;padding:5px}.fr-photo .pics{display:grid;grid-template-columns:repeat(5,1fr);width:100%;height:58px;overflow:hidden;filter:saturate(.55) sepia(.3) brightness(.8)}.fr-photo .portrait{width:170%;margin-left:-35%;height:58px}.fr-photo .portrait:nth-child(3){filter:brightness(1.35) saturate(1.7)}
 .fr-photo em{font:400 18px/1.05 var(--hand);font-style:normal}.fr-photo .rear{transform:rotateY(180deg)}.fr-photo.over .front{transform:rotateY(-180deg)}.fr-photo.over .rear{transform:none}.fr-photo .rear em{color:#7d1016;font-size:21px}.fr-photo .front{display:block}.fr-photo:not(.over) .rear,.fr-photo.over .front{visibility:hidden;transition:transform .5s,visibility 0s .25s}.fr-photo .front em{display:block;text-align:center;margin-top:3px}
@@ -85,7 +86,6 @@
 .short .poster .pic{display:none}.short .poster{padding:6px 14px 7px}.short .poster .note{font-size:18px;margin-top:3px!important}.short .poster .perk{margin-top:4px!important;padding-top:4px}.short .poster .miss{margin-bottom:9px}.short .poster dl{grid-template-columns:auto 1fr;column-gap:7px;margin-top:2px}.short .fr-lobby aside{gap:6px;top:calc(var(--m-t) + 50px)}.short .fr-lobby .nick,.short .fr-lobby .start{height:48px;min-height:48px}
 
 .tight .poster .pic{display:none}.tight .poster .miss{font-size:30px;margin-bottom:8px}.tight .poster .mid dl{display:none}.tight .poster{padding:7px 14px 8px}.tall .tight .poster{min-height:0}
-.hh:not(.tall) .fr-title.cont .tag{display:none}
 
 /* the first touch: nothing but ice, a clock, and somebody's hand */
 .fr-title>*{transition:opacity .9s}.fr-title.asleep>:not(.fr-wake){opacity:0;transition:none}

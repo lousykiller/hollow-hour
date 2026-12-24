@@ -1,7 +1,7 @@
 // The spine of the story: one step at a time, in order. Each step says when it is done, what changes, and how to finish it.
 // solve(api) -> [{go: anchorId|{x,y,z}, use|hold+secs|puz+a|emote|release, who:'all'?, wait?}] : what players could do right now. Used by the quiet help and by the test bots.
 import { ROOMS } from '../shared/mapdata.js';
-import { OBJECTIVES, HINTS, HINTS2 } from '../shared/text/puzzles.js';
+import { OBJECTIVES, HINTS } from '../shared/text/puzzles.js';
 import { places, piano, kdoor } from './features/act1.js';
 import { fuses, bells } from './features/act2.js';
 import { herCatches } from './features/scenes.js';
@@ -13,7 +13,8 @@ import { cases, phase, caseNow } from './features/cases.js';
 import { plan } from './features/plan.js';
 import { CHASES } from '../shared/foes.js';
 import { VAN_SPOT } from '../shared/scenes.js';
-import { viaDoors, sayLater, cool, doorPos, flag, again } from './features/lib.js';
+import { viaDoors, sayLater, cool, doorPos, flag } from './features/lib.js';
+import { hintsFor } from '../shared/deal.js';
 
 const F = api => api.state.flags, P = api => Object.values(api.state.players);
 const anyIn = (api, ...rooms) => P(api).some(p => p.st === 'ok' && rooms.includes(p.room));
@@ -177,7 +178,7 @@ function stall(api, k) {
 }
 // Quest hooks other features need: the hint button, and the moment the years stop.
 export function hint(api, pid) {
-  const h = api.state.puz.hint, t = (again(api.state) && HINTS2[h.k]) || HINTS[h.k]; if (!t) return; const T = api.state.stepT - h.t, may = pid ? HINT_AT.filter(v => T >= v).length : 3;
+  const h = api.state.puz.hint, t = hintsFor(h.k, api.state, HINTS[h.k]); if (!t) return; const T = api.state.stepT - h.t, may = pid ? HINT_AT.filter(v => T >= v).length : 3;
   if (pid) api.stat(pid, 'hints', 1); if (h.n >= Math.min(may, t.length)) { api.emit({ t: 'hint', n: h.n, of: t.length, text: h.shown.at(-1) ?? null, next: HINT_AT[h.n] ? Math.max(0, Math.ceil(HINT_AT[h.n] - T)) : 0, to: pid }); if (h.n < t.length) api.say('hint_wait', { to: pid }); return; }
   h.shown.push(t[h.n]); h.n++; api.emit({ t: 'hint', n: h.n, of: t.length, text: h.shown.at(-1) });
 }

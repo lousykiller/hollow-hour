@@ -12,7 +12,7 @@
 //   if     options.if: 'shut' only when a friend nobody plays was left outside the gate, 'ger' only when Gerald was found, 'noger' only when he was not
 const TW = [0, 2, -5]; // the middle of the workshop
 /** When the film has run out: first who is still counting on it, and why. BETTER seconds. Then her shadow, her, his voice, his hand, and Wren. */
-export const BETTER = 6.4;
+export const BETTER = 8.8;
 const after = (s, t = s + BETTER) => [
   [s + 0.9, 'say', 'om_pip_better'],
   [t + 1.7, 'sfx', 'sting_soft'], [t + 3.2, 'loop', ''], [t + 3.3, 'music', 'build-3', { fade: 0.1, g: 0.9 }], // his voice comes in under the climb, which is over at t + 13.1
@@ -90,7 +90,7 @@ export const SCENES = {
   replay_latch: gold(14, [1.2, 'say', 'mem_latch']),
   // A hundred years come back at once. The sky does the counting (render/world/timerace.js): it lands on one still morning at 23.5 s. The music is the score's own.
   // Before it, in the quiet, somebody gets to a hundred; and when it has stopped, she is found.
-  years: { dur: FOUND + 18.8, skip: true, cues: [
+  years: { dur: FOUND + 21.1, skip: true, cues: [
     [2.0, 'say', 'om_hundred'], [3.95, 'sfx', 'small_gasp', { at: [-2.7, 21, -23] }], [7.0, 'say', 'om_ready'],
     ...late(LEAD, [
     [0.7, 'say', 'yr_odette_hold'], [5.4, 'say', 'yr_wren_sun', { over: 0.7 }],
@@ -98,7 +98,7 @@ export const SCENES = {
     ...[12.0, 13.6, 15.2, 16.8, 18.2].map(t => [t, 'sfx', 'knock', { if: 'noger', at: [-9, 17, -20], vol: 0.8 }]), [12.4, 'say', 'yr_knock_1', { if: 'noger' }], [19.4, 'say', 'yr_knock_2', { if: 'noger' }],
     [20.4, 'say', 'yr_pip_nine_1'], [24.3, 'say', 'yr_pip_nine_2'],
     ]),
-    ...late(FOUND, [[1.2, 'say', 'om_found'], [3.7, 'say', 'om_pip_found'], [4.2, 'music', 'dawn', { fade: 2.5, g: 0.4 }], [7.4, 'say', 'om_pip_stop'], [10.2, 'cue', 'string_fall', { vol: 0.6 }], [13.4, 'say', 'a7_odette_onemore']]),
+    ...late(FOUND, [[1.2, 'say', 'om_found'], [3.7, 'say', 'om_pip_found'], [4.2, 'music', 'dawn', { fade: 2.5, g: 0.4 }], [9.7, 'say', 'om_pip_stop'], [12.5, 'cue', 'string_fall', { vol: 0.6 }], [15.7, 'say', 'a7_odette_onemore']]),
   ] },
   // Somebody held on. Everyone in their place, for ever; and then somebody else's dare.
   minute: { dur: 25.4, skip: true, cues: [
@@ -112,10 +112,10 @@ export const SCENES = {
   // Two endings. Somebody has been waiting at that gate since 1986; or nobody found him, and there is one more light on.
   home: van(57.2, [28.4, 'music', 'dawn', { fade: 1, g: 0.35 }], [29.2, 'say', 'ep_donna_1'], [31.6, 'say', 'ep_donna_2'], [36.4, 'say', 'ep_donna_3'], [40.8, 'say', 'ep_donna_4'], [43.8, 'say', 'ep_donna_5'], [47.8, 'sfx', 'cloth', { at: [-0.9, 1.2, 43.6] }], [47.6, 'music', 'dawn', { fade: 1, g: 0.75 }], [52.0, 'say', 'ep_donna_6']),
   van: van(41.2, [27.6, 'music', '', { fade: 2 }], [29.6, 'say', 'ep_window'], [37.8, 'sfx', 'lights_pop', { at: [0, 12.4, 16], vol: 0.5 }]),
-  truth: { dur: 47.6, skip: true, cues: [
+  truth: { dur: 50, skip: true, cues: [
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [0.7, 'sfx', 'drag'], [1.1, 'say', 'a6_replay_1'], [5.1, 'sfx', 'drag'], [5.4, 'say', 'a6_replay_2'], [10.6, 'sfx', 'drag'], [11.0, 'say', 'a6_replay_3'], ...after(16.2),
   ] },
-  truth_free: { dur: 37.9, skip: true, cues: [
+  truth_free: { dur: 40.3, skip: true, cues: [
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [1.3, 'say', 'a6_replay_none'], [2.5, 'sfx', 'brass_punch', { vol: 0.5 }], ...after(6.5),
   ] },
 };

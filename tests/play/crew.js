@@ -28,7 +28,7 @@ export function crew(g, { wrong: WRONG = false } = {}) {
     const j = jobs.get(b.pid); if (!j) return b.mem.sneak ? { sneak: true } : {}; const q = spot(j.go); if (think > 0) return {};
     const to = reach(g, b, q), w = g.walk(b, to, { sprint: near(q, p) > 9 && !b.mem.sneak, sneak: b.mem.sneak > 0, stop: j.wait ? 0.9 : 0.55 }); const can = near(q, p) < 2.6 && Math.abs(q.y - p.y) < 1.6 && (j.puz || (j.use || j.hold) && g.prompts(b).some(r => r.id === (j.use || j.hold))); if (!can && !w.there && (near(to, p) > 1.1 || Math.abs(q.y - p.y) > 1.6)) return w;
     if (j.wait) return { yaw: g.face(b, q) }; if ((b.mem.act = (b.mem.act || 0) - STEP) > 0) return { yaw: g.face(b, q) }; const id = j.use || j.hold;
-    if (j.hold && p.hold?.id === j.hold) return j.look ? { yaw: g.face(b, j.look) } : {}; if (id && !g.prompts(b).some(r => r.id === id)) return near(q, p) > 0.3 ? { ...w, yaw: g.face(b, q), mz: 1, sneak: true } : { yaw: b.m.yaw + 0.4 };
+    if (j.hold && p.hold?.id === j.hold) return j.lead ? { ...g.walk(b, j.lead, { stop: 0.9 }), sprint: false } : j.look ? { yaw: g.face(b, j.look) } : {}; if (id && !g.prompts(b).some(r => r.id === id)) return near(q, p) > 0.3 ? { ...w, yaw: g.face(b, q), mz: 1, sneak: true } : { yaw: b.m.yaw + 0.4 };
     b.mem.act = j.hold ? 0.4 : 0.9 + R() * 1.4; if (j.use) g.intent(b, { t: 'use', id }); else if (j.hold) g.intent(b, { t: 'hold', id, on: true }); else if (j.puz) g.intent(b, { t: 'puz', id: j.puz, a: WRONG && j.puz === 'cases' ? wrongFirst(s, j.a) : j.a }); else if (j.emote) g.intent(b, { t: 'emote', k: j.emote }); else if (j.release) g.intent(b, { t: 'hold', on: false }); return { yaw: g.face(b, q) };
   };
   /** Once before every step of the simulation. */

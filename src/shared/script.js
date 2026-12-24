@@ -489,6 +489,7 @@ export const SCRIPT = {
   teach_count: { who: 'wren', text: 'It thinks you\'re playing hide and seek. It stops at ninety-nine. It always stops.' }, // its first count beside somebody hidden, with nothing near enough to hear
   om_joke: { who: 'party', text: 'I was hidden! I was SO hidden! It just stood there COUNTING!' }, // once, after it has given somebody away and they are safe
   om_wake: { who: 'party', tag: 'bark', text: ["Who's in the other bed? What's wrong with its hands?", "There's somebody in that bed. It's got its shoes off too."] }, // once: you wake tucked in, and so does it
+  om_faces: { who: 'party', text: ['That\'s MY face. Why is my face on a peg?', 'It\'s got my nose. Give me back my NOSE.'] }, // workshop, once: somebody looks at their own china face (prop ws_faces). Never during the film
   om_pip_hide: { who: 'pip', text: "Don't tell it where I am. It hasn't finished." }, // act 3 or 4, the first time it is near while Pip is with the party
   om_voice_rules: { who: 'voice', text: 'It is not allowed to look until it has finished. Pip was very strict about that.' }, // act 5, after somebody has heard it count
   om_pip_name: { who: 'pip', text: "That's One More. Papa made it, so I'd always have one more to play with." }, // act 5. From here the party list has a name for it

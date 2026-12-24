@@ -65,6 +65,6 @@ export const kindness = {
   },
   use(api, pid, pr) {
     const k = key('kindness', pr), z = api.state.puz.kind, q = KIND[k]; if (!q || z[k] || !holds(api, q.item)) return; const late = is(api, 'a7_dawn'); if (!late && !q.at(api)) return;
-    z[k] = 1; api.take(q.item); api.stat(pid, 'kind', 1); api.say(late ? 'kind_plate' : 'kind_' + k); if (Object.keys(KIND).every(i => z[i])) api.badge('good_morning');
+    z[k] = 1; if (k === 'guest') api.state.flags.guest_set = api.t; api.take(q.item); api.stat(pid, 'kind', 1); api.say(late ? 'kind_plate' : 'kind_' + k); if (Object.keys(KIND).every(i => z[i])) api.badge('good_morning');
   },
 };

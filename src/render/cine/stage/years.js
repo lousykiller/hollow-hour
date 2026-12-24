@@ -23,7 +23,7 @@ export function carry(c) {
 const WALL = [ONE_MORE.x, ONE_MORE.z], HERE = [-1.52, -22.2]; // where it stood and counted, and where she is
 
 export default function years(c) {
-  const low = (id, d) => () => { const h = c.head(id); return [h[0], h[1] - d, h[2]]; }, SLACK = FOUND - LEAD + 10.3;
+  const low = (id, d) => () => { const h = c.head(id); return [h[0], h[1] - d, h[2]]; }, SLACK = FOUND - LEAD + 12.6;
   // everything about the rush itself is written in seconds since it began, and moved along by LEAD at the end
   const dur = SCENES.years.dur, END = FOUND - LEAD, NINE = cueAt('years', 'yr_pip_nine_1') - LEAD, LAND = RUSH * 0.84, IN = 12.1, STEP = 2.03, OUT = NINE - 0.15, ger = !!c.state.flags?.gerald_found, home = ger ? 16.2 : 12.1, first = Math.max(0, Math.ceil((home - IN) / STEP)); // with Gerald there, the camera stays with him for his line
   const cast = family(c, {
@@ -31,9 +31,9 @@ export default function years(c) {
     wren: [[0, { look: 'mates', face: 'scared', anim: 'cold' }], [5.2, { look: 'sun', face: 'scared', anim: 'cold' }], [11, { look: 'sun', face: 'smile', anim: 'cold' }], [IN + 0.3, { look: 'wall', face: 'scared', anim: 'cold' }], [LAND - 0.4, { look: 'pip', face: 'smile', anim: 'cold' }]],
     gerald: [[0, { look: 'wren', face: 'scared', anim: 'scared' }], [8, { look: 'sun', face: 'scared', anim: 'scared' }], [12.2, { look: 'wren', face: 'scared', anim: 'hold' }], [LAND, { look: 'pip', face: 'neutral' }]],
   });
-  cast.odette = { y: Y, path: [[0, HUG[0] + 0.15, HUG[1] - 0.75, 180], [END + 7.6, HUG[0] + 0.15, HUG[1] - 0.75, 180], [END + 10.4, HUG[0] + 0.1, HUG[1] + 1.0, 190]], acts: [[0, { look: 'wren', face: 'neutral', anim: 'hold' }], [NINE, { look: 'pip', face: 'smile' }], [END + 10.6, { look: 'onemore', face: 'smile' }]] };
+  cast.odette = { y: Y, path: [[0, HUG[0] + 0.15, HUG[1] - 0.75, 180], [END + 9.9, HUG[0] + 0.15, HUG[1] - 0.75, 180], [END + 12.7, HUG[0] + 0.1, HUG[1] + 1.0, 190]], acts: [[0, { look: 'wren', face: 'neutral', anim: 'hold' }], [NINE, { look: 'pip', face: 'smile' }], [END + 12.9, { look: 'onemore', face: 'smile' }]] };
   cast.pip = { y: Y, path: [[0, HUG[0] - 0.1, HUG[1] + 1.15, 180], [NINE - 0.1, HUG[0] - 0.1, HUG[1] + 1.15, 180], [NINE + 0.9, HUG[0] + 0.5, HUG[1] + 1.75, 200], [24.1, HUG[0] + 0.5, HUG[1] + 1.75, 200], [24.7, HUG[0] + 0.5, HUG[1] + 1.75, 20], [END + 2.9, HUG[0] + 0.5, HUG[1] + 1.75, 20], [END + 3.7, HUG[0] + 0.5, HUG[1] + 1.75, -110]], acts: [[0, { look: 'sun', face: 'neutral' }], [NINE - 0.1, { look: 'hands', face: 'scared', lit: 0.85 }], [NINE + 1.1, { look: 'lens', face: 'smile', lit: 0.85 }], [24.1, { look: 'odette', face: 'neutral' }], [END + 0.6, { look: 'odette', face: 'talk' }], [END + 3.4, { look: 'onemore', face: 'talk', lit: 0.85 }], [END + 4.0, { look: 'onemore', face: 'smile', lit: 0.85 }]] };
-  cast.onemore = { y: Y, path: [[0, ...WALL, 90], [END - 2.4, ...HERE, 65]], acts: [[0, { look: 'pip', anim: 'walk', face: 'neutral', strings: 1 }], [END - 2.4, { look: 'pip', face: 'neutral', anim: 'ready', strings: 1 }], [END + 0.1, { look: 'pip', face: 'smile', anim: 'touch', strings: 1 }], [END + 7.2, { look: 'pip', face: 'smile', anim: 'ready', strings: 1 }], [SLACK, { anim: 'slack', face: 'asleep', strings: 'slack' }], [SLACK + 2, { anim: 'down', face: 'asleep', strings: 'slack' }]] };
+  cast.onemore = { y: Y, path: [[0, ...WALL, 90], [END - 2.4, ...HERE, 65]], acts: [[0, { look: 'pip', anim: 'walk', face: 'neutral', strings: 1 }], [END - 2.4, { look: 'pip', face: 'neutral', anim: 'ready', strings: 1 }], [END + 0.1, { look: 'pip', face: 'smile', anim: 'touch', strings: 1 }], [END + 9.5, { look: 'pip', face: 'smile', anim: 'ready', strings: 1 }], [SLACK, { anim: 'slack', face: 'asleep', strings: 'slack' }], [SLACK + 2, { anim: 'down', face: 'asleep', strings: 'slack' }]] };
   // and all through the house
   cast.cook = { kind: 'suet', from: IN - 0.5, to: OUT, path: [[0, -15.4, -11.4, 235]], acts: [[0, { mode: 'unmasked', cleaver: false }]] };
   cast.nanny = { kind: 'nettle', from: IN - 0.5, to: OUT, y: 5, path: [[0, -18.6, 4.9, 200]], acts: [[0, { mode: 'rest' }]] };
@@ -57,8 +57,8 @@ export default function years(c) {
     { t: END - 0.1, pos: [[-3.35, Y + 1.2, -20.75], [-3.2, Y + 1.2, -20.85]], look: [[-1.85, Y + 1.02, -22.35], [-1.8, Y + 1.05, -22.35]], fov: [40, 36], hand: 0.5 }, // a hand on her sleeve
     { t: END + 0.95, pos: [[-2.95, Y + 1.38, -22.0], [-2.85, Y + 1.38, -22.0]], look: low('onemore', 0.06), fov: [38, 33], hand: 0.4 }, // found you
     { t: END + 3.05, pos: [[-1.75, Y + 1.12, -20.95], [-1.8, Y + 1.1, -21.05]], look: low('pip', 0.06), fov: [40, 35], hand: 0.5 },
-    { t: END + 7.05, pos: [[-2.75, Y + 1.12, -20.1], [-2.6, Y + 1.08, -20.45]], look: [[-1.85, Y + 0.98, -22.3], [-1.9, Y + 0.9, -22.3]], fov: [42, 36], hand: 0.4 }, // you can stop counting now
-    { t: END + 12.9, pos: [[-1.35, Y + 1.25, -20.3], [-1.5, Y + 1.22, -20.5]], look: [[-2.2, Y + 1.15, -22.7], [-2.2, Y + 1.1, -22.7]], fov: [44, 38], hand: 0.4 }); // the three of them
+    { t: END + 9.35, pos: [[-2.75, Y + 1.12, -20.1], [-2.6, Y + 1.08, -20.45]], look: [[-1.85, Y + 0.98, -22.3], [-1.9, Y + 0.9, -22.3]], fov: [42, 36], hand: 0.4 }, // you can stop counting now
+    { t: END + 15.2, pos: [[-1.35, Y + 1.25, -20.3], [-1.5, Y + 1.22, -20.5]], look: [[-2.2, Y + 1.15, -22.7], [-2.2, Y + 1.1, -22.7]], fov: [44, 38], hand: 0.4 }); // the three of them
   // ---- before it begins: the snow has come down, and it is quiet
   const shift = l => l.map(([t, ...q]) => [t + LEAD, ...q]); for (const a of Object.values(cast)) { const [, x, z, yaw] = a.path[0]; a.path = [[0, x, z, yaw], ...shift(a.path)]; a.acts = shift(a.acts); if (a.from) a.from += LEAD; if (a.to) a.to += LEAD; } for (const s of shots) s.t += LEAD;
   for (const [id, a] of Object.entries(cast)) if (id[0] === 'p' && id !== 'pip' || id === 'wren' || id === 'gerald') a.acts.unshift([0, { look: 'high', face: 'neutral' }], [2.3, { look: 'onemore', face: 'scared' }], [LEAD - 0.5, { look: 'mates', face: 'scared' }]); // what was that?

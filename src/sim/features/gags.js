@@ -1,4 +1,6 @@
 // Things that are funny because somebody did them. Every gag has a cooldown so it stays funny.
+import { SEATS } from './act1.js';
+import { seatFor } from '../../shared/deal.js';
 import { P, nearP, flag, act, foeNear, cool, gag, is, dist, fling, nearest, aloud } from './lib.js';
 
 // None of these has a button, but for Mother's chair on the last morning. They happen to you.
@@ -42,24 +44,24 @@ export const bigduck = { // Somebody put the duck in the dollhouse.
 export const SUPPER_S = 7.4;   // the Voice starts at 2 s and speaks for five
 export const seat = { // Pip's cushion has been waiting since 1926.
   id: 'seat',
-  init(api) { api.state.puz.cushion = { at: 'di_seat_3', sat: 0 }; },
+  init(api) { api.state.puz.cushion = { at: SEATS[seatFor(api.state, 'nettle')], sat: 0 }; },
   step(api) {
-    const z = api.state.puz.cushion, f = api.state.flags;
+    const z = api.state.puz.cushion, f = api.state.flags, hers = SEATS[seatFor(api.state, 'nettle')];
     // The first laugh is not left to luck. The family takes its seats, the Voice says something beautiful, and somebody has left a cushion on Nanny's chair.
     if (f.places_done && z.sup !== 4 && !api.state.scene) {
       z.supT ??= api.t; const T = api.t - z.supT, n = z.sup ?? 0;
-      if (n < 3 && T > 0.5 + n * 0.5) { const q = api.anchors[['di_seat_1', 'di_seat_2', 'di_seat_4'][n]]; api.sfx('chair_scrape', q.x, q.y + 0.4, q.z); z.sup = n + 1; }
-      else if (n === 3 && T > SUPPER_S && (T > SUPPER_S + 15 || api.quiet() && !api.state.puz.later.some(l => l.id === 'a1_voice_table_done'))) { z.sup = 4; flag(api, 'supper', api.t); const q = api.anchors.di_seat_3; if (!z.sat && z.at === 'di_seat_3') { api.sfx('chair_scrape', q.x, q.y + 0.4, q.z); z.ghost = 1; z.fart = api.t + 0.8; api.state.talk = api.t + 2; } }
+      if (n < 3 && T > 0.5 + n * 0.5) { const q = api.anchors[Object.values(SEATS).filter(a => a !== hers)[n]]; api.sfx('chair_scrape', q.x, q.y + 0.4, q.z); z.sup = n + 1; }
+      else if (n === 3 && T > SUPPER_S && (T > SUPPER_S + 15 || api.quiet() && !api.state.puz.later.some(l => l.id === 'a1_voice_table_done'))) { z.sup = 4; flag(api, 'supper', api.t); const q = api.anchors[hers]; if (!z.sat && z.at === hers) { api.sfx('chair_scrape', q.x, q.y + 0.4, q.z); z.ghost = 1; z.fart = api.t + 0.8; api.state.talk = api.t + 2; } }
     }
-    if (z.fart && api.t > z.fart) { const q = api.anchors.di_seat_3; z.fart = 0; z.sat = 1; api.sfx('raspberry', q.x, q.y + 0.6, q.z); z.gig = api.t + 1.1; }
-    if (z.gig && api.t > z.gig) { const q = api.anchors.di_seat_3; z.gig = 0; api.sfx('giggle', q.x, q.y + 1, q.z); if (z.ghost) { z.ghost = 0; api.say('g_ghost_seat', { now: 1 }); } }
+    if (z.fart && api.t > z.fart) { const q = api.anchors[hers]; z.fart = 0; z.sat = 1; api.sfx('raspberry', q.x, q.y + 0.6, q.z); z.gig = api.t + 1.1; }
+    if (z.gig && api.t > z.gig) { const q = api.anchors[hers]; z.gig = 0; api.sfx('giggle', q.x, q.y + 1, q.z); if (z.ghost) { z.ghost = 0; api.say('g_ghost_seat', { now: 1 }); } }
   },
 };
 
-// The morning after: Mother's chair has a cushion on it, and chalk underneath. (The south end, or the north on a second night.)
+// The morning after: Mother's chair has a cushion on it, and chalk underneath. (Whichever chair is hers tonight.)
 export const mama = {
   id: 'mama',
-  at: s => ((s.settings?.again | 0) > 0 ? 'di_seat_1' : 'di_seat_2'),
+  at: s => SEATS[seatFor(s, 'odette')],
   init(api) { api.state.puz.mama = { t: 0, ok: 0 }; },
   prompts(api, pid, out) { if (is(api, 'a7_dawn') && !api.state.puz.mama?.ok) P(api, pid, out, 'mama', 'look', mama.at(api.state), "Look under Mother's chair", { h: 0.4, r: 1.5, icon: 'eye', pri: 1 }); },
   use(api, pid, pr) { if (pr === 'mama:look') mama.show(api); },

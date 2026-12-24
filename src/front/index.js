@@ -3,7 +3,7 @@ import { h, setText, setCls, clamp } from '../ui/dom.js';
 import { icon } from '../ui/icons.js';
 import { full } from '../ui/full.js';
 import { portrait, setFaces } from '../ui/portraits.js';
-import { CHARS, CHAR_IDS, NICKS, TIPS, NET } from '../ui/text.js';
+import { CHARS, CHAR_IDS, NICKS, TIPS, NET, ORDINAL, nightLine } from '../ui/text.js';
 import { SLOT_COLOURS, nameOf } from '../ui/hud.js';
 import { createStage } from './stage.js';
 import { createGlass, polaroid } from './glass.js';
@@ -23,6 +23,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
   const back = (fn, label = 'Back') => h('button.fr-back', { 'aria-label': label, onclick: tapped(fn, 'ui_back') }, icon('back'));
   // full screen, from every opening screen. A press here is also what a browser needs to allow it
   const fullB = small => { if (full.app) return null; const t = h('span', 'Full screen'), b = h(small ? 'button.fr-back.full' : 'button.fr-full', { 'aria-label': 'Full screen', onclick: tapped(() => full.toggle(() => openOver('full_how', { code: data().code }))) }, icon('full'), !small && t); full.watch(on => { setText(t, on ? 'Exit full screen' : 'Full screen'); b.setAttribute('aria-label', on ? 'Exit full screen' : 'Full screen'); return b.isConnected || !b._was ? (b._was = b.isConnected, true) : false; }); return b; };
+  const before = x => x.chapter ? `Testing ${x.chapter}. ` : x.resumed > 0 ? `Back in ${ORDINAL[x.resumed]}. ` : '';
   const plate = code => h('div.fr-plate', { 'aria-label': 'Party code ' + (code || '').split('').join(' ') }, ...(code || '    ').slice(0, 4).split('').map(x => h('b', x)));
   let mode = null, live = null, mark = null, touch, awake = false; const touched = new Promise(r => { touch = r; }); let blackT = 0, shots = {}, covered = false;
   const photo = id => shots[id] ? h('img', { src: shots[id], alt: '', draggable: 'false' }) : portrait(id);
@@ -54,15 +55,18 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
 
   const V = {
     title(d) {
-      const more = d.canContinue ? word('Continue', () => emit('continue'), { sub: d.continueText }) : null; mark = logo(); const snapshot = polaroid(() => sfx('ui_open'));
+      mark = logo(); const snapshot = polaroid(() => sfx('ui_open')), nights = d.nights || [], join = () => word('Join code', () => go('join', {})), menu = h('nav.menu');
+      // a night is waiting: go on with it, or start again from the van. Nothing is lost by starting again
+      const waiting = () => { menu.replaceChildren(word('Resume game', () => nights.length > 1 ? openOver('nights', { nights }) : emit('resume', { id: nights[0].id }), { cls: 'lead.with', sub: nightLine(nights[0]) }), h('div.pair', word('New game', () => fresh()), join())); };
+      const fresh = () => { menu.replaceChildren(word('Play with friends', () => emit('create'), { cls: 'lead' }), h('div.pair', nights.length ? null : join(), word('Play solo', () => emit('solo')), nights.length ? word('Back', () => waiting()) : null)); };
       const el = h('div.fr.fr-title', h('div.lock', mark, h('p.tag', 'It has been 3:07 AM for a hundred years.')),
-        h('nav.menu', word('Play with friends', () => emit('create'), { cls: 'lead' }), h('div.pair', word('Join code', () => go('join', {})), word('Play solo', () => emit('solo'))), more),
+        menu,
         h('button.fr-back.gear', { 'aria-label': 'Settings', onclick: tapped(() => openOver('settings', {})) }, icon('gear')), fullB(), snapshot, chapters.length > 0 && h('button.fr-test', { onclick: tapped(() => openOver('chapters', {}), 'ui_open') }, h('span', 'Chapters', h('small', 'For testing'))));
       if (d.gate && !awake) el.append(gate(el)); else rouse();
       // upright, the dashboard is as tall as the menu, and the tower clock hangs in the gap under the logo
-      const lock = el.firstChild, menu = lock.nextSibling; let was = '';
+      nights.length ? waiting() : fresh(); const lock = el.firstChild; let was = '';
       el._place = () => { const W = root.clientWidth, H = root.clientHeight, foot = lock.offsetTop + lock.offsetHeight, top = menu.offsetTop, key = [W, H, foot, top].join(); if (key === was) return; was = key; const dash = Math.round((H - top + 24) / 0.9); root.style.setProperty('--dash', dash + 'px'); stage.sky(W < H ? [foot + 12 + H * 0.042, Math.max(foot + H * 0.2, H - dash * 0.9 - 58)] : null); };
-      setCls(el, 'cont', !!more); el._photos = () => snapshot._show(shots); el._photos(); el._tick = dt => { el._place(); mark.tick(dt); snapshot._tick(dt); }; return el;
+      el._photos = () => snapshot._show(shots); el._photos(); el._tick = dt => { el._place(); mark.tick(dt); snapshot._tick(dt); }; return el;
     },
     join(d) {
       let code = cleanCode(d.code); const cells = [0, 1, 2, 3].map(() => h('b')), msg = h('p.msg', { role: 'status' });
@@ -81,7 +85,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
     create(d) {
       const st = h('p.net'), tiles = h('div.hold'), send = word('Send the link', () => share(data()), { cls: 'solid', ico: 'share' }), next = word('Pick a character', () => go('lobby', data()), { cls: 'line' });
       const el = h('div.fr.fr-create', back(() => emit('leave')), fullB(true), h('section', h('h2', 'You are the host'), h('p', 'Up to three friends can join you. Send the link, or read them the code.'), tiles, st, h('div.pair', send, next)));
-      let shown; el._set = x => { if (shown !== x.code) { shown = x.code; tiles.replaceChildren(plate(x.code)); setCls(tiles, 'wait', !x.code); } send.disabled = next.disabled = !x.code; st.replaceChildren(h('i.lamp', { 'data-s': x.code ? 'on' : 'wait' }), (x.chapter ? `Testing ${x.chapter}. ` : '') + (x.statusText || (x.code ? NET.host : NET.opening))); };
+      let shown; el._set = x => { if (shown !== x.code) { shown = x.code; tiles.replaceChildren(plate(x.code)); setCls(tiles, 'wait', !x.code); } send.disabled = next.disabled = !x.code; st.replaceChildren(h('i.lamp', { 'data-s': x.code ? 'on' : 'wait' }), before(x) + (x.statusText || (x.code ? NET.host : NET.opening))); };
       el._set(d); return el;
     },
     lobby(d) {
@@ -103,7 +107,7 @@ export function createFront({ root, base, emit, audio, settings, share, go, open
         setText(chip.querySelector('b'), x.code || '....'); setText(nickB.querySelector('b'), nm()); stage.pick(mine, el._again); el._again = false; pin(seen || mine || 'milo');
         for (const id of CHAR_IDS) { setCls(C[id].el, 'mine', mine === id); C[id].el.setAttribute('aria-pressed', mine === id); C[id].tags.replaceChildren(...list.filter(p => p.char === id && !p.me).map(p => h('i', { style: `--c:${SLOT_COLOURS[p.slot] || SLOT_COLOURS[0]}` }, nameOf(p)))); }
         const host = x.solo || x.isHost; start.disabled = !host || !mine || !!x.busy; setText(startT, x.busy && host ? 'Opening...' : !mine ? 'Pick someone' : host ? (x.solo || list.length > 1 ? 'Go inside' : 'Go in alone') : `Waiting for ${nameOf(list.find(p => p.host))}`);
-        st.replaceChildren(h('i.lamp', { 'data-s': x.status === 'connecting' || x.status === 'migrating' ? 'wait' : x.status === 'offline' ? 'off' : 'on' }), (x.chapter ? `Testing ${x.chapter}. ` : '') + (x.statusText || (x.solo ? 'Just you and the house.' : x.status && x.status !== 'host' ? NET[x.status] || '' : list.length > 1 ? `${list.length} of 4 are here.` : 'Waiting for your friends.')));
+        st.replaceChildren(h('i.lamp', { 'data-s': x.status === 'connecting' || x.status === 'migrating' ? 'wait' : x.status === 'offline' ? 'off' : 'on' }), before(x) + (x.statusText || (x.solo ? 'Just you and the house.' : x.status && x.status !== 'host' ? NET[x.status] || '' : list.length > 1 ? `${list.length} of 4 are here.` : 'Waiting for your friends.')));
       };
       // the buttons sit on the real people
       let key = '', size = '', top = 0; const head = el.querySelector('header'), aside = el.querySelector('aside');
