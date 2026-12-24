@@ -26,14 +26,14 @@ const up = s => Object.values(s.players).filter(p => p.st === 'ok' || p.st === '
 /** Anything that hunts, near enough to share a room with. Her first visit has its own cue: he is there until the door opens. */
 const danger = (s, x, y, z, room, world) => Object.entries(s.foes).some(([id, f]) => f.x !== undefined && f.vis !== 0 && !f._visit && !s.flags[CALM[f.kind || id]] && (Math.hypot(f.x - x, f.z - z) < HOST.hunt && Math.abs((f.y || 0) - y) < 3 || world.roomAt(f.x, (f.y || 0) + 0.2, f.z) === room));
 
+/** The first time anybody sees him: one word from nowhere about the wall, and then his lamp. */
+const shown = (s, V) => { const v = s.voice; return v && v.id !== 'host_still' && (v.id !== 'host_wall' || s.t >= v.end - 0.1) && V.t > 2 || V.t > 9; };
 /** What he should be doing now: { room?, mode, look } or null for nothing. */
 function wanted(api) {
   const s = api.state, v = s.voice?.was && s.t < s.voice.at - HOST.early ? s.voice.was : s.voice, V = s.visit; if (s.act < 1 || s.act > 3 || s.scene || s.chase || s.boss || s.arm || s.lobby || is(api, 'a1_hunt')) return null;
   const saying = v && s.t >= v.at - HOST.early && v, now = saying && s.t < v.end ? v.id : null;
-  if (is(api, 'a1_plan') && (s.puz.plan?.hi || now)) { // the welcome. A bow, a look up at the clock he keeps, and a glance at the plan when he speaks of it
-    const q = api.anchors.fo_plan; return { room: 'foyer', mode: now === 'a1_voice_hello_1' ? 'bow' : 'idle', look: now === 'host_plan' ? { x: q.x, y: q.y + 1, z: q.z } : now === 'host_name' ? DIAL : null };
-  }
-  if (is(api, 'a1_hide')) return !V || V.ph === 'warn' || V.ph === 'gone' && V.t > 1.3 ? { room: 'foyer', mode: V?.ph === 'warn' ? 'listen' : 'idle' } : null; // out as the dining room door opens, back when she has gone through the wall
+  if (is(api, 'a1_hide')) return V?.ph === 'gone' && shown(s, V) ? { room: 'foyer', mode: now === 'a1_voice_hello_1' ? 'bow' : 'idle' } : null; // only a whisper until she has gone through the wall. Then nobody has ever seen a warmer welcome
+  if (is(api, 'a1_plan')) { const q = api.anchors.fo_plan; return { room: 'foyer', mode: 'idle', look: now === 'host_plan' ? { x: q.x, y: q.y + 1, z: q.z } : now === 'host_name' ? DIAL : null }; } // a look up at the clock he keeps, and a glance at the plan when he speaks of it
   if (is(api, 'a1_cards') && inRoom(s, 'foyer').length && s.stepT < 40) return { room: 'foyer', mode: 'idle' };
   if (is(api, 'a1_piano') && s.flags.host_piano && !s.flags.piano_done && s.t < (s.puz.host.song ??= s.t) + 60) return { room: 'parlor', mode: 'listen' };
   const b = saying && BEAT[v.id]; return b && s.t < v.end + (b.more || 0) ? { mode: 'idle', ...b } : null;
