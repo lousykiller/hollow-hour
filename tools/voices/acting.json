@@ -679,5 +679,7 @@
   "om_faces.1.sage": "[clinical] It's got my nose. [offended] Give me back my NOSE.",
   "om_faces.1.dex": "[disbelief] It's got my nose. [demanding] Give me back my NOSE.",
   "om_faces.1.ivy": "[quiet, unsettled] It's got my nose. [firm little whisper] Give me back my NOSE.",
-  "host_guestroom.0": "[showing you round, gracious] The guest room. [quieter] It was made up for a doctor... who never came. [light, but he means it] Do NOT get too comfortable."
+  "host_guestroom.0": "[showing you round, gracious] The guest room. [quieter] It was made up for a doctor... who never came. [light, but he means it] Do NOT get too comfortable.",
+  "host_clock_1.0": "[close, hushed, fond] Seven minutes past three. [quietly proud] It has been for a hundred years.",
+  "host_clock_2.0": "[tender, amused] It DOES keep trying, poor thing."
 }

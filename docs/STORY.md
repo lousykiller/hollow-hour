@@ -51,6 +51,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 
 | When | He says | What it teaches |
 |---|---|---|
+| In the title scene, before anybody has seen him, over the clock | `host_clock_1`, `host_clock_2` | Time has stopped here |
 | The door has shut, he lights up beside the plan, at the foot of the left stairs | `a1_voice_hello_1`, `a1_voice_count_*`, `host_name`, `host_plan` | The action button and the map |
 | The plan is taken, or 45 s have passed | `host_pip_1`, `host_pip_2` | The story |
 | Straight after: **her first visit**, below | The lines below | Hiding, before anything hunts you |
@@ -68,6 +69,17 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | Act 6 | The gold goes out and his right hand comes round | |
 
 **If the party is stuck** at the table he speaks once: `host_stuck_cards`. He stays quiet at the piano. From act 2 it is Benny who helps, if he is with you (see below), and the written hints are only for players who ask.
+
+### The clock that tries
+The owner's idea: the first room inside must make it plain that time has stopped. A thing that is already still reads as furniture, so what players see is something **trying to move and not being allowed to**. It is the great clock, facing the front door, and it now has a second hand.
+
+1. **In the title scene.** The door slams and the lamps go. Silence. The camera goes up to the dial. The second hand strains toward the next mark, bending, trembling, and is dragged back. Then again. The third time is the hardest: everything hanging in the hall shivers with it. From nowhere, warm: `host_clock_1`. It is dragged back. `host_clock_2`. The card 3:07 belongs to this moment. Then the scene ends as it did, with somebody on the balcony.
+2. **Straight after,** he lights up: "Guests! At this hour." It is always this hour. Then: "I keep the time here." He means it. Nobody notices until act 6.
+3. **It creaks. It never ticks.** The first tick of the night belongs to `a5_wind`.
+4. **It never stops trying,** whoever is or is not looking, and it needs no more words. When she is in the hall it does not dare. When she has gone through the wall, the hand is the first thing that moves.
+5. **It gets a little further each time somebody is released:** one second after Suet, two after Nettle, three after Thorne, four after Latch. Then it is dragged back as always. Nobody mentions it. The minute hand stays on 3:07 until 3:08.
+
+**Keep the opening short.** The two lines are said during the scene, not after it, and he greets them sooner once it ends.
 
 ### Her first visit
 The owner's scene. The host warns you, you hide, and she comes through the hall. Nobody can be caught in it.
