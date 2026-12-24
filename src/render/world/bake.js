@@ -126,7 +126,7 @@ async function bakeProbes(rooms, mapdata, tick) {
     const [id, r] = entries[ri], R = rooms[id], lo = r.low ?? r.y, [x0, z0, x1, z1] = r.b, hi = r.y + Math.min(r.h, 14);
     for (let k = Math.ceil(z0 - min[2]); k <= Math.floor(z1 - min[2]); k++) {
       for (let j = Math.ceil((lo - min[1]) / step[1]); j < ny && min[1] + j * step[1] < hi; j++) for (let i = Math.ceil(x0 - min[0]); i <= Math.floor(x1 - min[0]); i++) {
-        const c = i + nx * (j + ny * k);
+        const c = i + nx * (j + ny * k); if (r.cut && min[0] + i < r.cut[2] && min[2] + k > r.cut[1]) continue; // the other room has lit that corner
         // pull the sample inside the walls
         const px = Math.min(x1 - 0.4, Math.max(x0 + 0.4, min[0] + i)), pz = Math.min(z1 - 0.4, Math.max(z0 + 0.4, min[2] + k)), py = Math.max(lo + 0.3, min[1] + j * step[1]);
         const v = shade(R, px, py, pz, 0, 0, 0, true);

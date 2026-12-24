@@ -35,7 +35,7 @@ export function through(s, a) {
 export const HEAVY = Object.fromEntries([
   ['hv_foyer', 'bust', 'foyer', 3.8, 7.4], ['hv_parlor', 'bust', 'parlor', -10.2, 15.2], ['hv_dining', 'urn', 'dining', -16.6, 3], ['hv_kitchen', 'pot', 'kitchen', -11.2, -19],
   ['hv_cellar_1', 'weight', 'cellar', -12.2, -4.2], ['hv_cellar_2', 'weight', 'cellar', -17.2, 5.2], ['hv_west', 'bust', 'westhall', -7.8, 1.2], ['hv_east', 'bust', 'easthall', 9.9, 6.9],
-  ['hv_library', 'bust', 'library', 9.8, 15.2], ['hv_gallery', 'urn', 'gallery', 9.6, -14.4], ['hv_maze_1', 'urn', 'maze', 2.6, -54.4], ['hv_maze_2', 'urn', 'maze', -19.6, -70.6], ['hv_maze_3', 'urn', 'maze', -31.6, -36.4],
+  ['hv_library', 'bust', 'library', 11.0, 9.95], ['hv_gallery', 'urn', 'gallery', 9.6, -14.4], ['hv_maze_1', 'urn', 'maze', 2.6, -54.4], ['hv_maze_2', 'urn', 'maze', -19.6, -70.6], ['hv_maze_3', 'urn', 'maze', -31.6, -36.4],
 ].map(([id, kind, room, x, z]) => [id, { id, kind, room, x, y: ROOMS[room].y, z }]));
 /** Which heavy thing this player has in their arms, or null. */
 export const heavyOf = p => typeof p?.carry === 'string' && p.carry.startsWith('heavy:') ? p.carry.slice(6) : null;
