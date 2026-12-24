@@ -1,23 +1,25 @@
 // HER FIRST VISIT (Rama's scene). The host warns them, they hide, and from their hiding places they watch her come in, stop in the middle
 // of the hall, look round, and leave through a wall. It teaches the one rule that keeps you alive: when you hear humming, hide. Nobody can be
 // caught in it, whatever they do. Runs in step a1_hide and ends by setting flags.lesson_hide. state.visit is only there while it plays.
-//   warn: the hall goes cold, the hiding places stay warm, her feet stop behind the dining room door
+// She has just been seen on the balcony, one finger up, and that is why they hide (docs/STORY.md). The title scene belongs to the same step, so this starts the moment it ends.
+//   warn: the hall goes cold, four hiding places glow and yours the most, her feet go over their heads, down, and stop behind the dining room door
 //   come: the door opens, she stands in it, then walks to the middle
 //   look: one long look for everybody, straight at them. Whoever is standing in the open is last, and gets the longest
 //   near: she goes to every hiding place with somebody in it, one after another, and listens. While they breathe she comes a little closer, and stops, and listens
 //         again. Two seconds of held breath and she turns away. This once she turns away in the end whatever they do.
 //         Whoever is standing in the open is last. Then her head comes up: she has heard something else
 //   fly:  up, over their heads, through the paper where a door used to be
-//   gone: two seconds of nothing, then the host dares to speak
-import { LISTEN } from '../../shared/foes.js'; import { list, upright, awake, dist, near, clamp, spawn, drop, setMode, turn, yawTo, knock, go } from './util.js';
+//   gone: two seconds of nothing, the host from nowhere, and then his lamp comes up and he says hello as if nothing had happened
+import { LISTEN } from '../../shared/foes.js'; import { list, upright, awake, dist, near, clamp, spawn, drop, setMode, turn, yawTo, knock, go } from './util.js'; import { LINE_S } from '../../shared/line_s.js';
 export const VISIT = { step: 'a1_hide', room: 'foyer', mid: { x: 0, y: 0, z: 8 }, door: 'd_dining', from: { x: -8.2, y: 0, z: 2 }, way: [[-5.8, 2.2], [-2.2, 4.6], [0, 8]],
-  hurry: 8.2, soonest: 6.6, latest: 15, hold: 1.3, walk: 1.55, look: 1.35, stare: 2.4, glide: 2, close: 3.1, least: 1.5, at: 1.25, patience: [6, 4.6, 3.6, 3], longest: 6, listen: 0.95, fly: 0.85, brick: { x: 7, y: 5, z: 7.9 } };
+  hurry: 8.2, soonest: 6.6, latest: 15, hold: 1.3, walk: 1.55, look: 1.35, stare: 2.4, glide: 2, close: 3.1, least: 1.5, at: 1.25, patience: [6, 4.6, 3.6, 3], longest: 6, listen: 0.95, fly: 0.85, keep: 1.6,
+  feet: [[0.8, 1.2, 5, 13.75], [1.6, -1.6, 5, 13.75], [2.4, -4.4, 5, 13.2], [3.3, -8.4, 5, 10], [4.2, -8.6, 3.4, 7], [5, -8.6, 1.6, 4.5], [5.8, -8.4, 0, 2]], brick: { x: 7, y: 5, z: 7.9 } };
 const hall = (s, p) => p.room === VISIT.room && p.y < 2.5;
 const hides = api => Object.values(api.anchors).filter(a => a.type === 'hide' && !a.small && a.room === VISIT.room);
 
-function places(api) { // everybody gets the nearest place that is still free, and nobody is sent to somebody else's
+function places(api, was = {}) { // everybody gets the nearest place that is still free, and nobody is sent to somebody else's. was: you keep yours unless another is a good deal nearer, so no light jumps about
   const s = api.state, free = hides(api).filter(a => !list(s).some(p => p.hide === a.id)), at = {}, open = upright(s);
-  while (open.length && free.length) { let b = null; for (const p of open) for (const a of free) { const d = dist(p, a) + Math.abs(p.y - a.y) * 3; if (!b || d < b.d) b = { p, a, d }; } at[b.p.pid] = b.a.id; open.splice(open.indexOf(b.p), 1); free.splice(free.indexOf(b.a), 1); }
+  while (open.length && free.length) { let b = null; for (const p of open) for (const a of free) { const d = dist(p, a) + Math.abs(p.y - a.y) * 3 - (was[p.pid] === a.id ? VISIT.keep : 0); if (!b || d < b.d) b = { p, a, d }; } at[b.p.pid] = b.a.id; open.splice(open.indexOf(b.p), 1); free.splice(free.indexOf(b.a), 1); }
   return at;
 }
 function clean(api) { const s = api.state; if (s.lesson?.id === 'hide') s.lesson = null; s.mood = null; s.flags.hides_lit = 0; }
@@ -30,12 +32,12 @@ export default {
     const s = api.state; let V = s.visit;
     if (s.step !== VISIT.step || s.flags.lesson_hide) { if (V) { clean(api); if (s.foes.hush?._visit) drop(s, 'hush'); s.visit = null; } return; }
     if (s.scene) return;
-    if (!V) { if (!upright(s).some(p => hall(s, p)) || !api.quiet() && s.stepT < 8) return; V = s.visit = { ph: 'warn', t: 0 }; s.flags.hides_lit = 1; api.music('silence'); api.say('host_coming', { who: 'voice', now: 1 }); s.mood = { room: VISIT.room, cold: 1, warm: hides(api).map(a => [a.x, a.y + 1, a.z]), lit: null }; }
+    if (!V) { if (!upright(s).some(p => hall(s, p))) return; V = s.visit = { ph: 'warn', t: 0 }; s.flags.hides_lit = 1; api.music('silence'); api.say('host_coming', { who: 'voice', now: 1 }); s.mood = { room: VISIT.room, cold: 1, warm: hides(api).map(a => [a.x - Math.sin(a.ry * Math.PI / 180) * 0.75, a.y + 1.25, a.z - Math.cos(a.ry * Math.PI / 180) * 0.75]), ids: hides(api).map(a => a.id), lit: null }; }
     V.t += dt; const here = awake(s).filter(p => p.st === 'hidden' || hall(s, p)), open = here.filter(p => p.st === 'ok'); let f = s.foes.hush;
-    if (V.ph !== 'gone') s.lesson = { id: 'hide', at: places(api) };
+    if (V.ph !== 'gone') s.lesson = { id: 'hide', at: places(api, s.lesson?.at) };
     if (f?._visit && V.ph !== 'fly') for (const p of open) if (near(p, f, 1.1) && !(V.push > s.t)) { V.push = s.t + 1.5; knock(api, p, f, 5, 2, 0.3); } // she is not for touching
     if (V.ph === 'warn') {
-      const V0 = VISIT.from; for (const [at, k, x] of [[1.6, 'hush_step', -13], [2.5, 'hush_step', -11.5], [3.4, 'hush_step', -10], [4.6, 'hush_step', -9.2], [5.8, 'hush_step', -8.4]]) if (V.t >= at && V.t - dt < at) api.sfx(k, x, 0, V0.z);
+      const V0 = VISIT.from; for (const [at, x, y, z] of VISIT.feet) if (V.t >= at && V.t - dt < at) api.sfx('hush_step', x, y, z); // off the balcony, round behind the wall, and down
       if (V.t >= 5.8 && !f) f = spawn(s, 'hush', 'hush', { ...V0, ry: 270 }, 'still', { _visit: 1 });
       if (V.t >= VISIT.hurry && !V.hurried && open.length && api.quiet()) { V.hurried = 1; api.say('host_hurry', { who: 'voice' }); }
       if (f && (V.t >= VISIT.latest || V.t >= VISIT.soonest && !open.length && api.quiet())) { next(V, 'come'); V.leg = 0; f.yaw = -Math.PI / 2; api.say('host_still', { who: 'voice', now: 1 }); }
@@ -79,8 +81,8 @@ export default {
   },
   brick: api => api.anchors.fo_brick || VISIT.brick,
   gone(api, V) {
-    const s = api.state, was = V.n || 0, missed = Object.keys(V.saw || {}).length > 0, say = [[1.8, 'host_wall'], [6.8, 'a1_voice_balcony_1'], [13.4, missed ? 'host_missed' : 'host_found']]; // spaced by how long he takes to say them
-    while ((V.n || 0) < say.length && V.t >= say[V.n || 0][0]) { api.say(say[V.n || 0][1], { who: 'voice' }); V.n = (V.n || 0) + 1; } if (!was && V.n) api.music('calm');
-    if (V.t >= 20.5) s.flags.lesson_hide = 1;
+    const s = api.state, was = V.n || 0, say = ['host_wall', 'a1_voice_hello_1', 'a1_voice_balcony_1', Object.keys(V.saw || {}).length ? 'host_missed' : 'host_found']; // each when the one before it is over
+    if (was < say.length && V.t >= (V.at ??= 1.8)) { api.say(say[was], { who: 'voice' }); V.n = was + 1; V.at = V.t + LINE_S[say[was]] + 0.45; if (!was) api.music('calm'); }
+    if (V.n >= say.length && V.t >= V.at) s.flags.lesson_hide = 1;
   },
 };
