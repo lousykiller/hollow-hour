@@ -61,7 +61,7 @@ export function hookMaterial(mat, o = {}) {
   const u = {
     uLit: { value: 1 }, uTint: { value: new THREE.Color(1, 1, 1) },
     uRim: { value: new THREE.Color(o.rim ?? 0x6f8fc8) }, uRimAmt: { value: o.rimAmt ?? 0.55 },
-    uTime: { value: 0 }, uFade: { value: 1 }, uBurn: { value: 0 }, uStand: { value: 0 }, // uStand 0..1: a cold edge on what hunts you, so the dark never makes it look like furniture
+    uTime: { value: 0 }, uFade: { value: 1 }, uBurn: { value: 0 }, uStand: { value: 0 }, uNear: { value: 0 }, /* uNear: metres from the eye inside which this is cut away, so a giant never fills the picture */ // uStand 0..1: a cold edge on what hunts you, so the dark never makes it look like furniture
     uDrag: { value: new THREE.Vector3() }, uWave: { value: o.wave ?? 0 },
     uGlow: { value: new THREE.Color(o.glow ?? 0x000000) }, uSuck: { value: 0 }, uCrawl: { value: 0 }, uStop: { value: 0 }, uClock: { value: 0 }, uLook: { value: new THREE.Vector3() }, uAtlas: { value: o.atlas ? atlas() : null },
   };
@@ -106,7 +106,7 @@ export function hookMaterial(mat, o = {}) {
         transformed.x += sin(uClock*0.55 + ph)*0.45; transformed.z += cos(uClock*0.55 + ph)*0.45; }` : ''}
       vObj = transformed; vObjN = normal;`);
     fs = fs.replace('#include <common>', `#include <common>
-      uniform float uLit, uRimAmt, uTime, uFade, uBurn, uCrawl, uStand; varying vec3 vObjN; uniform vec3 uTint, uRim, uGlow;
+      uniform float uLit, uRimAmt, uTime, uFade, uBurn, uCrawl, uStand, uNear; varying vec3 vObjN; uniform vec3 uTint, uRim, uGlow;
       ${F.atlas ? 'uniform sampler2D uAtlas; varying vec4 vSurf; varying vec2 vDet;' : F.real ? 'varying vec4 vSurf;' : ''}
       ${F.flow ? 'varying float vFlow;' : ''}
       varying vec3 vObj; ${F.ink ? INK_GLSL : ''}
@@ -148,6 +148,7 @@ export function hookMaterial(mat, o = {}) {
           outgoingLight = outgoingLight*0.7 + diffuseColor.rgb*uGlow*1.5 + uGlow * (0.08 + fr2*1.1);
           diffuseColor.a *= clamp(mix(0.74, 1.0, fr2), 0.0, 1.0) * uFade;` : 'diffuseColor.a *= uFade;'}
         ${F.flow && F.ghost ? 'diffuseColor.a *= 1.0 - smoothstep(0.8, 1.0, vFlow)*0.8;' : ''}
+        if (uNear > 0.001) { float e = length(vViewPosition) + (hhNoise(vObj*9.0) - 0.5)*0.35; if (e < uNear) discard; outgoingLight *= 0.15 + 0.85*smoothstep(uNear, uNear + 0.12, e); }
         if (uBurn > 0.001) { float n = hhNoise(vObj*14.0 + vec3(0.0,-uTime*2.0,0.0));
           if (n < uBurn*1.05 - 0.05) discard;
           outgoingLight += vec3(3.0,1.1,0.25) * smoothstep(uBurn+0.14, uBurn, n); }

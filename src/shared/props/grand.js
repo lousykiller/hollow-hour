@@ -51,7 +51,7 @@ export default {
   tower({ put }) {
     for (const x of [-10.65, 10.65]) for (const z of [-29.65, -25.4, -12.6, -8.35]) put('_post', x, z, 0, { h: 14 });
     for (const x of [-7.2, 7.2]) for (const z of [-29.65, -8.35]) put('_post', x, z, 0, { h: 14 });
-    put('towerlife', 0, -19, 0, { id: 'to_life' }); put('nightlight', 0, -9.2, 0, { id: 'n_tower' }); put('liftcage', -9.7, -21, 270, { id: 'to_lift', col: [[-1.03, 0, 0.05, 2.0], [1.03, 0, 0.05, 2.0], [0, 0.98, 2.0, 0.05]] });
+    put('towerlife', 0, -19, 0, { id: 'to_life', col: [[0, 0, 2.6, 1.5], [0, 0, 1.5, 2.6]] }); /* the Keeper stands here: nobody walks through him */ put('nightlight', 0, -9.2, 0, { id: 'n_tower' }); put('liftcage', -9.7, -21, 270, { id: 'to_lift', col: [[-1.03, 0, 0.05, 2.0], [1.03, 0, 0.05, 2.0], [0, 0.98, 2.0, 0.05]] });
     for (const [k, x, z, ry] of [['moon', -8, -27, 225], ['star', 8, -27, 135], ['bird', 8, -11, 45], ['door', -8, -11, 315]]) put('belltower', x, z, ry, { id: 'to_bell_' + k, sign: k, col: [[-0.78, 0, 0.15, 0.6], [0.78, 0, 0.15, 0.6]] });
     [[-6, -19, 270], [6, -19, 90], [0, -25, 180], [0, -13, 0]].forEach(([x, z, ry], i) => put('lens', x, z, ry, { id: 'to_lens_' + (i + 1), n: i }));
     put('settinghand', 0, -28.6, 180, { id: 'to_minute', col: [[0, 0.35, 0.5, 0.5]] });
