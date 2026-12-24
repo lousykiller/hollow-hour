@@ -32,13 +32,14 @@ export function skullPt(az, el, h, lift = 0) { // az 0 = front
 }
 export function head(b, h, q) {
   const n = Math.round(44 * q), m = Math.round(34 * q), col = new THREE.Color(h.skin), red = new THREE.Color(h.blush || '#b8483c'), bare = new THREE.Color(h.under || '#8a6448');
-  const R = seeded(12);
-  b.add(surface(n, m, (u, v) => skullPt(u * TAU - PI, (0.5 - v) * PI, h), { flip: true, uvScale: [5, 4] }), { bone: 'head', color: h.skin, tile: 'skin', rough: 0.55, paint: (x, y0, z, c) => {
+  const bare0 = new THREE.Color();
+  b.add(surface(n, m, (u, v) => skullPt(u * TAU - PI, (0.5 - v) * PI, h), { flip: true, uvScale: [5, 4] }), { bone: 'head', color: h.skin, tile: h.china ? 'glaze' : 'skin', rough: h.china ? 0.2 : 0.55, paint: (x, y0, z, c) => {
     const y = y0 - HC, ax = Math.abs(x), f = z < 0 ? 1 : 0; c.copy(col);
     c.multiplyScalar(1 - 0.62 * f * g2(ax, y, EX, EY - 0.008, 0.058, 0.046));                       // sockets are darker, as if by thumb
     c.lerp(red, f * 0.62 * g2(ax, y, 0.092, -0.052, 0.036, 0.03) * (0.75 + 0.25 * Math.sin(x * 210 + y * 170))); // painted cheeks, half worn off
     c.lerp(red, f * 0.35 * g2(ax, y, 0, -0.05, 0.024, 0.02));
     if (ax > rx(h) * 0.9 || y < -ry(h) * 0.93) c.lerp(bare, 0.35);                             // paint rubbed away on the high edges
+    h.wear?.(x, y, z, c, bare0);
   } });
   // nose: carved from its own piece and glued on
   const nz = frontZ(0, 0.03, h), nl = h.nose ?? 1;
@@ -57,7 +58,7 @@ export function head(b, h, q) {
     b.add(blob(0.0056, 0.0066, 0.003, { w: 6, h: 4 }), { bone: 'eye' + S, color: '#ffffff', emit: 0.9, p: [ex - 0.0095, ey + 0.0095, ez - ER * 0.985] });
     // eyelids: two shells of painted leather that really close
     for (const [L, a0, a1] of [['lid', 0.02, 1.62], ['low', -1.45, -0.62]]) b.add(surface(12, 6, (u, v) => { const az = (u - 0.5) * PI * 0.9, el = lerp(a0, a1, v), r = ER * 1.115; return [ex + r * Math.cos(el) * Math.sin(az), ey + r * Math.sin(el), ez - r * Math.cos(el) * Math.cos(az)]; }, { closed: false, flip: true }),
-      { bone: L === 'lid' ? 'lid' + S : 'head', color: h.skin, tile: 'skin', paint: (x, y, z, c) => { c.copy(col).multiplyScalar(0.74); if (L === 'lid' && y < ey + 0.006) c.multiplyScalar(0.28); } });
+      { bone: L === 'lid' ? 'lid' + S : 'head', color: h.skin, tile: 'skin', paint: (x, y, z, c) => { c.copy(col).multiplyScalar(0.74); h.wear?.(x, y - HC, -1, c, bare0); if (L === 'lid' && y < ey + 0.006) c.multiplyScalar(0.28); } });
   }
   // the neck is a turned peg, and shows it
   b.add(loft([{ y: 1.12, rx: 0.052 }, { y: 1.16, rx: 0.04 }, { y: 1.19, rx: 0.036 }, { y: 1.245, rx: 0.04 }], { seg: 12, capA: false, capB: false }), { bone: 'neck', color: shade(h.skin, 0.72), tile: 'skin' });

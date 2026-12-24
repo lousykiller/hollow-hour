@@ -16,7 +16,7 @@ const DEFS = (() => {
   for (const [S, k] of [['L', -1], ['R', 1]]) d.push(['sh' + S, 'chest', k * 0.148, 1.125, 0, 'ZXY'], ['el' + S, 'sh' + S, k * 0.19, 0.87, 0, 'ZXY'], ['ha' + S, 'el' + S, k * 0.212, 0.63, 0, 'ZXY'],
     ['th' + S, 'hips', k * 0.074, 0.715, 0, 'ZXY'], ['kn' + S, 'th' + S, k * 0.084, 0.405, 0], ['ft' + S, 'kn' + S, k * 0.09, 0.09, 0],
     ['eye' + S, 'head', k * EX, HC + EY, -0.12, 'YXZ'], ['lid' + S, 'head', k * EX, HC + EY, -0.12]);
-  d.push(['torch', 'haR', 0.214, 0.575, -0.02], ['phonesNeck', 'chest', 0, 1.13, 0], ['phonesEars', 'head', 0, HC, 0], ['cordNeck', 'hips', -0.1, 0.8, -0.1], ['cordEars', 'hips', -0.1, 0.8, -0.1]);
+  d.push(['torch', 'haR', 0.214, 0.575, -0.02], ['key', 'chest', 0, 1.03, 0.09], ['heel', 'ftR', 0.092, 0.034, 0.1], ['phonesNeck', 'chest', 0, 1.13, 0], ['phonesEars', 'head', 0, HC, 0], ['cordNeck', 'hips', -0.1, 0.8, -0.1], ['cordEars', 'hips', -0.1, 0.8, -0.1]);
   return d;
 })();
 const defsFor = h => DEFS.map(d => (/^(eye|lid)/.test(d[0]) ? [d[0], d[1], d[2], d[3], frontZ(EX, EY, h) + ER * 0.6, d[5]] : d)); // eyes turn about their own middle
@@ -50,7 +50,7 @@ export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 
   const h = { ...LOOK[kind] }; if (variant) h.top = '#' + new THREE.Color(h.top).offsetHSL([0, 0.52, 0.3, 0.74][variant % 4], 0, 0).getHexString();
   const q = [0.6, 0.78, 1][quality] ?? 1, scale = h.height / 1.66, defs = defsFor(h), rig = new Rig(defs), c = new Character(h.height); c.kind = kind; c.variant = variant; c.phase = 0;
   const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, rim: h.rim, rimAmt: h.rimAmt ?? 0.5, softSkin: 1 })); c.body.add(skinned(cached(`p:${kind}:${variant}:${quality}`, () => { const b = new Builder(defs); head(b, h, q); WARDROBE[kind](b, h, q); flashlight(b); return b.build(); }), rig, mat));
-  const hb = rig.by.head, dy = HC - rig.rest.head.y, face = new Face({ h, lid: h.skin, drawFn: drawFace }, cached('pface' + kind, () => facePatch((x, y) => frontZ(x, y, h), FACE_W, FY0, FY1, 0.0065)), { rough: 0.7 });
+  const hb = rig.by.head, dy = HC - rig.rest.head.y, face = new Face({ h, lid: h.skin, drawFn: h.draw || drawFace }, cached('pface' + kind, () => facePatch((x, y) => frontZ(x, y, h), FACE_W, FY0, FY1, 0.0065)), { rough: h.china ? 0.35 : 0.7 });
   face.mesh.position.set(0, dy, 0); hb.add(face.mesh); c.faces.push(face); c.use(face.material); c.body.scale.setScalar(scale);
   c.anchor('head', hb, 0, dy, 0); c.anchor('face', hb, 0, dy, -RZ); c.anchor('ankle', rig.by.ftR, 0, 0.03, 0); c.anchor('ankleL', rig.by.ftL, 0, 0.03, 0); c.anchor('torch', rig.by.torch, 0, -0.14, 0); c.anchor('hand', rig.by.haR, 0, -0.06, -0.01); c.anchor('chest', rig.by.chest);
   if (h.glow) { const g = halo(...h.glow); g.position.y = 0.95; c.body.add(g); c.own.push(g.material); }
@@ -73,7 +73,7 @@ export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 
     if (s.emoteHead) P.rot('head', ...s.emoteHead);
     // face: painted mouth and brows, glass eyes, leather lids
     const expr = autoFace[anim] || (s.scared ? 'scared' : 'neutral'), talk = anim === 'scream' || anim === 'dragged' ? 1 : anim === 'wakeGasp' && c.animT > 0.3 && c.animT < 2.2 ? 0.8 : s.talk || 0; face.update(d, expr, talk, ex, ey); if (face.forced === 'scare') face.forced = 'scared';
-    const now = face.forced || expr, shut = face.blink > 0 ? 1 : LIDS[now] ?? 0.1; lid += (Math.min(1, shut + (now === 'asleep' || face.blink > 0 ? 0 : h.lid ?? 0)) - lid) * (1 - Math.exp(-d * (face.blink > 0 ? 60 : 22)));
+    const now = face.forced || expr, shut = h.china ? LIDS[now] ?? 0.1 : face.blink > 0 ? 1 : LIDS[now] ?? 0.1; lid += (Math.min(1, shut + (now === 'asleep' || !h.china && face.blink > 0 ? 0 : h.lid ?? 0)) - lid) * (1 - Math.exp(-d * (face.blink > 0 ? 60 : 22)));
     for (const [S, k] of [['L', -1], ['R', 1]]) { P.rot('eye' + S, face.ly * 0.42, -face.lx * 0.5 + k * 0.03, 0); P.rot('lid' + S, -lid * 1.05 + (now === 'neutral' ? k * 0.05 : 0), 0, now === 'sad' || now === 'scared' ? k * -0.12 : now === 'grit' ? k * 0.2 : 0); }
     const turn = Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)); lastYaw = c.yaw; sv += (-sway * 60 - sv * 7) * d + turn * 2; sway = clamp(sway + sv * d, -0.4, 0.4); P.rot('cloth', -0.05 * sp * (anim === 'run' ? 1 : 0.4) + 0.12 * Math.abs(Math.sin(c.phase)) * (sp > 0.5 ? 1 : 0), 0, sway * 0.6);
     P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim) + (up ? '+t' : ''));
