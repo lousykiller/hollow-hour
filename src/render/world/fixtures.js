@@ -2,7 +2,7 @@
 export const WARM = [1.0, 0.56, 0.24], ELEC = [1.0, 0.72, 0.42], MOON = [0.30, 0.46, 1.0];
 const TAU = Math.PI * 2;
 
-export function chandelier(C, x, y, z, ceilY, R = 0.9, arms = 8, lamp = 1) {
+export function chandelier(C, x, y, z, ceilY, R = 0.9, arms = 8, lamp = 1, bare = false) { // bare: its drops are a prop of their own, because they move
   const B = C.B, gold = [1, 0.95, 0.8];
   B.lathe('brass', x, y, z, [[0, -0.45], [0.07, -0.38], [0.03, -0.3], [0.16, -0.12], [0.18, 0], [0.05, 0.12], [0.09, 0.3], [0.03, 0.45], [0.025, 0.7]], 8, { color: gold });
   B.tube('brass', [[x, y + 0.7, z, 0.018], [x, ceilY - 0.05, z, 0.018]], 5);
@@ -19,7 +19,7 @@ export function chandelier(C, x, y, z, ceilY, R = 0.9, arms = 8, lamp = 1) {
       B.lathe('glowE', cx, cy - 0.17, cz, [[0, -0.055], [0.025, 0], [0, 0.04]], 4, { color: [0.75, 0.62, 0.48] });
       // swag of drops to the next arm
       const b2 = (i + 1 + off) * TAU / n, x2 = x + Math.sin(b2) * r, z2 = z + Math.cos(b2) * r;
-      for (let k = 1; k < 4; k++) { const t = k / 4; B.lathe('glowE', cx + (x2 - cx) * t, cy - 0.04 - Math.sin(t * Math.PI) * 0.16, cz + (z2 - cz) * t, [[0, -0.022], [0.018, 0], [0, 0.022]], 4, { color: [0.55, 0.52, 0.55] }); }
+      if (!bare) for (let k = 1; k < 4; k++) { const t = k / 4; B.lathe('glowE', cx + (x2 - cx) * t, cy - 0.04 - Math.sin(t * Math.PI) * 0.16, cz + (z2 - cz) * t, [[0, -0.022], [0.018, 0], [0, 0.022]], 4, { color: [0.55, 0.52, 0.55] }); }
     }
   };
   tier(R, 0, arms, 0); if (R > 1) tier(R * 0.55, 0.42, Math.ceil(arms * 0.6), 0.5);

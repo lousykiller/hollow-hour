@@ -359,7 +359,7 @@ function dress(C, id, r, st, shell) {
     case 'foyer': {
       grandStairs(C); balcony(C); grandClock(C, S('N'));
       beams(C, r, 3, 3, 0.34, 0.24); rose(C, 0, top, 8, 1.7);
-      chandelier(C, 0, 6.9, 8, top, 1.45, 10, 1.6);
+      chandelier(C, 0, 6.9, 8, top, 1.45, 10, 1.6, true);
       for (const side of 'NESW') { // first-floor string course
         const { sh } = shells[side]; sh.mould('panel', 4.6, [[0, -0.08], [0.06, -0.04], [0.04, 0.12], [0.11, 0.24], [0.11, 0.32], [0, 0.34]], { color: [1.2, 1.05, 0.95] });
         sh.mould('panel', 8.95 + 0.0, [[0, 0], [0.04, 0.03], [0, 0.07]], { color: [1.2, 1.05, 0.95] });
