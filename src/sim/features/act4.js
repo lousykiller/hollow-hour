@@ -1,5 +1,5 @@
 // Fresh air: the frozen front door, the moonflower, the maze lanterns, the sundial.
-import { P, key, nearP, flag, holding, hands, is, doorPos, viaDoors, cool, sayLater } from './lib.js';
+import { P, key, nearP, flag, holding, hands, is, doorPos, viaDoors, cool, sayLater, linkedN } from './lib.js';
 
 export const frontdoor = {
   id: 'frontdoor',
@@ -36,7 +36,7 @@ export const lamps = {
   id: 'lamps',
   init(api) { api.state.puz.lamps = { lit: [0, 0, 0, 0], prog: [0, 0, 0, 0], outs: 0, alone: 0 }; },
   active: api => is(api, 'a4_lamps', 'a4_chase'),
-  secs: api => (is(api, 'a4_chase') ? 2 : 4),
+  secs: api => (is(api, 'a4_chase') ? 2 : linkedN(api) > 1 ? 4 : 2.5),
   prompts(api, pid, out) { if (!lamps.active(api)) return; const z = api.state.puz.lamps; LAMPS.forEach((a, i) => { if (!z.lit[i]) P(api, pid, out, 'lamps', i, a, 'Light the lantern', { hold: 99, icon: 'flame', pri: 5, p: z.prog[i] }); }); },
   step(api, dt) {
     if (!lamps.active(api)) return; const z = api.state.puz.lamps;

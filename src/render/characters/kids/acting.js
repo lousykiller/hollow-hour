@@ -23,16 +23,23 @@ const JOG = { D: 0.36, front: 0.31, lift: 0.13, tuck: 0.2, strike: 0.1, push: 0.
 const RUN = { D: 0.29, front: 0.27, lift: 0.2, tuck: 0.34, strike: 0, push: 1.1, w: 0.03, toe: 0.03, drop: 0.065, bob: -0.036, roll: 0.03, yaw: 0.16, sway: 0.005, late: 0.45 };
 const CREEP = { D: 0.64, front: 0.52, lift: 0.1, tuck: 0.03, strike: -0.32, push: 0.6, w: 0.07, toe: 0.08, drop: 0.15, bob: 0.01, roll: 0.02, yaw: 0.06, sway: 0.03, late: 0 }; // toes first
 const herm = (a, b, m, n, s) => { const q = s * s, c = q * s; return a * (2 * c - 3 * q + 1) + b * (3 * q - 2 * c) + m * (c - 2 * q + s) + n * (c - q); }; // from a to b, leaving at speed m and arriving at speed n
+/** a foot on a spot: the ankle at x, y, z from where they stand, the toes up by p and turned by yaw. The hips must be set first; hip and knee follow */
+export function plant(P, S, x, y, z, p = 0, yaw = 0) {
+  const by = P.rig.by, h0 = by.hips.userData.base, hi = P.i('hips'), tb = by['th' + S].userData.base, kb = by['kn' + S].userData.base, fb = by['ft' + S].userData.base, rx = P.t[hi], ry = P.t[hi + 1], rz = P.t[hi + 2];
+  M1.makeRotationFromEuler(E1.set(rx, ry, rz)).transpose(); T1.set(x, y, z).sub(H1.set(h0.x + P.t[hi + 3], h0.y + P.t[hi + 4], P.t[hi + 5])).applyMatrix4(M1).sub(tb);
+  const a = Math.hypot(kb.y, kb.z), b = Math.hypot(fb.y, fb.z), dn = Math.hypot(T1.x, T1.y), out = Math.atan2(T1.x, max(-T1.y, 0.08)), l0 = Math.hypot(dn, T1.z), top = a + b, l = Math.max(abs(a - b) * 1.05, l0 < top * 0.95 ? l0 : top * (0.95 + 0.047 * (1 - Math.exp((0.95 - l0 / top) / 0.047)))), at = Math.atan2(-T1.z, dn); // a leg is never quite straight, so a knee never snaps
+  const A = Math.acos(clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1)), B = Math.acos(clamp((b * b + l * l - a * a) / (2 * b * l), -1, 1)), th = at + A - Math.atan2(-kb.z, -kb.y), kn = at - B - Math.atan2(-fb.z, -fb.y) - th;
+  P.rot('th' + S, th, 0, out - Math.atan2(kb.x, -kb.y)); P.rot('kn' + S, kn); P.rot('ft' + S, p - th - kn - rx, yaw - ry, -out - rz);
+}
 /** what the body under them is doing, set before every pose: slope of the floor ahead (+ up), lean into a corner (+ to the left), push off and pull up (+ forward) */
 export const FLOW = { slope: 0, lean: 0, push: 0, dip: 0 };
 /** where in the step to begin: one foot under the body, the other just leaving the floor */
 export const SET_OFF = PI * 0.96;
-/** sets hips and legs, and returns [left leg forward -1..1, right foot carrying -1..1, 0 walking to 1 jogging] */
+/** sets hips and legs, and returns [left leg forward -1..1, left foot carrying -1..1, 0 walking to 1 jogging, where in the step: 0 is over the left foot] */
 export function go(P, ph, anim, v, o = {}) {
   const by = P.rig.by, h0 = by.hips.userData.base, leg0 = legOf(P), L = strideOf(anim, v, leg0), k = leg0 / LEG, j = anim === 'walk' ? smooth(2.1, 3.3, v) : 1, G = {}; for (const n in WALK) { G[n] = anim === 'run' ? RUN[n] : anim === 'sneak' ? CREEP[n] : lerp(WALK[n], JOG[n], j); if (o[n] !== undefined) G[n] += o[n]; }
   const slow = anim === 'walk' ? smooth(0.3, 1.6, v) : 1, U = ph / (PI * 2) - 0.25 - G.late / (PI * 2), over = cos((U - G.D / 2) * PI * 2), s = sin(ph) * slow; // over: 1 on the left foot, -1 on the right
   const hx = -over * G.sway * k - FLOW.lean * leg0 * 0.8, hy = (cos((U - G.D / 2) * PI * 4) * G.bob - G.drop) * k - abs(FLOW.slope) * 0.06 - FLOW.dip, hz = -FLOW.push * leg0 * 0.5; P.mov('hips', hx, hy, hz); P.rot('hips', -FLOW.push, -s * G.yaw, FLOW.lean - over * G.roll);
-  const hi = P.i('hips'); E1.set(P.t[hi], P.t[hi + 1], P.t[hi + 2]); M1.makeRotationFromEuler(E1).transpose();
   for (const [S, d] of [['L', -1], ['R', 1]]) {
     const tb = by['th' + S].userData.base, kb = by['kn' + S].userData.base, fb = by['ft' + S].userData.base, ank = h0.y + tb.y + kb.y + fb.y, u = (((U + (d > 0 ? 0.5 : 0)) % 1) + 1) % 1, D = G.D, go = L * D; let z, y = 0, p;
     // where the sole goes: rolls over the heel, lies flat, comes up over the ball of the foot, swings
@@ -41,18 +48,21 @@ export function go(P, ph, anim, v, o = {}) {
       const w = (u - D) / (1 - D), e = 0.02, q = (1 - D) / D / e; down(1 - e); const z0 = z, y0 = y, p0 = p; down(1); const z1 = z, y1 = y, p1 = p; down(0); // it leaves the floor at the speed it had, and is already coming back when it lands
       z = herm(z1, z, (z1 - z0) * q * 0.45, L * (1 - D) * 0.35, w); y = herm(y1, y, (y1 - y0) * q * 0.7, -0.06 * k, w) + 16 * w * w * (1 - w) * (1 - w) * G.lift * k + 6.75 * w * (1 - w) * (1 - w) * w * 2 * G.tuck * k; p = herm(p1, p, (p1 - p0) * q * 0.35, 0, w);
     }
-    // from the hip to the ankle, in the frame of the hips
-    T1.set(d * G.w * k, y + ank - z * FLOW.slope, z + (tb.z + kb.z + fb.z)).sub(H1.set(hx, h0.y + hy, hz)).applyMatrix4(M1).sub(tb);
-    const a = Math.hypot(kb.y, kb.z), b = Math.hypot(fb.y, fb.z), dn = Math.hypot(T1.x, T1.y), out = Math.atan2(T1.x, -T1.y), l0 = Math.hypot(dn, T1.z), top = a + b, l = l0 < top * 0.95 ? l0 : top * (0.95 + 0.047 * (1 - Math.exp((0.95 - l0 / top) / 0.047))), at = Math.atan2(-T1.z, dn);
-    const A = Math.acos(clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1)), B = Math.acos(clamp((b * b + l * l - a * a) / (2 * b * l), -1, 1)), th = at + A - Math.atan2(-kb.z, -kb.y), kn = at - B - Math.atan2(-fb.z, -fb.y) - th;
-    P.rot('th' + S, th, 0, out - Math.atan2(kb.x, -kb.y)); P.rot('kn' + S, kn); P.rot('ft' + S, p + Math.atan(FLOW.slope) * 0.8 - th - kn - P.t[hi], s * G.yaw - d * G.toe, -out + over * G.roll);
+    plant(P, S, d * G.w * k, y + ank - z * FLOW.slope, z + (tb.z + kb.z + fb.z), p + Math.atan(FLOW.slope) * 0.8, -d * G.toe);
   }
-  return [s, over, j];
+  return [s, over, j, (U - G.D / 2) * PI * 2];
 }
 /** arms that swing against the legs: r how far, el how much the elbow is bent, out from the body, and turned in across it */
 const swing = (P, s, r, el, out, inn, o = {}) => { for (const [S, d] of [['L', 1], ['R', -1]]) { const f = -s * d; arm(P, S, (o.back ?? -0.08) + f * r * (f < 0 ? 1 : 0.8), inn, out, el + f * (o.pump ?? 0.18), o.hand || 0); } }; // elbows go further back than hands go forward
 /** shoulders turn against the hips, the chest leans into it, and the head stays level over all of it */
 const ride = (P, s, over, twist, lean, sway = 0.02) => { lean += FLOW.slope * 0.22; P.rot('head', 0, 0, -FLOW.lean * 0.7); P.rot('spine', -lean * 0.55, s * twist * 0.6, over * sway); P.rot('chest', -lean * 0.45, s * twist, over * sway); P.rot('neck', lean * 0.35, -s * twist * 0.5); P.rot('head', lean * 0.55, -s * twist * 0.8, -over * sway); };
+/** a back that is not a board: every landing goes up through it and arrives late, first the waist, then the shoulders, then the head. k how much; tilt how far the shoulders dip towards the standing foot */
+const supple = (P, s, a, k, tilt) => {
+  const land = late => cos(2 * (a - late)), over = late => cos(a - late); P.rot('spine', -0.035 * k * land(0.35), 0, tilt * 0.5 * over(0.15)); P.rot('chest', -0.03 * k * land(0.6), 0, tilt * over(0.35)); P.rot('neck', 0.02 * k * land(0.7), 0, -tilt * 0.6 * over(0.5)); P.rot('head', 0.03 * k * land(0.95), 0, -tilt * 0.7 * over(0.6)); P.mov('chest', 0.012 * k * over(0.3), 0, 0);
+  for (const [S, d] of [['L', 1], ['R', -1]]) P.mov('sh' + S, 0, -0.011 * k * land(0.75) - 0.006 * k * d * over(0.4), s * d * 0.016 * k); // shoulders ride up and settle, and go along with their arm
+};
+/** one arm that swings from the shoulder, the forearm following and the hand after that. r how far, el how bent */
+const loose = (P, S, ph, r, el, out, inn, back = -0.06, pump = 0.2, hand = 0) => { const d = S === 'L' ? 1 : -1, f = q => -sin(ph - q) * d, a = f(0.1); arm(P, S, back + a * r * (a < 0 ? 1 : 0.8), inn * smooth(-0.9, 0.7, a), out + 0.03 * cos(2 * ph) + 0.16 * max(0, -a) * Math.min(1, r * 1.4) * (0.35 + 0.65 * smooth(0.4, 1.1, el)), /* across in front, clear of the clothes behind */ el + f(0.55) * pump, hand - f(1) * 0.14); };
 const pulse = (t, every, from, to, edge = 0.35) => { const q = t % every; return smooth(from, from + edge, q) * smooth(to, to - edge, q); };
 
 // ------------------------------------------------------------------------------------------------ one actor each
@@ -79,16 +89,16 @@ const MILO = {
 const SAGE = {
   posture(P) { P.rot('spine', 0.035); P.rot('chest', 0.03); P.rot('neck', 0.02); P.rot('head', -0.09); },
   idle(P, t, at, s) { // still, counting something. Pushes her glasses up; checks a watch that has stopped
-    const br = sin(t * 1.9), push = pulse(t, 13, 3, 4.7), watch = pulse(t, 13, 8, 10.6, 0.4); P.mov('chest', 0, br * 0.003, 0); P.rot('hips', 0, 0.1, 0); P.rot('chest', br * 0.012, -0.1 - 0.1 * watch, 0);
+    const br = sin(t * 1.9), push = pulse(t, 13, 3, 4.7), watch = pulse(t, 13, 8, 10.6, 0.4); P.mov('chest', 0, br * 0.004, 0); P.rot('hips', 0, 0.1, 0); P.rot('chest', br * 0.022, -0.1 - 0.1 * watch, 0); { const w = sin(t * 0.7), u = sin(t * 0.7 - 0.6), y = sin(t * 0.46 + 1); P.rot('spine', 0.012 * u, y * 0.05, w * 0.045); P.rot('chest', 0, y * 0.05, u * -0.03); P.rot('neck', 0, 0, -w * 0.02); shrug(P, br * 0.004); } /* a slow shift from hip to hip */
     leg(P, 'L', 0.02, -0.03, 0.01, 0.0); leg(P, 'R', 0.12, -0.24, 0.12, 0.05);
     arm(P, 'L', lerp(-0.15, 0.58, watch), lerp(1.09, 1.09, watch), lerp(0.5, 0.5, watch), lerp(1.63, 2.1, watch), lerp(0.74, 0.2, watch), lerp(-0.57, -0.3, watch)); fist(P, 'L', 0.95, 1.0, 0.7); // holding her cardigan shut
     arm(P, 'R', lerp(0.02, 1.28, push), lerp(0, 0.49, push), lerp(0.05, -0.1, push), lerp(0.14, 1.81, push), 0.12 * push, -0.55 * push); fist(P, 'R', lerp(0.32, 0.08, push), lerp(0.5, 0.2, push), lerp(0.35, 0.6, push));
     P.rot('head', -0.3 * watch - 0.05 * push, sin(t * 0.43) * 0.22 * (1 - watch) - 0.35 * watch, 0.05 * sin(t * 0.3)); P.rot('specs', 0.1 * smooth(8, 3, t % 13) * 0 + 0.12 * (1 - push) * smooth(0, 3, t % 13) * (t % 13 < 4 ? 1 : 0)); return 0;
   },
-  walk(P, ph, t, st, v) { const [s, o, j] = go(P, ph, 'walk', v, { w: -0.012, bob: -0.004 }); ride(P, s, o, 0.08, 0.06 + 0.08 * j, 0.012); arm(P, 'L', 0.2 - s * 0.06, 0.55, 0.02, 1.05); fist(P, 'L', 1.1); arm(P, 'R', -0.06 + s * lerp(0.42, 0.5, j), 0.14, 0.05, lerp(0.3, 0.95, j) + s * 0.18); fist(P, 'R', 0.3); P.rot('coat', -0.06 - 0.05 * abs(s)); }, // upright, one hand on the strap
-  sneak(P, ph, t, st, v) { const [s, o] = go(P, ph, 'sneak', v, { drop: 0.02 }); ride(P, s, o, 0.05, 0.36); P.rot('head', 0, sin(t * 0.9) * 0.3, 0); arm(P, 'L', 0.24, 0.6, 0.02, 1.2); fist(P, 'L', 1.1); arm(P, 'R', 0.7 + s * 0.1, 0, 0.16, 0.95, 0.5); fist(P, 'R', 0.05, 0.1, 0); P.rot('coat', -0.1); }, // a hand out in front, so she knows where the wall is
-  run(P, ph, t, st, v) { const [s, o] = go(P, ph, 'run', v, { lift: 0.03, tuck: 0.03 }); ride(P, s, o, 0.12, 0.2, 0.01); swing(P, s, 0.85, 1.55, 0.05, 0.05, { back: 0 }); for (const S of ['L', 'R']) fist(P, S, 0.05, 0.05, 0.1); P.rot('coat', -0.4 - abs(s) * 0.12); P.rot('specs', 0.08 * abs(cos(ph)), 0, 0.06 * s); }, // knees up, hands like blades: she looked up how
-  wary(P, ph, t) { const f = t * 1.4, n = Math.floor(f) % 4, m = (n + 3) % 4, e = smooth(0, 0.4, f % 1), y = lerp([-1, 0, 1, 0][m], [-1, 0, 1, 0][n], e); P.rot('head', 0.04, 0.55 * y, 0); P.rot('chest', 0, 0.12 * y, 0); P.rot('spine', 0.05); arm(P, 'R', 0.6 - 0.4 * abs(sin(ph)), 0.2, 0.08, 0.95); fist(P, 'R', lerp(m, n, e) * 0.2, 1.0); shrug(P, 0.018); }, // left, ahead, right, ahead. Counting doors
+  walk(P, ph, t, st, v) { const [s, o, j, a] = go(P, ph, 'walk', v, { w: -0.012, bob: -0.006, sway: 0.004, roll: 0.02 }); ride(P, s, o, lerp(0.13, 0.17, j), 0.07 + 0.08 * j, 0); supple(P, s, a, 1, 0.085); loose(P, 'L', ph, lerp(0.34, 0.42, j), lerp(0.45, 1.15, j), 0.07, 0.24); loose(P, 'R', ph, lerp(0.44, 0.54, j), lerp(0.3, 0.95, j), 0.07, 0.14); fist(P, 'L', 0.7, 0.9, 0.5); fist(P, 'R', 0.6, 0.8, 0.45); P.rot('coat', -0.06 - 0.05 * abs(s)); }, // tall and easy, long arms
+  sneak(P, ph, t, st, v) { const [s, o, , a] = go(P, ph, 'sneak', v, { drop: 0.02 }); ride(P, s, o, 0.1, 0.36, 0); supple(P, s, a, 0.6, 0.045); P.rot('head', 0, sin(t * 0.9) * 0.3, 0); arm(P, 'L', 0.24 - s * 0.12, 0.6, 0.04, 1.2 - s * 0.1); fist(P, 'L', 1.1); arm(P, 'R', 0.7 + s * 0.14, 0.05 * o, 0.16, 0.95 + s * 0.08, 0.5); fist(P, 'R', 0.05, 0.1, 0); P.rot('coat', -0.1); }, // a hand out in front, so she knows where the wall is
+  run(P, ph, t, st, v) { const [s, o, , a] = go(P, ph, 'run', v, { lift: 0.03, tuck: 0.03 }); ride(P, s, o, 0.21, 0.22, 0); supple(P, s, a, 1.1, 0.06); for (const S of ['L', 'R']) loose(P, S, ph, 0.85, 1.5, 0.07, 0.1, 0, 0.24); for (const S of ['L', 'R']) fist(P, S, 0.05, 0.05, 0.1); P.rot('coat', -0.4 - abs(s) * 0.12); P.rot('specs', 0.08 * abs(cos(ph)), 0, 0.06 * s); }, // knees up, hands like blades: she looked up how
+  wary(P, ph, t) { const f = t * 1.4, n = Math.floor(f) % 4, m = (n + 3) % 4, e = smooth(0, 0.4, f % 1), y = lerp([-1, 0, 1, 0][m], [-1, 0, 1, 0][n], e); P.rot('head', 0.04, 0.55 * y, 0); P.rot('chest', 0, 0.12 * y, 0); P.rot('spine', 0.05); loose(P, 'L', ph, 0.28, 0.95, 0.08, 0.3, 0.05, 0.14); fist(P, 'L', 0.9); arm(P, 'R', 0.6 - 0.4 * abs(sin(ph)), 0.2, 0.08, 0.95); fist(P, 'R', lerp(m, n, e) * 0.2, 1.0); shrug(P, 0.018); }, // left, ahead, right, ahead. Counting doors
   flinch(P, k) { P.rot('spine', 0.12 * k); P.rot('head', 0.12 * k, 0.25 * k, 0); shrug(P, 0.035 * k); P.mov('hips', 0, 0.012 * k, 0.05 * k); P.rot('specs', 0.3 * k, 0, 0.12 * k); arm(P, 'L', 0.3 * k, 0, 0.4 * k, -0.2 * k); }, // stiff as a ruler; only the glasses jump
   scared(P, t) { // flat against a wall that is not there; glasses crooked, a fist at her throat, one hand out to stop everybody
     const j = sin(t * 38) * 0.012; arm(P, 'R', 0.07 + j, 1.07, 0.03, 2.31, 0.39, -0.7); fist(P, 'R', 1.1, 1.1, 0.4); arm(P, 'L', 0.75 - j, -0.2, 0.42, 0.55, 0.9); fist(P, 'L', -0.1, 0.05, -0.2);
@@ -116,13 +126,13 @@ const DEX = {
 const IVY = {
   posture(P) { P.rot('chest', -0.03); P.rot('neck', -0.05); P.rot('head', 0.05); },
   idle(P, t, at, s) { // so still that when her head tips over, slowly, and stays there, you notice
-    const br = sin(t * 1.4), tilt = pulse(t, 12, 3, 9, 1.4), sway = sin(t * 0.5); P.rot('hips', 0, 0, sway * 0.02); P.rot('chest', br * 0.014, 0, -sway * 0.02);
+    const br = sin(t * 1.4), tilt = pulse(t, 12, 3, 9, 1.4), sway = sin(t * 0.5); P.rot('hips', 0, 0, sway * 0.02); P.rot('chest', br * 0.024, sin(t * 0.37) * 0.05, -sin(t * 0.5 - 0.6) * 0.04); P.rot('spine', 0, sin(t * 0.37 + 0.4) * 0.04, sway * 0.035); shrug(P, br * 0.004);
     leg(P, 'L', 0.02, -0.03, 0.02, -0.03); leg(P, 'R', 0.02, -0.03, 0.02, -0.03); for (const S of ['L', 'R']) { arm(P, S, 0.06, 0.88, 0.31 + br * 0.006, 1.0, -0.15, S === 'L' ? -0.31 : -0.57); fist(P, S, 0.95, 1.05, 0.6); } P.rot('ftL', 0, 0.22, 0); P.rot('ftR', 0, -0.22, 0); // toes in
     P.rot('head', -0.04 * tilt, sin(t * 0.33) * 0.1 * (1 - tilt), 0.36 * tilt); return 0;
   },
-  walk(P, ph, t, st, v) { const [s, o, j] = go(P, ph, 'walk', v, { w: -0.018, bob: lerp(-0.008, 0.012, smooth(2.1, 3.3, v)), lift: -0.02, tuck: -0.04 * smooth(2.1, 3.3, v), sway: -0.006, toe: -0.06, drop: 0 }); ride(P, s, o, 0.06, 0.1 + 0.05 * j, 0.008); swing(P, s, lerp(0.18, 0.26, j), lerp(0.3, 0.7, j), 0.08, 0.2, { back: 0.02, pump: 0.08 }); for (const S of ['L', 'R']) fist(P, S, 0.3); P.rot('coat', -0.05 * abs(s)); }, // hardly a sound, hardly a bounce
-  sneak(P, ph, t, st, v) { const [s, o] = go(P, ph, 'sneak', v, { w: -0.02, drop: 0.03 }); ride(P, s, o, 0.03, 0.34, 0.01); P.rot('head', 0, sin(t * 0.8) * 0.3, 0.06); for (const S of ['L', 'R']) { arm(P, S, 0.4, 0.75, 0.04, 1.6); fist(P, S, 0.8); } }, // she could do this all day
-  run(P, ph, t, st, v) { const [s, o] = go(P, ph, 'run', v, { w: -0.008, bob: 0.008 }); ride(P, s, o, 0.07, 0.42, 0.01); swing(P, s, 0.5, 1.35, 0.1, 0.35, { back: -0.1, pump: 0.1 }); for (const S of ['L', 'R']) fist(P, S, 0.7); P.rot('coat', -0.2); }, // small and quick, elbows in, chin down
+  walk(P, ph, t, st, v) { const [s, o, j, a] = go(P, ph, 'walk', v, { w: -0.018, bob: lerp(-0.008, 0.012, smooth(2.1, 3.3, v)), lift: -0.02, tuck: -0.04 * smooth(2.1, 3.3, v), sway: -0.002, toe: -0.06, drop: 0, roll: 0.015 }); ride(P, s, o, lerp(0.11, 0.15, j), 0.1 + 0.05 * j, 0); supple(P, s, a, 0.8, 0.075); for (const S of ['L', 'R']) loose(P, S, ph, lerp(0.3, 0.42, j), lerp(0.35, 0.85, j), 0.1, 0.24, 0, 0.18); for (const S of ['L', 'R']) fist(P, S, 0.65, 0.85, 0.5); P.rot('coat', -0.05 * abs(s)); }, // hardly a sound, hardly a bounce
+  sneak(P, ph, t, st, v) { const [s, o, , a] = go(P, ph, 'sneak', v, { w: -0.02, drop: 0.03 }); ride(P, s, o, 0.09, 0.34, 0); supple(P, s, a, 0.6, 0.045); P.rot('head', 0, sin(t * 0.8) * 0.3, 0.06); for (const [S, d] of [['L', 1], ['R', -1]]) { arm(P, S, 0.4 - s * d * 0.1, 0.75, 0.04, 1.6 - s * d * 0.08); fist(P, S, 0.8); } }, // she could do this all day
+  run(P, ph, t, st, v) { const [s, o, , a] = go(P, ph, 'run', v, { w: -0.008, bob: 0.004 }); ride(P, s, o, 0.18, 0.38, 0); supple(P, s, a, 1, 0.04); for (const S of ['L', 'R']) loose(P, S, ph, 0.68, 1.35, 0.1, 0.3, -0.08, 0.2); for (const S of ['L', 'R']) fist(P, S, 0.7); P.rot('coat', -0.2); }, // small and quick, elbows in, chin down
   wary(P, ph, t) { P.rot('spine', -0.16); P.rot('chest', -0.12); P.rot('head', 0.2, sin(t * 0.9) * 0.35, 0.08); shrug(P, 0.03); for (const S of ['L', 'R']) { arm(P, S, 0.34, 0.85, -0.04, 1.75); fist(P, S, 0.8); } }, // sleeves together, as small as she goes
   flinch(P, k) { P.mov('hips', 0, -0.07 * k, 0.02 * k); P.rot('spine', -0.22 * k); P.rot('head', -0.2 * k, 0, 0.12 * k); shrug(P, 0.05 * k); for (const S of ['L', 'R']) leg(P, S, 0.4 * k, -0.7 * k, 0.3 * k); }, // folds up like paper, without a sound
   scared(P, t) { // both sleeves over her mouth. She does not shake; she stops

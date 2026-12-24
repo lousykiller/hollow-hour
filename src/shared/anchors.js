@@ -207,7 +207,8 @@ const list = [
   {id:'c2_17',room:'dining',x:-13,y:0,z:2.4,ry:0,type:'wp'},
   {id:'c2_18',room:'dining',x:-9.7,y:0,z:1.2,ry:0,type:'wp'},
   {id:'c2_19',room:'dining',x:-9.6,y:0,z:-3.8,ry:0,type:'wp'},
-  {id:'c2_end',room:'foyer',x:2.2,y:0,z:13.8,ry:0,type:'zone'}, // the night-light by the front door
+  {id:'gu_way',room:'foyer',x:5.5,y:0,z:14.1,ry:0,type:'wp'}, // in front of the guest room, where two of the runs end
+  {id:'c2_end',room:'guestroom',x:9.5,y:0,z:13.9,ry:0,type:'zone'}, // the night-light in the guest room
   {id:'c3_s',room:'piproom',x:-18.8,y:5,z:-4.4,ry:0,type:'zone'},
   {id:'c3_hs',room:'piproom',x:-12,y:5,z:-4,ry:90,type:'foe'},
   {id:'c3_1',room:'piproom',x:-17,y:5,z:1.6,ry:0,type:'wp'},
@@ -224,7 +225,7 @@ const list = [
   {id:'c3_12',room:'dining',x:-8.2,y:0,z:2,ry:0,type:'wp'},
   {id:'c3_13',room:'foyer',x:-3.9,y:0,z:2.4,ry:0,type:'wp'},
   {id:'c3_14',room:'foyer',x:-1.6,y:0,z:9,ry:0,type:'wp'},
-  {id:'c3_end',room:'foyer',x:2.2,y:0,z:13.8,ry:0,type:'zone'}, // the night-light by the front door
+  {id:'c3_end',room:'guestroom',x:9.5,y:0,z:13.9,ry:0,type:'zone'}, // the night-light in the guest room
   {id:'c4_s',room:'workshop',x:0,y:0,z:-4,ry:0,type:'zone'},
   {id:'c4_hs',room:'workshop',x:0,y:0,z:-11.8,ry:0,type:'foe'},
   {id:'c4_1',room:'foyer',x:0,y:0,z:0.5,ry:0,type:'wp'},

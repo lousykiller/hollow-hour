@@ -17,7 +17,7 @@ const { createGuard } = await import('../../src/guard.js'); let t = 1e12; const 
 let g = createGuard(now, 'a'); assert.equal(g.light, 0); g.busy(true); t += 6e4;
 g = createGuard(now, 'a'); assert.equal(g.light, 1, 'after a crash, one step'); g.busy(true); t += 5 * 6e4; g.busy(false); assert.equal(saved().light, 1);
 g = createGuard(now, 'a'); assert.equal(g.light, 1); g.busy(true); t += 16 * 6e4; g.busy(false); assert.equal(saved().light, 0, 'a good visit takes it back');
-box['hh.guard'] = JSON.stringify({ light: 2, at: t, n: 2, died: ['x'] }); g = createGuard(now, 'b'); assert.equal(g.light, 0, 'a new version starts afresh'); assert.equal(g.died.length, 1, 'and keeps the note of what happened');
+box['hh.guard'] = JSON.stringify({ light: 2, at: t, n: 2, died: ['x'] }); g = createGuard(now, 'b'); assert.equal(g.light, 1, 'a new version takes one step back at most while the crash is fresh'); g.busy(true); g.say('kitchen'); g.note('sfx:pan'); t += 1500; g.note('cook_1'); assert.match(saved().doing, /kitchen.*sfx:pan 2s, cook_1 0s/); box['hh.guard'] = JSON.stringify({ light: 2, at: t, n: 2, died: ['x'] }); t += 4 * 864e5; g = createGuard(now, 'c'); assert.equal(g.light, 0, 'and starts afresh after some days'); assert.equal(g.died.length, 1, 'and keeps the note of what happened');
 
 const { loadSettings, saveSettings } = await import('../../src/ui/settings.js');
 assert.equal(loadSettings().view, 'third'); box['hh-settings'] = JSON.stringify({ view: 'first', music: 0.2 }); assert.equal(loadSettings().view, 'third', 'a phone that saved the old default'); assert.equal(loadSettings().music, 0.2);

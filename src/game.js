@@ -1,4 +1,5 @@
 // One running game on one phone: takes input, moves you, feeds the host, and hands a smoothed picture to render, sound and UI.
+import { SMALL_HOW } from './shared/powers.js';
 import { createPresence } from './audio/presence.js';
 import { createVoice } from './audio/voice.js';
 import { createSession } from './net/session.js';
@@ -25,7 +26,7 @@ export function line(id, ev = {}) {
 }
 
 const leads = id => id === 'cases:hand' || id === 'cases:hand2';   // nobody runs with her
-export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, gives = false, transport: given, settings = {}, onStatus, onRoster, onBuild }) {
+export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, gives = false, transport: given, settings = {}, onStatus, onRoster, onBuild, note = () => {} }) {
   let mover = createMover(me.char); const world = getWorld(), interp = createInterp();
   let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, halo = 0, saveT = 0, stepAcc = 0, charNow = me.char, hitT = {}, others = {}, voAct = null, stuckT = 0;
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
@@ -35,10 +36,11 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     silence: s => s?.lobby || (s?.stepT ?? 99) < 25 ? 12000 : 4000 }); // phones stall while the house loads: be patient then
   const mine = () => state?.players[session.pid];
   const gentle = () => ui.settings?.scares === 'gentle';
-  const voice = createVoice(i => session.sendIntent(i)); let told = false;
+  const voice = createVoice(i => session.sendIntent(i)); let told = false, taught = false;
   const send = i => { if (i.t === 'breath') voice.button(i.on); session.sendIntent(i); };
 
   function onEvent(e) {
+    note(e.t === 'say' || e.t === 'toast' || e.t === 'text' ? e.id : e.k ? `${e.t}:${e.k}` : e.t);
     switch (e.t) {
       case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; if (l.who === 'wren' && state && !state.flags.wren_found && state.act < 4 && !/mimic/.test(e.id)) l.radio = 1; if (e.now) l.now = 1; if (e.us) l.at = { x: e.x, y: e.y, z: e.z }; ui.say(l); break; }
       case 'sfx': audio.sfx(e.k, { x: e.x, y: e.y, z: e.z, vol: e.vol, rate: e.rate, occluded: behind(e) }); break;
@@ -54,6 +56,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
       case 'checkpoint': audio.sfx('hint'); break;
       case 'badge': { const l = line('badge_' + e.k); audio.sfx('badge'); ui.event({ ...e, text: l.missing ? undefined : l.text }); break; }
       case 'locked': break;
+      case 'took': if (!taught) { taught = true; ui.toast({ text: SMALL_HOW, icon: 'throw' }); } break;
       default:
     }
     if (e.t === 'chat' || e.t === 'emote') ui.event?.(e, state); panels?.event?.(e, state); actors.event?.(e, state);

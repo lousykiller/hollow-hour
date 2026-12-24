@@ -22,6 +22,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
   const fresh = !state; state = state || newState(seed, settings); if (fresh && settings?.lobby) { state.lobby = 1; delete state.settings.lobby; } const mods = [...FEATURES, ...FOES], byId = Object.fromEntries(mods.map(m => [m.id, m]));
   const guard = (m, k, ...a) => { try { return m[k]?.(...a); } catch (e) { sim.errors.push(`${m.id}.${k}: ${e.stack || e}`); if (sim.errors.length > 50) sim.errors.shift(); if (sim.strict) throw e; } };
   const api = makeApi(state, world, { broadcast: ev => { for (const m of mods) guard(m, 'event', api, ev); }, goto: s => QUEST.goto(api, s) });
+  const HITS = mods.filter(m => m.struck); api.struck = (foe, o) => HITS.length ? HITS.some(m => guard(m, 'struck', api, foe, o)) : null; // something thrown has touched a foe: true when somebody saw to it, null when nobody ever does. o = { pid, k: 'light' | 'heavy', x, y, z }
   const run = (kind, pid, id, extra) => { const [f, ...k] = id.split(':'); if (f === 'core') return core(kind, pid, k[0], k.slice(1).join(':')); const m = byId[f]; if (m) guard(m, kind, api, pid, id, extra); };
   function core(kind, pid, what, arg) {
     const p = state.players[pid]; if (kind === 'hold') return;

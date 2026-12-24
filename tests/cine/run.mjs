@@ -1,19 +1,21 @@
 // node tests/cine/run.mjs : cutscene data and rules, with nothing drawn. The pictures are checked with tools/cine.mjs.
-import { SCENES, sayLen } from '../../src/shared/scenes.js'; import { SCRIPT } from '../../src/shared/script.js';
+import { SCENES, sceneOf, sayLen } from '../../src/shared/scenes.js'; import { SCRIPT } from '../../src/shared/script.js';
 import { SFX } from '../../src/audio/sfx.js'; import { INTENSE } from '../../src/audio/sfx_intense.js'; import { COMEDY } from '../../src/audio/sfx_comedy.js'; import { CINE } from '../../src/audio/sfx_cine.js'; import { TRACKS } from '../../src/audio/music.js';
 import { createSim } from '../../src/sim/index.js'; import { WAIT_REST, WAIT_FIRST } from '../../src/sim/features/scenes.js'; import { pathAt, shotAt } from '../../src/render/cine/kit.js'; import { existsSync, readFileSync } from 'node:fs';
 let n = 0, bad = 0; const ok = (v, what) => { n++; if (!v) { bad++; console.log('FAIL', what); } };
 const score = JSON.parse(readFileSync('public/music/index.json', 'utf8'));
 const sounds = { ...SFX, ...INTENSE, ...COMEDY, ...CINE }, vo = existsSync('public/vo/index.json') ? JSON.parse(readFileSync('public/vo/index.json', 'utf8')).lines : {};
-for (const [k, s] of Object.entries(SCENES)) for (const way of s.cues.some(q => q[3]?.if) ? ['shut', 'ger', 'noger'] : [null]) { // a cue with an `if` belongs to one telling of the scene; each is checked on its own
+const WHO = ['dex', 'milo', 'ivy', 'sage'], mixes = [[]]; for (const m of mixes) if (m.length < 4) for (const w of WHO) if (!m.includes(w)) mixes.push([...m, w]);
+const all = Object.entries(SCENES).flatMap(([k, s]) => s.tell ? mixes.slice(1).map(m => [k, sceneOf(k, { cast: m }), m.join()]) : [[k, s]]); // a scene that depends on who is playing is checked for every party there can be
+for (const [k, s] of all) for (const way of s.cues.some(q => q[3]?.if) ? ['shut', 'ger', 'noger'] : [null]) { // a cue with an `if` belongs to one telling of the scene; each is checked on its own
   let end = 0, who = null, last = -1;
   for (const [t, kind, key, o = {}] of s.cues) {
     if (o.if && o.if !== way) continue;
     ok(t >= last - 0.001 || kind !== 'say', `${k}: ${key} is out of order`); if (kind === 'say') last = t; ok(t < s.dur, `${k}: ${key} comes after the end`);
     if (kind === 'sfx') ok(sounds[key], `${k}: no sound ${key}`); if (kind === 'music' && key) ok(score.tracks[key] || TRACKS[key], `${k}: no music ${key}`); if (kind === 'cue') ok(score.sounds[key], `${k}: no sound ${key}`);
-    if (kind !== 'say') continue; const l = SCRIPT[key]; ok(l, `${k}: no words for ${key}`); if (!l) continue;
+    if (kind === 'voice') ok(SCRIPT[key] && vo[key + '.0'], `${k}: no recording of ${key}`); if (kind !== 'say' || o.quiet) continue; const l = SCRIPT[key]; ok(l, `${k}: no words for ${key}`); if (!l) continue;
     const secs = Math.max(0, ...Object.entries(vo).filter(([id]) => id.startsWith(key + '.')).map(e => e[1][1])) || sayLen(l.text);
-    ok(t >= end - (l.who === who ? 0 : o.over || 0.6), `${k}: ${key} at ${t} starts ${(end - t).toFixed(1)} s before the last line is done`); end = t + secs; who = l.who; ok(end <= s.dur, `${k}: ${key} is cut off by the end`);
+    ok(t >= end - (l.who === who ? 0 : o.over || 0.6), `${k}: ${key} at ${t} starts ${(end - t).toFixed(1)} s before the last line is done`); end = t + secs; who = l.who; ok(!o.p && !o.who || vo[key + '.0'] || vo[key + '.0.' + o.who], `${k}: ${o.who || ''} has no ${key}`); ok(end <= s.dur, `${k}: ${key} is cut off by the end`);
   }
 }
 // ---- the rules, in the real sim
@@ -30,6 +32,8 @@ const seen = (s, ...pids) => { for (const p of pids) s.state.players[p].seen = s
 { const s = game('a'); s.intent('a', { t: 'start' }); s.intent('a', { t: 'here' }); run(s, 4, 'a'); s.addPlayer('late', { char: 'ivy' }); ok(s.state.players.late.st === 'scene', 'a late friend joins the scene part way'); const j = JSON.stringify(s.state); ok(createSim({ state: JSON.parse(j) }).state.scene.k === 'intro', 'the scene survives a new host'); }
 for (const [whole, short] of [[['a', 'b'], true], [['a'], false]]) { const s = game('a', 'b'); s.intent('a', { t: 'start' }); for (const p of 'ab') s.intent(p, { t: 'here', seen: 1, whole: whole.includes(p) ? 1 : 0 }); run(s, 1, 'a', 'b'); const T = s.state.t - s.state.scene.t0, D = SCENES.intro;
   ok(short ? s.state.scene.data.again && T > D.again && T < D.again + 1.2 : !s.state.scene.data.again && T < 1.2, short ? 'a party that has all watched it starts at the window' : 'one new friend, and everybody sees the whole opening'); if (short) { run(s, D.dur - D.again + 0.5, 'a', 'b'); ok(!s.state.scene && s.state.players.a.st === 'ok', 'the short opening ends where the long one does'); } }
+{ const t = m => sceneOf('title', { cast: m }).at; for (const m of mixes.slice(1)) { const q = t(m); ok(q.stop.every(x => x < q.who) && q.rise - q.who > 1.5 && Math.abs(q.bolt - q.rise - 7) < 0.02 && q.dont - q.bolt >= 2, `title: ${m.join()}: laughs stop, somebody asks, nothing, then the climb and the lightning`); }
+  const s = game('a', 'b', 'c'); s.api.scene('title'); ok(s.state.scene.data.cast.join() === 'dex,milo,ivy' && s.state.scene.dur === sceneOf('title', { cast: ['dex', 'milo', 'ivy'] }).dur, 'the title scene is told for the party that is there'); }
 // ---- the little maths
 ok(Math.abs(pathAt([[0, 0, 0], [2, 0, -4]], 1).z + 2) < 1e-6 && Math.abs(pathAt([[0, 0, 0], [2, 0, -4]], 1).yaw) < 1e-6, 'walking north faces north'); ok(pathAt([[0, 0, 0], [2, 4, 0]], 9).x === 4 && Math.abs(pathAt([[0, 0, 0], [2, 4, 0]], 9).yaw + Math.PI / 2) < 1e-6, 'stops where the path ends, facing the same way');
 const sh = [{ t: 0, pos: [0, 0, 0], look: [0, 0, -1], fov: 40 }, { t: 2, pos: [1, 0, 0], look: [0, 0, -1], fov: 40 }]; ok(shotAt(sh, 1.9, 4).i === 0 && shotAt(sh, 2, 4).i === 1, 'cuts land on time'); ok(shotAt(sh, 1, 4, { aspect: 0.46 }).shot.fov > 60, 'tall phones see wider');

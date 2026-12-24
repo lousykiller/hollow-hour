@@ -7,8 +7,8 @@ import { hunted } from './lib.js';
 export const WAIT_S = 20, GAP_S = 9;
 const F = s => s.flags, some = (s, t) => Object.entries(s.players).some(([k, p]) => p.st !== 'away' && t(p, k));
 export const WHEN = {
-  plan: s => s.puz.plan?.got && s.step === 'a1_plan', cards: s => F(s).places_done, song: s => F(s).piano_done, kitchen: s => F(s).kitchen_open && s.step === 'a2_sneak', power: s => F(s).power_on, suet: s => F(s).suet_rest && F(s).soup_eaten, dolls: s => F(s).dollhouse_done, nettle: s => F(s).nettle_rest, wren: s => F(s).carry_done,
-  flower: s => F(s).flower_open, thorne: s => F(s).thorne_rest, books: s => F(s).library_done, clocks: s => F(s).gallery_done, latch: s => F(s).latch_rest && F(s).goodnights, wind: s => F(s).house_wound, machine: s => F(s).cylinders_in, voice: s => F(s).hush_voice, gerald: s => F(s).gerald_found,
+  plan: s => s.puz.plan?.got && s.step === 'a1_plan', cards: s => F(s).places_done, song: s => F(s).piano_done, kitchen: s => F(s).kitchen_open && s.step === 'a2_sneak', power: s => F(s).power_on, away: s => F(s).cook_done, cook: s => F(s).suet_calm, suet: s => F(s).suet_rest && F(s).soup_eaten, dolls: s => F(s).dollhouse_done, nanny: s => F(s).nettle_calm, nettle: s => F(s).nettle_rest, wren: s => F(s).carry_done,
+  flower: s => F(s).flower_open, gardener: s => F(s).thorne_calm, thorne: s => F(s).thorne_rest, books: s => F(s).library_done, clocks: s => F(s).gallery_done, butler: s => F(s).latch_pinned, latch: s => F(s).latch_rest && F(s).goodnights, wind: s => F(s).house_wound, machine: s => F(s).cylinders_in, voice: s => F(s).hush_voice, gerald: s => F(s).gerald_found,
 };
 // Holding your breath is only worth knowing at the moment itself, and only to whoever is being listened to (f.ear, sim/foes/listen.js).
 export const FIRST = {
