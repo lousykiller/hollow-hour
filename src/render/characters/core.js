@@ -410,7 +410,7 @@ export class Poser {
     this.t = new Float32Array(n); this.out = new Float32Array(n); this.off = new Float32Array(n); this.vel = new Float32Array(n);
     this.key = null; this.first = true;
   }
-  begin() { this.t.fill(0); for (let i = 6; i < this.t.length; i += CH) this.t[i] = 1; }
+  begin() { this.frame = (this.frame || 0) + 1; this.t.fill(0); for (let i = 6; i < this.t.length; i += CH) this.t[i] = 1; }
   i(bone) { const i = this.rig.index[bone]; return i === undefined ? -1 : i * CH; }
   rot(bone, x = 0, y = 0, z = 0) { const i = this.i(bone); if (i < 0) return; this.t[i] += x; this.t[i + 1] += y; this.t[i + 2] += z; }
   mov(bone, x = 0, y = 0, z = 0) { const i = this.i(bone); if (i < 0) return; this.t[i + 3] += x; this.t[i + 4] += y; this.t[i + 5] += z; }
