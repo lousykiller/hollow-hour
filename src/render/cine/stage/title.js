@@ -3,7 +3,7 @@ import { cueAt, SCENES } from '../../../shared/scenes.js';
 import { strain } from '../../../shared/clocktry.js';
 import { mix, smooth } from '../kit.js';
 
-const at = id => cueAt('title', id), SLAM = at('door_slam'), POP = at('lights_pop'), TRIES = SCENES.title.tries, DIAL = TRIES[0] - 0.9, BELL = TRIES.at(-1) + 1.6, END = SCENES.title.dur, BACK = END - 1.4; // DIAL: up to the clock. BELL: it has been dragged back for good. // BACK: somebody on the balcony
+const at = id => cueAt('title', id), SLAM = at('door_slam'), POP = at('lights_pop'), TRIES = SCENES.title.tries, DIAL = TRIES[0] - 0.9, BELL = TRIES.at(-1) + 1.6, END = SCENES.title.dur, BACK = END - 1.5; // DIAL: up to the clock. BELL: it has been dragged back for good. // BACK: somebody on the balcony
 const FACE = [0, 7.2, 0.6];
 
 export default function title(c) {
