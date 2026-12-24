@@ -2,7 +2,7 @@
 import { few, nearly } from './util.js';
 import { pulled } from './pull.js';
 import { LATCH } from '../../shared/foes.js';
-import { caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, sees, yawTo, turn, wrap, canCatch, size, TAU, knows, learn, teach } from './util.js';
+import { caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, sees, yawTo, turn, wrap, canCatch, size, TAU, knows, learn, teach, meet } from './util.js';
 const C = { x: 20, z: -10, y: 0 };
 // The waltz is a pure function of time and slot, so nothing about it needs to be synced or can drift.
 const orbit = (i, n, t) => { const ring = i % 2, a = i / n * TAU + t * (ring ? -0.36 : 0.3), rx = ring ? 6.6 : 3.7, rz = ring ? 7.4 : 4.2, w = 0.5 * Math.sin(t * 1.7 + i); return { x: C.x + Math.cos(a) * (rx + w), z: C.z + Math.sin(a) * (rz + w), spin: a * 2 + t * 1.5 }; };
@@ -52,7 +52,7 @@ export default {
   // "May I take your coat?" He meets each guest at the door they came in by, bows, and lifts the shadow off their shoulders.
   coats(api, f, B, dt) {
     const s = api.state, ps = upright(s).filter(p => p.x > 10.2), T = f.took ||= []; B.ph = 0; if (!ps.length && !T.length) { f.vis = 0; return; }
-    if (!f._door) { const p = ps[0], z = p.z < -10.5 ? -16 : -5; f._door = z; Object.assign(f, { x: 14, y: 0, z, yaw: Math.PI / 2, vis: 1 }); setMode(f, 'bow'); api.say('case_latch_announce', { who: 'latch' }); later(api, 2.2, 'case_latch_coat', 'latch'); api.sfx('latch_ahem', f.x, 1.8, f.z); f._ct = 0; }
+    if (!f._door) { if (meet(api, 'latch')) return; const p = ps[0], z = p.z < -10.5 ? -16 : -5; f._door = z; Object.assign(f, { x: 14, y: 0, z, yaw: Math.PI / 2, vis: 1 }); setMode(f, 'bow'); api.say('case_latch_announce', { who: 'latch' }); later(api, 2.2, 'case_latch_coat', 'latch'); api.sfx('latch_ahem', f.x, 1.8, f.z); f._ct = 0; }
     f._ct += dt; const near1 = ps.filter(p => !T.includes(p.pid)).sort((a, b) => dist(a, f) - dist(b, f))[0]; if (near1) turn(f, yawTo(f, near1), 5, dt); setMode(f, 'bow');
     if (near1 && f._ct > 2.4 && (dist(near1, f) < 4.5 || f._ct > 9)) { T.push(near1.pid); f._ct = 1.4; api.emit({ t: 'scare', k: 'shadow_taken', to: near1.pid, x: near1.x, y: near1.y, z: near1.z }); api.sfx('shadow_tear', near1.x, 1, near1.z); if (T.length === 1) later(api, 4, 'case_latch_shadow', near1.pid); }
     if (T.length && (!near1 && f._ct > 3.2 || f._ct > 12)) { s.flags.latch_met = 1; B.ph = 1; B.t = 0; B.tap = 7; api.music('waltz'); }

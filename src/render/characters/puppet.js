@@ -32,7 +32,7 @@ function drawFace(g, { expr, open }, st) {
   if (h.freckles) { g.fillStyle = 'rgba(96,44,20,0.55)'; for (const d of [-1, 1]) for (const [a, b] of [[0.05, -0.05], [0.062, -0.058], [0.075, -0.05], [0.057, -0.068], [0.07, -0.07], [0.088, -0.062]]) { g.beginPath(); g.arc(X(d * a + 0.003 * d), Y(b), 2.1, 0, TAU); g.fill(); } }
   if (h.old) { g.strokeStyle = `rgba(70,34,22,${0.5 * h.old})`; g.lineWidth = 2; g.beginPath(); for (const d of [-1, 1]) { g.moveTo(X(d * 0.03), Y(-0.062)); g.quadraticCurveTo(X(d * 0.056), Y(-0.082), X(d * 0.058), Y(-0.108)); for (const k of [0, 1]) { g.moveTo(X(d * 0.112), Y(0.008 - k * 0.012)); g.lineTo(X(d * 0.128), Y(0.014 - k * 0.024)); } g.moveTo(X(d * 0.034), Y(-0.045)); g.quadraticCurveTo(X(d * 0.066), Y(-0.06), X(d * 0.1), Y(-0.042)); } for (const y of [0.088, 0.1]) { g.moveTo(X(-0.05), Y(y)); g.quadraticCurveTo(X(0), Y(y + 0.007), X(0.05), Y(y)); } g.stroke(); }
   // brows: two brush strokes
-  const B = { neutral: [0, 0], smile: [0.004, 0.002], scared: [0.02, -0.004], talk: [0.004, 0.002], asleep: [-0.004, -0.006], grit: [-0.014, 0.008], sad: [0.015, -0.01], tired: [0.004, -0.01], sing: [0.012, 0] }[expr] || [0, 0];
+  const B = { neutral: [0, 0], smile: [0.004, 0.002], scared: [0.02, -0.004], talk: [0.004, 0.002], asleep: [-0.004, -0.006], grit: [-0.014, 0.008], sad: [0.015, -0.01], tired: [0.004, -0.01], sing: [0.012, 0], brave: [0.022, -0.004] }[expr] || [0, 0];
   const bw = h.browW ?? 1; g.fillStyle = h.line; for (const d of [-1, 1]) { const q = d < 0 && expr === 'neutral' && h.smirk ? 0.006 : 0, y0 = 0.058 + B[0] + (sc ? 0.008 : 0), y1 = 0.057 + B[1] + q, ym = 0.073 + (B[0] + B[1]) / 2 + q; g.beginPath(); g.moveTo(X(d * 0.022), Y(y0)); g.quadraticCurveTo(X(d * 0.065), Y(ym + 0.01 * bw), X(d * 0.116), Y(y1)); g.quadraticCurveTo(X(d * 0.065), Y(ym - 0.009 * bw), X(d * 0.024), Y(y0 - 0.015 * bw)); g.closePath(); g.fill(); }
   // mouth: carved, so every shape has a dark inside and a worn lip
   const my = -0.118, mw = h.mouth ?? 1, line = (pts, w) => { pts = pts.map((v, i) => (i % 2 ? v : v * mw)); g.strokeStyle = h.line; g.lineWidth = w; g.beginPath(); g.moveTo(X(pts[0]), Y(pts[1])); g.quadraticCurveTo(X(pts[2]), Y(pts[3]), X(pts[4]), Y(pts[5])); g.stroke(); };
@@ -40,11 +40,12 @@ function drawFace(g, { expr, open }, st) {
   if (open > 0.05) hole(0.026 + (sc ? 0 : 0.008), 0.006 + open * 0.024, !sc); else if (expr === 'sing') hole(0.016, 0.02); else if (expr === 'scared') hole(0.018, 0.021, false, -0.004); else if (expr === 'asleep') hole(0.009, 0.007);
   else if (expr === 'grit') { g.fillStyle = '#d9cfb6'; g.strokeStyle = h.line; g.lineWidth = 4; g.beginPath(); g.roundRect(X(0.036), Y(my + 0.011), 68, 19, 5); g.fill(); g.stroke(); g.lineWidth = 2; for (let i = -2; i <= 2; i++) { g.beginPath(); g.moveTo(X(i * 0.0115), Y(my + 0.011)); g.lineTo(X(i * 0.0115), Y(my - 0.011)); g.stroke(); } }
   else if (expr === 'smile') { line([0.042, my + 0.012, 0, my - 0.028, -0.042, my + 0.012], 5.5); line([0.046, my + 0.018, 0.044, my + 0.012, 0.038, my + 0.009], 4); line([-0.046, my + 0.018, -0.044, my + 0.012, -0.038, my + 0.009], 4); }
+  else if (expr === 'brave') { line([0.034, my - 0.006, 0.006, my + 0.006, -0.036, my + 0.007], 5.5); line([-0.034, my + 0.014, -0.041, my + 0.01, -0.039, my + 0.003], 3.6); } // one corner goes up. The other will not
   else if (expr === 'sad' || expr === 'tired') line([0.03, my - 0.008, 0, my + 0.012, -0.03, my - 0.008], 5.5);
   else { line([0.032, my, 0, my - 0.013, -0.036, my + (h.smirk ? 0.009 : 0.001)], 5.5); if (h.smirk) line([-0.034, my + 0.014, -0.041, my + 0.009, -0.039, my + 0.003], 3.6); }
   g.strokeStyle = 'rgba(60,24,18,0.45)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(0.012), Y(my - 0.03)); g.quadraticCurveTo(X(0), Y(my - 0.034), X(-0.012), Y(my - 0.03)); g.stroke();
 }
-const LIDS = { neutral: -0.1, smile: -0.04, scared: -0.3, talk: 0.02, asleep: 1, grit: 0.34, sad: 0.12, tired: 0.5, sing: 0.85 };
+const LIDS = { neutral: -0.1, smile: -0.04, scared: -0.3, talk: 0.02, asleep: 1, grit: 0.34, sad: 0.12, tired: 0.5, sing: 0.85, brave: -0.22 };
 
 const HEM = { front: -0.13, lift: -0.03, tuck: -0.05, drop: -0.03, w: -0.015 }; // under a nightgown knees stay low and steps go out behind
 const LEGS = ['hips', 'thL', 'thR', 'knL', 'knR', 'ftL', 'ftR'];
@@ -77,7 +78,7 @@ export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 
     // face: painted mouth and brows, glass eyes, leather lids
     const expr = autoFace[anim] || (s.scared ? 'scared' : 'neutral'), talk = anim === 'scream' || anim === 'dragged' ? 1 : anim === 'wakeGasp' && c.animT > 0.3 && c.animT < 2.2 ? 0.8 : s.talk || 0; face.update(d, expr, talk, ex, ey); if (face.forced === 'scare') face.forced = 'scared';
     const now = face.forced || expr, shut = h.china ? LIDS[now] ?? 0.1 : face.blink > 0 ? 1 : LIDS[now] ?? 0.1; lid += (Math.min(1, shut + (now === 'asleep' || !h.china && face.blink > 0 ? 0 : h.lid ?? 0)) - lid) * (1 - Math.exp(-d * (face.blink > 0 ? 60 : 22)));
-    for (const [S, k] of [['L', -1], ['R', 1]]) { P.rot('eye' + S, face.ly * 0.42, -face.lx * 0.5 + k * 0.03, 0); P.rot('lid' + S, -lid * 1.05 + (now === 'neutral' ? k * 0.05 : 0), 0, now === 'sad' || now === 'scared' ? k * -0.12 : now === 'grit' ? k * 0.2 : 0); }
+    for (const [S, k] of [['L', -1], ['R', 1]]) { P.rot('eye' + S, face.ly * 0.42, -face.lx * 0.5 + k * 0.03, 0); P.rot('lid' + S, -lid * 1.05 + (now === 'neutral' ? k * 0.05 : 0), 0, now === 'sad' || now === 'scared' || now === 'brave' ? k * -0.12 : now === 'grit' ? k * 0.2 : 0); }
     const turn = Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)); lastYaw = c.yaw; sv += (-sway * 60 - sv * 7) * d + turn * 2; sway = clamp(sway + sv * d, -0.4, 0.4); P.rot('cloth', -0.05 * sp * (anim === 'run' ? 1 : 0.4) + 0.12 * Math.abs(Math.sin(c.phase)) * (sp > 0.5 ? 1 : 0), 0, sway * 0.6);
     P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim) + (up ? '+t' : ''));
   };

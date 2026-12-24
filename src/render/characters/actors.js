@@ -179,7 +179,7 @@ export function createActors(scene, opts = {}) {
   function frameOf(vw, dt, camera, visible, ctx) {
     const t0 = now(); view = vw; const s = vw?.state; if (!s) return; dt = Math.min(dt, 0.1); T += dt; frame++;
     hold(vw, s);
-    if (vw.cine) { if (!cine) { cine = true; for (const e of live.values()) { e.c.root.visible = false; if (e.c.taken) taken.close(e.c); } for (const m of extras()) if (m) m.visible = false; scares.clear(); } puffs.begin(); return; } cine = false; // a cutscene brings its own cast
+    if (vw.cine) { if (!cine) { cine = true; for (const e of live.values()) { e.c.root.visible = false; if (e.c.taken) taken.close(e.c); } for (const m of extras()) if (m) m.visible = false; scares.clear(); } puffs.begin(); if (vw.crowd) { camera.getWorldPosition(eye); safe('prints', () => stepPrints(s)); safe('waltz', () => stepWaltz(s, dt)); } return; } cine = false; // a cutscene brings its own cast, and at most the footprints and the dancers of the real night
     ctx ||= seenCtx; const pid0 = vw.me, me = s.players?.[pid0]; if (visible && !visible.has) visible = new Set(visible);
     camera.updateMatrixWorld(); camera.getWorldPosition(eye); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); puffs.begin(); if (s.act !== undefined && s.act !== act) { act = s.act; plan(act); }
     if (scares.active?.k === 'tuck' && me?.st === 'ok') scares.cut('tuck');

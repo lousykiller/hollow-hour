@@ -38,7 +38,8 @@ const van = (dur, ...cues) => ({ dur, skip: true, cues: [
   [24.3, 'sfx', 'radio_on'], [24.7, 'say', 'ep_walkie', { radio: 1 }], ...cues,
 ] });
 /** The Years: seconds before the rush begins, how long the rush is (the sky in render/world/timerace.js runs on it), and when a hand touches her sleeve. */
-export const LEAD = 9.5, RUSH = 28.4, FOUND = LEAD + 26.6;
+export const STORM = 5.4, LEAD = STORM + 9.5, RUSH = 28.4, // STORM: time moves, and the thunder from the first room gets here at last
+   FOUND = LEAD + 26.6;
 const late = (d, cues) => cues.map(([t, ...q]) => [+(t + d).toFixed(2), ...q]);
 /** The title scene for whoever is playing (their characters, first friend first): who jokes, who asks who is still laughing, and so how long it takes. Times hang on the real length of each line. */
 const TRIES = [4.1, 6.35, 9.0]; // when the second hand tries: the third is the hardest (shared/clocktry.js)
@@ -78,11 +79,15 @@ export const AFTER = {
   thorne: { room: 'maze', y: 0, foe: [-13, -52.5], yaw: -60, us: [[-15.9, -51.7], [-14.6, -51.0], [-16.7, -52.9], [-13.4, -50.7]] },
   latch: { room: 'ballroom', y: 0, foe: [20, -18.4], yaw: 180, us: [[18.6, -9.3], [17.0, -10.4], [20.1, -8.6], [16.2, -11.8]] },
 };
-/** The end of a run or a fight. us(t, n): the n-th friend, counted from the last, says they made it; a different friend and a different line every time. It ends when the last line does. */
+/** Where each of them is found the first time: [x, z]. */
+export const MEET_AT = { nettle: [-21.5, 8], thorne: [-12.2, -55.1], suet: [-14, -16], latch: [20, -10] };
+/** The first time the party meets a resident (render/cine/stage/meet.js): once a night (sim/foes/util.js, meet), then the game goes on where it was. */
+const meet = (at, cues) => ({ skip: true, at, dur: at.end, cues: cues(at) });
+/** The end of a run or a fight. us(t, n): the n-th friend, counted from the last, says they made it; a different friend and a different line every time. The last thing in every ending is a quiet shot of the friends, safe, for two seconds, with nobody talking (at.rest, or at.hold after the last line). */
 const MADE = { milo: [3.5, 4.1, 4.3], sage: [2, 2.8, 2.4], dex: [3.5, 2.1, 4.5], ivy: [3.6, 1.9, 4.1] };
 function over(at, cues) {
   const tell = cast => { const c = cast?.length ? cast.slice(0, 4) : ['dex'], us = (t, n) => { const i = (c.length * 4 - 1 - n) % c.length, k = c[i], r = (n + i) % 3; return [[S2(t), 'say', 'made_it_' + k, { p: i, r }]]; };
-    const q = cues(at, us), end = q.reduce((m, [t, kind, id, o]) => kind === 'say' ? Math.max(m, t + (o?.r !== undefined ? MADE[c[o.p]][o.r] : LINE_S[id])) : m, 0); return { skip: true, at, cues: q, dur: S2(Math.max(end + 0.6, at.end || 0)) }; };
+    const q = cues(at, us), end = q.reduce((m, [t, kind, id, o]) => kind === 'say' ? Math.max(m, t + (o?.secs ? o.secs : o?.r !== undefined ? MADE[c[o.p]][o.r] : LINE_S[id])) : m, 0); return { skip: true, at, cues: q, dur: S2(Math.max(end + (at.hold ?? 0.6), at.end || 0)) }; };
   return { tell, ...tell(['milo']) };
 }
 /** A scene as it is told tonight. Most are always the same; some depend on who is in the party (data.cast). */
@@ -111,36 +116,49 @@ export const SCENES = {
   // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is. Then the friends, one laugh too many, and her.
   title: { tries: TRIES, tell, ...tell(['sage', 'ivy', 'milo', 'dex']) }, // the longest telling. sceneOf() gives the one for tonight's party
   // It is over, and why (render/cine/stage/over.js). The run from the cook: the guest room door shuts in his face, and he goes back to his stove.
-  over_cook_run: over({ slam: 1.75, pounds: [2.35, 3.3], hall: 4.1, goes: 6.6, safe: 8.8 }, (at, us) => [
+  over_cook_run: over({ slam: 1.75, pounds: [2.35, 3.3], hall: 4.1, goes: 6.6, safe: 8.8, hold: 2.1 }, (at, us) => [
     [0, 'music', '', { fade: 0.3 }], [0.1, 'sfx', 'suet_roar', { at: [0, 2, 14], vol: 0.9 }], [at.slam, 'sfx', 'door_slam', { at: [7, 1.4, 14.1], vol: 4 }], [at.slam, 'shake', 0.6], ...at.pounds.flatMap(t => [[t, 'sfx', 'door_pound', { at: [6.8, 1.4, 14.1], vol: 1.6 }], [t, 'shake', 0.45]]),
     [at.hall + 0.3, 'say', 'c2_suet_stuck'], [at.safe, 'music', 'safe', { fade: 0.8, g: 0.8 }], ...us(at.safe + 0.7, 0),
   ]),
   // The fight with him: no strings left. The lamps come up, he goes to his own table, and sits down. No jokes after this one: it is his moment
-  over_cook: over({ up: 3.0, lamps: 3.3, sits: 8.2 }, at => [
+  over_cook: over({ up: 3.0, lamps: 3.3, sits: 8.2, rest: S2(12 + LINE_S.a2_suet_sit_2), hold: 2.6 }, at => [
     [0, 'music', '', { fade: 0.4 }], [0.35, 'cue', 'cleaver_steel', { at: [-13.6, 0.1, -17], vol: 0.8 }], [1.5, 'sfx', 'suet_grunt', { at: [-14.5, 1, -17.5], vol: 0.7 }], [at.lamps, 'sfx', 'lights_buzz', { at: [-14, 4, -14] }], [at.lamps + 0.5, 'music', 'safe', { fade: 1.2, g: 0.8 }],
     [at.sits + 0.5, 'say', 'a2_suet_sit_1'], [at.sits + 3.5, 'say', 'a2_suet_sit_2'],
   ]),
-  // The first chase: the key turned, and the kitchen door swings to in front of her. Safe. But not alone in there
-  over_first: over({ slam: 1.9, quiet: 4.4, knife: 8.4, end: 11.6 }, at => [
+  // The first chase: the key turned, and the kitchen door swings to in front of her. Safe. But not alone in there: this is the cook's entrance too, so nothing else has to stop the game for him
+  over_first: over({ slam: 1.9, quiet: 4.4, knife: 9.6, see: 10.9, hears: 12.2, him: 12.9, round: 15.1, end: 18.1 }, at => [
     [0, 'music', '', { fade: 0.2 }], [0.1, 'sfx', 'hush_glide', { at: [-14, 1.5, -4], vol: 1.4 }], [at.slam, 'sfx', 'door_slam', { at: [-14, 1.4, -8], vol: 3.5 }], [at.slam, 'shake', 0.5], [at.slam + 0.8, 'sfx', 'hush_hum', { at: [-14, 1.6, -6.5], vol: 0.9 }],
-    [at.quiet, 'say', 'c1_safe'],
+    [at.quiet, 'say', 'c1_safe'], ...[0, 0.75, 1.5, 2.2].map((d, i) => [S2(at.knife + d), 'sfx', 'cleaver_stick', { at: [-14, 1, -17], vol: [0.8, 0.6, 0.65, 0.7][i], rate: 1 - i * 0.03 }]), // and then he stops chopping
+    [at.hears + 0.15, 'sfx', 'suet_sniff', { at: [-14, 2, -16] }], [at.him, 'say', 'a2_suet_hears', { r: 2, secs: 5.2 }],
   ]),
   // Nanny Nettle: nobody is looking at her, and she stays where she is. Then she turns to the empty chair
-  over_nettle: over({ away: 2.8, back: 5.2, bow: 6.9, end: 12.2 }, at => [
+  over_nettle: over({ away: 2.8, back: 5.2, bow: 6.9, rest: 11.1, end: 13.5 }, at => [
     [0, 'music', '', { fade: 0.4 }], [0.3, 'cue', 'winding', { at: [-17.2, 6, 15], vol: 0.6 }], [at.away + 0.9, 'cue', 'neck_turn', { at: [-18.6, 6.4, 6.4], vol: 0.7 }], [at.bow, 'sfx', 'lights_buzz', { at: [-17, 9, 8] }], [at.bow + 0.2, 'cue', 'silk', { at: [-18.6, 5.8, 6.4], vol: 0.8 }], [at.bow + 0.4, 'music', 'safe', { fade: 1.2, g: 0.8 }], [at.bow + 2.6, 'cue', 'neck_turn', { at: [-18.6, 6.4, 6.4], vol: 0.6 }],
   ]),
   // The run with Wren. She does not pound on the door
-  over_carry: over({ slam: 1.75, hall: 3.5, shh: 5.3, goes: 7.2, safe: 9.3 }, (at, us) => [
+  over_carry: over({ slam: 1.75, hall: 3.5, shh: 5.3, goes: 7.2, safe: 9.3, hold: 2.1 }, (at, us) => [
     [0, 'music', '', { fade: 0.3 }], [0.1, 'sfx', 'hush_glide', { at: [1, 1.5, 14], vol: 1.4 }], [at.slam, 'sfx', 'door_slam', { at: [7, 1.4, 14.1], vol: 4 }], [at.slam, 'shake', 0.6], [at.hall + 0.4, 'sfx', 'far_scratch', { at: [6.8, 1.4, 14.1], vol: 1.2 }], [at.shh, 'voice', 'hush_shh'], [at.goes + 0.3, 'sfx', 'hush_hum', { at: [4, 1.6, 12], vol: 0.9 }],
     [at.safe, 'music', 'safe', { fade: 0.8, g: 0.8 }], ...us(at.safe + 0.7, 1),
   ]),
   // Mr. Thorne: the light holds him, and he lets them be
-  over_thorne: over({ drop: 0.8, goes: 3.2, end: 10.4 }, at => [
+  over_thorne: over({ drop: 0.8, goes: 3.2, rest: 9.4, end: 11.9 }, at => [
     [0, 'music', '', { fade: 0.4 }], [at.drop, 'cue', 'shears', { at: [-11.6, 0.6, -54.6], vol: 0.9 }], [at.goes, 'cue', 'snow_steps', { at: [-12.4, 0.2, -53.6], vol: 0.8 }], [at.goes + 0.6, 'cue', 'hedge_breath', { at: [-20, 1.5, -56], vol: 0.7 }], [at.goes + 1, 'music', 'safe', { fade: 1.2, g: 0.8 }],
   ]),
   // Mr. Latch: the waltz runs down, and he goes and waits at the door
-  over_latch: over({ lamps: 2.8, goes: 5.0, end: 13.0 }, at => [
+  over_latch: over({ lamps: 2.8, goes: 5.0, rest: 12.2, end: 14.6 }, at => [
     [0, 'music', '', { fade: 1.4 }], [0.4, 'cue', 'winding', { at: [20, 2, -10], vol: 0.7 }], [1.8, 'cue', 'hangers', { at: [20, 1.5, -10], vol: 0.8 }], [at.lamps, 'sfx', 'lights_buzz', { at: [20, 6, -10] }], [at.lamps + 0.4, 'music', 'safe', { fade: 1.2, g: 0.8 }], [at.goes, 'cue', 'waltz_feet', { at: [20, 0.2, -13], vol: 0.7 }],
+  ]),
+  // Nanny Nettle, before "Stand by your beds"
+  meet_nettle: meet({ pass: 2.9, turn: 3.3, back: 3.9, say: 4.6, end: 8.2 }, at => [
+    [0, 'music', '', { fade: 0.6 }], [0.3, 'cue', 'winding', { at: [-21.5, 6, 8], vol: 0.6 }], [at.turn, 'cue', 'neck_turn', { at: [-21.5, 6.4, 8], vol: 1 }], [at.back + 0.4, 'sfx', 'nettle_stop', { at: [-21.5, 6.4, 8] }], [at.say, 'say', 'a3_nettle_wake'],
+  ]),
+  // Mr. Thorne, before he has found anybody
+  meet_thorne: meet({ found: 2.6, stop: 3.3, say: 4.1, end: 8.3 }, at => [
+    [0, 'music', '', { fade: 0.8 }], [0.1, 'cue', 'shears', { at: [-12.2, 1, -57], vol: 0.9 }], [1.2, 'sfx', 'thorne_sniff', { at: [-12.2, 0.5, -57] }], [2.5, 'sfx', 'thorne_sniff', { at: [-12.2, 0.5, -56.5] }], [at.stop, 'cue', 'lantern', { at: [-12.2, 2, -56], vol: 0.8 }], [at.say, 'say', 'a4_thorne_mutter', { r: 1, secs: 4.2 }],
+  ]),
+  // Mr. Latch, before he announces them
+  meet_latch: meet({ stop: 3.5, turn: 4.0, say: 4.8, end: 8.2 }, at => [
+    [0, 'music', 'waltz', { fade: 0.3, g: 0.8 }], [0.2, 'cue', 'waltz_feet', { at: [20, 0.2, -10], vol: 0.8 }], [at.stop, 'music', '', { fade: 0.05 }], [at.stop, 'cue', 'hangers', { at: [20, 1.5, -10], vol: 0.8 }], [at.turn + 0.1, 'sfx', 'latch_ahem', { at: [20, 1.8, -10] }], [at.say, 'say', 'a5_latch_mutter', { r: 3, secs: 3.0 }],
   ]),
   // The lever goes over and the house wakes, window by window. Somebody was standing in the dark with them.
   power: {
@@ -168,15 +186,16 @@ export const SCENES = {
   replay_latch: gold(14, [1.2, 'say', 'mem_latch']),
   // A hundred years come back at once. The sky does the counting (render/world/timerace.js): it lands on one still morning at 23.5 s. The music is the score's own.
   // Before it, in the quiet, somebody gets to a hundred; and when it has stopped, she is found.
-  years: { dur: FOUND + 21.1, skip: true, cues: [
-    [1.65, 'say', 'om_hundred'], [4.4, 'sfx', 'small_gasp', { at: [-2.7, 21, -23] }], [7.1, 'say', 'om_ready'],
+  years: { dur: FOUND + 24, skip: true, cues: [
+    [0.35, 'cue', 'thunder_late'], [1.9, 'shake', 0.3],
+    ...late(STORM, [[1.65, 'say', 'om_hundred'], [4.4, 'sfx', 'small_gasp', { at: [-2.7, 21, -23] }], [7.1, 'say', 'om_ready']]),
     ...late(LEAD, [
     [0.7, 'say', 'yr_odette_hold'], [5.4, 'say', 'yr_wren_sun', { over: 0.7 }],
     [12.4, 'say', 'yr_gerald', { if: 'ger' }],
     ...[12.0, 13.6, 15.2, 16.8, 18.2].map(t => [t, 'sfx', 'knock', { if: 'noger', at: [-9, 17, -20], vol: 0.8 }]), [12.4, 'say', 'yr_knock_1', { if: 'noger' }], [19.4, 'say', 'yr_knock_2', { if: 'noger' }],
     [20.4, 'say', 'yr_pip_nine_1'], [24.3, 'say', 'yr_pip_nine_2'],
     ]),
-    ...late(FOUND, [[1.2, 'say', 'om_found'], [3.7, 'say', 'om_pip_found'], [4.2, 'music', 'dawn', { fade: 2.5, g: 0.4 }], [9.7, 'say', 'om_pip_stop'], [12.5, 'cue', 'string_fall', { vol: 0.6 }], [15.7, 'say', 'a7_odette_onemore']]),
+    ...late(FOUND, [[1.2, 'say', 'om_found'], [3.7, 'say', 'om_pip_found'], [4.2, 'music', 'dawn', { fade: 2.5, g: 0.4 }], [9.5, 'say', 'a7_odette_laugh'], [12.6, 'say', 'om_pip_stop'], [15.4, 'cue', 'string_fall', { vol: 0.6 }], [18.6, 'say', 'a7_odette_onemore']]),
   ] },
   // Somebody held on. Everyone in their place, for ever; and then somebody else's dare.
   minute: { dur: 27.4, skip: true, cues: [

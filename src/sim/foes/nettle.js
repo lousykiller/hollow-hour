@@ -1,7 +1,7 @@
 // NANNY NETTLE. She moves only when nobody is looking. Someone must watch while others wind three keys and play the song.
 import { pulled } from './pull.js';
 import { NETTLE } from '../../shared/foes.js';
-import { list, caseOf, released, release, upright, dist, clamp, clear, spawn, drop, setMode, go, caught, by, sees, yawTo, turn, size, near, later, canCatch, petWatch, petFree, knows, learn, teach } from './util.js';
+import { list, caseOf, released, release, upright, dist, clamp, clear, spawn, drop, setMode, go, caught, by, sees, yawTo, turn, size, near, later, canCatch, petWatch, petFree, knows, learn, teach, meet } from './util.js';
 const lamps = (api, f) => { if (f?._bk) { f._bk = 0; api.light('nursery', 'dim'); } }; // never leave them guttering
 export default {
   id: 'nettle',
@@ -17,7 +17,7 @@ export default {
     if (s.flags.nettle_rest) return;
     if (box.ok) { B.won = 1; f._wait = f._spin = 0; setMode(f, 'watched'); if (!pulled(api, f, dt)) return; s.flags.nettle_calm = 1; f._cy = 0; api.music('calm'); return; }
     if (!s.flags.nettle_met && B.t < NETTLE.breath) { B.rest = 1; setMode(f, 'watched'); return; } B.rest = 0; // a doll in a room full of dolls. She lets them find that out
-    if (!s.flags.nettle_met) return this.inspect(api, f, B, dt);
+    if (!s.flags.nettle_met) { if (!B.insp && meet(api, 'nettle')) { setMode(f, 'watched'); return; } return this.inspect(api, f, B, dt); }
     if (!knows(s, 'nettle')) return this.lesson(api, f, dt);
     if (f.mode === 'grab') { if (f.modeT > 1.6) { const h = api.anchors.nu_nettle; Object.assign(f, { x: h.x, y: h.y, z: h.z, _path: null, _wait: 4 }); setMode(f, 'watched'); } return; }
     if (f._wait > 0) { f._wait -= dt; return; }
