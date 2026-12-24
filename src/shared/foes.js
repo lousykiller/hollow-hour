@@ -28,7 +28,7 @@ export const KEEPER = { breath: 8.5,
   face: 1.8, faces: [3, 4, 6, 8], windDown: [7, 6.5, 5, 4], reg: 24, dark: [12, 10, 9, 8], darkT: 0.9, burn: 4.6, reach: [13, 10, 8, 7], reachTell: [1.9, 1.7, 1.5, 1.5], reachR: 1.15, shutEvery: 8, shutT: 3, jetTell: 1, jetR: 1.1, jetEvery: [4.8, 4, 3.4, 3], cone: 0.24,
 };
 // fumble: seconds, at each door that has to be forced, in which it only stands there and watches from `arm` metres away, by party size: alone you have nobody to look behind you while your hands are full. fumbleEnd: the same at the kitchen key, which is short enough by itself now.
-export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, fumble: [4, 2, 0, 0], fumbleEnd: [1.5, 0, 0, 0], arm: 2.4, deathSlow: [0.78, 0.86, 0.88, 0.88], lose: 2, loseT: 2.5, floor: 3.2, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
+export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, fumble: [4, 2.5, 1.5, 1.5], fumbleEnd: [1.5, 0, 0, 0], arm: 2.4, deathSlow: [0.78, 0.86, 0.88, 0.88], lose: 2, loseT: 2.5, floor: 3.2, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
 
 // Rooms the Hush patrols once the first hunt is over, with a flag that must be set for the room to count. She never enters `barred`.
 export const PATROL = [
@@ -42,6 +42,7 @@ export const BARRED = ['yard', 'odette', 'workshop', 'tower', 'cellar', 'cellars
 // pace = speed factor by party size. head = metres a front starts behind. bars = {door: seconds to shoulder it open, by party size}: jammed until someone holds; friends holding too make it quicker.
 // pause = [route index, seconds, effect]: things that cost the hunter time. beats fire once by clock t (seconds after `run`) or progress p.
 // first = the shape of a first sight: heard for `hear` seconds, there for `seen` seconds once somebody looks (or until `wait`), then the lights go, and `gone` seconds later she is coming.
+// safe = the door of the room where it ends. It stands open during the run; with everybody inside it is thrown shut, the hunter tries it, and goes (`shutIn` in chase.js).
 // signs = where to run, in the words at the top of the screen, by the next point of the route each player still has ahead (state.chase.nx[pid]). Only while players are learning (acts 1 and 2). Running away is the one thing the game always says plainly.
 // On another try there is nothing left to show: the lights go almost at once.
 export const CHASES = {
@@ -51,20 +52,20 @@ export const CHASES = {
     lock: [['d_dining', 0, 99]], vault: 'va_sofa', atEnd: 'c1_door', endFlag: 'kitchen_open', done: 'hunt1_done',
     beats: [{ d: 0, sfx: 'lullaby_groan', at: 1 }, { d: 0.1, sfx: 'door_creak', at: 1 }, { d: 0.8, sfx: 'hush_step', at: 1 }, { d: 1.3, sfx: 'hush_step', at: 1 }, { dark: 1, scene: 'lights_die', lights: 'off', sfx: 'hush_glide', at: 1 }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
   c2: { step: 'a2_chase', foe: 'suet', hs: { x: -20.6, y: -5, z: 6.2, ry: 270 }, dread: 3.2, pace: [0.83, 0.94, 0.92, 0.9], start: 'c2_s', startR: 5,
-    route: ['c2_s', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'c2_6', 'c2_7', 'c2_8', 'c2_9', 'c2_10', 'c2_11', 'c2_12', 'c2_13', 'c2_14', 'c2_15', 'c2_16', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'c2_end'], keep: 1,
-    signs: [[1, 'RUN. Between the wine racks!'], [7, 'RUN. The stairs up!'], [10, 'Shoulder the door open!'], [11, 'RUN. Straight through the kitchen!'], [14, 'RUN. Round the long table!'], [17, 'RUN. Through the parlor!'], [19, 'Shoulder the door open!'], [20, 'RUN. To the night-light!']],
+    route: ['c2_s', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'c2_6', 'c2_7', 'c2_8', 'c2_9', 'c2_10', 'c2_11', 'c2_12', 'c2_13', 'c2_14', 'c2_15', 'c2_16', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'gu_way', 'c2_end'], keep: 1, safe: 'd_guest',
+    signs: [[1, 'RUN. Between the wine racks!'], [7, 'RUN. The stairs up!'], [10, 'Shoulder the door open!'], [11, 'RUN. Straight through the kitchen!'], [14, 'RUN. Round the long table!'], [17, 'RUN. Through the parlor!'], [19, 'Shoulder the door open!'], [20, 'RUN. Into the guest room, to the light!']],
     pause: [[1, 1.8, 'crash'], [4, 0.8, 'crash'], [6, 0.6, 'crash'], [10, 0.8, 'wedge']], vault: 'va_crate', lock: [['d_dining', 0, 99]], bars: { d_cstair: [2.2, 2.8, 3.4, 4], d_parlor: [1.5, 2.4, 3, 3.6] }, done: 'cook_done',
-    beats: [{ d: 0, scare: 'cook_there' }, { d: 0.9, say: 'c2_suet_start', who: 'suet' }] },
+    beats: [{ d: 0, scare: 'cook_there' }, { d: 0.9, say: 'c2_suet_start', who: 'suet' }, { p: 0.84, lights: 'off', rooms: ['foyer'], sfx: 'lamp_gutter' }] }, // the hall goes dark, and there is one warm door in it
   c3: { step: 'a3_carry', foe: 'hush', hs: 'c3_hs', dread: 3, pace: [1.1, 0.66, 0.69, 0.72], start: 'c3_s', startR: 6, carry: true,
-    route: ['c3_s', 'c3_1', 'c3_2', 'c3_3', 'c3_4', 'c3_5', 'c3_6', 'c3_7', 'c3_8', 'c3_9', 'c3_10', 'c3_11', 'c3_12', 'c3_13', 'c3_14', 'c3_end'], signs: [[1, 'RUN. Through the nursery!'], [4, 'RUN. Down the west hall!'], [6, 'Shoulder the door open!'], [7, 'RUN. Down the back stairs!'], [8, 'RUN. Through the kitchen!'], [10, 'RUN. Through the dining room!'], [13, 'Shoulder the door open!'], [14, 'RUN. To the night-light!']], shut: 'd_piproom', vault: 'va_chest', bars: { d_servtop: [2.3, 2.6, 3.2, 3.6], d_dining: [2.6, 2.6, 3.2, 3.6] }, done: 'carry_done',
-    beats: [{ p: 0.22, say: 'c3_wren_left', who: 'wren' }, { p: 0.5, say: 'c3_wren_down', who: 'wren' }, { p: 0.55, say: 'c3_carrier', who: '@carrier' }, { p: 0.6, dog: 4.4 }] },
+    route: ['c3_s', 'c3_1', 'c3_2', 'c3_3', 'c3_4', 'c3_5', 'c3_6', 'c3_7', 'c3_8', 'c3_9', 'c3_10', 'c3_11', 'c3_12', 'c3_13', 'c3_14', 'gu_way', 'c3_end'], safe: 'd_guest', signs: [[1, 'RUN. Through the nursery!'], [4, 'RUN. Down the west hall!'], [6, 'Shoulder the door open!'], [7, 'RUN. Down the back stairs!'], [8, 'RUN. Through the kitchen!'], [10, 'RUN. Through the dining room!'], [13, 'Shoulder the door open!'], [14, 'RUN. Into the guest room, to the light!']], shut: 'd_piproom', vault: 'va_chest', bars: { d_servtop: [2.3, 2.6, 3.2, 3.6], d_dining: [2.6, 2.6, 3.2, 3.6] }, done: 'carry_done',
+    beats: [{ p: 0.22, say: 'c3_wren_left', who: 'wren' }, { p: 0.5, say: 'c3_wren_down', who: 'wren' }, { p: 0.55, say: 'c3_carrier', who: '@carrier' }, { p: 0.6, dog: 4.4 }, { p: 0.78, lights: 'off', rooms: ['foyer'] }] },
   c4: { step: 'a6_fold', foe: 'arms', hs: 'c4_hs', dread: 2.5, pace: [0.68, 0.7, 0.6, 0.6], head: 15, start: 'c4_s', startR: 6,
     route: ['c4_s', 'c4_1', 'c4_2', 'c4_3', 'c4_4', 'c4_4b', 'c4_5', 'c4_6', 'c4_7', 'c4_8', 'c4_9', 'c4_end'],
     signs: [[1, 'Shoulder the door open!'], [2, 'RUN. Up the stairs!'], [5, 'RUN. Along the balcony!'], [6, 'Shoulder the door open!'], [7, 'RUN. Down the west hall!'], [9, 'Shoulder the door open!'], [10, 'RUN. Down the back stairs!'], [11, 'Pull the gate!']], lock: [['d_dining', 0, 99]], atEnd: 'c4_gate', gate: [3, 4.5, 5, 6], bars: { d_clock: [1.6, 2.2, 3, 3.6], d_westhall: [1.8, 2.4, 3.6, 4.8], d_servtop: [1.6, 2.2, 3.2, 4.2] }, done: 'fold_done',
     gaps: [[5.75, 5, 13.2], [-9, 5, 6], [-9, 5, -1]], beats: [{ d: 0, scare: 'brass_hand' }, { t: 0, say: 'c4_voice_count', who: 'voice' }] },
 };
 /** Where this player should run right now, in words, or null. */
-export const signOf = (chase, pid) => { if (chase?.home !== undefined) return 'RUN. To the sundial!'; const S = CHASES[chase?.id]?.signs, n = chase?.nx?.[pid] ?? 1; return S ? S.filter(q => q[0] <= n).pop()?.[1] || null : null; };
+export const signOf = (chase, pid) => { if (chase?.ph === 'safe') return 'Safe. The door holds.'; if (chase?.home !== undefined) return 'RUN. To the sundial!'; const S = CHASES[chase?.id]?.signs, n = chase?.nx?.[pid] ?? 1; return S ? S.filter(q => q[0] <= n).pop()?.[1] || null : null; };
 
 // THE GUESTS: coats nobody came back for. Dance music plays, they get up and waltz in pairs, and one of them has nobody. Stand still until it stops.
 export const GUESTS = { wind: 3.2, rise: 2.2, dance: [20, 24, 26, 26], fall: 7, couples: 3, spin: 1.9, orbit: 0.42, wander: 1.15, ask: 3.3, askTurn: 2.6, still: 0.35, warm: [0.75, 0.6, 0.55, 0.5], cool: 0.9, look: 2.4, reach: 0.85, after: 95, first: 55, max: 1,
