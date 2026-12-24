@@ -1,5 +1,6 @@
-// Cutscenes as data: how long each one runs, and when each line and sound lands. Pure data; the only import is how long the recordings are.
+// Cutscenes as data: how long each one runs, and when each line and sound lands. Pure data; the only imports are how long the recordings are, and how long a pan goes round.
 import { LINE_S } from './line_s.js';
+import { PAN } from './panspin.js';
 // The sim reads `dur` (api.scene takes its length from here), the picture is in render/cine/stage/<id>.js, the words are in script.js.
 // cues: [seconds, kind, key, options]
 //   say    a line from script.js. options.who: a friend's id, for lines whose speaker is 'party'. options.radio: heard over the walkie. options.over: seconds it may talk over the line before.
@@ -151,6 +152,11 @@ export const SCENES = {
   // Mr. Latch: the waltz runs down, and he goes and waits at the door
   over_latch: over({ lamps: 2.8, goes: 5.0, rest: 12.2, end: 14.6 }, at => [
     [0, 'music', '', { fade: 1.4 }], [0.4, 'cue', 'winding', { at: [20, 2, -10], vol: 0.7 }], [1.8, 'cue', 'hangers', { at: [20, 1.5, -10], vol: 0.8 }], [at.lamps, 'sfx', 'lights_buzz', { at: [20, 6, -10] }], [at.lamps + 0.4, 'music', 'safe', { fade: 1.2, g: 0.8 }], [at.goes, 'cue', 'waltz_feet', { at: [20, 0.2, -13], vol: 0.7 }],
+  ]),
+  // Back to the cook, on tiptoe. A pan goes round on its rim for ages (shared/panspin.js), and stops, and he has not heard it over his own ladle. Then somebody's stomach
+  cook_again: meet({ tread: 2.4, near: 2.95, faces: 5.0, still: 2.4 + PAN.dur, growl: 8.6, whose: 9.35, cook: 11.0, round: 11.2, say: 11.4, end: 15.1 }, at => [
+    [0, 'music', '', { fade: 0.4 }], [0.3, 'cue', 'ladle', { at: [-14, 1.4, -17], vol: 0.9 }], [at.tread, 'sfx', 'pan_spin', { at: [-13.7, 0.2, -9.7], vol: 1 }], [at.tread + 0.1, 'sfx', 'small_gasp', { vol: 0.7 }], [4.2, 'cue', 'ladle', { at: [-14, 1.4, -17], vol: 0.7 }],
+    [at.growl, 'cue', 'stomach', { at: [-14.2, 1, -9.8], vol: 1.6 }], [at.say, 'say', 'a2_suet_hears', { r: 1, secs: 3.3 }],
   ]),
   // Nanny Nettle, before "Stand by your beds"
   meet_nettle: meet({ pass: 2.9, turn: 3.3, back: 3.9, say: 4.6, end: 8.2 }, at => [

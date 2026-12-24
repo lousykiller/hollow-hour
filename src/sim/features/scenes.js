@@ -46,6 +46,7 @@ export const scenes = {
     // the endings leave everybody where the picture does. all: the whole party; otherwise only those who were in the room
     const stand = (spots, y, q, room) => { for (const [id, p] of Object.entries(api.state.players)) if (p.st === 'ok' && (!room || p.room === room)) { const [x, z] = spots[p.slot % 4]; api.tp(id, x, y, z, Math.atan2(x - q[0], z - q[1])); } };
     if (end === 'over_first') { api.closeDoor('d_kitchen', true); stand(KITCHEN_AT, 0, [-14.2, -17]); }
+    if (end === 'cook_again') stand(KITCHEN_AT, 0, [-14, -16]); // all of them just inside, looking at him (sim/foes/suet.js goes on from here)
     if (end === 'over_cook_run' || end === 'over_carry') { api.closeDoor('d_guest', true); stand(SAFE_AT, 0, [7, 14.1]); if (end === 'over_carry') api.state.npcs.wren = { kind: 'wren', x: WREN_AT[0], y: 0, z: WREN_AT[1], yaw: Math.PI / 3, mode: 'sit', on: null }; }
     if (end === 'over_cook') stand(TABLE_AT, 0, [-12.2, -10.6], 'kitchen'); // round his table, looking at him
     const won = end && AFTER[end.slice(5)]; if (won && end.startsWith('over_')) stand(won.us, won.y, won.foe, won.room);
