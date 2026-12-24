@@ -108,6 +108,10 @@ async function touch() {
   await hunt(0); await get(4); await down(3, ...SP); await up(3); i = await get(); check(i.sneak, 'a tapped sneak stays on', i); await hunt(1); i = await get(); check(i.sneak && !i.sprint, 'a hunt does not make you loud', i);
   await down(3, ...SP); i = await get(); check(i.sprint, 'sprint while held', i); await hunt(0); i = await get(5); check(i.sprint && await says() === 'SPRINT', 'still sprinting under the thumb when it is over', i); await hunt(1); await get(); await p.waitForTimeout(320); await up(3); i = await get(); check(!i.sprint, 'held sprint ends on release', i);
   await down(3, ...SP); await up(3); i = await get(); check(i.sprint, 'tapped sprint stays on', i); await up(1); i = await get(); check(!i.sprint, 'and ends when you stop', i);
+  { // BEHIND: never in third person, not even in a chase. In first person small, and clear of the door button
+    const back = () => p.evaluate(() => { const r = q => { const e = document.querySelector(q), b = e.getBoundingClientRect(); return e.offsetWidth ? [b.x, b.y, b.right, b.bottom] : null; }; const d = document.querySelector('.hh-door'), was = d.className; d.classList.add('on'); const o = [r('.hh-round.back'), r('.hh-door')]; d.className = was; return o; });
+    await p.evaluate(() => { ui.input.zoom = 3.2; view.chase = { id: 'c1' }; }); await get(); check(!(await back())[0], 'no BEHIND in third person', await back()); await p.evaluate(() => { view.chase = null; ui.input.zoom = 0; }); await get(); const [B, D] = await back(); check(B && B[2] - B[0] <= 46 && B[2] - B[0] >= 43, 'a small one in first person', B); check(B && D && B[1] - D[3] >= 24, 'well clear of the door button', [B, D]); await p.evaluate(() => { ui.input.zoom = 3.2; }); await get();
+  }
   await down(3, ...TO); await up(3); i = await get(); check(i.torch, 'flashlight on'); await down(3, ...TO); await up(3); check(!(await get()).torch, 'flashlight off');
   a = (await get()).yaw; await up(2); await fresh(); await down(3, ...J); await slide(3, J[0] - 60, J[1] - 40); i = await get(); check(i.yaw > 0.3, 'a thumb on JUMP can still steer', i.yaw); await up(3);
   // cancel
