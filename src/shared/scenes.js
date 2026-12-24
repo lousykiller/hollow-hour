@@ -74,7 +74,7 @@ export const KITCHEN_AT = [[-15.0, -10.6], [-12.9, -10.7], [-15.7, -9.7], [-14.0
 export const TABLE_AT = [[-14.3, -10.9], [-14.0, -9.7], [-15.0, -10.1], [-15.1, -11.3]];
 /** Where each fight leaves them: the one they beat, which way he or she looks (degrees), and the party. All [x, z]. */
 export const AFTER = {
-  nettle: { room: 'nursery', y: 5, foe: [-18.6, 6.4], yaw: 12, us: [[-16.2, 6.0], [-16.0, 7.4], [-15.3, 5.0], [-15.0, 8.4]] },
+  nettle: { room: 'nursery', y: 5, foe: [-18.6, 6.4], yaw: 12, us: [[-15.6, 7.3], [-15.1, 8.6], [-14.6, 6.5], [-13.9, 7.7]] },
   thorne: { room: 'maze', y: 0, foe: [-13, -52.5], yaw: -60, us: [[-15.9, -51.7], [-14.6, -51.0], [-16.7, -52.9], [-13.4, -50.7]] },
   latch: { room: 'ballroom', y: 0, foe: [20, -18.4], yaw: 180, us: [[18.6, -9.3], [17.0, -10.4], [20.1, -8.6], [16.2, -11.8]] },
 };

@@ -18,6 +18,11 @@ const BEFORE = {
   home: a => { const F = a.api.state.flags; F.gerald_found = F.morning = 1; a.api.state.npcs.gerald = { kind: 'gerald', x: 1, y: 0, z: 18, yaw: 0, mode: 'idle' }; a.api.lightsAll('dawn'); a.place('sp_foyer'); a.goto('end'); }, van: a => { const F = a.api.state.flags; F.morning = F.power_on = 1; delete F.gerald_found; for (const k of ['epilogue', 'credits', 'attic_out']) delete F[k]; for (const k of ['gerald', 'donna']) delete a.api.state.npcs[k]; a.api.lightsAll('dawn'); a.goto('end'); },
   title: a => { a.goto('a0_enter'); a.place('sp_foyer'); },
   over_cook_run: a => { a.api.state.flags.power_on = 1; a.goto('a2_chase'); a.at('c2_end', 0, 0); a.api.state.flags.cook_done = 1; },
+  over_first: a => { a.goto('a1_hunt'); a.at('c1_end', 0, 0); a.api.state.flags.hunt1_done = a.api.state.flags.kitchen_open = 1; },
+  over_carry: a => { a.api.state.flags.power_on = 1; a.goto('a3_carry'); a.at('c3_end', 0, 0); a.api.state.flags.carry_done = 1; },
+  over_nettle: a => { a.api.state.flags.power_on = 1; a.goto('a3_nettle'); a.at('nu_rocker', 3, 2); setTimeout(() => { a.api.state.flags.nettle_calm = 1; }, 1500); },
+  over_thorne: a => { a.api.state.flags.power_on = 1; a.api.state.puz.lamps.lit.fill(true); a.goto('a4_chase'); a.at('mz_sundial', 1, 2); setTimeout(() => { a.api.state.flags.thorne_calm = 1; }, 1500); },
+  over_latch: a => { a.api.state.flags.power_on = 1; a.goto('a5_latch'); a.at('ba_latch', -2, 3); setTimeout(() => { a.api.state.flags.latch_pinned = 1; }, 1500); },
   over_cook: a => { a.api.state.flags.power_on = a.api.state.flags.cook_done = 1; a.api.lightsAll('on'); a.api.light('kitchen', 'dim'); a.goto('a2_boss'); a.at('ki_cold', 0, 3, 0); setTimeout(() => { a.api.state.flags.suet_calm = 1; }, 1500); },
   power: a => { a.lights(); const z = a.api.state.puz.fuses; z.K = 'copper'; z.G = 'glass'; z.U = 'iron'; a.goto('a2_valve'); a.at('ce_fusebox', 0, -1.6); a.api.state.flags.power_on = 1; a.api.lightsAll('on'); },
 };
