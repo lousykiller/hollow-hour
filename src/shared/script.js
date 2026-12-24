@@ -399,14 +399,19 @@ export const SCRIPT = {
   won_song: { who: 'house', tag: 'card', text: 'Somebody in this house cannot bear to hear that song.' },
   won_kitchen: { who: 'house', tag: 'card', text: 'The kitchen door holds. The humming goes away.' },
   won_power: { who: 'house', tag: 'card', text: 'Every light in the house comes on. Cook has noticed.' },
+  won_away: { who: 'house', tag: 'card', text: 'He has lost you. He goes back to his stove, still hungry for company.' }, // the run out of the cellar is over
+  won_cook: { who: 'house', tag: 'card', text: 'The strings are down. Without them he is only an old cook.' },
   won_suet: { who: 'house', tag: 'card', text: 'SERVED: thousands. EATEN: one.' }, // the tally on his wall
   won_dolls: { who: 'house', tag: 'card', text: 'The little house remembers the last minute anybody moved.' },
+  won_nanny: { who: 'house', tag: 'card', text: 'The strings are down. Without them she is only very tired.' },
   won_nettle: { who: 'house', tag: 'card', text: 'She sat down. All over the room, the toys have closed their eyes.' },
   won_wren: { who: 'house', tag: 'card', text: 'Two girls were hiding in there. One has been eight for a long time.' },
   won_flower: { who: 'house', tag: 'card', text: 'It has waited years for somebody to move the glass.' },
+  won_gardener: { who: 'house', tag: 'card', text: 'The strings are down. He puts the shears on the ground himself.' },
   won_thorne: { who: 'house', tag: 'card', text: 'The doctor got home. Nobody ever told him.' },
   won_books: { who: 'house', tag: 'card', text: 'Papa, Mama, Nanny, Pip. The shelf was waiting to be asked nicely.' },
   won_clocks: { who: 'house', tag: 'card', text: 'Breakfast, lessons, tea, bed. The last whole day she had.' },
+  won_butler: { who: 'house', tag: 'card', text: 'The strings are down. The dancing coats are only coats again.' },
   won_latch: { who: 'house', tag: 'card', text: 'The last name on his list has a tick beside it.' },
   won_wind: { who: 'house', tag: 'card', text: 'Three clocks, all at once. The big one was listening.' },
   won_machine: { who: 'house', tag: 'card', text: 'Three pieces of one voice, back together.' }, // the cylinders are in the great clock

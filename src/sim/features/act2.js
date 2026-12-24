@@ -85,6 +85,10 @@ export const bells = {
     const k = key('bells', pr); if (!BELLS[k]) return; const z = api.state.puz.bells, q = api.anchors[BELLS[k]]; if (api.t - z.t < 0.5) return;
     z.last = k; z.n++; z.t = api.t; z.by = pid; api.sfx('bell', q.x, q.y + 2, q.z); api.noise(q.x, q.y, q.z, 22, pid);
   },
+  // Did the bell send him into the right thing? state.puz.bells.bad = the last crash was the wrong one: then the goal line says where to look.
+  step(api) {
+    const s = api.state, z = s.puz.bells, f = s.foes.suet, n = s.flags.suet_hits || 0; if (f?.mode === 'charge' && BELLS[f._why]) z.was ??= n; else if (z.was !== undefined) { if (f?.mode === 'stunned') z.bad = n > z.was ? 0 : 1; delete z.was; }
+  },
   solve(api) {
     const k = api.state.boss?.need ?? 'stove';
     return api.t - api.state.puz.bells.t > 5 ? [{ go: BELLS[k], use: 'bells:' + k }] : [{ go: 'ki_soup', wait: 1 }];
