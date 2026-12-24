@@ -661,6 +661,11 @@ export const SCRIPT = {
   grab_up: { who: 'party', tag: 'bark', text: ['Up. Up. UP!', 'Come on. I got you.'] }, // whoever is helping, while it lasts
   host_grab: { who: 'voice', text: 'The first time, one can wriggle free. The second time, one needs a friend.' }, // once a night, when the first chase with a grab in it is over
   host_grab_alone: { who: 'voice', text: 'The first time, one can wriggle free. There is no second time.' }, // the same, for one player alone
+  // The end of a chase or a fight: they made it. One friend says one of these, never two in a row
+  made_it_milo: { who: 'milo', text: ['Am I alive? Somebody check me.', 'For the record, I screamed first.', 'Never again. Never, ever again.'] },
+  made_it_sage: { who: 'sage', text: ['Is everyone here? Count off.', 'That was not in the plan.', 'Okay. Breathe. We made it.'] },
+  made_it_dex: { who: 'dex', text: ['YES! Who else wants some?', 'Coach would be so proud.', 'Where are my legs? I lost my legs.'] },
+  made_it_ivy: { who: 'ivy', text: ['Is it over? Is it really over?', 'I can hear my own heart.', 'We made it. We actually made it.'] },
   // The rhyme the lost children made up, scratched on the inside of hiding places, in different hands. Never in the first visit
   hide_rhyme_1: { who: 'house', tag: 'chalk', text: 'HUSH IS HUMMING, RUN AND HIDE' },
   hide_rhyme_2: { who: 'house', tag: 'chalk', text: "HUSH IS QUIET, SHE'S OUTSIDE" },
