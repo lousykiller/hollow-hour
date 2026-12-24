@@ -27,7 +27,8 @@ for (const n of [1, 4]) {
 // Started from the chapter list: he is where that part of the story has him, and there is nothing left over from before.
 for (const [k, room, stage, to] of [['a1', 'foyer', 'whole', [0, 0, 8]], ['a2', 'kitchen', 'whole', [-13, 0, -11]], ['a3', 'servstair', 'outline', [-8.25, 0, -20.5]], ['a4', null, null, [-9, 5, 5]], ['a5'], ['a6']]) for (const n of [1, 4]) {
   const st = await chapterState(k, { nofoes: 1 }, 70 + n), q = createSim({ seed: 3, state: st, settings: { lobby: 1, chapter: k } }); q.strict = true; for (let i = 0; i < n; i++) q.addPlayer('q' + i, { slot: i, char: 'ivy' }); q.intent('q0', { t: 'start' }); q.state.settings.nofoes = 1;
-  const at = new Set(); for (let i = 0; i < 900; i++) { for (const p of Object.values(q.state.players)) p.seen = q.state.t; if (i === 60 && to) for (const p in q.state.players) q.api.tp(p, ...to, 0); q.step(); q.state.foes = {}; const h = q.state.npcs.host; if (h && !h.off) at.add(W.roomAt(h.x, h.y + 0.3, h.z) + ':' + h.stage); }
+  const at = new Set(); for (let i = 0; i < (k === 'a1' ? 2400 : 900); i++) { // chapter one opens with the clock and the title scene
+    for (const p of Object.values(q.state.players)) p.seen = q.state.t; if (i === 60 && to) for (const p in q.state.players) q.api.tp(p, ...to, 0); q.step(); q.state.foes = {}; const h = q.state.npcs.host; if (h && !h.off) at.add(W.roomAt(h.x, h.y + 0.3, h.z) + ':' + h.stage); }
   if (show) console.log('chapter', k, n + 'p', [...at].join(' ') || 'dark', q.state.step); if (room) assert(at.has(room + ':' + stage), `chapter ${k}: ${[...at]}`); else assert(!at.size, `chapter ${k}: lit`); assert.deepEqual(q.errors, []);
 }
 for (const k of ['a1_plan', 'a1_cards']) assert([...(bodies[k] || [])].some(x => x === 'foyer:whole'), 'nobody in the hall in ' + k);
