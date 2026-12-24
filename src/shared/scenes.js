@@ -119,9 +119,9 @@ export const SCENES = {
   },
   // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is. Then the friends, one laugh too many, and her.
   title: { tries: TRIES, tell, ...tell(['sage', 'ivy', 'milo', 'dex']) }, // the longest telling. sceneOf() gives the one for tonight's party
-  // It is over, and why (render/cine/stage/over.js). The run from the cook: the guest room door shuts in his face, and he goes back to his stove.
-  over_cook_run: over({ slam: 1.75, pounds: [2.35, 3.3], hall: 4.1, goes: 6.6, safe: 8.8, hold: 2.1 }, (at, us) => [
-    [0, 'music', '', { fade: 0.3 }], [0.1, 'sfx', 'suet_roar', { at: [0, 2, 14], vol: 0.9 }], [at.slam, 'sfx', 'door_slam', { at: [7, 1.4, 14.1], vol: 4 }], [at.slam, 'shake', 0.6], ...at.pounds.flatMap(t => [[t, 'sfx', 'door_pound', { at: [6.8, 1.4, 14.1], vol: 1.6 }], [t, 'shake', 0.45]]),
+  // It is over, and why (render/cine/stage/over.js). The run from the cook: nobody lets go of the door, and he goes back to his stove.
+  over_cook_run: over({ slam: -2.25, hall: 2.4, goes: 4.9, safe: 7.1, hold: 2.1 }, (at, us) => [ // they have held the door against him themselves (sim/foes/chase.js), so it begins in the quiet after his last push
+    [0, 'music', '', { fade: 0.3 }], [1.3, 'sfx', 'suet_sniff', { at: [5.8, 1.6, 14.1], vol: 0.6 }],
     [at.hall + 0.3, 'say', 'c2_suet_stuck'], [at.safe, 'music', 'safe', { fade: 0.8, g: 0.8 }], ...us(at.safe + 0.7, 0),
   ]),
   // The fight with him: no strings left. The lamps come up, he goes to his own table, and sits down. No jokes after this one: it is his moment
