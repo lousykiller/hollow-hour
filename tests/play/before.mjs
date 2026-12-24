@@ -5,6 +5,7 @@ export const chrome = () => pw.chromium.launch({ args: ['--use-angle=swiftshader
 const gold = (id, step, spot, flag, dx, dz, yaw) => `a => { a.goto('${step}'); a.api.state.flags.${flag} = 1; const z = a.api.state.puz.case.${id}; z.truth = 1; z.replay = 0; a.at('${spot}', ${dx}, ${dz}, ${yaw}); setTimeout(() => a.use('cases:replay'), 4500); }`;
 export const BEFORE = {
   truth: a => { const s = a.api.state, me = Object.keys(s.players)[0]; a.goto('a6_film'); a.at('ws_projector', 0, 1.2); s.catches.push({ pid: me, by: 'hush', room: 'foyer', x: 1.6, y: 0, z: 10.4, t: 300 }, { pid: me, by: 'hush', room: 'parlor', x: -13.4, y: 0, z: 10.2, t: 420 }); s.flags.film_done = 1; },
+  truth_free: a => { const s = a.api.state; a.goto('a6_film'); a.at('ws_projector', 0, 1.2); s.catches.length = 0; s.flags.film_done = 1; }, // she never caught anybody
   'truth:hand': a => { a.goto('a6_film'); a.at('ws_projector', 0, 1.2); const h = a.api.anchors.nu_hide; a.api.scene('truth', undefined, { c: [{ pid: Object.keys(a.api.state.players)[0], by: 'longhand', room: 'nursery', x: h.x, y: h.y, z: h.z, t: 500 }] }); }, // the white glove is all there is
   odette: a => { const s = a.api.state; a.goto('a6_give'); a.at('ws_hush', 0, -1.6); s.flags.giver = Object.keys(s.players)[0]; s.flags.hush_voice = 1; },
   lift: a => { a.goto('a6_fold'); a.at('ws_hush', 0, -1.6); a.api.state.flags.fold_done = 1; },
