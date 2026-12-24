@@ -39,7 +39,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .hh-fx,.hh-fx i,.hh-world,.hh-bubbles{position:absolute;inset:0}
 .hh-fx i{opacity:0}
 .fear{background:radial-gradient(ellipse at 50% 46%,transparent 42%,rgba(2,3,5,.88) 100%)}
-.dread{background:radial-gradient(ellipse at 50% 48%,transparent 48%,rgba(140,14,6,.42) 78%,rgba(120,6,2,.88) 100%)}
+.dread{background:radial-gradient(ellipse closest-side at 50% 50%,transparent 56%,rgba(176,16,8,.3) 78%,rgba(168,10,5,.72) 100%,rgba(120,4,2,.95) 128%);will-change:opacity,transform}
 .pullglow{background:radial-gradient(ellipse 34% 90% at var(--gx,100%) 50%,rgba(171,160,130,.42),transparent 70%)}
 .pullglow.on{animation:pull 1s ease-in-out infinite alternate}@keyframes pull{from{opacity:.35}to{opacity:1}}
 .calm .pullglow.on,.noflash .pullglow.on{animation:none;opacity:.7}
@@ -62,7 +62,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .hh-round.torch{right:calc(var(--m-r) + 15px);bottom:calc(var(--m-b) + var(--low) + var(--jump) + 14px)}
 .hh-round.ctx{right:calc(var(--m-r) + var(--jump) + 14px);bottom:calc(var(--m-b) + var(--low) + var(--mini) + 10px);width:88px;height:88px;visibility:hidden;opacity:0;transform:scale(.6)}
 .hh-round.ctx.on{visibility:visible;opacity:1;transform:none;background:var(--wax)!important}.hh-round.ctx.on.down{transform:scale(.94);background:var(--wax2)!important}
-.ctx b{font-size:15px!important;max-width:76px;text-align:center}.ctx .ico{width:30px!important;height:30px!important}.ctx .ring{opacity:1!important}.ctx.calm.on{background:var(--moss)!important}.ctx.calm .ring .v{stroke:var(--verdigris)}.ctx.calm b{font-size:13px!important}
+.ctx b{font-size:15px!important;max-width:76px;text-align:center}.ctx .ico{width:30px!important;height:30px!important}.ctx .ring{opacity:1!important}.ctx.calm.on{background:var(--moss)!important}.ctx.calm .ring .v{stroke:var(--verdigris)}.ctx.calm b{font-size:13px!important}.ctx.now.on{animation:now .55s ease-in-out infinite alternate}@keyframes now{to{box-shadow:0 0 0 10px rgba(110,150,130,.4),0 0 34px rgba(140,190,165,.65)}}.calm .ctx.now.on,.noflash .ctx.now.on{animation:none;box-shadow:0 0 0 7px rgba(110,150,130,.5)}
 .ctx.shake.on:not(.calm){animation:shake .16s linear infinite}@keyframes shake{25%{translate:2px -1px}50%{translate:-2px 1px}75%{translate:1px 2px}}.calm .ctx.shake.on{animation:none!important}
 .ctx.hit .ico{animation:thump .14s}@keyframes thump{50%{transform:scale(1.35)}}
 .sprint.using .ring{opacity:1}.sprint .ring .v{stroke:var(--verdigris)}.sprint.low .ring .v{stroke:#ff5a3c}
