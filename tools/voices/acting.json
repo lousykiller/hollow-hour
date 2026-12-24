@@ -560,7 +560,7 @@
   "bark_chase_ivy.1": ["[shouting, breathless] LEFT! LEFT! LEFT!", 0],
   "bark_clock_sage.0": "[frowning] My phone says three oh seven. [slowly, uneasy] It has said three oh seven for twenty minutes.",
   "bark_clue1_ivy.0": "[thoughtful, soft] Look at her hands. [pause] That's how you reach for a toddler near a road.",
-  "bark_clue2_sage.0": "[suspicious, thinking aloud] Why does the scary one keep dropping us... by the front door?",
+  "bark_clue2_sage.0": "[thinking aloud] There are bedrooms upstairs. [slowing down, uneasy] Why does she always pick the one by the FRONT DOOR?",
   "bark_clue3_milo.0": "[puzzled, half joking] Bad guys don't usually FOLD your SOCKS.",
   "bark_clue4_sage.0": "[low, careful not to be overheard] The helpful voice... has never once mentioned an exit.",
   "clue_ankle.0.milo": "[out of breath, confused] She was in FRONT of me. [pause] So what had my ankle?",
@@ -678,5 +678,6 @@
   "om_faces.1.milo": "[leaning in, nervous] It's got my nose. [indignant] Give me back my NOSE.",
   "om_faces.1.sage": "[clinical] It's got my nose. [offended] Give me back my NOSE.",
   "om_faces.1.dex": "[disbelief] It's got my nose. [demanding] Give me back my NOSE.",
-  "om_faces.1.ivy": "[quiet, unsettled] It's got my nose. [firm little whisper] Give me back my NOSE."
+  "om_faces.1.ivy": "[quiet, unsettled] It's got my nose. [firm little whisper] Give me back my NOSE.",
+  "host_guestroom.0": "[showing you round, gracious] The guest room. [quieter] It was made up for a doctor... who never came. [light, but he means it] Do NOT get too comfortable."
 }
