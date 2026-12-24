@@ -77,7 +77,7 @@ The owner's idea: the first room inside must make it plain that time has stopped
 2. **Straight after,** he lights up: "Guests! At this hour." It is always this hour. Then: "I keep the time here." He means it. Nobody notices until act 6.
 3. **It creaks. It never ticks.** The first tick of the night belongs to `a5_wind`, and until then no clock in the house strikes either. When the power comes on in act 2, the tower creaks: that clock tries too. After act 5 clocks may strike, so One More Minute keeps its two.
 4. **It never stops trying,** whoever is or is not looking, and it needs no more words. When she is in the hall it does not dare. When she has gone through the wall, the hand is the first thing that moves.
-5. **It gets a little further each time somebody is released:** one second after Suet, two after Nettle, three after Thorne, four after Latch. Then it is dragged back as always. Nobody mentions it. The minute hand stays on 3:07 until 3:08.
+5. **It gets a little further each time somebody is released:** one second after Suet, two after Nettle, three after Thorne, four after Latch. It stopped at fifty-five, so by then it strains to within a hair of sixty, as One More gets to ninety-nine. Then it is dragged back as always. Nobody mentions it. The minute hand stays on 3:07 until 3:08.
 
 **Keep the opening short.** The two lines are said during the scene, which grows from 7.6 to about 13 s. To pay for it, `a1_voice_count_*` is no longer said, and he greets them as the scene ends. The whole opening is then about 2 s longer than before. In the scene the clock does not strike: a clock that has stopped has nothing to strike with. It creaks.
 
