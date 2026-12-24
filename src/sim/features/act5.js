@@ -1,6 +1,6 @@
 // The last dance: the humming books, the gallery clocks, goodnight.
 import { P, key, panel, nearP, flag, cool, is, sayLater, holding, linkedN, part, fresh, turnOf, refuse, handOut, crewOf, share } from './lib.js';
-import { dealt, FIRST } from '../../shared/deal.js';
+import { dealt, FIRST, clocksOf, pictures } from '../../shared/deal.js';
 
 export const BOOKS = FIRST.books, booksOf = s => dealt(s).books;
 /** The riddle has four lines, and with friends each phone can read only its own. */
@@ -63,19 +63,20 @@ export const goodnight = {
 };
 
 // Winding the house: three clocks a long way apart, and all three must be going at the same moment before the great clock will open.
+// Which three is dealt (shared/deal.js), and the great clock shows a picture of each place.
 // Each runs down by itself: soon with friends, so that you have to spread out, and slowly for somebody alone, who has to run.
 // Every time they all run down it gets kinder. With four of you the fourth stays at the great clock and holds up its weight, or it cannot start.
 // state.puz.wind = { read, left: [s, s, s], fails, by: { clock: pid } }.
-export const WINDERS = ['wh_wind', 'di_wind', 'li_wind'], RUNS = [0, 55, 26, 13, 13], TURN_S = 1.4;
+export const RUNS = [0, 55, 26, 13, 13], TURN_S = 1.4;
 export const runs = api => RUNS[linkedN(api)] * (1 + 0.5 * Math.min(4, api.state.puz.wind.fails));
 export const wind = {
   id: 'wind',
   init(api) { api.state.puz.wind = { read: 0, left: [0, 0, 0], fails: 0, by: {} }; },
   heavy: s => crewOf(s).length > 3,
   prompts(api, pid, out) { const z = api.state.puz.wind; if (is(api, 'a5_wind') && z.read && !api.state.flags.house_wound && wind.heavy(api.state)) { const ok = fresh(api.state, 'weight', z.by, pid); P(api, pid, out, 'wind', 'weight', 'fo_pend', ok ? 'Hold up the weight' : turnOf(api.state, z.by, pid), { hold: ok ? 99 : 0, icon: 'hand', pri: 3, ...(ok ? { p: z.left.filter(v => v > 0).length / 3 } : {}) }); }
-    if (is(api, 'a5_wind') && z.read && !api.state.flags.house_wound) WINDERS.forEach((a, i) => { const f = z.left[i] / runs(api); if (f < 0.7 || api.state.players[pid].hold?.id === 'wind:' + i) P(api, pid, out, 'wind', i, a, f > 0 ? 'Keep it going' : 'Wind the clock', { hold: TURN_S, icon: 'clock', pri: 3, r: 2.6, ...(f > 0 ? { p: f } : {}) }); }); },
+    if (is(api, 'a5_wind') && z.read && !api.state.flags.house_wound) clocksOf(api.state).forEach((a, i) => { const f = z.left[i] / runs(api); if (f < 0.7 || api.state.players[pid].hold?.id === 'wind:' + i) P(api, pid, out, 'wind', i, a, f > 0 ? 'Keep it going' : 'Wind the clock', { hold: TURN_S, icon: 'clock', pri: 3, r: 2.6, ...(f > 0 ? { p: f } : {}) }); }); },
   use(api, pid, pr) {
-    if (pr === 'wind:weight') return refuse(api, 'weight', api.state.puz.wind.by ?? {}, pid); const i = +key('wind', pr), z = api.state.puz.wind, q = api.anchors[WINDERS[i]]; if (!q || !z.read || api.state.flags.house_wound) return; const was = z.left[i] > 0; z.left[i] = runs(api); (z.by ??= {})[i] = pid;
+    if (pr === 'wind:weight') return refuse(api, 'weight', api.state.puz.wind.by ?? {}, pid); const i = +key('wind', pr), z = api.state.puz.wind, q = api.anchors[clocksOf(api.state)[i]]; if (!q || !z.read || api.state.flags.house_wound) return; const was = z.left[i] > 0; z.left[i] = runs(api); (z.by ??= {})[i] = pid;
     api.sfx('clock_turn', q.x, q.y + 1.4, q.z); if (was) return;
     const n = z.left.filter(v => v > 0).length; if (n === 3 && wind.go(api, pid)) return;
     api.sfx('clock_strike'); if (n === 1) api.music('silence'); if (!z.said) { z.said = 1; api.say('a5_wind_tick', { who: pid }); } else api.say('wind_' + n);   // heard all over the house, so that friends in other rooms know
@@ -87,16 +88,16 @@ export const wind = {
   },
   step(api, dt) {
     const s = api.state, z = (s.puz.wind ??= { read: 0, left: [0, 0, 0], fails: 0 }); if (!is(api, 'a5_wind') || s.flags.house_wound) return;
-    if (!z.read) { if (api.present().some(p => nearP(api, p, 'fo_cyl', 4.5)) || s.stepT > 90) { z.read = 1; api.say('wind_read'); } return; }
+    if (!z.read) { if (api.present().some(p => nearP(api, p, 'fo_cyl', 4.5)) || s.stepT > 90) { z.read = 1; api.say('wind_read', { vars: pictures(api.state) }); } return; }
     const before = z.left.filter(v => v > 0).length; if (!before) return;
-    z.left = z.left.map((v, i) => { if (v <= 0) return 0; const q = api.anchors[WINDERS[i]], n = Math.max(0, v - dt); if (cool(api, 'wind_t' + i, n < 5 ? 0.35 : 1)) api.sfx('hold_tick', q.x, q.y + 1.4, q.z); if (!n) api.sfx('clunk', q.x, q.y + 1.4, q.z); return n; });
+    z.left = z.left.map((v, i) => { if (v <= 0) return 0; const q = api.anchors[clocksOf(api.state)[i]], n = Math.max(0, v - dt); if (cool(api, 'wind_t' + i, n < 5 ? 0.35 : 1)) api.sfx('hold_tick', q.x, q.y + 1.4, q.z); if (!n) api.sfx('clunk', q.x, q.y + 1.4, q.z); return n; });
     const n = z.left.filter(v => v > 0).length; if (n === 3 && wind.go(api, holding(api, 'wind:weight')[0] ?? z.by?.[0])) return; if (n >= before) return; if (!n) { z.fails++; z.by = {}; api.music('calm'); }
     if (before === 2 && !z.late) { z.late = 1; api.say(linkedN(api) < 2 ? 'a5_wind_late_one' : 'a5_wind_late'); } else if (!z.down) { z.down = 1; api.say('a5_wind_down'); } else api.say(n ? 'wind_stop' : 'wind_none');
   },
   // Friends take one clock each and stay with it. Alone, or two of you: whoever is free runs to the next.
   solve(api) {
-    const z = api.state.puz.wind, ps = api.present(); if (!z.read) return [{ go: 'fo_cyl', who: 'all' }]; const go = i => ({ go: WINDERS[i], hold: 'wind:' + i, secs: TURN_S });
+    const z = api.state.puz.wind, ps = api.present(); if (!z.read) return [{ go: 'fo_cyl', who: 'all' }]; const go = i => ({ go: clocksOf(api.state)[i], hold: 'wind:' + i, secs: TURN_S });
     if (ps.length < 2) return [2, 1, 0].filter(i => z.left[i] <= 0).map(go);
-    return ps.map((pid, k) => { if (k === 3) return { pid, go: 'fo_pend', hold: 'wind:weight', secs: 99 }; const mine = ps.length === 2 ? (k ? [2, 1] : [0]) : k < 3 ? [k] : [], i = mine.find(j => z.left[j] <= 0) ?? mine.at(-1); return { pid, ...(z.left[i] > runs(api) * 0.6 ? { go: WINDERS[i], wait: 1 } : go(i)) }; });
+    return ps.map((pid, k) => { if (k === 3) return { pid, go: 'fo_pend', hold: 'wind:weight', secs: 99 }; const mine = ps.length === 2 ? (k ? [2, 1] : [0]) : k < 3 ? [k] : [], i = mine.find(j => z.left[j] <= 0) ?? mine.at(-1); return { pid, ...(z.left[i] > runs(api) * 0.6 ? { go: clocksOf(api.state)[i], wait: 1 } : go(i)) }; });
   },
 };

@@ -67,6 +67,9 @@ PUZZLE_ANCHORS.push(
   { id: 'wh_wind', room: 'westhall', x: -7.4, y: 5, z: 5.1, ry: 90, type: 'winder', h: 1.3 },
   { id: 'di_wind', room: 'dining', x: -11.55, y: 0, z: -7.0, ry: 180, type: 'winder', h: 1.75 },
   { id: 'li_wind', room: 'library', x: 20, y: 0, z: 8, ry: 90, type: 'winder', h: 1.75 },
+  { id: 'nu_wind', room: 'nursery', x: -11.6, y: 5, z: 7.2, ry: 90, type: 'winder', h: 1.3 }, // these three take turns with the ones above (shared/deal.js)
+  { id: 'ki_wind', room: 'kitchen', x: -10.35, y: 0, z: -8.6, ry: 0, type: 'winder', h: 1.75 },
+  { id: 'od_wind', room: 'odette', x: 22.0, y: 5, z: 8, ry: 90, type: 'winder', h: 1.75 },
   { id: 'od_bed', room: 'odette', x: 19.4, y: 5, z: 2.6, ry: 0, type: 'bed', h: 0.7 },
   // Act 6: something for everybody. The great pendulum, and the two sides of the sheet
   { id: 'fo_pend', room: 'foyer', x: -1.4, y: 0, z: 1.3, ry: 180, type: 'puzzle', h: 1.6 },

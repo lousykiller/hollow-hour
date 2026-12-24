@@ -3,7 +3,7 @@ import { P, key, panel, nearP, shuffle, songOf, flag, holding, hands, is, fling,
 import { ROOMS } from '../../shared/mapdata.js';
 import { KEYS, playSong, songProgress, nextNote } from './act1.js';
 
-export const DOLLS = { pip: 'piproom', nettle: 'nursery', odette: 'odette', alistair: 'clock' };
+import { dollsOf } from '../../shared/deal.js';   // where each doll belongs tonight
 export const DOLL_ROOMS = ['foyer', 'parlor', 'dining', 'kitchen', 'westhall', 'nursery', 'piproom', 'odette', 'library', 'ballroom', 'clock'];
 // The dollhouse calls you out. With friends, once the dolls are home, candles show in the windows of rooms nobody is in. Only the
 // dollhouse shows which. One of you stays and looks, one of you goes there ALONE and waits CANDLE_S. Everybody takes a turn (three at
@@ -58,11 +58,11 @@ export const dollhouse = {
     if (a.warn) { const p = api.state.players[a.warn]; if ((p?.st === 'ok' || p?.st === 'hidden') && a.warn !== pid && cool(api, 'dh_warn_' + a.warn, WARN_S)) { api.sfx('whisper', undefined, undefined, undefined, { to: a.warn }); api.say('a3_watch_hide', { who: pid, to: a.warn }); (z.warned ??= {})[a.warn] = { by: pid, t: api.t }; } return; }
     if (a.poke) return dollhouse.poke(api, pid, a.poke);
     if (a.duck) { if (z.duck || !api.take('duck')) return; z.duck = 1; flag(api, 'big_duck'); api.sfx('squeak', q.x, q.y + 1, q.z); api.say('g_bigduck'); api.shake(0.8); api.badge('big_duck'); api.stat(pid, 'gags', 1); return; }
-    if (api.state.flags.dollhouse_done || z.win || !(a.doll in DOLLS)) return;
+    if (api.state.flags.dollhouse_done || z.win || !(a.doll in dollsOf(api.state))) return;
     if (a.room !== null && (!DOLL_ROOMS.includes(a.room) || (a.room === 'clock' && !z.face))) return;
     if (z.dolls[a.doll] === null) { if (a.room === null || !api.take('doll_' + a.doll)) return; } else if (a.room === null) api.give('doll_' + a.doll);
-    z.dolls[a.doll] = a.room; api.sfx('doll', q.x, q.y + 1, q.z); if (a.room && a.room !== DOLLS[a.doll]) api.stat(pid, 'wrong', 1);
-    const v = Object.keys(DOLLS); if (v.some(d => z.dolls[d] === null)) return;
+    z.dolls[a.doll] = a.room; api.sfx('doll', q.x, q.y + 1, q.z); if (a.room && a.room !== dollsOf(api.state)[a.doll]) api.stat(pid, 'wrong', 1);
+    const DOLLS = dollsOf(api.state), v = Object.keys(DOLLS); if (v.some(d => z.dolls[d] === null)) return;
     if (v.every(d => z.dolls[d] === DOLLS[d])) { api.stat(pid, 'solves', 1); windows.start(api); return; }
     z.falls++; api.say('dolls_wrong'); for (const d of v) { api.give('doll_' + d); z.dolls[d] = null; }
   },
@@ -73,7 +73,7 @@ export const dollhouse = {
   },
   solve(api) {
     const it = api.state.puz.items, z = api.state.puz.dollhouse, out = []; if (z.win) return windows.solve(api);
-    for (const d in DOLLS) { const i = 'doll_' + d; if (it[i]) out.push({ go: it[i], use: 'items:' + i }); }
+    const DOLLS = dollsOf(api.state); for (const d in DOLLS) { const i = 'doll_' + d; if (it[i]) out.push({ go: it[i], use: 'items:' + i }); }
     if (out.length) return out;
     if (!z.face) return [{ go: 'nu_dollhouse', puz: 'dollhouse', a: { face: 1 } }];
     const d = Object.keys(DOLLS).find(k => z.dolls[k] !== DOLLS[k]); return d ? [{ go: 'nu_dollhouse', puz: 'dollhouse', a: { doll: d, room: DOLLS[d] } }] : [];

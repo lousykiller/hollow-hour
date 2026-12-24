@@ -7,14 +7,14 @@ import { fuses, bells } from './features/act2.js';
 import { herCatches } from './features/scenes.js';
 import { dollhouse, musicbox, wren } from './features/act3.js';
 import { frontdoor, panes, lamps } from './features/act4.js';
-import { library, gallery, goodnight, wind, WINDERS } from './features/act5.js';
+import { library, gallery, goodnight, wind } from './features/act5.js';
 import { cylinders, film, gift, greatbells, letgo } from './features/act6.js';
 import { cases, phase, caseNow } from './features/cases.js';
 import { plan } from './features/plan.js';
 import { CHASES } from '../shared/foes.js';
 import { VAN_SPOT } from '../shared/scenes.js';
 import { viaDoors, sayLater, cool, doorPos, flag, linkedN, verse } from './features/lib.js';
-import { hintsFor } from '../shared/deal.js';
+import { hintsFor, clocksOf } from '../shared/deal.js';
 
 const F = api => api.state.flags, P = api => Object.values(api.state.players);
 const anyIn = (api, ...rooms) => P(api).some(p => p.st === 'ok' && rooms.includes(p.room));
@@ -141,7 +141,7 @@ const JOBS = {
   a7_p1: api => tower(api, 'a7_p1'), a7_p2: api => (api.state.boss?.reg > 0 ? ['a7_p2_more', 'to_hush', { find: 1 }] : null), a7_p3: api => tower(api, 'a7_p3'),
   a3_dolls: api => (api.state.puz.dollhouse.win ? ['a3_dolls_lit', null] : seek(api, 'a3_dolls_find', ['doll_pip', 'doll_nettle', 'doll_odette', 'doll_alistair']) ?? ['a3_dolls', 'nu_dollhouse']),
   a4_maze: api => (api.state.puz.items.garden_key ? ['a4_maze', 'gh_flower', { find: 1 }] : ['a4_maze', 'mz_in']),
-  a5_wind: api => (api.state.puz.wind.read ? ['a5_wind', WINDERS[api.state.puz.wind.left.findIndex(v => v <= 0)] ?? null, { find: 2 }] : ['a5_wind_go', 'fo_cyl']),
+  a5_wind: api => (api.state.puz.wind.read ? ['a5_wind', clocksOf(api.state)[api.state.puz.wind.left.findIndex(v => v <= 0)] ?? null, { find: 2 }] : ['a5_wind_go', 'fo_cyl']),
   a5_books: api => seek(api, 'a5_books_find', ['book_escapements', 'book_songs', 'book_nurse', 'book_mornings']) ?? ['a5_books', 'li_shelf'],
 };
 export function setObjective(api) {

@@ -108,7 +108,7 @@ export const LINES = {
   hatch_come: { who: null, text: 'Heavy steps, and then breathing. He is at the hatch, listening. He will not stay long.' },
   hatch_plate: { who: null, text: 'The hatch flies open. A plate of something grey. The hatch slams.' },
   hatch_again: { who: null, text: 'Seconds. The hatch slams.' },
-  wind_read: { who: null, text: 'Three little keyholes in the great clock. A picture over each: a table, a bed, an open book.' },
+  wind_read: { who: null, text: 'Three little keyholes in the great clock. A picture over each: {a}, {b}, {c}.' },
   wind_1: { who: null, text: 'One clock is going, somewhere in the house. It is already slowing down.' },
   wind_2: { who: null, text: 'Two clocks are going. The great clock clears its throat.' },
   wind_stop: { who: null, text: 'One of the clocks has stopped.' },

@@ -704,7 +704,7 @@ export const LINE_S = {
   wind_2: 4,
   wind_heavy: 5.1,
   wind_none: 3.9,
-  wind_read: 5.9,
+  wind_read: 5.1,
   wind_stop: 2.6,
   won_away: 4.7,
   won_books: 4.4,

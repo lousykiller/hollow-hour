@@ -1,6 +1,8 @@
 // Fresh air: the frozen front door, the moonflower, the maze lanterns, the sundial.
 import { P, key, nearP, flag, holding, hands, is, doorPos, viaDoors, cool, sayLater, part, fresh, turnOf, refuse, handOut, crewOf, linkedN } from './lib.js';
 
+import { glassOf } from '../../shared/deal.js';
+
 export const frontdoor = {
   id: 'frontdoor',
   prompts(api, pid, out) { if (is(api, 'a4_ice')) P(api, pid, out, 'frontdoor', 'try', { ...doorPos('d_front'), h: 1.3 }, 'Leave', { icon: 'door', pri: 9 }); },
@@ -10,8 +12,9 @@ export const frontdoor = {
 
 // Three coloured panes, eight facings each. Pane i passes the beam on when it faces the next one.
 export const PANES = ['gh_glass_1', 'gh_glass_2', 'gh_glass_3'];
-const TARGET = ['gh_glass_2', 'gh_glass_3', 'gh_flower'];
-export function paneGoal(anchors, i) { const a = anchors[PANES[i]], b = anchors[TARGET[i]], yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); return ((Math.round(yaw / (Math.PI / 4)) % 8) + 8) % 8; }
+// The order they go in is dealt (shared/deal.js): the moon falls on the first, and the last one looks at the flower.
+const next = (s, i) => { const G = glassOf(s); return PANES[G[G.indexOf(i) + 1]] ?? 'gh_flower'; };
+export function paneGoal(api, i) { const a = api.anchors[PANES[i]], b = api.anchors[next(api.state, i)], yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); return ((Math.round(yaw / (Math.PI / 4)) % 8) + 8) % 8; }
 // With friends everybody turns a glass. With four of you there is one job more: the light alone is not enough, and somebody has to breathe on the frost.
 // state.puz.panes = { f: facings, lit, by: { pane: pid } }
 export const BREATH_S = 2.5;
@@ -20,7 +23,7 @@ export const panes = {
   others: (z, i) => ({ ...z.by, [i]: null }),
   may: (s, i, pid) => part(s, 'panes', panes.others(s.puz.panes, i), 3, pid),
   frost: s => crewOf(s).length > 3,
-  init(api) { api.state.puz.panes = { f: [0, 1, 2].map(i => (paneGoal(api.anchors, i) + 2 + Math.floor(api.rng() * 5)) % 8), lit: 0, by: {} }; },
+  init(api) { api.state.puz.panes = { f: [0, 1, 2].map(i => (paneGoal(api, i) + 2 + Math.floor(api.rng() * 5)) % 8), lit: 0, by: {} }; },
   prompts(api, pid, out) { if (api.state.flags.flower_open) return; PANES.forEach((a, i) => { P(api, pid, out, 'panes', i + 'r', a, panes.may(api.state, i, pid) ? 'Turn the ' + ['red', 'gold', 'blue'][i] + ' glass' : turnOf(api.state, api.state.puz.panes.by, pid), { icon: 'turn', pri: 2 }); });
     const z = api.state.puz.panes; if (z.lit === 3) P(api, pid, out, 'panes', 'frost', 'gh_flower', fresh(api.state, 'frost', z.by, pid) ? 'Breathe on the frost' : turnOf(api.state, z.by, pid), { hold: fresh(api.state, 'frost', z.by, pid) ? BREATH_S : 0, icon: 'hand', pri: 4 }); },
   use(api, pid, pr) {
@@ -30,8 +33,8 @@ export const panes = {
     z.f[i] = (z.f[i] + 1) % 8; const q = api.anchors[PANES[i]]; api.sfx('glass_turn', q.x, q.y + 1, q.z); this.trace(api, pid);
   },
   trace(api, pid) {
-    const z = api.state.puz.panes; let n = 0; while (n < 3 && z.f[n] === paneGoal(api.anchors, n)) n++;
-    if (n > z.lit) { const q = api.anchors[TARGET[n - 1]]; api.sfx('beam', q.x, q.y + 1, q.z); } z.lit = n;
+    const z = api.state.puz.panes; let n = 0; const G = glassOf(api.state); while (n < 3 && z.f[G[n]] === paneGoal(api, G[n])) n++;
+    if (n > z.lit) { const q = api.anchors[next(api.state, G[n - 1])]; api.sfx('beam', q.x, q.y + 1, q.z); } z.lit = n;
     if (n === 3) { if (panes.frost(api.state)) { api.say('flower_frost'); return; } panes.bloom(api, pid); }
   },
   step(api) { if (api.state.puz.panes.lit === 3 && !api.state.flags.flower_open && !panes.frost(api.state)) panes.bloom(api, crewOf(api.state)[0]); },   // the fourth has gone home
@@ -39,7 +42,7 @@ export const panes = {
     flag(api, 'flower_open'); api.state.puz.items.garden_key = 'gh_flower'; api.say('flower_open'); api.sfx('bloom', -16.2, 1, -27); api.stat(pid, 'solves', 1);
   },
   solve(api) {
-    const z = api.state.puz.panes, l = [0, 1, 2].filter(i => z.f[i] !== paneGoal(api.anchors, i)).map(i => ({ part: i, go: PANES[i], use: `panes:${i}r` })); if (l.length) return handOut(api, 'panes', z.by ?? {}, 3, l);
+    const z = api.state.puz.panes, l = [0, 1, 2].filter(i => z.f[i] !== paneGoal(api, i)).map(i => ({ part: i, go: PANES[i], use: `panes:${i}r` })); if (l.length) return handOut(api, 'panes', z.by ?? {}, 3, l);
     if (z.lit < 3) return []; const pid = api.present().find(p => fresh(api.state, 'frost', z.by, p)) ?? api.present()[0]; return pid ? [{ pid, share: 1, go: 'gh_flower', hold: 'panes:frost', secs: BREATH_S }] : [];
   },
 };
