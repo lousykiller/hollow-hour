@@ -86,6 +86,15 @@ window.own = (cells, cols = 4) => {
   });
   return cells.length;
 };
+/** What of their own neckline can they see? The highest point of it in the picture: -1 is the bottom edge, so anything above -1 is a look down their own collar. */
+window.neckline = (kind, anim, { pitch = 0, eye = 1.52, aspect = 2, fov = 75, sneak = false, torch = false } = {}) => {
+  clear(); const c = actor(kind, 'idle', 0.3, {}), eyes = createEyes(), v = new THREE.Vector3(), pts = []; let top = -9; live.push(c); const y0 = c.rig.rest.neck.y - (c.headless ? 0.06 : 0);
+  c.root.traverse(m => { if (!m.isSkinnedMesh || c.headless && m.name !== 'cloth') return; const P = m.geometry.attributes.position; if (P.array.length) for (let i = 0; i < P.count; i++) if (P.getY(i) > y0 && P.getY(i) < y0 + 0.16 && Math.abs(P.getX(i)) < 0.1 && P.getZ(i) < 0.02) pts.push([m, i]); });
+  cam.fov = fov; cam.aspect = aspect; cam.position.set(0, eye, 0); cam.rotation.set(pitch, 0, 0, 'YXZ'); cam.updateProjectionMatrix(); cam.updateMatrixWorld();
+  for (let k = 0; k < 45; k++) { c.update(1 / 30, { x: 0, y: 0, z: 0, yaw: 0, anim, mode: anim, speed: anim === 'run' ? 5.6 : anim === 'walk' ? 2.8 : 0, sneak, lit: 0.5, torch, look: null }); eyes.pose(c, cam, 1 / 30, { anim: sneak ? 'sneak' : anim, torch, fear: 0, speed: 0 }); if (k < 15 || k % 3) continue;
+    c.root.updateMatrixWorld(true); for (const [m, i] of pts) { m.getVertexPosition(i, v); m.localToWorld(v).applyMatrix4(cam.matrixWorldInverse); if (v.z < -0.03) top = Math.max(top, v.applyMatrix4(cam.projectionMatrix).y); } }
+  return pts.length ? +top.toFixed(3) : null;
+};
 window.sheet = (kinds, anims = ['idle'], opts = {}) => window.grid(kinds.flatMap(k => anims.map(a => [k, a, opts.t ?? 1, opts.angle ?? 0.45, opts])), anims.length > 1 ? anims.length : undefined);
 window.turn = (kind, opts = {}) => window.grid([0, 0.75, Math.PI / 2, 2.4, Math.PI].map(a => [kind, opts.anim || 'idle', 1, a, opts]), 5);
 /** Which arm angles put a palm somewhere? fit('dex', 'idle', 'R', [x, y, z] in the world, fingers, palm (directions), opts) -> the numbers for arm() in kids/acting.js */
