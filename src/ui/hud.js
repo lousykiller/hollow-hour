@@ -44,6 +44,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const solid = (sel, p, ...k) => h(sel, { 'data-solid': true, ...p }, ...k);
   const snd = (k, o) => audio?.sfx?.(k, o);
 
+  let jobNow = 'sneak';
   // ---- effects under everything
   const fx = h('div.hh-fx', h('i.fear'), h('i.dread'), h('i.pullglow')), [fear, dread, pullglow] = fx.children;
   // ---- stick
@@ -51,7 +52,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const stickHome = h('div.hh-stickhome', { 'data-solid': true, 'data-ghost': true });
   // ---- round buttons
   const round = (cls, name, ico, label, key, r, hands) => solid(`button.hh-round.${cls}`, { 'aria-label': name }, dial({ hands }), r && ring(), icon(ico), h('b', label), h('kbd', key));
-  const jumpB = round('jump', 'Jump', 'up', 'JUMP', 'Space'), sprintB = round('sprint', 'Sprint', 'sprint', 'SPRINT', 'Shift', true), torchB = round('torch', 'Flashlight', 'torch', 'LIGHT', 'F', true), backB = round('back', 'Look behind you', 'back', 'BEHIND', 'Q'), ctxB = round('ctx', 'Throw', 'throw', 'THROW', 'E', true);
+  const jumpB = round('jump', 'Jump', 'up', 'JUMP', 'Space'), sprintB = round('sprint', 'Sneak', 'sneak', 'SNEAK', 'Shift', true), torchB = round('torch', 'Flashlight', 'torch', 'LIGHT', 'F', true), backB = round('back', 'Look behind you', 'back', 'BEHIND', 'Q'), ctxB = round('ctx', 'Throw', 'throw', 'THROW', 'E', true);
   // Doors have one place of their own, a big plate over the thumb buttons, and only ever say the one thing that helps now.
   const doorB = solid('button.hh-door', { 'aria-label': 'Door' }, h('i.fill'), h('i.pic'), h('b'), h('small', 'hold'), h('kbd', 'E'));
   const pad = h('div.hh-cluster', jumpB, sprintB, torchB, backB, ctxB, doorB);
@@ -297,7 +298,8 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     const i = inp.input, s = inp.stick, r = root.clientHeight < 360 ? 50 : 54;
     setCls(stickEl, 'on', s.on);
     if (s.on) { setPos(stickEl, s.x, s.y); const l = Math.hypot(s.dx, s.dy), k = l > r ? r / l : 1; setPos(knob, s.dx * k, s.dy * k); } else { stickEl._p = null; stickEl.style.transform = ''; setPos(knob, 0, 0); }
-    setCls(stickEl, 'sneak', i.sneak); setCls(torchB, 'lit', i.torch); setCls(sprintB, 'lit', i.sprint || inp.latched);
+    setCls(stickEl, 'sneak', i.sneak); setCls(torchB, 'lit', i.torch); setCls(sprintB, 'lit', i.sprint || inp.latched || inp.soft);
+    if (inp.sprint.mode !== jobNow) { jobNow = inp.sprint.mode; const run = jobNow === 'run'; sprintB.querySelector('b').textContent = run ? 'SPRINT' : 'SNEAK'; sprintB.setAttribute('aria-label', run ? 'Sprint' : 'Sneak'); sprintB.querySelector('.ico')?.replaceWith(icon(run ? 'sprint' : 'sneak')); setCls(sprintB, 'run', run); }
     const stam = clamp(me?.stam ?? 1, 0, 1), batt = clamp(me?.batt ?? 1, 0, 1);
     stamShow = stam < 0.985 || i.sprint ? 1.2 : Math.max(0, stamShow - dt);
     setCls(sprintB, 'using', stamShow > 0); setCls(sprintB, 'low', stam < 0.25); setVar(sprintB, '--p', stam.toFixed(2)); setVar(torchB, '--p', batt.toFixed(2)); setCls(torchB, 'low', batt < 0.2);

@@ -34,7 +34,7 @@ They bark contextual one-liners, reacting to each other (who is present is taken
 - BISCUIT, ghost corgi. Pettable by everyone at any time. He is the hint system: leads you to the current objective, growls before danger, wakes sleeping players in solo.
 
 ## Controls (Roblox feel)
-Landscape first, portrait works. Dynamic thumbstick on left half; drag on right half turns the camera; pinch zooms, all the way in is first person. Round JUMP button bottom right, SPRINT beside it, FLASHLIGHT above. Proximity prompts float on objects: tap or hold with a ring. Hotbar bottom centre shows the shared satchel. Chat bubble button opens quick phrases and emotes (wave, dance, scream, point, sit, "come here"). No free text and no voice, so nobody can say anything nasty to a kid; friends call each other separately.
+Landscape first, portrait works. Dynamic thumbstick on left half; drag on right half turns the camera; pinch zooms, all the way in is first person. Round JUMP button bottom right, beside it one button that is SNEAK while the house is quiet and SPRINT while something hunts (shared/peril.js `hunted`), FLASHLIGHT above. Proximity prompts float on objects: tap or hold with a ring. Hotbar bottom centre shows the shared satchel. Chat bubble button opens quick phrases and emotes (wave, dance, scream, point, sit, "come here"). No free text and no voice, so nobody can say anything nasty to a kid; friends call each other separately.
 Stick pushed gently is a sneak (silent). Keyboard and mouse also work.
 
 ## Core loop
