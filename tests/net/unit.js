@@ -75,8 +75,8 @@ export async function runUnit() {
   await test('4 players, 8% loss: sync and events', async () => {
     const { all, done } = await party(4);
     ok(new Set(all.map(c => c.s.slot)).size === 4 && all[0].s.isHost && hosts(all).length === 1, 'slots and host');
-    all[2].s.sendPose({ x: 11, yaw: 1 });
-    await until(() => all.every(c => c.s.state.players[all[2].s.pid].x === 11), 3000, 'pose');
+    const walk = setInterval(() => all[2].s.sendPose({ x: 11, yaw: 1 }), 66); // as the game does: one of them may get lost, the next one says the same
+    try { await until(() => all.every(c => c.s.state.players[all[2].s.pid].x === 11), 3000, 'pose'); } finally { clearInterval(walk); }
     for (let i = 0; i < 20; i++) all[1].s.sendIntent({ t: 'use', id: 'i' + i });
     all[1].s.sendIntent({ t: 'scare', id: 'boo', to: all[3].s.pid });
     await until(() => all.every(c => c.s.state.satchel.length === 20 && c.events.filter(e => e.t === 'toast').length === 20), 8000, 'intents');
