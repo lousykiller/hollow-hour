@@ -112,7 +112,7 @@ The owner likes this name, and wants players to know it and be afraid of it. So 
 4. **The friends shout it.** `bark_hush_<who>`, when she starts to hunt. `hush_near`, whispered, when her humming comes near. `bark_chase_*` stays for everybody else who chases them.
 5. **The house is afraid of her too.** Suet lowers his voice. Nanny uses her to frighten children into behaving. Wren reports that the little girl upstairs drew her, and used up the whole black crayon (`a1_wren_hush`). Mr. Latch, who knows perfectly well who she is, says: "We do not use her name, sir. We say the Hush." That is a clue: she has one.
 6. **The lost children made up a rhyme.** Scratched inside hiding places, half in one and half in another, in different hands, and only after her first visit: HUSH IS HUMMING, RUN AND HIDE. HUSH IS QUIET, SHE'S OUTSIDE. Once somebody has read both halves: `hide_rhyme_say`.
-7. **And then it is taken back.** In act 6, when she has said "Pip?", the same card comes up in the same lettering: ODETTE. From there on nobody calls her the Hush. In the epilogue Pip has written over the rhyme: MAMA IS HUMMING, SLEEP TIGHT. MAMA IS QUIET, GOODNIGHT.
+7. **And then it is taken back.** In act 6, when she has said "Pip?", the same card comes up in the same lettering: ODETTE. From there on nobody calls her the Hush. In the epilogue Pip has written her answer beside it, bigger, in chalk: MAMA IS HUMMING, SLEEP TIGHT. MAMA IS QUIET, GOODNIGHT.
 
 ### The guest room
 The owner's call: being tucked in on the floor by the front door is odd, so the first area has one proper guest bedroom, and that is where you wake.

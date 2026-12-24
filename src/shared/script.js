@@ -286,7 +286,7 @@ export const SCRIPT = {
   ep_walkie: { who: 'pip', text: 'Good morning.', dur: 5 },
   // Morning: Gerald was not found
   ep_chair: { who: 'pip', tag: 'chalk', text: 'MAMA SAID I COULD' }, // under Mother's chair, in the epilogue dining room
-  ep_rhyme: { who: 'pip', tag: 'chalk', text: 'MAMA IS HUMMING, SLEEP TIGHT. MAMA IS QUIET, GOODNIGHT.' }, // epilogue: inside one hiding place, over the old rhyme
+  ep_rhyme: { who: 'pip', tag: 'chalk', text: 'MAMA IS HUMMING, SLEEP TIGHT. MAMA IS QUIET, GOODNIGHT.' }, // epilogue: inside the hall cupboard, beside the old rhyme and bigger
   ep_window: { who: 'wren', text: "There's a light on in the attic. Did we do the attic?", dur: 5 },
   // Everybody Home: Gerald was found. Donna is at the gate, with a thermos, as she is every year.
   ep_donna_1: { who: 'donna', text: 'Gerald?', dur: 5 },
