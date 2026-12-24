@@ -54,6 +54,9 @@ export const SCRIPT = {
   a0_title: { who: 'house', text: '3:07', dur: 4, tag: 'card' },
 
   // ---------- Act 1, Goodnight ----------
+  // The great clock, in the title scene, before anybody has seen who is talking. docs/STORY.md, "The clock that tries"
+  host_clock_1: { who: 'voice', text: 'Seven minutes past three. It has been for a hundred years.' }, // the camera is on the dial as the second hand strains
+  host_clock_2: { who: 'voice', text: 'It does keep trying, poor thing.' }, // it has just been dragged back
   a1_voice_hello_1: { who: 'voice', text: 'Guests! At this hour. How lovely.' },
   a1_voice_count_2: { who: 'voice', text: 'Two of you? Do stay in the light.' }, // by party size, so it can be voiced
   a1_voice_count_3: { who: 'voice', text: 'Three of you? Do stay in the light.' },

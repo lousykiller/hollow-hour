@@ -429,6 +429,8 @@ export const LINE_S = {
   host_cards_wrong: 4.5,
   host_cat: 3.6,
   host_cat_2: 4.3,
+  host_clock_1: 6.1,
+  host_clock_2: 2.2,
   host_coming: 6,
   host_fade_1: 4.6,
   host_fade_2: 3,
