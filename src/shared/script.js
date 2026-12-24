@@ -76,6 +76,7 @@ export const SCRIPT = {
   host_cards: { who: 'voice', text: 'They each had their own chair. The place cards have wandered off. Do find them.' },
   host_cards_mother: { who: 'voice', text: 'Pip knew never to sit in her mother\'s. Her mother was very particular about her space.' }, // when the first card is picked up
   host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once
+  host_guestroom: { who: 'voice', text: 'The guest room. It was made up for a doctor, who never came. Do not get too comfortable.' }, // act 1, once, the first time anybody walks into the guest room awake
   host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
   host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // only if the party is stuck at the table, once
   host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // act 4, passing the kitchen shelf on the way to the glasshouse: the middle one of three china cats opens its eyes
@@ -95,6 +96,7 @@ export const SCRIPT = {
   c1_voice_run: { who: 'voice', text: 'Run, children! Not the front door. Never the front door.' },
   c1_safe: { who: 'voice', text: 'Safe in the kitchen. Do keep your voices down. Cook is a light sleeper.' },
 
+  guest_chalk: { who: 'pip', tag: 'chalk', text: 'SHE DOES THE CORNERS PROPERLY' }, // low on the guest room wall, by the smallest bed. It appears after the first time anybody wakes there
   pet_chalk_willow: { who: 'pip', tag: 'chalk', text: 'WILLOW LOOKS AT WALLS. PAPA SAYS NOTHING IS IN THEM.' },
   pet_chalk_roadie: { who: 'pip', tag: 'chalk', text: 'ROADIE IS A WOLF. DO NOT TELL HIM.' },
 
@@ -401,6 +403,7 @@ export const SCRIPT = {
   // first_: the first time a small thing turns up, once a night
   first_coats: { who: 'house', tag: 'card', text: 'Coats. All of them small. Nobody ever came back for one.' }, // the early small scare: they fall out of the cupboard
   first_count: { who: 'house', tag: 'card', text: 'Numbers, all over the wall. Not one of them is a hundred.' }, // act 2 cellar, where the child was standing
+  first_guestroom: { who: 'house', tag: 'card', text: 'Every bed is turned down. Somebody was expecting you.' }, // the first time the party sees the guest room
   first_nightlight: { who: 'house', tag: 'card', text: 'A night-light. If you are caught, you wake up here.' },
   lost_two: { who: 'house', tag: 'card', text: 'Two of you were caught. When two are caught, everybody goes back.' }, // three or four players: why the whole party is back
   first_song: { who: 'house', tag: 'card', text: "A line of a song. It feels like there should be more." },
@@ -594,7 +597,7 @@ export const SCRIPT = {
   bark_clock_sage: { who: 'sage', tag: 'bark', text: 'My phone says 3:07. It has said 3:07 for twenty minutes.' },
   // Fair-play clues to the twist. Each plays once, in this order, before act 6.
   bark_clue1_ivy: { who: 'ivy', tag: 'bark', text: "Look at her hands. That's how you reach for a toddler near a road." },
-  bark_clue2_sage: { who: 'sage', tag: 'bark', text: 'Why does the scary one keep dropping us by the front door?' },
+  bark_clue2_sage: { who: 'sage', tag: 'bark', text: 'There are bedrooms upstairs. Why does she always pick the one by the front door?' },
   bark_clue3_milo: { who: 'milo', tag: 'bark', text: "Bad guys don't usually fold your socks." },
   bark_clue4_sage: { who: 'sage', tag: 'bark', text: 'The helpful voice has never once mentioned an exit.' },
   clue_ankle: { who: 'party', tag: 'bark', text: 'She was in FRONT of me. So what had my ankle?' }, // once, after the second Hush catch
