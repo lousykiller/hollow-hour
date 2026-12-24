@@ -18,6 +18,7 @@ export const SPEAKERS = {
   gerald: 'Gerald', donna: 'Donna', stranger: 'Somebody', hedge: '', party: 'A friend',
   milo: 'Milo', sage: 'Sage', dex: 'Dex', ivy: 'Ivy', house: '',
   onemore: '', // the clockwork child. Nobody knows what to call it, so its captions have no name
+  hush: 'The Hush', // her one word before act 6, and it is how players learn what to call her
   song: 'A woman singing', // Odette before the reveal. Her name must not show before act 6.
 };
 
@@ -54,6 +55,11 @@ export const SCRIPT = {
   a0_title: { who: 'house', text: '3:07', dur: 4, tag: 'card' },
 
   // ---------- Act 1, Goodnight ----------
+  // The great clock, in the title scene, before anybody has seen who is talking. docs/STORY.md, "The clock that tries"
+  host_clock_1: { who: 'voice', text: 'Seven minutes past three. It has been for a hundred years.' }, // the camera is on the dial as the second hand strains
+  host_clock_2: { who: 'voice', text: 'It does keep trying, poor thing.' }, // it has just been dragged back
+  host_home: { who: 'voice', text: 'Now then. Do come in, and make yourselves at...' }, // cheerful again, and cut off by her. He stops dead
+  hush_shh: { who: 'hush', text: 'Shhhhhhh.' }, // from the balcony, one long finger up. Breath, not a word. On a first night she is hushing them. In truth she is hushing him
   a1_voice_hello_1: { who: 'voice', text: 'Guests! At this hour. How lovely.' },
   a1_voice_count_2: { who: 'voice', text: 'Two of you? Do stay in the light.' }, // by party size, so it can be voiced
   a1_voice_count_3: { who: 'voice', text: 'Three of you? Do stay in the light.' },
@@ -65,7 +71,7 @@ export const SCRIPT = {
   host_pip_1: { who: 'voice', text: 'A hundred years ago, a little girl in this house fell very ill.' },
   host_pip_2: { who: 'voice', text: 'Everyone who loved her made her a promise. We are keeping them still.' },
   // The first sight of the Hush, in the foyer. She cannot catch anyone here.
-  host_coming: { who: 'voice', text: 'She is coming. Hide! In the cupboard, under a table, anywhere. Quickly!' }, // about 5 s before she comes in
+  host_coming: { who: 'voice', text: 'She has seen you. Hide! The cupboard, the curtain, wherever it glows. Quickly!' }, // whispered, the moment players have their hands back. About 6 s before she comes in
   host_hurry: { who: 'voice', text: 'Out of sight, please. Now.' }, // somebody is still standing in the open
   host_still: { who: 'voice', text: 'Not a sound.' }, // as she comes in. Then he is silent until she has gone
   host_missed: { who: 'voice', text: 'She saw you, and she let you be. She will not do that twice.' }, // after, if anybody was left in the open
@@ -211,6 +217,7 @@ export const SCRIPT = {
   a6_hush_sorry_2: { who: 'odette', text: "I'm sorry I couldn't say.", dur: 4 },
   a6_hush_door: { who: 'odette', text: 'I could bring you to the door. I could never make it open.', dur: 5 },
   c4_voice_count: { who: 'voice', text: 'One. Two. Three. Do sit down.' },
+  c4_odette_shh: { who: 'odette', text: 'Shhhhhhh.' }, // to him, straight before c4_odette_go. The same breath as hush_shh, so players see who it was always for
   c4_odette_go: { who: 'odette', text: 'Go up. I have him.', dur: 4 },
 
   // ---------- Act 7, 3:08 ----------
