@@ -33,7 +33,7 @@ const face1 = (s, p) => h('i.hp-ask1', { title: nameOf(s.players[p]) }, portrait
 /** The words of a note as this phone can read them. The riddle is cut up between friends: the lines that are not yours show who has them. */
 const say = (ctx, s, id) => {
   if (id !== 'note_riddle') return [words(id)]; const me = ctx.me(), mine = linesFor(s, me), all = riddle(s); if (mine.length > 3) return [words(id)];
-  return all.map((t, i) => (mine.includes(i) ? h('span.hp-line', t) : h('span.hp-line.blot', h('small', 'Ask'), ...crewOf(s).filter(p => p !== me && linesFor(s, p).includes(i)).slice(0, 1).map(p => face1(s, p)))));
+  return all.map((t, i) => (mine.includes(i) ? h('span.hp-rid', t) : h('span.hp-rid.blot', h('small', 'Ask'), ...crewOf(s).filter(p => p !== me && linesFor(s, p).includes(i)).slice(0, 1).map(p => face1(s, p)))));
 };
 /** Under a puzzle that wants everybody: who still has a part to do. Nothing alone. */
 const rota = (s, k, by, words0) => { const crew = crewOf(s), did = Object.values(by ?? {}), left = crew.filter(p => !did.includes(p)); return crew.length < 2 || !left.length || patient(s, k) ? null : h('p.hp-rota', h('small', words0), ...left.map(p => face1(s, p))); };
@@ -190,7 +190,7 @@ function gerald(ctx, d) {
 
 // ---- telephone
 function phone(ctx) {
-  let n = '', timer = 0, busy = 0; const line = h('div.hp-line', { role: 'status' }), ring = h('div.hp-ring');
+  let n = '', timer = 0, busy = 0; const line = h('div.hp-rid', { role: 'status' }), ring = h('div.hp-ring');
   const call = () => { clearTimeout(timer); if (!n) return; ctx.send({ n }); ctx.sfx('click'); n = ''; timer = setTimeout(() => setText(line, ''), 1500); };
   const dial = k => { if (performance.now() < busy || n.length > 6) return; clearTimeout(timer); const steps = k === 0 ? 10 : k, ms = 160 + steps * 22; busy = performance.now() + ms; n += k; setText(line, n); ring.classList.remove('back'); ring.style.transform = `rotate(${steps * 27 + 20}deg)`; ctx.sfx('dial'); setTimeout(() => { ring.classList.add('back'); ring.style.transform = ''; }, 170); timer = setTimeout(call, 12000); };   // long enough to look back at the flyer. There is a Call button too
   ring.append(...[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((k, i) => { const a = (-60 - i * 30) * Math.PI / 180; return h('button.hp-num', { style: `--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)}`, onclick: () => dial(k) }, String(k)); }));
