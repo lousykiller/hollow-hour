@@ -82,15 +82,15 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     if (c.aim && !S().simpleHands) { c.down = performance.now(); if (!inp.input.aim) startAim(c); else c.go = true; return; }
     if (TAP[c.kind]) { emit('slam', { id: c.id }); return; }
   };
-  // AIM. Hold, slide to aim, let go to throw. Or tap once to aim with your thumb free, and tap again to throw. What is thrown at somebody (to: 1) starts on them, and one tap throws it.
+  // AIM. Hold, slide to aim, let go to throw. Or tap once to aim with your thumb free, and tap again to throw. When there is somebody to throw it at (at) it starts on them; with tap: 1 a single tap throws.
   const startAim = c => {
     const a = inp.input.aim = { k: c.aim, id: c.id, own: null }, me = c.me;
-    if (c.to && me) { const dx = c.at.x - me.x, dz = c.at.z - me.z, d = Math.max(0.5, Math.hypot(dx, dz)); a.own = { yaw: Math.atan2(-dx, -dz), pitch: pitchTo(c.aim, d, c.at.y - me.y) }; }
+    if (c.at && me) { const dx = c.at.x - me.x, dz = c.at.z - me.z, d = Math.max(0.5, Math.hypot(dx, dz)); a.own = { yaw: Math.atan2(-dx, -dz), pitch: pitchTo(c.aim, d, c.at.y - me.y) }; }
   };
   const throwIt = () => { const i = inp.input, a = i.aim, q = a.own || i; emit('slam', { id: a.id, aim: [q.yaw, q.pitch] }); i.aim = null; if (ctx) ctx.go = false; };
   const aimUp = cancelled => {
     const c = ctx; if (!c?.aim || !c.down || !inp.input.aim) return; const ms = performance.now() - c.down; c.down = 0;
-    if (cancelled) { inp.input.aim = null; c.go = false; } else if (c.go || c.to || ms > 260) throwIt();
+    if (cancelled) { inp.input.aim = null; c.go = false; } else if (c.go || c.tap || ms > 260) throwIt();
   };
   const ctxUp = cancelled => { aimUp(cancelled === true); if (breathOn) { breathOn = false; emit('breath', { on: false }); } };
   const ctxDrop = () => { if (breathOn) { breathOn = false; emit('breath', { on: false }); } inp.input.aim = null; ctx = null; };
@@ -298,12 +298,12 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     // doors, then the big thumb button
     const all = (!asleep && !scene && view.prompts) || [], cp = all.find(p => CTX.includes(p.icon) && !p.id.startsWith('powers:in:')), vault = all.find(p => p.icon === 'vault');
     view0 = view; const doorNow = all.find(isDoor); drawDoor(doorNow, me, dt); doorFirst = !!doorNow && all.find(p => !CTX.includes(p.icon) && p.icon !== 'vault') === doorNow; // for the E key
-    let want = cp ? { kind: cp.icon, id: cp.id, p: cp.p, label: cp.label, aim: cp.aim, to: cp.to } : st === 'hidden' ? { kind: 'breath', id: 'breath', p: me?.breath } : null;
+    let want = cp ? { kind: cp.icon, id: cp.id, p: cp.p, label: cp.label, aim: cp.aim } : st === 'hidden' ? { kind: 'breath', id: 'breath', p: me?.breath } : null;
     if (want?.id !== ctx?.id || want?.kind !== ctx?.kind) { const was = ctx; ctxDrop(); if (want) { ctx = { ...want }; ctxB.querySelector('.ico').replaceWith(icon(want.kind)); } if (!was !== !want) dirty = 0; }
     const heardBy = st === 'hidden' && Object.values(state.foes || {}).some(f => f.ear === meId); // something has stopped at the door to listen
-    if (ctx?.aim) { ctx.at = cp; ctx.me = me; }
+    if (ctx?.aim) { ctx.at = cp.at; ctx.tap = cp.tap; ctx.me = me; }
     if (ctx) {
-      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? (heardBy && me?.quiet ? 'HOLD IT!' : 'HOLD BREATH') : ctx.aim && inp.input.aim ? (ctx.down && !ctx.go ? 'LET GO' : 'THROW') : ctx.aim && !ctx.to && !S().simpleHands ? 'AIM' : ctx.kind === 'hit' ? ctx.label.toUpperCase() : TAP[ctx.kind]);
+      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? (heardBy && me?.quiet ? 'HOLD IT!' : 'HOLD BREATH') : ctx.aim && inp.input.aim ? (ctx.down && !ctx.go ? 'LET GO' : 'THROW') : ctx.aim && !ctx.tap && !S().simpleHands ? 'AIM' : ctx.kind === 'hit' ? ctx.label.toUpperCase() : TAP[ctx.kind]);
       setVar(ctxB, '--p', want.p ?? 1); setCls(ctxB, 'calm', ctx.kind === 'breath'); setCls(ctxB, 'aiming', ctx.aim && inp.input.aim); setCls(ctxB, 'now', ctx.kind === 'breath' && heardBy && !me?.quiet);
     }
     setCls(ctxB, 'on', !!ctx); setCls(jumpB, 'vault', !!vault); setCls(backB, 'on', !ctx && (i.zoom < 0.7 || !!view.chase)); setCls(backB, 'lit', i.back); setCls(jumpB, 'nudge', !!view.stuck && !vault);

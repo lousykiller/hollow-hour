@@ -1,14 +1,15 @@
 // The picture of what only one of the four can do (rules: shared/powers.js, sim/features/powers.js).
 //   Milo: small bare damp footprints that somebody is making right now, a few steps ahead of him. Only his phone draws them, and only his flashlight shows them. In the maze a dog has been there instead.
 //   Sage: things worth reading or taking glint from across the room, on her phone only.
+//   Everybody: the small things they can throw, and the line and the ring while they aim.
 //   Dex:  the heavy things: where they stand, in his arms, in the air, and in pieces.
 import * as THREE from 'three';
-import { HEAVY, POWER, heavyOf, flight, lead, mouthOf, aimed } from '../shared/powers.js';
+import { HEAVY, SMALL, POWER, heavyOf, flight, lead, mouthOf, aimed } from '../shared/powers.js';
 import { ANCHORS } from '../shared/anchors.js';
 import { RAMPS } from '../shared/mapdata.js';
 import { NOTE_AT } from '../sim/features/items.js';
 import { nextDoor } from './world/dark/guide.js';
-import { Builder, loft, blob, torus, bodyMaterial, cached } from './characters/core.js';
+import { Builder, loft, blob, torus, tube, V, bodyMaterial, cached } from './characters/core.js';
 
 const TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), smooth = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const MARBLE = { color: '#a39c8c', tile: 'glaze', rough: 0.42 }, STONE = { color: '#8f938e', tile: 'plain', rough: 0.95 }, IRON = { color: '#3b3d44', tile: 'brushed', metal: 0.7, rough: 0.5 }, BRASS = { color: '#b98a3c', tile: 'brushed', metal: 0.85, rough: 0.32 };
@@ -30,10 +31,17 @@ const MAKE = {
   weight(b) { // it fell off the great clock, and nobody has dared to hang it up again
     b.add(loft([{ y: 0, rx: 0.1 }, { y: 0.015, rx: 0.125 }, { y: 0.03, rx: 0.115 }, { y: 0.29, rx: 0.115 }, { y: 0.305, rx: 0.125 }, { y: 0.325, rx: 0.1 }, { y: 0.36, rx: 0.03 }], { seg: 22 }), BRASS); for (const y of [0.075, 0.245]) b.add(torus(0.118, 0.009, 24, 6), { ...BRASS, color: '#dcb25c', p: [0, y, 0], r: [Math.PI / 2, 0, 0] }); b.add(torus(0.04, 0.012, 16, 7), { ...IRON, p: [0, 0.395, 0] });
   },
+  // small enough for one hand. Each lies the way it was dropped
+  book(b) { const P = { color: '#d8cba8', tile: 'plain', rough: 0.95 }, C = { color: '#7a2f2a', tile: 'leather', rough: 0.7 }; b.add(blob(0.1, 0.02, 0.135, { e1: 8, e2: 8, w: 24, h: 8 }), { ...P, p: [0.004, 0.026, 0] }); for (const y of [0.005, 0.048]) b.add(blob(0.108, 0.005, 0.145, { e1: 8, e2: 8, w: 24, h: 6 }), { ...C, p: [0, y, 0] }); b.add(blob(0.008, 0.027, 0.145, { e1: 5, e2: 6, w: 12, h: 8 }), { ...C, p: [-0.104, 0.026, 0] }); for (const z of [-0.08, 0.08]) b.add(blob(0.01, 0.028, 0.006, { e1: 5, e2: 5, w: 10, h: 6 }), { ...BRASS, p: [-0.105, 0.026, z] }); },
+  cup(b) { const C = { color: '#dfe3e6', tile: 'glaze', rough: 0.25 }, B = { ...C, color: '#4f74a8' }; b.add(loft([{ y: 0.004, rx: 0.028 }, { y: 0.012, rx: 0.026 }, { y: 0.03, rx: 0.045 }, { y: 0.075, rx: 0.054 }, { y: 0.095, rx: 0.06 }, { y: 0.094, rx: 0.056 }, { y: 0.03, rx: 0.04 }, { y: 0.02, rx: 0.004 }], { seg: 20, capB: false }), C); b.add(torus(0.0585, 0.003, 20, 6), { ...B, p: [0, 0.094, 0], r: [Math.PI / 2, 0, 0] }); b.add(torus(0.05, 0.003, 20, 6), { ...B, p: [0, 0.052, 0], r: [Math.PI / 2, 0, 0] }); b.add(torus(0.024, 0.006, 14, 6), { ...C, p: [0.07, 0.054, 0] }); },
+  tin(b) { const G = { color: '#2f6b57', tile: 'brushed', metal: 0.45, rough: 0.45 }, L = { ...G, color: '#d9b65a' }; b.add(loft([{ y: 0, rx: 0.082 }, { y: 0.006, rx: 0.086 }, { y: 0.1, rx: 0.086 }, { y: 0.104, rx: 0.09 }, { y: 0.13, rx: 0.09 }, { y: 0.136, rx: 0.084 }, { y: 0.138, rx: 0.01 }], { seg: 24 }), G); for (const y of [0.02, 0.09, 0.118]) b.add(torus(0.0885, 0.004, 24, 6), { ...L, p: [0, y, 0], r: [Math.PI / 2, 0, 0] }); },
+  ball(b) { const W = { color: '#8d5a33', tile: 'glaze', rough: 0.4 }; b.add(blob(0.062, 0.062, 0.062, { w: 20, h: 14 }), { ...W, p: [0, 0.062, 0] }); b.add(torus(0.0595, 0.006, 24, 6), { ...W, color: '#b3332c', p: [0, 0.062, 0], r: [0.5, 0.3, 0] }); },
+  candlestick(b) { const up = { p: [0, 0.055, 0.13], r: [-Math.PI / 2, 0, 0] }; b.add(loft([{ y: 0, rx: 0.052 }, { y: 0.012, rx: 0.055 }, { y: 0.024, rx: 0.03 }, { y: 0.05, rx: 0.013 }, { y: 0.08, rx: 0.024 }, { y: 0.11, rx: 0.012 }, { y: 0.17, rx: 0.015 }, { y: 0.19, rx: 0.036 }, { y: 0.2, rx: 0.036 }, { y: 0.204, rx: 0.018 }, { y: 0.225, rx: 0.018 }], { seg: 18 }), { ...BRASS, ...up }); b.add(loft([{ y: 0.222, rx: 0.0135 }, { y: 0.285, rx: 0.013 }, { y: 0.292, rx: 0.006 }], { seg: 12 }), { color: '#e8dfc6', tile: 'plain', rough: 0.6, ...up }); },
+  boot(b) { const L = { color: '#4a3323', tile: 'leather', rough: 0.6 }, S = { color: '#1c1712', tile: 'rubber', rough: 0.9 }; b.add(blob(0.043, 0.012, 0.115, { e1: 4, e2: 2.6, w: 20, h: 6 }), { ...S, p: [0, 0.012, -0.03] }); b.add(blob(0.04, 0.036, 0.075, { e1: 2.4, e2: 2.2, w: 18, h: 12 }), { ...L, p: [0, 0.048, -0.065] }); b.add(loft([{ y: 0.02, rx: 0.041, rz: 0.05 }, { y: 0.08, rx: 0.04, rz: 0.05 }, { y: 0.15, rx: 0.043, rz: 0.048 }, { y: 0.195, rx: 0.048, rz: 0.052 }, { y: 0.193, rx: 0.042, rz: 0.046 }, { y: 0.1, rx: 0.034, rz: 0.04 }], { seg: 18, capB: false }), { ...L, p: [0, 0, 0.035] }); for (let i = 0; i < 4; i++) b.add(tube([V(-0.024, 0.082 + i * 0.025, -0.012 + i * 0.002), V(0, 0.088 + i * 0.025, -0.019 + i * 0.002), V(0.024, 0.082 + i * 0.025, -0.012 + i * 0.002)], 0.0035, { seg: 4, sides: 5 }), { color: '#c9b48a', tile: 'plain', rough: 0.9 }); },
 };
 const geo = kind => cached('heavy:' + kind, () => { const b = new Builder([['heavy', null, 0, 0, 0]]); MAKE[kind](b); return b.build(); });
 const HIGH = { pa_portrait: 2.75 }; // where the thing itself hangs, when its button is lower
-const BIT = { bust: 0xd9d2c2, urn: 0x8f938e, pot: 0x3b3d44, weight: 0xb98a3c };
+const BIT = { bust: 0xd9d2c2, urn: 0x8f938e, pot: 0x3b3d44, weight: 0xb98a3c, book: 0xd8cba8, cup: 0xdfe3e6, tin: 0x2f6b57, ball: 0x8d5a33, candlestick: 0xb98a3c, boot: 0x4a3323 };
 
 const N = 40, STRIDE = 0.44, HOLD = 5.5, GONE = 1.6;
 function printMesh() {
@@ -52,7 +60,7 @@ function printMesh() {
 
 export function createPowers({ scene, rig, fx, renderer }) {
   const mat = bodyMaterial({ side: THREE.DoubleSide }), things = {}, dummy = new THREE.Object3D(), F = new THREE.Vector3(), U = new THREE.Vector3(), R = new THREE.Vector3(), prints = printMesh(); scene.add(prints);
-  for (const h of Object.values(HEAVY)) { const m = new THREE.Mesh(geo(h.kind), mat); m.castShadow = true; m.visible = false; m.name = 'powers:' + h.id; m.rotation.order = 'YXZ'; scene.add(m); things[h.id] = { m, h, was: null, t: 0, turn: (h.x * 7.3 + h.z * 3.1) % TAU }; }
+  for (const h of [...Object.values(HEAVY), ...Object.values(SMALL)]) { const m = new THREE.Mesh(geo(h.kind), mat); m.castShadow = true; m.visible = false; m.name = 'powers:' + h.id; m.rotation.order = 'YXZ'; scene.add(m); things[h.id] = { m, h, was: null, t: 0, turn: (h.x * 7.3 + h.z * 3.1) % TAU }; }
   const bits = new THREE.InstancedMesh(new THREE.TetrahedronGeometry(0.055), new THREE.MeshStandardMaterial({ roughness: 0.8 }), 28), B = Array.from({ length: 28 }, () => ({ life: 0 })); bits.count = 0; bits.frustumCulled = false; bits.castShadow = false; bits.name = 'powers:bits'; scene.add(bits); let nb = 0; const tint = new THREE.Color();
   // ---- Milo
   const steps = []; let walk = null, rest = 0, look = 0, goal = null, side = 1;
@@ -111,7 +119,7 @@ export function createPowers({ scene, rig, fx, renderer }) {
   // ---- Aiming: a line of chalk dots where it will fly, and a ring where it will land. Both turn gold when there is somebody in the way
   const D = 16, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false, fog: false, toneMapped: false }), D); dots.count = 0; dots.frustumCulled = false; dots.renderOrder = 14; dots.name = 'powers:arc'; scene.add(dots);
   const ringGeo = new THREE.RingGeometry(0.3, 0.37, 40); ringGeo.rotateX(-Math.PI / 2); const target = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false, toneMapped: false })); target.visible = false; target.frustumCulled = false; target.renderOrder = 14; target.name = 'powers:ring'; scene.add(target);
-  const CHALK = new THREE.Color('#e8eef6'), GOLD = new THREE.Color('#ffc24a'); let beatT = 0, arc = null;
+  const CHALK = new THREE.Color('#e8eef6'), GOLD = new THREE.Color('#ffc24a'); let low = 0, beatT = 0, arc = null;
   function aim(view, state, me, dt, nav) {
     const a = view.input?.aim; arc = null; if (!a || !nav || me.st !== 'ok' || view.shot || view.cine) { dots.count = 0; target.visible = false; return; }
     const q = a.own || view.input, f = arc = aimed(nav, state, a.k, me, q.yaw, q.pitch, state.foes || {}); beatT += dt; const c = f.hit ? GOLD : CHALK, from = Math.min(0.12, f.T * 0.3); let n = 0;
@@ -121,16 +129,22 @@ export function createPowers({ scene, rig, fx, renderer }) {
     target.position.set(foe ? foe.x : e[0], foe ? foe.y + 0.05 : !flat && Number.isFinite(g) ? g + 0.03 : e[1], foe ? foe.z : e[2]); target.material.color.copy(c); target.scale.setScalar((foe ? 2.1 : 1) * (view.reduceMotion ? 1 : 1 + 0.06 * Math.sin(beatT * 7)));
   }
   // ---- Dex
-  function smash(kind, p) { for (let i = 0; i < 14; i++) { const b = B[nb++ % B.length], a = i * 2.4, v = 1.2 + (i % 5) * 0.5; Object.assign(b, { life: 9, x: p[0], y: p[1], z: p[2], vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 1.5 + (i % 4) * 0.7, r: a, s: 0.5 + (i % 4) * 0.35, c: BIT[kind], floor: null }); } for (let i = 0; i < 6; i++) fx?.emit?.(p[0], p[1] + 0.1, p[2], { vx: Math.sin(i * 1.1) * 0.7, vy: 0.4, vz: Math.cos(i * 1.1) * 0.7, life: 1.1, size: 0.16, grow: 0.5, alpha: 0.24 }); }
+  function smash(kind, p, n = 14) { for (let i = 0; i < n; i++) { const b = B[nb++ % B.length], a = i * 2.4, v = 1.2 + (i % 5) * 0.5; Object.assign(b, { life: 9, x: p[0], y: p[1], z: p[2], vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 1.5 + (i % 4) * 0.7, r: a, s: 0.5 + (i % 4) * 0.35, c: BIT[kind], floor: null }); } for (let i = 0; i < 6; i++) fx?.emit?.(p[0], p[1] + 0.1, p[2], { vx: Math.sin(i * 1.1) * 0.7, vy: 0.4, vz: Math.cos(i * 1.1) * 0.7, life: 1.1, size: 0.16, grow: 0.5, alpha: 0.24 }); }
+  function small(m, kind, p, pid, own, view, camera) { // in the hand without the flashlight
+    if (own) { F.set(0, 0, -1).applyQuaternion(camera.quaternion); U.set(0, 1, 0).applyQuaternion(camera.quaternion); R.set(1, 0, 0).applyQuaternion(camera.quaternion); const bob = Math.sin(performance.now() * 0.009) * 0.007 * Math.min(1, (p.speed || 0) / 3), up = view.input?.aim ? 0.05 : 0; m.position.copy(camera.position).addScaledVector(F, 0.49).addScaledVector(R, -0.165).addScaledVector(U, -0.245 + up + bob); m.quaternion.copy(camera.quaternion); m.rotateX(0.5); m.rotateY(kind === 'boot' ? 2.3 : 0.6); return; }
+    const y = p.face ?? p.yaw ?? 0, w = view.palms?.[pid], near = w && Math.hypot(w.x - p.x, w.z - p.z) < 1.2; if (near) m.position.set(w.x - Math.sin(y) * 0.03, w.y - 0.07, w.z - Math.cos(y) * 0.03); else m.position.set(p.x - Math.cos(y) * 0.3, p.y + 0.75, p.z + Math.sin(y) * 0.3); m.rotation.set(0.2, y, 0);
+  }
   function heavy(view, state, me, dt, visible, camera, nav) {
-    const list = state.puz?.powers?.heavy || {};
+    low += ((view.input?.aim ? 0.17 : 0) - low) * Math.min(1, dt * 9); const pw = state.puz?.powers, // out of the way of the ring
+      list = { ...pw?.heavy, ...pw?.small };
     for (const id in things) {
-      const T = things[id], { m, h } = T, e = list[id], s = e?.s || 'home'; if (T.was !== s) { if (s === 'air') T.t = 0; if (s === 'gone' && T.was === 'air' && T.e) smash(h.kind, flight(T.e, T.e.T)); T.was = s; } if (s === 'air') T.e = e;
+      const T = things[id], { m, h } = T, e = list[id], s = e?.s || 'home'; if (T.was !== s) { if (s === 'air') T.t = 0; if (s === 'gone' && T.was === 'air' && T.e) smash(h.kind, flight(T.e, Math.min(T.e.T, T.t + 0.1)), SMALL[id] ? 5 : 14); T.was = s; } if (s === 'air') T.e = e;
       if (s === 'gone') { m.visible = false; continue; }
       if (s === 'home') { m.visible = visible.has(h.room) && !view.menu; if (m.visible) { m.position.set(h.x, h.y, h.z); m.rotation.set(0, T.turn, 0); } continue; }
       if (s === 'air') { T.t = Math.min(e.T, T.t + dt); const q = flight(e, T.t); m.visible = true; m.position.set(q[0], q[1] - 0.18, q[2]); m.rotation.set(-T.t * 7, Math.atan2(-e.v[0], -e.v[2]), T.t * 1.7); continue; }
-      const p = state.players[e.by]; m.visible = !!p && heavyOf(p) === id && (p === me || visible.has(p.room)); if (!m.visible) continue;
-      if (p === me && rig.firstPerson) { F.set(0, 0, -1).applyQuaternion(camera.quaternion); U.set(0, 1, 0).applyQuaternion(camera.quaternion); const bob = Math.sin(performance.now() * 0.009) * 0.008 * Math.min(1, (p.speed || 0) / 3); m.position.copy(camera.position).addScaledVector(F, 0.62).addScaledVector(U, -0.56 + bob); m.quaternion.copy(camera.quaternion); }
+      const p = state.players[e.by]; m.visible = !!p && (heavyOf(p) === id || p.small === id && p.st !== 'hidden') && (p === me || visible.has(p.room)); if (!m.visible) continue;
+      if (SMALL[id]) { small(m, h.kind, p, e.by, p === me && rig.firstPerson, view, camera); continue; }
+      if (p === me && rig.firstPerson) { F.set(0, 0, -1).applyQuaternion(camera.quaternion); U.set(0, 1, 0).applyQuaternion(camera.quaternion); const bob = Math.sin(performance.now() * 0.009) * 0.008 * Math.min(1, (p.speed || 0) / 3); m.position.copy(camera.position).addScaledVector(F, 0.62).addScaledVector(U, -0.56 - (view.heldLow = low) + bob); m.quaternion.copy(camera.quaternion); }
       else { const y = p.face ?? p.yaw ?? 0; m.position.set(p.x - Math.sin(y) * 0.36, p.y + 0.86, p.z - Math.cos(y) * 0.36); m.rotation.set(0.08, y, 0); }
     }
     let n = 0; for (const b of B) { if (b.life <= 0) continue; b.life -= dt; if (b.floor === null) { const g = nav?.groundAt(b.x, b.y + 0.3, b.z); b.floor = Number.isFinite(g) ? g + 0.03 : b.y; } b.vy -= 9 * dt; b.y += b.vy * dt; if (b.y < b.floor) { b.y = b.floor; b.vy = Math.abs(b.vy) > 1 ? -b.vy * 0.3 : 0; b.vx *= 0.4; b.vz *= 0.4; } b.x += b.vx * dt; b.z += b.vz * dt; b.r += (Math.abs(b.vx) + Math.abs(b.vz)) * dt * 5; dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(b.r, b.r * 0.7, 0); dummy.scale.setScalar(b.s * Math.min(1, b.life)); dummy.updateMatrix(); bits.setMatrixAt(n, dummy.matrix); bits.setColorAt(n++, tint.setHex(b.c)); }

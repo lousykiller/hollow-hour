@@ -40,7 +40,7 @@ export default {
   },
   prompts(api, pid, out) {
     const s = api.state, p = s.players[pid], h = s.boss?.hit; if (!h || h.to && h.to !== pid || p.carry || p.hold || p.snag > 0) return; const q = spot(s, h); if (!q) return;
-    out.push({ id: 'hit:' + h.k, x: q.x, y: (q.y ?? p.y) + 1.2, z: q.z, label: LABEL[h.k], icon: 'hit', ...(h.k === 'snow' ? { aim: 'snow', to: 1 } : {}), hold: 0, r: NEAR[h.k], pri: 6, always: h.to ? 1 : 0 });
+    out.push({ id: 'hit:' + h.k, x: q.x, y: (q.y ?? p.y) + 1.2, z: q.z, label: LABEL[h.k], icon: 'hit', ...(h.k === 'snow' ? { aim: 'snow', at: { x: q.x, y: (q.y ?? p.y) + 1.2, z: q.z }, tap: 1 } : {}), hold: 0, r: NEAR[h.k], pri: 6, always: h.to ? 1 : 0 });
   },
   use(api, pid, id, aim) {
     const s = api.state, B = s.boss, h = B?.hit, p = s.players[pid]; if (!h || id !== 'hit:' + h.k || h.to && h.to !== pid) return; const f = h.f ? s.foes[h.f] : s.foes[B.id]; if (!f) return; const q = spot(s, h);
