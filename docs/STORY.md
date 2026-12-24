@@ -54,7 +54,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | In the title scene, before anybody has seen him, over the clock | `host_clock_1`, `host_clock_2` | Time has stopped here |
 | Still in the scene, cheerful, until she cuts him off | `host_home`, then her `hush_shh` | Be quiet in this house |
 | **Her first visit**, below. He is only a whisper | `host_coming`, `host_hurry`, `host_still` | Hiding, before anything hunts you |
-| She has gone. He lights up for the first time, by the left stairs, and bows as if nothing had happened | `host_wall`, `a1_voice_hello_1`, `a1_voice_balcony_1`, then `host_found` or `host_missed` | Humming means hide |
+| She has gone. He lights up for the first time, by the left stairs, and bows as if nothing had happened | `host_wall`, `a1_voice_hello_1`, `a1_voice_balcony_1`, then `host_missed` if somebody did not hide, then `host_found` | Her name, and humming means hide |
 | Straight after | `host_name`, `host_plan` | The action button and the map |
 | The plan is taken, or 45 s have passed | `host_pip_1`, `host_pip_2` | The story |
 | Then the dining room | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle, see Mother's chair, below. "She is upstairs, with the children" lands harder now |
@@ -95,7 +95,7 @@ The owner's scene, and the owner's "Shhhh". She sees you, you hide, and she come
 4. Her steps, overhead and then down, toward the dining room door. All four hiding places in the hall glow, and nothing else does. Each player's own nearest free place glows brightest on their own phone, so four friends do not run for one cupboard. A whisper, from nowhere: `host_coming`. Anybody still in the open after about 8 s gets `host_hurry`. As she comes in, `host_still`. From here he is silent. **The glow is for this one time.** After it, players look for the places themselves.
 5. She walks to the middle of the hall and stops. The humming stops with her. She looks round slowly, at every hiding place in turn, and comes close to each. For anyone in the open, she looks straight at them and lets them be.
 6. She rises, and flies out through a wall, where the paper is paler in the shape of a door. The clock's hand is the first thing to move.
-7. Two seconds of nothing. From nowhere, `host_wall`, one of the two. Then his lamp comes up, and there he is for the first time, bowing: "Guests! At this hour. How lovely." Then `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. The joke is that he behaves as if nothing had happened.
+7. Two seconds of nothing. From nowhere, `host_wall`, one of the two. Then his lamp comes up, and there he is for the first time, bowing: "Guests! At this hour. How lovely." Then `a1_voice_balcony_1`, which **introduces her properly, by name: the Hush** (the owner's ask; until then nobody has said it and her caption has no name), then `host_missed` if somebody did not hide, and last, for everybody, the rule: `host_found`. The joke is that he behaves as if nothing had happened.
 8. Then the welcome: `host_name`, `host_plan`, the plan, and the story of Pip.
 
 **What it really was.** She was never hushing the children. She was hushing *him*. He is the one who was talking, and he is the one she has spent a hundred years trying to keep them from. The "Shhhh" is the only word she has until act 6 ("I'm sorry I couldn't say"). In act 6 she does it once more, straight to his face, just before "Go up. I have him" (`c4_odette_shh`), and this time it is plain who it is for. Until then nobody says so.
@@ -103,6 +103,16 @@ The owner's scene, and the owner's "Shhhh". She sees you, you hide, and she come
 He, for his part, is hiding the players from the one person trying to get them out.
 
 The balcony before the first hunt is now the second time she stands there, and only `a1_voice_balcony_2` plays.
+
+### The name: the Hush
+The owner likes this name, and wants players to know it and be afraid of it. So it is given once, properly, and then everybody uses it.
+1. **Nobody says it before he does.** Her "Shhhhhhh" has a caption and no name. The goal line says "Hide".
+2. **He says it like something he would rather not say.** "Ah. You saw her." His lamp sinks. "We call her the Hush." On her name the card `name_hush` comes up, THE HUSH, in the lettering of 3:07, over dead silence, and the lamp comes back with "She takes children, I'm afraid."
+3. **The name comes with its rule.** `host_found`: "When you hear the Hush humming, hide. When the humming stops, do not breathe." So her sound must keep to it: when she leaves, the humming *fades away* into the distance. When she is listening for somebody, it *stops dead*. Never the other way round.
+4. **The friends shout it.** `bark_hush_<who>`, when she starts to hunt. `hush_near`, whispered, when her humming comes near. `bark_chase_*` stays for everybody else who chases them.
+5. **The house is afraid of her too.** Suet lowers his voice. Nanny uses her to frighten children into behaving. Wren reports that the little girl upstairs drew her, and used up the whole black crayon (`a1_wren_hush`). Mr. Latch, who knows perfectly well who she is, says: "We do not use her name, sir. We say the Hush." That is a clue: she has one.
+6. **The lost children made up a rhyme.** Scratched inside hiding places, half in one and half in another, in different hands, and only after her first visit: HUSH IS HUMMING, RUN AND HIDE. HUSH IS QUIET, SHE'S OUTSIDE. Once somebody has read both halves: `hide_rhyme_say`.
+7. **And then it is taken back.** In act 6, when she has said "Pip?", the same card comes up in the same lettering: ODETTE. From there on nobody calls her the Hush. In the epilogue Pip has written over the rhyme: MAMA IS HUMMING, SLEEP TIGHT. MAMA IS QUIET, GOODNIGHT.
 
 ### The guest room
 The owner's call: being tucked in on the floor by the front door is odd, so the first area has one proper guest bedroom, and that is where you wake.
