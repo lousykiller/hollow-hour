@@ -12,7 +12,7 @@ export const EARS = {
   suet: { gain: 1.4, T: 0.8, calm: 4, creep: { r: 1.8, T: 2.5 } }, // blind, so his ears are all he has
   thorne: { gain: 0.7, T: 1.5, calm: 3, from: 3 },
 };
-export const HATCH = 0.4;  // with somebody knocking on the hatch the cook hears this much of the rest
+export const HATCH = 0.29; // with somebody knocking on the hatch the cook hears this much of the rest: walking from 2 m, running from under 6
 export const ONCE = 0.5;   // a single sudden sound (a pan, a duck, a slammed door) counts for this many seconds
 const NEAR = 1.5, FAR = 0.6; // how much quicker right beside it, and how much slower at the very edge
 
