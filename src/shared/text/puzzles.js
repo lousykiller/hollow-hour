@@ -101,6 +101,7 @@ export const LINES = {
   dh_behind: { who: null, text: 'A candle lights itself behind you. Somebody small says thank you.' },
   dh_next: { who: null, text: '{name} was not alone in there. Now a different window.' },
   dh_call: { who: null, text: 'A candle, far off. Somebody at the dollhouse wants you over there.' },
+  hatch_come: { who: null, text: 'Heavy steps, and then breathing. He is at the hatch, listening. He will not stay long.' },
   hatch_plate: { who: null, text: 'The hatch flies open. A plate of something grey. The hatch slams.' },
   hatch_again: { who: null, text: 'Seconds. The hatch slams.' },
   wind_read: { who: null, text: 'Three little keyholes in the great clock. A picture over each: a table, a bed, an open book.' },

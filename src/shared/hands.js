@@ -5,9 +5,10 @@
 //   k      turn (circles), pull (down, again and again), swipe (across, again and again), hand (just hold on: the picture is a hand, not a machine)
 //   pace   units a second that count as steady: turns, or strokes. Set low on purpose, so that everybody can do it.
 //   coast  seconds it runs on by itself when the thumb rests.   max   the most that hurrying gives.   back   turning the other way undoes it.
+//   still  what a resting hand gives after STILL_S, if not STILL: half a minute of cranking is a long time for one thumb.
 //   per    units between two sounds, tick = the sound.   ask = what the screen says.
 export const HANDS = {
-  'film:crank': { k: 'turn', pace: 0.75, coast: 2.4, max: 1.15, back: 1, ask: 'Turn the crank in circles' },
+  'film:crank': { k: 'turn', pace: 0.75, coast: 2.4, max: 1.15, back: 1, still: 1, ask: 'Turn the crank in circles' },
   'film:left': { k: 'pull', pace: 0.4, coast: 5, max: 1, ask: 'Pull the sheet tight' }, 'film:right': { k: 'pull', pace: 0.4, coast: 5, max: 1, ask: 'Pull the sheet tight' },
   'musicbox:wind': { k: 'turn', pace: 0.6, coast: 0.7, max: 1.2, per: 0.5, tick: 'hold_tick', ask: 'Twist the key round and round' },
   'kdoor:force': { k: 'turn', pace: 0.6, coast: 0.5, max: 1, ask: 'TWIST IT ROUND' },
@@ -54,5 +55,5 @@ export function grip(p, dt) {
   h.still = Math.abs(d) > 0.001 ? 0 : r2((h.still || 0) + dt); h.m = Math.round(((h.m || 0) + (d / dt / g.pace - (h.m || 0)) * Math.min(1, dt / 0.25)) * 1000) / 1000;
   const was = h.w || 0, fell = Math.abs(was) - dt / g.coast, rest = Math.sign(was) * Math.max(0, fell);
   h.w = r2(Math.max(-1, Math.min(g.max, g.back && h.m < -0.15 ? h.m : was < 0 && h.m < 0.15 ? rest : Math.max(h.m, rest))));
-  if (h.still > STILL_S) { h.w = Math.max(h.w, STILL); if (!g.back) h.n = Math.round((h.n + g.pace * STILL * dt) * 1000) / 1000; } return h.w;
+  if (h.still > STILL_S) { h.w = Math.max(h.w, g.still ?? STILL); if (!g.back) h.n = Math.round((h.n + g.pace * STILL * dt) * 1000) / 1000; } return h.w;
 }

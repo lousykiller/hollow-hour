@@ -124,7 +124,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       if (!q.w) { setCls(q.el, 'mini', false); q.w = q.el.offsetWidth; q.h = q.el.offsetHeight; }
       if (q.held) q.t += dt;
       const srv = me?.hold?.id === p.id ? +me.hold.t || 0 : 0;
-      const f = typeof p.p === 'number' ? clamp(p.p, 0, 1) : q.hold ? clamp(Math.max(q.held ? q.t : 0, srv) / q.hold, 0, 1) : 0;
+      const f = typeof p.p === 'number' ? clamp(p.p, 0, 1) : q.hold ? clamp((grip.on(q) ? srv : Math.max(q.held ? q.t : 0, srv)) / q.hold, 0, 1) : 0;   // a hand task shows the work done, as the host counts it, never the seconds the thumb is down
       setVar(q.ring, '--p', f.toFixed(3)); setCls(q.el, 'held', q.held);
       let a = proj(view, p.x, p.y, p.z), off = false;
       if (!a || a.behind) { const b = bearing(view, me, p); a = { x: b < 0 ? area.x : area.x + area.w, y: area.y + area.h * 0.55 }; off = true; }
