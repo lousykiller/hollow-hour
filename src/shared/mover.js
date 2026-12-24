@@ -37,7 +37,7 @@ export function createMover(char = 'milo') {
   };
   /** A shove from a boss: {vx,vy,vz,stun}. */
   m.knock = e => { m.vx = +e.vx || 0; m.vz = +e.vz || 0; m.vy = +e.vy || 3; m.ground = false; m.knocked = m.stumble = Math.min(3, +e.stun || 0.8); };
-  m.teleport = e => { m.x = e.x; m.y = e.y; m.z = e.z; if (e.yaw !== undefined) m.yaw = e.yaw; m.vy = m.vx = m.vz = 0; m.ground = true; if (e.n !== undefined) m.n = e.n; };
+  m.teleport = e => { m.x = e.x; m.y = e.y; m.z = e.z; if (e.yaw !== undefined) m.yaw = m.face = e.yaw; m.vy = m.vx = m.vz = 0; m.ground = true; if (e.n !== undefined) m.n = e.n; };
   const r2 = v => Math.round(v * 100) / 100;
   m.pose = () => ({ x: r2(m.x), y: r2(m.y), z: r2(m.z), yaw: r2(m.yaw), face: r2(m.face ?? m.yaw), pitch: r2(m.pitch), anim: m.anim, torch: m.torch ? 1 : 0, sneak: m.sneak ? 1 : 0, noise: r2(m.noise), stam: r2(m.stam), batt: r2(m.batt), n: m.n });
   return m;

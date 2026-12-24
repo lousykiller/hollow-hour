@@ -183,7 +183,7 @@ export function createActors(scene, opts = {}) {
     ctx ||= seenCtx; const pid0 = vw.me, me = s.players?.[pid0]; if (visible && !visible.has) visible = new Set(visible);
     camera.updateMatrixWorld(); camera.getWorldPosition(eye); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); puffs.begin(); if (s.act !== undefined && s.act !== act) { act = s.act; plan(act); }
     if (scares.active?.k === 'tuck' && me?.st === 'ok') scares.cut('tuck');
-    takeT = me?.st === 'asleep' && (vw.input?.zoom ?? 9) < 0.7 && !vw.shot && TAKERS.includes(me.by || 'hush') ? takeT + (scares.busy ? 0 : dt) : 0; vw.taking = takeT > 0 && takeT < EYES.dur; // first your own hands, then the view from outside
+    takeT = me?.st === 'asleep' && (vw.input?.zoom ?? 9) < 0.7 && !vw.shot && TAKERS.includes(me.by || 'hush') ? takeT + (scares.busy ? 0 : dt) : 0; vw.taking = takeT > 0 && takeT < EYES.dur; if (scares.busy) vw.sleep = 0; /* the blur of sleep comes after the face, never over it */ // first your own hands, then the view from outside
     if (vw.taking) { const K = EYES[me.by || 'hush']; vw.sleep = 0.12 + 0.7 * smooth(EYES.dur - 0.9, EYES.dur, takeT); vw.input = { ...vw.input, back: 0, taking: K.y, yaw: K.spin ? (live.get('p:' + pid0)?.c.taken?.a ?? vw.input.yaw) : vw.input.yaw, pitch: lerp(vw.input.pitch || 0, K.pitch, smooth(0, 1.1, takeT)) }; }
     const list = [], fade = scares.busy ? 0 : vw.playerFade ?? render?.playerFade ?? 1; // a catch looks out of your own eyes
     own = !scares.busy && !vw.shot && !!me && fade < 0.04 && (vw.taking || ['ok', 'waking', 'hidden', undefined].includes(me.st)); if (!own) eyes.reset();
@@ -260,7 +260,7 @@ export function createActors(scene, opts = {}) {
     if (e.kind === 'cleaver') { c.root.position.set(r.x, r.y || 0, r.z); c.root.rotation.y = (r.yaw || 0) + PI / 2; c.u.uLit.value = e.lit; if (r.mode === 'stuck') c.spin.rotation.set(0, 0, -2.3 + 0.12 * Math.sin(e.mt * 60) * Math.exp(-e.mt * 7)); else c.spin.rotation.z = -T * 19; return; }
     if (e.kind === 'topiary') { c.update(d, { x: r.x, y: 0, z: r.z, yaw: r.yaw, grow: e.grow ??= s.flags?.topiary || 0, look: null, seen: true, lit: e.lit, tint: e.tint }); return; }
     if (c.briar) { poseBriar(e, r, d, camera); return; }
-    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, marks[e.pid]?.lit || 0, 1.15 * (e.tell || 0), s.boss?.pull && s.boss.id === e.kind ? 0.85 * smooth(-1, 0.6, s.boss.pull.t) : 0), tint, speed: e.sp };
+    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, mine && !view.shot ? 0.45 : 0 /* the one you play is never a black shape in front of you */, marks[e.pid]?.lit || 0, 1.15 * (e.tell || 0), s.boss?.pull && s.boss.id === e.kind ? 0.85 * smooth(-1, 0.6, s.boss.pull.t) : 0), tint, speed: e.sp };
 
     if (r.who) { mimic(e, r, s, d, base); return; }
     if (e.group === 'p' || human.has(e.kind)) { // people

@@ -87,25 +87,53 @@ export const GUESTS = {
 /** The strip of the uncle's face with his eyes shut, 52 by 14, cut from (34, 55). */
 export const closedLids = g => { g.translate(-34, -55); WHO.uncle(g, PW, PH); face(g, 60, 62, 23, { ...NAP, open: false }); age(g, PW, PH, 14); };
 
-// The family at supper. North is left: Father sits under the clock, Mother faces him, Pip is at her right hand, Nanny across.
+// The family at supper. Who sits where is dealt every game (shared/deal.js), so anybody can be painted in any of the four chairs: under the clock on the left,
+// across from it on the right, on the far side, and on the near side, where only a back shows. Each is painted round a middle of their own and moved to the chair.
 export const FW = 400, FH = 288;
-export function family(g, heal) {
-  ground(g, FW, FH, '#2c3d2d', '#070b08', 51); for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) blob(g, 'rgba(120,150,96,.09)', 24 + i * 46 + (j & 1) * 23, 18 + j * 42, 9, 13);
-  // chimney piece, and the clock over Father
-  g.fillStyle = '#5a4a3c'; g.fillRect(18, 52, 116, 9); g.fillStyle = '#3b2f28'; g.fillRect(26, 61, 100, 110); g.fillStyle = '#120806'; g.fillRect(40, 92, 72, 80); glow(g, 76, 168, 60, 'rgba(255,128,36,.75)'); curve(g, '#6d3f1f', 52, 52, [52, 26], [56, 4, 96, 4, 100, 26], [100, 52]); blob(g, '#c99e4a', 76, 31, 16, 16); blob(g, '#f1e6c6', 76, 31, 13, 13); line(g, '#1c120c', 2, 76, 31, 83, 32); line(g, '#1c120c', 1.4, 76, 31, 84, 23); for (let i = 0; i < 12; i++) blob(g, '#1c120c', 76 + Math.sin(i / 6 * Math.PI) * 11, 31 - Math.cos(i / 6 * Math.PI) * 11, 0.8, 0.8);
-  for (const [x, y, W, H] of [[76, 72, 30, 110], [322, 66, 30, 116], [154, 104, 17, 66]]) for (const [c, i] of [['#4a2314', 0], ['#6a1c1f', 5]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - W + i, y + H); g.lineTo(x - W + i, y + 8 + i); g.quadraticCurveTo(x, y - 16 + 2 * i, x + W - i, y + 8 + i); g.lineTo(x + W - i, y + H); g.fill(); } // three chairs, one of them empty
-  // Father
+const CHAIR = { n: [76, 1], s: [322, 1], e: [244, 0.84] }, LINE = 184; // north is left. [middle, how big], standing on the line of the table
+const SITTER = {
+  alistair: [76, g => {
   g.save(); g.translate(16, 40); body(g, '#16151d', 120, 170, 96, 41); poly(g, '#e6dcc4', 50, 94, 70, 94, 60, 122); poly(g, '#0e0d12', 53, 99, 67, 104, 67, 98, 53, 104); g.restore(); blob(g, '#2a1a12', 76, 92, 23, 25); face(g, 76, 102, 20, { skin: '#d5a27c', brow: '#2a1a12', browW: 2.8, mouth: 0.5, browTilt: 0.5 }); curve(g, '#2f1d13', 54, 96, [54, 66, 98, 66, 98, 96], [92, 82, 70, 80, 54, 96]); for (const s of [-1, 1]) line(g, '#2f1d13', 4, 76, 113, 76 + s * 9, 111, 76 + s * 13, 117); g.strokeStyle = '#d2a64c'; g.lineWidth = 1.2; g.beginPath(); g.arc(68, 102, 7, 0, 7); g.stroke();
-  // Mother
+  }],
+  odette: [322, (g, heal) => {
   g.save(); g.translate(262, 38); body(g, '#77678e', 120, 172, 98, 38); g.restore(); for (let i = 0; i < 14; i++) line(g, 'rgba(190,176,214,.24)', 1.6, 322, 142, 290 + i * 5, 180, 286 + i * 6, 214); g.fillStyle = '#d9b498'; g.fillRect(314, 118, 16, 22); for (let i = 0; i < 9; i++) blob(g, '#f4eee0', 304 + i * 4.5, 138 + Math.sin(i / 8 * Math.PI) * 6, 2, 2); blob(g, '#7b3a1e', 322, 88, 24, 25); blob(g, '#8e4826', 322, 66, 13, 11);
   face(g, 322, 101, 18.5, { skin: '#e0b698', lite: '#f8dfc2', brow: '#6b3219', browW: 1.6, lip: '#a03a3a', mouth: 0.75, browTilt: 0.8, jaw: 0.82 }); curve(g, '#8e4826', 302, 100, [300, 70, 344, 70, 342, 100], [338, 84, 326, 82, 320, 84], [312, 82, 306, 88, 302, 100]);
   if (!heal) { const R = seeded(77); for (let i = 0; i < 34; i++) { const x = 306 + R() * 32, y = 98 + R() * 26, L = 12 + R() * 16, a = -0.75 + (R() - 0.5) * 0.5 + (i % 5 === 0 ? 1.5 : 0); if (y < 106 && x > 322) continue; const X = Math.cos(a) * L / 2, Y = Math.sin(a) * L / 2; line(g, 'rgba(12,6,4,.85)', 3.4, x - X + 0.8, y - Y + 1, x + X + 0.8, y + Y + 1); line(g, i & 1 ? '#b79d74' : '#cfb88e', 2.2, x - X, y - Y, x + X, y + Y); } poly(g, '#120a08', 312, 108, 334, 104, 338, 116, 326, 124, 310, 119); for (let i = 0; i < 7; i++) line(g, '#cbb389', 1.3, 311 + i * 4, 107 + (i % 2) * 12, 314 + i * 4, 112 + (i % 2) * 4); } // somebody has scratched her mouth away
-  // Pip, on the far side, close to her mother
+  }],
+  pip: [244, g => { // Pip is small, whichever chair it is
   g.save(); g.translate(184, 62); body(g, '#efe7d2', 120, 120, 84, 22, 7); body(g, '#b7473b', 120, 120, 92, 15, 6); g.restore(); blob(g, '#3a2115', 244, 118, 20, 22); face(g, 244, 124, 15, { skin: '#e8bd9c', lite: '#fbe6cb', eye: 1.35, mouth: 1, mouthW: 5, brow: '#3a2115', blush: 'rgba(214,92,74,.4)' }); curve(g, '#45281a', 227, 124, [226, 96, 262, 96, 261, 124], [256, 112], [232, 112]); poly(g, '#d6b23c', 244, 101, 231, 92, 232, 106); poly(g, '#d6b23c', 244, 101, 257, 92, 256, 106); blob(g, '#b8922a', 244, 100, 3.4, 3.4);
+  }],
+  nettle: [60, g => { // Nanny: cap, collar, and a mouth like a drawstring
+    g.save(); g.translate(0, 40); body(g, '#14151c', 120, 170, 98, 37); poly(g, '#d8cfbc', 45, 122, 75, 122, 80, 172, 40, 172); line(g, '#d8cfbc', 5, 46, 124, 38, 104); line(g, '#d8cfbc', 5, 74, 124, 82, 104); for (let i = 0; i < 7; i++) blob(g, i & 1 ? '#f0ece0' : '#cfc9ba', 48 + i * 4, 99 + Math.sin(i / 6 * Math.PI) * 4, 3, 3); blob(g, '#8a3030', 60, 105, 3.4, 4.2); g.restore(); blob(g, '#9a9791', 60, 92, 23, 24);
+    face(g, 60, 102, 18.5, { skin: '#dcb79c', lite: '#f4dcc2', brow: '#77746f', browW: 2.2, browTilt: -0.7, mouth: -0.25, mouthW: 4, long: 1.34, jaw: 0.86 }); curve(g, '#bdbab2', 40, 98, [39, 72, 81, 72, 80, 98], [74, 84, 64, 82, 60, 88], [56, 82, 46, 84, 40, 98]); curve(g, '#efeadc', 38, 84, [38, 54, 82, 54, 82, 84], [72, 76, 48, 76, 38, 84]); for (let i = 0; i <= 9; i++) blob(g, i & 1 ? '#fbf7ea' : '#d3cebf', 38 + i * 4.9, 83 - Math.sin(i / 9 * Math.PI) * 8, 4, 4);
+  }],
+};
+// The one with their back to us. Hair and clothes say who it is.
+const BACK = {
+  nettle: g => {
+  curve(g, '#12131a', 226, 206, [196, 212, 190, 250, 184, 292], [304, 292], [298, 250, 290, 212, 262, 206]); line(g, '#d8cfbc', 5, 222, 216, 244, 240, 266, 216); line(g, '#d8cfbc', 3, 244, 238, 244, 292); blob(g, '#c9c6bd', 244, 188, 20, 22); blob(g, '#8d8a86', 244, 196, 15, 13); for (let i = 0; i < 9; i++) line(g, i & 1 ? '#77746f' : '#a5a29c', 1.2, 231 + i * 3.2, 206, 244, 190, 234 + i * 2.6, 184); for (let i = 0; i <= 9; i++) blob(g, i & 1 ? '#f0ece0' : '#d3cebf', 224 + i * 4.5, 180 + Math.sin(i / 9 * Math.PI) * -8 + 8, 4, 4);
+  },
+  alistair: g => {
+    curve(g, '#16151d', 224, 208, [188, 214, 182, 252, 176, 292], [312, 292], [306, 252, 300, 214, 264, 208]); line(g, '#2b2a36', 1.6, 244, 214, 244, 292); line(g, '#2b2a36', 1.4, 206, 226, 198, 292); line(g, '#2b2a36', 1.4, 282, 226, 290, 292); blob(g, '#e6dcc4', 244, 209, 17, 6); for (const q of [-1, 1]) blob(g, '#d5a27c', 244 + q * 21, 188, 3, 6); blob(g, '#2a1a12', 244, 184, 21, 24); for (let i = 0; i < 9; i++) line(g, i & 1 ? '#4a2f20' : '#1a0f0a', 1.2, 228 + i * 4, 172 + Math.abs(i - 4), 230 + i * 3.5, 202);
+  },
+  odette: g => {
+    curve(g, '#77678e', 228, 212, [198, 216, 192, 250, 186, 292], [302, 292], [296, 250, 290, 216, 260, 212]); for (let i = 0; i < 12; i++) line(g, 'rgba(190,176,214,.24)', 1.6, 244, 214, 206 + i * 7, 250, 200 + i * 8, 292); g.fillStyle = '#d9b498'; g.fillRect(236, 196, 16, 20); for (let i = 0; i < 8; i++) blob(g, '#f4eee0', 229 + i * 4.3, 211 + Math.sin(i / 7 * Math.PI) * 4, 2.1, 2.1); blob(g, '#7b3a1e', 244, 184, 20, 21); blob(g, '#8e4826', 244, 168, 14, 12); blob(g, '#a4592f', 241, 165, 7, 5); for (let i = 0; i < 9; i++) line(g, i & 1 ? '#a4592f' : '#5e2a14', 1.2, 228 + i * 4, 196, 236 + i * 2, 176);
+  },
+  pip: g => {
+    curve(g, '#efe7d2', 232, 226, [212, 230, 206, 258, 202, 292], [286, 292], [282, 258, 276, 230, 256, 226]); curve(g, '#b7473b', 226, 250, [218, 262, 214, 280, 212, 292], [276, 292], [274, 280, 270, 262, 262, 250]); line(g, '#b7473b', 5, 230, 254, 254, 228); line(g, '#b7473b', 5, 258, 254, 234, 228); blob(g, '#3a2115', 244, 206, 17, 19); line(g, '#6b442d', 1.2, 244, 188, 244, 222); for (const q of [-1, 1]) { line(g, '#45281a', 7, 244 + q * 13, 212, 244 + q * 20, 230, 244 + q * 18, 250); poly(g, '#d6b23c', 244 + q * 18, 244, 244 + q * 26, 239, 244 + q * 25, 251); poly(g, '#d6b23c', 244 + q * 18, 244, 244 + q * 11, 239, 244 + q * 12, 251); }
+  },
+};
+/** Where a spot on somebody's own picture lands on the canvas when they sit in chair k: [x at 0, y at 0, scale]. Null for the one whose back we see. */
+export const seated = (who, k) => { const c = CHAIR[k]; return c && [c[0] - SITTER[who][0] * c[1], LINE * (1 - c[1]), c[1]]; };
+export function family(g, heal, places) {
+  ground(g, FW, FH, '#2c3d2d', '#070b08', 51); for (let i = 0; i < 9; i++) for (let j = 0; j < 4; j++) blob(g, 'rgba(120,150,96,.09)', 24 + i * 46 + (j & 1) * 23, 18 + j * 42, 9, 13);
+  // chimney piece, and the clock
+  g.fillStyle = '#5a4a3c'; g.fillRect(18, 52, 116, 9); g.fillStyle = '#3b2f28'; g.fillRect(26, 61, 100, 110); g.fillStyle = '#120806'; g.fillRect(40, 92, 72, 80); glow(g, 76, 168, 60, 'rgba(255,128,36,.75)'); curve(g, '#6d3f1f', 52, 52, [52, 26], [56, 4, 96, 4, 100, 26], [100, 52]); blob(g, '#c99e4a', 76, 31, 16, 16); blob(g, '#f1e6c6', 76, 31, 13, 13); line(g, '#1c120c', 2, 76, 31, 83, 32); line(g, '#1c120c', 1.4, 76, 31, 84, 23); for (let i = 0; i < 12; i++) blob(g, '#1c120c', 76 + Math.sin(i / 6 * Math.PI) * 11, 31 - Math.cos(i / 6 * Math.PI) * 11, 0.8, 0.8);
+  for (const [x, y, W, H] of [[76, 72, 30, 110], [322, 66, 30, 116], [154, 104, 17, 66]]) for (const [c, i] of [['#4a2314', 0], ['#6a1c1f', 5]]) { g.fillStyle = c; g.beginPath(); g.moveTo(x - W + i, y + H); g.lineTo(x - W + i, y + 8 + i); g.quadraticCurveTo(x, y - 16 + 2 * i, x + W - i, y + 8 + i); g.lineTo(x + W - i, y + H); g.fill(); } // three chairs, one of them empty
+  for (const k of ['e', 'n', 's']) { const who = places[k], [x, y, q] = seated(who, k); g.save(); g.translate(x, y); g.scale(q, q); SITTER[who][1](g, heal); g.restore(); }
   // the table, candlelit
   poly(g, '#c6baa0', 66, 172, 334, 172, 362, 208, 38, 208); const q = g.createLinearGradient(0, 208, 0, 262); q.addColorStop(0, '#bfb299'); q.addColorStop(1, '#4e4438'); g.fillStyle = q; g.beginPath(); g.moveTo(38, 208); for (let i = 0; i <= 12; i++) g.lineTo(38 + i * 27, 250 + (i & 1) * 9); g.lineTo(362, 208); g.fill(); for (let i = 1; i < 12; i++) line(g, 'rgba(60,46,36,.3)', 2, 40 + i * 27, 212, 38 + i * 27, 254);
   for (const [x, y] of [[90, 184], [154, 181], [244, 181], [312, 184], [206, 199]]) { blob(g, '#a89c86', x + 1, y + 1.6, 16, 5); blob(g, '#f6f1e2', x, y, 15.4, 4.6); blob(g, '#d8d0bc', x, y, 9, 2.6); } for (const x of [120, 196, 282]) { line(g, '#c59a4a', 3, x, 186, x, 168); line(g, '#f4ecd4', 4, x, 168, x, 152); glow(g, x, 146, 26, 'rgba(255,206,120,.62)'); poly(g, '#fff0b8', x - 2.6, 151, x, 139, x + 2.6, 151); } hand(g, 98, 176, 1.1, 0.2); hand(g, 300, 176, 1, 3.0, '#e4bea2'); hand(g, 254, 175, 0.7, 2.6, '#e8bd9c');
-  // Nanny, across from Pip: only her back
-  curve(g, '#12131a', 226, 206, [196, 212, 190, 250, 184, 292], [304, 292], [298, 250, 290, 212, 262, 206]); line(g, '#d8cfbc', 5, 222, 216, 244, 240, 266, 216); line(g, '#d8cfbc', 3, 244, 238, 244, 292); blob(g, '#c9c6bd', 244, 188, 20, 22); blob(g, '#8d8a86', 244, 196, 15, 13); for (let i = 0; i < 9; i++) line(g, i & 1 ? '#77746f' : '#a5a29c', 1.2, 231 + i * 3.2, 206, 244, 190, 234 + i * 2.6, 184); for (let i = 0; i <= 9; i++) blob(g, i & 1 ? '#f0ece0' : '#d3cebf', 224 + i * 4.5, 180 + Math.sin(i / 9 * Math.PI) * -8 + 8, 4, 4);
+  BACK[places.w](g);
   age(g, FW, FH, 61);
 }

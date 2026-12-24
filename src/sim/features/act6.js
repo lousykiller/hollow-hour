@@ -1,5 +1,5 @@
 // The truth, and 3:08: cylinders, projector, the gift, the great bells, letting go.
-import { P, key, flag, holding, is, SONG, cool, linkedN, holder } from './lib.js';
+import { P, key, flag, holding, effort, is, SONG, cool, linkedN, holder } from './lib.js';
 import { lit } from '../foes/util.js';
 /** The great pendulum swings from the winding of the house until the machine has its voices. Then it stops by itself. */
 export const swinging = s => !!s.flags.house_wound && !s.flags.cylinders_in;
@@ -53,15 +53,16 @@ export const film = {
   },
   step(api, dt) {
     const z = api.state.puz.film, at = api.anchors.ws_projector; if (!is(api, 'a6_film')) { if (z?.was !== undefined) film.dark(api, false, dt); return; }
-    const crank = holding(api, 'film:crank'), on = crank.length ? 1 : 0, n = api.present().length, ends = Object.keys(SIDES).flatMap(k => holding(api, 'film:' + k)), needEnds = Math.max(0, Math.min(2, n - 2));
+    const crank = holding(api, 'film:crank'), w = crank.length ? effort(api, crank[0]) : 0, on = w > 0.2 ? 1 : 0, back = w < -0.2 && z.light && z.p > (z.mark || 0), n = api.present().length, ends = Object.keys(SIDES).flatMap(k => holding(api, 'film:' + k)).filter(p => effort(api, p) > 0.1), needEnds = Math.max(0, Math.min(2, n - 2));
     if (on && !z.light && z.p < 1) { z.wait = (z.wait || 0) + dt; const by = n > 1 && film.lamp(api, [...crank, ...ends]);
       if (z.wait > (n < 2 ? 1 : by ? 0.6 : CATCH_S)) { z.light = 1; z.by = by || null; api.sfx('torch_on', at.x, 1.3, at.z); } else if (n > 1 && z.wait > 2 && !z.film_dark && api.quiet()) { z.film_dark = 1; api.say('film_dark'); } }
-    const run = on && z.light ? 1 : 0; z.turn = on; z.sheet = needEnds ? Math.min(1, ends.length / needEnds) : 1;
+    const run = (on || back) && z.light ? 1 : 0; z.turn = on || back ? w : 0; z.sheet = needEnds ? Math.min(1, ends.length / needEnds) : 1;
     if (z.run && !run && z.p < 1) { api.sfx('film_sag', 0, 1.5, at.z); if (cool(api, 'film', 12)) api.say('film_stop'); } z.run = run; film.dark(api, !!run, dt); if (!run) return;
-    const b = z.p; z.p = Math.min(1, z.p + dt / FILM_S * Math.max(FILM_MIN, (1 + Math.min(needEnds, ends.length)) / (1 + needEnds)));
+    if (back) { z.p = Math.max(z.mark || 0, z.p + dt / FILM_S * w); return; }   // turned the wrong way, the film runs backwards, though never past what has been said
+    const b = z.p; z.p = Math.min(1, z.p + dt / FILM_S * w * Math.max(FILM_MIN, (1 + Math.min(needEnds, ends.length)) / (1 + needEnds)));
     z.miss = z.sheet >= 1 ? 0 : (z.miss || 0) + dt; if (z.miss > 4 && !z.film_sheet && api.quiet()) { z.film_sheet = 1; api.say('film_sheet'); }
-    if (b < 0.76 && z.p >= 0.76) api.say('a6_film_2'); // the first card, FOR PIP, is painted on the film itself
-    if (b < 0.35 && z.p >= 0.35) for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p });
+    if (b < 0.76 && z.p >= 0.76) { z.mark = 0.76; api.say('a6_film_2'); } // the first card, FOR PIP, is painted on the film itself
+    if (b < 0.35 && z.p >= 0.35) z.mark = 0.35; if (z.mark === 0.35 && b < 0.35) for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p });
     if (z.p > 0.55 && ends.length && !z.breath) { z.breath = 1; api.say('film_breath', { to: ends[0] }); }   // only the one with a hand on the sheet can tell
     if (z.p > 0.55 && z.by && !z.shadow) { z.shadow = 1; api.say('film_shadow', { to: z.by }); }
     if (z.p >= 1) { flag(api, 'film_done'); z.run = z.turn = 0; }

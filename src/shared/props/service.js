@@ -42,6 +42,7 @@ export default {
     put('hidebarrel', -21.35, 2.2, 270, { id: 'ce_hide', w: 0.95, d: 0.95 }); put('crate', -15, -1.5, 90, { id: 'va_crate' }); S('preserves', -17.4); S('barrel', -19.4);
     E('heightpost', -2.2, { id: 'ce_heights' }); put('nook', -8.3, -3.4, 90, { y: -4.42 }); put('_candelabra', -18.9, -7.55); S('_candelabra', -10.4);
     put('tinytable', -21.35, 6.1, 270, { sign: true }); put('tinytable', -11.2, 0.5, 200, { y: -2.9 }); // the end of the maze, and the top of a wine rack
+    E('countwall', -5.85, { id: 'ce_count' }); // where One More counts: it stands on the anchor ce_count_spot, face to the wall
     put('loose', -11.9, -5.75, 0, { id: 'ce_prints' }); put('mist', -15, 0);
     // a barrel with a front door, the arch at the end of the middle aisle, and the shelf that came down on top of the other shelf (overhead: people run under it)
     N('tun', -16.0, { id: 'ce_tun' }); put('brickarch', -21.77, -1.65, 270, { id: 'ce_arch' }); put('toprack', -13.8, 0.5, 0, { id: 'ce_toprack', y: -2.9, fallAt: -1.1 }); put('smashed', -13.8, 2.8, 12, { id: 'ce_smashed' }); put('rat', -15.5, -5.6, 0, { run: 7 }); put('drain', -11.9, -5.6);

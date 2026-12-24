@@ -31,6 +31,12 @@ def e_latch(x): return room(mix((x, 1, 0), (whisper(x), .14, 0), (body(x, 1.04),
 def e_thorne(x): n = len(x) + SR // 2; wind = band(np.random.default_rng(1).standard_normal(n) * .012, 250, 900, 2); return room(mix((x, 1, 0), (body(x, .92), .25, 0), (whisper(x), .15, 0), (wind, 1, 0)), 1.1, .1, 4000)
 def e_ghost(x): # Pip, as Rama chose her: weak, wispy, higher, an echo that arrives just before she speaks
     y = body(x, 1.08, 3.2); d = band(mix((y, .72, 0), (whisper(y), .32, 0), (band(body(y, 1, 12), 2500), .05, .02)), 190); return swell(room(d, 2.4, .2, 8000), .5, .12)
+def e_wax(x, wear=1.0, box=0.0): # One More: Pip's voice on a wax cylinder that has gone round for a hundred years. Close, narrow, wavering, with a tick once a turn
+    x = body(x, 1.07, 2.8); n = len(x); t = np.arange(n) / SR; at = np.arange(n) + SR * .0022 * wear * np.sin(2 * np.pi * .9 * t) + SR * .00022 * wear * np.sin(2 * np.pi * 6.3 * t) # the turning is not quite even
+    x = np.interp(at, np.arange(n), x); y = band(drive(x, 1.5), 300, 4200); r = np.random.default_rng(26); m = n + int(.5 * SR); dust = np.zeros(m); i = r.integers(0, m, int(m / SR * 26 * wear)); dust[i] = r.uniform(-.5, .5, len(i)) ** 3 * .9
+    turn = np.zeros(m); k = np.arange(int(.012 * SR)) / SR
+    for j in range(0, m - len(k), int(.62 * SR)): turn[j:j + len(k)] += .02 * wear * np.sin(2 * np.pi * 2100 * k) * np.exp(-k * 420)
+    return room(mix((y, .8, 0), (whisper(x), .16, 0), (ring(x, [(1046, 1), (1568, .7), (2637, .5)], .12), box, .004), (band(dust, 900, 7000), 1, 0), (turn, 1, 0)), .9, .13, 5200)
 wire = lambda x: room(band(drive(x, 2), 330, 3300), .2, .04)
 tin = lambda x: room(mix((x, .7, 0), (ring(x, [(523, 1), (1180, .8), (2260, .6), (3150, .4)], .05), .3, .003)), .7, .12, 5000)
 def e_far(x): return room(x, 1.5, .11, 6500)
@@ -57,7 +63,7 @@ C = {
 }
 hedge = lambda x: swell(mix((x, .7, 0), (whisper(x), .6, 0), (whisper(body(x, .85)), .25, .12), (whisper(body(x, 1.15)), .2, .22)), 1, .35)
 # a role that borrows somebody else's voice: (whose, tag, stability, effects)
-ALIAS = {'song': ('odette', '[singing softly, unaccompanied lullaby]', .5, e_far), 'hedge': ('nettle', '[whispers]', .5, hedge), 'walls': ('odette', '[whispers]', .5, lambda x: swell(mix((x, .8, 0), (whisper(x), .5, .02), (whisper(body(x, .85)), .25, .16)), 1, .35)),
+ALIAS = {'onemore': ('pip', '[whispers, a child counting, patient]', .5, e_wax), 'onemore_free': ('pip', '[softly]', .5, lambda x: e_wax(x, .4)), 'song': ('odette', '[singing softly, unaccompanied lullaby]', .5, e_far), 'hedge': ('nettle', '[whispers]', .5, hedge), 'walls': ('odette', '[whispers]', .5, lambda x: swell(mix((x, .8, 0), (whisper(x), .5, .02), (whisper(body(x, .85)), .25, .16)), 1, .35)),
  'stranger': ('gerald', '[whispers, unsure]', .5, light()), 'keeper_soft': ('voice', '[broken, very quiet]', .5, e_far), 'suet_free': ('suet', '[tired, gentle]', .5, light(.6, .1))}
 AUDITION = "Do come in. It has been such a very long night, and I had almost given up on company. Stand where I can see you. No, a little closer. There. Now tell me, are you quite awake?"
 KIDSAY = "Okay, so, nobody panic, but the door we came in through? It's not there anymore. I'm serious. Look at it. That's a wall. That is just a wall now. Why is nobody else freaking out about this?"
@@ -77,7 +83,7 @@ def decode(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i
 def trim(x): i = np.flatnonzero(np.abs(x) > .012 * np.abs(x).max()); return x[max(0, i[0] - 600):i[-1] + 1800] if len(i) else x
 def role(who): return ALIAS[who] if who in ALIAS else (who, *C[who][1:])
 ACT = {**json.load(open(f'{HERE}/acting.json')), **json.load(open(f'{HERE}/acting_gags.json'))}
-BORROW = {'ph_1926': 'latch', 'ph_843': 'tony', 'ph_843b': 'tony', 'a4_hedge_mimic': 'wren', 'a4_wren_mimic': 'wren'} # lines spoken in somebody else's voice
+BORROW = {'om_hundred': 'onemore_free', 'om_ready': 'onemore_free', 'om_found': 'onemore_free', 'ph_1926': 'latch', 'ph_843': 'tony', 'ph_843b': 'tony', 'a4_hedge_mimic': 'wren', 'a4_wren_mimic': 'wren'} # lines spoken in somebody else's voice
 def take(ids, who, text, seed=7, act=None, fx=None):
     whose, tag, stab, f0 = role(who); said = f'{tag} {text}'.strip()
     if act: said, stab = act if isinstance(act, list) else (act, .5)

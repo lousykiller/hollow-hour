@@ -23,6 +23,10 @@ export function P(api, pid, out, fid, key, a, label, o = {}) {
 }
 export const key = (fid, id) => (id.startsWith(fid + ':') ? id.slice(fid.length + 1) : null);
 export const panel = (api, pid, k) => api.emit({ t: 'puzzle', k, open: 1, to: pid });
+/** How well the hand of player pid is doing its task: 1 is a steady pace. Below 0 only where turning back undoes it. shared/hands.js */
+export const effort = (api, pid) => api.state.players[pid]?.hold?.w ?? 1;
+/** Everybody's hands on one thing, up to max. */
+export const hands = (api, id, max = 1.6) => Math.min(max, holding(api, id).reduce((n, pid) => n + Math.max(0, effort(api, pid)), 0));
 export const holding = (api, id) => Object.keys(api.state.players).filter(pid => okP(api, pid) && api.state.players[pid].hold?.id === id);
 export function shuffle(api, list) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(api.rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 /** How many phones are playing just now, 1 to 4. Works in prompts too, where api has no present(). */
