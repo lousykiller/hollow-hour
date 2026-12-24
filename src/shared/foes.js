@@ -12,7 +12,7 @@ export const LATCH = { waltz: 2.4, lunge: 6.6, tell: 1.2, reach: 1.0, tapEvery: 
 // Hitting back (sim/foes/hit.js): seconds, metres, and how much harder Dex does it. snow: [in the maze, in the last run]
 export const HIT = { dex: 1.6, reach: 2.4, stun: 1.5, spin: 3.6, spinCd: 14, snowR: 8.5, snow: [2.6, 1.5], snowCd: [14, 20], snowMiss: 3, bowFrom: 0.2, bow: 2.4, light: 0.15, ow: 2, jam: 3, kickCd: 8, down: 8, pushR: 2.1, fist: 1.5 };
 export const THORNE = { breath: 10, track: 2.7, walk: 2.0, chase: 4.3, see: 6, reach: 1.1, reachT: 0.6, mazeT: 0.7, life: 40, stepLen: 1, confuse: 2.6, confuseCd: 9, lampR: 3.4, lampSlow: 0.55, lose: 3.5, c5: [[3.05, 3.5, 4.3], [3.4, 3.8, 4.8], [3.8, 4.2, 5.2], [3.9, 4.3, 5.2]], dazzle: [9, 7.5, 9, 7], head: [3, 3, 4, 6.5], help: [18, 20, 22, 20], home: { wait: [4, 3, 4, 4], past: 9, r: 4.5, late: 8, max: 40 }, // head start, how often Wren lights one, and the last run to the sundial
-  ease: 0.9, easeMin: 0.7, easeSolo: [0.82, 0.5], beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
+  beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
 // At a hiding place (sim/foes/listen.js): seconds of held breath before it gives up, how near it stops to listen, how near a breath carries, one step closer at a time
 // (metres a second while it lasts), how near is the door and how long that takes to open, and what each earlier use of the place, or each time it was fooled there, adds.
 // Pulling the strings, the end of every boss (sim/foes/pull.js): seconds before they come down, seconds for one with friends and alone, the fewest there are, one heave, and the quiet after the last.
@@ -34,7 +34,7 @@ export const KEEPER = { breath: 8.5,
 //   down: seconds you lie there before she carries you off to bed. beats: heaves to get somebody up (shared/hands.js, BEAT).
 export const GRAB = { afk: 15 /* a friend who has not moved for this long can help nobody */, who: ['hush', 'suet'], first: 3.3, tap: 0.135, drain: 0.12, gone: 2.4, off: 11, second: [2.6, 4.5], alone: 1.7, full: 6, land: 0.15, behind: 0.55, stun: 2, thrown: [2, 3], reach: 2, hitCd: 7, after: 8, turn: 14, down: 30, sink: 0.5, beats: 4, beatsDex: 3 };
 // fumble: seconds, at each door that has to be forced, in which it only stands there and watches from `arm` metres away, by party size: alone you have nobody to look behind you while your hands are full. fumbleEnd: the same at the kitchen key, which is short enough by itself now.
-export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, fumble: [4, 2.5, 1.5, 1.5], fumbleEnd: [1.5, 0, 0, 0], arm: 2.4, deathSlow: [0.78, 0.86, 0.88, 0.88], floor: 3.2, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
+export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, fumble: [4, 2.5, 1.5, 1.5], fumbleEnd: [1.5, 0, 0, 0], arm: 2.4, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
 
 // Rooms the Hush patrols once the first hunt is over, with a flag that must be set for the room to count. She never enters `barred`.
 export const PATROL = [

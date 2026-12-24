@@ -255,9 +255,9 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     const id = o ? (o.id ?? o.text) + '|' + o.text : null;
     if (id !== objId) { objId = id; if (!chase) setText(objText, o?.text || ''); announce = o ? 3 : 0; dirty = 0; if (o) { objective.classList.remove('announce'); void objective.offsetWidth; } }
     const clear = chase || !root.classList.contains('carded'); if (announce > 0 && clear) { /* the title card first, then what to do */ announce -= dt; if (announce <= 0) dirty = 0; }
-    // While you are learning (to the end of act 2) a chase keeps saying where to run. Later it says RUN once and the top of the screen goes empty.
-    // How far behind you she is, is for your ears and the BEHIND button.
-    const teach = (act <= 2 || chase?.tries > 0 || chase?.id === 'c5') && o?.text, /* lost it once: say the way. In the maze there is no way, only what to do */ sign = chase && teach && signOf(chase, meId) || o?.text; if (chase && teach) { if (runT <= 0 || objText.textContent !== sign) { setText(objText, sign); objective.classList.remove('turn'); void objective.offsetWidth; objective.classList.add('turn'); } runT = 1; }
+    // A set chase says which way to run in every act, from the first try on (every try is the same: Rama, 2026-12-24). When she hunts you in between, from act 3 on, it says RUN once and
+    // the top of the screen goes empty. How far behind you she is, is for your ears and the BEHIND button.
+    const teach = (act <= 2 || chase?.id === 'c5' || signOf(chase, meId)) && o?.text, sign = chase && teach && signOf(chase, meId) || o?.text; if (chase && teach) { if (runT <= 0 || objText.textContent !== sign) { setText(objText, sign); objective.classList.remove('turn'); void objective.offsetWidth; objective.classList.add('turn'); } runT = 1; }
     if (!!chase !== !!ran) { ran = chase; runT = chase ? 2.2 : 0; setText(objText, chase && !teach ? 'RUN.' : o?.text || ''); if (!chase) announce = 0; } if (runT > 0) runT -= dt;
     setCls(objective, 'none', chase ? runT <= 0 : !o); setCls(objective, 'announce', announce > 0 && !chase && clear); setCls(objective, 'chase', chase && runT > 0);
   }

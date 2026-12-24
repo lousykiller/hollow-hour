@@ -54,7 +54,7 @@ Humans use `player.anim`, plus these set from `player.st`: held, dragged, asleep
 5. **Favour.** Each resident with `done` helps once against the Keeper (`flags.aided`).
 
 ## Chases
-Ids: c1 to c4 (set pieces), c5 (Thorne's last run; for one or two players Wren keeps one lantern lit and lights another as he keeps catching them, `flags.c5_wren`, never the last one), h1, h2... (roaming hunts). `chase.bars` lists doors jammed as `locked: 'stuck'` until somebody shoulders them (`chase:bar:<door>`). Tuning is in src/shared/foes.js; arrays are by party size.
+Ids: c1 to c4 (set pieces), c5 (Thorne's last run; for one or two players Wren keeps one lantern lit, and for everybody another every `THORNE.help` seconds, `flags.c5_wren`, never the last one), h1, h2... (roaming hunts). `chase.bars` lists doors jammed as `locked: 'stuck'` until somebody shoulders them (`chase:bar:<door>`). Tuning is in src/shared/foes.js; arrays are by party size.
 
 ## Hiding, breath and being learned
 - **Hiding in a chase** does not end it. She comes to the place, listens 3.4 s, then opens it. Any noise from inside gives you away: `api.noises` entries with that player's pid. `p.quiet` (breath held) for the whole listen in a place she does not know fools her for 6 s. A place used before gets 1.4 s. Roaming: after the chase she looks in the last place that player hid; the third use of the same place is opened.
@@ -170,6 +170,11 @@ In a chase, and in an ordinary hunt, the Hush and the cook do not catch you: the
 - **No glitches**: anything that swings with effort counts its own phase (never `sin(t * speed)` with a changing speed, the pose leaps late in a night); whoever holds you is cut away while the camera swings past (`uNear`, `open` in actors.js); the fallen torch travels between hand and floor (`swing` in world/index.js). smooth.mjs checks the first.
 - `tearLoose` is still what the arms of c4, the maze and the bosses do.
 
+## Rooms won back
+- `src/shared/wings.js`: `freed(state, room)` names the resident a room was won back from, or null. It follows `suet_rest`, `nettle_rest`, `thorne_rest` and `latch_rest`; Pip's room also waits for `carry_done`.
+- **Safe**: no hunt starts there. The Hush stops at the edge as she does at a night-light, looks in and leaves (`barred` and `edges` in hush.js), and goes round when she only wants to get past. The Long Hand, the Understudy and the scares stay out. Only c3 still runs through.
+- **Warm**: the look belongs to the lighting (render/world/dark). Test: `node tests/foes/wings.mjs`.
+
 ## Losing a chase, and staying close
 - **Everybody down** (chase.js): a chase is lost when nobody is left on their feet, whether they lie where they fell or are back in bed. A friend who has not moved for `GRAB.afk` seconds counts as nobody, so a phone on the sofa cannot keep the others in a lost chase.
 - **Distance** (chase.js): a hunter who is far behind and out of sight hurries (`CHASE.far`), and settles to its own `pace` once close, so `pace` decides only how hard the last metres are. While somebody holds a stuck door it slows to `CHASE.savour`, so the wait is for the player to win or lose. Alone (and for a moment with two) it also stops at `CHASE.arm` and only watches for the first `CHASE.fumble` seconds at each door: a real thumb needs two or three seconds to find the button. `FUMBLE=2.5 node tests/foes/chases.mjs` plays with such thumbs; tune with it.
@@ -201,10 +206,10 @@ In a chase, and in an ordinary hunt, the Hush and the cook do not catch you: the
 - **Who is running** (`crew` in chase.js): `state.chase.np` counts the ones who were there at the start. Pace, stuck doors, the gate and the two-down rule go by it. Somebody who joins halfway, or comes back after the line dropped and finds the hunter already past, is in `chase.out`: nobody hunts them, and they are brought along at the end. When somebody leaves, the hunter pauses for 2.5 s and a small party gets its tear-loose back.
 - **Standing still**: when everybody else is at the end and the hunter is more than 3 m past somebody for 4 s, that one is brought along too, so a phone on the sofa cannot keep a chase from ending. Not whoever carries Wren.
 - **Help stays** (`n0` on `state.chase` and `state.boss`): the fewest players this chase or fight has had. A friend who drops in does not take away tearing loose or the pet who is holding her.
-- **Trying again**: each lost try slows the hunter (`CHASE.deathSlow`, by party size, most for one player), and a stuck door gives way 20% sooner, three times at most. Alone, a second try no longer has the angrier hunter after tearing loose.
+- **Trying again**: every try is exactly as hard as the first (Rama, 2026-12-24: "No, keep it the same"). Nothing slows down, waits longer, takes fewer shoves or lights more lamps because a party lost. If something is too hard, change the first try. What the players themselves have done in a boss fight stays done (bells, pins); the run to the sundial starts over the way it began (`flags.c5_lost`): the lanterns burn again, Thorne stands at the far end, and it goes dark when the first of them is back at the sundial. A chase shows its signs (`CHASES.*.signs`) from the first try in every act. `tests/foes/again.mjs` compares the first try with the fourth.
 - **Lights**: Nettle, Latch and the Keeper put their room's light back when a round ends, when they are beaten and when the party is sent back.
 - **The cook, raging**: a bell rung during his charges is kept, and he goes for it when he is done.
-- **A lantern lit in c5** blinds Thorne for `THORNE.dazzle` seconds (by party size), and he can be walked past while it lasts. With three players Wren lights one sooner, and up to two are already burning after a lost try.
+- **A lantern lit in c5** blinds Thorne for `THORNE.dazzle` seconds (by party size), and he can be walked past while it lasts. With one or two players Wren has one burning from the start.
 
 ## The twelfth sheet (sheet.js)
 Once a night, in act 5, the first time somebody is in the East Hall with nothing hunting: `foes.sheet` (kind `sheet`, modes `stand`, `fall`) stands in front of the eleven figures on the stage. It moves only while nobody at all is looking (`sees`, 18 m), and stops 1.35 m from somebody. Walk into it, or turn round and find it there, and the sheet falls empty; 1.7 s later small feet run behind that player. Harmless, not solid, leaves for any chase, boss or the Hush. Test: `node tests/foes/sheet.mjs`.

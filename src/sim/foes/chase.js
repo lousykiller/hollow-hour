@@ -97,7 +97,7 @@ export default {
     const lag = run.filter(p => !there(p)); if (lag.length && lag.length < run.length && lag.every(p => c.pr[p.pid] < c.h - 3 && s.npcs.wren?.on !== p.pid)) { if ((c.lagT = (c.lagT || 0) + dt) > 4) { c.lagT = 0; for (const p of lag) c.out[p.pid] = 1; } } else c.lagT = 0;
     if (C.atEnd && lead > L.len - 3 && !s.flags[C.atEnd]) { s.flags[C.atEnd] = 1; }
     if (C.endFlag ? s.flags[C.endFlag] : C.gate ? c.gate >= 1 && all && !(c.t - c.held < HELD) : all) { C.beats.forEach((b, i) => b.end && beatKey(b, i)); return C.safe && !C.over ? shutIn(api, c, C, 0) : finish(api); }
-    const slow = Math.max(CHASE.floor / CHASE.mid, Math.pow(of(c, CHASE.deathSlow), c.tries)) * of(c, C.pace) * (c.loose && !(c.np === 1 && c.tries) && id !== 'c1' && !(id === 'c3' && c.np === 1) ? CHASE.stung : 1); // you got away from it once, and it did not like that
+    const slow = of(c, C.pace) /* the same on every try: nothing gets easier because you lost (Rama, 2026-12-24) */ * (c.loose && id !== 'c1' && !(id === 'c3' && c.np === 1) ? CHASE.stung : 1); // you got away from it once, and it did not like that
     if (c.dog && f) { stroke(api, c, f, L, dt); if (c.paused > 0) return; }
     if (c.paused > 0) { c.paused -= dt; if (f && !(f._reel > 0)) setMode(f, C.foe === 'suet' ? 'stunned' : 'still'); if (C.foe !== 'arms') return; }
     // Never more than a room behind, whoever you are: out of sight it covers ground faster than you can; at your heels it is only as fast as `pace` says.
@@ -112,7 +112,7 @@ export default {
   prompts(api, pid, out) {
     const s = api.state, c = s.chase, me = s.players[pid], id = c?.id || s.arm?.id, C = CHASES[id]; if (!C || !me || me.st !== 'ok') return; const w = s.npcs.wren;
     if (C.carry && w && !w.on && !me.carry && (c?.np ?? size(s)) > 1 && near(me, w, 2)) out.push({ id: 'chase:carry', x: w.x, y: w.y + 0.9, z: w.z, label: 'Carry Wren', hold: 0.6, icon: 'carry' });
-    if (c) for (const d in C.bars) if (s.doors[d].locked === 'stuck') { const q = api.world.doorById[d]; if (near(me, q, 2.2)) out.push({ id: 'chase:bar:' + d, x: q.x, y: q.y + 1.3, z: q.z, label: 'Shoulder it!', hold: of(c, C.bars[d]) * Math.pow(0.8, Math.min(3, c.tries || 0)), icon: 'brace', pri: 3 }); }
+    if (c) for (const d in C.bars) if (s.doors[d].locked === 'stuck') { const q = api.world.doorById[d]; if (near(me, q, 2.2)) out.push({ id: 'chase:bar:' + d, x: q.x, y: q.y + 1.3, z: q.z, label: 'Shoulder it!', hold: of(c, C.bars[d]), icon: 'brace', pri: 3 }); }
     if (c && C.gate && s.flags[C.atEnd] && !(c.gate >= 1)) { const e = api.anchors.ss_lift; if (near(me, e, 2.4)) out.push({ id: 'chase:gate', x: e.x, y: e.y + 1.2, z: e.z, label: 'Pull the gate', hold: of(c, C.gate), icon: 'hold' }); }
   },
   use(api, pid, id) {

@@ -108,7 +108,7 @@ export const HINT_AT = [35, 80, 130]; // seconds in a step before each hint may 
 export function wayBack(api) {
   const S = api.state, C = CHASES[S.arm?.id];
   if (C && C.step === S.step && S.arm.tries > 0 && !S.chase) return api.anchors[C.start];
-  if (S.step === 'a4_chase' && S.flags.c5_soft && !S.flags.thorne_calm && !P(api).some(p => p.st !== 'away' && p.room === 'maze')) return api.anchors.mz_in;   // the maze has no start line: it is on again as soon as one of them is inside
+  if (S.step === 'a4_chase' && S.flags.c5_lost && !S.flags.thorne_calm) return api.anchors[P(api).some(p => p.st !== 'away' && p.room === 'maze') ? 'mz_sundial' : 'mz_in'];   // it begins again where it began, at the sundial
   return null;
 }
 // One step can hold several small jobs. Each gets its own plain goal: where to go, and what is wrong there. {n} = how many are left.
