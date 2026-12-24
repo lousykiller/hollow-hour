@@ -28,7 +28,7 @@ const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEE
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
 export function createCinema({ render, actors, audio, ui, line, send, host }) {
-  const screen = createCineUI(host, { onSkip: on => send({ t: 'skip', on }) });
+  const screen = createCineUI(host, { onSkip: on => send({ t: 'skip', on }) }); if (ui) ui.name = (text, dur) => screen.name(text, dur);
   let on = null, after = 0, lights = [], hereT = 0;
   render.onFrame((view, dt, ctx) => { if (view.cine || on?.stage.free) for (const l of lights) ctx.pointHint(...l); });
 
@@ -55,7 +55,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
     const y = act.y ?? a.y ?? climb(s, id, p, Math.max(0, getWorld().groundAt(p.x, 1, p.z)) || 0, dt), look = typeof act.look === 'string' ? s.heads[act.look] : act.look;
     const anim = act.anim || (p.speed > 3 ? 'run' : p.speed > 0.15 ? 'walk' : 'idle');
     s.pose[id] = { char: a.kind || id, x: p.x, y, z: p.z, yaw: act.yaw !== undefined ? act.yaw * Math.PI / 180 : p.yaw, pitch: act.pitch || 0, st: 'ok', torch: act.torch ? 1 : 0, beam: act.beam, room: getWorld().roomAt(p.x, y + 0.3, p.z), anim };
-    if (seen) { if (a.gold) ghostly(ch, 0xffc070, s.stage.gold(T, id)); ch.setFace(act.face || 'auto'); ch.update(dt, { ...s.pose[id], mode: act.mode, speed: p.speed, look: gaze(s, id, look, p, y, h, dt), talk: T < (s.c.talk[id] || 0) ? audio.mouth?.(a.voice || a.kind && a.kind !== 'hush' ? a.kind : id === 'her' ? 'odette' : id) ?? 0.8 : 0, lit: act.lit ?? 0.9, scared: act.scared, open: act.open, bound: act.bound, strings: act.strings, cleaver: act.cleaver, raise: act.raise }); const w = ch.headWorld(_v); h[0] = w.x; h[1] = w.y; h[2] = w.z; const q = s.soft[id], k = 1 - Math.exp(-dt * 4.5); if (!q || Math.hypot(h[0] - q[0], h[2] - q[2]) > 0.8) s.soft[id] = [...h]; else for (let i = 0; i < 3; i++) q[i] += (h[i] - q[i]) * k; } else delete s.pose[id];
+    if (seen) { if (a.gold) ghostly(ch, 0xffc070, s.stage.gold(T, id)); ch.setFace(act.face || 'auto'); ch.update(dt, { ...s.pose[id], mode: act.mode, speed: p.speed, look: gaze(s, id, look, p, y, h, dt), talk: T < (s.c.talk[id] || 0) ? audio.mouth?.(a.voice || a.kind && a.kind !== 'hush' ? a.kind : id === 'her' ? 'odette' : id) ?? 0.8 : 0, lit: act.lit ?? 0.9, scared: act.scared, open: act.open, bound: act.bound, strings: act.strings, cleaver: act.cleaver, raise: act.raise }); const w = ch.headWorld(_v); h[0] = w.x; h[1] = w.y; h[2] = w.z; const q = s.soft[id], k = 1 - Math.exp(-dt * 4.5); if (!q || Math.hypot(h[0] - q[0], h[1] - q[1], h[2] - q[2]) > 0.8) s.soft[id] = [...h]; else for (let i = 0; i < 3; i++) q[i] += (h[i] - q[i]) * k; } else delete s.pose[id];
   }
   const _v = new THREE.Vector3();
   /** Steps and porches are walked up, not jumped onto. */
@@ -78,7 +78,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
       else if (kind === 'shake') render.shake(key);
       else if (kind === 'say') {
         const who = o.who || (s.stage.speaker?.(key)), l = line(key, who ? { who, char: who } : {}), secs = audio.voiceSecs?.(l) || sayLen(l.text); if (late > secs * 0.5) continue;
-        s.c.talk[s.stage.lips?.(key) || who || l.who] = t + secs - 0.2; ui.say({ ...l, radio: o.radio, now: true, dur: Math.max(l.dur || 0, secs + 0.3) });
+        s.c.talk[s.stage.lips?.(key) || who || l.who] = t + secs - 0.2; ui.say({ ...l, radio: o.radio, now: true, dur: Math.max(l.dur || 0, secs + 0.3), ...(o.tight ? { ends: secs + 0.1 } : {}) });
       }
     }
   }

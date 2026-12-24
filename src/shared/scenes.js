@@ -20,10 +20,11 @@ const after = (s, t = s + BETTER) => [
   [t + 15.7, 'say', 'a6_wren_shotgun'], [t + 21.4, 'sfx', 'floor_flip', { at: TW, vol: 1.6 }], [t + 21.4, 'shake', 0.8],
 ];
 /** Her voice, back after a century. g: seconds made for Gerald, when he is there to hear it. */
+const NAME = 2.6; // she has said Pip's name. The picture waits, and gives her back her own
 const her = g => [
   [0, 'music', '', { fade: 0.4 }], [0.5, 'cue', 'silk'], [1.7, 'cue', 'needle'], [2.7, 'cue', 'string_taut'], [3.55, 'cue', 'string_fall'], [3.95, 'cue', 'inhale'], [5.0, 'say', 'a6_hush_pip', { who: 'odette' }],
-  [6.3, 'music', 'odette', { g: 0.5, fade: 1.5 }], [6.7, 'say', 'a6_hush_sorry_1'], [9.5, 'say', 'a6_hush_sorry_2'], ...(g ? [[12.1, 'say', 'ge_odette']] : []),
-  [12.1 + g, 'say', 'a6_hush_door'], [14.6 + g, 'music', '', { fade: 1 }], [15.9 + g, 'sfx', 'house_groan'], [16.1 + g, 'shake', 0.35],
+  [6.4, 'music', 'odette', { g: 0.5, fade: 1.5 }], [6.7 + NAME, 'say', 'a6_hush_sorry_1'], [9.5 + NAME, 'say', 'a6_hush_sorry_2'], ...(g ? [[12.1 + NAME, 'say', 'ge_odette']] : []),
+  [12.1 + NAME + g, 'say', 'a6_hush_door'], [14.6 + NAME + g, 'music', '', { fade: 1 }], [15.9 + NAME + g, 'sfx', 'house_groan'], [16.1 + NAME + g, 'shake', 0.35],
 ];
 /** Gold: 1926, for a few seconds, where it happened. */
 const gold = (dur, ...cues) => ({ dur, free: true, cues: [[0, 'music', 'theme-hum', { fade: 1.2, g: 0.55 }], ...cues] });
@@ -39,7 +40,7 @@ const late = (d, cues) => cues.map(([t, ...q]) => [+(t + d).toFixed(2), ...q]);
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
-    dur: 41.8, skip: true, wait: true, again: 25.85, /* everybody has watched it to the end before: begin at the window */ // wait: hold on black until every phone has loaded
+    dur: 42.2, skip: true, wait: true, again: 25.85, /* everybody has watched it to the end before: begin at the window */ // wait: hold on black until every phone has loaded
     cues: [
       // Wren's phone, a few minutes ago. No music, only what the phone heard. Milo is still laughing while she films the door.
       [0, 'music', ''], [0.6, 'sfx', 'phone_rec'], [0.6, 'sfx', 'wind_gust'], [1.1, 'say', 'title_dare_1'], [3.25, 'say', 'title_dare_2'], [5.5, 'say', 'title_dare_3'],
@@ -51,8 +52,8 @@ export const SCENES = {
       [26.0, 'say', 'in_ivy_window'], [28.2, 'sfx', 'sting_soft'],
       [29.9, 'music', 'theme-hum', { fade: 0.5, g: 0.6 }], [30.9, 'say', 'in_dex_sister'], [32.4, 'say', 'a0_dex_going'], [32.6, 'sfx', 'torch_on'], [32.85, 'sfx', 'torch_on'], [33.1, 'sfx', 'torch_on'],
       // the gate
-      [33.8, 'music', '', { fade: 0.5 }], [34.4, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [35.2, 'sfx', 'gate_slam', { at: [0, 1, 36], vol: 2.2 }], [35.2, 'shake', 0.7], [35.7, 'say', 'in_gate', { if: 'shut' }],
-      [38.2, 'sfx', 'clock_strike'], [38.2, 'sfx', 'sting_mid'], [38.5, 'music', 'theme-house', { fade: 0.2 }],
+      [33.8, 'music', '', { fade: 0.5 }], [34.4, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [35.2, 'sfx', 'gate_slam', { at: [0, 1, 36], vol: 2.2 }], [35.2, 'shake', 0.7], [35.6, 'say', 'in_gate', { if: 'shut', tight: 1 }],
+      [38.6, 'sfx', 'clock_strike'], [38.6, 'sfx', 'sting_mid'], [38.9, 'music', 'theme-house', { fade: 0.2 }],
     ],
   },
   // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is.
@@ -79,8 +80,8 @@ export const SCENES = {
     ],
   },
   // The film runs on into tonight. The first is for a party the Hush has caught, the second for one she never touched.
-  odette: { dur: 17, skip: true, cues: her(0) },
-  odette_ger: { dur: 23, skip: true, cues: her(6) },
+  odette: { dur: 17 + NAME, skip: true, cues: her(0) },
+  odette_ger: { dur: 23 + NAME, skip: true, cues: her(6) },
   lift: { dur: 16.8, skip: true, cues: [
     [0, 'music', '', { fade: 0.5 }], [0.1, 'sfx', 'crank'], [0.7, 'sfx', 'gear_grind', { vol: 0.5 }], [2.2, 'sfx', 'gear_grind', { vol: 0.45, rate: 0.9 }], [3.5, 'sfx', 'clock_unlock'], [3.9, 'sfx', 'servant_bell'], [4.4, 'sfx', 'gate_creak', { vol: 0.6 }],
     [5.2, 'cue', 'pendulum'], [6.6, 'sfx', 'clock_strike', { vol: 0.8 }], [6.7, 'cue', 'strings_all'], [6.7, 'shake', 0.25], [7.7, 'say', 'a7_keeper_start_1'],
