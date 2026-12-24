@@ -14,7 +14,7 @@ export const SPOTS = {
 };
 /** The lines he is seen saying. Any other line of his is a voice from nowhere. more: how long he stays after it. */
 const BEAT = {
-  a1_voice_table: { more: 4 }, host_cards: { more: 5 }, host_cards_wrong: { more: 3 }, host_cards_mother: { more: 3 }, host_stuck_cards: { more: 4 }, a1_voice_table_done: { more: 3 },
+  host_ears: { mode: 'listen', more: 3 }, a1_voice_table: { more: 4 }, host_cards: { more: 5 }, host_cards_wrong: { more: 3 }, host_cards_mother: { more: 3 }, host_stuck_cards: { more: 4 }, a1_voice_table_done: { more: 3 },
   host_piano: { mode: 'listen', more: 2 }, new_benny: { more: 4 }, a2_voice_cook: { more: 3 },
   a2_voice_after: { more: 8 }, host_fade_1: { more: 0.6 }, a3_voice_up: { more: 3 }, host_fade_2: { more: 0.6 },
 };

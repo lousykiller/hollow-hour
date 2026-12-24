@@ -31,6 +31,7 @@ const inKitchen = o => o.x > -19.5 && o.x < -9 && o.z > -20.5 && o.z < -7 && o.y
 /** Is this foe listening for this player at all right now? How dull its ears are (1 = as sharp as they get), or 0. */
 export function listens(s, f, p) {
   const kind = f?.kind; if (!EARS[kind] || !p || f.vis === 0 || s.scene || f.ghost || DEAF[kind].includes(f.mode)) return 0;
+  if (f.wall) return 1; // the lesson: she is only a sound behind a wall (sim/features/ears.js)
   if (kind === 'hush') return f._roam && !f._bye && !s.chase && p.room && !BARRED.includes(p.room) && !freed(s, p.room) ? 1 : 0;
   if (kind === 'suet') return f._k && !s.flags.suet_calm && inKitchen(p) && !f.seat ? ((s.puz?.hatch?.until ?? 0) > s.t && !s.boss ? HATCH : 1) : 0;
   return s.boss?.id === 'thorne' && s.chase?.id !== 'c5' ? 1 : 0;
@@ -38,7 +39,7 @@ export function listens(s, f, p) {
 /** For the screen: how suspicious the most suspicious listener is of this player (sus), and whether one is near enough to hear what they are doing now (near). */
 export function earshot(s, pid, r = 0, at = null) {
   const p = s.players?.[pid], out = { sus: 0, near: false, kind: null }; if (!p) return out; const q = at || p;
-  for (const f of Object.values(s.foes || {})) {
+  for (const f of [...Object.values(s.foes || {}), ...(s.ears && s.ears.ph !== 'hum' ? [s.ears.she] : [])]) {
     if (f.ear === pid) return { sus: p.quiet ? 0.5 : 1, near: true, kind: f.kind }; // it has stopped at your hiding place
     const dull = listens(s, f, p); if (!dull) continue; const v = Math.min(1, f.sus?.[pid] || 0); if (v > out.sus) { out.sus = v; out.kind = f.kind; }
     if (rate(f.kind, f, q, r, dull) > 0 || !r && p.sneak && p.anim === 'sneak' && creepRate(f.kind, f, q) > 0) { out.near = true; out.kind ||= f.kind; }
