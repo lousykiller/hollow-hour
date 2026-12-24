@@ -1,6 +1,6 @@
 // How average players fight each boss. Shared by the balance test (fights.mjs) and by whole-story playthroughs.
 // BOSSES[id].brain(g, b, p) returns input for one bot; FIGHTS[step](g) returns (b, p) => input, the same shape as runner().
-import { STEP, ANCHORS as A, W } from './bots.js'; import { nextNote } from '../../src/sim/features/act1.js'; import { songOf } from '../../src/shared/deal.js';
+import { STEP, ANCHORS as A, W, FUMBLE } from './bots.js'; import { nextNote } from '../../src/sim/features/act1.js'; import { songOf } from '../../src/shared/deal.js';
 import { BELL_TARGET, NETTLE, SUET } from '../../src/shared/foes.js';
 const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), wrap = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; }, hyp = Math.hypot;
 const hold = (g, b, p, id) => { if (p.hold?.id !== id && g.prompts(b).some(q => q.id === id)) g.intent(b, { t: 'hold', id, on: true }); return {}; };
@@ -30,7 +30,7 @@ export const BOSSES = {
   latch: { step: 'a5_latch', cp: 'n_library', start: { x: 12.5, y: 0, z: -5 }, flags: { gallery_done: 1, library_done: 1, power_on: 1 }, open: ['d_bookcase', 'd_library', 'd_ball1', 'd_ball2'], done: s => s.flags.latch_pinned && s.step !== 'a5_latch', brain: (g, b, p) => {
     const s = g.s, f = s.foes.latch, B = s.boss; if (!f || !B) return {}; const down = Object.entries(s.players).find(([id, o]) => id !== b.pid && o.st === 'asleep'); if (down && g.bots.filter(o => g.me(o).st === 'ok').length > 1 && b.i % 2) { if (D(down[1], p) < 1.7) return hold(g, b, p, 'core:wake:' + down[0]); return g.walk(b, down[1], { sprint: true }); }
     if (B.ph === 0) return D(b.m, { x: 15, z: -7 }) > 2 ? g.walk(b, { x: 15 + b.i * 0.6, y: 0, z: -7 }) : { yaw: g.face(b, f) };
-    if (f._tap && f._tap.pid === b.pid && f._tap.t > 0.5) { if (!b.saw) { b.saw = 1; b.slow = g.R() > 0.5 + b.skill * 0.35 ? 1.5 : 0; } if (!((b.slow -= STEP) > 0)) { const v = dodge(g, b, f, f.yaw, 1.6); if (v) return v; } } else b.saw = 0;
+    if (f._tap && f._tap.pid === b.pid && f._tap.t > 0.5) { if (!b.saw) { b.saw = 1; b.slow = g.R() > 0.5 + b.skill * 0.35 - (FUMBLE ? 0.1 : 0) ? 1.5 : FUMBLE ? 0.3 : 0; } if (!((b.slow -= STEP) > 0)) { const v = dodge(g, b, f, f.yaw, 1.6); if (v) return v; } } else b.saw = 0;
     if (b.slot !== f._slot) { b.slot = f._slot; b.know = 1.5 + g.R() * 5 * (1.3 - b.skill); } const seen = B.beams?.length > 0; b.know -= STEP * (seen ? 4 : 1); const ds = Object.values(s.foes).filter(q => q.fake && q.vis), tgt = b.know <= 0 || !ds.length ? f : ds[Math.floor(s.t / 1.3 + b.i) % ds.length], spot = { x: 20 + (b.i % 2 ? 2 : -2), y: 0, z: -10 + (b.i > 1 ? 2 : -2) };
     const y = Math.atan2(b.m.x - tgt.x, b.m.z - tgt.z); if (D(b.m, spot) > 3) return { ...g.walk(b, spot) }; const cur = b.m.yaw, dy = wrap(y - cur); return { yaw: cur + Math.max(-0.16, Math.min(0.16, dy)) + (g.R() - 0.5) * 0.03 }; } },
   thorne: { step: 'a4_lamps', cp: 'n_glass', start: { x: -14.5, y: 0, z: -35.4 }, flags: { flower_open: 1, power_on: 1 }, done: s => s.flags.thorne_calm, limit: 600, brain: (g, b, p) => {
