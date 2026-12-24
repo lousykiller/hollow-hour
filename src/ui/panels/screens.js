@@ -100,7 +100,7 @@ function fuses(ctx) {
       const z = s.puz.fuses; c.draw(s, k => h('button.hp-chip', h(`i.hp-fuse.${k}`), k[0].toUpperCase() + k.slice(1)));
       for (const k in slots) { const b = slots[k]; b._full = !!z[k]; b.replaceChildren(h('b', k), z[k] ? h(`i.hp-fuse.${z[k]}`) : h('span', 'empty')); setCls(b, 'want', !z[k] && !!c.sel); }
       setVar(g, '--p', Math.min(1, z.steam / 14).toFixed(2)); const n = [z.K, z.G, z.U].filter(Boolean).length;
-      side.replaceChildren(h('p.hp-clue', h('b', 'Painted on the lid'), words('note_fusebox').replace(/"/g, ''), margin(ctx, s, 'note_fusebox')), h('h3', 'Fuses'), c.tray, h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', 'All three are in. Somebody hold the valve, somebody throw the lever.')] : [])); if (s.flags.power_on) ctx.closeSoon();
+      side.replaceChildren(h('p.hp-clue', h('b', 'Painted on the lid'), words('note_fusebox').replace(/"/g, ''), margin(ctx, s, 'note_fusebox')), h('h3', 'Fuses'), c.tray, h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', Object.values(s.players).filter(p => p.st !== 'away').length > 1 ? 'All three are in. Somebody hold the valve, somebody throw the lever.' : 'All three are in. The lever needs steam. Turn the valve, let go, and run back here.')] : [])); if (s.flags.power_on) ctx.closeSoon();
     } }; c.redraw = () => p.draw(ctx.state()); return p;
 }
 

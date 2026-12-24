@@ -107,6 +107,13 @@ test('hands: the kitchen key sticks once, never twice, and takes as long as it a
   let n = 1; const c = ready(), two = time(c, (q, on) => { const p = S(q).players.p0; if (!p.hold) q.s.intent('p0', { t: 'hold', id: 'kdoor:force', on: true, hand: n }); else if (on) p.hand = n += 0.05; }); assert(two > 3 && two < 4.2, 'by hand ' + two);
   const d = ready(); S(d).flags.key_stuck = 1; let stuck = 0; time(d, q => { plain(q); if (S(q).players.p0.hold?.stuck) stuck = 1; }); assert.equal(stuck, 0);
 });
+test('the steam, alone: turn until it opens, be told to let go, and there is time to walk to the lever', () => {
+  for (const rest of [false, true]) { const b = at('a2_valve', 1), z = S(b).puz.fuses; b.go('p0', 'ce_valve'); b.s.intent('p0', { t: 'hold', id: 'fuses:valve', on: true, ...(rest ? { hand: 0 } : {}) }); const label = () => getPrompts(b.s.state, W, 'p0').find(q => q.id === 'fuses:valve').label; b.tick(); assert.equal(label(), 'Turn the valve');
+    until(b, () => z.steam > 0, 12); b.wait(1); assert(S(b).players.p0.hold.free, 'the wheel says let go'); assert.match(label(), /let go/i); assert.equal(S(b).objective.id, 'a2_valve_up'); assert.equal(S(b).objective.room, 'cellar');
+    b.s.intent('p0', { t: 'hold', on: false }); b.wait(22); assert(z.steam > 5, 'half a minute'); b.act('p0', { go: 'ce_fusebox', hold: 'fuses:lever' }); b.wait(1); assert(S(b).flags.power_on); }
+  const two = at('a2_valve', 2); two.go('p0', 'ce_valve'); two.s.intent('p0', { t: 'hold', id: 'fuses:valve', on: true }); two.wait(3); assert(!S(two).players.p0.hold.free); assert(S(two).puz.fuses.steam > 0); assert.notEqual(S(two).objective.id, 'a2_valve_up');
+});
+test('a whole night alone, with a thumb that only rests on things', () => { for (const seed of [3, 8]) { const b = party(1, seed, { rest: 1 }); b.play(); assert.equal(S(b).step, 'end'); } });
 test('real voice: what the phone lets through', () => {
   const sent = [], v = createVoice(i => sent.push(i)), at = { x: 0, y: 0, z: 0 }, S0 = { foes: {}, act: 6 }, me = { st: 'ok' }, go = (l, s = S0, m = me, n = 1, r = true) => { let q; for (let i = 0; i < n; i++) q = v.step(0.05, l, r, s, m, at, { x: 50, y: 0, z: 0 }); return q; };
   assert.equal(go(6), 6); assert.equal(go(14), VOICE.cap); assert.equal(go(9, S0, me, 1, false), 0, 'still learning the room'); assert.equal(go(9, { ...S0, chase: { ph: 'run' } }), 0, 'shouting in a chase'); assert.equal(go(9, { ...S0, scene: {} }), 0); assert.equal(go(9, S0, { st: 'asleep' }), 0);
