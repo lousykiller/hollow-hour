@@ -13,7 +13,7 @@ import { cases, phase, caseNow } from './features/cases.js';
 import { plan } from './features/plan.js';
 import { CHASES } from '../shared/foes.js';
 import { VAN_SPOT } from '../shared/scenes.js';
-import { viaDoors, sayLater, cool, doorPos, flag, linkedN } from './features/lib.js';
+import { viaDoors, sayLater, cool, doorPos, flag, linkedN, verse } from './features/lib.js';
 import { hintsFor } from '../shared/deal.js';
 
 const F = api => api.state.flags, P = api => Object.values(api.state.players);
@@ -35,17 +35,18 @@ export const STEPS = [
   { id: 'a0_van', lines: [], during(api) { const p = P(api).find(p => p.char === 'milo'); if (p && p.z < 34 && !F(api).bigfoot) { F(api).bigfoot = true; api.say('in_van_2', { who: p.pid }); } }, done: api => P(api).some(p => p.z < 29.5), solve: all('yd_porch') },
   { id: 'a0_porch', lines: [[3, 'a0_wren_cold']], during: api => { if (!F(api).still_snow && P(api).some(p => p.st === 'ok' && p.room === 'yard' && Math.hypot(p.x, p.z - 18) < 8)) { flag(api, 'still_snow'); api.say('a0_snow'); } }, done: api => api.all('porch', id => porch(api.state.players[id]) || api.state.players[id].room === 'foyer'), solve: all('yd_porch'), exit: api => open(api, 'd_front') },
   { id: 'a0_enter', done: api => api.all('enter', id => { const p = api.state.players[id]; return p.room === 'foyer' && p.z < 14.6; }), solve: all('fo_mid'),
-    exit(api) { P(api).forEach((p, i) => { if (p.st !== 'away' && p.room !== 'foyer') { const s = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(Object.keys(api.state.players)[i], s.x, s.y, s.z, 0); } }); api.lock('d_front', 'story'); api.checkpoint('n_foyer'); api.scene('title'); } },
+    exit(api) { api.lock('d_front', 'story'); api.checkpoint('n_foyer'); } },
 
+  // The door slams, and she has seen them. The title scene belongs to this step, so that a jump here or a resumed night has a reason to hide as well.
+  // Then she walks through the hall and they learn to hide. That part lives in sim/foes and sets lesson_hide. If it never starts, the story does not wait for it.
+  { id: 'a1_hide', enter(api) { api.state.puz.hideT = 0; api.state.visit = api.state.lesson = null; P(api).forEach((p, i) => { if (p.st !== 'away' && p.room !== 'foyer') { const s = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(Object.keys(api.state.players)[i], s.x, s.y, s.z, 0); } }); api.scene('title'); }, during(api) { const S = api.state; if (!S.scene && !S.lesson && !S.visit && anyIn(api, 'foyer')) S.puz.hideT += api.dt || 0.05; },
+    done: api => F(api).lesson_hide || !api.state.scene && (api.state.puz.hideT > HIDE_S || api.state.stepT > 180), solve: () => [{ go: 'fo_mid', wait: 1 }], exit(api) { delete api.state.lesson; flag(api, 'lesson_hide'); } },
   // The welcome: the host, the floor plan, and why the house is like this.
-  { id: 'a1_plan', enter(api) { api.state.puz.plan.hi = 0; }, during: plan.greet,
-    done: plan.done, solve: api => (api.state.puz.items.floor_plan ? [{ go: 'fo_plan', use: 'items:floor_plan' }] : [{ go: 'fo_mid', wait: 1 }]) },
-  // She walks through the hall and they learn to hide. The scene lives in sim/foes and sets lesson_hide. If it never starts, the story does not wait for it.
-  { id: 'a1_hide', enter(api) { api.state.puz.hideT = 0; }, during(api) { if (!api.state.lesson && anyIn(api, 'foyer')) api.state.puz.hideT += api.dt || 0.05; }, done: api => F(api).lesson_hide || api.state.puz.hideT > HIDE_S || api.state.stepT > 150, solve: () => [{ go: 'fo_mid', wait: 1 }], exit(api) { delete api.state.lesson; flag(api, 'lesson_hide'); } },
+  { id: 'a1_plan', enter: plan.welcome, done: plan.done, solve: api => (api.state.puz.items.floor_plan ? [{ go: 'fo_plan', use: 'items:floor_plan' }] : [{ go: 'fo_mid', wait: 1 }]) },
   { id: 'a1_cards', enter(api) { sayLater(api, [4, 'a1_voice_wren'], [8.5, 'a1_sage_children']); },
     during(api) { if (!F(api).cards_told && anyIn(api, 'dining')) { flag(api, 'cards_told'); const w = Math.max(1, ...api.state.puz.later.map(l => l.at - api.t + 3.5)); sayLater(api, [w, 'a1_voice_table', null, 'a1_cards'], [w + 5, 'host_cards', null, 'a1_cards']); } },
     done: api => F(api).places_done, solve: places.solve, exit: api => { api.give('tuning_key'); api.toast('tuning_key'); sayLater(api, [2, 'a1_voice_table_done']); } },
-  { id: 'a1_piano', enter(api) { const it = api.state.puz.items; if (it.k_welly === 'k_welly') { it.k_welly = 'k_welly_in'; sayLater(api, [40, 'boot_in']); } }, lines: [[14, 'a1_wren_kid']], done: api => F(api).piano_done, solve: piano.solve },
+  { id: 'a1_piano', enter(api) { const it = api.state.puz.items; if (it.k_welly === 'k_welly') { it.k_welly = 'k_welly_in'; sayLater(api, [40, 'boot_in']); } }, lines: [[14, 'a1_wren_kid'], [34, 'a1_wren_hush']], done: api => F(api).piano_done, solve: piano.solve },
   { id: 'a1_door', done: api => F(api).key_jam, solve: kdoor.solve },
   { id: 'a1_hunt', done: api => F(api).kitchen_open && (F(api).hunt1_done || !api.state.chase), solve: kdoor.solve, exit(api) { api.checkpoint('n_kitchen'); if (!P(api).some(p => p.stats.naps)) api.badge('stayed_in_the_light'); sayLater(api, [3, 'c1_safe']); } },
 
@@ -54,11 +55,11 @@ export const STEPS = [
   { id: 'a2_valve', done: api => F(api).power_on, back: api => { const z = api.state.puz.fuses; return !(z.K && z.G && z.U) && !F(api).power_on && 'a2_fuses'; }, solve: fuses.solve, exit: api => api.scene('power') },
   { id: 'a2_chase', done: api => F(api).cook_done, solve: wait('c2_end') },
   { id: 'a2_boss', done: api => F(api).suet_calm, solve: bells.solve },
-  { id: 'a2_soup', lines: [[6, 'new_case']], done: api => F(api).soup_eaten && F(api).suet_rest, back: api => !F(api).suet_calm && !F(api).soup_eaten && 'a2_boss', solve: api => cases.solve(api, 'suet'), exit: api => sayLater(api, [1, 'a2_cylinder'], [9, 'a2_voice_after'], [16, 'host_fade_1']) },
+  { id: 'a2_soup', lines: [[6, 'new_case']], done: api => F(api).soup_eaten && F(api).suet_rest, back: api => !F(api).suet_calm && !F(api).soup_eaten && 'a2_boss', solve: api => cases.solve(api, 'suet'), exit: api => sayLater(api, [1, verse(api.state, 1)], [9, 'a2_voice_after'], [16, 'host_fade_1']) },
 
   { id: 'a3_up', lines: [[14, 'a3_voice_up'], [22, 'a3_wren_knock']], done: api => anyIn(api, 'westhall'), solve: api => viaDoors(api, 'd_serv').concat(viaDoors(api, 'd_servtop')).slice(0, 1).concat([{ go: 'wh_doll_6', who: 'all' }]).slice(0, 1), exit: api => { open(api, 'd_piproom'); api.checkpoint('n_west'); } },
   { id: 'a3_dolls', lines: [[70, 'pet_chalk_roadie']], done: api => F(api).dollhouse_done, solve: dollhouse.solve, exit: api => sayLater(api, [2.5, 'a3_doll_five']) },
-  { id: 'a3_nettle', lines: [[5, 'new_blink']], done: api => F(api).nettle_rest, solve: api => (F(api).nettle_calm ? cases.solve(api, 'nettle') : musicbox.solve(api)), exit: api => { api.badge('didnt_blink'); flag(api, 'verses', 3); sayLater(api, [2, 'a3_cylinder'], [11, 'host_fade_2']); } },
+  { id: 'a3_nettle', lines: [[5, 'new_blink']], done: api => F(api).nettle_rest, solve: api => (F(api).nettle_calm ? cases.solve(api, 'nettle') : musicbox.solve(api)), exit: api => { api.badge('didnt_blink'); flag(api, 'verses', 3); sayLater(api, [2, verse(api.state, 2)], [11, 'host_fade_2']); } },
   { id: 'a3_wren', done: api => F(api).wren_found, solve: wren.solve },
   { id: 'a3_carry', done: api => F(api).carry_done, solve: wait('c3_end'), exit: api => api.badge('carried_home') },
 
@@ -73,7 +74,7 @@ export const STEPS = [
   { id: 'a5_books', lines: [[20, 'a5_voice_odette'], [45, 'a5_pip_chair'], [70, 'a5_pip_willow']], done: api => F(api).library_done, solve: library.solve, exit: api => open(api, 'd_bookcase') },
   { id: 'a5_clocks', lines: [[8, 'a5_voice_further']], done: api => F(api).gallery_done, solve: gallery.solve, exit: api => open(api, 'd_ball1', 'd_ball2') },
   { id: 'a5_latch', lines: [[3, 'new_mirror'], [30, 'a5_pip_morning']], done: api => F(api).latch_pinned, solve: wait('ba_latch') },
-  { id: 'a5_night', lines: [[2, 'new_goodnight']], done: api => F(api).goodnights && F(api).latch_rest, back: api => !F(api).latch_pinned && !api.state.puz.case.latch.done && 'a5_latch', solve: api => (phase(api, 'latch') === 'goodnight' ? goodnight.solve(api) : cases.solve(api, 'latch')), exit(api) { api.give('cyl_3'); api.toast('cyl_3'); sayLater(api, [2, 'a5_cylinder']); } },
+  { id: 'a5_night', lines: [[2, 'new_goodnight']], done: api => F(api).goodnights && F(api).latch_rest, back: api => !F(api).latch_pinned && !api.state.puz.case.latch.done && 'a5_latch', solve: api => (phase(api, 'latch') === 'goodnight' ? goodnight.solve(api) : cases.solve(api, 'latch')), exit(api) { api.give('cyl_3'); api.toast('cyl_3'); sayLater(api, [2, verse(api.state, 3)]); } },
 
   // The great clock will not open until the house is wound, and that takes three clocks at once.
   { id: 'a5_wind', lines: [[29, 'a5_wind_pip']], done: api => F(api).house_wound, solve: wind.solve },
@@ -117,6 +118,7 @@ const WAY = /^(a0_|a1_plan|a1_hide|a1_door|a1_hunt|a2_sneak|a2_chase|a3_up|a3_wr
 const left = (api, ids) => ids.filter(i => api.state.puz.items[i]);
 const seek = (api, id, items) => { const l = left(api, items); return l.length ? [id + (l.length === 1 ? '_last' : ''), api.state.puz.items[l[0]], { n: l.length, find: 2 }] : null; };
 const JOBS = {
+  a1_hide: api => (api.state.visit?.ph === 'gone' ? ['a1_hide_gone', null] : linkedN(api) < 2 ? ['a1_hide_one', null] : ['a1_hide', null]),
   a1_plan: api => (api.state.puz.plan.got ? ['a1_plan_got', null] : null),
   a1_cards: api => (!api.state.puz.plan.rooms.dining ? ['a1_cards_go', 'di_table'] : seek(api, 'a1_cards_find', ['card_alistair', 'card_odette', 'card_nettle', 'card_pip']) ?? ['a1_cards', 'di_table']),
   a1_piano: api => (seek(api, 'a1_piano_find', ['sheet_a', 'sheet_b']) ?? ['a1_piano', 'pa_piano', { find: 1 }]),
@@ -130,7 +132,7 @@ const JOBS = {
 };
 export function setObjective(api) {
   const S = api.state, old = S.objective, L = S.lesson, back = wayBack(api); let id, at, n = 0, find = 0, text;
-  if (L) { id = 'lesson_' + L.id; at = L.at; text = L.text ?? OBJECTIVES[id]; }                              // somebody is teaching something: that is the only goal. at may be {pid: anchorId}
+  if (L) { id = 'lesson_' + L.id; at = L.at; text = L.text ?? (linkedN(api) < 2 && OBJECTIVES[id + '_one'] || OBJECTIVES[id]); }                              // somebody is teaching something: that is the only goal. at may be {pid: anchorId}
   else if (/^h\d/.test(S.chase?.id ?? '')) { id = 'hunted'; at = null; }                                        // she is after somebody between set pieces
   else if (S.boss?.pull?.t > 0) { id = 'pull_strings'; at = null; }                                            // beaten: nothing hunts now, and this is the only thing to do (sim/foes/pull.js)
   else if (back) { id = S.step + '_back'; at = back; }
@@ -196,7 +198,7 @@ export function sceneEnd(api, k) {
   if (k === 'minute') { sayLater(api, [0.8, 'end_stay_retry', 0, 'end_minute'], [8, 'end_stay_wren', 0, 'end_minute']); return; }
   if (k === 'home' || k === 'van') { epilogue(api, k === 'home'); return; }
   if (k === 'years') { api.scene('morning'); return; } if (k !== 'morning') return; // time has caught up, and now somebody has to say goodbye
-  const S = api.state; flag(api, 'morning'); api.lightsAll('dawn'); S.foes = {}; for (const id in S.doors) { S.doors[id].locked = 0; S.doors[id].open = 1; } for (const k of ['benny', 'willow', 'roadie', 'pip', 'wren']) delete S.npcs[k];
+  const S = api.state; flag(api, 'morning'); api.lightsAll('dawn'); S.foes = {}; for (const id in S.doors) { S.doors[id].locked = 0; S.doors[id].open = 1; } for (const k of ['benny', 'willow', 'roadie', 'pip', 'wren', 'onemore']) delete S.npcs[k];
   for (const [id, p] of Object.entries(S.players)) if (p.st !== 'away') { api.setSt(id, 'ok'); p.wear ??= null; const a = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(id, a.x, a.y, a.z, Math.PI / 2); }   // facing breakfast, with the open door beside them
   const v = api.anchors.yd_van; S.npcs.willow = { kind: 'willow', x: v.x, y: v.y, z: v.z, yaw: 0, mode: 'sit', living: 1, stay: 1, high: 1 }; S.npcs.roadie = { kind: 'roadie', x: v.x - 1.6, y: v.y, z: v.z - 1.2, yaw: 0, mode: 'idle', living: 1, stay: 1, on: null, shiver: 0 }; S.npcs.benny = { kind: 'benny', x: 2.0, y: 1.36, z: 41.9, yaw: 1.6, mode: 'loaf', living: 1, stay: 1 };
   sayLater(api, [5, 'ep_latch_door'], [12, 'ep_wren_dare'], [16, 'ep_dex'], [19, 'ep_wren_five']);

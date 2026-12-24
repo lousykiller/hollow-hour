@@ -1,5 +1,6 @@
 // Things you put in the satchel. Origin = middle of the underside, front to -Z. One drawing per kind, chosen by P.o.
 import { T, TAU, GOLD, DULL, BONE, INK, warped, arc, ring, rod, ball, wrap, paper, mark, tent, duck, cup, write, specks } from './items_kit.js';
+import { songOf } from '../../../shared/deal.js';
 
 const COVER = { escapements: ['#23404a', '#d9b25a', 'clock', [0.3, 0.5, 0.56]], songs: ['#5a3358', '#e7c98c', 'note', [0.72, 0.42, 0.68]], nurse: ['#6b6d62', '#efe6cc', 'eye', [0.78, 0.8, 0.7]], mornings: ['#8fc4dc', '#c2452c', 'sun', [0.85, 1.1, 1.2]], 1: ['#2e5a34', '#e8d9a0', 'ghost', [0.34, 0.68, 0.38]], 2: ['#8a3a22', '#f0d8a0', 'soup', [1.05, 0.46, 0.3]] };
 function cover(g, w, h, k) {
@@ -77,9 +78,10 @@ export default {
   it_book(P) { book(P, P.o.book); },
   /** Half a page of music on a little brass stand. The other half was torn off long ago. */
   it_sheet(P) {
-    const { B } = P, a = P.o.half === 'a', F = P.paint('sheet_' + P.o.half, 104, 144, (g, W, H) => {
+    const { B } = P, a = P.o.half === 'a', INKS = { moon: '#33415e', star: '#8a5a14', bird: '#5a2a22', door: '#33304e' }, F = P.dealt('sheet_' + P.o.half, 104, 144, s => songOf(s).join(), song => (g, W, H) => {
+      const N = song.split(','), put = (k, x, y) => mark(g, k, x, y, k === 'bird' || k === 'door' ? 14 : 13, INKS[k]);
       paper(g, W, H, '#eadfbe'); g.strokeStyle = '#5a4630'; g.lineWidth = 0.9; for (const y of [48, 98]) for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(-3, y + i * 7); g.lineTo(W + 3, y + i * 7); g.stroke(); }
-      if (a) { write(g, 'Hush now,', 14, 24, 13, { width: 1.8 }); write(g, 'moon', 40, 40, 9, { width: 1.3 }); mark(g, 'moon', 26, 62, 13, '#33415e'); mark(g, 'star', 62, 58, 13, '#8a5a14'); mark(g, 'bird', 40, 112, 14, '#5a2a22'); write(g, 'left first', 52, 137, 7, { color: '#a03a2c', width: 1.1 }); } else { mark(g, 'star', 38, 62, 13, '#8a5a14'); mark(g, 'door', 64, 112, 14, '#33304e'); write(g, 'the star', 30, 25, 9, { color: '#a03a2c', width: 1.2 }); write(g, 'comes twice', 22, 38, 9, { color: '#a03a2c', width: 1.2 }); g.lineWidth = 2; g.beginPath(); g.moveTo(92, 48); g.lineTo(92, 126); g.stroke(); }
+      if (a) { write(g, N[0] === 'bird' ? 'Little' : 'Hush now,', 14, 24, 13, { width: 1.8 }); write(g, N[0], 40, 40, 9, { width: 1.3 }); put(N[0], 26, 62); put(N[1], 62, 58); put(N[2], 40, 112); write(g, 'left first', 52, 137, 7, { color: '#a03a2c', width: 1.1 }); } else { put(N[3], 38, 62); put(N[4], 64, 112); write(g, 'the star', 30, 25, 9, { color: '#a03a2c', width: 1.2 }); write(g, 'comes twice', 22, 38, 9, { color: '#a03a2c', width: 1.2 }); g.lineWidth = 2; g.beginPath(); g.moveTo(92, 48); g.lineTo(92, 126); g.stroke(); }
       g.globalCompositeOperation = 'destination-out'; g.beginPath(); const x = a ? W : 0, q = a ? -1 : 1; g.moveTo(x + (a ? 4 : -4), -4); for (let i = 0; i <= 18; i++) g.lineTo(x + q * (5 + 5 * Math.abs(Math.sin(i * 2.3)) + (i % 3) * 2), i / 18 * H); g.lineTo(x + (a ? 4 : -4), H + 4); g.fill();
     });
     B.at({ y: 0.018, z: -0.03, rx: 20 }, () => { B.card('paint', F, 0, 0.145, -0.004, 0.21, 0.29, { curl: -0.012 }); B.card('paint', F, 0, 0.145, 0.0, 0.21, 0.29, { curl: 0.012, flip: true, color: [0.75, 0.68, 0.55] }); for (const k of [-1, 1]) { rod(B, 'brass', [[k * 0.05, 0.004, -0.022], [k * 0.05, -0.004, 0], [k * 0.05, 0.12, 0.006], [k * 0.02, 0.24, 0.007]], 0.004, { seg: 5, color: DULL }); ball(B, 'brass', k * 0.05, 0.006, -0.03, 0.006, DULL, { nu: 6, nv: 4 }); } rod(B, 'brass', [[-0.05, 0.05, 0.007], [0.05, 0.05, 0.007]], 0.003, { seg: 4 }); }); rod(B, 'brass', [[0, 0.15, 0.03], [0, 0.004, 0.075]], 0.004, { seg: 5, color: DULL });

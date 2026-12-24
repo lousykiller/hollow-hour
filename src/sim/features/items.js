@@ -17,7 +17,7 @@ export const items = {
   prompts(api, pid, out) {
     const it = api.state.puz.items;
     for (const id in it) {
-      if (id === 'cyl_blank' && !api.state.flags.film_done) continue;
+      if (id === 'cyl_blank' && !api.state.flags.film_done || id === 'floor_plan' && api.state.step === 'a1_hide' && api.state.visit?.ph !== 'gone') continue;   // nothing to read while they should be hiding
       const name = KEEPSAKES[id]?.name ?? ITEMS[id]?.name;
       P(api, pid, out, 'items', id, it[id], 'Take: ' + name, { icon: KEEPSAKES[id] ? 'star' : ITEMS[id].icon, pri: 2 });
     }

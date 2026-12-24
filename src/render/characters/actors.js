@@ -27,8 +27,8 @@ const MODE = {
   human: { wander: 'walk', follow: 'walk', sleep: 'asleep', cry: 'scared', talk: 'idle', still: 'idle' },
 };
 const STILL = new Set(['sleep', 'rest', 'sit', 'unmasked', 'still', 'sing', 'stroke', 'letgo', 'carry']), HUNT = new Set(['chase', 'charge', 'reach', 'lunge', 'scuttle', 'creep', 'track', 'slam', 'grab', 'pounce']);
-const TALL = { hush: 2.7, suet: 2.8, keeper: 9, thorne: 2.9, beast: 2, arm: 3, face: 1.6, latch: 2, nettle: 2, shears: 1.6, topiary: 1.4, willow: 0.5, roadie: 0.4, benny: 0.65, coat: 1.9, longarm: 1.7, sheet: 1.6 };
-const NEXT = [['milo', 'hush'], ['hush', 'roadie', 'willow', 'suet'], ['suet', 'gerald', 'nettle', 'pip'], ['nettle', 'wren', 'pip', 'hush', 'thorne', 'beast'], ['thorne', 'beast', 'benny', 'latch', 'odette', 'shears', 'topiary'], ['latch', 'alistair', 'arm', 'hush'], ['arm', 'pip', 'alistair', 'keeper'], ['keeper', 'face', 'arm', 'hush', 'donna']];
+const TALL = { hush: 2.7, suet: 2.8, keeper: 9, thorne: 2.9, beast: 2, arm: 3, face: 1.6, latch: 2, nettle: 2, shears: 1.6, topiary: 1.4, willow: 0.5, roadie: 0.4, benny: 0.65, coat: 1.9, onemore: 1.6, longarm: 1.7, sheet: 1.6 };
+const NEXT = [['milo', 'hush'], ['hush', 'roadie', 'willow', 'suet'], ['onemore', 'suet', 'gerald', 'nettle', 'pip'], ['nettle', 'wren', 'pip', 'hush', 'thorne', 'beast'], ['thorne', 'beast', 'benny', 'latch', 'odette', 'shears', 'topiary'], ['latch', 'alistair', 'arm', 'hush'], ['arm', 'pip', 'alistair', 'keeper'], ['keeper', 'face', 'arm', 'hush', 'donna']];
 const roomAt = (x, y, z) => { let b = null; for (const [id, r] of Object.entries(ROOMS)) if (x >= r.b[0] && x <= r.b[2] && z >= r.b[1] && z <= r.b[3] && y >= (r.low ?? r.y) - 0.6 && y < r.y + r.h) { b = id; if (!r.outdoor) break; } return b; };
 const now = () => performance.now();
 
@@ -47,10 +47,10 @@ export function createActors(scene, opts = {}) {
   const taken = createTaken({ bits, make(kind, o) { const c = make(kind, o); c.dispose = c.kill; scene.add(c.root); return c; } }); // a borrowed shadow is changed for good, so it never goes back
   function get(id, kind, o) {
     let e = live.get(id); if (e && (e.kind !== kind || e.variant !== (o?.variant || 0))) { gone(id); e = null; } if (e) return e; if (bad.has(kind)) return null;
-    let c; try { c = kind === 'cleaver' ? cleaver() : kind === 'briar' ? briar() : make(kind, o); } catch (err) { bad.add(kind); console.warn('actors: no model for', kind); return null; }
+    let c; try { c = kind === 'cleaver' ? cleaver() : kind === 'briar' ? briar() : make(kind, o); } catch (err) { bad.add(kind); console.warn('actors: no model for', kind, err?.message); return null; }
     e = { id, kind, variant: o?.variant || 0, c, lvl: -1, seen: 0, off: 9, sp: 0, px: null, pz: 0, lit: 0.6, look: null, lookT: Math.random() * 0.25, tint: new THREE.Color(1, 1, 1), born: T }; live.set(id, e); scene.add(c.root); return e;
   }
-  function gone(id) { const e = live.get(id); if (!e) return; if (e.c.taken) taken.close(e.c); if (e.c.setHat && e.hat) e.c.setHat(null); level(e, 0); e.c.dispose(); live.delete(id); }
+  function gone(id) { const e = live.get(id); if (!e) return; if (e.c.taken) taken.close(e.c); if (e.c.setHat && e.hat) e.c.setHat(null); if (e.c.red) e.c.red.visible = false; if (e.heel) for (const m of e.c.meshes) m.material.visible = true; level(e, 0); e.c.dispose(); live.delete(id); }
   function level(e, l) { if (e.lvl === l || !e.c.meshes || e.kind === 'topiary') return; let ok = true; for (const m of e.c.meshes) { if (m.geometry.userData.ranges) { m.userData.lvl = l; continue; } if ((m.geometry.index?.count || 0) < 2400 || m.isInstancedMesh) continue; const L = levels(m.userData.full ||= m.geometry, e.c.height || 1.6); if (!L) { ok = false; continue; } m.geometry = L[l]; } for (const m of e.c.meshes) m.castShadow = l < 2 && !!m.userData.shadow && !e.dark && !e.r?.ghost; if (ok) e.lvl = l; }
   const tris = e => { let n = 0; if (e.kind === 'topiary') return 3000; for (const m of e.c.meshes || []) if (m.visible) n += Math.min(m.geometry.index?.count || m.geometry.attributes.position.count, m.geometry.drawRange.count) / 3; return n; };
 
@@ -194,7 +194,7 @@ export function createActors(scene, opts = {}) {
     for (const [id, p] of Object.entries(s.players || {})) if (p.st !== 'away' && p.x !== undefined) add('p:' + id, p.char || 'milo', p, 'p', id, roomOf(p));
     for (const [id, n] of Object.entries(s.npcs || {})) if (n && n.x !== undefined && n.vis !== 0 && n.vis !== false && id !== 'biscuit') add('n:' + id, n.kind || id, n, 'n', id, roomOf(n));
     else if (n?.on && s.players?.[n.on]) add('n:' + id, n.kind || id, { ...n, ...pick(s.players[n.on]) }, 'n', id, roomOf(s.players[n.on]));
-    for (const [id, f] of Object.entries(s.foes || {})) if (f && f.vis !== 0 && f.vis !== false && f.x !== undefined && f.kind !== 'arms' && (!f.only || f.only.includes(pid0))) add('f:' + id, f.who ? s.players[f.who]?.char || f.char || 'milo' : f.kind || id, f, 'f', id, roomOf(f));
+    for (const [id, f] of Object.entries(s.foes || {})) if (f && f.vis !== 0 && f.vis !== false && f.x !== undefined && f.kind !== 'arms' && (!f.only || f.only.includes(pid0))) add('f:' + id, f.who && f.mode !== 'hoist' ? s.players[f.who]?.char || f.char || 'milo' : f.who ? 'onemore' : f.kind || id, f, 'f', id, roomOf(f)); // seen through, the borrowed face goes first
     topiary(s, add); for (const [id, e] of live) if (!e.seen) gone(id);
 
     // who can be seen, and how much they deserve
@@ -262,6 +262,7 @@ export function createActors(scene, opts = {}) {
     if (c.briar) { poseBriar(e, r, d, camera); return; }
     const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, mine && !view.shot ? 0.45 : 0 /* the one you play is never a black shape in front of you */, marks[e.pid]?.lit || 0, 1.15 * (e.tell || 0), s.boss?.pull && s.boss.id === e.kind ? 0.85 * smooth(-1, 0.6, s.boss.pull.t) : 0), tint, speed: e.sp };
 
+    if (e.kind === 'onemore') { more(e, r, s, d, base); return; }
     if (r.who) { mimic(e, r, s, d, base); return; }
     if (e.group === 'p' || human.has(e.kind)) { // people
       if ((e.lookT -= d) < 0) { e.lookT = 0.22 + Math.random() * 0.12; e.npc = e.group === 'n' ? e.pid : null; const L = interest(e, r.x, y, r.z, yaw, e.group === 'p' ? e.pid : null, s); e.goal = L; e.lookId = L?.o; e.dread = dread(r.x, y, r.z, s); }
@@ -311,11 +312,20 @@ export function createActors(scene, opts = {}) {
     for (const k in flares) flares[k].m.visible = !!flares[k].on;
   }
   // The Understudy: your friend's own puppet, but somebody else is moving it. No torch, a head that is a little late.
+  function blinker(e, r) { const B = e.c.rig?.by?.ftR; if (!B) return; let g = e.c.red; if (!g) { g = e.c.red = halo(0xff2a1c, 0.3, 0); g.position.set(0.01, -0.04, 0.12); B.add(g); } const h = T % 1.15; g.visible = true; g.material.opacity = h < 0.13 || h > 0.26 && h < 0.36 ? 0.8 : 0; } // it cannot leave that at home
   function mimic(e, r, s, d, base) {
     const c = e.c, up = r.mode === 'hoist' ? smooth(0.12, 1.45, e.mt) : 0, walk = r.mode === 'walk' && e.sp > 0.2;
     const n = nearest(s, r); c.update(d, { ...base, yaw: r.yaw ?? 0, anim: walk ? 'walk' : r.mode === 'beckon' ? 'idle' : 'idle', emote: r.mode === 'beckon' && !up ? 'wave' : null, torch: 0, speed: walk ? 1.6 : 0, scared: false, talk: talk[r.who] > T ? 0.5 : 0, look: n && !up ? { x: n.p.x, y: (n.p.y || 0) + 1.35, z: n.p.z } : null });
-    const B = c.rig?.by; if (B?.head) { nudge(B.head, 'z', up ? 0.5 * up : 0.17); if (B.shL && B.shR) { nudge(B.shL, 'z', -0.16 - 1.5 * smooth(0, 0.25, up)); nudge(B.shR, 'z', 0.16 + 1.5 * smooth(0, 0.25, up)); } if (up) nudge(B.head, 'x', -0.7 * smooth(0, 0.2, up)); }
+    const B = c.rig?.by; if (B?.head) { blinker(e, r); nudge(B.head, 'z', up ? 0.5 * up : 0.17); if (B.shL && B.shR) { nudge(B.shL, 'z', -0.16 - 1.5 * smooth(0, 0.25, up)); nudge(B.shR, 'z', 0.16 + 1.5 * smooth(0, 0.25, up)); } if (up) nudge(B.head, 'x', -0.7 * smooth(0, 0.2, up)); }
     c.root.position.set(r.x, base.y + up * up * 7 + (up ? 0.05 * Math.sin(e.mt * 40) * (1 - up) : 0), r.z);
+  }
+  // One More: walking about with its hands over its eyes, or to the wall, counting. heel: nothing of it but the red light in one shoe.
+  const COUNT = { count: 'count', peek: 'peek', look: 'peek', seat: 'sit', bed: 'count', up: 'count', hoist: 'count', heel: 'idle' };
+  function more(e, r, s, d, base) {
+    const c = e.c, go = e.sp > 0.25, up = r.mode === 'up' || r.mode === 'hoist' ? smooth(0.42, 1.5, e.mt) : 0, anim = r.mode === 'seat' ? (r.cover ? 'sitcount' : 'sit') : COUNT[r.mode] ? (go && r.mode === 'peek' ? 'peek' : r.mode === 'peek' || r.mode === 'look' ? 'count' : COUNT[r.mode]) : r.mode === 'follow' || r.mode === 'stand' ? (go ? 'walk' : 'idle') : r.anim || r.mode || 'idle';
+    const n = nearest(s, r), look = r.mode === 'follow' && n && n.d < 6 ? { x: n.p.x, y: (n.p.y || 0) + 1.35, z: n.p.z } : null; c.update(d, { ...base, yaw: r.yaw ?? 0, anim, look, cheat: r.mode === 'look' ? 1 : 0, speed: go ? Math.max(0.8, e.sp) : 0, strings: r.strings || 0 });
+    const heel = r.mode === 'heel'; if (heel || e.heel) { e.heel = heel; for (const m of c.meshes) m.material.visible = !heel; /* the bones hang from the body, so only its paint goes */ } if (up) { const B = c.rig?.by; if (B?.head) nudge(B.head, 'x', -0.5 * up); }
+    const flat = r.mode === 'bed' ? 0.67 : 0; c.root.rotation.order = 'YXZ'; c.root.rotation.x = flat ? PI / 2 - 0.07 : 0; c.root.position.set(r.x - Math.sin(r.yaw || 0) * flat, base.y + (flat ? -0.08 : 0) + up * up * 7 + (up ? 0.04 * Math.sin(e.mt * 40) * (1 - up) : 0), r.z - Math.cos(r.yaw || 0) * flat); stand(e, r, d); // on its back in the bed, its feet where ry points
   }
   const BOSS = new Set(['keeper', 'latch', 'nettle', 'thorne', 'suet']);
   function flinch(c, r, g, k) { const a = Math.atan2(r.x - g.x, r.z - g.z), h = c.height || 2; c.root.position.x += Math.sin(a) * 0.17 * h * k; c.root.position.z += Math.cos(a) * 0.17 * h * k; const B = c.rig?.by; if (!B) return; for (const [n, x] of [['spine', 0.2], ['chest', 0.22], ['neck', 0.2], ['head', 0.25]]) if (B[n]) nudge(B[n], 'x', x * k); for (const [n, z] of [['shL', -0.7], ['shR', 0.7]]) if (B[n]) nudge(B[n], 'z', z * k); }

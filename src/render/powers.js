@@ -3,7 +3,7 @@
 //   Sage: things worth reading or taking glint from across the room, on her phone only.
 //   Dex:  the heavy things: where they stand, in his arms, in the air, and in pieces.
 import * as THREE from 'three';
-import { HEAVY, POWER, heavyOf, flight, lead, mouthOf } from '../shared/powers.js';
+import { HEAVY, POWER, heavyOf, flight, lead, mouthOf, aimed } from '../shared/powers.js';
 import { ANCHORS } from '../shared/anchors.js';
 import { RAMPS } from '../shared/mapdata.js';
 import { NOTE_AT } from '../sim/features/items.js';
@@ -108,6 +108,18 @@ export function createPowers({ scene, rig, fx, renderer }) {
     }
     gU.uTime.value = time; gU.uH.value = renderer?.domElement.height || 400; glints.forEach((g, i) => { g.a = Math.min(1, g.a + dt * 1.5); gPos.setXYZ(i, g.x, g.y, g.z); let h = 0; for (const c of g.key) h = (h * 31 + c.charCodeAt(0)) % 997; gA.setXY(i, g.a, h / 997); }); gGeo.setDrawRange(0, glints.length); gPos.needsUpdate = gA.needsUpdate = true; stars.visible = glints.length > 0;
   }
+  // ---- Aiming: a line of chalk dots where it will fly, and a ring where it will land. Both turn gold when there is somebody in the way
+  const D = 16, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false, fog: false, toneMapped: false }), D); dots.count = 0; dots.frustumCulled = false; dots.renderOrder = 14; dots.name = 'powers:arc'; scene.add(dots);
+  const ringGeo = new THREE.RingGeometry(0.3, 0.37, 40); ringGeo.rotateX(-Math.PI / 2); const target = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false, toneMapped: false })); target.visible = false; target.frustumCulled = false; target.renderOrder = 14; target.name = 'powers:ring'; scene.add(target);
+  const CHALK = new THREE.Color('#e8eef6'), GOLD = new THREE.Color('#ffc24a'); let beatT = 0, arc = null;
+  function aim(view, state, me, dt, nav) {
+    const a = view.input?.aim; arc = null; if (!a || !nav || me.st !== 'ok' || view.shot || view.cine) { dots.count = 0; target.visible = false; return; }
+    const q = a.own || view.input, f = arc = aimed(nav, state, a.k, me, q.yaw, q.pitch, state.foes || {}); beatT += dt; const c = f.hit ? GOLD : CHALK, from = Math.min(0.12, f.T * 0.3); let n = 0;
+    for (let i = 0; i < D; i++) { const u = (i + (beatT * 2.2) % 1) / D, p = flight(f, from + (f.T - from) * u); dummy.position.set(p[0], p[1], p[2]); dummy.rotation.set(0, 0, 0); dummy.scale.setScalar((0.018 + 0.022 * u) * Math.min(1, u * 8, (1 - u) * 8 + 0.3)); dummy.updateMatrix(); dots.setMatrixAt(n, dummy.matrix); dots.setColorAt(n++, c); }
+    dots.count = n; dots.instanceMatrix.needsUpdate = true; dots.instanceColor.needsUpdate = true;
+    const e = flight(f, f.T), foe = f.hit && state.foes[f.hit], g = nav.groundAt(e[0], e[1] + 0.3, e[2]); target.visible = true; const flat = f.wall && Number.isFinite(g) && e[1] - g > 0.4; target.rotation.set(0, 0, 0); if (flat) { const y = Math.round(Math.atan2(-f.v[0], -f.v[2]) / (Math.PI / 2)) * Math.PI / 2; target.rotation.set(Math.PI / 2, y, 0, 'YXZ'); } // walls are square to the house
+    target.position.set(foe ? foe.x : e[0], foe ? foe.y + 0.05 : !flat && Number.isFinite(g) ? g + 0.03 : e[1], foe ? foe.z : e[2]); target.material.color.copy(c); target.scale.setScalar((foe ? 2.1 : 1) * (view.reduceMotion ? 1 : 1 + 0.06 * Math.sin(beatT * 7)));
+  }
   // ---- Dex
   function smash(kind, p) { for (let i = 0; i < 14; i++) { const b = B[nb++ % B.length], a = i * 2.4, v = 1.2 + (i % 5) * 0.5; Object.assign(b, { life: 9, x: p[0], y: p[1], z: p[2], vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 1.5 + (i % 4) * 0.7, r: a, s: 0.5 + (i % 4) * 0.35, c: BIT[kind], floor: null }); } for (let i = 0; i < 6; i++) fx?.emit?.(p[0], p[1] + 0.1, p[2], { vx: Math.sin(i * 1.1) * 0.7, vy: 0.4, vz: Math.cos(i * 1.1) * 0.7, life: 1.1, size: 0.16, grow: 0.5, alpha: 0.24 }); }
   function heavy(view, state, me, dt, visible, camera, nav) {
@@ -125,7 +137,7 @@ export function createPowers({ scene, rig, fx, renderer }) {
     bits.count = n; if (n) { bits.instanceMatrix.needsUpdate = true; bits.instanceColor.needsUpdate = true; }
   }
   return {
-    update(view, dt, ctx) { const state = view.state || {}, me = state.players?.[view.me], nav = view.nav; if (!me) { prints.count = 0; bits.count = 0; for (const id in things) things[id].m.visible = false; return; } heavy(view, state, me, dt, ctx.visible, ctx.camera, nav); trail(view, state, me, dt, ctx.time, ctx.camera, nav); glint(view, state, me, dt, nav, ctx.time); },
-    get steps() { return steps; }, get glints() { return glints; },
+    update(view, dt, ctx) { const state = view.state || {}, me = state.players?.[view.me], nav = view.nav; if (!me) { prints.count = 0; bits.count = 0; dots.count = 0; target.visible = false; for (const id in things) things[id].m.visible = false; return; } heavy(view, state, me, dt, ctx.visible, ctx.camera, nav); trail(view, state, me, dt, ctx.time, ctx.camera, nav); glint(view, state, me, dt, nav, ctx.time); aim(view, state, me, dt, nav); },
+    get steps() { return steps; }, get glints() { return glints; }, get arc() { return arc; },
   };
 }

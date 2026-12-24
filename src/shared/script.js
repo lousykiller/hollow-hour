@@ -18,7 +18,7 @@ export const SPEAKERS = {
   gerald: 'Gerald', donna: 'Donna', stranger: 'Somebody', hedge: '', party: 'A friend',
   milo: 'Milo', sage: 'Sage', dex: 'Dex', ivy: 'Ivy', house: '',
   onemore: '', // the clockwork child. Nobody knows what to call it, so its captions have no name
-  hush: 'The Hush', // her one word before act 6, and it is how players learn what to call her
+  hush: '', // the "Shhhh" on the balcony. No name on the caption: the host is the one who tells players what she is called
   song: 'A woman singing', // Odette before the reveal. Her name must not show before act 6.
 };
 
@@ -74,10 +74,11 @@ export const SCRIPT = {
   host_coming: { who: 'voice', text: 'She has seen you. Hide! The cupboard, the curtain, wherever it glows. Quickly!' }, // whispered, the moment players have their hands back. About 6 s before she comes in
   host_hurry: { who: 'voice', text: 'Out of sight, please. Now.' }, // somebody is still standing in the open
   host_still: { who: 'voice', text: 'Not a sound.' }, // as she comes in. Then he is silent until she has gone
-  host_missed: { who: 'voice', text: 'She saw you, and she let you be. She will not do that twice.' }, // after, if anybody was left in the open
+  host_missed: { who: 'voice', text: 'The Hush saw you, and she let you be. She will not do that twice.' }, // after, if anybody was left in the open. host_found still follows it
+  name_hush: { who: 'house', tag: 'card', text: 'THE HUSH', dur: 3 }, // on screen once, big, the moment he says her name in a1_voice_balcony_1 (about 4 s in). Same lettering as 3:07
   host_wall: { who: 'voice', text: ['There used to be a door there. Nobody has told her.', 'I do wish she would use the stairs.'] }, // after she goes through the wall
-  host_found: { who: 'voice', text: 'Very good. Whenever you hear humming, hide, and do not make a sound.' }, // after, if everybody hid
-  host_gone: { who: 'voice', text: 'The humming has stopped. She has gone to look somewhere else. She always does.' }, // once, the first time she gives up after a hunt
+  host_found: { who: 'voice', text: 'When you hear the Hush humming, hide. When the humming stops, do not breathe.' }, // THE rule, for everybody, last thing before his welcome. Her humming fades as she leaves, and stops dead when she is listening
+  host_gone: { who: 'voice', text: 'The Hush has gone to look somewhere else. She always comes back.' }, // once, the first time she gives up after a hunt
   // The table puzzle, straight after a1_voice_table
   host_cards: { who: 'voice', text: 'They each had their own chair. The place cards have wandered off. Do find them.' },
   host_cards_mother: { who: 'voice', text: 'Pip knew never to sit in her mother\'s. Her mother was very particular about her space.' }, // when the first card is picked up
@@ -94,9 +95,10 @@ export const SCRIPT = {
   a1_sage_children: { who: 'sage', text: 'Did he say children? Plural?' },
   a1_voice_table: { who: 'voice', text: 'The table is laid all wrong. I cannot bear it. Would you?' },
   a1_voice_table_done: { who: 'voice', text: 'There. Everyone in their place. That is all I have ever wanted.' },
-  a1_voice_balcony_1: { who: 'voice', text: "Ah. You saw her. She takes children, I'm afraid." }, // now after her first pass through the foyer. The balcony keeps only _2
+  a1_voice_balcony_1: { who: 'voice', text: "Ah. You saw her. We call her the Hush. She takes children, I'm afraid." }, // now after her first pass through the foyer. The balcony keeps only _2
   a1_voice_balcony_2: { who: 'voice', text: 'Are you all quite awake?' },
   a1_wren_kid: { who: 'wren', text: "There's a kid up here. She doesn't talk, she draws. She drew all of you. Creepy and correct." },
+  a1_wren_hush: { who: 'wren', text: 'She drew one called the Hush. She used up the whole black crayon.' }, // a while after a1_wren_kid
   a1_piano_done: { who: 'song', text: "Hush now, moon, you've had your say.", dur: 6 },
   a1_voice_song: { who: 'voice', text: 'We do not play that song in this house.', dur: 4 },
   c1_voice_run: { who: 'voice', text: 'Run, children! Not the front door. Never the front door.' },
@@ -108,7 +110,7 @@ export const SCRIPT = {
 
   // ---------- Act 2, Supper ----------
   a2_voice_cook: { who: 'voice', text: 'Cook is no trouble if you are quiet. He only wants someone to finish their supper.' },
-  a2_suet_mutter: { who: 'suet', tag: 'mutter', text: ['Elbows off the table.', 'It is getting cold. It is always getting cold.', 'Who has not had pudding?', 'Eat up. Eat up. Eat up.', 'I made plenty. I always make plenty.'] },
+  a2_suet_mutter: { who: 'suet', tag: 'mutter', text: ['Elbows off the table.', 'It is getting cold. It is always getting cold.', 'Who has not had pudding?', 'Eat up. Eat up. Eat up.', 'I made plenty. I always make plenty.', 'Quiet now. The Hush is about.'] },
   a2_suet_hears: { who: 'suet', text: ['Who is there? Have you EATEN?', 'I heard a tummy.', 'Little feet. In MY kitchen.'] },
   a2_suet_bell: { who: 'suet', text: ['Coming! Coming! Sit DOWN, it is hot!', 'Who rang? Nobody ever RINGS any more.'] }, // somebody is holding the dining room bell cord
   a2_power_wren: { who: 'wren', text: 'The lights came on! Was that you? Pip is clapping.' },
@@ -129,10 +131,10 @@ export const SCRIPT = {
   a3_voice_up: { who: 'voice', text: 'Up you go. Nanny will want to look at you.' },
   a3_wren_knock: { who: 'wren', text: 'I can hear you on the stairs. Dex walks like a wardrobe falling over.' },
   a3_doll_five: { who: 'milo', text: 'We placed four dolls. Why are there five?', dur: 4 },
-  a3_watch_hide: { who: 'party', text: "She's coming your way. Hide." }, // whoever is at the dollhouse, whispered to one friend
+  a3_watch_hide: { who: 'party', text: 'The Hush is coming your way. Hide.' }, // whoever is at the dollhouse, whispered to one friend
   a3_watch_clear: { who: 'party', text: "She's gone past. Go. Go now." },
   a3_nettle_wake: { who: 'nettle', text: 'I never take my eyes off her.', dur: 4 },
-  a3_nettle_mutter: { who: 'nettle', tag: 'mutter', text: ['I see you.', 'Sit up straight.', 'Do not look away from me.', 'I have not blinked since supper.', 'Such tired little eyes.'] },
+  a3_nettle_mutter: { who: 'nettle', tag: 'mutter', text: ['I see you.', 'Sit up straight.', 'Do not look away from me.', 'I have not blinked since supper.', 'Such tired little eyes.', 'Be good, or the Hush will come for you.'] },
   a3_chalk_blink: { who: 'pip', tag: 'chalk', text: 'NANNY CANT BLINK. IT HURTS.' },
   a3_pip_blink: { who: 'pip', text: 'You can blink now, Nanny.', dur: 4 },
   a3_nettle_rest_1: { who: 'nettle', text: 'Is she asleep?', dur: 3 },
@@ -192,7 +194,7 @@ export const SCRIPT = {
   a5_wind_all_2: { who: 'pip', text: "Oh. I'd forgotten that sound.", dur: 4 },
   a5_pip_chair: { who: 'pip', text: 'I sat in Mama\'s chair once. She was cross for one whole minute. Then she laughed.' },
   a5_pip_willow: { who: 'pip', text: "Willow isn't scared of the tall lady. Willow is only scared of spoons." },
-  a5_latch_mutter: { who: 'latch', tag: 'mutter', text: ['Leaving so soon?', 'Your coat, sir. Your coat. Your coat.', 'One more dance before the door.', 'We have not been properly introduced.', 'Nobody has said goodnight.'] },
+  a5_latch_mutter: { who: 'latch', tag: 'mutter', text: ['Leaving so soon?', 'Your coat, sir. Your coat. Your coat.', 'One more dance before the door.', 'We have not been properly introduced.', 'Nobody has said goodnight.', 'We do not use her name, sir. We say the Hush.'] },
   a5_latch_pinned: { who: 'latch', text: ['How rude. One does not POINT.', 'Kindly lower the lamp.'] },
   a5_latch_second: { who: 'latch', text: ['One lamp? How shabby. A gentleman is lit from both sides.', 'You will need a friend for that, I am afraid.'] },
   a5_latch_goodnight: { who: 'latch', text: ['Oh. Goodnight to you.', 'Goodnight. Mind the step.', 'And goodnight. Thank you for coming.'] },
@@ -208,10 +210,12 @@ export const SCRIPT = {
   a6_replay_2: { who: 'wren', text: 'She was in front. So whose hand is that?', dur: 5 },
   a6_replay_3: { who: 'wren', text: 'It was him. She was pulling us OUT.', dur: 5 },
   a6_replay_none: { who: 'wren', text: 'She never caught any of you. She was only ever trying to.', dur: 5 },
+  a6_replay_threw: { who: 'wren', text: 'We threw things at her. We threw a LOT of things at her.', dur: 5 }, // after a6_replay_3, only if somebody knocked the Hush off a friend tonight
   a6_voice_ask_1: { who: 'voice', text: 'I did ask you to stay in the light.', dur: 4 },
   a6_voice_ask_2: { who: 'voice', text: 'One more minute. It is all I have ever asked for.', dur: 5 },
   a6_wren_move: { who: 'wren', text: 'MOVE!', dur: 1.5 },
   a6_wren_shotgun: { who: 'wren', text: 'Tell Dex he owes me shotgun. Forever.', dur: 4 },
+  name_odette: { who: 'house', tag: 'card', text: 'ODETTE', dur: 4 }, // the same card as name_hush, after she has said Pip's name: her own name, at last
   a6_hush_pip: { who: 'odette', text: 'Pip?', dur: 4 },
   a6_hush_sorry_1: { who: 'odette', text: 'I was carrying you home.', dur: 4 },
   a6_hush_sorry_2: { who: 'odette', text: "I'm sorry I couldn't say.", dur: 4 },
@@ -282,6 +286,7 @@ export const SCRIPT = {
   ep_walkie: { who: 'pip', text: 'Good morning.', dur: 5 },
   // Morning: Gerald was not found
   ep_chair: { who: 'pip', tag: 'chalk', text: 'MAMA SAID I COULD' }, // under Mother's chair, in the epilogue dining room
+  ep_rhyme: { who: 'pip', tag: 'chalk', text: 'MAMA IS HUMMING, SLEEP TIGHT. MAMA IS QUIET, GOODNIGHT.' }, // epilogue: inside one hiding place, over the old rhyme
   ep_window: { who: 'wren', text: "There's a light on in the attic. Did we do the attic?", dur: 5 },
   // Everybody Home: Gerald was found. Donna is at the gate, with a thermos, as she is every year.
   ep_donna_1: { who: 'donna', text: 'Gerald?', dur: 5 },
@@ -601,6 +606,37 @@ export const SCRIPT = {
   bark_chase_sage: { who: 'sage', tag: 'bark', text: ['DOOR! Shut the DOOR!', "Don't look back! I looked back!"] },
   bark_chase_dex: { who: 'dex', tag: 'bark', text: ["Go, go, go! I'm right behind you!", 'This is why we do CARDIO!'] },
   bark_chase_ivy: { who: 'ivy', tag: 'bark', text: ["She's right there. She's RIGHT THERE.", 'Left! Left! Left!'] },
+  // The moment the Hush starts to hunt somebody. They say her name, so that everybody learns it. Only for her: bark_chase_* is for anybody
+  bark_hush_milo: { who: 'milo', tag: 'bark', text: "That's the Hush. That's the HUSH!" },
+  bark_hush_sage: { who: 'sage', tag: 'bark', text: "It's the Hush. Move. MOVE!" },
+  bark_hush_dex: { who: 'dex', tag: 'bark', text: 'HUSH! Behind us! GO!' },
+  bark_hush_ivy: { who: 'ivy', tag: 'bark', text: 'The Hush. Right there. RIGHT THERE!' },
+  hush_near: { who: 'party', tag: 'bark', text: ["Shh. It's the Hush.", 'Humming. Do you hear humming?'] }, // whispered, when her humming comes near and nobody is being hunted
+  // ---------- The grab, in any chase. docs/STORY.md, "The grab". Shouted, and short: nobody listens to a sentence while running ----------
+  grab_held_milo: { who: 'milo', tag: 'bark', text: 'Nope! Nope! NOPE!' }, // the first grab: tap to tear free
+  grab_held_sage: { who: 'sage', tag: 'bark', text: 'Let GO of me!' },
+  grab_held_dex: { who: 'dex', tag: 'bark', text: 'Get OFF! Get OFF!' },
+  grab_held_ivy: { who: 'ivy', tag: 'bark', text: 'Not me, not me, not ME!' },
+  grab_free_milo: { who: 'milo', tag: 'bark', text: 'Ha! Too SLIPPERY!' },
+  grab_free_sage: { who: 'sage', tag: 'bark', text: "I'm loose! GO!" },
+  grab_free_dex: { who: 'dex', tag: 'bark', text: "That all you've GOT?" },
+  grab_free_ivy: { who: 'ivy', tag: 'bark', text: 'Run run run run!' },
+  grab_stuck_milo: { who: 'milo', tag: 'bark', text: 'Little HELP here!' }, // the second grab, with friends about: they cannot get out alone
+  grab_stuck_sage: { who: 'sage', tag: 'bark', text: "I can't get loose!" },
+  grab_stuck_dex: { who: 'dex', tag: 'bark', text: 'Somebody! HELP!' },
+  grab_stuck_ivy: { who: 'ivy', tag: 'bark', text: 'Anybody! ANYBODY!' },
+  grab_got_milo: { who: 'party', tag: 'bark', text: "Milo's caught! Throw something!" }, // said by whoever sees it, never by the one who is held
+  grab_got_sage: { who: 'party', tag: 'bark', text: "Sage's caught! Throw something!" },
+  grab_got_dex: { who: 'party', tag: 'bark', text: "Dex's caught! Throw something!" },
+  grab_got_ivy: { who: 'party', tag: 'bark', text: "Ivy's caught! Throw something!" },
+  grab_down: { who: 'party', tag: 'bark', text: "I'm down! I'm DOWN!" }, // the second grab was not broken in time
+  grab_up: { who: 'party', tag: 'bark', text: ['Up. Up. UP!', 'Come on. I got you.'] }, // whoever is helping, while it lasts
+  host_grab: { who: 'voice', text: 'The first time, one can wriggle free. The second time, one needs a friend.' }, // once a night, when the first chase with a grab in it is over
+  host_grab_alone: { who: 'voice', text: 'The first time, one can wriggle free. There is no second time.' }, // the same, for one player alone
+  // The rhyme the lost children made up, scratched on the inside of hiding places, in different hands. Never in the first visit
+  hide_rhyme_1: { who: 'house', tag: 'chalk', text: 'HUSH IS HUMMING, RUN AND HIDE' },
+  hide_rhyme_2: { who: 'house', tag: 'chalk', text: "HUSH IS QUIET, SHE'S OUTSIDE" },
+  hide_rhyme_say: { who: 'party', tag: 'bark', text: 'A kid made that rhyme up. A kid was in HERE.' }, // the first time somebody has read both halves
   bark_clock_sage: { who: 'sage', tag: 'bark', text: 'My phone says 3:07. It has said 3:07 for twenty minutes.' },
   // Fair-play clues to the twist. Each plays once, in this order, before act 6.
   bark_clue1_ivy: { who: 'ivy', tag: 'bark', text: "Look at her hands. That's how you reach for a toddler near a road." },

@@ -13,7 +13,7 @@ export const NICKS = ['', 'Brave', 'Sleepy', 'Sneaky', 'Loud', 'Lucky', 'Doomed'
 export const SPEAKERS = {
   milo: ['Milo', '#f0b93f'], sage: ['Sage', '#86cba0'], dex: ['Dex', '#f0877b'], ivy: ['Ivy', '#c5a6ee'], wren: ['Wren', '#ffdf5a'],
   pip: ['Pip', '#fff0d2'], voice: ['The Voice', '#e2b272'], keeper: ['The Keeper', '#e2b272'], keeperDark: ['The Keeper', '#ff7a5c'],
-  nettle: ['Nanny Nettle', '#d9e3ea'], suet: ['Cook Suet', '#e59a63'], latch: ['Mr. Latch', '#a9b9d6'], odette: ['Odette', '#bcd9e6'], hush: ['The Hush', '#bcd9e6'],
+  nettle: ['Nanny Nettle', '#d9e3ea'], suet: ['Cook Suet', '#e59a63'], latch: ['Mr. Latch', '#a9b9d6'], odette: ['Odette', '#bcd9e6'], hush: ['', '#bcd9e6'],
   thorne: ['Thorne', '#a7bd74'], portrait: ['A portrait', '#cdb98d'], house: ['', '#cdb98d'], onemore: ['', '#cfd8d2'],
 };
 
@@ -54,7 +54,7 @@ export const WAKE_LINES = ['Who tucked me in?', 'Why are my shoes off?', 'Did I 
 
 // What the connection is doing, in words a tired person understands.
 export const NET = {
-  connecting: 'Knocking on the door...', host: 'The door is open. Waiting for your friends.', client: 'You are in.', migrating: 'Finding your friends again...',
+  connecting: 'Knocking on the door...', slow: 'Nobody has answered yet. Are the four letters right?', host: 'The door is open. Waiting for your friends.', client: 'You are in.', migrating: 'Finding your friends again...',
   direct: 'Strong connection', relay: 'Slower route, still fine', offline: 'No internet', opening: 'Lighting the porch lamp...',
 };
 export const NOTICES = {

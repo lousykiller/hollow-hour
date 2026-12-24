@@ -9,7 +9,8 @@ import { HOST_KINDS } from './host.js';
 import { GUEST_KINDS } from './guests.js';
 import { LONGARM_KINDS } from './longarm.js'; import { SHEET_KINDS } from './sheet.js';
 
-const FOES = { ...ENEMIES, ...KEEPER_KINDS, ...THORNE_KINDS, ...EXTRA_KINDS, ...GUEST_KINDS, ...LONGARM_KINDS, ...SHEET_KINDS, ...HOST_KINDS };
+import { ONEMORE_KINDS } from './onemore.js';
+const FOES = { ...ENEMIES, ...KEEPER_KINDS, ...THORNE_KINDS, ...EXTRA_KINDS, ...GUEST_KINDS, ...LONGARM_KINDS, ...SHEET_KINDS, ...HOST_KINDS, ...ONEMORE_KINDS };
 
 export { hookMaterial, bodyMaterial, countTris, atlas } from './core.js';
 export { EXPRESSIONS } from './face.js';

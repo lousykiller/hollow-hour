@@ -126,7 +126,7 @@ Steps that used to keep one player busy. A missing job makes the step slower, ne
 | Act 2, Pip's supper | Everybody finishes the bowl together. 4 s with every spoon, 10 s with one of four | 4 s |
 | Act 5, Pip's hand | A little way across the floor she asks for a second hand. After 9 s she goes on without it. She asks only if somebody is near enough | She does not ask |
 | Act 6, the great clock | The pendulum swings from the winding until the machine has its voices, and a bell pull on the left pedestal jerks with it. One holds it still (1.2 s a voice, otherwise 3.2 s). Each of the others gets a different voice | 3.2 s a voice, no pendulum button |
-| Act 6, the film | One cranks. The lamp in the machine has to catch first: a flashlight shone into it wakes it at once (no button), and after 7 s it wakes by itself. Then the room goes dark, whoever holds on sees the sheet from the best seat, and the others watch from where they are. With three or four, a hand at one or both sides pulls the sheet straight. 26 s with everybody, 52 s with only the crank | 26 s with the crank |
+| Act 6, the film | One cranks. The lamp in the machine has to catch first: a flashlight shone into it wakes it at once (no button), and after 7 s it wakes by itself. Then the room goes dark, whoever holds on sees the sheet from the best seat, and the others watch from where they are. With three or four, a hand at one or both sides pulls the sheet straight. 33 s with everybody, 52 s with only the crank | 33 s with the crank |
 | Act 6, the blank cylinder | One holds it out, and she only comes nearer while nobody in the room walks. After 25 s she stops minding | 2 s |
 
 Steps that are left alone on purpose: the short walks between rooms, which are the quiet moments, and act 1, where the place cards already split four ways.
@@ -144,8 +144,11 @@ The host's game deals these from its seed, so a whole party has the same house a
 | The order of the four books, with the riddle | 24 |
 | Which hour hangs over which gallery clock | 24 |
 | Where the torn music lies | 6 |
+| The order of the song: the torn pages, the stars over Pip's bed, the music box, the great bells, and which line is heard first | 12 |
 
-Kept the same on purpose: the lullaby (recorded, and the finale plays it), which doll belongs in which room and what each resident needs (they are the story), and the hedge maze (footprints, scares and hiding places are fitted to it).
+Her five lines are recorded once each, and each is about one sign, so the first four can come in any order and still rhyme. The door is always last: it is the line the father cut.
+
+Kept the same on purpose: which doll belongs in which room and what each resident needs (they are the story), and the hedge maze (footprints, scares and hiding places are fitted to it).
 
 ## Tasks for the hands
 
