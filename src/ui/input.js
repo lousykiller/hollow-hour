@@ -158,7 +158,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
     if (enabled && !e.metaKey && !e.altKey) {
       const k = KEYS[e.code];
       if (k) { mode(true); keys.add(e.code); if (e.code !== 'ControlLeft' && e.code !== 'ControlRight') e.preventDefault(); return; }
-      if (e.code === 'Space') { mode(true); e.preventDefault(); if (!e.repeat) jump(); return; }
+      if (e.code === 'Space') { mode(true); e.preventDefault(); if (!e.repeat && !onKey?.(e.code, true, e)) jump(); return; }
       if (e.code === 'KeyF') { mode(true); if (!e.repeat) input.torch = !input.torch; return; }
     }
     if (onKey?.(e.code, true, e)) { e.preventDefault(); if (enabled) mode(true); }

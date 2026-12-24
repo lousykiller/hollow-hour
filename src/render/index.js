@@ -13,6 +13,8 @@ import { createPace, sharpness } from './pace.js';
 
 export { makeLit, shared, LAMPS, CLOCK_SOCKETS };
 
+// getting a friend up in the middle of a chase: who lies there, and where the thing is that you have your back to
+const haulPair = (s, me) => { const q = s.chase && me.st === 'ok' && me.hold?.id?.startsWith('core:wake:') && s.players[me.hold.id.slice(10)]; if (!q || q.st !== 'asleep') return null; let f = null, b = 14; for (const o of Object.values(s.foes)) if (o.vis !== 0 && o.x !== undefined) { const d = Math.hypot(o.x - me.x, o.z - me.z); if (d < b) { b = d; f = o; } } return { x: q.x, z: q.z, foe: f && { x: f.x, z: f.z } }; };
 export function createRender(canvas, opts = {}) {
   let auto = opts.quality === undefined || opts.quality === 'auto';
   const mobile = /Mobi|Android|iPhone|iPad/.test(navigator.userAgent), weak = (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
@@ -47,7 +49,7 @@ export function createRender(canvas, opts = {}) {
     const me = players[view.me] || Object.values(players)[0] || { ...mapdata.SPAWN, st: 'ok' };
     const snap = firstFrame || !!view.snap;
     world.tick(view, dt); // doors first, so the camera knows what is open
-    const cam = view.shot ? rig.film(camera, view.shot, me, dt, view) : rig.update(camera, me, input, dt, { reduceMotion: view.reduceMotion, gentle: view.gentle, snap, focus: view.focus, hurry: !!view.chase, seat: me.hold?.id?.startsWith('film:') && state.puz?.film?.run ? filmSeat(camera.aspect) : null }); if (view.shot) rig.seat = 0;
+    const cam = view.shot ? rig.film(camera, view.shot, me, dt, view) : rig.update(camera, me, input, dt, { reduceMotion: view.reduceMotion, gentle: view.gentle, snap, focus: view.focus, hurry: !!view.chase, pair: haulPair(state, me), seat: me.hold?.id?.startsWith('film:') && state.puz?.film?.run ? filmSeat(camera.aspect) : null }); if (view.shot) rig.seat = 0;
     const { here } = world.update(view, dt, camera, { cam, me, firstPerson: rig.firstPerson, seat: rig.seat, free: rig.free, during: ctx => {
       for (const e of extras) if (e.room) e.obj.visible = ctx.visible.has(e.room);
       for (const h of hooks) h(view, dt, ctx);

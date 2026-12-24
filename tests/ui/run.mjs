@@ -48,7 +48,7 @@ function audit({ name, ins }) {
     if (x > 2 && y > 2) bad.push(`overlap ${tag(a.e)} / ${tag(b.e)} ${x | 0}x${y | 0}`);
   }
   if (/[\u2013\u2014]|\p{Extended_Pictographic}/u.test(R.textContent)) bad.push('dash or emoji in text');
-  const want = view.prompts.filter(p => !['brace', 'slam', 'vault'].includes(p.icon)).filter((p, i) => !i || p.pri >= 2).length, got = [...R.querySelectorAll('.hh-prompt')].filter(seen).length;
+  const want = view.prompts.filter(p => !['brace', 'slam', 'vault'].includes(p.icon) && p.id !== 'grab:knock').filter((p, i) => !i || p.pri >= 2).length, got = [...R.querySelectorAll('.hh-prompt')].filter(seen).length;
   if (!scopes && !/asleep|scene|panel/.test(name) && got !== want) bad.push(`prompts ${got} of ${want}`);
   return [...new Set(bad)];
 }

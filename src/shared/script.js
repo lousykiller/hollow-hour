@@ -439,7 +439,6 @@ export const SCRIPT = {
   first_count: { who: 'house', tag: 'card', text: 'Numbers, all over the wall. Not one of them is a hundred.' }, // act 2 cellar, where the child was standing
   first_guestroom: { who: 'house', tag: 'card', text: 'Every bed is turned down. Somebody was expecting you.' }, // the first time the party sees the guest room
   first_nightlight: { who: 'house', tag: 'card', text: 'A night-light. If you are caught, you wake up here.' },
-  lost_two: { who: 'house', tag: 'card', text: 'Two of you were caught. When two are caught, everybody goes back.' }, // three or four players: why the whole party is back
   first_song: { who: 'house', tag: 'card', text: "A line of a song. It feels like there should be more." },
   first_cylinder: { who: 'house', tag: 'card', text: 'A wax cylinder. Somebody has cut a voice into it.' },
   first_note: { who: 'house', tag: 'card', text: 'It is in your casebook now, if you need to read it again.' },

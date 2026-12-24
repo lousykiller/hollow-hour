@@ -5,12 +5,15 @@ import { portrait } from './portraits.js';
 import { place } from './place.js';
 import { CHARS, PHRASE, EMOTES, itemName } from './text.js';
 import { ROOMS } from '../shared/mapdata.js';
-import { signOf } from '../shared/foes.js';
+import { signOf, GRAB } from '../shared/foes.js';
 import { useful } from '../shared/bag.js';
 import { handOf, createThumb } from '../shared/hands.js';
 import { createGrip } from './grip.js';
+import { createGrab, them } from './grab.js';
 import { pitchTo } from '../shared/powers.js';
 
+/** how long somebody lies there: in a chase until the hunt is lost (GRAB.down), else twenty seconds */
+const lie = s => s.chase ? GRAB.down : SLEEP;
 const SLEEP = 20, MAX_PROMPTS = 2, HEAD = 2.05;
 export const SLOT_COLOURS = ['#f0b148', '#7fc6a6', '#ee8d74', '#bfa3ea'];
 const CTX = ['throw', 'crawl', 'hit'], TAP = { throw: 'THROW', crawl: 'CRAWL ON', hit: 'HIT' };            // prompt icons that live on the big thumb button, not in the world
@@ -20,11 +23,11 @@ export const nameOf = p => short(p?.name || CHARS[p?.char]?.name || 'Friend');
 const charOf = p => CHARS[p?.char] || p?.more !== undefined ? p.char : 'milo';
 export const colourOf = p => SLOT_COLOURS[p?.slot] || SLOT_COLOURS[0];
 
-/** Seconds left before a sleeper is lost. stT may be the start time or the time spent, both work. */
-export function sleepLeft(p, t) {
-  if (typeof p.left === 'number') return clamp(p.left, 0, SLEEP);
+/** Seconds left before a sleeper is lost. stT is what is left, as the sim counts it, or the time it began. */
+export function sleepLeft(p, t, max = SLEEP) {
+  if (typeof p.left === 'number') return clamp(p.left, 0, max);
   const st = p.stT ?? 0, since = t - st;
-  return clamp(SLEEP - (since >= 0 && since <= SLEEP + 5 ? since : st <= SLEEP ? st : 0), 0, SLEEP);
+  return clamp(st <= max ? st : max - (since >= 0 && since <= max + 5 ? since : max), 0, max); // the sim counts stT down
 }
 function proj(view, x, y, z) {
   const r = view.project?.(x, y, z); if (!r) return null;
@@ -64,11 +67,12 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const bag = h('button.hh-bag', { 'aria-label': 'Satchel', onclick: () => act('satchel') }, slots), bar = solid('div.hh-bar', {}, ear, bag);
   const world = h('div.hh-world'), bubblesEl = h('div.hh-bubbles');
   // A task for the hands: while it is held, the button becomes the thing itself, under the thumb. grip.js draws it, shared/hands.js reads the thumb.
-  const grip = createGrip({ inp, snd });
+  const grip = createGrip({ root, inp, snd, done: q => letGo(q) });
+  const grab = createGrab({ root, emit, S, snd });
   // ---- asleep
-  const zRing = ring(), zNum = h('b'), zWho = h('p'), zBtn = solid('button.hh-btn.primary', { onclick: () => emit('say', { k: 'help' }) }, icon('chat'), 'Shout for help');
-  const asleepEl = h('div.hh-asleep', h('i.lid.top'), h('i.lid.bot'), h('div.box', solid('div.count', {}, zRing, zNum), solid('div.words', {}, h('h2', 'You fell asleep'), zWho), zBtn));
-  const safe = h('i.hh-safe'); el.append(safe, fx, stickHome, stickEl, bubblesEl, world, grip.el, strip, topL, topR, objective, bar, pad, asleepEl);
+  const zRing = ring(), zNum = h('b'), zHead = h('h2', 'You fell asleep'), zWho = h('p'), zBtn = solid('button.hh-btn.primary', { onclick: () => emit('say', { k: 'help' }) }, icon('chat'), 'Shout for help');
+  const asleepEl = h('div.hh-asleep', h('i.lid.top'), h('i.lid.bot'), h('div.box', solid('div.count', {}, zRing, zNum), solid('div.words', {}, zHead, zWho), zBtn));
+  const safe = h('i.hh-safe'); el.append(safe, fx, stickHome, stickEl, bubblesEl, world, grip.el, grab.el, strip, topL, topR, objective, bar, pad, asleepEl);
 
   // ---- buttons
   let ctx = null, vaultId = null, breathOn = false;
@@ -105,8 +109,8 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     if (dr.mash) emit('mash', { id: dr.id }); drOff = 0; drHold(true);
   };
   const drUp = () => { drDown = false; if (dr?.on) { if (dr.mash) drOff = 0.45; else drHold(false); } };
-  const isDoor = p => p.icon === 'brace' || p.icon === 'slam' || /^core:(door|key):|^chase:gate/.test(p.id);
-  const doorWord = p => p.icon === 'slam' ? 'SLAM!' : p.id.startsWith('core:key') ? 'UNLOCK' : p.id.startsWith('chase:bar') ? 'PUSH!' : p.id.startsWith('chase:gate') ? 'PULL!' : p.icon === 'brace' ? (dr?.mash ? 'MASH!' : dr?.on ? 'HOLD IT!' : 'BRACE') : p.label.toUpperCase();
+  const isDoor = p => p.id === 'grab:knock' || p.icon === 'brace' || p.icon === 'slam' || /^core:(door|key):|^chase:gate/.test(p.id);
+  const doorWord = p => p.id === 'grab:knock' ? p.label.toUpperCase() + '!' : p.icon === 'slam' ? 'SLAM!' : p.id.startsWith('core:key') ? 'UNLOCK' : p.id.startsWith('chase:bar') ? 'PUSH!' : p.id.startsWith('chase:gate') ? 'PULL!' : p.icon === 'brace' ? (dr?.mash ? 'MASH!' : dr?.on ? 'HOLD IT!' : 'BRACE') : p.label.toUpperCase();
   function drawDoor(p, me, dt) {
     if (p?.id !== dr?.id) { const was = dr; if (was?.on) drHold(false); dr = p ? { id: p.id, hold: +p.hold || (p.icon === 'brace' ? 99 : 0), on: false, mash: false } : null; drOff = 0; if (p) { doorB.querySelector('.pic').replaceChildren(icon(p.icon === 'hold' ? 'hold' : p.icon)); if (drDown && p.icon === 'brace' && was?.id.startsWith('core:slam')) drHold(true); } if (!was !== !p) dirty = 0; setCls(doorB, 'on', p); }
     if (!p) return;
@@ -126,22 +130,22 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     let q = pills.get(p.id); if (q) return q;
     const r = ring(), label = h('span'), key = h('kbd', 'E'), b = h('button.hh-prompt', { 'data-solid': true }, h('i.disc', r, h('i.pic')), label, key), pin = h('i.hh-pin');
     q = { id: p.id, el: b, ring: r, label, pic: b.querySelector('.pic'), pin, held: false, t: 0, x: null, y: 0, w: 0, hold: 0 };
-    inp.button(b, { steer: true, press: e => press(q, e), release: () => letGo(q), move: (x, y) => grip.move(q, x, y) });
+    inp.button(b, { steer: true, press: e => press(q, e), release: () => { if (grip.ends(q)) letGo(q); }, move: (x, y) => grip.move(q, x, y) });
     world.append(pin, b); pills.set(p.id, q); return q;
   }
   function press(q, e) {
     if (q.held) return;
     if (!q.hold) { emit('use', { id: q.id }); snd('ui_tap'); q.el.classList.remove('hit'); void q.el.offsetWidth; q.el.classList.add('hit'); return; }
-    q.held = true; q.t = 0; const g = handOf(q.id), own = g && e && !S().simpleHands; if (own) grip.take(q, g, e.clientX, e.clientY, createThumb(g.k)); emit('hold', { id: q.id, on: true, ...(own ? { hand: inp.input.hand } : {}) });
+    q.held = true; q.t = 0; const g = handOf(q.id), own = g && e && !S().simpleHands; if (own) grip.take(q, g, e.clientX, e.clientY, createThumb(g.k), e.pointerId); emit('hold', { id: q.id, on: true, ...(own ? { hand: inp.input.hand } : {}) });
   }
   function letGo(q) { if (!q.held) return; q.held = false; q.t = 0; grip.drop(q); emit('hold', { id: q.id, on: false }); }
   function drawPrompts(list, view, me, area, solids, dt) {
     const seen = new Set(); let n = 0;
-    const busy = grip.busy; setCls(root, 'gripping', !!busy && !busy.id.startsWith('film:'));   // hands full: nothing else to press
+    const busy = grip.busy; setCls(root, 'gripping', !!busy && !busy.id.startsWith('film:')); setCls(root, 'heaving', !!busy && !!view0?.chase && busy.id.startsWith('core:wake:'));   // hands full: nothing else to press
     for (const p of busy ? list.filter(p => p.id === busy.id) : worth(list)) {
       n++;
       const q = pill(p); seen.add(p.id); q.hold = +p.hold || 0;
-      const lab = short(p.label, 26); if (q.lab !== lab) { q.lab = lab; setText(q.label, lab); q.el.setAttribute('aria-label', lab); q.w = 0; }
+      const pal = p.id.startsWith('core:wake:') && view.state.players?.[p.id.slice(10)], lab = pal ? `Get ${nameOf(pal)} up` : short(p.label, 26); if (q.lab !== lab) { q.lab = lab; setText(q.label, lab); q.el.setAttribute('aria-label', lab); q.w = 0; }
       if (q.ico !== p.icon) { q.ico = p.icon; q.pic.replaceChildren(icon(p.icon || (q.hold ? 'hold' : 'use'))); }
       setCls(q.el, 'hold', q.hold); setCls(q.el, 'urgent', p.icon === 'wake'); setCls(q.el, 'first', n === 1);
       if (!q.w) { setCls(q.el, 'mini', false); q.w = q.el.offsetWidth; q.h = q.el.offsetHeight; }
@@ -181,10 +185,10 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       seen.add(id); let q = rows.get(id);
       if (!q) { const f = h('i.face'), r = ring(), nm = h('b'), st = h('small'), e = h('div.row', h('i.cameo', f, r), h('span', nm, st)); q = { el: e, face: f, ring: r, name: nm, stat: st, says: 0 }; rows.set(id, q); strip.append(e); }
       face(q, p); setText(q.name, p.more ?? nameOf(p));
-      const z = p.st === 'asleep', left = z ? sleepLeft(p, state.t || 0) : 0;
-      setText(q.stat, q.says > 0 ? q.line : z ? `Asleep ${Math.ceil(left)} s` : p.st === 'hidden' ? 'Hidden' : p.st === 'away' ? 'Away' : p.st === 'held' ? 'Grabbed!' : '');
-      setCls(q.el, 'asleep', z); setCls(q.el, 'hidden', p.st === 'hidden'); setCls(q.el, 'away', p.st === 'away'); setCls(q.el, 'says', q.says > 0); setCls(q.el, 'held', p.st === 'held');
-      setVar(q.ring, '--p', z ? (left / SLEEP).toFixed(2) : 0);
+      const z = p.st === 'asleep', left = z ? sleepLeft(p, state.t || 0, lie(state)) : 0;
+      setText(q.stat, q.says > 0 ? q.line : z ? p.upBy ? 'Getting up' : `${state.chase ? 'Down' : 'Asleep'} ${Math.ceil(left)} s` : p.st === 'hidden' ? 'Hidden' : p.st === 'away' ? 'Away' : p.st === 'held' || p.st === 'grabbed' ? 'Grabbed!' : '');
+      setCls(q.el, 'asleep', z); setCls(q.el, 'hidden', p.st === 'hidden'); setCls(q.el, 'away', p.st === 'away'); setCls(q.el, 'says', q.says > 0); setCls(q.el, 'held', p.st === 'held' || p.st === 'grabbed');
+      setVar(q.ring, '--p', z ? (left / lie(state)).toFixed(2) : 0);
     }
     for (const [id, q] of rows) if (!seen.has(id)) { q.el.remove(); rows.delete(id); dirty = 0; }
     if (strip._n !== all.length) { strip._n = all.length; setCls(strip, 'none', !all.length); dirty = 0; }
@@ -205,7 +209,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
         q = { el: h(down ? 'div.hh-pull' : p.call ? 'div.hh-arrow.call' : 'div.hh-arrow', { 'data-solid': true }, pt, h('i.cameo', f), (down || p.call) && h('span', tx, sec)), face: f, pt, tx, sec, down, w: 0 }; arrows.set(id, q); world.append(q.el);
       }
       face(q, p);
-      if (down) { pull = true; const s = `WAKE ${nameOf(p).split(' ').pop().toUpperCase()}`; if (q.tx._t !== s) q.w = 0; setText(q.tx, s); setText(q.sec, `${Math.ceil(sleepLeft(p, t))} s`); }
+      if (down) { pull = true; const s = `${view.state.chase ? 'HELP' : 'WAKE'} ${nameOf(p).split(' ').pop().toUpperCase()}`; if (q.tx._t !== s) q.w = 0; setText(q.tx, s); setText(q.sec, `${Math.ceil(sleepLeft(p, t, lie(view.state)))} s`); }
       if (p.call && q.tx._t !== p.name) { q.w = 0; setText(q.tx, p.name); }
       if (!q.w) { q.w = q.el.offsetWidth; q.h = q.el.offsetHeight; }
       const ang = bearing(view, me, p), cx = area.x + area.w / 2, cy = area.y + area.h / 2; let x, y;
@@ -245,7 +249,9 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
 
   // ---- objective: announce big, then settle into the top line
   let objId = null, announce = 0, runT = 0, ran = null;
-  function drawObjective(o, chase, dt, act = 0, meId = null) {
+  function drawObjective(o, chase, dt, act = 0, meId = null, sos = null) {
+    // It has one of you. That comes before the way to go, in every act, for as long as it lasts.
+    if (sos || objText._sos) { const t = sos || ''; if (objText._sos !== t) { objText._sos = t; setCls(objective, 'chase', true); setCls(objective, 'none', !t); setCls(objective, 'announce', false); setText(objText, t || (chase ? signOf(chase, meId) : o?.text) || ''); objective.classList.remove('turn'); void objective.offsetWidth; objective.classList.add('turn'); dirty = 0; } if (sos) return; }
     const id = o ? (o.id ?? o.text) + '|' + o.text : null;
     if (id !== objId) { objId = id; if (!chase) setText(objText, o?.text || ''); announce = o ? 3 : 0; dirty = 0; if (o) { objective.classList.remove('announce'); void objective.offsetWidth; } }
     const clear = chase || !root.classList.contains('carded'); if (announce > 0 && clear) { /* the title card first, then what to do */ announce -= dt; if (announce <= 0) dirty = 0; }
@@ -297,7 +303,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     setCls(sprintB, 'using', stamShow > 0); setCls(sprintB, 'low', stam < 0.25); setVar(sprintB, '--p', stam.toFixed(2)); setVar(torchB, '--p', batt.toFixed(2)); setCls(torchB, 'low', batt < 0.2);
 
     // doors, then the big thumb button
-    const all = (!asleep && !scene && view.prompts) || [], cp = all.find(p => CTX.includes(p.icon) && !p.id.startsWith('powers:in:')), vault = all.find(p => p.icon === 'vault');
+    const all = (!asleep && !scene && view.prompts) || [], cp = all.find(p => CTX.includes(p.icon) && !isDoor(p) && !p.id.startsWith('powers:in:')), vault = all.find(p => p.icon === 'vault');
     view0 = view; const doorNow = all.find(isDoor); drawDoor(doorNow, me, dt); doorFirst = !!doorNow && all.find(p => !CTX.includes(p.icon) && p.icon !== 'vault') === doorNow; // for the E key
     let want = cp ? { kind: cp.icon, id: cp.id, p: cp.p, label: cp.label, aim: cp.aim } : st === 'hidden' ? { kind: 'breath', id: 'breath', p: me?.breath } : null;
     if (want?.id !== ctx?.id || want?.kind !== ctx?.kind) { const was = ctx; ctxDrop(); if (want) { ctx = { ...want }; ctxB.querySelector('.ico').replaceWith(icon(want.kind)); } if (!was !== !want) dirty = 0; }
@@ -313,7 +319,8 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     // top line
     const ck = String(view.clock || (state.act >= 7 || state.flags?.dawn ? '3:08' : '3:07')).slice(0, 5);
     if (ck !== clockKey) { const first = !clockKey; clockKey = ck; const [hh, mm] = ck.split(':'); setText(clockT.children[0], hh); setText(clockT.children[2], mm || ''); if (!first) { clock.classList.remove('tick'); void clock.offsetWidth; clock.classList.add('tick'); } }
-    drawObjective(state.objective, asleep ? null : chase, dt, state.act, meId);
+    const got = st === 'ok' && Object.entries(state.players || {}).find(([id, p]) => id !== meId && p.st === 'grabbed')?.[1], who = got && them(got.grab?.by);
+    drawObjective(state.objective, asleep ? null : chase, dt, state.act, meId, got ? `${who.s} has ${nameOf(got)}! Knock ${who.o} off!` : null);
     const others = drawStrip(state, meId); drawBag(state);
     const noise = scene || asleep ? 0 : +me?.noise || 0, lvl = noise <= 0.2 ? 0 : noise < 4 ? 1 : noise < 9 ? 2 : 3;
     if (ear._l !== lvl) { ear._l = lvl; ear.dataset.l = lvl; }
@@ -324,12 +331,14 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     beat += dt * (1.4 + d * 2.4); const pulse = flat ? 0.75 : 0.62 + 0.38 * Math.max(0, Math.sin(beat * Math.PI * 2)) ** 2;
     setVar(dread, 'opacity', (d > 0 ? Math.min(1, 0.3 + d) * pulse * (view.gentle ? 0.5 : 1) : 0).toFixed(2)); setVar(dread, 'transform', `scale(${(1.72 - 0.72 * d).toFixed(3)})`); setVar(fear, 'opacity', clamp((view.fear || 0) * 0.9 + (st === 'hidden' ? 0.6 : 0), 0, 1).toFixed(2));
 
+    grab.update(me, dt);
     // asleep
-    if (asleep) {
-      const left = sleepLeft(me, state.t || 0), up = others.filter(([, p]) => p.st === 'ok' || p.st === 'hidden');
-      setText(zNum, String(Math.ceil(left))); setVar(zRing, '--p', (left / SLEEP).toFixed(3));
+    if (!asleep) setCls(root, 'st-down', false); else {
+      const max = lie(state), left = sleepLeft(me, state.t || 0, max), up = others.filter(([, p]) => p.st === 'ok' || p.st === 'hidden');
+      setText(zNum, String(Math.ceil(left))); setVar(zRing, '--p', (left / max).toFixed(3));
+      const down = !!state.chase, by = me.upBy && state.players?.[me.upBy]; setCls(root, 'st-down', down); setText(zHead, by ? `${nameOf(by)} has you!` : down ? 'You are down' : 'You fell asleep');
       let line = 'Hold on. Somebody heard you.';
-      if (others.length) { const near = up.map(([, p]) => [Math.hypot(p.x - me.x, p.z - me.z), p]).sort((a, b) => a[0] - b[0])[0]; line = near ? `${nameOf(near[1])} is ${Math.max(1, Math.round(near[0]))} m away and can wake you.` : 'Everyone is asleep. That is not ideal.'; }
+      if (others.length) { const near = up.map(([, p]) => [Math.hypot(p.x - me.x, p.z - me.z), p]).sort((a, b) => a[0] - b[0])[0]; line = by ? 'Up you come.' : near ? `${nameOf(near[1])} is ${Math.max(1, Math.round(near[0]))} m away and can ${down ? 'get you up' : 'wake you'}.` : 'Everyone is asleep. That is not ideal.'; }
       setText(zWho, line); const solo = !others.length; if (solo !== wasSolo) { wasSolo = solo; zBtn.hidden = solo; }
     }
 
@@ -342,7 +351,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     drawBubbles(state, view, area, solids, dt);
   }
   return {
-    el, update, bubble, objective, get items() { return groups; }, get ctx() { return ctx; }, get door() { return dr; },
+    el, update, bubble, objective, get items() { return groups; }, get ctx() { return ctx; }, get door() { return dr; }, grab,
     relayout() { dirty = 0; for (const q of pills.values()) q.w = 0; for (const q of arrows.values()) q.w = 0; for (const b of bubbles) b.w = 0; },
     keyUse(on) {
       if (!on) { ctxUp(); drUp(); for (const q of pills.values()) letGo(q); } else if (ctx && ctx.kind !== 'breath') ctxDown(); else if (dr && (!primary || view0?.chase || doorFirst)) drPress(); else if (primary) press(primary); else ctxDown();

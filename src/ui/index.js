@@ -51,6 +51,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
     else if (k === 'satchel') { sfx('ui_open'); screens.openOver('satchel', { items: hud.items, iconOf: id => icon(iconFor(id)) }); }
   }
   function onKey(code, down) {
+    if ((code === 'KeyE' || code === 'Space') && !screens.over && !screens.name && hud.grab.key(down)) return true;
     if (code === 'KeyQ') { inp.input.back = down && playing(); return down; }
     if (!down) { if (code === 'KeyE') hud.keyUse(false); return false; }
     if (screens.over || screens.name) return screens.key(code);
