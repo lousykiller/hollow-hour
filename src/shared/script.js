@@ -79,7 +79,7 @@ export const SCRIPT = {
   hush_laugh: { who: 'hush', text: 'Mm hm hm hm.' }, // it starts under theirs and goes on after they have stopped. Mouth shut, warm, delighted. A mother who is pretending she cannot find somebody
   title_who: { who: 'party', text: "Who's still laughing?" }, // whoever has not spoken yet, else the first friend again
   title_alone: { who: 'party', text: "That wasn't me." }, // instead of title_who, for one player alone
-  host_dont: { who: 'voice', text: 'Oh dear. Quite still, all of you. Do not let her...' }, // whispered, as the camera goes in on her. Her Shhhhhhh cuts him off, and he stops dead
+  host_dont: { who: 'voice', text: 'Oh dear. Quite still, all of you. Do not let her...' }, // whispered, as the camera goes in on her. He does not finish: his voice goes, there is half a second of nothing, and then her Shhhhhhh
   hush_shh: { who: 'hush', text: 'Shhhhhhh.' }, // from the balcony, one long finger up. Breath, not a word. On a first night she is hushing them. In truth she is hushing him
   a1_voice_hello_1: { who: 'voice', text: 'Guests! At this hour. How lovely.' },
   a1_voice_count_2: { who: 'voice', text: 'Two of you? Do stay in the light.' }, // by party size, so it can be voiced

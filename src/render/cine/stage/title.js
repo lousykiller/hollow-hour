@@ -41,12 +41,13 @@ export default function title(c) {
     t: MEET, hand: 0.55, room: 'foyer', ease: 'line',
     pos: (u, T) => {
       const s = smooth(MEET, RISE + 0.6, T), back = tall() ? 1.5 : 0, p = [mix(-0.75, 0.35, s) * (n > 1 ? 1 : 0.6), near[1], near[2] - back + 0.35 * s], r = go(RISE, BOLT - 0.8, T), q = in_(T);
-      const up = [mix(p[0], far[0], r), mix(p[1], far[1], r ** 1.5), mix(p[2], far[2], r)], end = [0.12, 7.0, tall() ? 10.2 : 11.45];
+      const up = [mix(p[0], far[0], r), mix(p[1], far[1], r ** 1.5), mix(p[2], far[2], r)], end = [0.12, 7.05, tall() ? 10.7 : 11.95];
       return [mix(up[0], end[0], q), mix(up[1], end[1], q ** 1.6), mix(up[2], end[2], q)];
     },
-    look: (u, T) => { const r = smooth(RISE + 1.6, BOLT - 0.5, T), q = smooth(BOLT + 1.0, SHH - 0.6, T); return mix3(mix3(faces, hall, r), face, q); },
-    fov: (u, T) => mix(mix(tall() ? 40 : 33, 49, go(RISE, BOLT - 0.8, T)), 30, in_(T)),
-    key: (u, T) => T < RISE + 2.2 ? [[-1.5, 2.3, 7.2], [0.1, 1.2, 10.8], 0.55 * (1 - smooth(RISE, RISE + 2.2, T))] : T > DONT ? [[0.55, 6.75, 10.6], [0, 7.3, 13.75], 0.5 * smooth(DONT, SHH - 0.5, T)] : null,
+    look: (u, T) => { const r = smooth(RISE + 1.6, BOLT - 0.5, T), q = go(BOLT + 0.35, BOLT + 2.0, T); return mix3(mix3(faces, hall, r), face, q); },
+    fov: (u, T) => mix(mix(tall() ? 40 : 33, 49, go(RISE, BOLT - 0.8, T)), 29, in_(T)) + 9 * bump(BOLT + 0.45, BOLT + 2.35, T),
+    roll: (u, T) => 0.05 * go(BOLT + 0.6, BOLT + 2.5, T) - 0.05 * smooth(DONT + 0.6, SHH - 0.4, T),
+    key: (u, T) => T < RISE + 2.2 ? [[-1.5, 2.3, 7.2], [0.1, 1.2, 10.8], 0.55 * (1 - smooth(RISE, RISE + 2.2, T))] : T > BOLT + 1.2 ? [[0.55, 6.75, 10.6], [0, 7.3, 13.75], 0.5 * smooth(BOLT + 1.2, SHH - 0.5, T)] : null,
   };
   const shots = [
     { t: 0, pos: [[0.7, 1.1, 5.9], [0.4, 1.25, 6.7]], look: [[0, 1.35, 13], [0, 1.35, 13]], fov: [44, 40], hand: 0.8, key: () => [[-2.6, 3.0, 5.5], [0, 1.2, 11]] }, // their faces, the open door behind them
@@ -72,10 +73,11 @@ export default function title(c) {
     screen: T => ({ title: T > BELL && T < MEET - 0.9 ? { text: c.text('a0_title'), t: T - BELL, slam: 1 } : null }),
   };
   /** The one lightning of the night. It hangs in the glass, and goes out slowly while the camera goes in. */
-  function bolt(T) { return T < BOLT ? 0 : mix(mix(1, 0.8, smooth(BOLT, BOLT + 0.8, T)), 0.1, smooth(BOLT + 2.0, SHH + 0.6, T)); }
+  function bolt(T) { return T < BOLT ? 0 : mix(mix(1, 0.8, smooth(BOLT, BOLT + 0.8, T)), 0.1, smooth(BOLT + 2.4, SHH + 0.6, T)); }
   function go(a, b, T) { const x = clamp((T - a) / (b - a)); return x * x * x * (x * (6 * x - 15) + 10); }
-  /** In on her: slow to start, there as the finger comes up, and never quite still. */
-  function in_(T) { return 0.93 * go(BOLT + 1.1, SHH + 0.4, T) + 0.07 * smooth(SHH - 0.6, END + 0.6, T); }
+  /** In on her. Half a second to see that somebody is there; then the camera goes at her, eight metres in under two seconds. It creeps while he whispers, and her Shhhhh pulls it the last bit in. */
+  function in_(T) { return 0.87 * go(BOLT + 0.45, BOLT + 2.4, T) + 0.06 * smooth(BOLT + 2.0, SHH - 0.2, T) + 0.07 * go(SHH - 0.25, SHH + 0.75, T); }
+  function bump(a, b, T) { const x = clamp((T - a) / (b - a)); return Math.sin(Math.PI * x) ** 2; }
   /** The hand at T: whichever try is on, each a little harder than the last. What hangs in the hall shivers only for the third. */
   function tryAt(T) { const i = TRIES.findLastIndex(t => T >= t); if (i < 0) return { pull: 0, shake: 0, shiver: 0 }; const q = strain(T - TRIES[i]), k = 0.72 + 0.14 * i; return { pull: q.pull * k, shake: q.shake * k, shiver: i === TRIES.length - 1 ? q.shiver : 0 }; }
   function mark(id, p) { const h = c.marks[id] ||= [0, 0, 0]; h[0] = p[0]; h[1] = p[1]; h[2] = p[2]; }

@@ -52,7 +52,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | When | He says | What it teaches |
 |---|---|---|
 | In the title scene, before anybody has seen him, over the clock | `host_clock_1`, `host_clock_2` | Time has stopped here |
-| Still in the scene, whispering, until she cuts him off | `host_dont`, then her `hush_shh` | Be quiet in this house |
+| Still in the scene, whispering. His voice goes, a breath of nothing, and then her | `host_dont`, then her `hush_shh` | Be quiet in this house |
 | **Her first visit**, below. He is only a whisper | `host_coming`, `host_hurry`, `host_still` | Hiding, before anything hunts you |
 | She has gone. He lights up for the first time, by the left stairs, and bows as if nothing had happened | `host_wall`, `a1_voice_hello_1`, `a1_voice_balcony_1`, then `host_missed` if somebody did not hide, then `host_found` | Her name, and humming means hide |
 | Straight after | `host_name`, `host_plan` | The action button and the map |

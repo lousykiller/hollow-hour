@@ -14,6 +14,13 @@ export const CINE = {
     h.noise(0.01, { type: 'highpass', f: 1800, g: 0.5, a: 0.002, hold: 0.45, d: 0.12 }); h.thud(0.01, 38, 1, 0.8); crackle(h, 0.05, 0.6, 0.5); }, { w: 0.2, p: 9, soft: true }),
   radio_on: S(0.7, 0.26, h => { latchClick(h, 0.01, 0.7, 2600); h.noise(0.03, { f: 2300, q: 0.9, g: 0.4, a: 0.01, hold: 0.28, d: 0.2 }); crackle(h, 0.05, 0.45, 0.4, 16); }, { w: 0.02, p: 6 }),
   lights_buzz: S(1.7, 0.3, h => { for (const [t, d] of [[0.01, 0.05], [0.14, 0.09], [0.4, 1.0]]) { h.tone(t, { f: 120, type: 'sawtooth', g: 0.14, a: 0.004, hold: d * 0.6, d: d * 0.4 }); h.tone(t, { f: 2400, type: 'square', g: 0.03, a: 0.002, d: 0.05 }); } }, { p: 5 }),
+  // the camera goes at her: air, and a chord that climbs with it, and then you are there
+  her_rush: S(2.9, 0.6, h => {
+    h.noise(0.01, { f: 260, f2: 3400, q: 0.9, g: 0.75, a: 1.55, d: 0.3, glide: 1.7 }); h.noise(0.4, { f: 900, f2: 5200, q: 2.2, g: 0.35, a: 1.2, d: 0.22, glide: 1.35 });
+    for (const [f, d] of [[233, 0], [247, 0.05], [330, 0.02], [349, 0.08]]) h.tone(0.05 + d, { f, f2: f * 2.9, type: 'sawtooth', g: 0.07, a: 1.6 - d, d: 0.12, glide: 1.7 });
+    h.thud(1.8, 46, 1, 0.5); h.thud(1.8, 118, 0.7, 0.16); h.noise(1.8, { type: 'lowpass', f: 1500, g: 0.6, a: 0.002, d: 0.16 });
+    for (const f of [1245, 1319, 1865]) h.tone(1.8, { f, g: 0.03, a: 0.01, d: 0.95 });
+  }, { w: 0.3, p: 9, soft: true }),
   // old iron: a long swing, then the latch
   gate_creak: S(1.5, 0.5, h => { h.creak(0.01, 0.75, { rate: 34, res: [520, 1240, 2600, 3900], g: 0.6, q: 26, jitter: 0.3 }); h.creak(0.5, 0.7, { rate: 90, res: [760, 1700, 3300], g: 0.4, q: 30, jitter: 0.2 }); }, { w: 0.35, p: 7 }),
   gate_slam: S(3.4, 0.9, h => { slam(h, 0.008, 1.2); for (const [f, g] of [[196, 0.55], [207, 0.45], [311, 0.35], [523, 0.2]]) h.modal(0.01, f, BELL, g); for (const t of [0.16, 0.27, 0.35]) { h.modal(t, 240, BELL, 0.2); h.click(t, 2400, 0.4); } latchClick(h, 0.55, 1, 900); }, { w: 0.6, p: 9, soft: true }),
