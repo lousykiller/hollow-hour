@@ -25,7 +25,7 @@ export function line(id, ev = {}) {
 }
 
 const leads = id => id === 'cases:hand' || id === 'cases:hand2';   // nobody runs with her
-export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, gives = false, transport: given, settings = {}, onStatus, onRoster, onBuild }) {
+export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, gives = false, transport: given, settings = {}, onStatus, onRoster, onBuild, note = () => {} }) {
   let mover = createMover(me.char); const world = getWorld(), interp = createInterp();
   let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, halo = 0, saveT = 0, stepAcc = 0, charNow = me.char, hitT = {}, others = {}, voAct = null, stuckT = 0;
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
@@ -39,6 +39,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
   const send = i => { if (i.t === 'breath') voice.button(i.on); session.sendIntent(i); };
 
   function onEvent(e) {
+    note(e.t === 'say' || e.t === 'toast' || e.t === 'text' ? e.id : e.k ? `${e.t}:${e.k}` : e.t);
     switch (e.t) {
       case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; if (l.who === 'wren' && state && !state.flags.wren_found && state.act < 4 && !/mimic/.test(e.id)) l.radio = 1; if (e.now) l.now = 1; if (e.us) l.at = { x: e.x, y: e.y, z: e.z }; ui.say(l); break; }
       case 'sfx': audio.sfx(e.k, { x: e.x, y: e.y, z: e.z, vol: e.vol, rate: e.rate, occluded: behind(e) }); break;
