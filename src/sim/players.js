@@ -3,14 +3,14 @@ import { ANCHORS } from '../shared/anchors.js';
 import { NIGHTLIGHTS } from '../shared/mapdata.js';
 import { newPlayer, KIDS } from './state.js';
 import { hunted } from './features/lib.js';
-import { POWER } from '../shared/powers.js';
+import { GRAB } from '../shared/foes.js'; import { BEAT } from '../shared/hands.js';
 import { RHYMES } from '../shared/rhymes.js';
 export const RULES = { sleep: 20,  soloWake: 8, black: 3.5, keepAway: 120, maxSpeed: 8 };
 const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide' && !a.small); // the small ones are Ivy's: features/powers.js
 
 export function playersApi(api) {
   const { state, world } = api;
-  const others = pid => Object.entries(state.players).filter(([id, p]) => id !== pid && (p.st === 'ok' || p.st === 'hidden')).map(([id]) => id);
+  const others = pid => Object.entries(state.players).filter(([id, p]) => id !== pid && (p.st === 'ok' || p.st === 'hidden' || p.st === 'grabbed')).map(([id]) => id);
   // One of each: nobody plays a friend somebody else is playing. In the lobby only a tap makes one yours (pick); outside it everybody is somebody.
   const taken = (pid, k, gone) => Object.entries(state.players).some(([id, p]) => id !== pid && p.char === k && (p.pick || !state.lobby) && (gone || p.st !== 'away'));
   const spare = (pid, want) => { const ks = [want, ...KIDS]; return ks.find(k => KIDS.includes(k) && !taken(pid, k, true)) || ks.find(k => KIDS.includes(k) && !taken(pid, k)) || 'milo'; }; // somebody who only lost the line keeps theirs while there is a choice
@@ -38,9 +38,9 @@ export function playersApi(api) {
     down(pid, by = 'hush', { hard = false } = {}) {
       const p = state.players[pid]; if (!p || (p.st !== 'ok' && p.st !== 'hidden')) return false;
       state.catches.push({ pid, by, room: p.room, x: p.x, y: p.y, z: p.z, t: Math.round(state.t) }); if (state.catches.length > 60) state.catches.shift();
-      state.deaths++; api.stat(pid, 'naps'); self.setSt(pid, 'asleep', { stT: RULES.sleep, by, carry: null }); api.emit({ t: 'caught', pid, by });
+      state.deaths++; api.stat(pid, 'naps'); self.setSt(pid, 'asleep', { stT: RULES.sleep, by, carry: null, up: 0, upBy: null }); api.emit({ t: 'caught', pid, by });
       if (!others(pid).length) { if (hard || state.chase || Object.keys(state.players).length > 1 || state.flags['solo_' + state.cp]) self.wipe(by); else p.stT = RULES.soloWake + (p.tuck ? 3 : 0); }
-      else if (hard || state.chase) p.stT = Math.min(p.stT, state.chase ? 12 : 0.5);
+      else if (hard || state.chase) p.stT = state.chase ? GRAB.down : 0.5; // in a chase you lie there until a friend gets you up, or it is over
       return true;
     },
     wake(pid, byPid) { const p = state.players[pid]; if (!p || p.st !== 'asleep') return; self.setSt(pid, 'ok'); p.tuck = 0; p.safe = state.t + 3; api.sfx('wake', p.x, p.y + 1, p.z); api.emit({ t: 'woke', pid, by: byPid || null }); if (byPid) api.stat(byPid, 'wakes'); },
@@ -82,7 +82,8 @@ export function stepPlayers(api, dt) {
     if (p.st === 'waking') { p.stT -= dt; if (p.stT <= 0) { p.st = 'ok'; p.safe = state.t + 2; api.emit({ t: 'gasp', to: pid, deaths: state.deaths }); } }
     else if (p.st === 'asleep') {
       if (p.tuck) p.tuck = Math.max(0, p.tuck - dt);
-      const helped = Object.values(state.players).some(q => q.hold?.id === 'core:wake:' + pid); if (!helped) p.stT -= dt;
+      const by = Object.entries(state.players).find(([, q]) => q.hold?.id === 'core:wake:' + pid), n = (by?.[1].char === 'dex' ? GRAB.beatsDex : GRAB.beats) * BEAT.every;
+      if (by) { p.up = Math.round(Math.min(n, by[1].hold.t) * 100) / 100; p.upOf = n; p.upBy = by[0]; const q = by[1], a = Math.atan2(p.x - q.x, p.z - q.z) - (p.face ?? p.yaw); p.face = Math.round(((p.face ?? p.yaw) + Math.atan2(Math.sin(a), Math.cos(a)) * Math.min(1, dt * 8)) * 100) / 100; /* face to face, to be pulled up */ } else { p.stT -= dt; p.upBy = null; if (p.up) p.up = Math.max(0, p.up - dt * GRAB.sink); } // what a friend has already done is not lost at once
       if (p.stT <= 0) { const alone = !Object.entries(state.players).some(([id, q]) => id !== pid && q.st !== 'away'); if (alone && !state.chase) { state.flags['solo_' + state.cp] = 1; api.wake(pid, null); api.sfx('gasp', p.x, p.y + 1, p.z); } else api.toCheckpoint(pid); }
     } else if (p.st === 'away') { p.stT -= dt; if (p.stT <= 0) delete state.players[pid]; }
   }
@@ -91,7 +92,7 @@ export function stepPlayers(api, dt) {
 
 export function playerPrompts(state, world, pid, out) {
   const p = state.players[pid];
-  for (const [id, q] of Object.entries(state.players)) if (id !== pid && q.st === 'asleep' && Math.hypot(q.x - p.x, q.z - p.z) < 2.4 && Math.abs(q.y - p.y) < 1.5) out.push({ id: 'core:wake:' + id, x: q.x, y: q.y + 0.7, z: q.z, r: 2.4, label: 'Wake', icon: 'wake', hold: p.char === 'dex' ? POWER.wake : POWER.wakeAll, pri: 3, pid: id });
+  for (const [id, q] of Object.entries(state.players)) if (id !== pid && q.st === 'asleep' && Math.hypot(q.x - p.x, q.z - p.z) < 2.4 && Math.abs(q.y - p.y) < 1.5) out.push({ id: 'core:wake:' + id, x: q.x, y: q.y + 0.7, z: q.z, r: 2.4, label: 'Get them up', icon: 'wake', hold: (p.char === 'dex' ? GRAB.beatsDex : GRAB.beats) * BEAT.every, pri: 3, pid: id, from: q.up || 0 });
   const dawn = state.step === 'a7_dawn' && state.flags.morning, chased = hunted(state, p); // on the last morning one cupboard has an answer in it
   if (chased || dawn) for (const a of HIDES) if ((chased || RHYMES[a.id]?.after) && (!a.needs || state.flags[a.needs]) && Math.abs(a.y - p.y) < 1.5 && Math.hypot(a.x - p.x, a.z - p.z) < 2 && !Object.values(state.players).some(q => q.hide === a.id)) out.push({ id: 'core:hide:' + a.id, x: a.x, y: a.y + 1.1, z: a.z, r: 1.8, label: chased ? 'Hide' : 'Look inside', icon: chased ? 'hide' : 'eye', hold: 0, pri: state.chase ? 0 : -1 });
 }

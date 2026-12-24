@@ -108,6 +108,13 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
   }
 
   /** After the camera is placed. o: { cam:{yaw,pitch}, me, firstPerson, free(x,y,z), during(ctx) } */
+  // a torch knocked out of a hand, or snatched up again, swings through the air: its light travels, and never jumps from one frame to the next
+  const swings = {}, WAY = ['x', 'y', 'z', 'dx', 'dy', 'dz', 'len'];
+  function swing(pid, t, down, dt, snap) {
+    const q = swings[pid] ||= { k: 1, down, now: {} }; if (snap || q.at === undefined || time - q.at > 0.3) q.k = 1; else if (q.down !== down) { q.k = 0; q.from = { ...q.now }; }
+    q.down = down; q.at = time; if (q.k < 1) { q.k = Math.min(1, q.k + dt / 0.32); const f = q.k * q.k * (3 - 2 * q.k); for (const i of WAY) t[i] = q.from[i] + (t[i] - q.from[i]) * f; const L = Math.hypot(t.dx, t.dy, t.dz) || 1; t.dx /= L; t.dy /= L; t.dz /= L; }
+    for (const i of WAY) q.now[i] = t[i];
+  }
   function update(view, dt, camera, o) {
     const state = view.state || {}, players = state.players || {}, { me, cam } = o, snap = first || !!view.snap;
     const here = roomAt(camera.position.x, camera.position.y, camera.position.z) || me.room || 'foyer';
@@ -126,13 +133,16 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     let local = null; const others = [];
     for (const [pid, p] of Object.entries(players)) {
       const isMe = p === me;
-      if (p.st !== 'hidden' && p.torch) {
+      if (p.st === 'grabbed' || p.st === 'asleep' && state.chase) { // it fell out of their hand, and lies on the floor shining up at them: whoever has them is lit from below, and a friend sees where they went down
+        const a = p.face ?? p.yaw ?? 0, up = p.st === 'grabbed', r = up ? 1.5 : 1.1, b = a + (up ? -0.5 : 0.7), x = p.x - Math.sin(b) * r, z = p.z - Math.cos(b) * r, y = p.y + 0.07, dx = p.x + Math.sin(a) * 0.25 - x, dy = up ? 1.45 : 0.42, dz = p.z + Math.cos(a) * 0.25 - z, L = Math.hypot(dx, dy, dz), t = { x, y, z, dx: dx / L, dy: dy / L, dz: dz / L, len: 5 };
+        swing(pid, t, 1, dt, snap); if (isMe) local = t; else if (others.length < 3 && (!p.room || visible.has(p.room))) others.push(t);
+      } else if (p.st !== 'hidden' && p.torch) {
         const yaw = isMe ? cam.yaw : p.yaw || 0, pitch = isMe ? cam.pitch : p.pitch || 0;
         const d = [-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch)];
         const tip = !isMe && view.tips?.[pid], near = tip && Math.hypot(tip.x - p.x, tip.z - p.z) < 1 ? tip : null; // the hand the light is really in
         const f = isMe && o.firstPerson ? 0.62 : 0.2, x = near ? near.x : p.x + Math.cos(yaw) * 0.22 + d[0] * f, y = near ? near.y : p.y + 1.25 + d[1] * f, z = near ? near.z : p.z - Math.sin(yaw) * 0.22 + d[2] * f; // from your own eyes it starts past your hand
         const t = { x, y, z, dx: d[0], dy: d[1], dz: d[2], len: Math.max(1, Math.min(7, rayLen(o.free, x, y, z, d))) };
-        if (isMe) local = t; else if (others.length < 3 && (!p.room || visible.has(p.room))) others.push(t);
+        swing(pid, t, 0, dt, snap); if (isMe) local = t; else if (others.length < 3 && (!p.room || visible.has(p.room))) others.push(t);
       }
       if (p.y < 0.5) { const r = roomAt(p.x, p.y + 0.5, p.z); if (r === 'yard' || r === 'maze') fx.footstep(pid, p.x, p.y, p.z, p.yaw || 0); }
     }

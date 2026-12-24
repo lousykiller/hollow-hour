@@ -40,7 +40,8 @@ export const nightWhen = at => { const d = new Date(at), far = Date.now() - at >
 
 export const TIPS = [
   'Push the stick gently to sneak. Sneaking makes no noise at all.',
-  'If a friend falls asleep, hold WAKE beside them. You have 20 seconds.',
+  'If a friend is down, go back for them. Swipe up each time the ring closes.',
+  'When she grabs you, tap. The second time, only a friend can knock her off.',
   'Lost? Follow the warm light. Still lost? Tap the candle.',
   'Your flashlight charges itself while it is off.',
   'Slam doors behind you. Then lean on them. Then regret it together.',

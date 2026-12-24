@@ -37,7 +37,8 @@ export function createRig(mapdata, mansion) {
     for (let t = 0.06; t <= max + 1e-6; t += 0.07) { if (!free(a[0] + dir[0] * t, a[1] + dir[1] * t, a[2] + dir[2] * t)) break; good = t; }
     return good;
   }
-  let sat = 0, chair = null, look = 0, lean = 0, tip = 0, aimK = 0, at = null, fpK = 0, step = 0, dist = 3.2, side = 0.45, sy = null, shakeA = 0, t = 0, px = 0, pz = 0, from = null, relT = 0, relD = 1;
+  let sat = 0, chair = null, look = 0, lean = 0, tip = 0, aimK = 0, at = null, fpK = 0, step = 0, dist = 3.2, side = 0.45, sy = null, shakeA = 0, t = 0, px = 0, pz = 0, from = null, relT = 0, relD = 1, grabK = 0, grabT = 0, grabA = 0, duo = null;
+  const AROUND = [0.55, -0.55, 0.95, -0.95, 1.4, -1.4, 1.85, -1.85]; // how far round from dead ahead the camera may stand to see who has you
   return {
     free, fade: 1, firstPerson: false, /** 0..1: how far your eyes have gone to the film. */ seat: 0,
     /** A cutscene owns the camera: view.shot is { pos:[x,y,z], look:[x,y,z], fov, roll? }. */
@@ -51,7 +52,7 @@ export function createRig(mapdata, mansion) {
     /** The scene is over: drift from the last shot into the player's own view instead of cutting. */
     release(camera, secs = 1.1) { from = { p: camera.position.clone(), q: camera.quaternion.clone(), f: camera.fov }; relT = relD = secs; },
     shake(a) { shakeA = Math.min(1.5, shakeA + a); },
-    update(camera, p, input, dt, { reduceMotion = false, snap = false, gentle = false, focus = null, hurry = false, seat = null } = {}) {
+    update(camera, p, input, dt, { reduceMotion = false, snap = false, gentle = false, focus = null, hurry = false, seat = null, pair = null } = {}) {
       t += dt;
       // LOOK BEHIND: a fast glance over the shoulder; your feet keep going the way they were
       const own = input.aim?.own, y0 = input.yaw ?? p.yaw ?? 0, p0 = input.pitch ?? p.pitch ?? 0, ease = snap ? 1 : 1 - Math.exp(-dt * 16);
@@ -96,6 +97,15 @@ export function createRig(mapdata, mansion) {
       if (seat) chair = seat; sat = Math.max(0, Math.min(1, sat + (seat && !input.back ? dt / 1.5 : -dt / 0.9))); if (snap && !seat) sat = 0; this.seat = sat * sat * sat * (sat * (sat * 6 - 15) + 10);
       if (sat > 0 && chair) { const k = this.seat, x = camera.position.x, y = camera.position.y, z = camera.position.z; _q.copy(camera.quaternion); _m.lookAt(_a.set(...chair.pos), _b.set(...chair.look), _up); _r.setFromRotationMatrix(_m); camera.quaternion.slerpQuaternions(_q, _r, k); camera.position.set(x, y, z).lerp(_a, k); f += (chair.fov - f) * k;
         const far = Math.hypot(camera.position.x - p.x, camera.position.z - p.z); if (k > 0.3) { this.firstPerson = false; this.fade = Math.max(this.fade, Math.min(1, Math.max(0, (far - 0.5) / 0.6))); } }
+      // THE GRAB: something has you from behind, and you cannot see it over your own shoulder. The camera swings round in front of you both, stays for the
+      // first steps after you tear loose, and swings back behind you. It goes round you, never through you, and stands where the room leaves space for it.
+      // The same while you haul a friend to their feet: you are bent over them with your back to the room, so the camera stands on the far side of you both and looks past you at what is coming.
+      if (p.st === 'grabbed') duo = null; else if (pair) { const mx = (p.x + pair.x) / 2, mz = (p.z + pair.z) / 2; if (!duo) duo = { x: mx, z: mz, face: pair.foe ? Math.atan2(pair.foe.x - mx, pair.foe.z - mz) : y0 }; duo.x += (mx - duo.x) * Math.min(1, dt * 8); duo.z += (mz - duo.z) * Math.min(1, dt * 8); }
+      { const has = p.st === 'grabbed' || !!pair && !input.back, q = duo || p, face = duo ? duo.face : p.face ?? y0, way = a => [-Math.sin(face + a), 0, -Math.cos(face + a)], low = duo ? 0.45 : 0, hd = [q.x, (sy ?? p.y) + ({ ivy: 1.28, sage: 1.42 }[p.char] || 1.5) - low * 0.2, q.z], tall = camera.aspect < 1, far = (tall ? 2.5 : 2) + (duo ? 0.7 : 0);
+        if (has && !(grabT > 0)) { let best = -1; for (const a of AROUND) { const g = march(hd, way(a), far); if (g > best + 0.25) { best = g; grabA = a; } if (g > far - 0.15) break; } } grabT = has ? duo ? 0.15 : 0.45 : Math.max(0, grabT - dt);
+        const on = has || (grabT > 0 && p.st === 'ok'); grabK = reduceMotion || snap ? (on ? 1 : 0) : Math.max(0, Math.min(1, grabK + (on ? dt / 0.28 : -dt / 0.42)));
+        if (grabK <= 0 && !has) duo = null; if (grabK > 0) { const k = grabK * grabK * (3 - 2 * grabK), c = camera.position, dx = c.x - p.x, dz = c.z - p.z, r0 = Math.hypot(dx, dz), a0 = r0 > 0.15 ? Math.atan2(-dx, -dz) - face : Math.PI, back = Math.atan2(Math.sin(a0), Math.cos(a0)), s = Math.sign(grabA), turnBy = ((back - grabA) * s % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) * s, a = grabA + turnBy * (1 - k), d = way(a), R = r0 + (far - r0) * k, g = Math.min(R, Math.max(0.5, march(hd, d, R)));
+          const y = c.y + (hd[1] + 0.12 - c.y) * k, bx = c.x + fx * 3, by = c.y + fy * 3, bz = c.z + fz * 3, w = way(Math.PI), ox = p.x + (q.x - p.x) * k, oz = p.z + (q.z - p.z) * k, aside = tall ? 0 : duo ? 0.8 : 0.62 /* the button has the right half of the glass, they get the left */; c.set(ox + d[0] * g, y, oz + d[2] * g); _b.set(bx + (ox + w[0] * 0.22 + d[2] * aside - bx) * k, by + (hd[1] - (tall ? 0.45 : 0.2) - low - by) * k, bz + (oz + w[2] * 0.22 - d[0] * aside - bz) * k); _m.lookAt(c, _b, _up); camera.quaternion.setFromRotationMatrix(_m); this.firstPerson = false; this.fade = Math.max(this.fade, Math.min(1, Math.max(0, (g - 0.45) / 0.6))); } }
       if (camera.fov !== f) { camera.fov = f; camera.updateProjectionMatrix(); }
       return { yaw, pitch, forward: [fx, fy, fz] };
     },

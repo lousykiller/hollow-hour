@@ -47,14 +47,14 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
       if (state.lobby) { if (i.t === 'char') { if (api.pick(pid, i.k) && typeof i.name === 'string') p.name = i.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 24); } else if (i.t === 'ready') p.ready = i.on ? 1 : 0; else if (i.t === 'start') start(); else if (i.t === 'emote' && EMOTES.has(i.k)) { p.emote = i.k; p.emoteT = state.t; } return; }
       if (i.t === 'use' || (i.t === 'hold' && i.on)) {
         const id = String(i.id).slice(0, 80), q = getPrompts(state, world, pid, { slack: 0.8 }).find(r => r.id === id); if (!q) return;
-        if (i.t === 'hold' || q.hold > 0) { if (p.hold?.id !== id) { p.hold = { id, t: 0 }; if (Number.isFinite(i.hand)) p.hand = i.hand; else delete p.hand; } } else { p.hold = null; run('use', pid, id, i.aim); }
+        if (i.t === 'hold' || q.hold > 0) { if (p.hold?.id !== id) { p.hold = { id, t: q.from || 0 }; if (Number.isFinite(i.hand)) p.hand = i.hand; else delete p.hand; } } else { p.hold = null; run('use', pid, id, i.aim); }
       } else if (i.t === 'hold') { p.hold = null; }
       else if (i.t === 'puz') { const m = byId[String(i.id).split(':')[0]]; if (m && p.st === 'ok' && !state.scene) guard(m, 'puz', api, pid, i.a, i.id); }
       else if (i.t === 'emote' && EMOTES.has(i.k) && p.st === 'ok' && state.t - p.emoteT > 0.6) { p.emote = i.k; p.emoteT = state.t; if (i.k === 'scream') { p.stats.loud += 3; api.noise(p.x, p.y, p.z, 14, pid); } for (const m of mods) guard(m, 'emote', api, pid, i.k); }
       else if (i.t === 'say') { api.emit({ t: 'chat', pid, k: String(i.k).slice(0, 24) }); }
       else if (i.t === 'hit') { for (const m of mods) guard(m, 'hit', api, pid, String(i.k).slice(0, 24)); }
       else if (i.t === 'breath') p.quiet = i.on && p.st === 'hidden' && (p.breath ?? 1) > 0.15 ? 1 : 0;
-      else if (i.t === 'mash') { if (p.hold?.id === i.id && String(i.id).startsWith('core:brace:')) api.mash(p.hold.id.slice(11)); }
+      else if (i.t === 'mash') { if (p.st === 'grabbed') { for (const m of mods) guard(m, 'mash', api, pid); } else if (p.hold?.id === i.id && String(i.id).startsWith('core:brace:')) api.mash(p.hold.id.slice(11)); }
       else if (i.t === 'skip' || i.t === 'here') { for (const m of mods) guard(m, i.t, api, pid, i); } // cutscenes
       else if (i.t === 'hint') { for (const m of mods) guard(m, 'hint', api, pid); }
       else if (i.t === 'carry') { if (!i.on) p.carry = null; }

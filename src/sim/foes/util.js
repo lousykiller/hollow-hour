@@ -1,6 +1,6 @@
 // Shared helpers for hunters. Pure over the plain-JSON state. Keys starting with _ are host bookkeeping: still JSON (a new host
 // needs them) but never drawn.
-import { CHASE } from '../../shared/foes.js';
+import { GRAB } from '../../shared/foes.js'; import { grab } from './grab.js';
 import { DOORS, NIGHTLIGHTS } from '../../shared/mapdata.js';
 import { inGap } from '../../shared/powers.js';
 import { SCRIPT } from '../../shared/script.js';
@@ -119,6 +119,7 @@ export const learn = (s, id) => { s.flags['lesson_' + id] = 1; };
 export function teach(api, id, who, sec = 0) { const T = api.state.taught ||= {}; if (T[id] || !SCRIPT[id]) return false; T[id] = 1; later(api, sec, id, who); return true; }
 // A SECOND CHANCE. With one or two of you there is nobody to come and wake you, so once in every chase, hunt or fight one of you tears loose:
 // the hand closes, the face is there, and then you are out of it and running, and whatever had you needs a moment. The next time it keeps whoever it has.
+// Not where hands take you from behind (GRAB.who, in a chase): there it is the grab instead.
 const SMALL = 2, LOOSE = 2.4, TUCK_S = 6.4;
 export function tearLoose(api, f, p, kind) {
   const s = api.state, C = s.chase || s.boss; if (!C || Math.min(C.n0 ?? 4, size(s)) > SMALL || p.st !== 'ok' || kind === 'longhand') return false; if (C.loose && !(C.id === 'c5' && size(s) === 2 && C.loose !== p.pid && !C.loose2)) return false; if (C.loose) C.loose2 = 1; else C.loose = p.pid; // in the maze a pair has one each: there is no last door to run for
@@ -130,7 +131,11 @@ export function tearLoose(api, f, p, kind) {
 export function caught(api, f, p, kind) {
   if (!canCatch(api, p)) return; if (NEED[kind] && !knows(api.state, NEED[kind]) && !api.state.chase) { // a chase shows itself first: that is what its dread is for
     if (f) blow(api, p, f, kind, 5, 2); return; }
-  if (tearLoose(api, f, p, kind)) return true;
+  if (grab(api, f, p, kind) || !(api.state.chase && !api.state.boss && GRAB.who.includes(kind)) && tearLoose(api, f, p, kind)) return true;
+  return taken(api, f, p, kind);
+}
+/** It has you, and that is that. */
+export function taken(api, f, p, kind) {
   const tuck = kind === 'hush' && !p.tucked; if (tuck) { p.tucked = 1; p.tuck = TUCK_S; } // the first time, they see what it was for (render/scares/tuck.js): everything after it waits that much longer
   api.emit({ t: 'scare', k: 'catch_' + kind, to: p.pid, x: p.x, y: p.y, z: p.z, ...(tuck ? { tuck: 1 } : {}) });
   if (f) { setMode(f, 'grab'); f.modeT = 0; f.tgt = p.pid; f._rch = null; }
@@ -153,12 +158,6 @@ export const caseOf = (s, id) => s.puz.case?.[id] || null;
 export const released = (s, id, old) => s.puz.case ? !!s.puz.case[id]?.done : !!old;
 // Play the release: lines = [[seconds, id, who]]. True once it is over.
 export function release(api, f, dt, lines, secs) { if (f._rel === undefined) { f._rel = 0; for (const [d, id, who] of lines) later(api, d, id, who); api.music('calm'); } f._rel += dt; return f._rel >= secs; }
-// Three or four of you can lose a chase too: two caught in the same one, and neither of them up again, brings everybody back to the night-light.
-// A friend who shakes one of them awake in time has saved the whole party. With two of you it is still both.
-export function lostTwo(api, c, dt) { // c.fell: 1 lying there, 2 already back in bed
-  const s = api.state; if ((c.np ?? size(s)) < 3) return false; const F = c.fell ||= {}; for (const p of list(s)) { if (p.st === 'asleep') F[p.pid] = 1; else if (p.st === 'waking' && F[p.pid]) F[p.pid] = 2; else if (F[p.pid] === 1 || p.st === 'away') delete F[p.pid]; } const n = Object.keys(F).filter(id => s.players[id] && s.players[id].st !== 'away').length; if (n < CHASE.lose) { c.lostT = 0; return false; }
-  c.heat = 1; if ((c.lostT = (c.lostT || 0) + dt) < CHASE.loseT) return false; c.lostT = 0; later(api, 5, 'lost_two', 'house'); api.wipe('chase'); return true;
-}
 // Say something a little later. The queue is state, so a new host still says it.
 /** Playing alone: a pet watches with you in short spells. `flags.pet_busy` tells sim/features/pets.js to leave that one to us. If you are holding him, or sent him in to bite, he is yours. */
 export function petWatch(api, id, at, f, on, B) {

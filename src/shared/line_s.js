@@ -514,7 +514,6 @@ export const LINE_S = {
   letgo_early: 3.4,
   letgo_late: 3.8,
   lift_works: 3.4,
-  lost_two: 4.4,
   made_it_dex: 4.4,
   made_it_ivy: 4,
   made_it_milo: 4.3,

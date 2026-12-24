@@ -1,7 +1,7 @@
 // Authored chases with a fixed route (c1 to c4). The hunter runs the route line and never shortcuts; close in, it goes for you.
 // state.chase = {id, ph:'armed'|'dread'|'run', t, leg, prog, gap, heat, pr:{pid: metres along the route}, h: hunter metres, ...}
-import { CHASES, CHASE, HUSH } from '../../shared/foes.js';
-import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go, scare, sees, petFree, lostTwo, few, nearly } from './util.js'; import { taste } from './habits.js'; import { listenAt, atHide, stopEar } from './listen.js'; import { atGap } from './hush.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
+import { CHASES, CHASE, HUSH, GRAB } from '../../shared/foes.js';
+import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go, scare, sees, petFree, few, nearly } from './util.js'; import { taste } from './habits.js'; import { listenAt, atHide, stopEar } from './listen.js'; import { atGap } from './hush.js'; import { holding } from './grab.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
 
 const lines = {}; // derived from anchors, never state
 function line(api, id) {
@@ -82,11 +82,12 @@ export default {
     }
     // ---- running
     c.nx ||= {};
+    for (const p of list(s)) if (p.st !== 'ok' || p.hold || c.t < 1 || Math.hypot(p.x - (p._ax ?? 1e9), p.z - (p._az ?? 0)) > 0.3) { p._afk = 0; p._ax = p.x; p._az = p.z; } else p._afk += dt; // somebody who put the phone down can help nobody
     for (const p of list(s)) { if (c.pr[p.pid] === undefined) c.pr[p.pid] = Math.max(0, c.h); if (p.st !== 'ok') continue; const q = project(L, p, c.pr[p.pid]); if (q.off < 5) c.pr[p.pid] = q.m; }
     for (const id in c.pr) { const p = s.players[id]; let i = c.nx[id] || 1; while (p && i < L.at.length - 1 && (near(p, L.pts[i], 2.4) && c.pr[id] > L.at[i] - 4 || c.pr[id] > L.at[i] + 3)) i++; c.nx[id] = i; } // the next corner for each of them: the words, the guiding flame
     const hid = list(s).filter(p => p.st === 'hidden' && !c.out[p.pid]), run = upright(s).filter(p => !c.out[p.pid]); if (C.foe === 'arms') run.push(...hid); let lead = 0, last = 1e9; for (const p of run) { lead = Math.max(lead, c.pr[p.pid]); last = Math.min(last, c.pr[p.pid]); }
-    if (lostTwo(api, c, dt)) return;
-    if (!run.length && !hid.length) { c.heat = 1; if (!list(s).some(p => p.st === 'asleep' && !c.out[p.pid])) api.wipe('chase'); return; }
+    if (f && (f.mode === 'hold' || holding(s))) { c.heat = 1; c.gap = 0.5; return; } // it has somebody, and everything waits for how that ends: grab.js
+    if (!hid.length && (!run.length || run.every(p => p._afk > GRAB.afk) && list(s).some(p => p.st === 'asleep' && !c.out[p.pid]))) { c.heat = 1; api.wipe('chase'); return; } // nobody left on their feet, whether they lie here or in bed
     c.prog = Math.max(c.prog, lead / L.len); c.leg = pointAt(L, lead).i; if (last < 1e9) c.gap = Math.max(0, last - c.h); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);
     C.beats.forEach((b, i) => { if ((b.t !== undefined && c.t >= b.t) || (b.p !== undefined && c.prog >= b.p && (!b.dog || c.gap < 7 || c.prog > 0.9))) beatKey(b, i); }); // the small wolf steps in when she is close enough for it to matter
     for (const [d, , until] of C.lock || []) if (until < 90 && c.leg >= until - 1 && lead >= L.at[until] - 2 && s.doors[d]?.locked) { api.unlock(d); api.openDoor(d); }
@@ -98,12 +99,13 @@ export default {
     if (C.endFlag ? s.flags[C.endFlag] : C.gate ? c.gate >= 1 && all && !(c.t - c.held < HELD) : all) { C.beats.forEach((b, i) => b.end && beatKey(b, i)); return C.safe && !C.over ? shutIn(api, c, C, 0) : finish(api); }
     const slow = Math.max(CHASE.floor / CHASE.mid, Math.pow(of(c, CHASE.deathSlow), c.tries)) * of(c, C.pace) * (c.loose && !(c.np === 1 && c.tries) && id !== 'c1' && !(id === 'c3' && c.np === 1) ? CHASE.stung : 1); // you got away from it once, and it did not like that
     if (c.dog && f) { stroke(api, c, f, L, dt); if (c.paused > 0) return; }
-    if (c.paused > 0) { c.paused -= dt; if (f) setMode(f, C.foe === 'suet' ? 'stunned' : 'still'); if (C.foe !== 'arms') return; }
+    if (c.paused > 0) { c.paused -= dt; if (f && !(f._reel > 0)) setMode(f, C.foe === 'suet' ? 'stunned' : 'still'); if (C.foe !== 'arms') return; }
     // Never more than a room behind, whoever you are: out of sight it covers ground faster than you can; at your heels it is only as fast as `pace` says.
     // While somebody has a shoulder to a door it comes on slowly, looking at them. That is the worst part, and it is what gives them the time.
     const near1 = CHASE.close * slow * lerpT(of(c, CHASE.away), 1, c.t / CHASE.awayT), work = run.some(p => p.hold) || C.atEnd && s.flags[C.atEnd];
     const pace = (near1 + (CHASE.far - near1) * Math.pow(clamp((c.gap - CHASE.closeGap) / (CHASE.farGap - CHASE.closeGap), 0, 1), CHASE.bend) + clamp((c.gap - CHASE.farGap) * 0.25, 0, CHASE.rush)) * (work && c.gap < CHASE.farGap ? CHASE.savour : 1);
     if (C.foe === 'arms') return front(api, c, C, L, run, pace, dt);
+    if (c.off > 0) return emerge(api, f, c, L, run.length ? run : hid, dt);
     if (seek(api, f, c, L, run, hid, pace, dt) || fumble(api, f, c, C, L, run, pace, dt)) return;
     hunt(api, f, c, C, L, run, pace, dt);
   },
@@ -128,7 +130,7 @@ export default {
 function crew(api, c) {
   const s = api.state; c.in ||= Object.fromEntries(list(s).map(p => [p.pid, 1])); c.gone ||= {}; let n = 0;
   for (const p of list(s)) { if (p.st === 'away') { c.gone[p.pid] = 1; continue; } if (!c.in[p.pid]) { c.in[p.pid] = 2; c.out[p.pid] = 1; } if (c.gone[p.pid]) { delete c.gone[p.pid]; if (c.ph === 'run' && (c.pr[p.pid] ?? 0) < c.h + 3) c.out[p.pid] = 1; } if (c.in[p.pid] === 1) n++; }
-  n = Math.max(1, n); if (n < c.np && c.ph === 'run') { c.loose = null; c.paused = Math.max(c.paused || 0, 2.5); } c.np = n;
+  n = Math.max(1, n); if (n < c.np && c.ph === 'run') { c.loose = null; c.grabs = {}; c.paused = Math.max(c.paused || 0, 2.5); } c.np = n;
 }
 const of = (c, a) => a[clamp(c.np || 1, 1, a.length) - 1];
 const lerpT = (a, b, t) => a + (b - a) * clamp(t, 0, 1); // four of you do not get through a door as fast as one: it is slower off the mark, and at full pace after `awayT`
@@ -173,6 +175,14 @@ function stroke(api, c, f, L, dt) {
 /** how long it has got nowhere at all, and nobody has got away from it either. Somebody stands where it cannot come: in a lamp, behind the furniture, far off the way */
 function standing(c, f, dt) { const o = c.stood; if (!o || Math.hypot(f.x - o.x, f.z - o.z) > 0.6 || Math.abs(f.y - o.y) > 1) c.stood = { x: f.x, y: f.y, z: f.z, t: 0 }; else o.t += dt; return c.stood.t; }
 const STOOD = { off: 2, lamp: 6, last: 9 }; // it leaves the way to come for you; it has had enough of your lamp; it gets you all the same
+// She has put one of them down. She is not there any more, and for as long as that lasts a friend can get to them. Then she is, behind whoever is closest,
+// far enough off that somebody quick is just done in time.
+function vanish(api, f, c) { c.off = GRAB.gone; f.vis = 0; f.tgt = null; f._rch = null; f._path = null; c.astray = 0; c.stood = null; api.sfx('hush_leave', f.x, f.y + 1, f.z); api.music('silence'); }
+function emerge(api, f, c, L, ps, dt) {
+  const s = api.state; c.gap = 14; c.heat = 0.55; if ((c.off -= dt) > 0) return; const p = [...ps].sort((a, b) => dist(a, f) + Math.abs(a.y - f.y) * 2 - dist(b, f) - Math.abs(b.y - f.y) * 2)[0]; if (!p) { c.off = 0.1; return; }
+  const m = c.pr[p.pid], spots = [m - GRAB.off, m - GRAB.off - 3, m + GRAB.off + 1, m - GRAB.off + 3, m - 7].filter(q => q > 0 && q < L.len).map(q => [q, pointAt(L, q)]), out = q => ps.every(o => dist(o, q) > 6.5 && (Math.abs(o.y - q.y) > 2 || !clear(api, o, q, 1.5, 1.8))), [h, q] = spots.find(([, q]) => out(q)) || spots.find(([, q]) => ps.every(o => dist(o, q) > 6.5)) || spots[0] || [0, L.pts[0]];
+  c.off = 0; c.h = h; Object.assign(f, { x: q.x, y: q.y, z: q.z, vis: 1, tgt: p.pid }); f.yaw = yawTo(f, p); setMode(f, 'chase'); api.music('chase'); api.sfx('hush_glide', f.x, f.y + 1, f.z);
+}
 // Somebody's hands are on a door that will not open. It has time. It comes up behind them slowly, stops, and tilts its head; and only when it has seen enough does it reach out.
 function fumble(api, f, c, C, L, run, pace, dt) {
   const s = api.state, end = L.pts[L.pts.length - 1], doors = Object.keys(C.bars || {}).filter(d => s.doors[d].locked === 'stuck').map(d => [d, api.world.doorById[d]]); if (C.endFlag && s.flags[C.atEnd] && !s.flags[C.endFlag]) doors.push(['end', end]);
@@ -180,7 +190,7 @@ function fumble(api, f, c, C, L, run, pace, dt) {
   M[at[0]] = (M[at[0]] || 0) + dt; trail(f, api.t); f.tgt = p.pid; f._rch = null; c.stood = null; c.gap = dist(p, f); c.heat = 1; setMode(f, f.kind === 'suet' ? 'idle' : 'still'); turn(f, yawTo(f, p), 3, dt); return true;
 }
 function hunt(api, f, c, C, L, run, pace, dt) {
-  const s = api.state; trail(f, api.t); if (C.foe === 'hush') { const open = run.filter(p => !inLamp(s, p)); if (open.length) run = open; else if (run.some(p => dist(p, f) < 4)) { setMode(f, 'still'); turn(f, yawTo(f, run[0]), 3, dt); if (standing(c, f, dt) > STOOD.lamp) { c.stood = null; c.fool = 6; c.back = Math.max(0, c.h); api.sfx('hush_leave', f.x, f.y, f.z); } return; } } if (f.mode === 'grab') { if (f.modeT < 1.5) return; setMode(f, 'chase'); }
+  const s = api.state; trail(f, api.t); if (C.foe === 'hush') { const open = run.filter(p => !inLamp(s, p)); if (open.length) run = open; else if (run.some(p => dist(p, f) < 4)) { setMode(f, 'still'); turn(f, yawTo(f, run[0]), 3, dt); if (standing(c, f, dt) > STOOD.lamp) { c.stood = null; c.fool = 6; c.back = Math.max(0, c.h); api.sfx('hush_leave', f.x, f.y, f.z); } return; } } if (f.mode === 'grab') { if (f.modeT < 1.5) return; setMode(f, 'chase'); if (c.close && C.foe === 'hush') return vanish(api, f, c); }
   for (const [i, sec, fx] of C.pause || []) if (!c.pd[i] && c.h >= L.at[i] - 0.5) { c.pd[i] = 1; c.paused = sec; api.emit({ t: 'fx', k: 'crash', x: f.x, y: f.y, z: f.z }); api.sfx(fx, f.x, f.y + 1, f.z); api.shake(0.4); return; }
   if (C.vault && !c.pd.v && c.vaulted && near(f, api.anchors[C.vault], 1.6)) { c.pd.v = 1; c.paused = 1.2; return; }
   if (C.vault && run.some(p => p.anim === 'vault' && near(p, api.anchors[C.vault], 2))) c.vaulted = 1;
@@ -188,11 +198,13 @@ function hunt(api, f, c, C, L, run, pace, dt) {
   if (C.foe === 'hush') { c.lit = Math.max(0, (c.lit || 0) - dt); if (!c.lit && run.some(p => p.torch && dist(p, f) < HUSH.lightR && Math.abs(wrap(yawTo(p, f) - p.yaw)) < HUSH.lightCone && clear(api, p, f, 1.5, 1.8))) { c.lit = HUSH.stallCd; c.paused = 1.2; api.sfx('hush_flinch', f.x, f.y + 2, f.z); return; } }
   const got = tryReach(api, f, run, HUSH.reach, HUSH.reachT, dt); if (got) { caught(api, f, got, C.foe); return; }
   // close and in plain view: straight at them. Otherwise run the line.
-  const prey = run.reduce((a, p) => !a || dist(p, f) - taste(s, p) < dist(a, f) - taste(s, a) ? p : a, null);
+  // It has just put somebody down: now it wants whoever is closest, whatever their habits, and it turns round for whoever comes back for them.
+  if (c.close && (c.closeT = (c.closeT || 0) + dt) > GRAB.after) { c.close = null; c.closeT = 0; } const want = p => dist(p, f) + Math.abs(p.y - f.y) * 2 - (c.close ? 0 : taste(s, p));
+  const prey = run.reduce((a, p) => !a || want(p) < want(a) ? p : a, null), back = prey && c.h > 0 && c.pr[prey.pid] < c.h - 3 && dist(prey, f) < GRAB.turn && Math.abs(prey.y - f.y) < 2;
   f.tgt = prey?.pid || null; let r; const idle = standing(c, f, dt), open = prey && Math.abs(prey.y - f.y) < 1 && dist(prey, f) < 4.5 && clear(api, f, prey, 1, 1);
   if (prey && idle > STOOD.last) { c.stood = null; c.astray = 0; caught(api, f, prey, C.foe); return; }
-  if (prey && idle > STOOD.off && !open) c.astray = 1; if (c.astray && (!prey || open || c.pr[prey.pid] > c.h + 3)) c.astray = 0;
-  if (c.astray) { const was = c.stood, g = go(api, f, prey, pace, dt); if (g === 'stuck') c.stood = was; r = { door: g === 'door' ? f._door : null }; const q = project(L, f, Math.max(0, c.h), 6, 8); if (q.off < 2) c.h = Math.max(c.h, q.m); } // they left the way, and stand somewhere else. So does it
+  if (prey && (idle > STOOD.off || back) && !open) c.astray = 1; if (c.astray && (!prey || open || c.pr[prey.pid] > c.h + 3)) c.astray = 0;
+  if (c.astray) { const was = c.stood, g = go(api, f, prey, pace, dt); if (g === 'stuck') c.stood = was; r = { door: g === 'door' ? f._door : null }; const q = project(L, f, Math.max(0, c.h), 12, 8); if (q.off < 2) c.h = back ? q.m : Math.max(c.h, q.m); } // they left the way, and stand somewhere else. So does it
   else if (open) { if (dist(prey, f) > 0.55) r = stepTo(api, f, prey, Math.min(pace * dt, dist(prey, f) - 0.5), dt); const q = project(L, f, Math.max(0, c.h), 3, 8); if (q.off < 3) c.h = Math.max(c.h, q.m); }
   else { if (c.h < 0) { const q = L.pts[0]; r = stepTo(api, f, q, pace * dt, dt); if (!r.door) c.h = Math.min(0, -dist(f, q)); if (dist(f, q) < 0.2) c.h = 0.01; }
     else { const cap = Math.max(...run.map(p => c.pr[p.pid]), c.h), q = pointAt(L, Math.min(cap, c.h + 0.9)); r = stepTo(api, f, q, pace * dt, dt); if (!r.door && dist(f, pointAt(L, c.h)) < 1.6) c.h = Math.min(cap, c.h + pace * dt); } }

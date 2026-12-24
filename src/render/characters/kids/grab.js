@@ -1,11 +1,12 @@
 // Caught from behind, fighting it, tearing loose; or going down, lying there, and a friend hauling them up. The one who catches them is somebody else's file (characters/ and scares/).
 //   grabbed   s.effort 0..1 how hard they fight, s.slip 0..1 how nearly they are out     breakfree  0.6 s, and it ends in a full run
+//   ram       0.6 s, a friend throws themselves at whatever has you
 //   downing   0.9 s from her hands to the floor     downed  s.near 1: a friend is close, and a hand goes up     haul / hauled  s.beat 0..1 up to each heave, s.up 0..1
 import * as THREE from 'three';
 import { clamp, lerp, smooth } from '../core.js';
 import { arm, fist, leg, plant, legOf, ACTORS } from './acting.js';
 const sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, PI = Math.PI, TAU = PI * 2;
-export const HELD = new Set(['grabbed', 'breakfree', 'downing', 'downed', 'haul', 'hauled']);
+export const HELD = new Set(['grabbed', 'breakfree', 'downing', 'downed', 'haul', 'hauled', 'ram']);
 /** How each of them fights: tw twist, el elbows thrown back, claw hands at her fingers, kick feet, low how deep they sink, out how far they lean out of her hands, hz how quick, wide the stance */
 const WAY = {
   milo: { tw: 0.42, el: 0.75, claw: 0.35, kick: 1.3, low: 0.06, out: 0.34, hz: 1.35, wide: 0.12 }, // all of him at once, in no order
@@ -60,6 +61,15 @@ export function breakfree(P, kind, ph, at, t, s, v0) {
   P.rot('spine', -0.34 * tear - 0.2 * trip, 0.2 * tear * side, 0.1 * trip * side); P.rot('chest', -0.1 * tear, 0.3 * look * side, 0); P.rot('neck', 0.14 * tear + 0.1 * trip, 0.4 * look * side, 0); P.rot('head', 0.25 * tear + 0.12 * trip, 0.75 * look * side, 0);
   for (const [S, d] of [['L', -1], ['R', 1]]) { const f = d * side; P.rot('sh' + S, -1.1 * tear + (f < 0 ? 0.7 : -0.3) * trip, 0, d * (0.35 * tear + 0.45 * trip)); P.rot('el' + S, -0.9 * tear - 0.5 * trip); fist(P, S, -0.5 * tear - 0.4 * trip, -0.4 * tear - 0.3 * trip); }
   return look > 0.4 ? 'scared' : at < 0.3 ? 'grit' : 'scared';
+}
+
+/** a friend goes into her with everything they have: both hands and the whole body behind them, stopped dead by the hit, and one step back out of it. Dex goes in with the shoulder */
+export function ram(P, kind, at, t) {
+  const k = legOf(P) / 0.83, ank = ankle(P), dex = kind === 'dex', go = smooth(0, 0.1, at) * smooth(0.6, 0.3, at), hit = smooth(0.05, 0.12, at) * smooth(0.3, 0.14, at), off = smooth(0.26, 0.42, at) * smooth(0.62, 0.48, at), y = P.rig.by.hips.userData.base.y;
+  P.mov('hips', 0, (-0.13 * go - 0.03 * off) * k, (-0.3 * go + 0.05 * hit + 0.06 * off) * k); P.rot('hips', -0.34 * go + 0.1 * off, dex ? 0.5 * go : 0.12 * go, 0); P.rot('spine', -0.3 * go + 0.14 * hit + 0.12 * off, dex ? 0.3 * go : 0, 0); P.rot('chest', -0.14 * go + 0.1 * hit, dex ? 0.24 * go : -0.08 * go, dex ? -0.12 * go : 0); P.rot('neck', 0.2 * go, dex ? -0.45 * go : 0, 0); P.rot('head', 0.42 * go - 0.2 * hit, dex ? -0.55 * go : 0.1 * go, 0.06 * hit);
+  plant(P, 'L', -0.12 * k, ank, lerp(-0.06, -0.5, go) * k, 0.1 * go, 0.12); plant(P, 'R', 0.13 * k, ank + 0.02 * go, lerp(0.08, 0.42, go) * k, -0.6 * go, -0.15);
+  for (const [S, d] of [['L', -1], ['R', 1]]) { arm(P, S, 0.35 + 0.5 * off, 0.1, 0.2 + 0.3 * off, 0.7); const lead = dex && d > 0; if (go > 0.02) reach(P, S, lead ? 0.1 : d * 0.13, (y + (lead ? 0.34 : 0.42) * k), (lead ? -0.36 : -0.3 - 0.46 * (1 - 0.18 * hit)) * k - 0.2 * go, d * 0.8, -0.6, 0.3, go * (lead ? 0.7 : 1)); fist(P, S, lead ? 0.9 : lerp(0.35, -0.15, go), lead ? 0.9 : lerp(0.4, 0.1, go), 0); }
+  return at < 0.42 ? 'grit' : 'scared';
 }
 
 // ------------------------------------------------------------------------------------------------ on the floor, and up again

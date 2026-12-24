@@ -22,9 +22,19 @@ export function rig(n, seed = 1, skill = 0.6, given = null) {
       return { mx: 0, mz: 1, yaw: Math.atan2(-(q.x - m.x), -(q.z - m.z)), sprint: !!o.sprint, sneak: !!o.sneak, jump: !!o.jump };
     },
     face: (b, at) => Math.atan2(b.m.x - at.x, b.m.z - at.z),
+    /** In its hands: a moment to understand, then a thumb as fast as this one is. Five to seven taps a second is what people do. */
+    tap(b, p) { b.m.stam = Math.max(b.m.stam, 0.6); b.m.winded = 0; b.tapT ??= 0.25 + R() * 0.45 * (1.4 - b.skill); if ((b.tapT -= STEP) <= 0) { g.intent(b, { t: 'mash', id: 'grab' }); b.tapT += 1 / (3.6 + 3.2 * b.skill + R() * 1.4); } },
+    /** A friend is held: some run in and knock it off them. A friend is down: some go and get them up, when it is not standing right there. */
+    help(b, p) {
+      const c = s.chase; if (!c || s.boss || c.out?.[b.pid]) return null; const held = Object.entries(s.players).find(([id, o]) => id !== b.pid && o.st === 'grabbed' && o.grab.n > 1), H = b.mem;
+      if (held) { const o = held[1], f = s.foes[o.grab.by]; H.heldT = (H.heldT || 0) + STEP; if (H.heldT === STEP) H.brave = R() < 0.45 + 0.45 * b.skill && g.dist(o, p) < 16; if (H.heldT < 0.7 || !H.brave || !f) return null; const q = g.prompts(b).find(q => q.id === 'grab:knock'); if (q) { g.intent(b, { t: 'use', id: q.id }); return {}; } return g.walk(b, f, { sprint: true, stop: 0.3 }); } H.heldT = 0;
+      const f = Object.values(s.foes).find(q => q.vis !== 0 && q.tgt !== undefined && (q.kind === 'hush' || q.kind === 'suet')), down = Object.entries(s.players).filter(([id, o]) => id !== b.pid && o.st === 'asleep' && Math.abs(o.y - p.y) < 2 && g.dist(o, p) < 18).sort((x, y) => g.dist(x[1], p) - g.dist(y[1], p))[0]; if (!down || !f) return null;
+      const id = 'core:wake:' + down[0], o = down[1], k = down[0] + ':' + (o.stats.naps); if (H.downK !== k) { H.downK = k; H.goes = R() < 0.35 + 0.5 * b.skill; } const safe = g.dist(f, o) > (p.hold?.id === id ? 4 : 6.5) && g.dist(f, p) > 4; if (!H.goes || !safe || Object.entries(s.players).some(([q, z]) => q !== b.pid && z.hold?.id === id)) { if (p.hold?.id === id) g.intent(b, { t: 'hold', id, on: false }); return null; }
+      if (g.dist(o, p) < 1.7) { if (p.hold?.id !== id) g.intent(b, { t: 'hold', id, on: true }); return {}; } return g.walk(b, o, { sprint: true, stop: 1 });
+    },
     /** every bot thinks and walks one step; the simulation itself is not advanced */
     move(brain) {
-      for (const b of bots) { const p = g.me(b); if (!p || p.st === 'away') continue; let inp = p.st === 'ok' ? brain(b, p) || {} : {}; if (b.wait > 0) { b.wait -= STEP; inp = { ...inp, mz: 0, mx: 0 }; } if (inp.yaw === undefined) inp.yaw = b.m.yaw; inp.torch = b.torch;
+      for (const b of bots) { const p = g.me(b); if (!p || p.st === 'away') continue; let inp = p.st === 'ok' ? g.help(b, p) || brain(b, p) || {} : {}; if (p.st === 'grabbed') g.tap(b, p); else b.tapT = null; if (b.wait > 0) { b.wait -= STEP; inp = { ...inp, mz: 0, mx: 0 }; } if (inp.yaw === undefined) inp.yaw = b.m.yaw; inp.torch = b.torch;
         const open = id => !!s.doors[id]?.open; b.m.update(inp, STEP, W, open, { frozen: p.st !== 'ok', carrying: p.carry === 'wren', arena: !!s.boss, slow: p.snag > 0 ? 0 : 1 }); const q = b.m.pose(), h = g.hands && p.hold && handOf(p.hold.id); if (!h) b.mem.h0 = s.t; if (h?.pace) { const M = b.mem; if ((M.ht = (M.ht || 0) - STEP) <= 0) { M.ht = 0.4 + R() * 0.9; M.hs = R() < 0.14 ? 0 : 0.7 + R() * 0.9; } M.hand = (M.hand || 0) + (s.t - (M.h0 ?? s.t) < 0.5 ? 0 : M.hs) * h.pace * STEP; q.hand = M.hand; } sim.pose(b.pid, q); p.seen = s.t; } },
     step(brain) { g.move(brain); sim.step(STEP); g.flush(); },
   };
@@ -38,7 +48,6 @@ export function runner(g, route, opt = {}) {
   return (b, p) => {
     const s = g.s, c = s.chase, sk = b.skill; if (!c || !c.pr) return { yaw: b.m.yaw }; const key = c.id + ':' + (c.tries || 0); if (b.key !== key) { b.key = key; b.leg = 1; b.react = 0.3 + g.R() * 1.6 * (1.3 - sk); } if (c.ph !== 'run') return { yaw: b.m.yaw }; if ((b.react -= STEP) > 0) return {};
     const f = Object.values(s.foes).find(q => q.tgt !== undefined && q.vis), gap = f ? g.dist(f, p) : c.gap; let q = pts[b.leg];
-    const mate = Object.entries(s.players).find(([id, o]) => id !== b.pid && o.st === 'asleep' && g.dist(o, p) < 6); if (mate && gap > 9 && g.R() < 0.5) { if (g.dist(mate[1], p) < 1.8) { if (p.hold?.id !== 'core:wake:' + mate[0]) g.intent(b, { t: 'hold', id: 'core:wake:' + mate[0], on: true }); return {}; } return g.walk(b, mate[1], { sprint: true }); }
     if (b.leg < pts.length - 1 && g.dist(q, b.m) < 1.0 && Math.abs(q.y - b.m.y) < 1) { b.leg++; q = pts[b.leg]; const e = 1.1 - sk; if (g.R() < 0.22 * e) b.wait = 0.3 + g.R() * 1.3; if (g.R() < 0.07 * e) { b.lost = 0.8 + g.R() * 1.6; }
       for (const d of g.prompts(b)) if (d.id.startsWith('core:slam:') && g.R() < sk * 0.7) { b.slam = d.id; break; } }
     const bar = g.prompts(b).find(d => d.id.startsWith('chase:bar')); if (bar) { if ((b.fum = b.fumId === bar.id ? b.fum + STEP : 0, b.fumId = bar.id, b.fum) < FUMBLE) return {}; if (p.hold?.id !== bar.id) g.intent(b, { t: 'hold', id: bar.id, on: true }); return {}; }

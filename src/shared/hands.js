@@ -21,15 +21,29 @@ export const HANDS = {
   'cases:hand': { k: 'hand', ask: 'Hold on, and walk with her' }, 'cases:hand2': { k: 'hand', ask: 'Hold on, and walk with her' },
   'pull:string': { k: 'pull', pace: 0.9, coast: 0.8, max: 1.2, ask: 'Pull, again and again' },   // the strings at the end of a boss: sim/foes/pull.js
   'letgo:hand': { k: 'hand' },
+  'core:wake:': { k: 'beat', pace: 1.25, per: 1, tick: 'cloth', ask: 'Swipe up when the ring closes' },   // a friend is down: one heave to a beat. The prompt's `hold` is heaves times BEAT.every
 };
+/** The beat: a ring closes every `every` seconds, and a swipe up that ends within `ok` of it is a heave. A swipe at the wrong time costs `miss` seconds. */
+export const BEAT = { every: 0.8, ok: 0.2, miss: 1, up: 34, lead: 0.7 };
 const KEYS = Object.keys(HANDS);
 /** The hand task behind a prompt id, or undefined. A name that ends early covers all that begin with it. */
-export const handOf = id => HANDS[id] ?? HANDS[KEYS.find(k => /[:a-z]$/.test(k) && id?.startsWith(k) && /^\d*$/.test(id.slice(k.length)))];
+export const handOf = id => HANDS[id] ?? (id?.startsWith('core:wake:') ? HANDS['core:wake:'] : undefined) ?? HANDS[KEYS.find(k => /[:a-z]$/.test(k) && id?.startsWith(k) && /^\d*$/.test(id.slice(k.length)))];
 export const STILL_S = 5, STILL = 0.5;
 
 const TAU = Math.PI * 2, STEP = 7, STROKE = 64, LONG = 104;   // px: how often the path is looked at, one stroke, and where a stroke stops counting until the thumb comes back
+/** Heaves on a beat. tick(dt) runs the ring; ring goes 1 to 0 and closes at 0. hit counts heaves, off is above 0 while a miss is being paid for. */
+function createBeat() {
+  let run = 0, spent = false, t = BEAT.every - BEAT.lead;
+  const T = { n: 0, a: 0, s: 0, moved: 0, ring: 1, off: 0, hit: 0, miss: 0,
+    tick(dt) { if (T.off > 0) { T.off = Math.max(0, T.off - dt); if (!T.off) t = 0; T.ring = 1; return; } t += dt; T.ring = Math.max(0, 1 - t / BEAT.every); if (t > BEAT.every + BEAT.ok) t -= BEAT.every; }, // a beat nobody took costs nothing but itself
+    lift() { run = 0; spent = false; },
+    move(dx, dy) { T.moved += Math.hypot(dx, dy); if (dy > 0) { run = 0; if (dy > 1.5) spent = false; return; } run -= dy; T.s = Math.min(1, run / BEAT.up); if (spent || run < BEAT.up || T.off > 0) return; spent = true;
+      if (Math.abs(t - BEAT.every) <= BEAT.ok) { T.n += 1; T.hit++; t -= BEAT.every; } else { T.off = BEAT.miss; T.miss++; } } };
+  return T;
+}
 /** Follows one thumb. move(dx, dy) in px. n grows with the work done; a turns with it for the picture; s is where in a stroke the thumb is, 0 to 1. */
 export function createThumb(k) {
+  if (k === 'beat') return createBeat();
   let x = 0, y = 0, dir = null, sum = 0, way = 0, run = 0;
   const T = { n: 0, a: 0, s: 0, moved: 0, move(dx, dy) {
     T.moved += Math.hypot(dx, dy); if (k === 'turn') {
@@ -55,5 +69,6 @@ export function grip(p, dt) {
   h.still = Math.abs(d) > 0.001 ? 0 : r2((h.still || 0) + dt); h.m = Math.round(((h.m || 0) + (d / dt / g.pace - (h.m || 0)) * Math.min(1, dt / 0.25)) * 1000) / 1000;
   const was = h.w || 0, fell = Math.abs(was) - dt / g.coast, rest = Math.sign(was) * Math.max(0, fell);
   h.w = r2(Math.max(-1, Math.min(g.max, g.back && h.m < -0.15 ? h.m : was < 0 && h.m < 0.15 ? rest : Math.max(h.m, rest))));
+  if (g.k === 'beat') { h.w = Math.max(0, d) / dt / g.pace; if (h.still > STILL_S) h.w = STILL; return h.w; } // every heave counts in full, at once
   if (h.still > STILL_S) { h.w = Math.max(h.w, g.still ?? STILL); if (!g.back) h.n = Math.round((h.n + g.pace * STILL * dt) * 1000) / 1000; } return h.w;
 }

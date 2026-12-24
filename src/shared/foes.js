@@ -27,8 +27,14 @@ export const KEEPER = { breath: 8.5,
   cx: 0, cz: -19, y: 20, r: 9.6, handSpeed: 0.6, handPace: [0.72, 1, 1, 1], handH: 0.6, handW: 0.18, handR: 9.6, inner: 2.2, tell: 1.5, twice: 1.05, slamR: 1.7, slamCd: [3.8, 3.2, 2.8, 2.5], hits: [4, 5, 6, 6],
   face: 1.8, faces: [3, 4, 6, 8], windDown: [7, 6.5, 5, 4], reg: 24, dark: [12, 10, 9, 8], darkT: 0.9, burn: 4.6, reach: [13, 10, 8, 7], reachTell: [1.9, 1.7, 1.5, 1.5], reachR: 1.15, shutEvery: 8, shutT: 3, jetTell: 1, jetR: 1.1, jetEvery: [4.8, 4, 3.4, 3], cone: 0.24,
 };
+// THE GRAB (sim/foes/grab.js). In every chase by these: the first time you tap free, the second time only a friend gets it off you, then you are down.
+//   first: seconds you have. tap / drain: what one tap is worth and what is lost a second, so three and a half taps a second just make it and six take about 2 s with the moment you need to understand.
+//   second: seconds you hold out, not tapping and tapping hard. alone: nobody can come, so it is short. stun: seconds it reels. thrown: when a light or a heavy thing hit it.
+//   gone, off: after she has put somebody down she is nowhere for a while, and then she is this many metres from whoever is closest. That is the time a friend has.
+//   down: seconds you lie there before she carries you off to bed. beats: heaves to get somebody up (shared/hands.js, BEAT).
+export const GRAB = { afk: 15 /* a friend who has not moved for this long can help nobody */, who: ['hush', 'suet'], first: 3.3, tap: 0.135, drain: 0.12, gone: 2.4, off: 11, second: [2.6, 4.5], alone: 1.7, full: 6, land: 0.15, behind: 0.55, stun: 2, thrown: [2, 3], reach: 2, hitCd: 7, after: 8, turn: 14, down: 30, sink: 0.5, beats: 4, beatsDex: 3 };
 // fumble: seconds, at each door that has to be forced, in which it only stands there and watches from `arm` metres away, by party size: alone you have nobody to look behind you while your hands are full. fumbleEnd: the same at the kitchen key, which is short enough by itself now.
-export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, fumble: [4, 2.5, 1.5, 1.5], fumbleEnd: [1.5, 0, 0, 0], arm: 2.4, deathSlow: [0.78, 0.86, 0.88, 0.88], lose: 2, loseT: 2.5, floor: 3.2, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
+export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, fumble: [4, 2.5, 1.5, 1.5], fumbleEnd: [1.5, 0, 0, 0], arm: 2.4, deathSlow: [0.78, 0.86, 0.88, 0.88], floor: 3.2, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
 
 // Rooms the Hush patrols once the first hunt is over, with a flag that must be set for the room to count. She never enters `barred`.
 export const PATROL = [
@@ -46,17 +52,17 @@ export const BARRED = ['yard', 'odette', 'workshop', 'tower', 'cellar', 'cellars
 // signs = where to run, in the words at the top of the screen, by the next point of the route each player still has ahead (state.chase.nx[pid]). Only while players are learning (acts 1 and 2). Running away is the one thing the game always says plainly.
 // On another try there is nothing left to show: the lights go almost at once.
 export const CHASES = {
-  c1: { step: 'a1_hunt', foe: 'hush', hs: { x: -8.4, y: 0, z: -7.2, ry: 90 }, dread: 8, first: { hear: 1.5, seen: 0.9, wait: 5.2, gone: 1.7 }, pace: [0.72, 0.84, 0.84, 0.84], start: 'c1_s', startR: 4,
+  c1: { step: 'a1_hunt', foe: 'hush', hs: { x: -8.4, y: 0, z: -7.2, ry: 90 }, dread: 8, first: { hear: 1.5, seen: 0.9, wait: 5.2, gone: 1.7 }, pace: [0.81, 1.04, 1.1, 1.13], start: 'c1_s', startR: 4,
     route: ['c1_s', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'c1_5', 'c1_6', 'c1_7', 'c1_8', 'c1_g', 'c1_5', 'c1_4', 'c1_3', 'c1_2', 'c1_1', 'c1_end'], // the dining room door stays jammed: back the long way, through the dark parlor
     signs: [[1, 'RUN. Through the parlor!'], [3, 'RUN. Out to the main hall!'], [5, 'RUN. Up the stairs!'], [7, 'RUN. Along the balcony!'], [9, 'RUN. Down the other stairs!'], [10, 'RUN. Back through the parlor!'], [14, 'RUN. To the kitchen door!'], [15, 'Force the key in the kitchen door!']],
     lock: [['d_dining', 0, 99]], vault: 'va_sofa', atEnd: 'c1_door', endFlag: 'kitchen_open', done: 'hunt1_done',
     beats: [{ d: 0, sfx: 'lullaby_groan', at: 1 }, { d: 0.1, sfx: 'door_creak', at: 1 }, { d: 0.8, sfx: 'hush_step', at: 1 }, { d: 1.3, sfx: 'hush_step', at: 1 }, { dark: 1, scene: 'lights_die', lights: 'off', sfx: 'hush_glide', at: 1 }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
-  c2: { step: 'a2_chase', foe: 'suet', hs: { x: -20.6, y: -5, z: 6.2, ry: 270 }, dread: 3.2, pace: [0.83, 0.94, 0.92, 0.9], start: 'c2_s', startR: 5,
+  c2: { step: 'a2_chase', foe: 'suet', hs: { x: -20.6, y: -5, z: 6.2, ry: 270 }, dread: 3.2, pace: [0.93, 1.18, 1.22, 1.22], start: 'c2_s', startR: 5,
     route: ['c2_s', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'c2_6', 'c2_7', 'c2_8', 'c2_9', 'c2_10', 'c2_11', 'c2_12', 'c2_13', 'c2_14', 'c2_15', 'c2_16', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'gu_way', 'c2_end'], keep: 1, safe: 'd_guest', over: 1 /* the scene over_cook_run tells the rest */,
     signs: [[1, 'RUN. Between the wine racks!'], [7, 'RUN. The stairs up!'], [10, 'Shoulder the door open!'], [11, 'RUN. Straight through the kitchen!'], [14, 'RUN. Round the long table!'], [17, 'RUN. Through the parlor!'], [19, 'Shoulder the door open!'], [20, 'RUN. Into the guest room, to the light!']],
     pause: [[1, 1.8, 'crash'], [4, 0.8, 'crash'], [6, 0.6, 'crash'], [10, 0.8, 'wedge']], vault: 'va_crate', lock: [['d_dining', 0, 99]], bars: { d_cstair: [2.2, 2.8, 3.4, 4], d_parlor: [1.5, 2.4, 3, 3.6] }, done: 'cook_done',
     beats: [{ d: 0, scare: 'cook_there' }, { d: 0.9, say: 'c2_suet_start', who: 'suet' }, { p: 0.84, lights: 'off', rooms: ['foyer'], sfx: 'lamp_gutter' }] }, // the hall goes dark, and there is one warm door in it
-  c3: { step: 'a3_carry', foe: 'hush', hs: 'c3_hs', dread: 3, pace: [1.1, 0.66, 0.69, 0.72], start: 'c3_s', startR: 6, carry: true,
+  c3: { step: 'a3_carry', foe: 'hush', hs: 'c3_hs', dread: 3, pace: [1.22, 0.76, 0.93, 0.92], start: 'c3_s', startR: 6, carry: true,
     route: ['c3_s', 'c3_1', 'c3_2', 'c3_3', 'c3_4', 'c3_5', 'c3_6', 'c3_7', 'c3_8', 'c3_9', 'c3_10', 'c3_11', 'c3_12', 'c3_13', 'c3_14', 'gu_way', 'c3_end'], safe: 'd_guest', over: 1, signs: [[1, 'RUN. Through the nursery!'], [4, 'RUN. Down the west hall!'], [6, 'Shoulder the door open!'], [7, 'RUN. Down the back stairs!'], [8, 'RUN. Through the kitchen!'], [10, 'RUN. Through the dining room!'], [13, 'Shoulder the door open!'], [14, 'RUN. Into the guest room, to the light!']], shut: 'd_piproom', vault: 'va_chest', bars: { d_servtop: [2.3, 2.6, 3.2, 3.6], d_dining: [2.6, 2.6, 3.2, 3.6] }, done: 'carry_done',
     beats: [{ p: 0.22, say: 'c3_wren_left', who: 'wren' }, { p: 0.5, say: 'c3_wren_down', who: 'wren' }, { p: 0.55, say: 'c3_carrier', who: '@carrier' }, { p: 0.6, dog: 4.4 }, { p: 0.78, lights: 'off', rooms: ['foyer'] }] },
   c4: { step: 'a6_fold', foe: 'arms', hs: 'c4_hs', dread: 2.5, pace: [0.68, 0.7, 0.6, 0.6], head: 15, start: 'c4_s', startR: 6,

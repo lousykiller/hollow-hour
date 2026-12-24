@@ -9,7 +9,7 @@ import { AX, TA, defs, sculpt, mouthPatch } from './bench.js';
 import { KidFace } from './face.js';
 import { realKid, loadKid, loadKids, realDefs, realM, realBody, RealFace } from './real.js';
 import { ACTORS, REACH, UPRIGHT, arm, fist, lug, strideOf, legOf, FLOW, SET_OFF, go, leap } from './acting.js';
-import { HELD, grabbed, breakfree, downing, downed, haul, hauled } from './grab.js';
+import { HELD, grabbed, breakfree, ram, downing, downed, haul, hauled } from './grab.js';
 import { laugh } from './laugh.js';
 import milo from './milo.js';
 import sage from './sage.js';
@@ -55,7 +55,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
 
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); c.age += dt; travel(dt, s); let anim = s.emote || s.anim || 'idle'; const up = s.anim === 'jump' || s.anim === 'fall'; if (s.mode === 'asleep') anim = 'asleep'; c.tick(anim, dt);
-    FLOW.slope = slope; FLOW.lean = lean; FLOW.push = push; P.omega = up || anim === 'grabbed' || anim === 'breakfree' ? 22 : 14; const held = HELD.has(anim), loose = anim === 'breakfree'; if (up) aloft += dt; else if (aloft) { dipV = Math.min(1.7, 0.7 + aloft); aloft = 0; } dipV += (-dip * 170 - dipV * 20) * dt; dip = Math.max(0, dip + dipV * dt); FLOW.dip = dip; /* knees give when they land */ const sp = s.speed ?? (anim === 'run' ? 4.2 : anim === 'walk' ? 2.2 : anim === 'sneak' ? 1 : 0), going = anim === 'walk' || anim === 'run' || anim === 'sneak' || loose; gv += (sp - gv) * (1 - Math.exp(-(sp > gv ? 9 : 6) * dt)); // the legs hear about a change of speed a moment after the body
+    FLOW.slope = slope; FLOW.lean = lean; FLOW.push = push; P.omega = up || anim === 'grabbed' || anim === 'breakfree' || anim === 'ram' ? 22 : 14; const held = HELD.has(anim), loose = anim === 'breakfree'; if (up) aloft += dt; else if (aloft) { dipV = Math.min(1.7, 0.7 + aloft); aloft = 0; } dipV += (-dip * 170 - dipV * 20) * dt; dip = Math.max(0, dip + dipV * dt); FLOW.dip = dip; /* knees give when they land */ const sp = s.speed ?? (anim === 'run' ? 4.2 : anim === 'walk' ? 2.2 : anim === 'sneak' ? 1 : 0), going = anim === 'walk' || anim === 'run' || anim === 'sneak' || loose; gv += (sp - gv) * (1 - Math.exp(-(sp > gv ? 9 : 6) * dt)); // the legs hear about a change of speed a moment after the body
     const stride = going || anim === 'carry' ? strideOf(loose ? 'run' : anim, gv, legs) : 1.5 * M.hip / 0.74;
     if (going && !went) c.phase = SET_OFF + PI * (foot ^= 1); /* off on the other foot each time */ went = going || anim === 'carry' || anim === 'carried';
     if (going || anim === 'carry' || anim === 'carried') c.phase += dt * Math.min(clamp(sp, loose ? 4 : 0.6, 6) / stride, 1.65 / legs) * TAU;
@@ -64,7 +64,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
 
     // ---- the body
     let giggle = null; P.begin(); const t = c.time, frightened = anim === 'scared' || (s.scared && anim === 'idle'), torch = s.torch && TORCH.has(anim); let mood = 0; const hips = P.i('hips');
-    if (held) mood = loose ? breakfree(P, kind, c.phase, c.animT, t, s, gv) : anim === 'grabbed' ? grabbed(P, kind, c.animT, t, d, s, G) : anim === 'downing' ? downing(P, kind, c.animT, t) : anim === 'downed' ? downed(P, kind, t, d, s, G) : anim === 'haul' ? haul(P, kind, c.animT, t, d, s, G) : hauled(P, kind, t, d, s, G);
+    if (held) mood = loose ? breakfree(P, kind, c.phase, c.animT, t, s, gv) : anim === 'grabbed' ? grabbed(P, kind, c.animT, t, d, s, G) : anim === 'ram' ? ram(P, kind, c.animT, t) : anim === 'downing' ? downing(P, kind, c.animT, t) : anim === 'downed' ? downed(P, kind, t, d, s, G) : anim === 'haul' ? haul(P, kind, c.animT, t, d, s, G) : hauled(P, kind, t, d, s, G);
     else if (anim === 'laugh') giggle = laugh(P, kind, c.animT, t, s.talk || 0, (a, out, e, p) => { arm(P, 'R', a, 0.12, out, e, s.torch ? TA + p - a - e : 0); s.torch ? (fist(P, 'R', 1.12, 1.2, 1.2), P.rot('tmR', -0.42, 0.8, 0)) : fist(P, 'R', 0.5); });
     else if (frightened) A.scared(P, t, s); else if (anim === 'idle') mood = A.idle(P, c.animT + seed, c.animT, s); /* from the moment they stop: nobody pulls up with their arms already folded */ else if (going) A[anim](P, c.phase, t, s, gv); else if (anim === 'jump' || anim === 'fall') leap(P, anim === 'fall', c.animT, foot, kind);
     else { pose(c, P, anim, t, c.animT, s); P.t[hips + 3] *= reach * 0.97; P.t[hips + 4] *= reach; P.t[hips + 5] *= reach * 0.97; for (const S_ of ['L', 'R']) CLAW.has(anim) ? fist(P, S_, 0.12 + 0.12 * Math.sin(t * 9 + (S_ === 'L' ? 1 : 0)), 0.75, -0.1) : fist(P, S_, anim === 'brace' || anim === 'dance' ? 0.9 : anim === 'cold' ? 0.7 : 0.35); if (anim === 'carry' && sp > 0.35) { for (const n of ['hips', 'thL', 'thR', 'knL', 'knR', 'ftL', 'ftR']) { const i = P.i(n); P.t.fill(0, i, i + 6); } go(P, c.phase, 'walk', gv); } const r = REACH[kind][anim]; if (r) { clearArm(P, 'R'); clearHand(P, 'R'); arm(P, 'R', ...r); fist(P, 'R', r[6]); } }

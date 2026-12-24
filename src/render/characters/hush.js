@@ -299,7 +299,7 @@ const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Qua
 const _a = V(), _b = V(), _c = V(), _d = V(), _u = V(), _f = V(), _n = V(), _DOWN = V(0, -1, 0);
 const basis = (m, f, n) => { _n.copy(n).addScaledVector(f, -n.dot(f)); if (_n.lengthSq() < 1e-6) _n.set(f.z, 0, -f.x); _n.normalize(); _c.crossVectors(f, _n); return m.makeBasis(f, _n, _c); };
 
-const MODES = ['patrol', 'idle', 'listen', 'chase', 'reach', 'flinch', 'carry', 'still', 'sing', 'stroke', 'lunge', 'grab', 'peer', 'count', 'bar'];
+const MODES = ['patrol', 'idle', 'listen', 'chase', 'reach', 'flinch', 'carry', 'still', 'sing', 'stroke', 'lunge', 'grab', 'peer', 'count', 'bar', 'hold', 'reel'];
 const POSE = 1 / 8, SETTLE = 1 / 12;
 
 export function createHush({ quality = 2 } = {}) {
@@ -332,6 +332,11 @@ export function createHush({ quality = 2 } = {}) {
     const k = A.k; A.tp.set(x * k, y, z); A.tf.set(fx * k, fy, fz).normalize(); A.tn.set(nx * k, ny, nz).normalize(); A.tq.set(qx * k, qy, qz).normalize(); if (!fr) return;
     const m = M[fr === 1 ? ix.chest : ix.head]; if (fr === 2) { A.tp.y += dy; A.tp.z += dz; } A.tp.applyMatrix4(m); A.tf.transformDirection(m); A.tn.transformDirection(m);
   }
+  // a hand on somebody's shoulder, wherever that shoulder is this frame: p is a point in the room, off how far that hand has slid back off it (0..1)
+  function onto(A, p, off = 0, squeeze = 0) {
+    const R = c.root.position, cy = Math.cos(c.yaw), sy = Math.sin(c.yaw), dx = p.x - R.x, dz = p.z - R.z, x = dx * cy - dz * sy, z = dx * sy + dz * cy, k = A.k;
+    hand(A, 0, x * k + 0.03 + 0.03 * off, p.y - R.y + 0.10 + 0.03 * off - 0.012 * squeeze, z + 0.03 + 0.16 * off, -0.22, -0.62 + 0.4 * off, -0.72, -0.12, -0.75, 0.66, 1, 0.5, 0.5);
+  }
   const FL = WR[1] - 0.385; // wrist to the tip of the long finger
   const hushing = (A) => hand(A, 2, 0.052, -0.058 - FL, -0.215, -0.105, 1, 0.0, -1, 0, -0.25, 0.75, -1, 0.35);
   // s.raise: take that many seconds over it. The hands come up in front of her, and the fingers turn over on the way
@@ -360,10 +365,11 @@ export function createHush({ quality = 2 } = {}) {
 
   // ---------------------------------------------------------- acting
   let headYaw = 0, headP = 0, headR = 0, lag = null, lid = 0.5, suck = 0, sing = 0, walk = 0, first = true, lastMode = '', clock = 0;
-  let lx = 0, lz = 0, vx = 0, vz = 0, wantX = 0, roll = 0, mob = 0, mobV = 0, wind = 0, hWas = 0, rehang = false, px = 0, py = 0, pz = 0, vWx = 0, vWz = 0, spd = 0;
+  let lx = 0, lz = 0, vx = 0, vz = 0, wantX = 0, roll = 0, mob = 0, mobV = 0, wind = 0, hWas = 0, rehang = false, pull = 0, px = 0, py = 0, pz = 0, vWx = 0, vWz = 0, spd = 0;
   function act(mode, t, at, s, h) {
     const snap = first, scare = mode === 'lunge' || mode === 'grab', aware = clamp(s.aware ?? 0, 0, 1), hurry = s.hurry ? 1 : 0;
     const br = Math.sin(t * 1.3), rnd = wob(t * 5, 3, 1), tic = twitch(t * 1.7, 0.86, 9, 2);
+
     walk += c.speed * h * 2.3; const st = Math.sin(walk * PI), go = clamp(c.speed / 1.5, 0, 1), bob = Math.abs(st) * 0.014 * go;
     let hp = -0.1, hy = 0, hr = 0, lids = 0.55, turn = 2.4, k = 0.86, look = 1, doR = 0, doL = 0, w = 0;
     roll = st * 0.055 * go; wantX = -0.03 * go; wind = 0;
@@ -411,6 +417,16 @@ export function createHush({ quality = 2 } = {}) {
       case 'grab': { // her face stops a hand's breadth from yours and the fingers close in from the sides
         const e = at < 0.02 ? 0.88 : 1, j = (rnd - 0.5) * 0.05; w = smooth(0.2, 0.75, at); P.mov('hips', 0, -0.74 * e, 0.43 * e); P.rot('hips', -0.30 * e); P.rot('spine', -0.35 * e); P.rot('chest', -0.30 * e, 0, j); neck(-0.25, 0, 0.15, 0.06 + j); hp = 0; hr = 0.14 + j * 2 - 0.3 * smooth(0.5, 0.5 + 0.15, at) * smooth(0.42, 0.6, wob(t * 3, 1, 1)); turn = 40; lids = 1; look = 0.5; wantX = -0.2; wind = 1.5; k = 0.97;
         grip('R', -0.05 + w * 0.35, 0.3 + w * 0.45, 0.3, -0.12 + w * 0.3, 0.3 + w * 0.35, 0.3, -0.2, 1.1); grip('L', -0.05 + w * 0.35, 0.3 + w * 0.45, 0.3, -0.12 + w * 0.3, 0.3 + w * 0.35, 0.3, -0.2, 1.1); doR = doL = 10; break; }
+      case 'hold': { // THE GRAB. From behind, by both shoulders, folded right over them, her mouth at their ear. They fight, and it goes all the way up her arms
+        const H = s.held || {}, e = H.e || 0, o = H.slip || 0, last = H.n > 1 ? 1 : 0, land = smooth(0, 0.16, at), jolt = smooth(0, 0.07, at) * smooth(0.34, 0.12, at), sh = (rnd - 0.5) * (0.05 + 0.13 * e), a = Math.sin(pull += h * (9 + 7 * e)) * (0.25 + 0.75 * e) /* a count of its own: how hard they pull may change, her place in the swing may not */, low = H.R ? clamp(1.3 - (H.R.y - c.root.position.y), -0.1, 0.45) : 0, near = last ? smooth(0.2, 1.5, at) : 0.55 * smooth(0.25, 0.9, at) * (1 - 0.8 * e);
+        P.mov('hips', 0.03 * a, -0.36 - low * 0.9 - 0.13 * near + 0.05 * o, lerp(0.34, 0.2, o) + 0.10 * jolt); P.rot('hips', -0.34 - 0.10 * o + 0.14 * jolt, 0.05 * a, 0.03 * a); P.rot('spine', -0.42 - 0.12 * o + 0.10 * jolt, 0.09 * a, 0.05 * a + sh * 0.4); P.rot('chest', -0.30 - 0.06 * o, 0.10 * a, 0.07 * a + sh);
+        neck(0.05 - 0.22 * near + 0.18 * e, 0.12 - 0.22 * near + 0.1 * e, 0.22 - 0.1 * near, -0.26 * near + 0.10 * a); hp = -0.18 - 0.1 * near + 0.16 * e + sh; hy = 0.35 * near; hr = -0.42 * near + 0.14 * a + sh * 2; look = 0; turn = 16; lids = last ? 0.55 + 0.4 * e : 1; wantX = -0.14; wind = 0.25 + 0.5 * e; roll = 0.05 * a; k = lerp(0.8, 1, land);
+        const q = 0.25 + 0.5 * land - 0.25 * o; grip('R', 0.12 + 0.5 * q, 0.35 + 0.6 * q, 0.35, 0.05 + 0.5 * q, 0.35 + 0.5 * q, 0.3, 0.2 + 0.4 * q, 0.7 + 0.5 * o); grip('L', 0.12 + 0.5 * q, 0.35 + 0.6 * q, 0.35, 0.05 + 0.5 * q, 0.35 + 0.5 * q, 0.3, 0.2 + 0.4 * q, 0.7 + 0.5 * o); doR = doL = H.R ? 15 : 3; break; }
+      case 'reel': { // torn out of her hands. They fly open; she goes back a step, looks at what is not in them any more, and then her head comes up
+        const T1 = Math.max(0.7, s.rl || 2), f = smooth(0, 0.10, at) * smooth(0.72, 0.24, at), up = smooth(T1 - 0.55, T1 - 0.02, at), b = smooth(0.28, 0.95, at) * (1 - up), j = (rnd - 0.5) * 0.10 * f; w = b;
+        P.mov('hips', 0, -0.05 - 0.30 * b, 0.16 * f + 0.06 * b); P.rot('hips', 0.24 * f - 0.26 * b - 0.25 * up, 0.12 * f, 0.05 * Math.sin(t * 2.2) * b); P.rot('spine', 0.34 * f - 0.36 * b - 0.3 * up, 0, j); P.rot('chest', 0.26 * f - 0.24 * b - 0.2 * up, 0, 0.05 * Math.sin(t * 2.7) * b + j);
+        neck(0.24 * f - 0.36 * b, 0.26 * f - 0.34 * b, 0.2 * f - 0.2 * b, 0.1 * b); hp = 0.35 * f - 0.62 * b - 0.05 * up; hr = -0.35 * f + 0.22 * Math.sin(t * 1.9) * b + tic * 0.3 * up; look = up * 0.9; turn = 14; lids = lerp(0.95, 0.3, b); wantX = 0.22 * f; wind = 1.6 * f; mobV += f * h * 6; k = f > 0.3 ? 0.95 : up > 0.4 ? lerp(0.12, 0.7, smooth(0.4, 0.8, up)) : b > 0.5 ? lerp(0.12, 0.7, smooth(0.5, 0.95, b)) : 0.7; /* the hands set off softly */
+        const o = 1 - 0.75 * b; for (const S of ['R', 'L']) grip(S, -0.1 + 0.25 * b, 0.12 + 0.3 * b, 0.12, -0.15 + 0.2 * b, 0.12 + 0.2 * b, 0.1, -0.4, 1.4 * o); doR = doL = b > 0.5 ? 17 : up > 0.4 ? 3 : 16; break; }
       default: // idle: she waits, and sways a little, as you would with a baby on your hip
         P.mov('hips', 0.012 * br, 0, 0); P.rot('spine', -0.04, 0, 0.02 * br); P.rot('chest', -0.07, 0, -0.03 * br); neck(-0.36, -0.40, -0.24, 0.10); hp = -0.12; hr = 0.13 + tic * 0.12; hy = Math.sin(t * 0.33) * 0.3; lids = 0.55 + 0.35 * aware;
         grip('R', 1.45, 1.7, 0.7, 0, 0.02, 0.02, 0.9); grip('L', 0.16, 0.22, 0.12, 0.1, 0.14, 0.1, 0.05, 0.3); doR = 1; doL = 7;
@@ -430,6 +446,8 @@ export function createHush({ quality = 2 } = {}) {
     P.apply(h, mode, snap || scare && at < 0.02); rehang = scare && at < 0.02;
     // the head is set level with the room, not with the neck
     for (const i of SPINE) fk(i); _q.setFromRotationMatrix(M[ix.nk3]).invert(); hb.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(headP, headYaw, headR, 'YXZ'))); fk(ix.head);
+    if (doR === 15) { const H = s.held, o = H.slip || 0, q = H.e || 0; onto(AR, H.R, o * (0.45 + 0.55 * Math.max(0, Math.sin(t * 7))), q); onto(AL, H.L, o * (0.45 + 0.55 * Math.max(0, -Math.sin(t * 7))), q); }
+    if (doR >= 16) for (const A of ARMS) if (doR === 16) hand(A, 0, 0.98, 1.98, -0.42, 0.55, 0.75, -0.35, -0.2, -0.1, -1, 0.7, -0.8, 0.4); else hand(A, 0, 0.17, 1.12 + 0.02 * Math.sin(t * 5 + A.k), -0.66, -0.12, 0.12, -1, -0.1, 1, 0.1, 1, -0.45, 0.2);
     switch (doR) {
       case 1: hushing(AR); break;
       case 2: hand(AR, 2, 0.235, -0.08, 0.05, 0.06, 1, 0.22, -0.25, 0.1, -1, 1, -0.5, 0.3); break;
@@ -500,7 +518,7 @@ export function createHush({ quality = 2 } = {}) {
         else if (q.back && by < ny + 0.03) bz = Math.max(bz, lerp(hz, nz, clamp((by - 1.3) / Math.max(0.1, ny - 1.3), 0, 1)) + 0.19);
         x[j] = R.x + bx * cy + bz * sy; x[j + 2] = R.z - bx * sy + bz * cy; }
       const f = q.f, kf = first || rehang || h <= 0 ? 1 : 1 - Math.exp(-h * lerp(20, 5, sq)); // drawn a breath behind the sums, so a lock that slips off her shoulder falls and does not jump
-      for (let i = 0; i < n; i++) { const j = i * 3, dx = x[j] - R.x, dz2 = x[j + 2] - R.z, kk = i ? kf : 1; f[j] += (dx * cy - dz2 * sy - f[j]) * kk; f[j + 1] += (x[j + 1] - R.y - f[j + 1]) * kk; f[j + 2] += (dx * sy + dz2 * cy - f[j + 2]) * kk; }
+      for (let i = 0; i < n; i++) { const j = i * 3, dx = x[j] - R.x, dz2 = x[j + 2] - R.z, kk = i ? kf * (kf < 1 ? Math.min(1, 7 * h / (1e-6 + kf * Math.hypot(dx * cy - dz2 * sy - f[j], x[j + 1] - R.y - f[j + 1], dx * sy + dz2 * cy - f[j + 2]))) : 1) : 1; /* never faster than hair can fall */ f[j] += (dx * cy - dz2 * sy - f[j]) * kk; f[j + 1] += (x[j + 1] - R.y - f[j + 1]) * kk; f[j + 2] += (dx * sy + dz2 * cy - f[j + 2]) * kk; }
       for (let i = 0; i < C.n; i++) { const j = i * 3, bn = q.bones[i]; bn.position.set(f[j], f[j + 1], f[j + 2]); _d.set(f[j + 3] - f[j], f[j + 4] - f[j + 1], f[j + 5] - f[j + 2]).normalize(); bn.quaternion.setFromUnitVectors(_DOWN, _d); }
     }
     rehang = false;

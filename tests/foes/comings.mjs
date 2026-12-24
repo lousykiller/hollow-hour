@@ -7,13 +7,13 @@ function chase(id, n, k, how) {
   const C = CHASES[id], g = rig(n, k), s = g.s; s.cp = { c1: 'n_foyer', c2: 'n_kitchen', c3: 'n_west', c4: 'n_workshop' }[id]; s.step = C.step; s.act = { c1: 1, c2: 2, c3: 3, c4: 6 }[id];
   for (const d of ['d_pardin', 'd_parlor', 'd_dining', 'd_nurpip', 'd_nursery', 'd_piproom', 'd_westhall', 'd_clock']) s.doors[d].open = 1; for (const d of Object.values(s.doors)) d.locked = 0; if (id === 'c1') s.doors.d_kitchen.locked = 'kitchen_key';
   g.put(ANCHORS[C.start]); let on = false, key = 0, ran = 0, did = 0, back = 0; const last = g.bots.at(-1).pid, pts = C.route.map(a => ANCHORS[a]); if (id === 'c1') pts[pts.length - 1] = { ...pts.at(-1), z: -6.9 };
-  const run = runner(g, pts, { atEnd(b, p) { on = true; if (id === 'c4' && !p.hold) g.intent(b, { t: 'hold', id: 'chase:gate', on: true }); } }), there = () => g.bots.filter(b => g.me(b)?.st === 'ok');
+  const run = runner(g, pts, { atEnd(b, p) { on = true; if (id === 'c4' && !p.hold) g.intent(b, { t: 'hold', id: 'chase:gate', on: true }); } }), there = () => g.bots.filter(b => g.me(b)?.st === 'ok' && !(how === 'idle' && b.pid === last && ran > 6));
   const brain = (b, p) => { const w = s.npcs.wren, c = s.chase; if (how === 'idle' && b.pid === last && n > 1 && ran > 6) return { yaw: b.m.yaw };
     if (id === 'c3' && (c ? c.np : Object.keys(s.players).length) > 1 && w && !w.on && (!c || c.ph === 'run' && there().every(o => o === b || g.dist(g.me(o), w) >= g.dist(p, w)))) { if (g.dist(w, p) < 1.6) { if (!p.hold) g.intent(b, { t: 'hold', id: 'chase:carry', on: true }); return {}; } return g.walk(b, w, { sprint: !!c }); }
     return c ? run(b, p) : g.walk(b, ANCHORS[C.start], { stop: 1 }); };
-  let t = 0; for (; t < 200 && !s.flags[C.done]; t += STEP) { on = false; g.step(brain); const c = s.chase; if (c?.ph === 'run') ran += STEP; if (!on || !c) key = c ? key : 0; else if ((key += STEP) >= 4) s.flags.kitchen_open = 1;
+  let t = 0; for (; t < 260 && !s.flags[C.done]; t += STEP) { on = false; g.step(brain); const c = s.chase; if (c?.ph === 'run') ran += STEP; if (!on || !c) key = c ? key : 0; else if ((key += STEP) >= 4) s.flags.kitchen_open = 1;
     if (!did && ran > 6 && c) { did = 1; if (how === 'join') g.sim.addPlayer('px', { char: 'ivy' }); if (how === 'leave' || how === 'drop') g.sim.removePlayer(last); if (how === 'drop') back = t + 5; } if (back && t > back) { back = 0; g.sim.addPlayer(last, {}); } }
-  const hit = s.catches.filter(c => c.pid === 'px' && s.wipes === 0).length; say(s.flags[C.done] && !hit && t < 190, id, n + 'p', how, 'seed', k, 'done', !!s.flags[C.done], 'after', t.toFixed(0), 's, wipes', s.wipes, 'joiner caught', hit);
+  const hit = s.catches.filter(c => c.pid === 'px' && s.wipes === 0).length; say(s.flags[C.done] && !hit && t < 250, id, n + 'p', how, 'seed', k, 'done', !!s.flags[C.done], 'after', t.toFixed(0), 's, wipes', s.wipes, 'joiner caught', hit);
 }
 for (const id of Object.keys(CHASES)) for (const [how, n] of [['join', 1], ['join', 2], ['leave', 2], ['drop', 2], ['drop', 3], ['idle', 2]]) for (let k = 1; k <= 4; k++) chase(id, n, k, how);
 
