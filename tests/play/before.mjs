@@ -26,6 +26,7 @@ export const BEFORE = {
   meet_nettle: a => { a.api.state.flags.power_on = 1; for (const k of ['meet_nettle', 'nettle_met', 'lesson_nettle']) delete a.api.state.flags[k]; a.goto('a3_nettle'); a.at('nu_rocker', 3, 2); setTimeout(() => { const B = a.api.state.boss; if (B) B.t = 8; }, 2000); },
   meet_thorne: a => { a.api.state.flags.power_on = 1; for (const k of ['meet_thorne', 'lesson_thorne']) delete a.api.state.flags[k]; a.goto('a4_lamps'); a.at('mz_sundial', 1, 2); a.api.state.stepT = 12; },
   meet_latch: a => { a.api.state.flags.power_on = 1; for (const k of ['meet_latch', 'latch_met', 'lesson_latch']) delete a.api.state.flags[k]; a.goto('a5_latch'); a.at('ba_latch', -6, 3); },
+  cook_again: a => { a.api.state.flags.power_on = a.api.state.flags.cook_done = 1; a.api.lightsAll('on'); a.api.light('kitchen', 'dim'); a.goto('a2_boss'); a.at('ki_pat_1', 0, 0, 0); a.api.scene('cook_again'); },
   over_cook: a => { a.api.state.flags.power_on = a.api.state.flags.cook_done = 1; a.api.lightsAll('on'); a.api.light('kitchen', 'dim'); a.goto('a2_boss'); a.at('ki_cold', 0, 3, 0); setTimeout(() => { a.api.state.flags.suet_calm = 1; }, 1500); },
   power: a => { a.lights(); const z = a.api.state.puz.fuses; z.K = 'copper'; z.G = 'glass'; z.U = 'iron'; a.goto('a2_valve'); a.at('ce_fusebox', 0, -1.6); a.api.state.flags.power_on = 1; a.api.lightsAll('on'); },
 };
