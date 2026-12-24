@@ -1,4 +1,5 @@
 // MR. LATCH. Many tailcoats waltz; one of them is him. Light makes the false ones scatter and holds the real one. Two beams pin him.
+import { pulled } from './pull.js';
 import { LATCH } from '../../shared/foes.js';
 import { caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, sees, yawTo, turn, wrap, canCatch, size, TAU, knows, learn, teach } from './util.js';
 const C = { x: 20, z: -10, y: 0 };
@@ -29,7 +30,7 @@ export default {
     const beams = ps.filter(p => lit(api, p, f, LATCH.cone, LATCH.beamR)); B.beams = beams.map(p => p.pid);
     if (!knows(s, 'latch') && f.mode !== 'burning') { if (!this.lesson(api, f, B, ps, N, dt)) { const o = orbit(f._slot, N, B.clock), d = Math.hypot(o.x - f.x, o.z - f.z), k = d > 0.01 ? Math.min(1, (d > 1 ? 4 : 9) * dt / d) : 1; f.x += (o.x - f.x) * k; f.z += (o.z - f.z) * k; f.yaw = wrap(o.spin); setMode(f, 'waltz'); } return; }
     if (f.mode === 'grab') { if (f.modeT > 1.6) this.swap(api, f, N); return; }
-    if (f.mode === 'burning') { if (f.modeT > 2.4) { if (B.pins >= LATCH.pins) { s.flags.latch_pinned = 1; dropAll(s, 'dancer_'); setMode(f, 'sit'); } else { this.swap(api, f, N); B.still = B.stop = LATCH.still; const alone = size(s) === 1; B.tap = alone ? 3.5 : 0.5; B.mad = alone ? 0 : 1; api.music('calm'); } } return; }
+    if (f.mode === 'burning') { if (f.modeT > 2.4) { if (B.pins >= LATCH.pins) { B.won = 1; if (!pulled(api, f, dt)) return; s.flags.latch_pinned = 1; dropAll(s, 'dancer_'); setMode(f, 'sit'); } else { this.swap(api, f, N); B.still = B.stop = LATCH.still; const alone = size(s) === 1; B.tap = alone ? 3.5 : 0.5; B.mad = alone ? 0 : 1; api.music('calm'); } } return; }
     // the music stops. Every dancer turns round and looks at you, and he is one of them. Then it starts again, faster
     if (B.still > 0) { B.still -= dt; const p0 = ps[0]; if (p0) for (const d of [f, ...Object.values(s.foes).filter(q => q.fake && q.mode !== 'split')]) { const p = ps.reduce((a, q) => dist(q, d) < dist(a, d) ? q : a, p0); if (d === f) turn(d, yawTo(d, p), 7, dt); else d.yaw = yawTo(d, p); setMode(d, 'idle'); } if (B.still <= 0) { api.music('waltz'); const c = B.tap; this.swap(api, f, N); B.tap = c; } return; }
     if (f._cour > 0) { f._cour -= dt; if (!beams.length) { setMode(f, 'bow'); const p = ps.reduce((a, q) => !a || dist(q, f) < dist(a, f) ? q : a, null); if (p) turn(f, yawTo(f, p), 5, dt); if (f._cour <= 0) this.swap(api, f, N); return; } } // somebody bowed back (hit.js)

@@ -1,5 +1,6 @@
 // THORNE THE GARDENER and his haunted hedges. He reads footprints in the snow: they fade in 40 s, walking in a friend's prints
 // leaves none, and crossing your own trail confuses him. Lit lanterns slow him and calm the hedge.
+import { pulled } from './pull.js';
 import { THORNE as T, BRIAR } from '../../shared/foes.js';
 import { MAZE } from '../../shared/mapdata.js';
 import { tearLoose, caseOf, released, release, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, hear, sees, gagged, later, canCatch, size, lostTwo, stepTo, wrap, knows, learn, teach } from './util.js';
@@ -29,6 +30,7 @@ export default {
     if (s.boss?.id !== 'thorne') s.boss = { id: 'thorne', ph: 1, t: 0, prog: 0, goal: 4, lamps: [0, 0, 0, 0] };
     const B = s.boss, ps = upright(s).filter(out), hot = st === 'a4_chase'; B.t += dt; B.lamps = [0, 1, 2, 3].map(i => +isLit(api, i)); B.prog = B.lamps.reduce((a, b) => a + b, 0); B.ph = hot ? 2 : 1;
     if (!knows(s, 'thorne')) { if (hot) learn(s, 'thorne'); else { this.prints(api, ps); this.lesson(api, f, ps, dt); return; } }
+    if (B.won) { const a = api.anchors.mz_sundial, d = dist(f, a); if (d > 5.5 && d < 60 && !B.pull && B.t < (B.wonT ??= B.t) + 6) { go(api, f, a, d > 16 ? 9 : 3.4, dt); setMode(f, 'walk'); return; } setMode(f, 'puzzled'); if (ps[0]) turn(f, yawTo(f, a), 2, dt); if (pulled(api, f, dt)) s.flags.thorne_calm = 1; return; } // he has walked into the light, and it shows what he is hanging from
     this.prints(api, ps); this.briars(api, ps, dt); this.beasts(api, f, ps, dt); if (s.boss !== B) return; this.trim(api, f, ps, dt); trail(f, api.t);
     if (hot) {
       if (!s.chase) { s.chase = { id: 'c5', ph: 'dread', t: 0, leg: 0, gap: 20, heat: 0.4, prog: 0 }; B.t = 0; api.say('c5_thorne_start', { who: 'thorne', now: 1 }); api.music('chase'); f._wait = s.flags.c5_soft ? 6 : by(s, T.head); f._see = null; setMode(f, 'listen'); f._rch = null;
@@ -42,7 +44,7 @@ export default {
       // all four burn, and now he comes for the last thing left in the dark: whoever is not standing in the middle. Everybody still up has to run for the sundial.
       if (B.prog >= 4 && c.t > 5) { const H = T.home, a = api.anchors.mz_sundial, in1 = ps.filter(p => dist(p, a) < H.r).length; if (c.home === undefined) { c.home = c.run = 0; f._wait = by(s, H.wait); f._see = null; f._rch = null; setMode(f, 'puzzled'); api.sfx('thorne_dazzled', f.x, f.y + 2, f.z); api.sfx('beam', a.x, 1.5, a.z); }
         c.run += dt; if (f._wait > 0 && f._wait < 1 && c.run < H.past && ps.some(p => dist(p, a) > Math.max(H.r, dist(f, a) - 1))) f._wait = 1; // never waiting for you in front of the way out: he stands there seeing nothing until you have got by him
-        if (in1) c.home += dt; if (in1 && in1 === ps.length || c.home > H.late || c.run > H.max) { s.flags.thorne_calm = 1; return; } }
+        if (in1) c.home += dt; if (in1 && in1 === ps.length || c.home > H.late || c.run > H.max) { B.won = 1; s.chase = null; f._see = null; f._ball = null; f._rch = null; f._path = null; dropAll(s, 'briar_'); drop(s, 'shears'); for (const p of list(s)) p.snag = 0; api.sfx('thorne_dazzled', f.x, f.y + 2, f.z); return; } }
     }
     if (f.mode === 'grab') { if (f.modeT > 1.7) { f._wait = 3; setMode(f, 'puzzled'); } return; }
     // two flames burning: he draws off for a while. The breath in the middle of the maze.

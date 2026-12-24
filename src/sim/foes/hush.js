@@ -43,7 +43,7 @@ const over = s => { if (mine(s)) s.chase = null; };
 function rest(api, f, sec) { over(api.state); setMode(f, 'idle'); f.vis = 0; if (watched(api.state)) sec = Math.min(sec, 16); f.tgt = null; f.aware = 0; f.hurry = 0; f._rest = sec; f._off = 0; f._bye = null; f._go = null; f._path = null; f._rch = null; api.music('calm'); }
 // She has had enough of this place. She turns away and goes, and she is not to be called back by a breath in a wardrobe.
 function bye(api, f, sec) {
-  over(api.state); f._bye = { t: 0, sec, x: f.x, z: f.z, still: 0 }; f.tgt = null; f.aware = 0; f._rch = null; f._path = null; f._pause = 0; f._ear = 0; f._hid = undefined; stopEar(f); f._halt = 0; f._hur = 0; f.hurry = 0; api.music('calm'); api.sfx('hush_leave', f.x, f.y + 2, f.z);
+  over(api.state); f._bye = { t: 0, sec: sec * (0.8 + api.rng() * 0.45), x: f.x, z: f.z, still: 0 }; f.tgt = null; f.aware = 0; f._rch = null; f._path = null; f._pause = 0; f._ear = 0; f._hid = undefined; stopEar(f); f._halt = 0; f._hur = 0; f.hurry = 0; api.music('calm'); api.sfx('hush_leave', f.x, f.y + 2, f.z);
   const ps = awake(api.state), far = q => Math.min(30, ...ps.map(o => dist(o, q) + Math.abs(o.y - q.y) * 3)), c = stops(api).filter(q => dist(q, f) > 3).sort((a, b) => far(b) + (unseen(api, b) ? 8 : 0) - dist(b, f) * 0.5 - far(a) - (unseen(api, a) ? 8 : 0) + dist(a, f) * 0.5);
   f._go = null; for (const q of c.slice(0, 6)) if (way(api, f, q)) { f._go = { x: q.x, y: q.y, z: q.z, why: 'bye' }; break; } setMode(f, 'glide');
 }
@@ -60,7 +60,7 @@ export default {
   step(api, dt) {
     const s = api.state; let f = s.foes.hush;
     if (!roams(s)) { if (f && f._roam) { over(s); drop(s, 'hush'); } return; }
-    if (!f) { f = spawn(s, 'hush', 'hush', { x: 0, y: 5, z: 14.5 }, 'idle', { _roam: 1, vis: 0, aware: 0, _rest: 20 }); return; }
+    if (!f) { f = spawn(s, 'hush', 'hush', { x: 0, y: 5, z: 14.5 }, 'idle', { _roam: 1, vis: 0, aware: 0, _rest: 14 + api.rng() * 18 }); return; }
     if (!f._roam) return;
     if (f._step !== s.step) { if (f._step) { const p = awake(s)[0]; if (p) cue(api, p, HUSH.cueIn * 2); } f._step = s.step; } // a puzzle gave way: a moment to enjoy it, then she comes to see
     if (f._rest > 0) { f._off = (f._off || 0) + dt; const n = f._rest > HUSH.cueIn && api.noises.reduce((b, q) => (q.pid && q.r >= HUSH.loud && (!b || q.r > b.r) ? q : b), null); if (n) cue(api, n);

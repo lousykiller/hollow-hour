@@ -15,6 +15,8 @@ export const THORNE = { breath: 10, track: 2.7, walk: 2.0, chase: 4.3, see: 6, r
   ease: 0.9, easeMin: 0.7, easeSolo: [0.82, 0.5], beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
 // At a hiding place (sim/foes/listen.js): seconds of held breath before it gives up, how near it stops to listen, how near a breath carries, one step closer at a time
 // (metres a second while it lasts), how near is the door and how long that takes to open, and what each earlier use of the place, or each time it was fooled there, adds.
+// Pulling the strings, the end of every boss (sim/foes/pull.js): seconds before they come down, seconds for one with friends and alone, the fewest there are, one heave, and the quiet after the last.
+export const PULL = { lead: 1.6, each: 3.2, alone: 2.2, least: 3, heave: 0.9, rest: 1.1 };
 export const LISTEN = { hold: 2, from: 3.4, hear: 4.2, creep: 1.15, step: 0.7, stop: 0.65, fast: 3, rush: 1.5, door: 1.15, open: 0.9, known: 0.8, knownMax: 1.6, again: 1.3, deaf: 22 };
 export const SHEET = { at: { x: 9.7, y: 5, z: 3.4 }, wait: 3, view: 0.85, blink: 0.3, speed: 1.7, close: 1.35, touch: 0.95, stare: 0.45, run: 1.7 }; // the twelfth figure in the East Hall
 export const BRIAR = { tell: 1.0, reach: 1.05, mash: 8, auto: 3.2, every: { a4_lamps: [15, 22], a4_sundial: [18, 26], a4_chase: [6, 9] } };

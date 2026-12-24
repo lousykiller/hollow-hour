@@ -130,6 +130,7 @@ export function setObjective(api) {
   const S = api.state, old = S.objective, L = S.lesson, back = wayBack(api); let id, at, n = 0, find = 0, text;
   if (L) { id = 'lesson_' + L.id; at = L.at; text = L.text ?? OBJECTIVES[id]; }                              // somebody is teaching something: that is the only goal. at may be {pid: anchorId}
   else if (/^h\d/.test(S.chase?.id ?? '')) { id = 'hunted'; at = null; }                                        // she is after somebody between set pieces
+  else if (S.boss?.pull?.t > 0) { id = 'pull_strings'; at = null; }                                            // beaten: nothing hunts now, and this is the only thing to do (sim/foes/pull.js)
   else if (back) { id = S.step + '_back'; at = back; }
   else { id = goal(api); const j = id === S.step ? JOBS[id]?.(api) : null, g = solve(api)[0]; at = g && !g.pid ? g.go : null; find = WAY.test(id) ? 0 : 1; if (j) { [id, at] = j; n = j[2]?.n ?? 0; find = j[2]?.find ?? 0; } }
   text ??= OBJECTIVES[id]; if (!text) { S.objective = null; return; } text = text.replace('{n}', n);

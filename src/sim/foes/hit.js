@@ -35,7 +35,7 @@ export default {
     const s = api.state, B = s.boss; if (!B) return; const f = s.foes[B.id]; if (B.fist && (B.fist.t -= dt) <= 0) B.fist = null; if (B.jam > 0) B.jam -= dt; if (B.clang && (B.clang.t -= dt) <= 0) { B.clang = null; if (f) { api.sfx('pot_clang', f.x, 2.4, f.z); api.sfx('suet_grunt', f.x, 2, f.z); api.shake(0.25); } } // the pan takes a moment to come down
     for (const id in s.foes) { const q = s.foes[id]; if (q._down > 0 && (q._down -= dt) <= 0.6) q.flat = 0; } if (f && B.id === 'suet' && f.mode !== 'stunned') f._bonk = 0;
     if (f?._ball && (f._ball.t -= dt) <= 0) { const { k } = f._ball; f._ball = null; if (f.mode !== 'grab') { f._wait = Math.max(f._wait || 0, HIT.snow[s.chase ? 1 : 0] * k); f._see = null; f._rch = null; f._path = null; f._on = null; f.sniff = 0; setMode(f, 'puzzled'); f.modeT = 0; api.sfx('thorne_dazzled', f.x, f.y + 2, f.z); } }
-    const o = f && !B.rest && !s.scene ? OPEN[B.id]?.(s, B, f, api) : null; B.hit = o || null;
+    const o = f && !B.rest && !B.pull && !B.won && !s.scene ? OPEN[B.id]?.(s, B, f, api) : null; B.hit = o || null;
   },
   prompts(api, pid, out) {
     const s = api.state, p = s.players[pid], h = s.boss?.hit; if (!h || h.to && h.to !== pid || p.carry || p.hold || p.snag > 0) return; const q = spot(s, h); if (!q) return;
