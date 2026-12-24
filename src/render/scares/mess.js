@@ -11,11 +11,11 @@ const GEO = {
 };
 const FLY = 0.62;
 export function createMess(scene) {
-  const im = {}, live = new Map(), mx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1); let had = false, first = true;
+  const im = {}, live = new Map(), mx = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ'), p = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1); let had = false, first = true, warm = 4; // warm: drawn for a few frames at no size while they are still in the guest room, so that the first crash has no new shader to build
   function build() { for (const k in GEO) { const m = im[k] = new THREE.InstancedMesh(GEO[k](), bodyMaterial({ side: THREE.DoubleSide }), MESS.max); m.name = 'mess:' + k; m.frustumCulled = false; m.count = 0; m.visible = false; scene.add(m); } }
   return {
     step(s, dt, lit, tint) {
-      const L = s.mess; if (!L?.length && !(s.boss?.id === 'suet')) { if (had) { for (const k in im) im[k].visible = false; live.clear(); had = false; } first = true; return; }
+      const L = s.mess; if (!L?.length && s.step !== 'a2_boss') { if (had) { for (const k in im) im[k].visible = false; live.clear(); had = false; } first = true; return; }
       if (!im.pan) build(); had = true; const f = Object.values(s.foes || {}).find(o => o.kind === 'suet'), n = { pan: 0, pot: 0, dish: 0, ice: 0 }, ids = new Set();
       for (const o of L || []) { ids.add(o.i); let v = live.get(o.i); if (!v) live.set(o.i, v = first || !f ? { x: o.x, z: o.z, a: o.a, t: 9 } : { x: f.x, z: f.z, x0: f.x, z0: f.z, a: o.a + 5 + (o.i % 3) * 2, t: -(o.i % 4) * 0.03 });
         v.t += dt; const u = Math.min(1, Math.max(0, v.t / FLY)); let y = 0, roll = 0;
@@ -23,7 +23,7 @@ export function createMess(scene) {
         else { const k = 1 - Math.exp(-7 * dt); v.x += (o.x - v.x) * k; v.z += (o.z - v.z) * k; v.a += (o.a - v.a) * k; } // kicked
         const m = im[o.k]; if (!m || n[o.k] >= MESS.max) continue; m.setMatrixAt(n[o.k]++, mx.compose(p.set(v.x, y, v.z), q.setFromEuler(e.set(roll, v.a, roll * 0.4)), one)); }
       for (const id of live.keys()) if (!ids.has(id)) live.delete(id); first = false;
-      for (const k in im) { const m = im[k], U = m.material.userData.u; m.count = n[k]; m.visible = n[k] > 0; if (n[k]) m.instanceMatrix.needsUpdate = true; if (U?.uLit) U.uLit.value = Math.max(lit, 0.8); if (U?.uTint && tint) U.uTint.value.copy(tint); }
+      for (const k in im) { const m = im[k], U = m.material.userData.u; if (warm > 0 && !n[k]) m.setMatrixAt(0, mx.makeScale(0, 0, 0)); m.count = n[k] || +(warm > 0); m.visible = m.count > 0; if (m.count) m.instanceMatrix.needsUpdate = true; if (U?.uLit) U.uLit.value = Math.max(lit, 0.8); if (U?.uTint && tint) U.uTint.value.copy(tint); } warm--;
     },
     clear() { live.clear(); for (const k in im) im[k].visible = false; had = false; first = true; }, dispose() { for (const k in im) { scene.remove(im[k]); im[k].material.dispose(); im[k].dispose(); } },
     get draws() { return Object.values(im).filter(m => m.visible).length; },
