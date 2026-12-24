@@ -76,6 +76,8 @@ export function buildDoor(d, ROOMS, matlib, parts, index) {
       const e = this.open * this.open * (3 - 2 * this.open);
       for (const p of pivots) p.rotation.y = p.userData.base + p.userData.sign * e * max;
     },
+    /** A cutscene has hold of it: exactly this far, 0 to 1. */
+    pose(v) { this.open = this.target = v; for (const p of pivots) p.rotation.y = p.userData.base + p.userData.sign * v * max; },
     set(v, instant) { this.target = v; if (instant) { this.open = v === 0 ? 0.0001 : v - 0.0001; this.update(10); } },
   };
 }

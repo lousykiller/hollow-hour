@@ -104,7 +104,7 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
   /** Before the camera moves: doors follow the state. */
   function tick(view, dt) {
     const snap = first || !!view.snap; time += dt;
-    for (const [id, d] of Object.entries(mansion.doors)) if (d.leaf) { d.set(view.state?.doors?.[id]?.open ? 1 : 0, snap); d.update(dt); }
+    for (const [id, d] of Object.entries(mansion.doors)) if (d.leaf) { const q = view.state?.doors?.[id]; if (q?.at !== undefined) d.pose(q.at); else { d.set(q?.open ? 1 : 0, snap); d.update(dt); } }
   }
 
   /** After the camera is placed. o: { cam:{yaw,pitch}, me, firstPerson, free(x,y,z), during(ctx) } */
