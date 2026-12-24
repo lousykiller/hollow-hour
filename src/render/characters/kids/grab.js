@@ -87,15 +87,17 @@ export const APART = 1;
 const meet = (up, pull) => [lerp(0.62, 0.98, smooth(0, 0.9, up)) + 0.05 * pull, lerp(-0.34, -0.5, smooth(0, 0.6, up))];
 /** the beat runs 0 to 1 and starts again: the pull that comes with it swells and lets go, it never drops */
 const tug = (G, want, dt) => (G.p = lerp(G.p || 0, want, 1 - Math.exp(-11 * dt)));
+/** halfway up they are nearest: each leans out to the left of the arm that pulls, so that two heads (and one cloud of hair) pass beside each other */
+const aside = (P, f) => { const q = smooth(0.12, 0.45, f) * smooth(1, 0.6, f); P.mov('hips', -0.035 * q, 0, 0.03 * q); P.rot('hips', 0.05 * q, 0, 0.07 * q); P.rot('spine', 0.05 * q, 0, 0.13 * q); P.rot('chest', 0.03 * q, 0, 0.08 * q); P.rot('head', 0, 0, -0.14 * q); P.rot('elL', 0.4 * q); };
 /** the one who gets hauled. The pull comes on the beat; between beats they sag a little */
 export function hauled(P, kind, t, dt, s, G) {
-  const up = clamp(s.up || 0, 0, 1), beat = clamp(s.beat || 0, 0, 1), pull = tug(G, smooth(0.5, 0.85, beat) * (up < 1 ? 1 : 0), dt); G.u = lerp(G.u ?? up, up, 1 - Math.exp(-9 * dt)); const f = clamp(G.u + 0.05 * pull, 0, 1); rise(P, kind, f, t, 1, pull);
+  const up = clamp(s.up || 0, 0, 1), beat = clamp(s.beat || 0, 0, 1), pull = tug(G, smooth(0.5, 0.85, beat) * (up < 1 ? 1 : 0), dt); G.u = lerp(G.u ?? up, up, 1 - Math.exp(-9 * dt)); const f = clamp(G.u + 0.05 * pull, 0, 1); rise(P, kind, f, t, 1, pull); aside(P, f);
   const [y, z] = meet(f, pull); reach(P, 'R', 0.05, y, z, 0.6, -0.8, 0.4, 1 - smooth(0.93, 1, f)); fist(P, 'R', 0.9, 0.9, 0.7); return pull > 0.3 ? 'grit' : f > 0.8 ? 'neutral' : 'scared';
 }
 /** the friend: down on one knee to get hold, then back and up, a heave to each beat */
 export function haul(P, kind, at, t, dt, s, G) {
   const k = legOf(P) / 0.83, ank = ankle(P), hip = P.rig.by.hips.userData.base.y, up = clamp(s.up || 0, 0, 1), beat = clamp(s.beat || 0, 0, 1); G.u = lerp(G.u ?? up, up, 1 - Math.exp(-9 * dt)); const f = G.u, pull = tug(G, smooth(0.5, 0.85, beat) * (up < 1 ? 1 : 0), dt), low = 1 - smooth(0.1, 0.95, f), dig = low * (1 - 0.35 * pull);
-  P.mov('hips', 0.02 * sin(t * 3), lerp(-0.04, -0.46 * hip, dig), (-0.06 * low + 0.09 * pull) * k); P.rot('hips', lerp(-0.06, -0.47, dig) + 0.16 * pull, 0.06, 0); P.rot('spine', lerp(-0.04, -0.36, dig) + 0.08 * pull, 0.05 * pull, 0); P.rot('chest', -0.1 * dig + 0.1 * pull, 0, 0); P.rot('neck', 0.12 * dig, 0, 0); P.rot('head', 0.3 * dig - 0.18 * pull, 0.07 * sin(t * 1.1), 0.05 * pull);
+  P.mov('hips', 0.02 * sin(t * 3), lerp(-0.04, -0.46 * hip, dig), (-0.06 * low + 0.09 * pull) * k); P.rot('hips', lerp(-0.06, -0.47, dig) + 0.16 * pull, 0.06, 0); P.rot('spine', lerp(-0.04, -0.36, dig) + 0.08 * pull, 0.05 * pull, 0); P.rot('chest', -0.1 * dig + 0.1 * pull, 0, 0); P.rot('neck', 0.12 * dig, 0, 0); P.rot('head', 0.3 * dig - 0.18 * pull, 0.07 * sin(t * 1.1), 0.05 * pull); aside(P, f);
   plant(P, 'L', -0.12 * k, ank, -0.2 * k, 0.1 * pull, 0.12); plant(P, 'R', 0.13 * k, ank, lerp(0.16, 0.34, dig) * k, lerp(-0.1, -0.62, dig), -0.15);
   const [y, z0] = meet(clamp(f + 0.05 * pull, 0, 1), pull), z = -APART - z0, go = smooth(0, 0.25, at) * (1 - smooth(0.93, 1, f)); arm(P, 'L', 0.4, 0.2, 0.15, 0.8); arm(P, 'R', 0.4, 0.2, 0.15, 0.8); reach(P, 'R', -0.05, y, z, 0.7, -0.7, 0.4, go); reach(P, 'L', -0.09, y - 0.07, z + 0.09, -0.8, -0.6, 0.4, go); for (const S of ['L', 'R']) fist(P, S, 0.95, 0.95, 0.7); return pull > 0.3 ? 'grit' : 'neutral';
 }
