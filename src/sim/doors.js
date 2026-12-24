@@ -37,14 +37,32 @@ export function doorsApi(api) {
   return self;
 }
 
-/** Prompts for doors. During a chase an open door offers SLAM and a closed one BRACE. */
+// Which side of a door the hunter is on: 'a', 'b', or null when nobody knows. A hunter further off is on the side it reaches first without using this door.
+const HUNT = ['hush', 'suet', 'arms', 'thorne', 'nettle', 'beast', 'latch'], CLEAR = 0.8; // CLEAR: a body and a bit past the frame, so that nobody shuts themselves in with it
+function hunterSide(state, world, d) {
+  let f = null, fd = 1e9; for (const [id, o] of Object.entries(state.foes)) if (o?.x !== undefined && HUNT.includes(o.kind || id)) { const q = Math.hypot(o.x - d.x, o.z - d.z) + Math.abs((o.y || 0) - d.y); if (q < fd) { fd = q; f = o; } }
+  const from = f && world.roomAt(f.x, (f.y || 0) + 0.3, f.z); if (!from) return null;
+  let ring = [from]; const seen = new Set(ring);
+  while (ring.length) { const a = ring.includes(d.a), b = ring.includes(d.b); if (a !== b) return a ? 'a' : 'b'; if (a) return null; ring = ring.flatMap(r => DOORS.filter(e => e.id !== d.id && (e.a === r || e.b === r)).map(e => (e.a === r ? e.b : e.a))).filter(r => !seen.has(r) && seen.add(r)); }
+  return null;
+}
+/** One button for a door you are running through: OPEN while it is shut in front of you, SLAM once you are really past it and the hunter is not, BRACE while it holds. */
+function flee(state, world, p, d, s) {
+  const past = Math.abs(d.axis === 'x' ? p.z - d.z : p.x - d.x), it = hunterSide(state, world, d), safe = it === null || (p.room !== d[it] && (p.room === d.a || p.room === d.b));
+  if (!s.open) return s.slam !== undefined && safe ? 'brace' : 'open';
+  if (!safe || past < CLEAR) return null; for (const q of Object.values(state.players)) if (q !== p && q.st === 'ok' && Math.hypot(q.x - d.x, q.z - d.z) < 0.7) return null; // a friend is in the doorway
+  return 'slam';
+}
+
+/** Prompts for doors, at most one for each. */
 export function doorPrompts(state, world, pid, out) {
   const p = state.players[pid];
   for (const d of DOORS) {
     if (passive(d) || Math.abs(p.y - d.y) > 1.5) continue; const s = state.doors[d.id], dist = Math.hypot(p.x - d.x, p.z - d.z); if (dist > 3) continue;
     const at = { x: d.x, y: d.y + 1.35, z: d.z, r: 2.4 };
     if (s.locked) { if (s.locked !== 'story' && state.satchel.includes(s.locked)) out.push({ id: 'core:key:' + d.id, ...at, label: 'Unlock', icon: 'key', hold: 0.8 }); else if (!state.chase) out.push({ id: 'core:locked:' + d.id, ...at, label: ROOMS[p.room === d.a ? d.b : d.a].name + ': locked', icon: 'lock', hold: 0 }); continue; }
-    if (state.chase) { if (s.open) out.push({ id: 'core:slam:' + d.id, ...at, label: 'Slam', icon: 'slam', hold: 0, pri: 1 }); else { if (s.slam !== undefined || s.hp) out.push({ id: 'core:brace:' + d.id, ...at, label: 'Brace', icon: 'brace', hold: 99, pri: 1, p: s.hp ? Math.min(1, s.hp / (s.max || SLAM.solo)) : 0 }); out.push({ id: 'core:door:' + d.id, ...at, label: 'Open', icon: 'door', hold: 0 }); } continue; }
+    if (state.chase) { const k = flee(state, world, p, d, s);
+      if (k === 'slam') out.push({ id: 'core:slam:' + d.id, ...at, label: 'Slam', icon: 'slam', hold: 0, pri: 1 }); else if (k === 'brace') out.push({ id: 'core:brace:' + d.id, ...at, label: 'Brace', icon: 'brace', hold: 99, pri: 1, p: s.hp ? Math.min(1, s.hp / (s.max || SLAM.solo)) : 0 }); else if (k) out.push({ id: 'core:door:' + d.id, ...at, label: 'Open', icon: 'door', hold: 0, pri: 1 }); continue; }
     if (s.open && !hunted(state, p)) continue;   // nobody needs a button to close a door behind them
     out.push({ id: 'core:door:' + d.id, ...at, label: s.open ? 'Close' : 'Open', icon: 'door', hold: 0, pri: s.open ? -1 : 0 });
   }
