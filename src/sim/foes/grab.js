@@ -43,7 +43,7 @@ export default {
       if (p.st === 'waking' && s.chase?.grabs) delete s.chase.grabs[p.pid]; // back at the night-light: a fresh start
       const g = p.grab; if (!g) continue; if (p.st !== 'grabbed') { p.grab = null; continue; } const f = foeOf(s, p); if (!f || !s.chase || s.scene) { api.setSt(p.pid, 'ok', { grab: null, safe: api.t + 2 }); continue; }
       const T = g.taps || 0; g.taps = 0; g.t = +(g.t + dt).toFixed(3); g.rate = (g.rate || 0) + (T / dt - (g.rate || 0)) * Math.min(1, dt / 0.35); g.eff = Math.round(clamp(g.rate / GRAB.full, 0, 1) * 100) / 100;
-      const w = { x: p.x + Math.sin(p.face) * GRAB.behind, z: p.z + Math.cos(p.face) * GRAB.behind }, k = Math.min(1, g.t / GRAB.land); f.x = f._gx + (w.x - f._gx) * k; f.z = f._gz + (w.z - f._gz) * k; f.y = p.y; turn(f, p.face, 14, dt); if (f.mode !== 'hold') setMode(f, 'hold'); f.tgt = p.pid; f._tr = [];
+      const w = { x: p.x + Math.sin(p.face) * GRAB.behind, z: p.z + Math.cos(p.face) * GRAB.behind }, k = Math.min(1, g.t / GRAB.land); { const gx = f._gx ?? w.x, gz = f._gz ?? w.z; f.x = gx + (w.x - gx) * k; f.z = gz + (w.z - gz) * k; } f.y = p.y; turn(f, p.face, 14, dt); if (f.mode !== 'hold') setMode(f, 'hold'); f.tgt = p.pid; f._tr = [];
       if (s.chase) { s.chase.gap = 0.5; s.chase.heat = 1; }
       if (g.n === 1) { g.slip = clamp(g.slip + T * GRAB.tap - GRAB.drain * dt, 0, 1); if (g.slip >= 1) { free(api, p, f, null, GRAB.stun); continue; } if (g.t < GRAB.first) continue; }
       else { g.alone = friends(s, p).length ? 0 : 1; g.left = clamp(g.left - dt / (g.alone ? GRAB.alone : GRAB.second[0] + (GRAB.second[1] - GRAB.second[0]) * g.eff), 0, 1); g.slip = Math.round(0.36 * g.left * (0.35 + 0.65 * g.eff) * 100) / 100; if (g.left > 0) continue; }
