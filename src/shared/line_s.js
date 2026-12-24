@@ -522,7 +522,7 @@ export const LINE_S = {
   om_count_3: 3.3,
   om_count_4: 3.7,
   om_count_5: 3.1,
-  om_faces: 3.1,
+  om_faces: 5.4,
   om_found: 1.8,
   om_hundred: 1.8,
   om_joke: 7.1,
