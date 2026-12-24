@@ -82,7 +82,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     for (const g of ['players', 'foes', 'npcs']) for (const [id, e] of Object.entries(state[g])) { const s = g === 'players' && id === session.pid ? null : interp.sample(g + ':' + id, now); V[g][id] = s ? { ...e, ...s } : e; }
     V.players[session.pid] = { ...p, x: mover.x, y: mover.y, z: mover.z, yaw: mover.yaw, face: mover.face ?? mover.yaw, pitch: mover.pitch, anim: p.st === 'ok' ? mover.anim : p.anim, speed: mover.speed, torch: p.st === 'ok' && mover.torch ? 1 : 0, stam: mover.stam, batt: mover.batt };
     sounds(V, p, dt);
-    if (now - saveT > 5000 && !state.lobby && state.act < 8) { saveT = now; keepNight({ room, solo, char: me.char, pid: session.pid, build: BUILD, state }); } // every phone, not only the host's: next time it may be another one that opens the house
+    if (now - saveT > 5000 && !state.lobby && state.act < 8) { saveT = now; keepNight({ room, solo, char: p.char, pid: session.pid, build: BUILD, state }); } // every phone, not only the host's: next time it may be another one that opens the house
     return { stuck: stuckT > 1.6, state: V, me: session.pid, prompts, held: heldId, hostT: state.t, input: inp, fear, peril: halo < 0.004 ? 0 : halo, isHost: session.isHost, nav: world, roster: session.roster, status: session.status, room,
       sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, brightness: ui.settings?.brightness, gentle: gentle() };
   }

@@ -24,5 +24,5 @@ p.setDefaultTimeout(60000); const roam = async () => { for (const [x, y, z] of [
 await p.goto(`${s.url}?q=${arg('q', '1')}`); await p.waitForFunction('window.__hh'); await report('page only');
 let first = true; for (const k of arg('acts', '0,2,5,7,0,5,7').split(',').map(Number)) { // each act twice shows what a session leaves behind
   if (first) await p.locator('.fr-test').tap(); else { await p.evaluate(() => __hh.ui.show('pause', { solo: true })); await p.locator('.pause .hh-btn', { hasText: 'Chapters' }).tap(); } first = false;
-  await p.locator('.chapter').nth(k).tap(); await p.locator('.start:enabled').waitFor(); await p.waitForTimeout(300); await p.locator('.start').dispatchEvent('click'); await p.waitForFunction('__hh.mode==="play" && !__hh.game.state.lobby'); await p.waitForTimeout(3000); await roam(); await report('chapter ' + k); }
+  await p.locator('.chapter').nth(k).tap(); await p.locator('.char').first().dispatchEvent('click'); await p.locator('.start:enabled').waitFor(); await p.waitForTimeout(300); await p.locator('.start').dispatchEvent('click'); await p.waitForFunction('__hh.mode==="play" && !__hh.game.state.lobby'); await p.waitForTimeout(3000); await roam(); await report('chapter ' + k); }
 await b.close(); s.close(); process.exit(0);

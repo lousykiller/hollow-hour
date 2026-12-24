@@ -16,7 +16,6 @@ export { getPrompts };
 export const STEP = 0.05;
 let sharedWorld = null;
 export const getWorld = () => sharedWorld || (sharedWorld = buildWorld(MAP, COLLIDERS));
-const CHARS = new Set(['milo', 'sage', 'dex', 'ivy']);
 const EMOTES = new Set(['wave', 'dance', 'scream', 'point', 'sit', 'come', 'goodnight', 'pet', 'laugh', 'shh']);
 
 export function createSim({ seed = 1, state = null, world = getWorld(), settings } = {}) {
@@ -34,7 +33,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
     else if (what === 'hide') { const a = ANCHORS[arg]; p.back = [p.x, p.y, p.z]; api.setSt(pid, 'hidden', { hide: arg }); api.tp(pid, a.x, a.y, a.z, a.look ? Math.atan2(a.x - a.look[0], a.z - a.look[1]) : a.ry * Math.PI / 180); api.sfx('door_creak', a.x, a.y + 1, a.z, { vol: 0.4 }); api.broadcast({ t: 'hide', pid, at: arg }); }
     else if (what === 'unhide') { api.setSt(pid, 'ok'); if (p.back) api.tp(pid, ...p.back, p.yaw); }
   }
-  const start = () => { delete state.lobby;
+  const start = () => { delete state.lobby; api.settleAll();
     if (state.settings.explore) { state.step = 'none'; state.objective = null; for (const id in state.doors) state.doors[id].locked = 0; }
     for (const p of Object.values(state.players)) api.tp(Object.keys(state.players).find(k => state.players[k] === p), ...['x', 'y', 'z', 'yaw'].map(k => api.cpSpot(p.slot)[k])); api.emit({ t: 'started' }); const back = state.resumed; delete state.resumed; if (back === 1) { state.puz.later = []; } else if (back || state.settings.chapter && state.act) { state.puz.later = []; QUEST.goto(api, state.step); } else if (!state.settings.explore) api.broadcast({ t: 'start' }); };
   const sim = {
@@ -43,7 +42,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
     pose(pid, q) { applyPose(api, pid, q); },
     intent(pid, i) {
       const p = state.players[pid]; if (!p || !i || typeof i !== 'object' || p.st === 'away') return; p.seen = state.t;
-      if (state.lobby) { if (i.t === 'char' && CHARS.has(i.k)) { if (typeof i.name === 'string') p.name = i.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 24); p.char = i.k; const same = Object.values(state.players).filter(q => q !== p && q.char === i.k).map(q => q.variant); p.variant = [0, 1, 2, 3].find(v => !same.includes(v)); } else if (i.t === 'ready') p.ready = i.on ? 1 : 0; else if (i.t === 'start') start(); else if (i.t === 'emote' && EMOTES.has(i.k)) { p.emote = i.k; p.emoteT = state.t; } return; }
+      if (state.lobby) { if (i.t === 'char') { if (api.pick(pid, i.k) && typeof i.name === 'string') p.name = i.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 24); } else if (i.t === 'ready') p.ready = i.on ? 1 : 0; else if (i.t === 'start') start(); else if (i.t === 'emote' && EMOTES.has(i.k)) { p.emote = i.k; p.emoteT = state.t; } return; }
       if (i.t === 'use' || (i.t === 'hold' && i.on)) {
         const id = String(i.id).slice(0, 80), q = getPrompts(state, world, pid, { slack: 0.8 }).find(r => r.id === id); if (!q) return;
         if (i.t === 'hold' || q.hold > 0) { if (p.hold?.id !== id) { p.hold = { id, t: 0 }; if (Number.isFinite(i.hand)) p.hand = i.hand; else delete p.hand; } } else { p.hold = null; run('use', pid, id); }

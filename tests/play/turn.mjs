@@ -9,7 +9,7 @@ await p.goto(s.url + '?q=0'); await p.waitForFunction('__hh.ready', null, { time
 await p.evaluate(() => __hh.ui.show('lobby', { code: 'BRKT', isHost: true, char: 'milo', status: 'host', roster: ['milo', 'sage', 'dex', 'ivy'].map((k, i) => ({ id: k, me: !i, host: !i, char: k, name: k, slot: i })) })); await p.waitForTimeout(3500);
 const look = () => p.evaluate(() => {
   const { render, ui } = __hh, st = ui.front.stage, cam = render.camera, V = cam.position.constructor, W = innerWidth, H = innerHeight, box = q => document.querySelector(q).getBoundingClientRect(), chars = document.querySelectorAll('.line .char'), out = [], post = box('.poster'), flat = W > H, bar = [...document.querySelectorAll('.fr-lobby header>*')].map(e => e.getBoundingClientRect());
-  Object.entries(st.SPOTS).forEach(([id, x], i) => {
+  Object.keys(st.SPOTS).forEach((id, i) => { const x = st.x(id, W, H);
     const at = y => { const q = new V(x, y, st.LINE_Z).project(cam); return [(q.x + 1) / 2 * W, (1 - q.y) / 2 * H]; }, [X, top] = at(1.75), foot = at(0)[1], r = chars[i].getBoundingClientRect(), n = chars[i].querySelector(':scope>b').getBoundingClientRect(), off = Math.abs(X - r.x - r.width / 2);
     if (off > 26) out.push(`${id} is ${Math.round(off)} px from their name`); if (X < 12 || X > W - 12 || top < 0) out.push(`${id} is off the page`);
     if (flat ? X + 14 > post.left : Math.max(foot, n.bottom) > post.top + 3) out.push(`${id} is behind the poster`); if (bar.some(q => X > q.left && X < q.right && top < q.bottom - 4)) out.push(`${id} has a button over the face`); if (foot - top < 70) out.push(`${id} is only ${Math.round(foot - top)} px tall`);
@@ -19,6 +19,7 @@ for (const [w, h, l, t, r, bt] of TURNS) {
   await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250);
   await p.evaluate(v => { const e = document.querySelector('.hh').style; ['--sl', '--st', '--sr', '--sb'].forEach((k, i) => e.setProperty(k, v[i] + 'px')); }, [l, t, r, bt]); // the notch arrives late, as it does on a phone
   for (const [when, wait] of [['at once', 350], ['later', 2500]]) { await p.waitForTimeout(wait); const o = await look(); bad += o.length; console.log(o.length ? 'FAIL' : 'ok  ', `${w}x${h}`, when, o.join('; ')); }
+  for (const i of [3, 2, 1, 0]) { await p.evaluate(i => document.querySelectorAll('.line .char')[i].click(), i); await p.waitForTimeout(350); const o = await p.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect(), a = b('.poster'); return [...document.querySelectorAll('.fr-lobby header>*')].map(e => e.getBoundingClientRect()).some(q => q.width && q.right > a.left && q.bottom > a.top + 6); }); if (o) { bad++; console.log('FAIL', `${w}x${h}`, 'poster', i, 'is under the buttons'); } }
   await p.screenshot({ path: `.shots/turn-${w}x${h}.png` });
 }
 console.log(bad ? `${bad} problems` : 'turning ok'); await b.close(); s.close(); process.exit(bad ? 1 : 0);

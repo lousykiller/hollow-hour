@@ -43,7 +43,7 @@ const only = n => { for (const k of ['b', 'c', 'd'].slice(n)) delete view.state.
 const PR = { card: { id: 'pc_1', x: -0.8, y: 1, z: 4, label: 'Take the card', icon: 'card', hold: 0 }, piano: { id: 'pa_piano', x: 1.5, y: 1.1, z: 3.6, label: 'Play the piano', icon: 'music', hold: 0 }, valve: { pri: 2, id: 'ce_valve', x: 0.3, y: 1.4, z: 3.8, label: 'Hold the valve', icon: 'crank', hold: 4 }, wake: { id: 'wake_b', x: 0.6, y: 0.5, z: 5, label: 'WAKE SAGE', icon: 'wake', hold: 3 } };
 const ITEMS = ['kitchen_key', 'place_card_1', 'place_card_2', 'place_card_3', 'sheet_a', 'sheet_b', 'fuse_1'];
 const NIGHTS = [{ id: '1', act: 3, solo: false, at: 1.7665e12 }, { id: '2', act: 5, solo: true, at: 1.7664e12 }, { id: '3', act: 7, solo: false, at: 1.7663e12 }];
-const ROSTER = [{ pid: 'a', slot: 0, char: 'milo', name: 'Milo', me: true, host: true, on: true }, { pid: 'b', slot: 1, char: 'sage', name: 'Professor Sage', on: true }, { pid: 'c', slot: 2, char: 'milo', name: 'Suspicious Milo', on: true, conn: 'relay' }, { pid: 'd', slot: 3, char: 'ivy', name: 'Ivy', on: true }];
+const ROSTER = [{ pid: 'a', slot: 0, char: 'milo', name: 'Milo', me: true, host: true, on: true }, { pid: 'b', slot: 1, char: 'sage', name: 'Professor Sage', on: true }, { pid: 'c', slot: 2, char: 'dex', name: 'Suspicious Dex', on: true, conn: 'relay' }, { pid: 'd', slot: 3, char: 'ivy', name: 'Ivy', on: true }];
 const LONG = 'I laughed when she went in. I keep hearing it. Also, does anybody else think the wallpaper is looking at us?';
 const settle = () => { step(3.2); };                    // let the objective announcement finish
 const hud = f => () => { ui.show('hud'); view.state.satchel = ITEMS.slice(0, 5); settle(); f?.(); };
@@ -54,6 +54,7 @@ const D = {
   join: () => ui.show('join', { code: 'BR' }), join_busy: () => ui.show('connecting', { code: 'BRKT' }), join_error: () => ui.show('join', { code: 'BRKT', error: 'Nobody answered at BRKT. Check the letters.' }),
   create_wait: () => ui.show('create', {}), create: () => ui.show('create', { code: 'BRKT', url: 'https://example.test/#BRKT' }),
   lobby: () => ui.show('lobby', { code: 'BRKT', isHost: true, char: 'milo', status: 'host', roster: ROSTER.slice(0, 1) }), lobby_full: () => ui.show('lobby', { code: 'BRKT', isHost: true, char: 'milo', status: 'host', roster: ROSTER }),
+  lobby_pick: () => ui.show('lobby', { code: 'BRKT', isHost: true, char: null, status: 'host', roster: ROSTER.map((p, i) => i === 1 || i === 3 ? p : { ...p, char: null, name: '' }) }),
   lobby_guest: () => ui.show('lobby', { code: 'BRKT', isHost: false, char: 'sage', status: 'client', roster: ROSTER.slice(0, 2).map(p => ({ ...p, me: p.pid === 'b' })) }), lobby_solo: () => ui.show('lobby', { solo: true, char: 'dex', roster: [] }),
   loading: () => { ui.show('loading', { progress: 0.1 }); ui.show('loading', { progress: 0.62 }); step(1.5); },
   hud: hud(), hud_quiet: () => { ui.show('hud'); only(0); view.state.objective = null; step(0.1); }, announce: () => { ui.show('hud'); step(1.2); }, announce_long: () => { view.state.objective = { id: 'x', text: 'Find the dancer with no reflection. Light him together.' }; ui.show('hud'); step(1.2); }, hud_long: () => { view.state.objective = { id: 'x', text: "Shelve the humming books in the family's order. Quietly, please." }; ui.show('hud'); settle(); },
