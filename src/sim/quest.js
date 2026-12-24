@@ -38,7 +38,7 @@ export const STEPS = [
     exit(api) { P(api).forEach((p, i) => { if (p.st !== 'away' && p.room !== 'foyer') { const s = api.anchors['sp_foyer_' + (p.slot % 4)]; api.tp(Object.keys(api.state.players)[i], s.x, s.y, s.z, 0); } }); api.lock('d_front', 'story'); api.checkpoint('n_foyer'); api.scene('title'); } },
 
   // The welcome: the host, the floor plan, and why the house is like this.
-  { id: 'a1_plan', enter(api) { const n = api.present().length || P(api).length; sayLater(api, ...[[7, 'a1_voice_hello_1'], [10, 'a1_voice_count_' + Math.min(4, Math.max(1, n))], [13.5, 'host_name'], [17, 'host_plan']].map(([d, k]) => [d, k, null, 'a1_plan'])); },
+  { id: 'a1_plan', enter(api) { api.state.puz.plan.hi = 0; }, during: plan.greet,
     done: plan.done, solve: api => (api.state.puz.items.floor_plan ? [{ go: 'fo_plan', use: 'items:floor_plan' }] : [{ go: 'fo_mid', wait: 1 }]) },
   // She walks through the hall and they learn to hide. The scene lives in sim/foes and sets lesson_hide. If it never starts, the story does not wait for it.
   { id: 'a1_hide', enter(api) { api.state.puz.hideT = 0; }, during(api) { if (!api.state.lesson && anyIn(api, 'foyer')) api.state.puz.hideT += api.dt || 0.05; }, done: api => F(api).lesson_hide || api.state.puz.hideT > HIDE_S || api.state.stepT > 150, solve: () => [{ go: 'fo_mid', wait: 1 }], exit(api) { delete api.state.lesson; flag(api, 'lesson_hide'); } },
