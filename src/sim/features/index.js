@@ -9,7 +9,7 @@ import { cylinders, film, gift, greatbells, letgo } from './act6.js';
 import { pets } from './pets.js';
 import { gerald } from './gerald.js';
 import { phone, tubes, ducks, kindness } from './secrets.js';
-import { stairs, duck, bigduck, seat, mama, toilet, armour, dance, squeaky } from './gags.js';
+import { stairs, duck, bigduck, seat, mama, guestcard, toilet, armour, dance, squeaky } from './gags.js';
 import { awards } from './awards.js';
 import { cases, bowl, coat, guestbook } from './cases.js';
 import { plan } from './plan.js';
@@ -19,7 +19,7 @@ import { jars } from './jars.js';
 import { scenes } from './scenes.js';
 import { host } from './host.js';
 export const FEATURES = [items, notes, locks, places, piano, kdoor, fuses, hatch, bells, soup, pipbell, dollhouse, musicbox, wren, frontdoor, panes, lamps, watering, grave, library, gallery, goodnight, wind, cylinders, film, gift, greatbells, letgo,
-  pets, gerald, phone, tubes, ducks, kindness, stairs, duck, bigduck, seat, mama, toilet, armour, dance, squeaky, awards, cases, bowl, coat, guestbook, scenes, jars, plan, powers, gains, host];
+  pets, gerald, phone, tubes, ducks, kindness, stairs, duck, bigduck, seat, mama, guestcard, toilet, armour, dance, squeaky, awards, cases, bowl, coat, guestbook, scenes, jars, plan, powers, gains, host];
 // The quest's own hooks, as a feature, so the core can deliver hint taps and scene ends to it.
 import * as QUEST from '../quest.js';
 FEATURES.push({ id: 'quest', hint: (api, pid) => QUEST.hint(api, pid), event: (api, ev) => { if (ev.t === 'sceneEnd') QUEST.sceneEnd(api, ev.k); else if (ev.t === 'hint') QUEST.hint(api, ev.pid); } });

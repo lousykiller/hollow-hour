@@ -33,6 +33,9 @@ const van = (dur, ...cues) => ({ dur, skip: true, cues: [
   [9.0, 'sfx', 'meow', { at: [3.4, 3, 41.4], vol: 0.5 }], [9.4, 'say', 'ep_van_pets_1'], [14.45, 'sfx', 'bark', { at: [2, 1.6, 41], vol: 0.35, rate: 1.5 }], [20.4, 'say', 'ep_van_pets_2'],
   [24.3, 'sfx', 'radio_on'], [24.7, 'say', 'ep_walkie', { radio: 1 }], ...cues,
 ] });
+/** The Years: seconds before the rush begins, how long the rush is (the sky in render/world/timerace.js runs on it), and when a hand touches her sleeve. */
+export const LEAD = 9, RUSH = 28.4, FOUND = LEAD + 26.6;
+const late = (d, cues) => cues.map(([t, ...q]) => [+(t + d).toFixed(2), ...q]);
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
@@ -86,15 +89,20 @@ export const SCENES = {
   replay_thorne: gold(12, [1.8, 'say', 'mem_thorne'], [6.6, 'sfx', 'engine_die', { at: [-14.5, 1, -44], vol: 0.3, rate: 1.2 }]),
   replay_latch: gold(14, [1.2, 'say', 'mem_latch']),
   // A hundred years come back at once. The sky does the counting (render/world/timerace.js): it lands on one still morning at 23.5 s. The music is the score's own.
-  years: { dur: 28.4, skip: true, cues: [
+  // Before it, in the quiet, somebody gets to a hundred; and when it has stopped, she is found.
+  years: { dur: FOUND + 18.8, skip: true, cues: [
+    [2.0, 'say', 'om_hundred'], [3.95, 'sfx', 'small_gasp', { at: [-2.7, 21, -23] }], [7.0, 'say', 'om_ready'],
+    ...late(LEAD, [
     [0.7, 'say', 'yr_odette_hold'], [5.4, 'say', 'yr_wren_sun', { over: 0.7 }],
     [12.4, 'say', 'yr_gerald', { if: 'ger' }],
     ...[12.0, 13.6, 15.2, 16.8, 18.2].map(t => [t, 'sfx', 'knock', { if: 'noger', at: [-9, 17, -20], vol: 0.8 }]), [12.4, 'say', 'yr_knock_1', { if: 'noger' }], [19.4, 'say', 'yr_knock_2', { if: 'noger' }],
     [20.4, 'say', 'yr_pip_nine_1'], [24.3, 'say', 'yr_pip_nine_2'],
+    ]),
+    ...late(FOUND, [[1.2, 'say', 'om_found'], [3.7, 'say', 'om_pip_found'], [4.2, 'music', 'dawn', { fade: 2.5, g: 0.4 }], [7.4, 'say', 'om_pip_stop'], [10.2, 'cue', 'string_fall', { vol: 0.6 }], [13.4, 'say', 'a7_odette_onemore']]),
   ] },
   // Somebody held on. Everyone in their place, for ever; and then somebody else's dare.
-  minute: { dur: 21.6, skip: true, cues: [
-    [0.8, 'say', 'end_stay_1'], [4.8, 'say', 'end_stay_2'], [9.0, 'sfx', 'clock_strike', { vol: 0.5 }], [11.3, 'sfx', 'clock_strike', { vol: 0.7, rate: 0.8 }], [14.6, 'say', 'end_stay_kid', { radio: true }], [18.4, 'say', 'end_stay_voice'], [21.0, 'sfx', 'door_slam', { at: [0, 1.5, 15] }],
+  minute: { dur: 25.4, skip: true, cues: [
+    [0.8, 'say', 'end_stay_1'], [4.8, 'say', 'end_stay_2'], [9.0, 'sfx', 'clock_strike', { vol: 0.5 }], [11.3, 'sfx', 'clock_strike', { vol: 0.7, rate: 0.8 }], [13.7, 'say', 'om_again'], [18.4, 'say', 'end_stay_kid', { radio: true }], [22.2, 'say', 'end_stay_voice'], [24.8, 'sfx', 'door_slam', { at: [0, 1.5, 15] }],
   ] },
   // She asked for it to be over, and he puts it down.
   morning: { dur: 65.6, skip: true, cues: [
@@ -113,6 +121,8 @@ export const SCENES = {
 };
 /** Where the intro leaves each player: far enough in that the camera behind them is inside the gate too. */
 export const START = { x: slot => (slot % 4) * 1.1 - 1.65, z: 32.7 };
+/** Where One More stands in the tower and counts, with its face to the east wall, until the night can move. */
+export const ONE_MORE = { x: 9.7, y: 20, z: -24.4, yaw: -Math.PI / 2 };
 /** Where the epilogue leaves everybody: in front of the van, in the order they joined. */
 export const VAN_SPOT = [[-2.0, 40.5], [-2.75, 39.7], [-2.6, 41.4], [-3.4, 40.6]];
 /** Seconds a line is likely to take when no recording says otherwise. */

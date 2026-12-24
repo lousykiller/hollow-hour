@@ -20,6 +20,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'k_welly_in', room: 'dining', x: -8.2, y: 0, z: 3.2, ry: 20, type: 'keepsake', h: 0.2 },
   { id: 'k_fork', room: 'parlor', x: -17.4, y: 0, z: 5, ry: 180, type: 'keepsake', h: 0.86 },
   { id: 'k_guest', room: 'dining', x: -9.6, y: 0, z: -7.45, ry: 180, type: 'keepsake', h: 0.29 },
+  { id: 'di_guest', room: 'dining', x: -14.35, y: 0, z: 0, ry: 270, type: 'keepsake', h: 0.86 }, // the place that was always laid for one more
   { id: 'k_spoon', room: 'kitchen', x: -14.1, y: 0, z: -13.05, ry: 0, type: 'keepsake', h: 0.95 },
   { id: 'k_tag', room: 'cellar', x: -21.4, y: -5, z: -1.8, ry: 0, type: 'keepsake', h: 0.1 },
   { id: 'k_eye', room: 'nursery', x: -20.0, y: 5, z: 2.42, ry: 180, type: 'keepsake', h: 0.68 },
