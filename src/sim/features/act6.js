@@ -1,6 +1,7 @@
 // The truth, and 3:08: cylinders, projector, the gift, the great bells, letting go.
-import { P, key, flag, holding, effort, is, SONG, cool, linkedN, holder } from './lib.js';
+import { P, key, flag, holding, effort, is, songOf, cool, linkedN, holder } from './lib.js';
 import { lit } from '../foes/util.js';
+import { FILM_S, filmAt } from '../../shared/film.js';
 /** The great pendulum swings from the winding of the house until the machine has its voices. Then it stops by itself. */
 export const swinging = s => !!s.flags.house_wound && !s.flags.cylinders_in;
 
@@ -36,7 +37,7 @@ export const cylinders = {
 // and if nobody thinks of it the lamp gives in after a while. No picture until it burns; from then on it stays lit, the room goes dark, and everybody can watch.
 // Three or four: somebody pulls the sheet straight at each side. Without them it is slower and hangs crooked, and never stops.
 // state.puz.film = { p, turn, run, light, sheet }: turn = the crank is moving, run = the picture is, light = the lamp has caught, sheet 0 to 1 (render draws them).
-export const FILM_S = 26, FILM_MIN = 0.5, CATCH_S = 7, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
+export const FILM_MIN = 0.625, CATCH_S = 7, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
 export const film = {
   id: 'film',
   init(api) { api.state.puz.film = { p: 0, turn: 0, run: 0, light: 0, sheet: 1 }; },
@@ -61,10 +62,10 @@ export const film = {
     if (back) { z.p = Math.max(z.mark || 0, z.p + dt / FILM_S * w); return; }   // turned the wrong way, the film runs backwards, though never past what has been said
     const b = z.p; z.p = Math.min(1, z.p + dt / FILM_S * w * Math.max(FILM_MIN, (1 + Math.min(needEnds, ends.length)) / (1 + needEnds)));
     z.miss = z.sheet >= 1 ? 0 : (z.miss || 0) + dt; if (z.miss > 4 && !z.film_sheet && api.quiet()) { z.film_sheet = 1; api.say('film_sheet'); }
-    if (b < 0.76 && z.p >= 0.76) { z.mark = 0.76; api.say('a6_film_2'); } // the first card, FOR PIP, is painted on the film itself
-    if (b < 0.35 && z.p >= 0.35) z.mark = 0.35; if (z.mark === 0.35 && b < 0.35) for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p });
-    if (z.p > 0.55 && ends.length && !z.breath) { z.breath = 1; api.say('film_breath', { to: ends[0] }); }   // only the one with a hand on the sheet can tell
-    if (z.p > 0.55 && z.by && !z.shadow) { z.shadow = 1; api.say('film_shadow', { to: z.by }); }
+    if (b < filmAt(0.76) && z.p >= filmAt(0.76)) { z.mark = filmAt(0.76); api.say('a6_film_2'); } // the first two cards, COUNT TO A HUNDRED and FOR PIP, are painted on the film itself
+    if (b < filmAt(0.35) && z.p >= filmAt(0.35)) { z.mark = filmAt(0.35); for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p }); }
+    if (z.p > filmAt(0.55) && ends.length && !z.breath) { z.breath = 1; api.say('film_breath', { to: ends[0] }); }   // only the one with a hand on the sheet can tell
+    if (z.p > filmAt(0.55) && z.by && !z.shadow) { z.shadow = 1; api.say('film_shadow', { to: z.by }); }
     if (z.p >= 1) { flag(api, 'film_done'); z.run = z.turn = 0; }
   },
   solve(api) {
@@ -105,10 +106,11 @@ export const greatbells = {
     const k = key('greatbells', pr), z = api.state.puz.greatbells, q = api.anchors[GREAT[k]]; if (!q) return;
     if (z.last === k && api.t - z.t < 0.5) return; const gap = api.t - z.t; z.last = k; z.n++; z.t = api.t; z.by = pid; api.sfx('greatbell', q.x, q.y + 3, q.z, { note: k, rate: { moon: 1, star: 1.189, bird: 1.335, door: 0.891 }[k] }); api.noise(q.x, q.y, q.z, 30, pid);
     if (!is(api, 'a7_p4') || !api.state.flags.keeper_dark || z.ok) return;
+    const SONG = songOf(api.state);
     if (k === SONG[z.prog]) { if (++z.prog === 5) { z.prog = 0; z.rounds++; api.emit({ t: 'songround', n: z.rounds }); api.stat(pid, 'solves', 1); if (z.rounds >= greatbells.need(api)) z.ok = 1; } }
-    else if (gap >= 0.4) { z.prog = k === 'moon' ? 1 : 0; api.stat(pid, 'wrong', 1); }   // two bells at once is a fumble, not a mistake
+    else if (gap >= 0.4) { z.prog = k === SONG[0] ? 1 : 0; api.stat(pid, 'wrong', 1); }   // two bells at once is a fumble, not a mistake
   },
-  solve(api) { const z = api.state.puz.greatbells; return z.ok || !api.state.flags.keeper_dark ? [{ go: 'to_hush', wait: 1 }] : [{ go: GREAT[SONG[z.prog]], use: 'greatbells:' + SONG[z.prog] }]; },
+  solve(api) { const z = api.state.puz.greatbells, SONG = songOf(api.state); return z.ok || !api.state.flags.keeper_dark ? [{ go: 'to_hush', wait: 1 }] : [{ go: GREAT[SONG[z.prog]], use: 'greatbells:' + SONG[z.prog] }]; },
 };
 
 // Hold the minute hand together, then let go together. He is holding the other side.

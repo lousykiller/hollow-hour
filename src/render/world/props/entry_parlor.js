@@ -3,6 +3,7 @@ import { write } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { TAU, GOLD, OLD, WALNUT, MAHOG, mul, mix, clamp, looks, bearing, arc, turn, patch, books, cup, plate, stick, seeded, crooked } from './entry_kit.js';
 import { horn, KID } from './entry_foyer.js';
+import { songOf } from '../../../shared/deal.js';
 
 const T = WORLD_TEXT.entry, BLACK = [0.3, 0.21, 0.22], NOTES = ['sun', 'door', 'moon', 'ship', 'star', 'bird', 'crown'], INKY = [0.03, 0.03, 0.04];
 /** Seven little pictures, inked on the keys that matter. */
@@ -40,8 +41,8 @@ function pa_piano(P) {
   for (const s of [-1, 1]) B.tube('wood', [[s * 0.07, 0.61, -0.5, 0.014], [s * 0.11, 0.4, -0.5, 0.012], [s * 0.05, 0.12, -0.52, 0.014]], 5, { color: mul(BLACK, 1.8) }); B.bevel('wood', -0.13, 0.09, -0.58, 0.13, 0.13, -0.44, 0.01, { color: mul(BLACK, 1.8) }); for (const x of [-0.07, 0, 0.07]) B.tube('brass', [[x, 0.1, -0.56, 0.01], [x, 0.07, -0.66, 0.016]], 5, { color: GOLD });
   stick(P, 0.62, 0.885, -0.5, 0.14, { wax: 0.13, lamp: 0.8, halo: 0.6 }); stick(P, -0.6, 0.885, -0.5, 0.1, { dead: true });
   // keys go down when played; when everyone has gone it plays to itself, very slowly
-  const press = NOTES.map(() => 0), SONG = [2, 4, 5, 4, 1]; let n = -1; P.when(S => (S.puz.piano?.played || []).join() + (S.puz.piano?.played?.length || 0), (v, instant) => { n = v; if (!instant) { const k = NOTES.indexOf(v.replace(/\d+$/, '').split(',').pop()); if (k >= 0) press[k] = 1; } });
-  P.update(S => { if (!S.near(4.5)) { const beat = S.t * 0.9, i = Math.floor(beat) % 8; if (i < 5 && beat % 1 < 0.5) press[SONG[i]] = Math.max(press[SONG[i]], 0.9); } keys.forEach((q, i) => { press[i] = Math.max(0, press[i] - S.dt * 2.6); q.rotation.x = -Math.min(1, press[i] * 1.6) * 0.075; }); });
+  const press = NOTES.map(() => 0); let n = -1; P.when(S => (S.puz.piano?.played || []).join() + (S.puz.piano?.played?.length || 0), (v, instant) => { n = v; if (!instant) { const k = NOTES.indexOf(v.replace(/\d+$/, '').split(',').pop()); if (k >= 0) press[k] = 1; } });
+  P.update(S => { if (!S.near(4.5)) { const beat = S.t * 0.9, i = Math.floor(beat) % 8; if (i < 5 && beat % 1 < 0.5) press[NOTES.indexOf(songOf(S.state)[i])] = 0.9; } keys.forEach((q, i) => { press[i] = Math.max(0, press[i] - S.dt * 2.6); q.rotation.x = -Math.min(1, press[i] * 1.6) * 0.075; }); });
 }
 
 /** Tea for two and a half. It was being poured at 3:07. */

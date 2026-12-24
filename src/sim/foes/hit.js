@@ -6,6 +6,7 @@
 //   Latch   he bows before he comes for you. Bow back, and manners hold him to it: he will not slip while they last. Once a round: he learns
 //   Keeper  kick the hand while it is stuck in the floor; push a clock face over while it stands still
 import { HIT } from '../../shared/foes.js';
+import { aimed, readAim } from '../../shared/powers.js';
 import { list, dist, knows, setMode, clamp, sees } from './util.js';
 
 const OPEN = {
@@ -39,10 +40,12 @@ export default {
   },
   prompts(api, pid, out) {
     const s = api.state, p = s.players[pid], h = s.boss?.hit; if (!h || h.to && h.to !== pid || p.carry || p.hold || p.snag > 0) return; const q = spot(s, h); if (!q) return;
-    out.push({ id: 'hit:' + h.k, x: q.x, y: (q.y ?? p.y) + 1.2, z: q.z, label: LABEL[h.k], icon: 'hit', hold: 0, r: NEAR[h.k], pri: 6, always: h.to ? 1 : 0 });
+    out.push({ id: 'hit:' + h.k, x: q.x, y: (q.y ?? p.y) + 1.2, z: q.z, label: LABEL[h.k], icon: 'hit', ...(h.k === 'snow' ? { aim: 'snow', to: 1 } : {}), hold: 0, r: NEAR[h.k], pri: 6, always: h.to ? 1 : 0 });
   },
-  use(api, pid, id) {
+  use(api, pid, id, aim) {
     const s = api.state, B = s.boss, h = B?.hit, p = s.players[pid]; if (!h || id !== 'hit:' + h.k || h.to && h.to !== pid) return; const f = h.f ? s.foes[h.f] : s.foes[B.id]; if (!f) return; const q = spot(s, h);
-    B.hit = null; const more = DO[h.k](api, s, B, f, p.char === 'dex' ? HIT.dex : 1, p); api.stat(pid, 'hits', 1); api.emit({ t: 'hit', k: h.k, pid, x: q.x, y: q.y ?? p.y, z: q.z, ...(more || {}) });
+    B.hit = null; const A = h.k === 'snow' && readAim(aim); // aimed by hand: it can miss, and then the next one is only a moment away. With no aim it goes where he is
+    if (A) { const fl = aimed(api.world, s, 'snow', p, A[0], A[1], { [h.f]: f }); if (!fl.hit) { B.hitAt = B.t - HIT.snowCd[s.chase ? 1 : 0] + HIT.snowMiss; api.sfx('cloth', p.x, p.y + 1.3, p.z); api.emit({ t: 'hit', k: 'snow', pid, x: q.x, y: q.y ?? p.y, z: q.z, miss: fl }); return; } }
+    const more = DO[h.k](api, s, B, f, p.char === 'dex' ? HIT.dex : 1, p); api.stat(pid, 'hits', 1); api.emit({ t: 'hit', k: h.k, pid, x: q.x, y: q.y ?? p.y, z: q.z, ...(more || {}) });
   },
 };

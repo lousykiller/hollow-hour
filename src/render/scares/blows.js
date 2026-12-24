@@ -1,6 +1,7 @@
 // What a blow looks like. The sim sends { t: 'fx', k, x, y, z, what } when something heavy lands and { t: 'hit', k, pid, x, y, z, T } when somebody hits back
 // (sim/foes/hit.js). Bits fly, dust and light puff, and a snowball crosses the gap. Nothing here is needed to play: it only shows what the sound already says.
 import { THREE } from './kit.js';
+import { flight } from '../../shared/powers.js';
 import { Builder, loft, blob, bodyMaterial, cached } from '../characters/core.js';
 
 const CHINA = ['#e9e4d6', '#cfd8e6', '#6f8fbf', '#d8c9a4'], GLASS = ['#fff3c4', '#f3c25a', '#cfe4f2'], EMBER = ['#ffb347', '#ff6a2a', '#ffd98a'], TIN = ['#8f959c', '#5d636b', '#c9b48a'], WOOD = ['#5a3d26', '#7b5535', '#3a281a'], ICE = ['#dcecf7', '#a9c8de', '#f4fbff'], BRASS = ['#b98a3c', '#8a6428', '#e3bd6a'], STAR = ['#ffd45e', '#fff0b0', '#f3a93a'];
@@ -36,7 +37,7 @@ export function createBlows({ puffs, bits, scene }) {
     bow(e) { cloud({ x: e.x, y: e.y + 0.08, z: e.z }, 7, [0.2, 0.2, 0.28], 0.8, 0.5, 0.8, 0.15); },
     kick(e) { const o = { x: e.x, y: e.y + 0.5, z: e.z, floor: e.y }; fly(o, 20, BRASS, 0.06, 2.8, 3.2, { lit: 1.4 }); cloud(o, 7, DUST, 0.9, 0.5, 0.6); },
     push(e) { const o = { x: e.x, y: e.y + 0.7, z: e.z, floor: e.y }; fly(o, 14, BRASS, 0.05, 1.8, 2.4); cloud({ ...o, y: e.y + 0.1 }, 9, DUST, 1, 0.55, 0.8); },
-    snow(e, from) { balls.push({ a: from, b: { x: e.x, y: e.y + 2.1, z: e.z }, floor: e.y, T: e.T || 0.4, t: 0 }); },
+    snow(e, from) { if (e.miss) { const f = e.miss, [x, y, z] = flight(f, f.T); balls.push({ f, a: from, b: { x, y, z }, floor: y - 0.1, T: f.T, t: 0 }); return; } balls.push({ a: from, b: { x: e.x, y: e.y + 2.1, z: e.z }, floor: e.y, T: e.T || 0.4, t: 0 }); },
   };
   return {
     /** from: where a throw leaves the hand */
@@ -48,7 +49,7 @@ export function createBlows({ puffs, bits, scene }) {
         const k = swing.t / SWING, d = k < LAND ? (k / LAND) ** 2 : 1 - 0.35 * ((k - LAND) / (1 - LAND)), p = players?.[swing.pid]; pan.visible = !!p; if (k >= LAND && swing.e) { HIT.bonked(swing.e); swing.e = null; } // down hard, then a small shiver back
         if (own === swing.pid && camera) { pan.position.copy(F.set(-0.46 + 0.28 * d, -0.1 - 0.13 * d, -0.5 - 0.1 * d).applyQuaternion(camera.quaternion)).add(camera.position); pan.quaternion.copy(camera.quaternion).multiply(Q.setFromEuler(E.set(0.55 - 1.35 * d, -0.2, 0.75 - 0.95 * d + (k > LAND ? 0.05 * Math.sin(swing.t * 90) * (1 - k) : 0)))); }
         else if (p) { const y = p.face ?? p.yaw ?? 0; pan.position.set(p.x - Math.sin(y + 0.5) * 0.42, (p.y || 0) + 1.35 - 0.25 * d, p.z - Math.cos(y + 0.5) * 0.42); pan.quaternion.setFromEuler(E.set(0.6 - 1.6 * d, y, 0, 'YXZ')); E.order = 'XYZ'; } }
-      for (let i = balls.length - 1; i >= 0; i--) { const b = balls[i]; b.t += dt; if (target) { b.b.x = target.x; b.b.z = target.z; } const k = clamp01(b.t / b.T), x = b.a.x + (b.b.x - b.a.x) * k, z = b.a.z + (b.b.z - b.a.z) * k, y = b.a.y + (b.b.y - b.a.y) * k + 0.45 * Math.sin(k * Math.PI);
+      for (let i = balls.length - 1; i >= 0; i--) { const b = balls[i]; b.t += dt; if (target && !b.f) { b.b.x = target.x; b.b.z = target.z; } const k = clamp01(b.t / b.T), q = b.f && flight(b.f, b.t), x = q ? q[0] : b.a.x + (b.b.x - b.a.x) * k, z = q ? q[2] : b.a.z + (b.b.z - b.a.z) * k, y = q ? q[1] : b.a.y + (b.b.y - b.a.y) * k + 0.45 * Math.sin(k * Math.PI);
         if (k < 1) { puffs.add(x, y, z, 0.24, ...SNOW, 1); for (let j = 1; j < 4; j++) puffs.add(x - (b.b.x - b.a.x) * 0.03 * j, y, z - (b.b.z - b.a.z) * 0.03 * j, 0.15 - j * 0.03, ...SNOW, 0.5); }
         else { balls.splice(i, 1); const o = { x, y: b.b.y, z, floor: b.floor }; bits.burst({ ...o, n: 22, r: 0.2, h: 0.3, colors: ICE, size: 0.05, speed: 2.2, up: 1.8, life: 1.3 }); cloud(o, 11, SNOW, 0.8, 0.6, 0.8, 0.2, 0.75); } }
       for (let i = L.length - 1; i >= 0; i--) { const p = L[i]; p.t += dt; const k = p.t / p.life; if (k >= 1) { L.splice(i, 1); continue; } const d = Math.exp(-3 * dt); p.vx *= d; p.vz *= d; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; puffs.add(p.x, p.y, p.z, p.s * (0.45 + 0.75 * Math.sqrt(k)), p.col[0], p.col[1], p.col[2], p.a * (1 - k) * Math.min(1, p.t * 14)); }

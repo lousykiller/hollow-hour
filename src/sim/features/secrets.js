@@ -53,7 +53,7 @@ export const KIND = {
   latch: { item: 'k_glove', at: api => (api.state.flags.latch_rest ? 'ba_door' : null), label: 'Give Mr. Latch his glove' },
   odette: { item: 'k_honey', at: api => (is(api, 'a6_fold') || act(api) === 7 ? seen(api, 'odette') ?? 'to_hush' : null), label: 'Give her the honey' },
   willow: { item: 'k_tag', at: () => null },   // hers goes by her plate at breakfast. The animals have no buttons
-  guest: { item: 'k_guest', at: api => (api.state.flags.places_done ? 'di_seat_3' : null), label: 'Set the GUEST card' },
+  guest: { item: 'k_guest', at: api => (api.state.flags.places_done ? 'di_guest' : null), label: 'Set the GUEST card' },
   thorne: { item: 'watering_can', at: () => null }, gerald: { item: 'duck', at: () => null },
 };
 const holds = (api, i) => api.has(i) || (i in KEEPSAKES && found(api, i));

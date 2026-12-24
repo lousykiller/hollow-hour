@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'; import { createSim } from '../../src/si
 import { getWorld } from '../../src/sim/index.js'; import { corner, signpost, nextDoor, guideLevel, createGuide } from '../../src/render/world/dark/guide.js';
 let ok = 0; const test = (n, f) => { f(); ok++; console.log('ok  ', n); };
 const s = createSim({ seed: 5 }); s.strict = false; s.addPlayer('p0', { slot: 0, char: 'milo' }); const S = s.state, mid = id => { const r = ROOMS[id], b = r.b; return { x: (b[0] + b[2]) / 2, y: r.y, z: (b[1] + b[3]) / 2, room: id }; };
-const VAGUE = { a2_boss: ['kitchen'], a2_soup: ['kitchen'], a3_nettle: ['nursery'] }; // you are in the right room: the rest is the puzzle
+const VAGUE = { a1_hide: ['foyer', 'parlor', 'dining'] /* the hiding places glow by themselves */, a2_boss: ['kitchen'], a2_soup: ['kitchen'], a3_nettle: ['nursery'] }; // you are in the right room: the rest is the puzzle
 const HOME = { 0: ['yard'], 1: ['foyer', 'parlor', 'dining'], 2: ['foyer', 'dining', 'kitchen', 'cellar'], 3: ['kitchen', 'westhall', 'nursery'] };
 test('every step in acts 0 to 3 has a light, from each room the party can be in', () => { const none = []; for (const st of STEPS.filter(q => /^a[0-3]_/.test(q.id))) { S.chase = null; goto(s.api, st.id); S.scene = null; for (const r of HOME[st.id[1]]) if (!signpost(S, mid(r)) && !VAGUE[st.id]?.includes(r)) none.push(st.id + ' from ' + r); } assert.deepEqual(none, []); });
 test('it hangs over the first door on the way, and that door is in your room', () => { S.chase = null; goto(s.api, 'a1_door'); S.scene = null; const d = signpost(S, mid('foyer')).door; assert.equal(d.id, 'd_dining'); assert.equal(signpost(S, mid('dining')).door.id, 'd_kitchen'); });

@@ -2,7 +2,7 @@
 //  - Goal in your room: it hangs over the goal. Goal somewhere else: it hangs over the doorway that leads there. In a chase: over the route, a few steps ahead of you.
 //  - It goes out in one place and is lit in the next. Nobody ever sees it move. It goes out as you arrive, so it never hangs in your face.
 //  - Strong in acts 0 and 1, faint in 2 and 3, then gone (state.guide, 3 to 0). After that warm light only ever means safe.
-// Also state.mood = { room, cold: 0..1, warm: [[x, y, z], ...], lit: [x, y, z] | null }: a scene can chill a room, leave its hiding places warm, and put one shaft of moon on somebody.
+// Also state.mood = { room, cold: 0..1, warm: [[x, y, z], ...], ids: [anchor, ...], lit: [x, y, z] | null }: a scene can chill a room, leave its hiding places warm, and put one shaft of moon on somebody.
 import { DOORS, ROOMS } from '../../../shared/mapdata.js';
 import { ANCHORS } from '../../../shared/anchors.js';
 import { CHASES } from '../../../shared/foes.js';
@@ -89,7 +89,7 @@ export function createGuide() {
       }
       // a scene that needs one room cold and its hiding places warm
       const M = moodOf(state); if (M) mood = M; let any = 0;
-      warm.forEach((v, i) => { const q = mood?.warm?.[i], on = M && q ? 1 : 0; warm[i] = v = v + (on - v) * (snap ? 1 : Math.min(1, dt * 3)); if (!q || v < 0.02) return; any = 1; const s = 1 + Math.min(1, Math.hypot(q[0] - eye.x, q[2] - eye.z) * 0.05); sprites.add(q[0], q[1], q[2], 1.5 * s, 0.7 * v, 0.36 * v, 0.1 * v); dyn.hint(q[0], q[1], q[2], 0xffa648, 6 * v, 4.5); });
+      warm.forEach((v, i) => { const q = mood?.warm?.[i], on = M && q ? M.ids && state.lesson?.at ? state.lesson.at[pid ?? me.pid] === M.ids[i] ? 2.1 + 0.35 * Math.sin(t * 2.6) : 0.4 : 1 : 0; /* your own hiding place is the brightest on your own phone */ warm[i] = v = v + (on - v) * (snap ? 1 : Math.min(1, dt * 3)); if (!q || v < 0.02) return; any = 1; const s = 1 + Math.min(1, Math.hypot(q[0] - eye.x, q[2] - eye.z) * 0.05); sprites.add(q[0], q[1], q[2], (v > 1.2 ? 2 : 1.5) * s, 0.5 * v + 0.2 * Math.min(1, v), 0.36 * v, 0.1 * v); dyn.hint(q[0], q[1], q[2], 0xffa648, 6 * v, v > 1.2 ? 7 : 4.5, !!(M?.ids && state.lesson?.at) && on < 1); });
       if (!any && !M) mood = null;
       const L = M?.lit; if (L) { dyn.hint(L[0], L[1] + 3.6, L[2] + 0.5, 0xbcd2ff, 13, 5.6); sprites.add(L[0], L[1] + 3.4, L[2], 1.6, 0.16, 0.24, 0.42); }
     },

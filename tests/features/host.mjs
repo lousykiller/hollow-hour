@@ -1,6 +1,6 @@
 // node tests/features/host.mjs : the ghost by the lamp. Whole nights with one to four players: where he is lit, that he is never lit in a chase, a cutscene
 // or near anything that hunts, that he never moves while lit, that the welcome has him in the hall, that act 4 on has only his voice, and that a jump to any chapter works.
-import assert from 'node:assert/strict'; import { party, STEPS, W } from './bots.js'; import { chapterState } from '../../src/sim/chapters.js'; import { createSim } from '../../src/sim/index.js'; import { SPOTS, HOST } from '../../src/sim/features/host.js';
+import assert from 'node:assert/strict'; import { party, STEPS, W } from './bots.js'; import { chapterState } from '../../src/sim/chapters.js'; import { createSim } from '../../src/sim/index.js'; import { SPOTS, HOST, SINK } from '../../src/sim/features/host.js';
 const show = process.argv.includes('-v'); let runs = 0; const seen = {}, bodies = {};
 function watch(b, tag) {
   const s = b.s.state, tick = b.tick.bind(b); let was = null, last = 0, from = s.t, late = 0; // he notices a chase or the opening door one tick later
@@ -15,11 +15,12 @@ function watch(b, tag) {
 for (const n of [1, 2, 3, 4]) for (const seed of [3, 8]) { const b = watch(party(n, seed * 31 + n), `${n}p/${seed}`); b.play(); assert.equal(b.s.state.step, 'end'); assert(!b.s.state.npcs.host); assert.deepEqual(b.s.errors, []); runs++; }
 // The welcome at a walking pace, with her in it: lit for the bow, listening while he warns them, dark before the door opens, back when she has gone.
 for (const n of [1, 4]) {
-  const b = watch(party(n, 60 + n, { foes: 1 }), `slow ${n}p`), s = b.s.state; b.play('a1_plan'); const log = [], note = k => { if (log.at(-1)?.[1] !== k) log.push([+(s.t - t0).toFixed(1), k]); }, t0 = s.t, lit = () => s.npcs.host && !s.npcs.host.off;
+  const b = watch(party(n, 60 + n, { foes: 1 }), `slow ${n}p`), s = b.s.state; b.play('a1_hide'); while (s.scene) b.tick(); const log = [], note = k => { if (log.at(-1)?.[1] !== k) log.push([+(s.t - t0).toFixed(1), k]); }, t0 = s.t, lit = () => s.npcs.host && !s.npcs.host.off;
   for (const p of b.live()) b.s.api.tp(p, -0.5 + +p[1] * 0.4, 0, 9, 0);
-  for (let i = 0; i < 2600 && s.step !== 'a1_cards'; i++) { b.tick(); note(`${s.step}${s.visit ? ':' + s.visit.ph : ''} ${lit() ? s.npcs.host.mode + (s.npcs.host.look ? ' looks' : '') : 'dark'}`); if (s.step === 'a1_plan' && s.stepT > 32 && s.puz.items.floor_plan) b.act('p0', { go: 'fo_plan', use: 'items:floor_plan' }); }
+  const dim = []; for (let i = 0; i < 2600 && s.step !== 'a1_cards'; i++) { b.tick(); if (lit() && s.voice.id === SINK.line) dim.push([+(s.t - s.voice.at).toFixed(1), s.npcs.host.glow]); note(`${s.step}${s.visit ? ':' + s.visit.ph : ''} ${lit() ? s.npcs.host.mode + (s.npcs.host.look ? ' looks' : '') : 'dark'}`); if (s.step === 'a1_plan' && s.stepT > 32 && s.puz.items.floor_plan) b.act('p0', { go: 'fo_plan', use: 'items:floor_plan' }); }
+  assert(dim.some(d => d[1] === 1 && d[0] > 0 && d[0] < 2.6) && dim.some(d => d[1] < 0.5) && dim.at(-1)[1] === 1, 'his lamp sinks for her name, and comes back: ' + JSON.stringify(dim.slice(0, 3)));
   const has = k => log.some(l => l[1] === k); if (show) console.log(log.map(l => l.join(' ')).join('\n'));
-  for (const k of ['a1_plan bow', 'a1_plan idle', 'a1_plan idle looks', 'a1_hide:warn listen', 'a1_hide:come dark', 'a1_hide:look dark', 'a1_hide:gone idle']) assert(has(k), `slow ${n}p: missing "${k}" in ${JSON.stringify(log)}`);
+  for (const k of ['a1_hide:warn dark', 'a1_hide:come dark', 'a1_hide:look dark', 'a1_hide:gone dark', 'a1_hide:gone idle', 'a1_plan idle', 'a1_plan idle looks']) assert(has(k), `slow ${n}p: missing "${k}" in ${JSON.stringify(log)}`);
   for (let i = 0; i < 300; i++) b.tick(); assert(lit(), 'still in the hall while they are'); for (const p of b.live()) b.s.api.tp(p, -10, 0, 1.5, 0); const r = []; for (let i = 0; i < 700; i++) { b.tick(); if (lit()) r.push(W.roomAt(s.npcs.host.x, 0.3, s.npcs.host.z)); } assert(r.includes('dining') && !lit(), 'a word at the table, then gone');
 }
 { const b = watch(party(2, 12), 'after Suet'), s = b.s.state; b.play('a3_up'); while (s.scene) b.tick(); for (const p of b.live()) b.s.api.tp(p, -13, 0, -13, 0); const at = []; for (let i = 0; i < 1300; i++) { b.tick(); const h = s.npcs.host; if (h && !h.off) at.push(h.stage + ' ' + s.voice.id); } const all = [...new Set(at)]; if (show) console.log('after Suet', all.join(', '), at.length / 20 + ' s'); assert(all.includes('gutter a2_voice_after') && all.includes('gutter host_fade_1') && !s.npcs.host); }

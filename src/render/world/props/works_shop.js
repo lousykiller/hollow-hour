@@ -93,7 +93,7 @@ export default {
     for (const s of [-1, 1]) B.surf('velvet', (u, v) => { const d = 0.04 + u * 0.92, q = [s * (X - 0.05 + 0.03 * Math.sin(u * 26)), 0.02 + 2.7 * v, d]; return s > 0 ? q : [q[0], q[1], 1.0 - d]; }, 18, 3, { color: p => { const k = 0.55 + 0.4 * Math.sin(p[2] * 21) * 0.5; return OX.map(c => c * k); } }); // the wings, so nobody sees the bare wall behind
     });
     let slack = 0;
-    P.update(S => { const z2 = S.puz.film, run = !!z2?.run, L = film.on; film.p = S.flags.film_done && !run ? 1 : z2?.p || 0; film.calm = S.reduceFlash ? 1 : 0; film.slot = S.me?.slot || 0;
+    P.update(S => { const z2 = S.puz.film, run = !!z2?.run, L = film.on; film.p = S.flags.film_done && !run ? 1 : z2?.p || 0; film.near = z2?.near || 0; film.calm = S.reduceFlash ? 1 : 0; film.slot = S.me?.slot || 0;
       slack += ((run && (z2.sheet ?? 1) < 1 ? 1 - z2.sheet : 0) - slack) * (S.snap ? 1 : Math.min(1, S.dt * 2.5)); sheet.rotation.z = slack * (0.07 + 0.012 * Math.sin(S.t * 0.8)); sheet.position.y = py - slack * 0.1; film.tilt = -sheet.rotation.z; film.sag = slack * 0.1 * SCREEN.s;
       if (L > 0.02) { const [r, g, b] = film.light || [1, 0.8, 0.5], k = L * L; _c.setRGB(r, g, b); S.hint(0, SCREEN.y, SCREEN.z + 2.4, _c.getHex(), 5 * k, 11); S.glow(0, SCREEN.y, SCREEN.z + 0.5, 6.4, 0.03 * k * r, 0.03 * k * g, 0.03 * k * b); } }); // what is on the sheet lights the faces in front of it
   },
@@ -215,7 +215,7 @@ export function buildWorkshop(C) {
         vec2 d = vec2(vP.z * 7.0 + uT * 0.12, (vP.y + vP.x * 0.6) * 9.0 - uT * 0.25 + sin(vP.z * 2.0 + uT * 0.3)), i = floor(d), f = fract(d) - 0.5; float r = h(i); f += (vec2(h(i + 3.1), h(i + 7.7)) - 0.5) * 0.7;
         float mote = smoothstep(0.16, 0.0, length(f)) * step(0.72, r) * (0.5 + 0.5 * sin(uT * 0.8 + r * 60.0));
         gl_FragColor = vec4(vec3(1.0, 0.74, 0.42) * uK * (1.0 - 0.97 * uSeat) * (fall * sm * 0.085 + mote * 0.16 * smoothstep(1.0, 0.8, t)), 1.0); }` });
-  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 8; mesh.frustumCulled = false; mesh.visible = false; C.animate(mesh, (t, ctx) => { m.uniforms.uT.value = t % 1000; m.uniforms.uK.value = film.on; m.uniforms.uSeat.value = ctx.seat || 0; mesh.visible = film.on > 0.02; });
+  const mesh = new THREE.Mesh(g, m); mesh.renderOrder = 8; mesh.frustumCulled = false; mesh.visible = false; C.animate(mesh, (t, ctx) => { m.uniforms.uT.value = t % 1000; m.uniforms.uK.value = film.on; m.uniforms.uSeat.value = Math.max(ctx.seat || 0, film.near); mesh.visible = film.on > 0.02; });
   // the picture itself, drawn while it runs
   const pic = createPicture(), pm = pictureMaterial(pic.map, shared.uRoomB.value[C.index.workshop]), show = new THREE.Mesh(new THREE.PlaneGeometry(SCREEN.w, SCREEN.h, 8, 6), pm); show.position.set(0, SCREEN.y, SCREEN.z); show.visible = false; film.light = pic.light;
   C.animate(show, t => { show.visible = film.on > 0.02; if (!show.visible) return; pic.draw(film.p, film.slot); pm.uniforms.uK.value = film.on * 1.15; pm.uniforms.uT.value = t % 600; pm.uniforms.uCalm.value = film.calm; show.rotation.z = film.tilt; show.position.y = SCREEN.y - film.sag; });

@@ -6,9 +6,10 @@ import { HANDS } from '../../shared/hands.js';
 
 export const fusesOf = s => dealt(s).fuses;
 const FUSES = FIRST.fuses;   // which slots and metals there are, not which goes where
-export const LATCH = 14; // seconds of steam left after a lone player lets go
+export const LATCH = 14, ALONE = 30; // seconds of steam left after everybody let go. Somebody on their own has to turn, let go and run, so theirs lasts longer
 // With friends the steam is gone almost at once, so one of you stays with the boiler while the other goes to the box. After PATIENCE seconds it is kind again.
 const RUSH = 10, PATIENCE = 70;
+const full = api => (linkedN(api) > 1 ? LATCH : ALONE);
 export const OPEN_TURNS = HANDS['fuses:valve'].open;
 export const fuses = {
   id: 'fuses',
@@ -16,7 +17,7 @@ export const fuses = {
   prompts(api, pid, out) {
     if (api.state.flags.power_on) return; const z = api.state.puz.fuses;
     P(api, pid, out, 'fuses', 'box', 'ce_fusebox', 'Open the fuse box', { icon: 'fuse', pri: 2 });
-    P(api, pid, out, 'fuses', 'valve', 'ce_valve', 'Turn the valve', { hold: 99, icon: 'wheel', p: Math.min(1, z.steam / LATCH) });
+    P(api, pid, out, 'fuses', 'valve', 'ce_valve', api.state.players[pid].hold?.free ? 'It is open. Let go and run!' : 'Turn the valve', { hold: 99, icon: 'wheel', p: Math.min(1, z.steam / full(api)) });
     if (z.K && z.G && z.U) P(api, pid, out, 'fuses', 'lever', 'ce_fusebox', 'Throw the lever', { hold: 0.6, icon: 'bolt', pri: 5, h: 1.6 });
   },
   use(api, pid, pr) {
@@ -37,7 +38,8 @@ export const fuses = {
   step(api, dt) {
     if (api.state.flags.power_on) return; const z = api.state.puz.fuses;
     const on = holding(api, 'fuses:valve').filter(p => (api.state.players[p].hold.n ?? 0) >= OPEN_TURNS);   // it has to be turned open, and then held. The tapping is only for the one at the boiler
-    if (on.length) { const v = api.anchors.ce_valve; z.held = (z.held ?? 0) + dt; if (z.held > 2.5 && !z.tap && api.present().length > 1) { z.tap = 1; api.sfx('glass_tap', v.x, v.y + 1.2, v.z, { to: on[0] }); api.say('valve_tap', { to: on[0] }); } if (z.steam <= 0) api.sfx('steam', v.x, v.y + 1, v.z); z.steam = LATCH; }
+    for (const p of on) if (linkedN(api) < 2) api.state.players[p].hold.free = 1; else delete api.state.players[p].hold.free;   // alone: the screen says let go
+    if (on.length) { const v = api.anchors.ce_valve; z.held = (z.held ?? 0) + dt; if (z.held > 2.5 && !z.tap && api.present().length > 1) { z.tap = 1; api.sfx('glass_tap', v.x, v.y + 1.2, v.z, { to: on[0] }); api.say('valve_tap', { to: on[0] }); } if (z.steam <= 0) api.sfx('steam', v.x, v.y + 1, v.z); z.steam = full(api); }
     else if (z.steam > 0) z.steam = Math.max(0, z.steam - dt * (api.present().length > 1 && api.state.stepT < PATIENCE ? RUSH : 1));
   },
   solve(api) {
