@@ -5,19 +5,21 @@
 // its time is up, when she has been near one of you too long with nothing to see or hear, or when a hunt is over. Leaving is something you can
 // see and hear: she turns her back and glides off, and is gone once nobody is looking. `f._bye` is that walk. Things that happen in the house
 // bring her back early (`cue`): a loud noise, or a puzzle solved. She goes to look at the place it came from.
-import { HUSH, PATROL, BARRED, GRAB } from '../../shared/foes.js'; import { NIGHTLIGHTS } from '../../shared/mapdata.js';
-import { list, awake, upright, near, dist, clamp, clear, spawn, drop, setMode, go, tryReach, trail, caught, by, roomOf, yawTo, turn, wrap, hear, inLamp, lit, lampOn, teach, gagged, pt, canCatch, passable, yawTo as face, scare, relief } from './util.js'; import { lastHide, taste } from './habits.js'; import { grab } from './grab.js'; import { listenAt, breathing, atHide, stopEar } from './listen.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
+import { HUSH, PATROL, BARRED, GRAB } from '../../shared/foes.js'; import { NIGHTLIGHTS, DOORS } from '../../shared/mapdata.js';
+import { list, awake, upright, near, dist, clamp, clear, spawn, drop, setMode, go, tryReach, trail, caught, by, roomOf, yawTo, turn, wrap, hear, inLamp, lit, lampOn, teach, gagged, pt, canCatch, passable, yawTo as face, scare, relief } from './util.js'; import { lastHide, taste } from './habits.js'; import { grab } from './grab.js'; import { listenAt, breathing, atHide, stopEar } from './listen.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js'; import { freed } from '../../shared/wings.js';
 
 // Steps where she stays away: fights, chases, scenes, and everything from the twist on.
 const QUIET = /^(a0_|a1_cards|a1_piano|a1_door|a1_hunt|a2_chase|a2_boss|a2_soup|a3_nettle|a3_wren|a3_carry|a4_|a5_latch|a5_night|a6_|a7_)/;
 const mine = s => /^h\d/.test(s.chase?.id || '');
 export const roams = s => !!s.flags.hunt1_done && !QUIET.test(s.step || '') && !s.boss && (!s.chase || mine(s)) && !s.arm && !s.scene && !s.flags.hush_voice;
 
-const barred = (api, room) => !room || BARRED.includes(room) || list(api.state).some(p => p.st === 'asleep' && roomOf(api, p) === room);
+const barred = (api, room) => !room || BARRED.includes(room) || !!freed(api.state, room) || list(api.state).some(p => p.st === 'asleep' && roomOf(api, p) === room);
 const lamps = (s, f) => { const L = NIGHTLIGHTS.filter(n => lampOn(s, n) && !near(f, n, n.r + 0.4)); return L.map(n => ({ x: n.x, y: n.y, z: n.z, r: n.r + 0.25 })); };
+// She does not cut through a room that has been won back, unless she is in it or you are: then she comes as far as the door.
+const edges = (api, f, to) => { const s = api.state, here = roomOf(api, f), there = api.world.roomAt(to.x, to.y + 0.3, to.z); return DOORS.filter(d => [d.a, d.b].some(r => r !== here && r !== there && freed(s, r))).map(d => ({ x: d.x, y: d.y, z: d.z, r: d.w / 2 + 0.25 })); };
 const unseen = (api, q) => awake(api.state).every(o => Math.abs(o.y - q.y) > 2 || dist(o, q) > 9 && !clear(api, o, q, 1.5, 1.8));
 // Her way there, round the night-lights, or null if it leads through a room she will not cross. A stop she cannot reach is one she would stand and stare toward.
-function way(api, f, q) { const s = api.state, w = api.world.path(f, q, s, { through: passable(s), avoid: lamps(s, f) }); if (!w?.length) return null; const h = roomOf(api, f); return w.every(o => { const r = roomOf(api, o); return !r || r === h || !barred(api, r); }) ? w : null; }
+function way(api, f, q) { const s = api.state, w = api.world.path(f, q, s, { through: passable(s), avoid: [...lamps(s, f), ...edges(api, f, q)] }); if (!w?.length) return null; const h = roomOf(api, f); return w.every(o => { const r = roomOf(api, o); return !r || r === h || !barred(api, r); }) ? w : null; }
 // One of them is at the dollhouse, telling the others where she is. She is out more than usual then, in the rooms they must walk to, and never at the watcher's door.
 const watched = s => s.step === 'a3_dolls' && !!s.puz.dollhouse?.win, WATCH = { dining: 1, parlor: 1, piproom: 1, westhall: 1 };
 const shut = (api, room) => !!room && barred(api, room); // a doorway or the space under the stairs is in no room at all. She used to stop dead at those, for minutes
@@ -121,7 +123,7 @@ export default {
   start(api, f) { const s = api.state; shout(api, s.players[f.tgt]); if (!s.chase) { s.hunts = (s.hunts || 0) + 1; s.chase = { id: 'h' + s.hunts, leg: 0, gap: 9, heat: 0.7, t: 0 }; f._t = 0; } f._seenT = 0; },
   catch(api, f, p) { if (mine(api.state) && grab(api, f, p, 'hush')) { const n = list(api.state).filter(q => q.st !== 'away').length; f._t = n > 2 ? Math.min(f._t, 14) : Math.max(f._t, HUSH.chaseMax - (n > 1 ? 9 : 6)); f._slow = n > 2 ? 0.7 : 0.72 - f._t * 0.025 /* she never gets back to full speed */; f._pre = n > 2 ? 0 : n > 1 ? 0.8 : 1.6; return; } return caught(api, f, p, 'hush'); }, // the hunt goes on after it, whoever is closest is next; but where nobody or only one could help, you tore loose and have a few seconds left to stay ahead of her
   walk(api, f, to, speed, dt, round) { // halts at night-lights and thresholds she will not cross
-    const s = api.state, x = f.x, y = f.y, z = f.z, r = go(api, f, to, speed, dt, round ? { path: { avoid: lamps(s, f) } } : {}), L = inLamp(s, f), now = roomOf(api, f);
+    const s = api.state, x = f.x, y = f.y, z = f.z, r = go(api, f, to, speed, dt, { path: { avoid: [...(round ? lamps(s, f) : []), ...edges(api, f, to)] } }), L = inLamp(s, f), now = roomOf(api, f);
     if ((L && !inLamp(s, { x, y, z })) || (shut(api, now) && !shut(api, roomOf(api, { x, y, z })))) { f.x = x; f.y = y; f.z = z; f._path = null; return 'halt'; } return r;
   },
   hunt(api, f, ps, best, dt, out) {
