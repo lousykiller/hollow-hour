@@ -62,10 +62,10 @@ export const SCENES = {
       [0, 'music', ''], [0.15, 'sfx', 'door_creak', { at: [0, 1.5, 16] }], [1.5, 'sfx', 'door_slam', { at: [0, 1.5, 16], vol: 6 }], [1.5, 'shake', 0.9], [1.8, 'sfx', 'gasp', { vol: 0.6 }],
       [2.3, 'sfx', 'lights_pop', { at: [-6, 6, 11], vol: 0.5 }], [2.7, 'sfx', 'lights_pop', { at: [6, 6, 8], vol: 0.6 }],
       // the clock creaks and never ticks or strikes: the first tick of the night is in a5_wind
-      [3.4, 'say', 'host_clock_1'], [4.1, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.6 }], [6.35, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.8 }], [9.0, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 1.3 }], [10.6, 'shake', 0.7],
+      [3.4, 'say', 'host_clock_1'], [4.1, 'music', 'clock', { fade: 0.05, g: 1.4 }], [4.1, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.6 }], [6.35, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.8 }], [9.0, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 1.3 }], [10.6, 'cue', 'clock_lock'], [10.6, 'shake', 0.7],
       [11.6, 'say', 'host_clock_2'],
       // and somebody has been listening from the balcony. He is still being cheerful when she stops him: breath only, it is the one thing she can say
-      [14.2, 'say', 'host_home'], [15.7, 'sfx', 'small_gasp', { at: [0, 1.2, 10.6] }], [17.5, 'say', 'hush_shh'],
+      [13.9, 'music', 'above', { fade: 0.05, g: 4.5 }], [14.2, 'say', 'host_home'], [15.7, 'sfx', 'small_gasp', { at: [0, 1.2, 10.6] }], [17.4, 'music', '', { fade: 0.05 }], [17.5, 'say', 'hush_shh'],
     ],
   },
   // The lever goes over and the house wakes, window by window. Somebody was standing in the dark with them.

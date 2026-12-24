@@ -34,7 +34,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
 
   function open(view) {
     const sc = view.state.scene, make = STAGES[sc.k]; if (!make) return null;
-    screen.clear(); audio.score?.warm(SCENES[sc.k].cues.filter(c => c[1] === 'music' && c[2]).map(c => c[2]));
+    screen.clear(); audio.score?.warm(SCENES[sc.k].cues.filter(c => (c[1] === 'music' || c[1] === 'cue') && c[2]).map(c => c[2]));
     const party = Object.entries(view.state.players).filter(([, p]) => p.st !== 'away').sort((a, b) => a[1].slot - b[1].slot).map(([pid, p]) => ({ pid, char: p.char, variant: p.variant || 0, slot: p.slot, name: (p.name || '').trim(), wear: p.wear, me: pid === view.me }));
     const group = new THREE.Group(); render.scene.add(group);
     const c = { k: sc.k, data: sc.data || {}, THREE, group, render, actors, party, state: view.state, me: party.find(p => p.me), out: FRIENDS.filter(k => !party.some(p => p.char === k)), dur: SCENES[sc.k].dur, talk: {}, text: (id, ev) => line(id, ev).text, playedBy: k => party.find(p => p.char === k && p.me) || party.find(p => p.char === k),
@@ -128,7 +128,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
   return { /** Dev: where everything is right now. */ probe: () => on && { shot: on.shot?.i, cam: [...on.shot.shot.pos, ...on.shot.shot.look, on.shot.shot.fov], who: Object.fromEntries(Object.entries(on.actors).filter(([, { ch }]) => ch.root.visible).map(([id, { ch }]) => { const w = ch.headWorld(_v), r = [w.x, w.y, w.z], a = ch.getAnchor?.('hand'); if (a) { a.updateWorldMatrix(true, false); a.getWorldPosition(_v); r.push(_v.x, _v.y, _v.z); } return [id, r]; })) },
     update, get on() { return !!on; }, get T() { return on?.T ?? null; }, screen, close,
     /** Dev: the line being spoken at T, if any. */
-    line(k, T) { for (const [t, kind, key, o = {}] of SCENES[k].cues) if (kind === 'say' && T >= t && (!o.if || on && when(o.if, on.c))) { const who = o.who || on?.stage.speaker?.(key), l = line(key, who ? { who, char: who } : {}); if (T < t + (audio.voiceSecs?.(l) || sayLen(l.text))) return l; } return null; },
+    line(k, T) { let now = null; for (const [t, kind, key, o = {}] of SCENES[k].cues) if (kind === 'say' && T >= t && (!o.if || on && when(o.if, on.c))) { const who = o.who || on?.stage.speaker?.(key), l = line(key, who ? { who, char: who } : {}); if (T < t + (audio.voiceSecs?.(l) || sayLen(l.text))) now = l; } return now; /* the later one, where somebody is cut off */ },
     /** Dev and tests: draw scene k at time T with nothing running. view needs state.players and me. */
     still(k, T, view, steps = 12, dt = 1 / 30) { if (on && on.k !== k) close(); view.state.scene = { k, t0: 0, dur: SCENES[k].dur, data: view.data || {} }; const s = on || open(view); let v; view.state.scene.data = s.stage.data || {}; for (let i = steps; i >= 0; i--) v = picture(s, view, clamp(T - i * dt, 0, 1e9), dt); s.T = T; screen.show({ ...s.stage.screen?.(T), black: s.stage.fade?.(T) || 0, skip: SCENES[k].skip ? { votes: 0, voters: 1 } : null }, 9); return { ...v, snap: true }; } };
 }
