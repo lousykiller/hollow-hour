@@ -31,7 +31,7 @@ All of this is approved: the brass hand, Gerald, Pip's death as a release, the w
 
 ## Rules of the house (the building must never break these)
 1. The clock runs on the heartbeats of children who are AWAKE at 3:07. The Voice wants visitors awake and inside. That is why he asks "are you quite awake?" Fright keeps a child awake, so a frightened heart is worth more to him. The house learns what frightens each player and aims at it.
-2. The Hush hunts awake children to put them to sleep and carry them to the front door. Asleep, they are no use to the clock. That is why you wake tucked in, shoes side by side, bed facing the door.
+2. The Hush hunts awake children to put them to sleep and carry them to the front door. Asleep, they are no use to the clock. That is why you wake tucked in, shoes side by side, in the guest room next to the front door. See The guest room, below.
 3. She can reach the front door. She can never open it. It opens only for morning.
 4. She does not enter a room where someone is asleep. Light makes her hurry, never angrier.
 5. She hums. She has no mouth and cannot explain.
@@ -77,6 +77,18 @@ The owner's scene. The host warns you, you hide, and she comes through the hall.
 4. Two seconds of nothing. The host's lamp comes back, and he speaks: `host_wall`, one of the two, then `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. For anyone in the open, she looks straight at them and lets them be.
 
 Seen again later, this is him hiding the players from the one person trying to get them out. The balcony, before the first hunt, is now the second time they see her, and only `a1_voice_balcony_2` plays there.
+
+### The guest room
+The owner's call: being tucked in on the floor by the front door is odd, so the first area has one proper guest bedroom, and that is where you wake.
+
+**Whose it is.** It was made up that night for the doctor, who was to sit with Pip until she was better. The road was closed and he turned back (Thorne's case). Nobody has ever slept in it. So the children are put to bed in the room that was meant for the man who might have saved her.
+- **Why there.** It is the bedroom nearest the front door, and the front door is as far as the Hush can carry anybody. There are plenty of beds upstairs. She never uses them for this. It is a fair clue, and Sage says so (`bark_clue2_sage`).
+- **What is in it.** One good bed with a card on the pillow, FOR THE DOCTOR, and beside it small beds carried down from the nursery one at a time, as children came. There is always one more made up than there are of you. Every corner is folded perfectly. The night-light is here, and so are your shoes, side by side.
+- **The bed faces the door,** and with the door open you see the front door from the pillow. That is the first thing she wants you to see.
+- **The first look,** in act 1: `first_guestroom`, and the host says `host_guestroom`. He would rather nobody lay down.
+- **After the first catch,** low on the wall by the smallest bed: `guest_chalk`. Pip has been tucked in by her too.
+- **Later in the night,** wherever a night-light has a real bed near it, she uses that one: the nursery beds from the west hall, this room again from the library. Nobody should wake on a bare floor.
+- **In the epilogue** the beds are empty and made, and the doctor's card has gone.
 
 ### Mother's chair
 The owner's detail. The family each had their own seat at supper, and Pip was never to sit in her mother's, because Odette was very particular about her space. It explains the first puzzle and pays off three times.
