@@ -176,4 +176,4 @@ for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventLi
 const invited = normalizeRoomCode(location.hash.slice(1));
 if (invited) start({ code: invited }); else if (!carryOn()) { title(); warm(); }
 requestAnimationFrame(frame);
-window.__hh = { build: BUILD, guard, get game() { return game; }, get render() { return render; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };
+window.__hh = { build: BUILD, guard, get game() { return game; }, get render() { return render; }, get cinema() { return cinema; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };

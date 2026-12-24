@@ -204,7 +204,7 @@ Hush now, moon, you've had your say. / Hush now, star, be on your way. / Little 
 Notes: moon, star, bird, star, door. Lines are earned one at a time: piano, Suet, Nettle, Latch, Odette. The last is the one Alistair cut.
 
 ## The intro
-The dare as Wren's phone video, the walkie going wrong at the van, then the run for the house. The iron gate swings shut behind them. Friends nobody is playing are shut outside the bars and shout that they will keep the lights on. In the epilogue the headlights are still burning. It is the one promise in the story that is simply kept.
+The dare as Wren's phone video, the walkie going wrong at the van, then the run for the house. The iron gate swings shut behind them. Friends nobody is playing are shut outside the bars and shout that they will keep the lights on. They run for it too, and it shuts in their faces; when nobody plays Dex, Dex is the one who shouts through the bars, and who answers in the morning ("Said we would."). In the epilogue the headlights are still burning. It is the one promise in the story that is simply kept.
 
 ## The acts
 | Act | Place | What changes in the story |

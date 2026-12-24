@@ -36,13 +36,13 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   }
 
   // ---- toasts
-  const toasts = h('div.hh-toasts'), tl = [], held = []; // held: what came while a title card was up
+  const toasts = h('div.hh-toasts'), tl = [], held = [], busy = () => root.classList.contains('gaining') || root.classList.contains('filming'); // held: what came while a title card was up, or a film was on
   function toast(a, ico) {
-    const t = typeof a === 'object' && a ? a : { text: a, icon: ico }; if (!t.text) return; if (cardT > 0 || outT > 0 || root.classList.contains('gaining')) { held.push(t); if (held.length > 4) held.splice(Math.max(0, held.findIndex(x => !x.badge)), 1); return; } // one thing at a time: after the title card, and after the paper that says what you won
+    const t = typeof a === 'object' && a ? a : { text: a, icon: ico }; if (!t.text) return; if (cardT > 0 || outT > 0 || busy()) { held.push(t); if (held.length > 4) held.splice(Math.max(0, held.findIndex(x => !x.badge)), 1); return; } // one thing at a time: after the title card, and after the paper that says what you won
     const e = h(`div.hh-toast${t.badge ? '.badge' : ''}`, { 'data-solid': true, role: 'status' }, t.badge ? h('i.wax', icon(t.icon || 'seal')) : icon(t.icon || 'seal'), h('span', t.badge && h('small', 'New badge'), String(t.text).slice(0, 120)));
-    toasts.append(e); tl.push({ el: e, t: 0, dur: t.dur || (t.badge ? 4.5 : 3.4) }); while (tl.length > 2) tl.shift().el.remove(); hud.relayout();
+    toasts.append(e); tl.push({ el: e, of: t, t: 0, dur: t.dur || (t.badge ? 4.5 : 3.4) }); while (tl.length > 2) tl.shift().el.remove(); hud.relayout();
   }
-  function updateToasts(dt) { for (let i = tl.length - 1; i >= 0; i--) { const t = tl[i]; t.t += dt; if (t.t > t.dur - 0.3) setCls(t.el, 'bye', true); if (t.t > t.dur) { t.el.remove(); tl.splice(i, 1); hud.relayout(); } } }
+  function updateToasts(dt) { if (tl.length && root.classList.contains('filming')) { for (const t of tl.splice(0)) { t.el.remove(); if (t.t < t.dur * 0.6) held.unshift(t.of); } hud.relayout(); } /* a film has started over it: keep it for afterwards */ for (let i = tl.length - 1; i >= 0; i--) { const t = tl[i]; t.t += dt; if (t.t > t.dur - 0.3) setCls(t.el, 'bye', true); if (t.t > t.dur) { t.el.remove(); tl.splice(i, 1); hud.relayout(); } } }
 
   // ---- a text on your phone. Only you got it
   const phone = h('div.hh-text', { role: 'status' }, h('i.pic', icon('cell')), h('span', h('b'), h('small', 'now'), h('p'))); let phT = 0;
@@ -90,7 +90,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
     update(dt) {
       if (nmT > 0 && (nmT -= dt) <= 0) named.classList.remove('on');
       updateSubs(dt); updateToasts(dt); if (phT > 0 && (phT -= dt) <= 0) phone.classList.remove('on');
-      if (cardT > 0) { cardT -= dt; if (cardT <= 0) { card.classList.remove('on'); outT = 0.6; } } else if (outT > 0) { if ((outT -= dt) <= 0) setCls(root, 'carded', false); } else if (held.length && tl.length < 2 && !root.classList.contains('gaining')) toast(held.shift());
+      if (cardT > 0) { cardT -= dt; if (cardT <= 0) { card.classList.remove('on'); outT = 0.6; } } else if (outT > 0) { if ((outT -= dt) <= 0) setCls(root, 'carded', false); } else if (held.length && tl.length < 2 && !busy()) toast(held.shift());
       if (bMode === 'wake') { bT += dt; if (bT > 4.4) endBlack(); }
     },
   };

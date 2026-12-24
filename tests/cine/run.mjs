@@ -1,16 +1,17 @@
 // node tests/cine/run.mjs : cutscene data and rules, with nothing drawn. The pictures are checked with tools/cine.mjs.
-import { AFTER, SCENES, sceneOf, sayLen } from '../../src/shared/scenes.js'; import { LINE_S } from '../../src/shared/line_s.js'; import { SCRIPT } from '../../src/shared/script.js';
+import { AFTER, SCENES, holds, sceneOf, sayLen } from '../../src/shared/scenes.js'; import { LINE_S } from '../../src/shared/line_s.js'; import { SCRIPT } from '../../src/shared/script.js';
 import { SFX } from '../../src/audio/sfx.js'; import { INTENSE } from '../../src/audio/sfx_intense.js'; import { COMEDY } from '../../src/audio/sfx_comedy.js'; import { CINE } from '../../src/audio/sfx_cine.js'; import { TRACKS } from '../../src/audio/music.js';
 import { createSim } from '../../src/sim/index.js'; import { WAIT_REST, WAIT_FIRST } from '../../src/sim/features/scenes.js'; import { pathAt, shotAt } from '../../src/render/cine/kit.js'; import { existsSync, readFileSync } from 'node:fs';
 let n = 0, bad = 0; const ok = (v, what) => { n++; if (!v) { bad++; console.log('FAIL', what); } };
 const score = JSON.parse(readFileSync('public/music/index.json', 'utf8'));
 const sounds = { ...SFX, ...INTENSE, ...COMEDY, ...CINE }, VO = existsSync('public/vo/index.json') ? JSON.parse(readFileSync('public/vo/index.json', 'utf8')) : {}, vo = VO.lines || {}, fx = VO.fx || {};
 const WHO = ['dex', 'milo', 'ivy', 'sage'], mixes = [[]]; for (const m of mixes) if (m.length < 4) for (const w of WHO) if (!m.includes(w)) mixes.push([...m, w]);
+const TOLD = [['dex'], ['milo'], ['sage', 'ivy'], WHO].flatMap(cast => [true, false].map(ger => ({ cast, ger, shut: cast.length < 4 }))); // every way an `if` can go
 const all = Object.entries(SCENES).flatMap(([k, s]) => s.tell ? mixes.slice(1).map(m => [k, sceneOf(k, { cast: m }), m.join()]) : [[k, s]]); // a scene that depends on who is playing is checked for every party there can be
-for (const [k, s] of all) for (const way of s.cues.some(q => q[3]?.if) ? ['shut', 'ger', 'noger'] : [null]) { // a cue with an `if` belongs to one telling of the scene; each is checked on its own
+for (const [k, s] of all) for (const way of s.cues.some(q => q[3]?.if) ? TOLD : [null]) { // a cue with an `if` belongs to one telling of the scene; each is checked on its own
   let end = 0, who = null, last = -1;
   for (const [t, kind, key, o = {}] of s.cues) {
-    if (o.if && o.if !== way) continue;
+    if (way && !holds(o.if, way)) continue;
     ok(t >= last - 0.001 || kind !== 'say', `${k}: ${key} is out of order`); if (kind === 'say') last = t; ok(t < s.dur, `${k}: ${key} comes after the end`);
     if (kind === 'sfx') ok(sounds[key] || fx[key], `${k}: no sound ${key}`); if (kind === 'music' && key) ok(score.tracks[key] || TRACKS[key], `${k}: no music ${key}`); if (kind === 'cue') ok(score.sounds[key], `${k}: no sound ${key}`);
     if (kind === 'voice') ok(SCRIPT[key] && vo[key + '.0'], `${k}: no recording of ${key}`); if (kind !== 'say' || o.quiet) continue; const l = SCRIPT[key]; ok(l, `${k}: no words for ${key}`); if (!l) continue;
@@ -18,6 +19,15 @@ for (const [k, s] of all) for (const way of s.cues.some(q => q[3]?.if) ? ['shut'
     ok(t >= end - (l.who === who ? 0 : o.over || 0.6), `${k}: ${key} at ${t} starts ${(end - t).toFixed(1)} s before the last line is done`); end = t + secs; who = l.who; ok(!o.p && !o.who || vo[key + '.0'] || vo[key + '.0.' + o.who], `${k}: ${o.who || ''} has no ${key}`); ok(end <= s.dur, `${k}: ${key} is cut off by the end`);
   }
 }
+// ---- who is playing: nobody talks to a crowd that is not there, and nobody sends word to a friend who is standing next to them
+{ const heard = (k, cast) => sceneOf(k, { cast }).cues.filter(c => c[1] === 'say' && holds(c[3]?.if, { cast, ger: true, shut: cast.length < 4 })).map(c => [c[2], [SCRIPT[c[2]].text].flat()[c[3]?.r || 0], c[3]?.p]);
+  for (const k in SCENES) for (const cast of mixes.slice(1)) for (const [id, text, p] of heard(k, cast)) {
+    if (cast.length === 1) ok(!/\b(all|any|both|one) of you\b|count off|is everyone|I screamed first|who's still/i.test(text), `${k}: one player alone (${cast}) hears "${text}"`);
+    if (cast.length === 1 && p !== undefined && k === 'over_cook_run') ok(!/\bwe\b|somebody check/i.test(text), `${k}: ${cast}, alone, says "${text}"`);
+    if (cast.includes('dex')) ok(!/tell dex/i.test(text), `${k}: "${text}" with Dex there`); if (!cast.includes('dex')) ok(!/^dex\b/i.test(text) || k === 'intro', `${k}: "${text}" with no Dex there`);
+    const who = SCRIPT[id].who; if (WHO.includes(who) && k !== 'intro') ok(cast.includes(who), `${k}: ${who} speaks (${id}) and nobody plays them`);
+  }
+  for (const k of ['over_cook_run', 'over_carry']) for (const cast of mixes.slice(1)) ok(heard(k, cast).filter(c => c[0].startsWith('made_it_')).length === 1, `${k}: one friend says they made it (${cast})`); }
 // ---- the rules, in the real sim
 const game = (...pids) => { const s = createSim({ seed: 3, settings: { lobby: 1 } }); s.strict = true; pids.forEach((p, i) => s.addPlayer(p, { char: ['dex', 'milo', 'ivy', 'sage'][i], name: '' })); return s; };
 const seen = (s, ...pids) => { for (const p of pids) s.state.players[p].seen = s.state.t; }, run = (s, secs, ...awake) => { for (let i = 0; i < secs * 20; i++) { seen(s, ...awake); s.step(); } };

@@ -22,9 +22,12 @@ await b.close(); console.log(`${times.length} pictures, most draws ${worst}, mos
 
 async function film() { // several pages draw a stretch each; the sound is rendered on its own and joined on
   const fps = +(opt.fps || 15), n = opt.sound ? 0 : Math.floor((end - opt.from) * fps), tmp = mkdtempSync(tmpdir() + '/cine-'), o = { party, me: +opt.me }, W = +(opt.workers || 3);
-  await Promise.all([...Array(W).keys()].map(async i => {
+  // where one page stops and the next goes on has to be a cut: how somebody stands depends on what they did before, and no two pages agree on it
+  const cuts = W > 1 ? await p.evaluate(([k, t, x]) => { window.at(k, t, x); return window.cinema().probe().cuts || []; }, [scene, +opt.from + 0.01, o]) : [], join = cuts.map(t => Math.ceil((t - opt.from) * fps - 1e-6)).filter(f => f > 0 && f < n), part = [...new Set([0, ...[...Array(W - 1).keys()].map(i => n * (i + 1) / W).map(x => join.reduce((b, f) => Math.abs(f - x) < Math.abs(b - x) ? f : b, 0)), n])].sort((a, b) => a - b);
+  await Promise.all([...Array(part.length - 1).keys()].map(async i => {
     const bb = i ? await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }) : b, q = i ? await bb.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: +(opt.dpr || 1) }) : p; if (i) await ready(q);
-    const a = Math.floor(n * i / W), z = Math.floor(n * (i + 1) / W); for (let f = a; f < z; f++) { await q.evaluate(([k, t, x]) => window.at(k, t, x), [scene, +opt.from + f / fps, { ...o, steps: f === a ? 12 : 1, once: f > a, dt: 1 / fps }]); await q.screenshot({ path: `${tmp}/${String(f).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93 }); }
+    const a = part[i], z = part[i + 1], s0 = Math.max(0, a - Math.round(fps * 4)); // a run-up nobody sees: the first picture a page draws has no black bars yet, and the lamps are still fading
+    for (let f = s0; f < z; f++) { await q.evaluate(([k, t, x]) => window.at(k, t, x), [scene, +opt.from + f / fps, { ...o, steps: f === s0 ? 12 : 1, once: f > s0, dt: 1 / fps }]); if (f >= a) await q.screenshot({ path: `${tmp}/${String(f).padStart(5, '0')}.jpg`, type: 'jpeg', quality: 93 }); }
     if (i) await bb.close();
   }));
     writeFileSync(tmp + '/a.wav', Buffer.from(await p.evaluate(([k, x]) => window.sound(k, x), [scene, o]), 'base64'));

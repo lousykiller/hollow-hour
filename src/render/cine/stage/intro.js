@@ -33,9 +33,9 @@ export default function intro(c) {
   const home = p => START.x(p.slot); // where the game puts them down
   const cast = {}, runners = S.map(p => p.char), slotOf = k => S.findIndex(p => p.char === k);
   for (const k of NAMES) {
-    const p = c.playedBy(k), out = !p, [x, z] = spot[k], r = ring[k], lane = out ? 0 : home(p), i = NAMES.indexOf(k), go = GO + i * 0.1, turn = (i - 1.5) * -6;
+    const p = c.playedBy(k), out = !p, [x, z] = spot[k], r = ring[k], lane = out ? 0 : home(p), i = NAMES.indexOf(k), go = GO + i * 0.1, turn = (i - 1.5) * -6, late = k === 'dex' ? 0 : 0.15 + i * 0.1; // the ones nobody plays run too, and the gate shuts in their faces. Dex would have been first
     const path = [[0, ...film[k]], [W.van - 0.1, ...film[k]], [W.van - 0.1, x, z, turn], [W.walkie, x, z, turn], [W.walkie, ...r], [go - 0.3, ...r]];
-    if (out) path.push([SHUT - 0.4 + i * 0.1, r[0], r[1]], [SHUT + 0.6 + i * 0.1, (i - 1.5) * 1.1, 36.62, 0], [END, (i - 1.5) * 1.1, 36.62, 0]);
+    if (out) path.push([GO + 0.25 + late, r[0], r[1]], [SHUT - 0.15 + late, (i - 1.5) * 1.1, 36.62, 0], [END, (i - 1.5) * 1.1, 36.62, 0]);
     else path.push([go, lane, 37.4], [go + 0.95, lane, 34.2], [SHUT + 0.15, lane, 34.2, 0], [SHUT + 0.6, lane, 34.2, 180], [TITLE - 0.6, lane, 34.2, 180], [TITLE, lane, 34.2, 0], [TITLE + 1.1, lane, START.z, 0], [END, lane, START.z, 0]);
     const acts = [], look = (t, v, o = {}) => acts.push([t, { look: v, beam: 0, ...o }]), F = (face, anim) => ({ face, anim });
     const say = { ivy: at('in_ivy_window'), sis: at('in_dex_sister'), go: at('a0_dex_going'), bit: at('in_dex_laugh') };
@@ -49,7 +49,7 @@ export default function intro(c) {
     if (k === 'milo') { look(SLAM + 0.1, 'door', F('smile')); look(SLAM + 2.6, 'door', F('scared')); look(say.ivy + 1, 'window', F('scared')); look(say.sis, 'dex', F('scared')); }
     if (k === 'sage') { look(SLAM + 0.1, 'door', F('scared')); look(say.ivy + 0.9, 'window', F('scared')); look(say.sis, 'dex', F('neutral')); }
     if (k === 'ivy') { look(SLAM + 0.1, 'door', F('scared')); look(say.ivy - 0.6, 'window', F('scared')); look(say.ivy + 0.5, 'window', F('scared', 'point')); look(DARK, 'window', F('scared')); }
-    if (out) { look(GO - 0.4, 'door', F('scared')); look(SHUT + 0.3, 'dex_run', F('scared')); look(SHUT + 0.7, 'dex_run', F('scared', 'scream')); look(SHUT + 2, 'dex_run', F('scared', 'wave')); }
+    if (out) { if (k !== 'dex') look(GO - 0.4, 'door', F('scared', 'cold')); look(GO + 0.25 + late, 'door', F('scared')); look(SHUT - 0.1 + late, 'dex_run', F('scared', 'interact')); look(SHUT + 0.55, 'dex_run', F('scared', k === c.out[0] ? 'scream' : 'scared')); look(SHUT + 2 + late, 'dex_run', F(k === c.out[0] ? 'brave' : 'scared', k === 'dex' ? 'interact' : 'wave')); } // hands on the bars
     else { look(say.go + 0.3 + slotOf(k) * 0.25, 'door', { face: 'neutral', torch: 1 }); look(SHUT + 0.1, 'gate', { face: 'scared', torch: 1 }); look(TITLE - 0.3, 'door', { face: 'scared', torch: 1, beam: 1 }); }
     cast[k] = { path, acts: acts.sort((a, b) => a[0] - b[0]), variant: p?.variant || 0, wear: p?.wear };
   }

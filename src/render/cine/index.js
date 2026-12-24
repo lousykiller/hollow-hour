@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { createCharacter, ghostly } from '../characters/index.js';
 import { getWorld } from '../../sim/index.js';
-import { SCENES, sceneOf, castOf, sayLen } from '../../shared/scenes.js';
+import { SCENES, sceneOf, castOf, holds, sayLen } from '../../shared/scenes.js';
 import { createCineUI } from '../../ui/cine.js';
 import { clamp, pathAt, shotAt, stepAt, keyLight } from './kit.js';
 import intro from './stage/intro.js';
@@ -23,11 +23,11 @@ import van from './stage/van.js';
 import { overFirst, overCookRun, overCook, overNettle, overCarry, overThorne, overLatch } from './stage/over.js';
 import { meetNettle, meetThorne, meetLatch } from './stage/meet.js';
 
-const when = (w, c) => w === 'shut' ? c.out.length > 0 : w === 'ger' ? !!c.state.flags?.gerald_found : w === 'noger' ? !c.state.flags?.gerald_found : true;
+const when = (w, c) => holds(w, { shut: c.out.length > 0, ger: c.state.flags?.gerald_found, cast: c.party.map(p => p.char) });
 const SOON = { suet: ['suet'], nettle: ['nettle', 'pip'], thorne: ['thorne'], latch: ['latch', 'pip'], wren: ['wren'] };
 export const STAGES = { meet_nettle: meetNettle, meet_thorne: meetThorne, meet_latch: meetLatch, over_first: overFirst, over_nettle: overNettle, over_carry: overCarry, over_thorne: overThorne, over_latch: overLatch, over_cook_run: overCookRun, over_cook: overCook, intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, home: van, van, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
 const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
-const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
+const FRIENDS = ['dex', 'milo', 'sage', 'ivy']; // the first of them who was shut out speaks for the rest. It is Dex's sister in there
 
 export function createCinema({ render, actors, audio, ui, line, send, host }) {
   const screen = createCineUI(host, { onSkip: on => send({ t: 'skip', on }) });
@@ -118,7 +118,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
   function picture(s, view, T, dt) {
     if (s.stage.free) { inRoom(s, view, T, dt); const [pos, look, fov] = s.stage.seen; s.shot = { i: 0, shot: { pos, look, fov } }; return { ...view, me: 'cine_key', cine: true, shot: { pos, look, fov }, state: { ...view.state, players: { cine_key: { x: pos[0], y: pos[1] - 1.4, z: pos[2], st: 'cine', yaw: 0, pitch: 0, room: s.stage.room } } }, prompts: [], interact: null, fear: 0, sleep: 0, fade: 0, chase: null }; }
     lights = []; s.pose = {}; for (const id in s.actors) pose(s, id, T, dt);
-    const cam = shotAt(s.stage.shots, T, s.c.dur, { aspect: render.camera.aspect, calm: view.reduceMotion }); s.shot = cam;
+    const cam = shotAt(s.stage.shots, T, s.c.dur, { aspect: render.camera.aspect, calm: view.reduceMotion }), cut = !s.shot || s.shot.i !== cam.i; s.shot = cam;
     const S = { ...view.state, foes: {}, npcs: {}, doors: { ...view.state.doors }, lights: { ...view.state.lights }, players: {} };
     for (const id in s.pose) S.players['cine_' + id] = s.pose[id].beam === 0 ? { ...s.pose[id], torch: 0 } : s.pose[id]; // beam:0 keeps the flashlight in the hand but its glare out of a close shot
     const grade = s.stage.grade?.(T) || '', cv = render.renderer.domElement; if (cv.style.filter !== grade) cv.style.filter = grade;
@@ -126,9 +126,9 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
     const key = typeof cam.s.key === 'function' ? cam.s.key(cam.u, T) : cam.s.key, p = cam.shot.pos;
     S.players.cine_key = key ? { ...keyLight(...key), room: cam.s.room || s.stage.room } : { x: p[0], y: Math.max(0.6, p[1] - 1), z: p[2], st: 'cine', yaw: 0, pitch: 0, room: cam.s.room || s.stage.room };
     audio.listener?.(p[0], p[1], p[2], Math.atan2(-(cam.shot.look[0] - p[0]), -(cam.shot.look[2] - p[2])));
-    return { ...view, state: S, me: 'cine_key', cine: true, crowd: s.stage.crowd, glow: cam.s.glow ?? s.stage.glow ?? 0.6 /* a face close to the lens must keep its shape */, shot: cam.shot, windows: s.stage.windows?.(T), bolt: s.stage.bolt?.(T), dark: s.stage.dark?.(T), prompts: [], interact: null, fear: s.stage.fear?.(T) || 0, sleep: 0, fade: 0, chase: null };
+    return { ...view, state: S, me: 'cine_key', cine: true, cut, crowd: s.stage.crowd, glow: cam.s.glow ?? s.stage.glow ?? 0.6 /* a face close to the lens must keep its shape */, shot: cam.shot, windows: s.stage.windows?.(T), bolt: s.stage.bolt?.(T), dark: s.stage.dark?.(T), prompts: [], interact: null, fear: s.stage.fear?.(T) || 0, sleep: 0, fade: 0, chase: null };
   }
-  return { /** Dev: where everything is right now. */ probe: () => on && { shot: on.shot?.i, cam: [...on.shot.shot.pos, ...on.shot.shot.look, on.shot.shot.fov], who: Object.fromEntries(Object.entries(on.actors).filter(([, { ch }]) => ch.root.visible).map(([id, { ch }]) => { const w = ch.headWorld(_v), r = [w.x, w.y, w.z], a = ch.getAnchor?.('hand'); if (a) { a.updateWorldMatrix(true, false); a.getWorldPosition(_v); r.push(_v.x, _v.y, _v.z); } return [id, r]; })) },
+  return { /** Dev: where everything is right now. */ probe: () => on && { cuts: on.stage.shots?.map(s => s.t), shot: on.shot?.i, cam: [...on.shot.shot.pos, ...on.shot.shot.look, on.shot.shot.fov], who: Object.fromEntries(Object.entries(on.actors).filter(([, { ch }]) => ch.root.visible).map(([id, { ch }]) => { const w = ch.headWorld(_v), r = [w.x, w.y, w.z], a = ch.getAnchor?.('hand'); if (a) { a.updateWorldMatrix(true, false); a.getWorldPosition(_v); r.push(_v.x, _v.y, _v.z); } return [id, r]; })) },
     update, get on() { return !!on; }, get T() { return on?.T ?? null; }, screen, close,
     /** Dev: the line being spoken at T, if any. */
     line(k, T) { let now = null; for (const [t, kind, key, o = {}] of (on?.k === k ? on.say : SCENES[k]).cues) if (kind === 'say' && T >= t && (!o.if || on && when(o.if, on.c))) { const who = o.who || on?.stage.speaker?.(key), l = line(key, { r: o.r, ...(who ? { who, char: who } : {}) }); now = T < t + (o.secs || audio.voiceSecs?.(l) || sayLen(l.text)) ? l : null; } return now; /* the later one, where somebody is cut off */ },
