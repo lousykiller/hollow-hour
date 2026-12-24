@@ -23,7 +23,7 @@ async function hand(prompt, name, path, secs) {
   return { seen, holds: got.filter(Boolean).length / got.length, best: Math.max(0, ...got.map(g => g?.w || 0)), n: Math.max(0, ...got.map(g => g?.n || 0)), left: await p.evaluate('!document.querySelector(".hh-grip")?.hidden') };
 }
 const circle = t => [Math.cos(t * 6) * 44 - 44, Math.sin(t * 6) * 44], stroke = t => [Math.sin(t * 9) * 40, 0], rest = () => [0, 0];
-const Z = 'S.puz.wind.read = 1; S.puz.wind.left = [0, 0, 0]; S.flags.house_wound = 0', wound = i => run(`return S.puz.wind.left[${i}] > 0`);
+const Z = 'S.puz.deal = { ...S.puz.deal, clocks: ["wh_wind", "di_wind", "li_wind"] }; S.puz.wind.read = 1; S.puz.wind.left = [0, 0, 0]; S.flags.house_wound = 0', wound = i => run(`return S.puz.wind.left[${i}] > 0`);
 await run("S.step = 'a5_wind'; S.act = 5"); await p.waitForTimeout(6000); // the act's own opening has its say first
 await at('a5_wind', 5, Z, 'wh_wind', 'wind:0'); const c = await hand('wind:0', 'turn', circle, 4); console.log(c); ok(c?.best > 0.5 && await wound(0), 'a thumb going round winds the clock'); ok(c && !c.left, 'and it goes away when the thumb lifts');
 await at('a5_wind', 5, Z, 'di_wind', 'wind:1'); const r = await hand('wind:1', 'rest', rest, 22); console.log(r); ok(await wound(1), 'a thumb that only rests gets there too, slowly');
