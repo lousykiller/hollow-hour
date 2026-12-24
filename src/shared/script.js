@@ -58,7 +58,6 @@ export const SCRIPT = {
   // The great clock, in the title scene, before anybody has seen who is talking. docs/STORY.md, "The clock that tries"
   host_clock_1: { who: 'voice', text: 'Seven minutes past three. It has been for a hundred years.' }, // the camera is on the dial as the second hand strains
   host_clock_2: { who: 'voice', text: 'It does keep trying, poor thing.' }, // it has just been dragged back
-  host_home: { who: 'voice', text: 'Now then. Do come in, and make yourselves at...' }, // the short opening of 12-23. Goes when the title scene no longer says it
   // After the clock: the friends, together, for the first time in this house. Who says what depends on how many they are. docs/STORY.md, "The friends, and one laugh too many"
   title_a_milo: { who: 'milo', text: 'Okay. So the door shut. Doors do that. That is a door thing.' }, // the first friend. True alone as well
   title_a_sage: { who: 'sage', text: 'It locked itself. From the outside. Who puts a lock on the outside?' },
@@ -76,16 +75,12 @@ export const SCRIPT = {
   title_laugh_sage: { who: 'sage', text: 'Ha ha ha.' },
   title_laugh_dex: { who: 'dex', text: 'Ha ha ha.' },
   title_laugh_ivy: { who: 'ivy', text: 'Ha ha ha.' },
-  hush_laugh: { who: 'hush', text: 'Mm hm hm hm.' }, // it starts under theirs and goes on after they have stopped. Mouth shut, warm, delighted. A mother who is pretending she cannot find somebody
+  hush_laugh: { who: 'hush', text: 'Hee hee hee hee hee.' }, // it starts under theirs and goes on after they have stopped. Mouth shut, warm, delighted. A mother who is pretending she cannot find somebody
   title_who: { who: 'party', text: "Who's still laughing?" }, // whoever has not spoken yet, else the first friend again
   title_alone: { who: 'party', text: "That wasn't me." }, // instead of title_who, for one player alone
   host_dont: { who: 'voice', text: 'Oh dear. Quite still, all of you. Do not let her...' }, // whispered, as the camera goes in on her. Her Shhhhhhh cuts him off, and he stops dead
   hush_shh: { who: 'hush', text: 'Shhhhhhh.' }, // from the balcony, one long finger up. Breath, not a word. On a first night she is hushing them. In truth she is hushing him
   a1_voice_hello_1: { who: 'voice', text: 'Guests! At this hour. How lovely.' },
-  a1_voice_count_2: { who: 'voice', text: 'Two of you? Do stay in the light.' }, // by party size, so it can be voiced
-  a1_voice_count_3: { who: 'voice', text: 'Three of you? Do stay in the light.' },
-  a1_voice_count_4: { who: 'voice', text: 'Four of you? Do stay in the light.' },
-  a1_voice_count_1: { who: 'voice', text: 'Just the one of you? How brave. Do stay in the light.' },
   // The host: the Voice as a kind ghost, for as long as he can keep it up. When each line plays is in docs/STORY.md.
   host_name: { who: 'voice', text: 'I am your host. I keep the time here.' },
   host_plan: { who: 'voice', text: 'Do take the plan. The house is larger than it looks.' },
@@ -540,7 +535,7 @@ export const SCRIPT = {
   om_ready: { who: 'onemore', text: 'Ready or not.', dur: 3 }, // it takes its hands down and turns round
   om_found: { who: 'onemore', text: 'Found you.', dur: 4 }, // the rush of years has stopped. It touches her sleeve
   om_pip_found: { who: 'pip', text: 'You found me! That took AGES.', dur: 4 },
-  a7_odette_laugh: { who: 'odette', text: 'Mm hm hm hm.' }, // straight after: the laugh from the balcony, and this time nobody is afraid of it
+  a7_odette_laugh: { who: 'odette', text: 'Hee hee hee hee hee.' }, // straight after: the laugh from the balcony, and this time nobody is afraid of it
   om_pip_stop: { who: 'pip', text: 'You can stop counting now.', dur: 5 },
   a7_odette_onemore: { who: 'odette', text: 'There. I never could get that one to sleep.', dur: 5 }, // its spring has run down, against Pip's shoulder
   a6_film_count: { who: 'house', tag: 'card', text: 'COUNT TO A HUNDRED', dur: 4 }, // the first card of the film, before FOR PIP
