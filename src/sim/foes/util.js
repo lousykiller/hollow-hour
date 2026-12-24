@@ -117,7 +117,7 @@ export const learn = (s, id) => { s.flags['lesson_' + id] = 1; };
 export function teach(api, id, who, sec = 0) { const T = api.state.taught ||= {}; if (T[id] || !SCRIPT[id]) return false; T[id] = 1; later(api, sec, id, who); return true; }
 // A SECOND CHANCE. With one or two of you there is nobody to come and wake you, so once in every chase, hunt or fight one of you tears loose:
 // the hand closes, the face is there, and then you are out of it and running, and whatever had you needs a moment. The next time it keeps whoever it has.
-const SMALL = 2, LOOSE = 2.4;
+const SMALL = 2, LOOSE = 2.4, TUCK_S = 6.4;
 export function tearLoose(api, f, p, kind) {
   const s = api.state, C = s.chase || s.boss; if (!C || Math.min(C.n0 ?? 4, size(s)) > SMALL || p.st !== 'ok' || kind === 'longhand') return false; if (C.loose && !(C.id === 'c5' && size(s) === 2 && C.loose !== p.pid && !C.loose2)) return false; if (C.loose) C.loose2 = 1; else C.loose = p.pid; // in the maze a pair has one each: there is no last door to run for
   api.emit({ t: 'scare', k: 'catch_' + kind, slip: 0.62, to: p.pid, x: p.x, y: p.y, z: p.z }); p.safe = api.t + LOOSE + 0.6; const q = f && dist(f, p) > 0.05 ? f : { x: p.x + Math.sin(p.yaw) * -1, z: p.z + Math.cos(p.yaw) * -1 }; knock(api, p, q, 4.5, 2, 0.2); api.stat(p.pid, 'loose', 1);
@@ -129,7 +129,8 @@ export function caught(api, f, p, kind) {
   if (!canCatch(api, p)) return; if (NEED[kind] && !knows(api.state, NEED[kind]) && !api.state.chase) { // a chase shows itself first: that is what its dread is for
     if (f) blow(api, p, f, kind, 5, 2); return; }
   if (tearLoose(api, f, p, kind)) return true;
-  api.emit({ t: 'scare', k: 'catch_' + kind, to: p.pid, x: p.x, y: p.y, z: p.z });
+  const tuck = kind === 'hush' && !p.tucked; if (tuck) { p.tucked = 1; p.tuck = TUCK_S; } // the first time, they see what it was for (render/scares/tuck.js): everything after it waits that much longer
+  api.emit({ t: 'scare', k: 'catch_' + kind, to: p.pid, x: p.x, y: p.y, z: p.z, ...(tuck ? { tuck: 1 } : {}) });
   if (f) { setMode(f, 'grab'); f.modeT = 0; f.tgt = p.pid; f._rch = null; }
   if (kind === 'hush' && (api.state.flags.hush_catches = (api.state.flags.hush_catches || 0) + 1) === 2) later(api, 8, 'clue_ankle');
   api.down(p.pid, kind);
@@ -163,8 +164,8 @@ export const later = (api, sec, id, who) => { (api.state.lines ||= []).push({ at
 export function stepLines(api) { const q = api.state.lines; if (!q?.length) return; const l = q.find(l => l.at <= api.t); if (!l || !api.quiet() && api.t - l.at < (api.state.taught?.[l.id] ? 20 : 5)) return; // a lesson waits its turn; anything else is stale after five seconds
   q.splice(q.indexOf(l), 1); if (api.quiet()) api.say(l.id, { who: l.who }); }
 
-// Never the same night twice. The first night gets version 0 of everything, the one built first and best; every night after that differs
-// from the night before it, scare by scare, and no two scares keep step. hush_spot opens every hunt, so it also turns within a night.
+// Never the same night twice. Every game starts from its own seed, so a game begun again after ten minutes already plays them differently; a night
+// that was finished also differs from the one before it, scare by scare, and no two scares keep step. hush_spot opens every hunt, so it also turns within a night.
 export const ALTS = { coats_fall: 2, hush_balcony: 3, window_face: 3, cold_door: 3, hand_shoulder: 3, fingers_door: 3, hush_spot: 3, cook_there: 2, brass_hand: 2, portrait_shut: 2, mirror_late: 2, wardrobe_pip: 2 };
-export function version(s, k) { const n = ALTS[k]; if (!n) return 0; const night = s.settings.again | 0; let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; const N = s.alt ||= {}, turn = k === 'hush_spot' ? (N[k] = (N[k] ?? -1) + 1) : 0; return (night * (n > 2 ? 1 + h % (n - 1) : 1) + turn) % n; }
+export function version(s, k) { const n = ALTS[k]; if (!n) return 0; const night = s.settings.again | 0; let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; const N = s.alt ||= {}, turn = k === 'hush_spot' ? (N[k] = (N[k] ?? -1) + 1) : 0; return (night * (n > 2 ? 1 + h % (n - 1) : 1) + turn + (s.seed ? (Math.imul(s.seed ^ h, 2654435761) >>> 9) % n : 0)) % n; }
 export const scare = (api, e) => api.emit({ t: 'scare', ...e, ...(ALTS[e.k] && e.v === undefined ? { v: version(api.state, e.k) } : {}) });

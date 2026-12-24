@@ -8,6 +8,7 @@ import { createSim, getWorld, getPrompts } from './sim/index.js'; import { withB
 import { createMover } from './shared/mover.js';
 import { ANCHORS } from './shared/anchors.js';
 import { MACHINE } from './shared/film.js';
+import { peril } from './shared/peril.js';
 import { SCRIPT, SPEAKERS } from './shared/script.js';
 import * as TEXT from './shared/text/index.js';
 import { keepNight } from './nights.js';
@@ -26,7 +27,7 @@ export function line(id, ev = {}) {
 const leads = id => id === 'cases:hand' || id === 'cases:hand2';   // nobody runs with her
 export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, gives = false, transport: given, settings = {}, onStatus, onRoster, onBuild }) {
   let mover = createMover(me.char); const world = getWorld(), interp = createInterp();
-  let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, charNow = me.char, hitT = {}, others = {}, voAct = null, stuckT = 0;
+  let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, halo = 0, saveT = 0, stepAcc = 0, charNow = me.char, hitT = {}, others = {}, voAct = null, stuckT = 0;
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
   const session = createSession({ transport, me, create: create || solo, gives,
     createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: { lobby: 1, ...settings } }); game.sim = withBots(sim); return sim; },
@@ -74,6 +75,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
 
     prompts = frozen && p.st !== 'hidden' ? [] : getPrompts(state, world, session.pid).slice(0, 3);
     if (heldId && !prompts.some(q => q.id === heldId)) { send({ t: 'hold', id: heldId, on: false }); heldId = null; }
+    const work = heldId && prompts.find(q => q.id === heldId); if (work && Number.isFinite(work.x) && mover.speed < 0.4) { const a = Math.atan2(-(work.x - mover.x), -(work.z - mover.z)), b = mover.face ?? mover.yaw; mover.face = b + Math.atan2(Math.sin(a - b), Math.cos(a - b)) * Math.min(1, dt * 9); } // you turn to what your hands are on
 
     // smoothed copy of everyone else
     const V = { ...state, players: {}, foes: {}, npcs: {} };
@@ -81,7 +83,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     V.players[session.pid] = { ...p, x: mover.x, y: mover.y, z: mover.z, yaw: mover.yaw, face: mover.face ?? mover.yaw, pitch: mover.pitch, anim: p.st === 'ok' ? mover.anim : p.anim, speed: mover.speed, torch: p.st === 'ok' && mover.torch ? 1 : 0, stam: mover.stam, batt: mover.batt };
     sounds(V, p, dt);
     if (now - saveT > 5000 && !state.lobby && state.act < 8) { saveT = now; keepNight({ room, solo, char: me.char, pid: session.pid, build: BUILD, state }); } // every phone, not only the host's: next time it may be another one that opens the house
-    return { stuck: stuckT > 1.6, state: V, me: session.pid, prompts, held: heldId, hostT: state.t, input: inp, fear, isHost: session.isHost, nav: world, roster: session.roster, status: session.status, room,
+    return { stuck: stuckT > 1.6, state: V, me: session.pid, prompts, held: heldId, hostT: state.t, input: inp, fear, peril: halo < 0.004 ? 0 : halo, isHost: session.isHost, nav: world, roster: session.roster, status: session.status, room,
       sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, brightness: ui.settings?.brightness, gentle: gentle() };
   }
 
@@ -99,7 +101,8 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     presence.update(V, session.pid, dt); presence.house(dt, mover, p.st === 'ok' && !state.chase && !state.boss && !state.scene && !Object.values(V.foes).some(f => f.vis !== 0 && f.vis !== false && Math.hypot(f.x - mover.x, f.z - mover.z) < 12) && world.roomAt(mover.x, mover.y + 0.2, mover.z) !== 'yard');
     // dread rises with whatever is hunting nearby
     let near = 99; for (const f of Object.values(V.foes)) if (f.vis !== 0 && f.vis !== false && f.x !== undefined && Math.abs(f.y - mover.y) < 3) { const d = Math.hypot(f.x - mover.x, f.z - mover.z); if (['chase', 'charge', 'reach', 'hunt', 'lunge'].includes(f.mode)) near = Math.min(near, d); else near = Math.min(near, d * 2 + 4); }
-    const want = Math.max(0, Math.min(1, 1 - (near - 1.5) / 14)); fear += (want - fear) * Math.min(1, dt * 2.5); const beat = p.st === 'ok' || p.st === 'hidden' ? Math.max(fear, (state.chase?.ph === 'run' ? state.chase.heat || 0 : 0), ...Object.values(V.foes).map(f => f.tgt === session.pid ? (f.aware || 0) * 0.7 : 0)) : 0; audio.heartbeat(beat); pulse(beat, dt); if (state.chase) audio.closeness(Math.max(want * 0.6, state.chase.heat ?? want));
+    const want = Math.max(0, Math.min(1, 1 - (near - 1.5) / 14)); fear += (want - fear) * Math.min(1, dt * 2.5); const red = peril(V, session.pid, mover); halo += (red - halo) * Math.min(1, dt * (red > halo ? 9 : 5)); // the red edge: shared/peril.js
+    const beat = p.st === 'ok' || p.st === 'hidden' ? Math.max(fear, (state.chase?.ph === 'run' ? state.chase.heat || 0 : 0), ...Object.values(V.foes).map(f => f.tgt === session.pid ? (f.aware || 0) * 0.7 : 0)) : 0; audio.heartbeat(beat); pulse(beat, dt); if (state.chase) audio.closeness(Math.max(want * 0.6, state.chase.heat ?? want));
     if (state.act !== voAct) { voAct = state.act; audio.preloadVoices?.(`a${voAct}_`); }
     audio.follow(state, world.roomAt(mover.x, mover.y + 0.2, mover.z), fear);
     audio.ambience(world.roomAt(mover.x, mover.y + 0.2, mover.z) || 'foyer', { light: state.lights[p.room] });

@@ -1,7 +1,7 @@
 // Authored chases with a fixed route (c1 to c4). The hunter runs the route line and never shortcuts; close in, it goes for you.
 // state.chase = {id, ph:'armed'|'dread'|'run', t, leg, prog, gap, heat, pr:{pid: metres along the route}, h: hunter metres, ...}
 import { CHASES, CHASE, HUSH } from '../../shared/foes.js';
-import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, heardIn, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go, scare, sees, petFree, lostTwo } from './util.js'; import { taste, knownHide } from './habits.js'; import { atGap } from './hush.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
+import { list, awake, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, stepTo, tryReach, trail, caught, canCatch, knock, size, by, roomOf, yawTo, turn, wrap, inLamp, go, scare, sees, petFree, lostTwo } from './util.js'; import { taste } from './habits.js'; import { listenAt, atHide, stopEar } from './listen.js'; import { atGap } from './hush.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
 
 const lines = {}; // derived from anchors, never state
 function line(api, id) {
@@ -128,8 +128,8 @@ function carry(api, c, C, L, dt) {
   else if (c.ph === 'run') { if (c.w === undefined || c.wOn) c.w = project(L, w, Math.max(0, c.h), 4, 60).m; c.w = Math.min(L.len, c.w + 1.5 * dt); const q = pointAt(L, c.w); w.yaw = Math.atan2(w.x - q.x, w.z - q.z) || w.yaw; w.x = q.x; w.y = q.y; w.z = q.z; w.mode = 'limp'; } // put down: she hobbles on by herself
   c.wOn = !!w.on;
 }
-// Hiding in the middle of a chase: she comes to the door, listens, and opens it. It buys your friends time, and you a moment to bolt.
-// If she knows the place (you used it before) she hardly listens at all.
+// Hiding in the middle of a chase: it comes closer while it can hear you breathe, and opens the door (listen.js). Hold your breath and it goes back the way it came for a while.
+// It costs more breath every time: in a place it knows, and each time it has been fooled in this chase.
 function seek(api, f, c, L, run, hid, pace, dt) {
   const s = api.state, open = hid.filter(p => canCatch(api, p) && !inLamp(s, p)); if (c.fool > 0 && f.mode !== 'grab') { // fooled: she goes back the way she came for a moment
     c.fool -= dt; trail(f, api.t); if (!run.some(q => dist(q, f) < 3)) { const q = pointAt(L, Math.max(0, c.back - 9)); f.tgt = null; setMode(f, go(api, f, q, pace * 0.5, dt) === 'there' ? 'listen' : f.kind === 'suet' ? 'walk' : 'glide'); const m = project(L, f, Math.max(0, c.h), 12, 4); if (m.off < 3) c.h = m.m; c.gap = 12; c.heat = 0.5; return true; } c.fool = 0; }
@@ -143,13 +143,11 @@ function seek(api, f, c, L, run, hid, pace, dt) {
     return true;
   }
   c.den = 0;
-  if (!open.length || f.mode === 'grab') { c.at = 0; return false; }
-  const p = open.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a), rest = run.reduce((m, q) => Math.min(m, dist(q, f)), 99); if (run.length && (dist(p, f) > 6 || Math.abs(p.y - f.y) > 2 || rest < dist(p, f) - 1)) { c.at = 0; return false; }
+  if (!open.length || f.mode === 'grab') { if (f.ear) stopEar(f); return false; }
+  const p = open.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a), rest = run.reduce((m, q) => Math.min(m, dist(q, f)), 99); if (run.length && (dist(p, f) > 6 || Math.abs(p.y - f.y) > 2 || rest < dist(p, f) - 1)) { if (f.ear) stopEar(f); return false; }
   trail(f, api.t); f.tgt = p.pid; c.gap = dist(p, f); c.heat = clamp(1.05 - c.gap / 16, 0.35, 1);
-  if (dist(p, f) > 1.5 || Math.abs(p.y - f.y) > 1.5) { c.at = 0; const r = go(api, f, p, pace * 0.8, dt); if (r === 'stuck') { c.stuckT = (c.stuckT || 0) + dt; if (c.stuckT > 5) { c.stuckT = 0; caught(api, f, p, f.kind); } } setMode(f, r === 'door' ? (f.kind === 'suet' ? 'bash' : 'reach') : 'chase'); }
-  else { if (!c.at) api.sfx(f.kind === 'hush' ? 'hush_hear' : 'suet_sniff', f.x, f.y + 1.8, f.z); c.at = (c.at || 0) + dt; turn(f, yawTo(f, p), 5, dt); setMode(f, 'listen'); const known = knownHide(s, p) > 1; if (c.at < dt * 1.5) c.hush = 1; if (!p.quiet && c.at > 0.9) c.hush = 0;
-    if (heardIn(api, p) && c.at > 0.5) { c.at = 0; caught(api, f, p, f.kind); } // a breath, a gasp, a real voice
-    else if (c.at > (known ? 1.4 : 3.4)) { c.at = 0; if (known || !c.hush || f.kind !== 'hush') caught(api, f, p, f.kind); else { c.fool = 6; c.back = c.h; api.sfx('hush_leave', f.x, f.y, f.z); } } }
+  if (!atHide(f, p) && f.ear !== p.pid) { const r = go(api, f, p, pace * 0.8, dt); if (r === 'stuck') { c.stuckT = (c.stuckT || 0) + dt; if (c.stuckT > 5) { c.stuckT = 0; caught(api, f, p, f.kind); } } setMode(f, r === 'door' ? (f.kind === 'suet' ? 'bash' : 'reach') : 'chase'); }
+  else { const N = c.fooled ||= {}, r = listenAt(api, f, p, dt, N[p.pid] || 0); if (r === 'taken') caught(api, f, p, f.kind); else if (r === 'fooled') { N[p.pid] = (N[p.pid] || 0) + 1; c.fool = 6; c.back = c.h; } }
   const q = project(L, f, Math.max(0, c.h), 6, 40); if (q.off < 4) c.h = q.m; return true;
 }
 // The smallest wolf in the house gets between them. She stops. She puts one finger on his head. She could have had them all.
