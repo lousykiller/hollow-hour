@@ -331,7 +331,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     beat += dt * (1.4 + d * 2.4); const pulse = flat ? 0.75 : 0.62 + 0.38 * Math.max(0, Math.sin(beat * Math.PI * 2)) ** 2;
     setVar(dread, 'opacity', (d > 0 ? Math.min(1, 0.3 + d) * pulse * (view.gentle ? 0.5 : 1) : 0).toFixed(2)); setVar(dread, 'transform', `scale(${(1.72 - 0.72 * d).toFixed(3)})`); setVar(fear, 'opacity', clamp((view.fear || 0) * 0.9 + (st === 'hidden' ? 0.6 : 0), 0, 1).toFixed(2));
 
-    grab.update(me, dt);
+    grab.update(me);
     // asleep
     if (!asleep) setCls(root, 'st-down', false); else {
       const max = lie(state), left = sleepLeft(me, state.t || 0, max), up = others.filter(([, p]) => p.st === 'ok' || p.st === 'hidden');

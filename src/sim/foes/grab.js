@@ -42,7 +42,7 @@ export default {
     for (const p of list(s)) {
       if (p.st === 'waking' && s.chase?.grabs) delete s.chase.grabs[p.pid]; // back at the night-light: a fresh start
       const g = p.grab; if (!g) continue; if (p.st !== 'grabbed') { p.grab = null; continue; } const f = foeOf(s, p); if (!f || !s.chase || s.scene) { api.setSt(p.pid, 'ok', { grab: null, safe: api.t + 2 }); continue; }
-      const T = g.taps || 0; g.taps = 0; g.t = +(g.t + dt).toFixed(3); g.rate = (g.rate || 0) + (T / dt - (g.rate || 0)) * Math.min(1, dt / 0.35); g.eff = Math.round(clamp(g.rate / GRAB.full, 0, 1) * 100) / 100;
+      const T = Math.min(2, g.taps || 0); g.taps = (g.taps || 0) - T; /* a slow phone or a bad line hands in its taps in bunches: none of them is lost */ g.t = +(g.t + dt).toFixed(3); g.rate = (g.rate || 0) + (T / dt - (g.rate || 0)) * Math.min(1, dt / 0.35); g.eff = Math.round(clamp(g.rate / GRAB.full, 0, 1) * 100) / 100;
       const w = { x: p.x + Math.sin(p.face) * GRAB.behind, z: p.z + Math.cos(p.face) * GRAB.behind }, k = Math.min(1, g.t / GRAB.land); { const gx = f._gx ?? w.x, gz = f._gz ?? w.z; f.x = gx + (w.x - gx) * k; f.z = gz + (w.z - gz) * k; } f.y = p.y; turn(f, p.face, 14, dt); if (f.mode !== 'hold') setMode(f, 'hold'); f.tgt = p.pid; f._tr = [];
       if (s.chase) { s.chase.gap = 0.5; s.chase.heat = 1; }
       if (g.n === 1) { g.slip = clamp(g.slip + T * GRAB.tap - GRAB.drain * dt, 0, 1); if (g.slip >= 1) { free(api, p, f, null, GRAB.stun); continue; } if (g.t < GRAB.first) continue; }
@@ -55,7 +55,7 @@ export default {
   },
   use(api, pid, id) { if (id !== 'grab:knock') return; const s = api.state, p = holding(s), f = p && foeOf(s, p), me = s.players[pid]; if (!f || !near(me, f, GRAB.reach + 0.8)) return; api.emit({ t: 'hit', k: 'shove', pid, x: f.x, y: f.y, z: f.z }); free(api, p, f, pid, GRAB.stun * (me.char === 'dex' ? 1.5 : 1)); },
   /** One tap on the button, or anywhere else on the glass. */
-  mash(api, pid) { const g = api.state.players[pid]?.grab; if (g && api.state.players[pid].st === 'grabbed' && (g.taps || 0) < 2) g.taps = (g.taps || 0) + 1; },
+  mash(api, pid) { const g = api.state.players[pid]?.grab; if (g && api.state.players[pid].st === 'grabbed' && (g.taps || 0) < 8) g.taps = (g.taps || 0) + 1; },
   /** Something thrown has touched a foe (features/powers.js). True if it noticed. */
   struck(api, id, { pid, k = 'light' } = {}) {
     const s = api.state, f = s.foes[id], heavy = k === 'heavy'; if (!f || !GRAB.who.includes(f.kind) || f.vis === 0 || s.boss) return false; const p = holding(s);
