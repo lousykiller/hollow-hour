@@ -1,6 +1,6 @@
 // The old floor plan: found at the foot of the stairs, then a map on every phone. Also how much help the house still gives.
 // state.puz.plan = { got, go, rooms: {roomId: 1} }. rooms = where any of them has set foot. go = when the welcome is over.
-import { sayLater, is } from './lib.js';
+import { sayLater, is, hunted } from './lib.js';
 
 /** How much help: 3 at the start, 0 near the end. The lead's state.guide wins when it is there. */
 export const guideOf = s => s.guide ?? (s.act <= 1 ? 3 : s.act === 2 ? 2 : s.act <= 5 ? 1 : 0);
@@ -17,5 +17,19 @@ export const plan = {
   step(api) {
     const S = api.state, z = (S.puz.plan ??= { got: 0, go: 0, rooms: {} }); if (S.act > 0) for (const p of Object.values(S.players)) if (p.st === 'ok' && p.room) z.rooms[p.room] = 1;
     if (!z.got && S.act > 0 && (!is(api, 'a1_plan') || S.stepT > PLAN_S)) plan.give(api, null);   // nobody bent down for it, or a chapter was skipped: it comes to them
+  },
+};
+
+// The guest room beside the front door. The first time somebody walks into it by themselves, in act 1, the host has a word to say about it.
+// Waking up in one of its beds is not walking in. If she is about, or he is busy, he waits, as long as anybody is still in there.
+export const GUEST_S = 3; // first they look, then he speaks
+export const guest = {
+  id: 'guest',
+  init(api) { api.state.puz.guest = { was: {}, in: 0, said: 0 }; },
+  step(api) {
+    const s = api.state, z = (s.puz.guest ??= { was: {}, in: 0, said: 0 }); if (z.said || s.act !== 1) return;
+    const ps = Object.entries(s.players); for (const [pid, p] of ps) { const now = p.st === 'ok' ? p.room : null; if (now === 'guestroom' && z.was[pid] && z.was[pid] !== now) z.in ||= s.t; z.was[pid] = now; }
+    const here = ps.filter(([, p]) => p.st === 'ok' && p.room === 'guestroom'); if (!here.length) z.in = 0;
+    if (!z.in || s.t - z.in < GUEST_S || is(api, 'a1_plan') || s.scene || s.puz.later.length || !api.quiet() || here.some(([, p]) => hunted(s, p))) return; z.said = 1; api.say('host_guestroom');
   },
 };
