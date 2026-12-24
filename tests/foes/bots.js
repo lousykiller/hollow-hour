@@ -35,7 +35,7 @@ export function rig(n, seed = 1, skill = 0.6, given = null) {
     /** every bot thinks and walks one step; the simulation itself is not advanced */
     move(brain) {
       for (const b of bots) { const p = g.me(b); if (!p || p.st === 'away') continue; let inp = p.st === 'ok' ? g.help(b, p) || brain(b, p) || {} : {}; if (p.st === 'grabbed') g.tap(b, p); else b.tapT = null; if (b.wait > 0) { b.wait -= STEP; inp = { ...inp, mz: 0, mx: 0 }; } if (inp.yaw === undefined) inp.yaw = b.m.yaw; inp.torch = b.torch;
-        const open = id => !!s.doors[id]?.open; b.m.update(inp, STEP, W, open, { frozen: p.st !== 'ok', carrying: p.carry === 'wren', arena: !!s.boss, slow: p.snag > 0 ? 0 : 1 }); const q = b.m.pose(), h = g.hands && p.hold && handOf(p.hold.id); if (!h) b.mem.h0 = s.t; if (h?.pace) { const M = b.mem; if ((M.ht = (M.ht || 0) - STEP) <= 0) { M.ht = 0.4 + R() * 0.9; M.hs = R() < 0.14 ? 0 : 0.7 + R() * 0.9; } M.hand = (M.hand || 0) + (s.t - (M.h0 ?? s.t) < 0.5 ? 0 : M.hs) * h.pace * STEP; q.hand = M.hand; } sim.pose(b.pid, q); p.seen = s.t; } },
+        if (s.boss && !s.chase && ['suet', 'nettle', 'latch', 'keeper'].includes(s.boss.id)) inp.sprint = false; /* no sprint in these fights (Rama, 2026-12-24) */ const open = id => !!s.doors[id]?.open; b.m.update(inp, STEP, W, open, { frozen: p.st !== 'ok', carrying: p.carry === 'wren', arena: !!s.boss, slow: p.snag > 0 ? 0 : 1 }); const q = b.m.pose(), h = g.hands && p.hold && handOf(p.hold.id); if (!h) b.mem.h0 = s.t; if (h?.pace) { const M = b.mem; if ((M.ht = (M.ht || 0) - STEP) <= 0) { M.ht = 0.4 + R() * 0.9; M.hs = R() < 0.14 ? 0 : 0.7 + R() * 0.9; } M.hand = (M.hand || 0) + (s.t - (M.h0 ?? s.t) < 0.5 ? 0 : M.hs) * h.pace * STEP; q.hand = M.hand; } sim.pose(b.pid, q); p.seen = s.t; } },
     step(brain) { g.move(brain); sim.step(STEP); g.flush(); },
   };
   return g;
@@ -46,7 +46,9 @@ export const FUMBLE = +globalThis.process?.env?.FUMBLE || 0;
 export function runner(g, route, opt = {}) {
   const pts = route.map(a => ANCHORS[a] || a);
   return (b, p) => {
-    const s = g.s, c = s.chase, sk = b.skill; if (!c || !c.pr) return { yaw: b.m.yaw }; const key = c.id + ':' + (c.tries || 0); if (b.key !== key) { b.key = key; b.leg = 1; b.react = 0.3 + g.R() * 1.6 * (1.3 - sk); } if (c.ph !== 'run') return { yaw: b.m.yaw }; if ((b.react -= STEP) > 0) return {};
+    const s = g.s, c = s.chase, sk = b.skill; if (!c || !c.pr) return { yaw: b.m.yaw }; const key = c.id + ':' + (c.tries || 0); if (b.key !== key) { b.key = key; b.leg = 1; b.react = b.react0 = 0.3 + g.R() * 1.6 * (1.3 - sk); } if (c.brace) { // the door at the end of c2: a moment to see what is wanted, and then a shoulder to it
+      if (c.brace.t < 0.6 + b.react0) return { yaw: b.m.yaw }; const d = g.prompts(b).find(q => q.id === 'chase:brace'); if (d && p.hold?.id !== d.id) g.intent(b, { t: 'hold', id: d.id, on: true }); else if (d && d.p > 0.55 && g.R() < STEP * 4) g.intent(b, { t: 'mash', id: d.id }); return d ? {} : g.walk(b, W.doorById.d_guest, { stop: 1.2, sprint: true }); }
+    if (c.ph !== 'run') return { yaw: b.m.yaw }; if ((b.react -= STEP) > 0) return {};
     const f = Object.values(s.foes).find(q => q.tgt !== undefined && q.vis), gap = f ? g.dist(f, p) : c.gap; let q = pts[b.leg];
     if (b.leg < pts.length - 1 && g.dist(q, b.m) < 1.0 && Math.abs(q.y - b.m.y) < 1) { b.leg++; q = pts[b.leg]; const e = 1.1 - sk; if (g.R() < 0.22 * e) b.wait = 0.3 + g.R() * 1.3; if (g.R() < 0.07 * e) { b.lost = 0.8 + g.R() * 1.6; }
       for (const d of g.prompts(b)) if (d.id.startsWith('core:slam:') && g.R() < sk * 0.7) { b.slam = d.id; break; } }

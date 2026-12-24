@@ -54,7 +54,7 @@ export const STEPS = [
   { id: 'a2_fuses', done: api => { const z = api.state.puz.fuses; return z.K && z.G && z.U; }, solve: fuses.solve },
   { id: 'a2_valve', done: api => F(api).power_on, back: api => { const z = api.state.puz.fuses; return !(z.K && z.G && z.U) && !F(api).power_on && 'a2_fuses'; }, solve: fuses.solve, exit: api => api.scene('power') },
   { id: 'a2_chase', done: api => F(api).cook_done, solve: wait('c2_end'), exit: api => api.scene('over_cook_run') },
-  { id: 'a2_boss', done: api => F(api).suet_calm, solve: bells.solve,
+  { id: 'a2_boss', lines: [[1.6, 'a2_back_key']] /* why anybody would go back in there */, done: api => F(api).suet_calm, solve: bells.solve,
     exit(api) { if (F(api).over_suet) return; flag(api, 'over_suet'); const f = api.state.foes.suet, t = api.anchors.ki_soup; if (f) Object.assign(f, { x: t.x - 1.6, y: 0, z: t.z - 1.2, yaw: Math.atan2(-1.6, -1.2), mode: 'sit', modeT: 0, _said: 1, _stun: 0 }); api.scene('over_cook'); } }, // beaten: the scene walks him to his table, so he is there when it ends. A second time (a wrong supper) he does it by himself,
   { id: 'a2_soup', lines: [[6, 'new_case']], done: api => F(api).soup_eaten && F(api).suet_rest, back: api => !F(api).suet_calm && !F(api).soup_eaten && 'a2_boss', solve: api => cases.solve(api, 'suet'), exit: api => sayLater(api, [1, verse(api.state, 1)], [9, 'a2_voice_after'], [16, 'host_fade_1']) },
 
@@ -108,7 +108,7 @@ export const HINT_AT = [35, 80, 130]; // seconds in a step before each hint may 
 export function wayBack(api) {
   const S = api.state, C = CHASES[S.arm?.id];
   if (C && C.step === S.step && S.arm.tries > 0 && !S.chase) return api.anchors[C.start];
-  if (S.step === 'a4_chase' && S.flags.c5_soft && !S.flags.thorne_calm && !P(api).some(p => p.st !== 'away' && p.room === 'maze')) return api.anchors.mz_in;   // the maze has no start line: it is on again as soon as one of them is inside
+  if (S.step === 'a4_chase' && S.flags.c5_lost && !S.flags.thorne_calm) return api.anchors[P(api).some(p => p.st !== 'away' && p.room === 'maze') ? 'mz_sundial' : 'mz_in'];   // it begins again where it began, at the sundial
   return null;
 }
 // One step can hold several small jobs. Each gets its own plain goal: where to go, and what is wrong there. {n} = how many are left.
@@ -153,7 +153,7 @@ export function setObjective(api) {
   else if (S.boss?.won) { id = S.boss.id === 'nettle' ? 'beaten_her' : 'beaten'; at = null; }
   else if (back) { id = S.step + '_back'; at = back; }
   else { id = goal(api); const j = id === S.step ? JOBS[id]?.(api) : null, g = solve(api)[0]; at = g && (!g.pid || g.share) ? g.go : null; find = WAY.test(id) ? 0 : 1; if (j) { [id, at] = j; n = j[2]?.n ?? 0; find = j[2]?.find ?? 0; } }
-  text ??= OBJECTIVES[id]; if (!text) { S.objective = null; return; } text = text.replace('{n}', n);
+  text ??= id === 'a2_chase' && S.flags.cook_done ? null : OBJECTIVES[id]; if (!text) { S.objective = null; return; } text = text.replace('{n}', n);
   const each = at && typeof at === 'object' && at.x === undefined ? at : null, a = each ? null : typeof at === 'string' ? api.anchors[at] : at, same = old?.id === id && old.text === text;
   const room = a ? a.room ?? api.world.roomAt(a.x, (a.y ?? 0) + 0.3, a.z) ?? null : null, c = find && ROOMS[room]?.b;   // the middle of the room, so that nothing gives the spot away
   S.objective = { id, text, t: same ? old.t : api.t, ...(find ? { find } : {}), ...(S.puz.hint.mark ? { mark: 1 } : {}), ...(each ? { each } : {}), ...(a && !(find === 2 && !S.puz.hint.mark && (!same || api.t - old.t < SEEK_S)) ? { x: c ? (c[0] + c[2]) / 2 : a.x, y: a.y ?? 0, z: c ? (c[1] + c[3]) / 2 : a.z, room } : {}) };
