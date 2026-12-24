@@ -8,8 +8,10 @@ import { nameOf, colourOf } from '../hud.js';
 import { SCRIPT } from '../../shared/script.js';
 import { CASES, ITEMS, KEEPSAKES, PETS, LINES } from '../../shared/text/puzzles.js';
 import { ANCHORS } from '../../shared/anchors.js';
-import { told } from '../../shared/deal.js';
-import { SEATS, KEYS, halves } from '../../sim/features/act1.js';
+import { told, riddle } from '../../shared/deal.js';
+import { SEATS, KEYS, reads } from '../../sim/features/act1.js';
+import { linesFor } from '../../sim/features/act5.js';
+import { crewOf, part, patient } from '../../sim/features/crew.js';
 import { DOLL_ROOMS, windows, CANDLE_S } from '../../sim/features/act3.js';
 import { planPanel } from './plan.js';
 import { KIDS } from '../../sim/features/jars.js';
@@ -26,7 +28,15 @@ export const words = id => (night && told(id, night)) || first(SCRIPT[id]?.text 
 export const titleOf = id => LINES[id]?.title ?? (/^ge_note_(five|more)$/.test(id) ? 'Another note, pushed through after it' : id.startsWith('ge_note') ? 'A note pushed through the wall' : 'A note');
 // Sage's pencil line in the margin: on her phone only, an observation and never the answer (shared/powers.js).
 const margin = (ctx, s, id) => (MARGIN[id] && s.players[ctx.me()]?.char === 'sage' ? h('span.hp-pencil', MARGIN[id]) : null);
-const clue = (ctx, s, id) => (s.found.includes(id) ? h('p.hp-clue', h('b', titleOf(id)), words(id), margin(ctx, s, id)) : null);
+const clue = (ctx, s, id) => (s.found.includes(id) ? h('p.hp-clue', h('b', titleOf(id)), ...say(ctx, s, id), margin(ctx, s, id)) : null);
+const face1 = (s, p) => h('i.hp-ask1', { title: nameOf(s.players[p]) }, portrait(s.players[p].char));
+/** The words of a note as this phone can read them. The riddle is cut up between friends: the lines that are not yours show who has them. */
+const say = (ctx, s, id) => {
+  if (id !== 'note_riddle') return [words(id)]; const me = ctx.me(), mine = linesFor(s, me), all = riddle(s); if (mine.length > 3) return [words(id)];
+  return all.map((t, i) => (mine.includes(i) ? h('span.hp-rid', t) : h('span.hp-rid.blot', h('small', 'Ask'), ...crewOf(s).filter(p => p !== me && linesFor(s, p).includes(i)).slice(0, 1).map(p => face1(s, p)))));
+};
+/** Under a puzzle that wants everybody: who still has a part to do. Nothing alone. */
+const rota = (s, k, by, words0) => { const crew = crewOf(s), did = Object.values(by ?? {}), left = crew.filter(p => !did.includes(p)); return crew.length < 2 || !left.length || patient(s, k) ? null : h('p.hp-rota', h('small', words0), ...left.map(p => face1(s, p))); };
 const nameItem = id => ITEMS[id]?.name ?? id;
 /** Choose a thing, then choose where it goes, or drag it there. Tapping a full place takes the thing back. Places carry data-spot. */
 function carry(ctx, { prefix, put, take }) {
@@ -50,12 +60,12 @@ function places(ctx, d) {
   const slots = {}, c = carry(ctx, { prefix: 'card_', put: (seat, card) => ctx.send({ seat, card }), take: seat => ctx.send({ seat, card: null }) }); let was = null;
   for (const k in SEATS) slots[k] = h('button.hp-spot', { 'data-spot': k, style: `left:${SEAT_AT[k][0]}%;top:${SEAT_AT[k][1]}%`, onclick: () => c.spot(k, slots[k]._full) });
   const el = h('div.hp-scene', { style: '--ar:1.882' }, svg(TABLE()), ...Object.values(slots)), side = h('div.hp-side');
-  const p = { title: 'Set the table', hero: 1, at: 'di_table', reach: 6.5, el, side, sig: s => [s.puz.places, s.satchel, s.found.length],
+  const p = { title: 'Set the table', hero: 1, at: 'di_table', reach: 6.5, el, side, sig: s => [s.puz.places, s.satchel, s.found.length, crewOf(s)],
     draw(s) {
       const z = s.puz.places.seats; c.draw(s, k => h('button.hp-chip.hp-card3', WHO[k])); const now = Object.values(z).filter(Boolean).length, lit = !!s.puz.places.lit;
       for (const k in slots) { const v = z[k], b = slots[k]; b._full = !!v; b.replaceChildren(v ? h('b.hp-tent', WHO[v]) : h('span', SEAT_NAME[k])); setCls(b, 'full', !!v); setCls(b, 'want', !v && !!c.sel); }
       if (was !== null && now === 4 && was < 4 && !lit) { el.classList.remove('gutter'); void el.offsetWidth; el.classList.add('gutter'); } was = now; setCls(el, 'lit', lit);
-      side.replaceChildren(h('h3', 'Place cards'), c.tray, clue(ctx, s, 'note_portrait') ?? h('p.hp-tip', 'Somebody in this house painted a family supper once.')); if (s.flags.places_done) ctx.closeSoon(2400);
+      side.replaceChildren(h('h3', 'Place cards'), c.tray, rota(s, 'places', s.puz.places.by, 'Still to set a card') ?? '', clue(ctx, s, 'note_portrait') ?? h('p.hp-tip', 'Somebody in this house painted a family supper once.')); if (s.flags.places_done) ctx.closeSoon(2400);
     } }; c.redraw = () => p.draw(ctx.state()); return p;
 }
 
@@ -66,19 +76,17 @@ function keyboard(ctx, inst, id) {
   const played = h('div.hp-played', { 'aria-label': 'The last five notes' }, ...[0, 1, 2, 3, 4].map(() => h('i')));
   return { row: h('div.hp-keys', ...keys), played, press, event(e, inst0) { if (e.t === 'note_on' && e.i === inst0 && e.pid !== ctx.me()) press(e.k); }, draw(z) { [...played.children].forEach((n, i) => { const k = z.played[i]; if (n._k !== k) { n._k = k; n.replaceChildren(...(k ? [icon(k)] : [])); } setCls(n, 'on', !!k); }); }, num: n => { const b = keys[n]; if (b) b.dispatchEvent(new PointerEvent('pointerdown', { cancelable: true })); } };
 }
-const PAGE = s => ({ a: ['For Pip', ...songOf(s).slice(0, 3)], b: ['fine', ...songOf(s).slice(3)] });
-/** The torn pages as this phone can read them. The other half shows who to ask. */
+/** The torn pages as this phone can read them. A note that is not yours shows who to ask. */
 function pages(ctx, s) {
-  const can = halves(s, ctx.me()), out = [];
-  for (const k of ['a', 'b']) { if (!s.satchel.includes('sheet_' + k)) continue; const [w, ...n] = PAGE(s)[k];
-    if (can.includes(k)) out.push(h(`div.hp-scrap.${k}${can.length < 2 ? '.mine' : ''}`, ...(k === 'a' ? [h('small', w)] : []), ...n.map(i => icon(i)), ...(k === 'b' ? [h('small', w)] : [])));
-    else { const ask = Object.keys(s.players).filter(p => s.players[p].st !== 'away' && halves(s, p) === k); out.push(h(`div.hp-scrap.${k}.blot`, h('small', 'Ask'), ...ask.slice(0, 2).map(p => h('i.hp-ask1', { title: nameOf(s.players[p]) }, portrait(s.players[p].char))))); } }
+  const mine = reads(s, ctx.me()), song = songOf(s), out = [];
+  for (const [k, from, to] of [['a', 0, 3], ['b', 3, 5]]) if (s.satchel.includes('sheet_' + k)) out.push(h(`div.hp-scrap.${k}`, ...(k === 'a' ? [h('small', 'For Pip')] : []),
+    ...song.slice(from, to).map((n, i) => { if (mine.includes(from + i)) return icon(n); const p = crewOf(s).find(q => reads(s, q).includes(from + i)); return p ? h('i.hp-ask1.note', { title: nameOf(s.players[p]) }, portrait(s.players[p].char)) : icon(n); }), ...(k === 'b' ? [h('small', 'fine')] : [])));
   return out;
 }
 function piano(ctx) {
   const lid = h('div.hp-lid', svg(LID())), self = h('div.hp-self');
   const K = keyboard(ctx, 'piano'), top = h('div.hp-scraps'), el = h('div.hp-scene.hp-piano', { style: '--ar:2.054' }, svg(PIANO()), h('div.hp-gloss', self, lid), top, K.played, K.row); let done = null, off = [];
-  return { title: 'The parlor piano', hero: 1, at: 'pa_piano', el, num: K.num, off: () => off.forEach(clearTimeout), sig: s => [s.puz.piano, s.satchel.length, s.flags.piano_done, halves(s, ctx.me()), Object.keys(s.players).length], event: e => K.event(e, 'piano'),
+  return { title: 'The parlor piano', hero: 1, at: 'pa_piano', el, num: K.num, off: () => off.forEach(clearTimeout), sig: s => [s.puz.piano, s.satchel.length, s.flags.piano_done, reads(s, ctx.me()), crewOf(s)], event: e => K.event(e, 'piano'),
     live(s) { const z = s.puz.piano, t = s.t - z.lidT, on = z.lid === ctx.me() && t < 9; setCls(lid, 'on', on); setCls(lid, 'near', on && t > 3.4); setCls(lid, 'gone', on && t > 7.4); if (on && t > 3.4 && !lid._s) { lid._s = 1; ctx.sfx('breath'); } },
     draw(s) {
       K.draw(s.puz.piano); const pg = pages(ctx, s); top.replaceChildren(...(pg.length ? pg : [h('p.hp-tip', 'No music on the stand.')])); if (!self.firstChild) self.append(portrait(s.players[ctx.me()]?.char));
@@ -95,12 +103,12 @@ function musicbox(ctx) {
 function fuses(ctx) {
   const slots = {}, c = carry(ctx, { prefix: 'fuse_', put: (slot, fuse) => ctx.send({ slot, fuse }), take: slot => ctx.send({ slot, fuse: null }) }), g = h('div.hp-gauge', h('i'));
   for (const k of ['K', 'G', 'U']) slots[k] = h('button.hp-slot', { 'data-spot': k, 'aria-label': 'Slot ' + k, onclick: () => c.spot(k, slots[k]._full) });
-  const side = h('div.hp-side'), p = { title: 'The fuse box', hero: 1, at: 'ce_fusebox', el: h('div.hp-fuses', ...Object.values(slots)), side, sig: s => [s.puz.fuses, s.satchel],
+  const side = h('div.hp-side'), p = { title: 'The fuse box', hero: 1, at: 'ce_fusebox', el: h('div.hp-fuses', ...Object.values(slots)), side, sig: s => [s.puz.fuses, s.satchel, crewOf(s)],
     draw(s) {
       const z = s.puz.fuses; c.draw(s, k => h('button.hp-chip', h(`i.hp-fuse.${k}`), k[0].toUpperCase() + k.slice(1)));
       for (const k in slots) { const b = slots[k]; b._full = !!z[k]; b.replaceChildren(h('b', k), z[k] ? h(`i.hp-fuse.${z[k]}`) : h('span', 'empty')); setCls(b, 'want', !z[k] && !!c.sel); }
       setVar(g, '--p', Math.min(1, z.steam / 14).toFixed(2)); const n = [z.K, z.G, z.U].filter(Boolean).length;
-      side.replaceChildren(h('p.hp-clue', h('b', 'Painted on the lid'), words('note_fusebox').replace(/"/g, ''), margin(ctx, s, 'note_fusebox')), h('h3', 'Fuses'), c.tray, h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', Object.values(s.players).filter(p => p.st !== 'away').length > 1 ? 'All three are in. Somebody hold the valve, somebody throw the lever.' : 'All three are in. The lever needs steam. Turn the valve, let go, and run back here.')] : [])); if (s.flags.power_on) ctx.closeSoon();
+      side.replaceChildren(h('p.hp-clue', h('b', 'Painted on the lid'), words('note_fusebox').replace(/"/g, ''), margin(ctx, s, 'note_fusebox')), h('h3', 'Fuses'), c.tray, (n < 3 && rota(s, 'fuses', z.by, 'Still to fit a fuse')) || '', h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', crewOf(s).length > 1 ? 'All three are in. Somebody hold the valve, somebody throw the lever.' : 'All three are in. The lever needs steam. Turn the valve, let go, and run back here.')] : [])); if (s.flags.power_on) ctx.closeSoon();
     } }; c.redraw = () => p.draw(ctx.state()); return p;
 }
 
@@ -161,11 +169,11 @@ function dollhouse(ctx) {
 const BOOK = { escapements: ['On Escapements', 'A. Vane', '#27414f'], songs: ['Songs for a Small Hour', 'O. Vane', '#4d6b57'], nurse: ['The Watchful Nurse', 'N. Nettle', '#6a3340'], mornings: ['My Favourite Mornings', 'P. Vane, aged 8', '#a3702a'] };
 function library(ctx) {
   const c = carry(ctx, { prefix: 'book_', put: (slot, book) => ctx.send({ slot: +slot, book }), take: slot => ctx.send({ slot: +slot, book: null }) }), B = [0, 1, 2, 3].map(i => h('button.hp-slot', { 'data-spot': i, onclick: () => c.spot(String(i), B[i]._full) })), side = h('div.hp-side');
-  const p = { title: 'Four empty places', hero: 1, at: 'li_shelf', el: h('div.hp-shelf', ...B), side, sig: s => [s.puz.library, s.satchel, s.found.length],
+  const p = { title: 'Four empty places', hero: 1, at: 'li_shelf', el: h('div.hp-shelf', ...B), side, sig: s => [s.puz.library, s.satchel, s.found.length, linesFor(s, ctx.me()), crewOf(s)],
     draw(s) {
       const z = s.puz.library; c.draw(s, k => h('button.hp-chip.book', { style: `--b:${BOOK[k][2]}` }, BOOK[k][0]));
       B.forEach((b, i) => { const k = z.slots[i]; b._full = !!k; b.replaceChildren(...(k ? [h('span', BOOK[k][0]), h('span', { style: 'font-weight:500' }, BOOK[k][1])] : [h('span', ['First', 'Second', 'Third', 'Last'][i])])); setCls(b, 'full', !!k); if (k) setVar(b, '--b', BOOK[k][2]); setCls(b, 'want', !k && !!c.sel); });
-      side.replaceChildren(h('h3', 'Books that hum'), c.tray, clue(ctx, s, 'note_riddle') ?? h('p.hp-tip', 'There is a riddle carved somewhere in this room.')); if (s.flags.library_done) ctx.closeSoon();
+      side.replaceChildren(h('h3', 'Books that hum'), c.tray, rota(s, 'library', s.puz.library.by, 'Still to shelve a book') ?? '', clue(ctx, s, 'note_riddle') ?? h('p.hp-tip', 'There is a riddle carved somewhere in this room.')); if (s.flags.library_done) ctx.closeSoon();
     } }; c.redraw = () => p.draw(ctx.state()); return p;
 }
 
@@ -182,7 +190,7 @@ function gerald(ctx, d) {
 
 // ---- telephone
 function phone(ctx) {
-  let n = '', timer = 0, busy = 0; const line = h('div.hp-line', { role: 'status' }), ring = h('div.hp-ring');
+  let n = '', timer = 0, busy = 0; const line = h('div.hp-rid', { role: 'status' }), ring = h('div.hp-ring');
   const call = () => { clearTimeout(timer); if (!n) return; ctx.send({ n }); ctx.sfx('click'); n = ''; timer = setTimeout(() => setText(line, ''), 1500); };
   const dial = k => { if (performance.now() < busy || n.length > 6) return; clearTimeout(timer); const steps = k === 0 ? 10 : k, ms = 160 + steps * 22; busy = performance.now() + ms; n += k; setText(line, n); ring.classList.remove('back'); ring.style.transform = `rotate(${steps * 27 + 20}deg)`; ctx.sfx('dial'); setTimeout(() => { ring.classList.add('back'); ring.style.transform = ''; }, 170); timer = setTimeout(call, 12000); };   // long enough to look back at the flyer. There is a Call button too
   ring.append(...[1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((k, i) => { const a = (-60 - i * 30) * Math.PI / 180; return h('button.hp-num', { style: `--x:${Math.cos(a).toFixed(3)};--y:${Math.sin(a).toFixed(3)}`, onclick: () => dial(k) }, String(k)); }));
@@ -225,7 +233,7 @@ function guestbook(ctx) {
   const list = h('div.hp-list', { 'data-scroll': true }); return { title: 'The guest book', at: 'fo_book', el: list, w: '600px', sig: s => [s.puz.case, s.flags, s.puz.book, s.act], draw(s) { list.replaceChildren(...guestPages(s)); } };
 }
 const sheet = (ctx, s, id) => (id === 'note_sheet' ? h('div.hp-scraps.hp-loose', ...pages(ctx, s)) : null);
-function note(ctx, d) { const el = h('div', h('p.hp-note', words(d.id)), margin(ctx, ctx.state(), d.id)); return { title: titleOf(d.id), at: null, el, w: '560px', sig: s => [d.id === 'note_sheet' && halves(s, ctx.me())], draw(s) { if (d.id === 'note_sheet') el.replaceChildren(sheet(ctx, s, d.id), h('p.hp-note', words(d.id)), margin(ctx, s, d.id)); } }; }
+function note(ctx, d) { const el = h('div', h('p.hp-note', words(d.id)), margin(ctx, ctx.state(), d.id)); return { title: titleOf(d.id), at: null, el, w: '560px', sig: s => [d.id === 'note_sheet' && reads(s, ctx.me()), d.id === 'note_riddle' && linesFor(s, ctx.me()), crewOf(s)], draw(s) { if (d.id === 'note_riddle') el.replaceChildren(h('p.hp-note', ...say(ctx, s, d.id)), margin(ctx, s, d.id) ?? ''); if (d.id === 'note_sheet') el.replaceChildren(sheet(ctx, s, d.id), h('p.hp-note', words(d.id)), margin(ctx, s, d.id)); } }; }
 function casebook(ctx, d) {
   let tab = d.tab ?? 'notes'; const list = h('div.hp-list', { 'data-scroll': true }), tabs = h('div.hp-tabs', { role: 'tablist' });
   const T = { notes: 'Notes', guests: 'Guests', keeps: 'Finds', pets: 'Pets', hints: 'Hints', badges: 'Badges' };

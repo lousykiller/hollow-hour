@@ -2,6 +2,7 @@
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { write } from '../paint.js';
 import { BEAMS } from '../glasshouse.js';
+import { glassOf } from '../../../shared/deal.js';
 import { TAU, clamp, mix, ease, rng, lump, inWorld, gaze, closest, turn, leafRects, frondRect, leafCard, frond, bush, lantern, glove, root } from './grounds_kit.js';
 const W = WORLD_TEXT.grounds, CLAY = p => { const k = 0.75 + 0.6 * lump(p[0] * 5, p[1] * 5, p[2] * 5); return [0.72 * k, 0.42 * k, 0.32 * k]; }, SOIL = { color: [1.6, 1.15, 0.9] };
 const PANE_Y = 1.36, SPOTS = [[-21.5, -23], [-11, -26.5], [-21.5, -31]], FLOWER = [-16.2, 1.36, -27];
@@ -18,7 +19,7 @@ function vine(P, pts, seed, o = {}) {
 }
 const FROND = (k, c = 1) => ({ nv: 5, color: [1.5 * k * c, 1.75 * k, 1.5 * k * c] });
 
-/** Coloured pane in a brass swivel frame. A wren on top points the way it faces. The first pane also moves every beam. */
+/** Coloured pane in a brass swivel frame. A wren on top points the way it faces. Which glass comes first is dealt (shared/deal.js). */
 function pane(P) {
   const i = +P.id.slice(-1) - 1, [px, , pz] = P.pos, H = HUE[i], R = rng(60 + i);
   inWorld(P, B => {
@@ -41,11 +42,11 @@ function pane(P) {
     let yaw = null, glowK = 0;
     P.update(S => {
       const z = S.puz.panes || { f: [0, 0, 0], lit: 0 }, to = z.f[i] * TAU / 8; if (yaw === null || S.snap) yaw = to; const was = yaw; yaw += (((to - yaw + Math.PI) % TAU + TAU) % TAU - Math.PI) * Math.min(1, S.dt * 4.5); node.rotation.y = yaw; node.rotation.z = Math.sin(S.t * 14) * clamp(Math.abs(yaw - was) * 0.4, 0, 0.02);
-      const open = !!S.flags.flower_open, got = i === 0 || z.lit >= i || open, k = got ? 2.1 + 0.18 * Math.sin(S.t * 1.7 + i) : 0.62; glowK += (k - glowK) * (S.snap ? 1 : Math.min(1, S.dt * 2.5)); node.tint(glowK, glowK, glowK);
+      const G = glassOf(S.state), at = G.indexOf(i), nx = G[at + 1], open = !!S.flags.flower_open, got = at === 0 || z.lit >= at || open, k = got ? 2.1 + 0.18 * Math.sin(S.t * 1.7 + i) : 0.62; glowK += (k - glowK) * (S.snap ? 1 : Math.min(1, S.dt * 2.5)); node.tint(glowK, glowK, glowK);
       if (got) { S.glow(px, PANE_Y, pz, 0.95, H[0] * 0.3 + 0.02, H[1] * 0.3 + 0.02, H[2] * 0.3 + 0.02); if (S.dist < 5) S.hint(px, PANE_Y, pz, i === 0 ? 0xff5038 : i === 1 ? 0xffb040 : 0x5080ff, 2.2, 4); }
       const L = BEAMS.list, bm = L[i + 1]; if (!bm) return; bm.on(got);
-      if (got) { const a = [px, PANE_Y, pz], c = HUE[i].map(x => x * 0.48 + 0.04), done = z.lit > i || open; if (done) { const t = i < 2 ? [SPOTS[i + 1][0], PANE_Y, SPOTS[i + 1][1]] : FLOWER; bm.set(a, t, 0.5, 0.44, c, 0.85); } else bm.set(a, [px - Math.sin(yaw) * 1.5, PANE_Y - 0.4, pz - Math.cos(yaw) * 1.5], 0.42, 0.5, c.map(x => x * 0.3), 0); }
-      if (i === 0) { L[0].on(true); L[0].set([px - 1.08, PANE_Y + 2.2, pz - 1.75], [px, PANE_Y, pz], 0.7, 0.5, [0.42, 0.56, 0.95], 1); }
+      if (got) { const a = [px, PANE_Y, pz], c = HUE[i].map(x => x * 0.48 + 0.04), done = z.lit > at || open; if (done) { const t = nx !== undefined ? [SPOTS[nx][0], PANE_Y, SPOTS[nx][1]] : FLOWER; bm.set(a, t, 0.5, 0.44, c, 0.85); } else bm.set(a, [px - Math.sin(yaw) * 1.5, PANE_Y - 0.4, pz - Math.cos(yaw) * 1.5], 0.42, 0.5, c.map(x => x * 0.3), 0); }
+      if (at === 0) { L[0].on(true); L[0].set([px - 1.08, PANE_Y + 2.2, pz - 1.75], [px, PANE_Y, pz], 0.7, 0.5, [0.42, 0.56, 0.95], 1); }
     });
   });
 }

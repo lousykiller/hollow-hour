@@ -29,7 +29,7 @@ export const WORLD_TEXT = {
     milk: 'No milk\ntomorrow,\nthank you.', milkSign: 'Latch',
   },
   below: {
-    menu: ['EVERY PLATE:', 'HOT, THEN PLATED,', 'THEN PUT AWAY.'], tonight: 'Tonight: soup. Tomorrow: soup.', never: ['IT WAS', 'NEVER', 'YOUR', 'COOKING'],
+    tonight: 'Tonight: soup. Tomorrow: soup.', never: ['IT WAS', 'NEVER', 'YOUR', 'COOKING'],
     served: 'SERVED', eaten: 'EATEN', none: 'none', total: '36,524',
     bells: { ki_bell_1: 'STOVE', ki_bell_2: 'DRESSER', ki_bell_3: 'COLD ROOM' },
     board: ['FRONT DOOR', 'PARLOR', 'LIBRARY', 'BALLROOM', 'NURSERY', 'MR. VANE', 'MRS. VANE', 'TOWER', '', 'PIP'], // the ninth name has been scratched out
@@ -59,7 +59,7 @@ export const WORLD_TEXT = {
     wc: 'ENGAGED', // the toilet door. It is not.
     beds: { spare: 'NEW', none: '' }, // name cards on the little beds; the spare one is always made up
     chart: ['HANDS', 'TEETH', 'SHOES', 'EYES SHUT'], // inspection. The last column has never had a star
-    ledger: 'COUNT THEM\nONE\nTWO\nTHREE\nFOUR\nONE MORE', slip: 'TRAY FOR\nTHE MISTRESS\nHER OWN ROOM\nHONEY FOR\nTHE THROAT', diary: 'SEVEN PAST.\nPIP IS IN HER\nOWN BED AT\nLAST. I WILL\nNOT BLINK.', night: 'ELEVEN. ASLEEP\nTWELVE. ASLEEP\nONE. ASLEEP\nTWO. ASLEEP\nSIX PAST THREE',
+    ledger: 'COUNT THEM\nONE\nTWO\nTHREE\nFOUR\nONE MORE', slip: 'TRAY FOR\nTHE MISTRESS\nHONEY FOR\nTHE THROAT', diary: 'SEVEN PAST.\nPIP IS IN HER\nOWN BED AT\nLAST. I WILL\nNOT BLINK.', night: 'ELEVEN. ASLEEP\nTWELVE. ASLEEP\nONE. ASLEEP\nTWO. ASLEEP\nSIX PAST THREE',
     blocksFirst: 'ABC', blocksAfter: 'I SEE YOU', bigBlocks: ['STILL', '8'],
     // Pip's chalk wall. Four chalks: blue, red, green, white. No yellow.
     chalk: { title: 'MY HOUSE. BY PIP', papa: 'PAPA', mama: 'MAMA', nanny: 'NANNY', me: 'ME', sunBlue: 'SUN (BLUE ONE)', sunRed: 'SUN (TOO HOT)', sunGreen: 'SUN. SORRY', sunWhite: 'SUN (COLD)', wren: 'WREN. COAT IS YELLOW. PRETEND', shut: 'SHE CAN BLINK NOW', stone: 'MY STONE. NOT DONE', dance: 'EVERYBODY BUT ME', sing: 'SHE GOT IT BACK', thanks: 'YELLOW!' },

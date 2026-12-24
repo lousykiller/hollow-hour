@@ -15,7 +15,7 @@ export default {
     W('sidetable', 10.85, { id: 'nu_night' }); W('toyshelf', 4.0, { w: 1.1, h: 0.9 }); W('windtoy', 13.85, { id: 'nu_key_2' }); E('windtoy', 12.5, { id: 'nu_key_1' }); N('windtoy', -14.5, { id: 'nu_key_3' });
     S('musicbox', -17.2, { id: 'nu_musicbox' }); put('rocker', -19.2, 3.9, 311, { id: 'nu_rocker' }); put('rockinghorse', -14.7, 14.1, 28, { id: 'nu_horse' });
     N('desk', -12.7, { id: 'nu_desk', w: 1.1, d: 0.5 }); N('toyshelf', -20.9); S('toyshelf', -12.3, { w: 1.1, h: 1.0 }); put('_candelabra', -11.5, 14.2);
-    N('eyejar', -15.55, { id: 'nu_eyes' }); put('groove', -18.05, 2.95, 311, { id: 'nu_groove', d: 2.3 }); put('teaparty', -22.05, 15.0, 0, { id: 'nu_tea' }); put('crack', -22.84, 2.7, 270, { id: 'nu_crack', y: 6.13 }); put('floorblocks', -14.2, 7.3, 0, { id: 'nu_blocks' });
+    put('wallclock', -11.24, 7.2, 90, { id: 'nu_clock', y: 5.75 }); N('eyejar', -15.55, { id: 'nu_eyes' }); put('groove', -18.05, 2.95, 311, { id: 'nu_groove', d: 2.3 }); put('teaparty', -22.05, 15.0, 0, { id: 'nu_tea' }); put('crack', -22.84, 2.7, 270, { id: 'nu_crack', y: 6.13 }); put('floorblocks', -14.2, 7.3, 0, { id: 'nu_blocks' });
     [-19.4, -17.6, -15.8, -14, -12.4].forEach((x, i) => put('littlebed', x, 11.7, 0, { id: 'nu_bed_' + (i + 1), i })); // the inspection row: she walks along z 10.45, keep z 9.8 to 11 clear
     put('loose', -20.86, 2.36, 180, { id: 'nu_puppet', y: 6.402 }); put('chart', -11.17, 5.6, 90, { id: 'nu_chart', y: 6.35 }); put('skyladder', -20.6, 12.7, 90, { id: 'nu_ladder', y: 7.83 }); // out of the balloon painted on the ceiling
   },
@@ -38,7 +38,7 @@ export default {
     put('cobweb', 7.95, 0.95, 180, { y: 8.0, w: 1.6, d: 1.6, h: 1.4 }); put('cobweb', 10.05, 0.95, 90, { y: 8.2, w: 1.6, d: 1.6, h: 1.2 }); put('cobweb', 10.15, 15.15, 0, { y: 8.1, w: 1.4, d: 1.4, h: 1.3 }); put('cobweb', 7.6, 4.0, 270, { y: 5.1, w: 2.0, h: 1.3, d: 0.5, sheet: 1 });
   },
   odette({ put, N, S, W, E }) {
-    E('_hearth', 8); put('_candelabra', 22.5, 1.0); put('pearlrug', 17, 8, 0, { id: 'od_rug' });
+    E('_hearth', 8); put('mantelclock', 22.5, 8, 90, { id: 'od_clock', y: 6.6 }); put('_candelabra', 22.5, 1.0); put('pearlrug', 17, 8, 0, { id: 'od_rug' });
     N('canopybed', 20.7, { id: 'od_bed' }); N('sidetable', 19.25, { id: 'od_bedside' }); N('trimirror', 13.3, { id: 'od_mirror' }); N('frozencurtain', 17, { id: 'od_window' });
     S('vanity', 17, { id: 'od_vanity' }); put('stool', 17, 14.6, 0); S('sidetable', 12.0, { id: 'od_tray' }); S('honeytray', 12.0, { id: 'od_honeytray', y: 5.685, d: 0.36 }); put('dressform', 21.7, 14.6, 45, { id: 'od_gown' }); put('chaise', 18.8, 9.6, 60); put('redscreen', 18.5, 6.0, 105, { id: 'od_screen', col: [[-0.9, -0.2, 0.7, 0.35], [0, 0, 0.9, 0.2], [0.9, -0.2, 0.7, 0.35]] }); // her own stage, square to the door put('loose', 18.8, 9.6, 60, { id: 'od_laid', y: 5.46 });
     put('silklamp', 11.62, 2.35, 0, { id: 'od_lamp' }); put('loose', 13.4, 6.3, 0, { id: 'od_gowntrail' }); put('loose', 15.3, 6.3, 0, { id: 'od_music' });

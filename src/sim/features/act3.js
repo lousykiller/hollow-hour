@@ -1,9 +1,9 @@
 // Lights out: the dollhouse, the music box, the wardrobe fort.
-import { P, key, panel, nearP, shuffle, songOf, flag, holding, hands, is, fling, cool, danger, aloud } from './lib.js';
+import { P, key, panel, nearP, shuffle, songOf, flag, holding, hands, is, fling, cool, danger, aloud, part, turnOf, refuse, handOut } from './lib.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { KEYS, playSong, songProgress, nextNote } from './act1.js';
 
-export const DOLLS = { pip: 'piproom', nettle: 'nursery', odette: 'odette', alistair: 'clock' };
+import { dollsOf } from '../../shared/deal.js';   // where each doll belongs tonight
 export const DOLL_ROOMS = ['foyer', 'parlor', 'dining', 'kitchen', 'westhall', 'nursery', 'piproom', 'odette', 'library', 'ballroom', 'clock'];
 // The dollhouse calls you out. With friends, once the dolls are home, candles show in the windows of rooms nobody is in. Only the
 // dollhouse shows which. One of you stays and looks, one of you goes there ALONE and waits CANDLE_S. Everybody takes a turn (three at
@@ -58,11 +58,11 @@ export const dollhouse = {
     if (a.warn) { const p = api.state.players[a.warn]; if ((p?.st === 'ok' || p?.st === 'hidden') && a.warn !== pid && cool(api, 'dh_warn_' + a.warn, WARN_S)) { api.sfx('whisper', undefined, undefined, undefined, { to: a.warn }); api.say('a3_watch_hide', { who: pid, to: a.warn }); (z.warned ??= {})[a.warn] = { by: pid, t: api.t }; } return; }
     if (a.poke) return dollhouse.poke(api, pid, a.poke);
     if (a.duck) { if (z.duck || !api.take('duck')) return; z.duck = 1; flag(api, 'big_duck'); api.sfx('squeak', q.x, q.y + 1, q.z); api.say('g_bigduck'); api.shake(0.8); api.badge('big_duck'); api.stat(pid, 'gags', 1); return; }
-    if (api.state.flags.dollhouse_done || z.win || !(a.doll in DOLLS)) return;
+    if (api.state.flags.dollhouse_done || z.win || !(a.doll in dollsOf(api.state))) return;
     if (a.room !== null && (!DOLL_ROOMS.includes(a.room) || (a.room === 'clock' && !z.face))) return;
     if (z.dolls[a.doll] === null) { if (a.room === null || !api.take('doll_' + a.doll)) return; } else if (a.room === null) api.give('doll_' + a.doll);
-    z.dolls[a.doll] = a.room; api.sfx('doll', q.x, q.y + 1, q.z); if (a.room && a.room !== DOLLS[a.doll]) api.stat(pid, 'wrong', 1);
-    const v = Object.keys(DOLLS); if (v.some(d => z.dolls[d] === null)) return;
+    z.dolls[a.doll] = a.room; api.sfx('doll', q.x, q.y + 1, q.z); if (a.room && a.room !== dollsOf(api.state)[a.doll]) api.stat(pid, 'wrong', 1);
+    const DOLLS = dollsOf(api.state), v = Object.keys(DOLLS); if (v.some(d => z.dolls[d] === null)) return;
     if (v.every(d => z.dolls[d] === DOLLS[d])) { api.stat(pid, 'solves', 1); windows.start(api); return; }
     z.falls++; api.say('dolls_wrong'); for (const d of v) { api.give('doll_' + d); z.dolls[d] = null; }
   },
@@ -73,7 +73,7 @@ export const dollhouse = {
   },
   solve(api) {
     const it = api.state.puz.items, z = api.state.puz.dollhouse, out = []; if (z.win) return windows.solve(api);
-    for (const d in DOLLS) { const i = 'doll_' + d; if (it[i]) out.push({ go: it[i], use: 'items:' + i }); }
+    const DOLLS = dollsOf(api.state); for (const d in DOLLS) { const i = 'doll_' + d; if (it[i]) out.push({ go: it[i], use: 'items:' + i }); }
     if (out.length) return out;
     if (!z.face) return [{ go: 'nu_dollhouse', puz: 'dollhouse', a: { face: 1 } }];
     const d = Object.keys(DOLLS).find(k => z.dolls[k] !== DOLLS[k]); return d ? [{ go: 'nu_dollhouse', puz: 'dollhouse', a: { doll: d, room: DOLLS[d] } }] : [];
@@ -81,18 +81,21 @@ export const dollhouse = {
 };
 
 export const WIND = { 0: 'nu_key_1', 1: 'nu_key_2', 2: 'nu_key_3' }, WIND_S = [4, 6, 8.5, 11]; // seconds a key takes, by party size: more hands, stiffer springs
+// With friends each of the winders has a key, and the one left over looks at Nanny. state.puz.musicbox.by = { key: pid }
 export const musicbox = {
   id: 'musicbox',
-  init(api) { api.state.puz.musicbox = { prog: [0, 0, 0], wound: 0, played: [], ok: 0, slips: 0 }; },
+  others: (z, i) => ({ ...z.by, [i]: null }),
+  may: (s, i, pid) => part(s, 'keys', musicbox.others(s.puz.musicbox, i), 3, pid, 1),
+  init(api) { api.state.puz.musicbox = { by: {}, prog: [0, 0, 0], wound: 0, played: [], ok: 0, slips: 0 }; },
   prompts(api, pid, out) {
     if (!is(api, 'a3_nettle')) return; const z = api.state.puz.musicbox; if (z.ok) return;
-    for (const i in WIND) if (z.prog[i] < 1) P(api, pid, out, 'musicbox', 'wind' + i, WIND[i], 'Wind the key', { hold: 99, icon: 'key', pri: 3, p: z.prog[i] });
+    for (const i in WIND) if (z.prog[i] < 1) { if (musicbox.may(api.state, i, pid)) P(api, pid, out, 'musicbox', 'wind' + i, WIND[i], 'Wind the key', { hold: 99, icon: 'key', pri: 3, p: z.prog[i] }); else P(api, pid, out, 'musicbox', 'wind' + i, WIND[i], turnOf(api.state, z.by, pid), { icon: 'key', pri: 3 }); }
     P(api, pid, out, 'musicbox', 'play', 'nu_musicbox', z.wound < 3 ? `Music box (${z.wound} of 3 wound)` : 'Play the music box', { icon: 'note', pri: 2 });
   },
-  use(api, pid, pr) { const z = api.state.puz.musicbox; if (pr === 'musicbox:play' && z.wound >= 3) { z.open = 1; panel(api, pid, 'musicbox'); } },
+  use(api, pid, pr) { const z = api.state.puz.musicbox, w = +(/wind(\d)$/.exec(pr)?.[1] ?? -1); if (w in WIND && z.prog[w] < 1 && !musicbox.may(api.state, w, pid)) return refuse(api, 'keys', z.by ?? {}, pid); if (pr === 'musicbox:play' && z.wound >= 3) { z.open = 1; panel(api, pid, 'musicbox'); } },
   step(api, dt) {
     const z = api.state.puz.musicbox; if (!is(api, 'a3_nettle') || z.ok) return;
-    for (const i in WIND) if (z.prog[i] < 1 && hands(api, 'musicbox:wind' + i)) { z.prog[i] = Math.min(1, z.prog[i] + dt * hands(api, 'musicbox:wind' + i) / WIND_S[Math.min(3, Math.max(0, api.present().length - 1))]); if (z.prog[i] >= 1) { const q = api.anchors[WIND[i]]; api.sfx('wound', q.x, q.y + 1, q.z); } }
+    for (const i in WIND) if (z.prog[i] < 1 && hands(api, 'musicbox:wind' + i)) { (z.by ??= {})[i] = holding(api, 'musicbox:wind' + i)[0]; z.prog[i] = Math.min(1, z.prog[i] + dt * hands(api, 'musicbox:wind' + i) / WIND_S[Math.min(3, Math.max(0, api.present().length - 1))]); if (z.prog[i] >= 1) { const q = api.anchors[WIND[i]]; api.sfx('wound', q.x, q.y + 1, q.z); } }
     z.wound = z.prog.filter(v => v >= 1).length;
   },
   puz(api, pid, a) { // {k}
@@ -102,8 +105,8 @@ export const musicbox = {
   },
   solve(api) {
     const z = api.state.puz.musicbox; if (z.ok) return [{ go: 'nu_musicbox', wait: 1 }];
-    const w = [0, 1, 2].filter(i => z.prog[i] < 1).map(i => ({ go: WIND[i], hold: 'musicbox:wind' + i, secs: 99 }));
-    return w.length ? w : [{ go: 'nu_musicbox', puz: 'musicbox', a: { k: nextNote(z, songOf(api.state)) } }];
+    const w = [0, 1, 2].filter(i => z.prog[i] < 1).map(i => ({ part: i, go: WIND[i], hold: 'musicbox:wind' + i, secs: 99 }));
+    return w.length ? handOut(api, 'keys', z.by ?? {}, 3, w, 1) : [{ go: 'nu_musicbox', puz: 'musicbox', a: { k: nextNote(z, songOf(api.state)) } }];
   },
 };
 
