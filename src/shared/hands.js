@@ -12,7 +12,7 @@ export const HANDS = {
   'musicbox:wind': { k: 'turn', pace: 0.6, coast: 0.7, max: 1.2, per: 0.5, tick: 'hold_tick', ask: 'Twist the key round and round' },
   'kdoor:force': { k: 'turn', pace: 0.6, coast: 0.5, max: 1, ask: 'TWIST IT ROUND' },
   'piano:play': { k: 'turn', pace: 0.6, coast: 0.5, max: 1.2, per: 0.5, tick: 'hold_tick', ask: 'Turn the tuning key' },
-  'fuses:valve': { k: 'turn', pace: 0.7, coast: 0.6, max: 1.2, open: 1, per: 0.5, tick: 'tiny_creak', ask: 'Turn the wheel', then: 'Now hold it there' },
+  'fuses:valve': { k: 'turn', pace: 0.7, coast: 0.6, max: 1.2, open: 1, per: 0.5, tick: 'tiny_creak', ask: 'Turn the wheel', then: 'Now hold it there', free: 'It is open. Let go and run!' },
   'wind:': { k: 'turn', pace: 0.7, coast: 0.6, max: 1.3, per: 0.5, tick: 'hold_tick', ask: 'Wind it round' },
   'hatch:ring': { k: 'pull', pace: 0.6, coast: 2.6, max: 1, per: 1, tick: 'servant_bell', ask: 'Pull the bell rope, again and again' },
   'soup:eat': { k: 'pull', pace: 0.9, coast: 0.8, max: 1.2, per: 1, tick: 'spoon', ask: 'Dip the spoon, again and again' },
@@ -54,5 +54,5 @@ export function grip(p, dt) {
   h.still = Math.abs(d) > 0.001 ? 0 : r2((h.still || 0) + dt); h.m = Math.round(((h.m || 0) + (d / dt / g.pace - (h.m || 0)) * Math.min(1, dt / 0.25)) * 1000) / 1000;
   const was = h.w || 0, fell = Math.abs(was) - dt / g.coast, rest = Math.sign(was) * Math.max(0, fell);
   h.w = r2(Math.max(-1, Math.min(g.max, g.back && h.m < -0.15 ? h.m : was < 0 && h.m < 0.15 ? rest : Math.max(h.m, rest))));
-  if (h.still > STILL_S) h.w = Math.max(h.w, STILL); return h.w;
+  if (h.still > STILL_S) { h.w = Math.max(h.w, STILL); if (!g.back) h.n = Math.round((h.n + g.pace * STILL * dt) * 1000) / 1000; } return h.w;
 }
