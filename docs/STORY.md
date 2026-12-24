@@ -82,7 +82,7 @@ The owner's detail. The family each had their own seat at supper, and Pip was ne
 3. **Act 5,** outside Odette's Room: `a5_pip_chair`. She was never a terrible woman. She was somebody's mother.
 4. **Epilogue.** Pip's place card is at Mother's chair, with a cushion on the seat so that somebody small could reach the table. Chalk underneath: `ep_chair`. It mirrors the act 1 chalk under Nanny's chair, HA HA. P. 1926.
 
-On a second night the parents swap ends, so the chair is always wherever Mother's card belongs that night.
+The seating is dealt afresh for every game, so the chair is wherever Mother's card belongs that night: either end or either side. The family painting in the parlor shows the same seating.
 
 **Fair play.** Every word is true. Hiding from her really works. He wants you to hide because children she puts to sleep are no use to his clock.
 

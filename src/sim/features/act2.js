@@ -1,10 +1,10 @@
 // Supper: fuses, steam, bells, soup.
-import { P, key, panel, nearP, flag, holding, fling, sayLater, again, is, cool, linkedN } from './lib.js';
+import { P, key, panel, nearP, flag, holding, fling, sayLater, is, cool, linkedN } from './lib.js';
 import { cases } from './cases.js';
+import { dealt, FIRST } from '../../shared/deal.js';
 
-export const FUSES = { K: 'copper', G: 'glass', U: 'iron' };
-const FUSES2 = { K: 'iron', G: 'copper', U: 'glass' };
-export const fusesOf = s => (again(s) ? FUSES2 : FUSES);
+export const fusesOf = s => dealt(s).fuses;
+const FUSES = FIRST.fuses;   // which slots and metals there are, not which goes where
 export const LATCH = 14; // seconds of steam left after a lone player lets go
 // With friends the steam is gone almost at once, so one of you stays with the boiler while the other goes to the box. After PATIENCE seconds it is kind again.
 const RUSH = 10, PATIENCE = 70;

@@ -88,7 +88,7 @@ Slam, chairs, balcony crossing, face at the window in lightning, cold-room door,
 Settings: Scares Full or Gentle (no loud stings, no face pops), reduce flashing, volume.
 
 ## Replay
-12 keepsakes with a short memory each; 14 badges; Nightmare mode after finishing; a different spawn for place cards, fuses, dolls and book order each run (seeded).
+12 keepsakes with a short memory each; 14 badges; Nightmare mode after finishing; every game is dealt afresh (see below).
 
 ## Owner additions (Rama, required)
 ### Chases: long, loud, and you can die
@@ -130,3 +130,19 @@ Steps that used to keep one player busy. A missing job makes the step slower, ne
 | Act 6, the blank cylinder | One holds it out, and she only comes nearer while nobody in the room walks. After 25 s she stops minding | 2 s |
 
 Steps that are left alone on purpose: the short walks between rooms, which are the quiet moments, and act 1, where the place cards already split four ways.
+
+## Dealt afresh every game
+
+The host's game deals these from its seed, so a whole party has the same house and the next game has another. `src/sim/features/deal.js` deals, `src/shared/deal.js` words the clues.
+
+| What | How many ways |
+|---|---|
+| Who sat where at supper, with the painting, the plates note, the hints and Mother's chair to match | 24 |
+| Where the four place cards lie | 14 places; every one of the three rooms always has at least one |
+| Which fuse goes where, with the fuse box lid | 6 |
+| Where the fuses, dolls and library books lie | 9, 10 and 9 places |
+| The order of the four books, with the riddle | 24 |
+| Which hour hangs over which gallery clock | 24 |
+| Where the torn music lies | 6 |
+
+Kept the same on purpose: the lullaby (recorded, and the finale plays it), which doll belongs in which room and what each resident needs (they are the story), and the hedge maze (footprints, scares and hiding places are fitted to it).

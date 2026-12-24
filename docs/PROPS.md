@@ -53,4 +53,8 @@ Before you hand over: `node tests/world/props.mjs`, `node tests/shared/map.mjs`,
 `wasdoor` marks where a door used to be: `fo_wall` and `eh_wall` are two sides of the same one (anchor `fo_brick`), `fo_wall_w` and `wh_wall` of the other. She may pass through a wall only there. `state.flags.wall_gone` stains the pair with `cold: 1` in her shape. Put any new one on both sides of its wall.
 
 ## Mother's chair
-Once `places_done` is set, the chair where Mother's card belongs squares itself to the table, and straightens whenever it was bumped and nobody is looking. `seatOf(S, k)` in `props/entry_dining.js` says whose seat is whose tonight: the parents swap ends on a second night, and in the morning Pip has her mother's.
+Once `places_done` is set, the chair where Mother's card belongs squares itself to the table, and straightens whenever it was bumped and nobody is looking. `seatOf(S, k)` in `props/entry_dining.js` says whose seat is whose tonight; any of the four can be hers, and in the morning Pip has it.
+
+## What is dealt
+
+The answers change every game: who sits where, which fuse goes where, the order of the four books and the hours of the four gallery clocks. The sim deals them at the start (`src/sim/features/deal.js`, in `state.puz.deal`), so everybody in a party sees the same. Anything that shows one of these answers must read it, never a fixed copy: texts come from `src/shared/deal.js` (`told`, `hintsFor`, `lid`, `riddle`), and a painted surface uses `P.dealt(key, w, h, state => value, value => draw)`, which paints again when the value changes. Never put a dealt answer in a spoken line, because those are recorded.

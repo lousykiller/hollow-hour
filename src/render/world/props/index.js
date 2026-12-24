@@ -57,6 +57,8 @@ export function buildProps(C, list, { parts, paint, only }) {
       },
       /** fn(S) runs each frame while the room is in view. S: {state, puz, flags, t, dt, players, me, reduceFlash, glow, hint, emit, near(m)}. */
       update(fn) { updaters.push({ room: f.room, x: f.x, y: f.y, z: f.z, fn }); },
+      /** A picture whose answer is dealt anew every game: pick(state) gives a word or a number, draw(it) the painter. Painted at once with pick({}), again only if it differs. */
+      dealt(key, w, h, pick, draw) { let at = pick({}); P.when(S => pick(S.state), v => { if (v !== at) { at = v; paint.redo(key, draw(v)); } }); return paint.add(key, w, h, draw(at)); },
       /** Runs fn(value, instant) when pick(S) gives a new value. Use for state changes instead of testing every frame. */
       when(pick, fn) { let last, first = true; P.update(S => { const v = pick(S); if (first || v !== last) { fn(v, first || S.snap); last = v; first = false; } }); },
       /** Not while you watch: like when, but fn waits until this player is not looking at the prop (or has only just come into the room). Never move anything solid with it. */
