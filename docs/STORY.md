@@ -215,6 +215,15 @@ Tucked in after every catch. She stops when the piano plays. She hurries in ligh
 ## The catch, and whose hand it is
 Every Hush catch has two parts. Her veil fills the screen from the front. Something unseen drags you backwards by the ankle. Then her hands, a hum, black, and you wake tucked in. The dragging hand is the Keeper's, brass, up through the floor. She is tearing you free. The clue is fair: she was in front of you (`clue_ankle`, once, after the second catch). In act 6, after the film, up to three of the party's own catches replay from outside with the hand in plain sight. If nobody was ever caught, use `a6_replay_none`. Boss catches are the bosses' own and do not replay.
 
+### The grab
+The owner's design: the chase is the core of the game, and this is its angst. In one chase you can be grabbed twice.
+1. **The first time** you tear yourself free, and whatever had you is stunned for a moment. `grab_held_<who>`, then `grab_free_<who>`.
+2. **The second time** you cannot get out alone. You shout (`grab_stuck_<who>`), somebody sees it (`grab_got_<friend>`), and a friend has to knock it off you. If nobody does, you get the catch view and you are down.
+3. **Down** (`grab_down`), and it goes for whoever is closest. Getting you up takes a friend a few seconds with their back to it (`grab_up`). When everybody is down, you all wake tucked in. Alone, the second grab is a catch.
+4. The host explains it once, afterwards, never during: `host_grab`, or `host_grab_alone`.
+
+**With the Hush** the second grab is the catch above: her in front, and the thing at your ankle. When you are left lying there, she has lost that tug of war for the moment, and hurries to the next child before he reaches that one too. So every teapot that hits her was thrown at the only one holding on. Wren says so in act 6, if it happened tonight: `a6_replay_threw`.
+
 ## Two more things that hunt
 The owner asked for other bad guys who set off different situations, so that it is not always the Hush. Both have one safe first time, like everything else that can catch you.
 
