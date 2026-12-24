@@ -52,7 +52,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | When | He says | What it teaches |
 |---|---|---|
 | In the title scene, before anybody has seen him, over the clock | `host_clock_1`, `host_clock_2` | Time has stopped here |
-| Still in the scene, whispering, until she cuts him off | `host_dont`, then her `hush_shh` | Be quiet in this house |
+| Still in the scene, whispering. His voice goes, a breath of nothing, and then her | `host_dont`, then her `hush_shh` | Be quiet in this house |
 | **Her first visit**, below. He is only a whisper | `host_coming`, `host_hurry`, `host_still` | Hiding, before anything hunts you |
 | She has gone. He lights up for the first time, by the left stairs, and bows as if nothing had happened | `host_wall`, `a1_voice_hello_1`, `a1_voice_balcony_1`, then `host_missed` if somebody did not hide, then `host_found` | Her name, and humming means hide |
 | Straight after | `host_name`, `host_plan` | The action button and the map |
@@ -96,9 +96,9 @@ The owner's scene, and the owner's "Shhhh". She sees you, you hide, and she come
 | Three | `title_a`, `title_b`, all laugh, then the third: `title_who` |
 | Four | `title_a`, `title_b`, `title_c`, all laugh, then the fourth: `title_who` |
 
-2. **One laugh too many.** They crack up, all at once, because they are scared. One after another they stop. Somebody is still laughing. `hush_laugh` starts underneath theirs, so nobody can say when it began: a delighted giggle through closed teeth, and then the same giggle again, slower and lower than a person should be able to. "Who's still laughing?" It goes on.
-3. **Her.** Their faces come up, all of them. The camera pulls back over their heads and rises, past the stairs, to the dark balcony, where there is nothing to see. Lightning: the windows behind her go white, and she was standing there all along, much too tall. **The lightning does not go out.** It hangs in the glass for a long breath, like everything else here, and the thunder never comes.
-4. **In on her,** slowly, while the light in the window dies. Him, whispering, no longer cheerful: `host_dont`, "Oh dear. Quite still, all of you. Do not let her..." One long finger goes up. `hush_shh`. **His voice stops dead in the middle of his sentence,** and he does not finish it.
+2. **One laugh too many.** They crack up, all at once, because they are scared. One after another they stop. Somebody is still laughing. `hush_laugh` starts underneath theirs, so nobody can say when it began: a delighted giggle through closed teeth. "Who's still laughing?" Then nothing.
+3. **Her.** Their faces come up, all of them. The camera pulls back over their heads and rises, past the stairs, to the dark balcony, where there is nothing to see, and the same giggle comes again, alone, slower and lower than a person should be able to. Lightning: the windows behind her go white, and she was standing there all along, much too tall. **The lightning does not go out.** It hangs in the glass for a long breath, like everything else here, and the thunder never comes.
+4. **In on her.** Half a second to see that somebody is there, then the camera rushes at her, eight metres in two seconds, while the light in the window dies. Him, whispering, no longer cheerful: `host_dont`, "Oh dear. Quite still, all of you. Do not let her..." **His voice gives out before the end of the sentence.** Half a second of nothing. One long finger goes up. `hush_shh`, and the camera is drawn the last bit in.
 5. **Straight to the players,** hands on, on her last breath. Nobody is on the balcony any more.
 
 **What pays off later.** The laugh is a mother's, playing hide and seek and pretending she cannot find anybody. In act 5 Pip explains it without knowing that she does (`a5_pip_laugh`: "she laughed with her mouth shut. I always heard."). In act 7, after "You found me!", the same laugh comes once more, close and dry, and it is the happiest sound in the game (`a7_odette_laugh`). And at 3:08, when all the stopped snow has landed, **the thunder from the first room finally arrives.** The music tells the same story: the clock's tune is always stopped on its fourth note, that note is the one that hangs with the frozen lightning, and the late thunder lets it fall to the fifth. The tune that stuck in the first room is finished when time moves.

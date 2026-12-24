@@ -96,7 +96,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
     const turn = Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)); lastYaw = c.yaw; sv += (-sway * 60 - sv * 7) * d + turn * 2; sway = clamp(sway + sv * d, -0.4, 0.4);
     const kick = sp - lastSp; lastSp = sp; bv += (-bob * 70 - bv * 6) * d + kick * 0.35 + (going ? Math.cos(c.phase * 2) * sp * 0.05 : 0); bob = clamp(bob + bv * d, -0.35, 0.35); const drag = Math.min(1, sp / 4.2);
     P.rot('hairA', 0.1 * drag + bob * 0.7, 0, sway * 0.55); P.rot('hairB', 0.55 * drag + bob, 0, sway * 0.9); P.rot('cloth', -0.1 * drag + bob * 0.5, 0, sway * 0.6); if (going) P.rot('coat', bob * 0.5, 0, sway * 0.4);
-    P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim) + (lugs ? '+h' : torch ? '+t' : '') + (frightened ? '!' : ''));
+    P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim === 'carry' && sp > 0.35 ? 'carry+w' : anim) + (lugs ? '+h' : torch ? '+t' : '') + (frightened ? '!' : ''));
     air += ((going || held || (anim === 'carry' && sp > 0.35) || AIRY.has(anim) ? 1 : 0) - air) * ease(14);
     { stood += ((OFF.has(anim) ? 0 : 1) - stood) * ease(14); if (!R) stood = air * (OFF.has(anim) ? 0 : 1); if (stood > 0.01) { const g = -soles(B, M.ank, FLOW.slope); B.hips.position.y += clamp(g, -0.14 * (1 - air), 0.3) * stood; } }
   };

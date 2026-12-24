@@ -48,7 +48,7 @@ export const STEPS = [
     done: api => F(api).places_done, solve: places.solve, exit: api => { api.give('tuning_key'); api.toast('tuning_key'); sayLater(api, [2, 'a1_voice_table_done']); } },
   { id: 'a1_piano', enter(api) { const it = api.state.puz.items; if (it.k_welly === 'k_welly') { it.k_welly = 'k_welly_in'; sayLater(api, [40, 'boot_in']); } }, lines: [[14, 'a1_wren_kid'], [34, 'a1_wren_hush']], done: api => F(api).piano_done, solve: piano.solve },
   { id: 'a1_door', done: api => F(api).key_jam, solve: kdoor.solve },
-  { id: 'a1_hunt', done: api => F(api).kitchen_open && (F(api).hunt1_done || !api.state.chase), solve: kdoor.solve, exit(api) { api.checkpoint('n_kitchen'); if (!P(api).some(p => p.stats.naps)) api.badge('stayed_in_the_light'); sayLater(api, [3, 'c1_safe']); } },
+  { id: 'a1_hunt', done: api => F(api).kitchen_open && (F(api).hunt1_done || !api.state.chase), solve: kdoor.solve, exit(api) { api.checkpoint('n_kitchen'); if (!P(api).some(p => p.stats.naps)) api.badge('stayed_in_the_light'); if (F(api).hunt1_done) api.scene('over_first'); else sayLater(api, [3, 'c1_safe']); /* the scene says it */ } },
 
   { id: 'a2_sneak', lines: [[17, 'a2_voice_cook'], [26, 'extra_plate']], done: api => P(api).some(p => p.st === 'ok' && (p.room === 'cellar' || (p.room === 'cellarstair' && p.y < -1))), solve: all('ce_valve') },
   { id: 'a2_fuses', done: api => { const z = api.state.puz.fuses; return z.K && z.G && z.U; }, solve: fuses.solve },
@@ -62,7 +62,7 @@ export const STEPS = [
   { id: 'a3_dolls', lines: [[70, 'pet_chalk_roadie']], done: api => F(api).dollhouse_done, solve: dollhouse.solve, exit: api => sayLater(api, [2.5, 'a3_doll_five']) },
   { id: 'a3_nettle', lines: [[5, 'new_blink']], done: api => F(api).nettle_rest, solve: api => (F(api).nettle_calm ? cases.solve(api, 'nettle') : musicbox.solve(api)), exit: api => { api.badge('didnt_blink'); flag(api, 'verses', 3); sayLater(api, [2, verse(api.state, 2)], [11, 'host_fade_2']); } },
   { id: 'a3_wren', done: api => F(api).wren_found, solve: wren.solve },
-  { id: 'a3_carry', done: api => F(api).carry_done, solve: wait('c3_end'), exit: api => api.badge('carried_home') },
+  { id: 'a3_carry', done: api => F(api).carry_done, solve: wait('c3_end'), exit(api) { api.badge('carried_home'); api.scene('over_carry'); } },
 
   { id: 'a4_ice', enter: api => { api.unlock('d_westhall', true); }, done: api => F(api).front_tried, solve: frontdoor.solve, exit(api) { sayLater(api, [2, 'a4_door_iced'], [6, 'a4_voice_gate']); open(api, 'd_glass'); } },
   { id: 'a4_panes', lines: [[14, 'a4_voice_last'], [24, 'a4_ivy_flower']], done: api => F(api).flower_open, solve: panes.solve, during(api) { if (api.state.cp !== 'n_glass' && anyIn(api, 'glasshouse')) api.checkpoint('n_glass'); } },

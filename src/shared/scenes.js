@@ -47,8 +47,8 @@ function tell(cast) {
   const c = cast?.length ? cast.slice(0, 4) : ['dex'], key = c.join(); if (told.has(key)) return told.get(key);
   const n = c.length, say = []; let t = MEET + 0.9;
   ['a', 'b', 'c'].slice(0, Math.max(1, Math.min(3, n === 3 ? 2 : n))).forEach((k, i) => { const id = `title_${k}_${c[i]}`; say.push([S2(t), 'say', id, { p: i }]); t += LINE_S[id] + 0.4; });
-  // they crack up together, and stop one after another. Hers started underneath, and is still going
-  const laugh = S2(t), asks = n > 2 ? n - 1 : 0, who = S2(laugh + 3.7), rise = S2(who + (n > 1 ? LINE_S.title_who : LINE_S.title_alone) + 1.1), bolt = S2(rise + 7), dont = S2(bolt + 2.6), shh = S2(dont + 4.2); // he is cut off in the middle of a word
+  // they crack up together, and stop one after another. Hers started underneath, and is still going. Then nothing; and while the camera looks for her on an empty balcony, once more, slower
+  const laugh = S2(t), asks = n > 2 ? n - 1 : 0, who = S2(laugh + 3.95), rise = S2(who + (n > 1 ? LINE_S.title_who : LINE_S.title_alone) + 1.1), bolt = S2(rise + 7), dont = S2(bolt + 2.9), shh = S2(dont + 5.0); // he gets to the end of "Do not let her...", there is half a second of nothing, and then her
   const at = { meet: MEET, say: say.map(q => q[0]), laugh, stop: c.map((k, i) => S2(laugh + i * 0.22 + LINE_S['title_laugh_' + k])), who, asks, rise, bolt, dont, shh };
   const r = { skip: true, dur: S2(shh + 2.7), at, cues: [
     [0, 'music', ''], [0.15, 'sfx', 'door_creak', { at: [0, 1.5, 16] }], [1.5, 'sfx', 'door_slam', { at: [0, 1.5, 16], vol: 6 }], [1.5, 'shake', 0.9], [1.8, 'sfx', 'gasp', { vol: 0.6 }],
@@ -56,23 +56,33 @@ function tell(cast) {
     // the clock creaks and never ticks or strikes: the first tick of the night is in a5_wind
     [3.4, 'say', 'host_clock_1'], [4.1, 'music', 'clock', { fade: 0.05, g: 1.4 }], ...TRIES.map((x, i) => [x, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: [0.6, 0.8, 1.3][i] }]), [10.6, 'cue', 'clock_lock'], [10.6, 'shake', 0.7],
     [11.7, 'say', 'host_clock_2'], [14.4, 'music', '', { fade: 0.6 }],
-    ...say, ...c.map((k, i) => [S2(laugh + i * 0.22), 'voice', 'title_laugh_' + k, { p: i, vol: n > 1 ? 0.8 : 0.6 }]), [S2(laugh + 0.9), 'voice', 'hush_laugh'], [S2(laugh + 2.6), 'say', 'hush_laugh', { quiet: 1 }],
+    ...say, ...c.map((k, i) => [S2(laugh + i * 0.22), 'voice', 'title_laugh_' + k, { p: i, vol: n > 1 ? 0.8 : 0.6 }]), [S2(laugh + 1.1), 'voice', 'hush_laugh', { vol: 1.3, wet: 0.2, dur: 2.95, fade: 0.15 }], [S2(laugh + 2.6), 'say', 'hush_laugh', { quiet: 1, tight: 1, secs: 1.4 }], [S2(rise + 3.3), 'voice', 'hush_laugh', { vol: 1.5, wet: 0.3, from: 2.95 }], [S2(rise + 3.4), 'say', 'hush_laugh', { quiet: 1, tight: 1, secs: 2.6 }],
     [who, 'say', n > 1 ? 'title_who' : 'title_alone', { who: c[asks], p: asks, keep: 1, over: 4 }],
     // the lightning stays in the glass, and the thunder does not come: it lands in The Years, at 3:08
-    [rise, 'music', 'rise', { fade: 0.05, g: 1.4 }], [bolt, 'cue', 'bolt'], [bolt, 'shake', 0.5], [bolt, 'music', 'frozen', { fade: 0.05, g: 1.4 }],
-    [dont, 'say', 'host_dont'], [shh, 'music', '', { fade: 0.05 }], [shh, 'say', 'hush_shh', { over: 1 }],
+    [rise, 'music', 'rise', { fade: 0.05, g: 1.4 }], [bolt, 'cue', 'bolt'], [bolt, 'shake', 0.5], [S2(bolt + 0.55), 'sfx', 'her_rush', { vol: 1.1 }], [S2(bolt + 2.35), 'shake', 0.35], [bolt, 'music', 'frozen', { fade: 0.05, g: 1.4 }],
+    [dont, 'say', 'host_dont'], [shh, 'music', '', { fade: 0.05 }], [shh, 'say', 'hush_shh'],
   ].sort((a, b) => a[0] - b[0]) };
   told.set(key, r); return r;
 }
 /** Where the run from the cook leaves the party, by the night-light in the guest room: [x, z]. */
 export const SAFE_AT = [[9.9, 12.6], [9.75, 15.0], [10.9, 13.0], [9.0, 14.7]];
+/** Where Wren is put down there. */
+export const WREN_AT = [10.5, 14.2];
+/** In the kitchen, with the door shut on her. */
+export const KITCHEN_AT = [[-15.0, -10.6], [-12.9, -10.7], [-15.7, -9.7], [-14.05, -9.3]];
 /** And where they stand round the cook's table once he has sat down. */
 export const TABLE_AT = [[-14.3, -10.9], [-14.0, -9.7], [-15.0, -10.1], [-15.1, -11.3]];
+/** Where each fight leaves them: the one they beat, which way he or she looks (degrees), and the party. All [x, z]. */
+export const AFTER = {
+  nettle: { room: 'nursery', y: 5, foe: [-18.6, 6.4], yaw: 12, us: [[-15.6, 7.3], [-15.1, 8.6], [-14.6, 6.5], [-13.9, 7.7]] },
+  thorne: { room: 'maze', y: 0, foe: [-13, -52.5], yaw: -60, us: [[-15.9, -51.7], [-14.6, -51.0], [-16.7, -52.9], [-13.4, -50.7]] },
+  latch: { room: 'ballroom', y: 0, foe: [20, -18.4], yaw: 180, us: [[18.6, -9.3], [17.0, -10.4], [20.1, -8.6], [16.2, -11.8]] },
+};
 /** The end of a run or a fight. us(t, n): the n-th friend, counted from the last, says they made it; a different friend and a different line every time. It ends when the last line does. */
 const MADE = { milo: [3.5, 4.1, 4.3], sage: [2, 2.8, 2.4], dex: [3.5, 2.1, 4.5], ivy: [3.6, 1.9, 4.1] };
 function over(at, cues) {
   const tell = cast => { const c = cast?.length ? cast.slice(0, 4) : ['dex'], us = (t, n) => { const i = (c.length * 4 - 1 - n) % c.length, k = c[i], r = (n + i) % 3; return [[S2(t), 'say', 'made_it_' + k, { p: i, r }]]; };
-    const q = cues(at, us), end = q.reduce((m, [t, kind, id, o]) => kind === 'say' ? Math.max(m, t + (o?.r !== undefined ? MADE[c[o.p]][o.r] : LINE_S[id])) : m, 0); return { skip: true, at, cues: q, dur: S2(end + 0.6) }; };
+    const q = cues(at, us), end = q.reduce((m, [t, kind, id, o]) => kind === 'say' ? Math.max(m, t + (o?.r !== undefined ? MADE[c[o.p]][o.r] : LINE_S[id])) : m, 0); return { skip: true, at, cues: q, dur: S2(Math.max(end + 0.6, at.end || 0)) }; };
   return { tell, ...tell(['milo']) };
 }
 /** A scene as it is told tonight. Most are always the same; some depend on who is in the party (data.cast). */
@@ -109,6 +119,28 @@ export const SCENES = {
   over_cook: over({ up: 3.0, lamps: 3.3, sits: 8.2 }, at => [
     [0, 'music', '', { fade: 0.4 }], [0.35, 'cue', 'cleaver_steel', { at: [-13.6, 0.1, -17], vol: 0.8 }], [1.5, 'sfx', 'suet_grunt', { at: [-14.5, 1, -17.5], vol: 0.7 }], [at.lamps, 'sfx', 'lights_buzz', { at: [-14, 4, -14] }], [at.lamps + 0.5, 'music', 'safe', { fade: 1.2, g: 0.8 }],
     [at.sits + 0.5, 'say', 'a2_suet_sit_1'], [at.sits + 3.5, 'say', 'a2_suet_sit_2'],
+  ]),
+  // The first chase: the key turned, and the kitchen door swings to in front of her. Safe. But not alone in there
+  over_first: over({ slam: 1.9, quiet: 4.4, knife: 8.4, end: 11.6 }, at => [
+    [0, 'music', '', { fade: 0.2 }], [0.1, 'sfx', 'hush_glide', { at: [-14, 1.5, -4], vol: 1.4 }], [at.slam, 'sfx', 'door_slam', { at: [-14, 1.4, -8], vol: 3.5 }], [at.slam, 'shake', 0.5], [at.slam + 0.8, 'sfx', 'hush_hum', { at: [-14, 1.6, -6.5], vol: 0.9 }],
+    [at.quiet, 'say', 'c1_safe'],
+  ]),
+  // Nanny Nettle: nobody is looking at her, and she stays where she is. Then she turns to the empty chair
+  over_nettle: over({ away: 2.8, back: 5.2, bow: 6.9, end: 12.2 }, at => [
+    [0, 'music', '', { fade: 0.4 }], [0.3, 'cue', 'winding', { at: [-17.2, 6, 15], vol: 0.6 }], [at.away + 0.9, 'cue', 'neck_turn', { at: [-18.6, 6.4, 6.4], vol: 0.7 }], [at.bow, 'sfx', 'lights_buzz', { at: [-17, 9, 8] }], [at.bow + 0.2, 'cue', 'silk', { at: [-18.6, 5.8, 6.4], vol: 0.8 }], [at.bow + 0.4, 'music', 'safe', { fade: 1.2, g: 0.8 }], [at.bow + 2.6, 'cue', 'neck_turn', { at: [-18.6, 6.4, 6.4], vol: 0.6 }],
+  ]),
+  // The run with Wren. She does not pound on the door
+  over_carry: over({ slam: 1.75, hall: 3.5, shh: 5.3, goes: 7.2, safe: 9.3 }, (at, us) => [
+    [0, 'music', '', { fade: 0.3 }], [0.1, 'sfx', 'hush_glide', { at: [1, 1.5, 14], vol: 1.4 }], [at.slam, 'sfx', 'door_slam', { at: [7, 1.4, 14.1], vol: 4 }], [at.slam, 'shake', 0.6], [at.hall + 0.4, 'sfx', 'far_scratch', { at: [6.8, 1.4, 14.1], vol: 1.2 }], [at.shh, 'voice', 'hush_shh'], [at.goes + 0.3, 'sfx', 'hush_hum', { at: [4, 1.6, 12], vol: 0.9 }],
+    [at.safe, 'music', 'safe', { fade: 0.8, g: 0.8 }], ...us(at.safe + 0.7, 1),
+  ]),
+  // Mr. Thorne: the light holds him, and he lets them be
+  over_thorne: over({ drop: 0.8, goes: 3.2, end: 10.4 }, at => [
+    [0, 'music', '', { fade: 0.4 }], [at.drop, 'cue', 'shears', { at: [-11.6, 0.6, -54.6], vol: 0.9 }], [at.goes, 'cue', 'snow_steps', { at: [-12.4, 0.2, -53.6], vol: 0.8 }], [at.goes + 0.6, 'cue', 'hedge_breath', { at: [-20, 1.5, -56], vol: 0.7 }], [at.goes + 1, 'music', 'safe', { fade: 1.2, g: 0.8 }],
+  ]),
+  // Mr. Latch: the waltz runs down, and he goes and waits at the door
+  over_latch: over({ lamps: 2.8, goes: 5.0, end: 13.0 }, at => [
+    [0, 'music', '', { fade: 1.4 }], [0.4, 'cue', 'winding', { at: [20, 2, -10], vol: 0.7 }], [1.8, 'cue', 'hangers', { at: [20, 1.5, -10], vol: 0.8 }], [at.lamps, 'sfx', 'lights_buzz', { at: [20, 6, -10] }], [at.lamps + 0.4, 'music', 'safe', { fade: 1.2, g: 0.8 }], [at.goes, 'cue', 'waltz_feet', { at: [20, 0.2, -13], vol: 0.7 }],
   ]),
   // The lever goes over and the house wakes, window by window. Somebody was standing in the dark with them.
   power: {

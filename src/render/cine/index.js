@@ -20,11 +20,11 @@ import years from './stage/years.js';
 import morning from './stage/morning.js';
 import minute from './stage/minute.js';
 import van from './stage/van.js';
-import { overCookRun, overCook } from './stage/over.js';
+import { overFirst, overCookRun, overCook, overNettle, overCarry, overThorne, overLatch } from './stage/over.js';
 
 const when = (w, c) => w === 'shut' ? c.out.length > 0 : w === 'ger' ? !!c.state.flags?.gerald_found : w === 'noger' ? !c.state.flags?.gerald_found : true;
 const SOON = { suet: ['suet'], nettle: ['nettle', 'pip'], thorne: ['thorne'], latch: ['latch', 'pip'], wren: ['wren'] };
-export const STAGES = { over_cook_run: overCookRun, over_cook: overCook, intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, home: van, van, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
+export const STAGES = { over_first: overFirst, over_nettle: overNettle, over_carry: overCarry, over_thorne: overThorne, over_latch: overLatch, over_cook_run: overCookRun, over_cook: overCook, intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, home: van, van, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
 const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
@@ -77,9 +77,9 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
       else if (kind === 'cue') audio.cue?.(key, { ...(o.at ? { x: o.at[0], y: o.at[1], z: o.at[2] } : {}), vol: o.vol, rate: o.rate });
       else if (kind === 'loop') key ? audio.loop?.(key, 'cine', { vol: o.vol }) : audio.stopLoop?.('cine');
       else if (kind === 'shake') render.shake(key);
-      else if (kind === 'voice') { const l = line(key, {}), secs = audio.speak?.(l, { vol: o.vol }) || sayLen(l.text); if (me) s.c.talk[me] = t + secs - 0.1; }
+      else if (kind === 'voice') { const l = line(key, {}), secs = audio.speak?.(l, { vol: o.vol, wet: o.wet, from: o.from, dur: o.dur, fade: o.fade }) || sayLen(l.text); if (me) s.c.talk[me] = t + secs - 0.1; }
       else if (kind === 'say') {
-        const who = o.who || (s.stage.speaker?.(key)), l = line(key, { r: o.r, ...(who ? { who, char: who } : {}) }), secs = audio.voiceSecs?.(l) || sayLen(l.text); if (late > secs * 0.5) continue;
+        const who = o.who || (s.stage.speaker?.(key)), l = line(key, { r: o.r, ...(who ? { who, char: who } : {}) }), secs = o.secs || audio.voiceSecs?.(l) || sayLen(l.text); if (late > secs * 0.5) continue;
         s.c.talk[me || s.stage.lips?.(key) || who || l.who] = t + secs - 0.2; ui.say({ ...l, radio: o.radio, quiet: o.quiet, keep: o.keep, now: true, dur: Math.max(l.dur || 0, secs + 0.3), ...(o.tight ? { ends: secs + 0.1 } : {}) });
       }
     }
