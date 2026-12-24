@@ -8,6 +8,7 @@ import common from './common.js';
 import entry from './entry.js';          // foyer, parlor, dining
 import below from './below.js';          // kitchen, stairs, cellar
 import childhood from './childhood.js';  // west hall, nursery, Pip's room, the Den
+import guest from './guest.js';          // the guest room
 import grand from './grand.js';          // east hall, Odette, library, gallery, ballroom
 import halls from './halls_big.js';        // the one big shape of each hall and stair
 import works from './works.js';          // workshop, tower
@@ -18,7 +19,7 @@ import { unseen } from './unseen.js';    // what changes while nobody looks
 
 /** Furniture whose warm light burns before the power is back. Warm means safe, or look here, so keep this list short. A placement can ask for it with o.awake. */
 const AWAKE = new Set(['nightlight', 'dollhouse', 'fort', 'glowjar']);
-export const MODELS = unseen({ ...common, ...entry, ...below, ...childhood, ...grand, ...halls, ...works, ...grounds, ...items, ...lived });
+export const MODELS = unseen({ ...common, ...entry, ...below, ...childhood, ...guest, ...grand, ...halls, ...works, ...grounds, ...items, ...lived });
 const hash = s => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return (h >>> 1) % 2147483646 + 1; };
 
 /** Soft dark patch where furniture meets the floor: the edges keep their softness whatever the size. */
