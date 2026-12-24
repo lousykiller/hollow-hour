@@ -9,7 +9,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   let q = [], cur = null, clock = 0; const LATE = 10; // a line that has waited longer than this is about something that is over
   function say(a, text, o = {}) {
     const l = typeof a === 'object' && a ? { ...a } : { who: a, text, ...o };
-    if (!l.text) return 0;
+    if (!l.text) return 0; if (/^name_/.test(l.id || '')) { nameCard(String(l.text), l.dur); return l.dur || 3; }
     l.text = String(l.text).slice(0, 260); l.who = String(l.who || 'house');
     if (l.now) { q = []; if (cur) { cur = null; audio?.hushVoices?.(); } }
     l.born = clock;
@@ -56,6 +56,10 @@ export function createTalk({ root, audio, emit, settings, hud }) {
     card.classList.remove('on'); void card.offsetWidth; card.classList.add('on'); cardT = dur; outT = 0; setCls(root, 'carded', true); if (cur) { cur = null; q = q.filter(l => l.tag !== 'bark'); setCls(line, 'on', false); } // the card has the stage: what was being said stops being written
   }
 
+  // ---- a name, big, over whatever is happening: THE HUSH, and later ODETTE. Whoever is talking goes on talking
+  const named = h('div.hh-name', { role: 'status' }, h('b')); let nmT = 0;
+  function nameCard(text, dur = 3) { named.firstChild.replaceChildren(...text.split(' ').flatMap((w, i) => [...(i ? [' '] : []), h('span', w)])); named.classList.remove('on'); void named.offsetWidth; named.classList.add('on'); nmT = dur; live.textContent = text; }
+
   // ---- blackout and waking
   const tally = n => { n = clamp(n | 0, 1, 25); let s = ''; for (let i = 0; i < n; i++) { const g = Math.floor(i / 5), k = i % 5, x = 14 + g * 62 + k * 10, w = Math.sin(i * 7.3) * 2.2; s += k < 4 ? `<path style="--i:${i}" d="M${x + w} ${10 + w}l${-w} 38"/>` : `<path style="--i:${i}" d="M${14 + g * 62 - 7} 40L${14 + g * 62 + 38} 16"/>`; } const W = Math.ceil(n / 5) * 62; return svg(`<svg class="tally" viewBox="0 0 ${W} 58" style="--n:${n};aspect-ratio:${W}/58">${s}</svg>`); };
   const black = h('div.hh-black', h('i.lid.top'), h('i.lid.bot'), h('div.wall')), wall = black.lastChild; let bT = 0, bMode = null;
@@ -76,14 +80,15 @@ export function createTalk({ root, audio, emit, settings, hud }) {
   function openWheel() { wheel.hidden = false; audio?.sfx?.('ui_open'); }
   function closeWheel() { wheel.hidden = true; }
 
-  root.append(line, toasts, phone, wheel, card, black, live);
+  root.append(named, line, toasts, phone, wheel, card, black, live);
   return {
     say, toast, text, titleCard, blackout, wake, endBlack, openWheel, closeWheel, wheelOpen,
     /** Drop what is being said, now: a cutscene was skipped. */
     hush() { q = []; cur = null; setCls(line, 'on', false); hud.relayout(); },
-    clear() { q = []; cur = null; setCls(line, 'on', false); while (tl.length) tl.pop().el.remove(); endBlack(); card.classList.remove('on'); phT = 0; phone.classList.remove('on'); closeWheel(); },
+    clear() { q = []; cur = null; setCls(line, 'on', false); while (tl.length) tl.pop().el.remove(); endBlack(); card.classList.remove('on'); nmT = 0; named.classList.remove('on'); phT = 0; phone.classList.remove('on'); closeWheel(); },
     get black() { return bMode; },
     update(dt) {
+      if (nmT > 0 && (nmT -= dt) <= 0) named.classList.remove('on');
       updateSubs(dt); updateToasts(dt); if (phT > 0 && (phT -= dt) <= 0) phone.classList.remove('on');
       if (cardT > 0) { cardT -= dt; if (cardT <= 0) { card.classList.remove('on'); outT = 0.6; } } else if (outT > 0) { if ((outT -= dt) <= 0) setCls(root, 'carded', false); } else if (held.length && tl.length < 2 && !root.classList.contains('gaining')) toast(held.shift());
       if (bMode === 'wake') { bT += dt; if (bT > 4.4) endBlack(); }

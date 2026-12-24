@@ -17,14 +17,14 @@ export const LOOK = {
 };
 // a sleeve from shoulder to wrist: rings are [height, radius]
 const SLEEVE = [[1.165, 0.03], [1.14, 0.055], [1.08, 0.058], [0.98, 0.05], [0.9, 0.047], [0.86, 0.047], [0.78, 0.047], [0.71, 0.05], [0.672, 0.052], [0.65, 0.048]];
-function sleeve(b, k, h, q, { color, tile = 'knit', rough = 0.92, rings = SLEEVE, f = 1, cuff = null, cuffTile = 'rib', heap = 1, paint = null, handPaint = null }) {
+export function sleeve(b, k, h, q, { color, tile = 'knit', rough = 0.92, rings = SLEEVE, f = 1, cuff = null, cuffTile = 'rib', heap = 1, paint = null, handPaint = null }) {
   const S = k < 0 ? 'L' : 'R', low = rings[rings.length - 1];
   b.add(loft(rings.map(([y, r]) => ({ y, x: armX(y, k) - k * Math.max(0, y - 1.075) * 0.62, rx: r * f, rz: r * f * 1.06 })), { seg: Math.round(14 * q), sub: 2, fold: (a, y) => 1 + 0.1 * heap * Math.sin(y * 160 + a * 2) * wrinkle(y, low[0] + 0.05, 0.05) + 0.07 * Math.sin(y * 120 + a) * wrinkle(y, 0.87, 0.04) }),
     { color, tile, rough, skin: joint('sh' + S, 'el' + S, 0.87, 0.05), paint: paint || ((x, y, z, c) => c.multiplyScalar(0.8 + 0.2 * smooth(0.65, 1.0, y))) });
   if (cuff) b.add(loft([{ y: low[0] + 0.02, x: armX(low[0], k), rx: low[1] * f * 0.98 }, { y: low[0] - 0.012, x: armX(low[0], k), rx: low[1] * f * 0.86 }], { seg: 12, capA: false, capB: false }), { color: cuff, tile: cuffTile, bone: 'el' + S });
   hand(b, k, h, q);
 }
-function trunk(b, rings, { color, tile = 'knit', q, fold = 0.03, paint = null, rough = 0.9, seg = 26 }) {
+export function trunk(b, rings, { color, tile = 'knit', q, fold = 0.03, paint = null, rough = 0.9, seg = 26 }) {
   b.add(loft(rings.map(([y, rx, rz, z = 0]) => ({ y, rx, rz, z, e: 2.4 })), { seg: Math.round(seg * q), sub: 2, capB: false, fold: (a, y) => 1 + fold * Math.sin(a * 6 + y * 26) * smooth(1.0, 0.72, y) }), { color, tile, rough, skin: torsoSkin, paint: paint || ((x, y, z, c) => c.multiplyScalar(0.76 + 0.28 * smooth(0.68, 1.05, y))) });
 }
 // an open front: a coat, a cardigan. prof(y) = [rx, rz], gap(v) = half the opening in radians
@@ -41,7 +41,7 @@ function skirt(b, h, q, { color, y0, y1, r0, r1, tile = 'weave', folds = 9, rag 
     { color, tile, emit, skin: (x, y) => ['hips', 'coat', smooth(y0 - 0.02, y0 - 0.2, y)], paint: (x, y, z, c) => c.multiplyScalar(0.62 + 0.42 * smooth(y1, y0, y) + 0.1 * Math.sin(Math.atan2(x, -z) * folds)) });
 }
 const seat = (b, h, tile = 'denim') => b.add(blob(0.12, 0.085, 0.1, { e1: 2.5, e2: 2.5, w: 14, h: 9 }), { bone: 'hips', color: h.pants, tile, p: [0, 0.735, 0] });
-const knob = (b, color, x, y, z, r = 0.012, bone = 'chest') => { b.add(blob(r, r, r * 0.45, { w: 9, h: 5 }), { bone, color, rough: 0.35, p: [x, y, z] }); };
+export const knob = (b, color, x, y, z, r = 0.012, bone = 'chest') => { b.add(blob(r, r, r * 0.45, { w: 9, h: 5 }), { bone, color, rough: 0.35, p: [x, y, z] }); };
 // a heavy lock of yarn hanging from the crown to elevation e1, d = how far it stands off
 function yarn(b, h, a, e1, r, { d = 0.045, sway = 0, e0 = 1.3, tip = 0.35, flat = 1.5, seg = 8, color } = {}) {
   clump(b, h, [[a, e0, 0.02], [a + sway * 0.3, lerp(e0, e1, 0.35), d], [a + sway * 0.7, lerp(e0, e1, 0.7), d * 1.15], [a + sway, e1, d * 0.8]], r, { flat, seg, taper: [0.75, 1.05, 1, tip], color });
