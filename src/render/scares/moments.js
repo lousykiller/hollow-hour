@@ -5,7 +5,7 @@ import { THREE, clamp, lerp, smooth, PI, TAU, K, V, hand, rig, ownRig, heroMesh,
 import { key, pulse, U } from './stage.js';
 import { ROOMS, DOORS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
-import { SCREEN } from '../../shared/film.js';
+import { SCREEN, filmAt } from '../../shared/film.js';
 import { handprintTexture } from './fx.js';
 import { bodyMaterial } from '../characters/core.js';
 
@@ -82,6 +82,8 @@ export const CAM = {
   beast_turn: { dur: 0.6, keep: true, pri: 1, sfx: [[0, 'scare_snap']], frame(t, s, o) { s.view.yaw = clamp(o.rel || 0, -0.3, 0.3) * key(t, [0, 0], [0.05, 1, 'o'], [0.6, 0]); s.view.fov = key(t, [0, 0], [0.04, -9, 'o'], [0.6, 0]); s.shake([[0, 0.8, 0.8, 0.5, 0.04]]); } },
   // You blinked. She did not.
   nettle_blink: { dur: 0.42, keep: true, pri: 1, sfx: [[0, 'scare_blink']], frame(t, s) { s.lids(key(t, [0, 0], [0.07, 1, 'i'], [0.27, 1], [0.4, 0, 'o'])); } },
+  // The lamps go out for as long as a blink, and there is nobody standing by the wall any more.
+  blink_out: { dur: 0.55, keep: true, pri: 1, sfx: [[0.02, 'scare_lamp_out'], [0.34, 'lamp_gutter']], frame(t, s) { s.black(key(t, [0, 0], [0.04, 1], [0.3, 1], [0.36, 0.35], [0.4, 0.8], [0.54, 0])); } },
   hit: { dur: 0.7, keep: true, pri: 2, sfx: [[0, 'scare_hit']], frame(t, s, o) {
     const d = Math.sin(o.rel || 0) >= 0 ? 1 : -1; s.view.roll = d * key(t, [0, 0], [0.05, 0.2, 'o'], [0.6, 0]); s.view.fov = key(t, [0, 0], [0.04, 13, 'o'], [0.6, 0]); s.view.y = key(t, [0, 0], [0.07, -0.18, 'o'], [0.5, 0]);
     s.edge(key(t, [0, 1], [0.12, 0.9], [0.7, 0]), [0.55, 0.01, 0.02]); s.white(pulse(t, 0, 0.017) * 0.5, [4, 2.4, 2]); s.shake([[0, 1.9, d * 0.9, 0.8, 0.05]]);
@@ -362,7 +364,7 @@ export const WORLD = {
       vertexShader: 'varying vec2 vU; varying vec2 vP; void main(){ vU = uv; vec4 p = modelMatrix * vec4(position, 1.0); vP = p.xy; gl_Position = projectionMatrix * viewMatrix * p; }',
       fragmentShader: `uniform sampler2D uS; uniform float uA; varying vec2 vU; varying vec2 vP; void main(){ float s = 0.0; for (int i = -1; i < 2; i++) for (int j = -1; j < 2; j++) s += texture2D(uS, vU + vec2(float(i), float(j)) * 0.008).a / 9.0; // soft at the edges: she is nearer the lamp than the paper people are
           vec2 e = smoothstep(vec2(${(SCREEN.w / 2).toFixed(2)}, ${(SCREEN.h / 2).toFixed(2)}), vec2(${(SCREEN.w / 2 - 0.1).toFixed(2)}, ${(SCREEN.h / 2 - 0.1).toFixed(2)}), abs(vP - vec2(0.0, ${SCREEN.y}))); gl_FragColor = vec4(0.03, 0.018, 0.02, s * uA * e.x * e.y); }` })); m.renderOrder = 4; m.visible = false; W.scene.add(m); let A = 0;
-    return { update(t, dt) { const z = film(), p = z ? z.p : 0.4, run = z ? (z.run ? 1 : 0) : 1, late = smooth(0.89, 0.97, p), k = smooth(0.4, 5, t) * (1 - smooth(0.56, 0.66, p)) * 0.72 + late * 0.8; A += (run * k - A) * Math.min(1, dt * 4); m.visible = A > 0.01; m.material.uniforms.uA.value = A;
+    return { update(t, dt) { const z = film(), p = z ? z.p : 0.4, run = z ? (z.run ? 1 : 0) : 1, late = smooth(filmAt(0.89), filmAt(0.97), p), k = smooth(0.4, 5, t) * (1 - smooth(filmAt(0.56), filmAt(0.66), p)) * 0.72 + late * 0.8; A += (run * k - A) * Math.min(1, dt * 4); m.visible = A > 0.01; m.material.uniforms.uA.value = A;
       m.position.set(late > 0 ? -0.72 : 0.98 - 0.16 * smooth(0, 9, t) + 0.012 * Math.sin(t * 0.8), SCREEN.y - 0.1, SCREEN.z + 0.16); return t < 90 && (!z || z.p < 1); }, dispose() { W.scene.remove(m); m.geometry.dispose(); m.material.dispose(); } };
   },
   // Your reflection is a little behind. Then it waves first.

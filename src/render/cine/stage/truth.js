@@ -1,17 +1,18 @@
 // The truth. The film runs on into tonight: the party's own catches, seen from outside. Then who has been behind them, then his voice, then his hand.
 import * as THREE from 'three';
-import { cueAt, SCENES } from '../../../shared/scenes.js';
+import { BETTER, cueAt, SCENES } from '../../../shared/scenes.js';
 import { ANCHORS } from '../../../shared/anchors.js';
 import { COLLIDERS } from '../../../shared/props.js';
 import { getWorld } from '../../../sim/index.js';
 import { EASE, mix, smooth, trail } from '../kit.js';
 import { figure } from './shapes.js';
 import { SCREEN } from '../../../shared/film.js';
+import { LEFT_S } from '../../world/props/works_film.js';
 
 const SAMPLE = [{ x: 1.6, y: 0, z: 10.4 }, { x: -13.4, y: 0, z: 10.2 }, { x: -12.5, y: 0, z: -2.6 }], HER = [0, -2.5], SHEET = [0, SCREEN.y, SCREEN.z], TAU = Math.PI * 2; // SAMPLE: for looking at this without a game
 export default function truth(c) {
   const K = c.k, at = id => cueAt(K, id), END = SCENES[K].dur, free = K === 'truth_free', { group } = c, S = c.party, n = S.length;
-  const SHEETS = at('sting_soft') - 1.7, TURN = at('build-3') - 0.1, ASK = at('a6_voice_ask_1') - 0.25, FLOOR = at('a6_voice_ask_2') - 0.2, MOVE = at('a6_wren_move'), HAND = at('brass_punch'), FIST = at('a6_wren_shotgun') - 0.1, GONE = at('floor_flip'), LAST = GONE + 1.15;
+  const STAND = at('sting_soft') - 1.7, SHEETS = STAND - BETTER, TURN = at('build-3') - 0.1, ASK = at('a6_voice_ask_1') - 0.25, FLOOR = at('a6_voice_ask_2') - 0.2, MOVE = at('a6_wren_move'), HAND = at('brass_punch'), FIST = at('a6_wren_shotgun') - 0.1, GONE = at('floor_flip'), LAST = GONE + 1.15;
   const R = free ? [0.6] : [0.6, at('a6_replay_2') - 0.25, at('a6_replay_3') - 0.35], W = getWorld(), hitI = (c.state.seed || 0) % (n || 1), BARE = R.at(-1) + 1.7, spot = i => 1.7 - ((i - hitI + n) % n) * 0.95; // whoever it was going to be stands at the end, next to Wren
   const cast = {}, shots = [], pulls = [], picks = (c.data.c?.length ? c.data.c : free ? [{ x: 0, y: 0, z: 10.6 }] : c.state.flags.longhand ? [...SAMPLE.slice(0, 2), { ...SAMPLE[2], by: 'longhand' }] : SAMPLE).map(q => ({ ...q, ...(q.by === 'longhand' ? outOf(q) : {}), who: S.find(p => p.pid === q.pid) || S[0] }));
 
@@ -49,7 +50,8 @@ export default function truth(c) {
 
   let held = null; const H = id => held || c.head(id); // where the fist has her now
   shots.push(
-    { t: SHEETS, pos: [[0.35, 1.5, -2.9], [0.2, 1.55, -4.2]], look: [[0, 1.95, SCREEN.z], [0, 2.05, SCREEN.z]], fov: [44, 38], hand: 0.7, ease: 'line' }, // over their heads, the lit sheet
+    { t: SHEETS, pos: [[0.5, 1.75, -7.6], [0.1, 1.85, -8.6]], look: [[-0.35, SCREEN.y, SCREEN.z], [-0.75, SCREEN.y - 0.05, SCREEN.z]], fov: [44, 38], hand: 0.5, ease: 'io' }, // somebody is still on it
+    { t: STAND, pos: [[0.35, 1.5, -2.9], [0.1, 1.55, -3.9]], look: [[0, 1.95, SCREEN.z], [0, 2.05, SCREEN.z]], fov: [44, 38], hand: 0.7, ease: 'line' }, // over their heads, the lit sheet
     { t: TURN, pos: [[2.5, 1.2, -8.9], [2.0, 1.35, -7.9]], look: [[0, 1.5, -3], [0, 1.75, -2.5]], fov: [44, 37], hand: 0.6, key: () => [[-0.6, 2.4, -8.6], [0, 1.4, -4]] }, // from the sheet, back at them. She has been there the whole time
     { t: ASK, pos: [[-3.4, 1.5, -8.4], [-4.1, 1.75, -9.1]], look: [[-6.6, 2.0, -9.7], [-6.7, 2.05, -9.7]], fov: [46, 40], hand: 0.6, key: () => [[-3.2, 0.6, -7.6], [-6.6, 2.0, -9.7]] }, // where he speaks from
     { t: FLOOR, pos: [[hx + 1.9, 0.62, hz - 2.7], [hx + 1.55, 0.45, hz - 2.3]], look: [[hx - 0.2, 1.2, hz + 0.3], [hx - 0.1, 0.95, hz + 0.2]], fov: [50, 46], hand: 1, ease: 'line', key: () => [[hx + 2.4, 2.4, hz - 3], [hx, 1.1, hz]] }, // his voice, and the boards start to glow
@@ -61,7 +63,7 @@ export default function truth(c) {
   const inFilm = T => T >= R[0] && T < SHEETS;
   return {
     cast, shots, handover: 1, get room() { return 'workshop'; },
-    state(T, V) { for (const id in V.lights) if (id !== 'workshop') V.lights[id] = 'dim'; V.lights.workshop = T < TURN ? 'film' : T > FLOOR + 1.2 ? 'red' : 'dim'; V.flags = { ...V.flags, film_done: 1 }; V.puz = { ...V.puz, film: { p: 1, run: T < TURN ? 1 : 0 } }; },
+    state(T, V) { for (const id in V.lights) if (id !== 'workshop') V.lights[id] = 'dim'; V.lights.workshop = T < TURN ? 'film' : T > FLOOR + 1.2 ? 'red' : 'dim'; V.flags = { ...V.flags, film_done: 1 }; V.puz = { ...V.puz, film: { p: 1 + Math.min(1, Math.max(0.001, (T - SHEETS) / LEFT_S)), run: T < TURN ? 1 : 0, near: T < STAND ? 1 : 0 } }; },
     tick(T, dt, cam) {
       c.T = T; const s = cam.shot; mark('lens', s.pos); mark('sheet', SHEET); mark('tubes', [-6.6, 2, -9.6]); mark('mid', [0, 1.2, -5]); mark('floor', [HOLE[0], 0, HOLE[1]]);
       for (const p of pulls) { // the ankle and the hand must meet, wherever this is
@@ -71,7 +73,7 @@ export default function truth(c) {
       }
       if (!free && T >= SHEETS) c.actors.replayCatch(pulls[0].rec, { t: 9 }); // and put it away
       // the sheet: tonight, then plain light, then somebody standing in it
-      const up = smooth(SHEETS + 0.9, SHEETS + 2.4, T); sh.visible = T >= SHEETS && T < TURN && up > 0; if (sh.visible) { fig.draw(smooth(TURN - 0.9, TURN - 0.2, T) * 0.35, false); sh.position.set(0.1 + Math.sin(T * 1.1) * 0.015, SCREEN.y - (1 - up) * 1.9 - 0.15, SCREEN.z + 0.17); sh.scale.set(2.3, 2.6, 1); sh.material.opacity = 0.93; }
+      const up = smooth(STAND + 0.9, STAND + 2.4, T); sh.visible = T >= SHEETS && T < TURN && up > 0; if (sh.visible) { fig.draw(smooth(TURN - 0.9, TURN - 0.2, T) * 0.35, false); sh.position.set(0.1 + Math.sin(T * 1.1) * 0.015, SCREEN.y - (1 - up) * 1.9 - 0.15, SCREEN.z + 0.17); sh.scale.set(2.3, 2.6, 1); sh.material.opacity = 0.93; }
       if (T >= SHEETS && T < FLOOR + 1) c.light(0, 2.1, SCREEN.z + 1.3, 0xffd9a0, T < TURN ? 6 : 9, 12);
       // under the boards
       const heat = smooth(FLOOR + 1.6, MOVE, T) * (1 - smooth(GONE + 0.15, GONE + 0.8, T)); crack.material.opacity = heat * (T < HAND ? 0.4 : 0.8); crack.visible = heat > 0.01; if (heat > 0.01) c.light(HOLE[0], 0.4, HOLE[1], 0xff7a30, 9 * heat, 5.5);

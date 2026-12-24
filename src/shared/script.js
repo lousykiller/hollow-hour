@@ -210,6 +210,7 @@ export const SCRIPT = {
   a6_replay_2: { who: 'wren', text: 'She was in front. So whose hand is that?', dur: 5 },
   a6_replay_3: { who: 'wren', text: 'It was him. She was pulling us OUT.', dur: 5 },
   a6_replay_none: { who: 'wren', text: 'She never caught any of you. She was only ever trying to.', dur: 5 },
+  a6_replay_threw: { who: 'wren', text: 'We threw things at her. We threw a LOT of things at her.', dur: 5 }, // after a6_replay_3, only if somebody knocked the Hush off a friend tonight
   a6_voice_ask_1: { who: 'voice', text: 'I did ask you to stay in the light.', dur: 4 },
   a6_voice_ask_2: { who: 'voice', text: 'One more minute. It is all I have ever asked for.', dur: 5 },
   a6_wren_move: { who: 'wren', text: 'MOVE!', dur: 1.5 },
@@ -611,6 +612,27 @@ export const SCRIPT = {
   bark_hush_dex: { who: 'dex', tag: 'bark', text: 'HUSH! Behind us! GO!' },
   bark_hush_ivy: { who: 'ivy', tag: 'bark', text: 'The Hush. Right there. RIGHT THERE!' },
   hush_near: { who: 'party', tag: 'bark', text: ["Shh. It's the Hush.", 'Humming. Do you hear humming?'] }, // whispered, when her humming comes near and nobody is being hunted
+  // ---------- The grab, in any chase. docs/STORY.md, "The grab". Shouted, and short: nobody listens to a sentence while running ----------
+  grab_held_milo: { who: 'milo', tag: 'bark', text: 'Nope! Nope! NOPE!' }, // the first grab: tap to tear free
+  grab_held_sage: { who: 'sage', tag: 'bark', text: 'Let GO of me!' },
+  grab_held_dex: { who: 'dex', tag: 'bark', text: 'Get OFF! Get OFF!' },
+  grab_held_ivy: { who: 'ivy', tag: 'bark', text: 'Not me, not me, not ME!' },
+  grab_free_milo: { who: 'milo', tag: 'bark', text: 'Ha! Too SLIPPERY!' },
+  grab_free_sage: { who: 'sage', tag: 'bark', text: "I'm loose! GO!" },
+  grab_free_dex: { who: 'dex', tag: 'bark', text: "That all you've GOT?" },
+  grab_free_ivy: { who: 'ivy', tag: 'bark', text: 'Run run run run!' },
+  grab_stuck_milo: { who: 'milo', tag: 'bark', text: 'Little HELP here!' }, // the second grab, with friends about: they cannot get out alone
+  grab_stuck_sage: { who: 'sage', tag: 'bark', text: "I can't get loose!" },
+  grab_stuck_dex: { who: 'dex', tag: 'bark', text: 'Somebody! HELP!' },
+  grab_stuck_ivy: { who: 'ivy', tag: 'bark', text: 'Anybody! ANYBODY!' },
+  grab_got_milo: { who: 'party', tag: 'bark', text: "Milo's caught! Throw something!" }, // said by whoever sees it, never by the one who is held
+  grab_got_sage: { who: 'party', tag: 'bark', text: "Sage's caught! Throw something!" },
+  grab_got_dex: { who: 'party', tag: 'bark', text: "Dex's caught! Throw something!" },
+  grab_got_ivy: { who: 'party', tag: 'bark', text: "Ivy's caught! Throw something!" },
+  grab_down: { who: 'party', tag: 'bark', text: "I'm down! I'm DOWN!" }, // the second grab was not broken in time
+  grab_up: { who: 'party', tag: 'bark', text: ['Up. Up. UP!', 'Come on. I got you.'] }, // whoever is helping, while it lasts
+  host_grab: { who: 'voice', text: 'The first time, one can wriggle free. The second time, one needs a friend.' }, // once a night, when the first chase with a grab in it is over
+  host_grab_alone: { who: 'voice', text: 'The first time, one can wriggle free. There is no second time.' }, // the same, for one player alone
   // The rhyme the lost children made up, scratched on the inside of hiding places, in different hands. Never in the first visit
   hide_rhyme_1: { who: 'house', tag: 'chalk', text: 'HUSH IS HUMMING, RUN AND HIDE' },
   hide_rhyme_2: { who: 'house', tag: 'chalk', text: "HUSH IS QUIET, SHE'S OUTSIDE" },

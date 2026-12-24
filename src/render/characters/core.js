@@ -417,6 +417,13 @@ export class Poser {
   scale(bone, s) { const i = this.i(bone); if (i >= 0) this.t[i + 6] *= s; }
   apply(dt, key, snap = false) {
     const { t, out, off, vel } = this;
+    if (this.glide && dt > 0) { // the four you can be: a limb keeps the speed it had into the next pose, it does not only keep its place
+      const n = t.length, last = this.last ||= new Float32Array(n), went = this.went ||= new Float32Array(n), goal = this.goal ||= new Float32Array(n);
+      if (this.turned) { for (let i = 0; i < n; i++) vel[i] = i % CH < 3 ? clamp(went[i] - (t[i] - goal[i]) / dt, -9, 9) : i % CH < 6 ? clamp(went[i] - (t[i] - goal[i]) / dt, -2, 2) : 0; this.turned = false; }
+      for (let i = 0; i < n; i++) { went[i] = (out[i] - last[i]) / (this.dt || dt); last[i] = out[i]; goal[i] = t[i]; }
+      if (key !== this.key && !this.first && !snap) { for (let i = 0; i < n; i++) if (i % CH < 6) out[i] += clamp(went[i], -12, 12) * dt; this.turned = true; }
+      this.dt = dt;
+    }
     if (key !== this.key) {
       if (!this.first && !snap) for (let i = 0; i < t.length; i++) {
         let d = out[i] - t[i]; if (i % CH < 3) d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -425,7 +432,7 @@ export class Poser {
       this.key = key; this.first = false;
     }
     const w = this.omega, e = Math.exp(-w * dt);
-    for (let i = 0; i < t.length; i++) {
+    if (this.turned) for (let i = 0; i < t.length; i++) out[i] = t[i] + off[i]; else for (let i = 0; i < t.length; i++) {
       const tmp = (vel[i] + w * off[i]) * dt; vel[i] = (vel[i] - w * tmp) * e; off[i] = (off[i] + tmp) * e;
       out[i] = t[i] + off[i];
     }

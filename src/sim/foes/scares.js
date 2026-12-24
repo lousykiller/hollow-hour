@@ -4,18 +4,20 @@ import { ROOMS } from '../../shared/mapdata.js';
 import { upright, dist, near, spawn, drop, setMode, sees, roomOf, clear, size, scare, version, later, yawTo } from './util.js';
 import { startled } from './habits.js';
 import { SCRIPT } from '../../shared/script.js';
+import { filmAt } from '../../shared/film.js';
 const act = s => +(/^a(\d)/.exec(s.step || '')?.[1] ?? -1);
 const alone = (s, p) => upright(s).every(q => q.pid === p.pid || dist(q, p) > 7 || Math.abs(q.y - p.y) > 2);
 // The panes as they are built (WIN in render/world/mansion.js), pulled in to the glass.
 const WIN = [[-15.8, 1.6, 15.8, 'parlor'], [-10.4, 1.6, 15.8, 'parlor'], [-18.8, 1.6, 7, 'parlor'], [-18.8, 1.6, 13, 'parlor'], [-18.8, 1.6, -5.3, 'dining'], [-18.8, 1.6, 1.3, 'dining'], [-12.2, 1.9, -19.8, 'kitchen']];
 // Shut doors with the cold behind them: id, x, z, which way they face the players, the room to stand in.
 const COLD = [['d_kitchen', -14, -8, 180, 'dining'], ['d_cstair', -19, -19, 270, 'kitchen'], ['d_nursery', -11, 9, 270, 'westhall']];
+function closet(api) { const s = api.state, L = ['fo_hide', 'fo_hide_3'].filter(id => api.anchors[id]); if (version(s, 'coats_fall')) L.reverse(); return L.find(id => !s.dir.used?.[id]) || L[0]; }
 const LIST = [
-  // The first one, in the first two minutes: something shifts in the closet by the door, twice. Whoever goes to look gets an armful of small coats. If nobody does, it does not wait.
-  { k: 'coats', urgent: 1, when: s => (s.step === 'a1_plan' || s.step === 'a1_cards') && !s.flags.lesson_hide && s.stepT > 5, go(api, s) {
-    const D = s.dir, C = D.coats ||= { t: api.t, n: 0, at: version(s, 'coats_fall') && api.anchors.fo_hide_3 ? 'fo_hide_3' : 'fo_hide' }, a = api.anchors[C.at], T = api.t - C.t, ps = upright(s).filter(p => p.room === 'foyer' && p.y < 1 && !p.hold); if (!a) return false;
+  // Once she has gone and they are breathing again: something shifts in a closet nobody hid in. Whoever goes to look gets an armful of small coats. If nobody does, it does not wait.
+  { k: 'coats', urgent: 1, when: s => s.flags.lesson_hide && !s.lesson && !s.visit && (s.step === 'a1_plan' && s.stepT > 14 || s.step === 'a1_cards' && s.stepT > 4), go(api, s) {
+    const D = s.dir, C = D.coats ||= { t: api.t, n: 0, at: closet(api) }, a = api.anchors[C.at], T = api.t - C.t, ps = upright(s).filter(p => p.room === 'foyer' && p.y < 1 && !p.hold); if (!a) return false;
     const r = a.ry * Math.PI / 180, o = { x: a.x - Math.sin(r) * 1.1, y: 0, z: a.z - Math.cos(r) * 1.1 }, e = { x: a.x, y: a.y, z: a.z, ry: a.ry }; if (T > 2 + C.n * 6 && C.n < 5) { C.n++; api.sfx(C.n % 2 ? 'rattle' : 'knock', a.x, 1, a.z); }
-    const p = ps.filter(p => dist(p, o) < (T > 14 ? 2.6 : 1.5) && (T > 14 || sees(api, p, dist(p, o) < 0.7 ? e : o, 1, 7) || Math.abs(yawTo(p, e) - p.yaw) < 0.8)).sort((x, y) => dist(x, a) - dist(y, a))[0]; if (!p && (T < 28 || !ps.length)) return false;
+    const p = ps.filter(p => dist(p, o) < (T > 14 ? 2.6 : 1.5) && (T > 14 || sees(api, p, dist(p, o) < 0.7 ? e : o, 1, 7) || Math.abs(yawTo(p, e) - p.yaw) < 0.8)).sort((x, y) => dist(x, a) - dist(y, a))[0]; if (Object.values(s.players).some(q => q.hide === C.at) || !p && (T < 28 || !ps.length || !api.quiet() && T < 45)) return false;
     api.sfx('door_slam', a.x, 1, a.z); api.shake(0.3); s.flags.coats_out = 1; if (SCRIPT.first_coats) later(api, 3, 'first_coats'); if (!p) return { k: 'coats_pile', sfx: 'scare_sting', lead: 0, ...e }; // nobody came. It bursts anyway
     api.emit({ t: 'scare', k: 'coats_pile', soft: 1, ...e }); return { k: 'coats_fall', to: p.pid, lead: 0, ...e }; } },
   { k: 'chairs', when: s => s.step === 'a1_cards' && s.flags.card_first, go(api, s) { const t = api.anchors.di_table, o = { x: t.x, y: t.y, z: t.z }; if (!upright(s).some(p => near(p, t, 9)) || upright(s).some(p => sees(api, p, o, 0.9, 14))) return false; s.flags.chairs_out = 1; return { k: 'chairs', ...o }; } },
@@ -31,7 +33,7 @@ const LIST = [
   { k: 'portrait', when: s => act(s) === 5, go(api, s) { const a = api.anchors.ga_today, seen = s.dir.seen ||= {}; for (const p of upright(s)) { const n = near(p, a, 3), q = seen[p.pid] ||= { n: 0, in: 0 }; if (n && !q.in) { q.n++; q.in = 1; if (q.n >= 2) return { k: 'portrait_shut', to: p.pid, x: a.x, y: a.y + 1.5, z: a.z }; } else if (!n) q.in = 0; } return false; } },
   { k: 'waltz', urgent: 1, when: s => s.step === 'a5_latch', go(api, s) { const n = api.noises.find(q => q.r >= 9 && q.x > 11 && q.z < 0); if (!n) return false; if (s.boss) { s.boss.stop = 2; s.boss.stopped = 1; } return { k: 'waltz_stop', x: n.x, y: n.y, z: n.z }; } },
   // The film has been running a little while. She is in the beam, behind them, hands at her sides. Nobody is told.
-  { k: 'beam', urgent: 1, when: s => s.step === 'a6_film' && s.puz.film?.run && s.puz.film.p > 0.22 && s.puz.film.p < 0.9, go(api, s) { const h = api.anchors.ws_hush; if (!s.foes.hush) spawn(s, 'hush', 'hush', { x: h.x, y: h.y, z: h.z + 1.2, ry: 0 }, 'still'); return { k: 'projector_shadow', x: h.x, y: h.y, z: h.z + 1.2 }; } },
+  { k: 'beam', urgent: 1, when: s => s.step === 'a6_film' && s.puz.film?.run && s.puz.film.p > filmAt(0.22) && s.puz.film.p < filmAt(0.9), go(api, s) { const h = api.anchors.ws_hush; if (!s.foes.hush) spawn(s, 'hush', 'hush', { x: h.x, y: h.y, z: h.z + 1.2, ry: 0 }, 'still'); return { k: 'projector_shadow', x: h.x, y: h.y, z: h.z + 1.2 }; } },
   { k: 'behind', urgent: 1, when: s => s.step === 'a6_give' && s.stepT > 10 && !s.foes.hush, go(api, s) { const h = api.anchors.ws_hush; if (!s.foes.hush) spawn(s, 'hush', 'hush', { x: h.x, y: h.y, z: h.z + 1.2, ry: 0 }, 'still'); return { k: 'hush_behind', x: h.x, y: h.y, z: h.z }; } },
 ];
 // Small personal things that can repeat, for whoever is alone.
@@ -47,11 +49,11 @@ export default {
       if (C.hold > 0) { C.hold -= dt; const p = s.players[C.p]; if (p) h.yaw = Math.atan2(h.x - p.x, h.z - p.z); if (C.hold <= 0) { setMode(h, 'chase'); C.v = 8; } }
       else { const m = Math.min(d, (C.v || 2.3) * dt); h.yaw = Math.atan2(h.x - C.x, h.z - C.z); if (d < 0.2) { drop(s, 'hush'); api.music('calm'); } else { h.x += (C.x - h.x) / d * m; h.z += (C.z - h.z) / d * m; } }
     }
-    if (s.scene || s.visit || s.wolf || s.chase && s.chase.ph !== 'dread' || (s.boss && s.step !== 'a5_latch')) return;
+    if (s.scene || s.foes.onemore || s.visit || s.wolf || s.chase && s.chase.ph !== 'dread' || (s.boss && s.step !== 'a5_latch')) return;
     for (const c of LIST) { if (D.done[c.k] || !c.when(s) || (!c.urgent && api.t - D.last < (D.gap ||= 40 + api.rng() * 35))) continue; const e = c.go(api, s); if (!e) continue; D.done[c.k] = 1; D.gap = 0; if (!c.urgent || c.k !== 'waltz') D.last = api.t; scare(api, { lead: 1.3, ...e }); if (e.k !== 'projector_shadow') startled(s, e.to || null); return; }
     if (act(s) < 1 || s.boss || s.arm) return; D.soft -= dt; if (D.soft > 0 || api.t - D.last < 25) return; const ps = upright(s), lone = ps.filter(p => alone(s, p)), p = (lone.length ? lone : ps)[Math.floor(api.rng() * (lone.length || ps.length))]; if (!p) return;
     D.soft = 45 + api.rng() * 50; const a = p.yaw + Math.PI + (api.rng() - 0.5) * 1.2; api.emit({ t: 'scare', k: SOFT[Math.floor(api.rng() * SOFT.length)], to: p.pid, soft: 1, x: +(p.x - Math.sin(a) * 2).toFixed(2), y: p.y, z: +(p.z - Math.cos(a) * 2).toFixed(2) });
   },
   // Hiding places upstairs: the third time, somebody is already in there. It is Pip.
-  event(api, ev) { const s = api.state; if (ev.t !== 'hide') return; if (act(s) === 3 && s.players[ev.pid]?.y > 3) { const D = s.dir; D.up = (D.up || 0) + 1; if (D.up >= 3 && !D.done.wardrobe) { D.done.wardrobe = 1; const p = s.players[ev.pid]; scare(api, { k: 'wardrobe_pip', to: ev.pid, x: p.x, y: p.y + 1.2, z: p.z }); } } },
+  event(api, ev) { const s = api.state; if (ev.t !== 'hide') return; const U = s.players[ev.pid]?.hide; if (U && s.visit) (s.dir.used ||= {})[U] = 1; if (act(s) === 3 && s.players[ev.pid]?.y > 3) { const D = s.dir; D.up = (D.up || 0) + 1; if (D.up >= 3 && !D.done.wardrobe) { D.done.wardrobe = 1; const p = s.players[ev.pid]; scare(api, { k: 'wardrobe_pip', to: ev.pid, x: p.x, y: p.y + 1.2, z: p.z }); } } },
 };

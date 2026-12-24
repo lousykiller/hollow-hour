@@ -55,6 +55,11 @@ function elsewhere(api, f, p) {
 /** Something happened that she would want to look at. It only shortens a rest that has already lasted a while. */
 export function cue(api, at, sec = HUSH.cueIn) { const f = api.state.foes.hush; if (!f?._roam || !(f._rest > sec) || (f._off || 0) < HUSH.cueAfter) return false; f._rest = sec; f._at = null; f._lure = { x: at.x, y: at.y, z: at.z }; return true; }
 
+// They say her name, so that everybody learns it. When she starts to hunt somebody, and in a whisper when her humming comes near and nobody is hunted.
+const SHOUT = 170, NEAR = { r: 12, gap: 260, most: 3, first: 40 };
+function shout(api, p) { const s = api.state; if (!p || p.st !== 'ok' || s.t < (s.flags.hush_shout || 0)) return; if (api.say('bark_hush_' + p.char, { who: p.pid }) !== false) s.flags.hush_shout = Math.round(s.t + SHOUT); }
+function whisper(api, f) { const s = api.state, M = s.hush_near ||= { n: 0, at: s.t + NEAR.first }; if (M.n >= NEAR.most || s.t < M.at || f.mode !== 'glide' || f._bye || f.aware > 0 || s.chase || !api.quiet()) return; const p = upright(s).filter(q => near(q, f, NEAR.r) && Math.abs(q.y - f.y) < 2 && !clear(api, q, f, 1.5, 1.8)).sort((a, b) => dist(a, f) - dist(b, f))[0]; if (p && api.say('hush_near', { who: p.pid }) !== false) { M.n++; M.at = s.t + NEAR.gap; } }
+
 export default {
   id: 'hush',
   step(api, dt) {
@@ -66,6 +71,7 @@ export default {
     if (f._rest > 0) { f._off = (f._off || 0) + dt; const n = f._rest > HUSH.cueIn && api.noises.reduce((b, q) => (q.pid && q.r >= HUSH.loud && (!b || q.r > b.r) ? q : b), null); if (n) cue(api, n);
       f._rest -= dt * (awake(s).length ? 1 : 0); if (f._rest < 6) f._at ||= place(api, f); s.foes_near = f._rest < 6 ? { in: Math.max(0, Math.round(f._rest)), ...(f._at && { x: f._at.x, y: f._at.y, z: f._at.z }) } : null; /* a dog can tell, and so can the dollhouse */ if (f._rest <= 0 && !arrive(api, f)) f._rest = 4; return; }
     trail(f, api.t); const ps = upright(s), mode = f.mode;
+    whisper(api, f);
     if (mode === 'grab') { if (f.modeT > 1.6) rest(api, f, by(s, HUSH.rest)); return; }
     if (mode === 'peer' || mode === 'count') return this.gap(api, f, ps, dt);
     if (mode === 'still') { if (f.modeT > 2) setMode(f, 'glide'); return; }
@@ -74,7 +80,7 @@ export default {
     if (gagged(api, f, dt, ['lampshade', 'piano', 'toilet'])) { setMode(f, 'listen'); return; }
     // light: a two second stall, then she hurries
     f._lit = Math.max(0, (f._lit || 0) - dt); f._hur = Math.max(0, (f._hur || 0) - dt); f.hurry = f._hur > 0 ? 1 : 0;
-    if (mode === 'flinch') { if (mine(s)) f._t += dt; if (f.modeT > HUSH.stall) { f._hur = HUSH.hurryT; f._lit = HUSH.stallCd; const c = s.players[f.tgt]; if (c && !s.chase && (inLamp(s, c) || barred(api, roomOf(api, c)))) return bye(api, f, by(s, HUSH.rest)); /* a light in her face, from somewhere she will not go: that is enough for one night */ if (f.aware >= 1) { setMode(f, 'chase'); if (!s.chase && c) { scare(api, { k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: c.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); f._pre = pause(f, c); } this.start(s, f); } else setMode(f, 'listen'); } return; }
+    if (mode === 'flinch') { if (mine(s)) f._t += dt; if (f.modeT > HUSH.stall) { f._hur = HUSH.hurryT; f._lit = HUSH.stallCd; const c = s.players[f.tgt]; if (c && !s.chase && (inLamp(s, c) || barred(api, roomOf(api, c)))) return bye(api, f, by(s, HUSH.rest)); /* a light in her face, from somewhere she will not go: that is enough for one night */ if (f.aware >= 1) { setMode(f, 'chase'); if (!s.chase && c) { scare(api, { k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: c.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); f._pre = pause(f, c); } this.start(api, f); } else setMode(f, 'listen'); } return; }
     if (!f._lit) { const p = ps.find(q => lit(api, q, f, HUSH.lightCone, HUSH.lightR, 1.8)); if (p) { f.tgt = p.pid; f.aware = 1; f._see = { x: p.x, y: p.y, z: p.z }; f._seenT = 0; f._rch = null; setMode(f, 'flinch'); api.sfx('hush_flinch', f.x, f.y + 2, f.z); return; } }
     // senses
     let best = null, bv = 0; for (const p of ps) { if (!canCatch(api, p)) continue; const d = dist(f, p), r = p.torch ? HUSH.sightTorch : HUSH.sight * (p.sneak ? 0.7 : 1); if (d > r || Math.abs(p.y - f.y) > 2.2) continue; if (d > 1.8 && Math.abs(wrap(yawTo(f, p) - f.yaw)) > HUSH.cone / 2 + (mode === 'chase' ? 1 : 0)) continue; if (!clear(api, f, p, 2, 1.2)) continue; const v = 1.4 - d / r + taste(s, p) * 0.12; if (v > bv) { bv = v; best = p; } }
@@ -82,7 +88,7 @@ export default {
     if ((mode === 'chase' || mode === 'reach') && mine(s)) return this.hunt(api, f, ps, best, dt, out);
     if (best) { f.tgt = best.pid; f.aware = Math.min(out(best) ? 0.9 : 1, f.aware + dt * (0.5 + bv * 1.3)); f._see = { x: best.x, y: best.y, z: best.z }; turn(f, face(f, best), 3, dt);
       if (out(best)) { if ((f._eyed = (f._eyed || 0) + dt) > HUSH.eyed) { f._eyed = 0; return bye(api, f, by(s, HUSH.rest)); } } else f._eyed = 0; // you are where she will not go. She looks at you for a while from the dark, and leaves
-      if (f.aware >= 1) { setMode(f, "chase"); this.start(s, f); f._pre = pause(f, best); scare(api, { k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: best.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); api.stat?.(best.pid, 'spotted', 1); }
+      if (f.aware >= 1) { setMode(f, "chase"); this.start(api, f); f._pre = pause(f, best); scare(api, { k: 'hush_spot', x: f.x, y: f.y, z: f.z, to: best.pid }); api.sfx('hush_spot', f.x, f.y + 2, f.z); api.music('hunt'); api.stat?.(best.pid, 'spotted', 1); }
       else if (f.aware > 0.35) { setMode(f, 'listen'); } if (f.aware > 0.35) return; }
     else f.aware = Math.max(0, f.aware - dt * 0.25);
     // somebody is breathing in there
@@ -110,7 +116,7 @@ export default {
   haunt(api, f, p) { // she lost you: she looks first where you like to hide
     const s = api.state, a = p && api.anchors[lastHide(s, p.pid)]; return a && Math.abs(a.y - f.y) < 2 && dist(a, f) < 16 && !barred(api, roomOf(api, a)) ? { x: a.x, y: a.y, z: a.z, why: 'hide', at: a.id } : null;
   },
-  start(s, f) { if (!s.chase) { s.hunts = (s.hunts || 0) + 1; s.chase = { id: 'h' + s.hunts, leg: 0, gap: 9, heat: 0.7, t: 0 }; f._t = 0; } f._seenT = 0; },
+  start(api, f) { const s = api.state; shout(api, s.players[f.tgt]); if (!s.chase) { s.hunts = (s.hunts || 0) + 1; s.chase = { id: 'h' + s.hunts, leg: 0, gap: 9, heat: 0.7, t: 0 }; f._t = 0; } f._seenT = 0; },
   catch(api, f, p) { if (mine(api.state) && tearLoose(api, f, p, 'hush')) { f._pre = 2.4; f._slow = 0.6; f._t = Math.min(f._t, 14); return; } over(api.state); return caught(api, f, p, 'hush'); }, // an ordinary hunt: friends get their 20 s to wake you
   walk(api, f, to, speed, dt, round) { // halts at night-lights and thresholds she will not cross
     const s = api.state, x = f.x, y = f.y, z = f.z, r = go(api, f, to, speed, dt, round ? { path: { avoid: lamps(s, f) } } : {}), L = inLamp(s, f), now = roomOf(api, f);
@@ -137,7 +143,7 @@ export default {
   // A gap she cannot fit into. She looks in. Then she covers her face and counts, as she always did, and goes away. Whoever is in there is safe, and so is everybody else while she counts.
   gap(api, f, ps, dt) {
     const s = api.state, a = api.anchors[f._gap], m = mouthOf(a, POWER.stand); f._spot = null; f.x += (m.x - f.x) * Math.min(1, dt * 5); f.z += (m.z - f.z) * Math.min(1, dt * 5); turn(f, face(f, a), 6, dt); if (s.chase) { s.chase.gap = 1.5; s.chase.heat = 1; }
-    if (f.mode === 'peer') { const p = ps.find(q => canCatch(api, q) && near(q, m, 1.3)); if (p) { f.tgt = p.pid; f._see = { x: p.x, y: p.y, z: p.z }; setMode(f, 'chase'); this.start(s, f); f._pre = 0.5; return; } if (f.modeT > POWER.peer) { setMode(f, 'count'); over(s); api.music('calm'); } return; }
+    if (f.mode === 'peer') { const p = ps.find(q => canCatch(api, q) && near(q, m, 1.3)); if (p) { f.tgt = p.pid; f._see = { x: p.x, y: p.y, z: p.z }; setMode(f, 'chase'); this.start(api, f); f._pre = 0.5; return; } if (f.modeT > POWER.peer) { setMode(f, 'count'); over(s); api.music('calm'); } return; }
     if (f.modeT > POWER.count) bye(api, f, by(s, HUSH.rest));
   },
   event(api, ev) { const f = api.state.foes.hush; if (ev.t === 'wipe' && f && f._roam) rest(api, f, 25); },

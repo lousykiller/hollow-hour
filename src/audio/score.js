@@ -4,6 +4,7 @@
 
 // Whose rooms are whose. g and lp: how it is heard there (the Host's record plays in the parlor; elsewhere it comes through a wall).
 import { decode, MUSIC_HZ } from './decode.js';
+import { LEAD } from '../shared/scenes.js';
 export const AREA = {
   yard: { k: 'yard', who: null }, foyer: { k: 'host', who: 'host', g: 0.5, lp: 1100 }, guestroom: { k: 'host', who: null, g: 0.3, lp: 700 }, parlor: { k: 'host', who: 'host' }, dining: { k: 'host', who: 'host', g: 0.7, lp: 2200 },
   kitchen: { k: 'kitchen', who: 'suet' }, cellar: { k: 'kitchen', who: 'suet', g: 0.8, lp: 1500 }, cellarstair: { k: 'kitchen', who: 'suet', g: 0.6, lp: 900 },
@@ -34,7 +35,7 @@ export function cue(s, room, tense = false) {
   if (!s) return null;
   if (s.lobby) return { k: 'title' };
   const F = s.flags || {}, sc = s.scene?.k, m = F.music;
-  if (sc === 'years') return { k: 'years', once: 1, ...SHORT };
+  if (sc === 'years') return s.t - s.scene.t0 < LEAD ? null : { k: 'years', once: 1, ...SHORT };
   if (sc === 'minute' || s.step === 'end_minute' && s.stepT < 22) return { k: 'minute', once: 1, ...SHORT };
   if (sc === 'credits' || F.credits) return { k: 'credits' };
   if (F.dawn) return { k: 'dawn', fade: 4 };
@@ -144,13 +145,14 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
   function noise(k, o) { const g = graph(), id = whoNow; if (!has(k) && !index?.sounds?.[k]) return; buffer(k).then(b => { if (!b || whoNow !== id) return; const v = play(b, { bus: g.amb, prio: 2, ...o }); if (k.startsWith('build')) climb = v; }); }
 
   // You hear the Hush before you see her: her hum hangs in the air where she is. Far off it is hurried and a little sharp; the nearer she
-  // comes, the slower and truer it gets, until it is exactly the lullaby. It stops when she has seen you.
+  // comes, the slower and truer it gets, until it is exactly the lullaby. Players are told a rule, and it has to be true all night: when she stops to
+  // listen, or has seen you, it stops DEAD. When she leaves, it goes away into the distance. Never the other way round.
   let hum = null;
-  const HUMS = ['glide', 'listen', 'idle', 'still', 'flinch', 'carry'];
+  const HUMS = ['glide', 'idle', 'carry'], AWAY = 5;
   function hush() {
-    const h = state?.foes?.hush, e = ear(), g = graph(), ac = ctx(), on = h && h.vis !== 0 && h.vis !== false && e && HUMS.includes(h.mode) && !state.chase && !state.scene && !state.flags?.hush_voice && has('hush-hum');
+    const h = state?.foes?.hush || state?.visit?.far, e = ear(), g = graph(), ac = ctx(), on = h && h.vis !== 0 && h.vis !== false && e && (!h.mode || HUMS.includes(h.mode)) && !state.chase && !state.scene && !state.flags?.hush_voice && has('hush-hum');
     const t = ac.currentTime;
-    if (!on) { if (hum?.src) { hum.out.gain.setTargetAtTime(0, t, 0.25); const x = hum; try { x.src.stop(t + 1.5); } catch { /* over */ } x.src.onended = () => x.out.disconnect(); } hum = null; return; }
+    if (!on) { if (hum?.src) { const gone = !h || h.vis === 0 || h.vis === false, x = hum; x.out.gain.cancelScheduledValues(t); x.out.gain.setTargetAtTime(0, t, gone ? AWAY / 4 : 0.03); if (gone) { x.lp.frequency.setTargetAtTime(260, t, AWAY / 4); x.wet.gain.setTargetAtTime(1, t, 0.8); } try { x.src.stop(t + (gone ? AWAY : 0.4)); } catch { /* over */ } x.src.onended = () => x.out.disconnect(); } hum = null; return; }
     if (!hum) { const me = hum = {}; buffer('hush-hum').then(b => { if (!b || hum !== me) { if (hum === me) hum = null; return; } const [, a, z] = index.tracks['hush-hum'], s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = Math.min(z, b.duration); const lp = ac.createBiquadFilter(), out = ac.createGain(), pan = ac.createStereoPanner(), wet = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 500; out.gain.value = 0; wet.gain.value = 0.7; s.connect(lp); lp.connect(out); out.connect(pan); pan.connect(g.amb); if (g.large) { pan.connect(wet); wet.connect(g.large); } s.start(ac.currentTime, a); Object.assign(me, { src: s, lp, out, pan, wet }); }); return; }
     if (!hum.src) return;
     const dx = h.x - e.x, dz = h.z - e.z, dy = Math.abs(h.y + 1.5 - e.y), flat = Math.hypot(dx, dz), d = flat + dy, near = clamp(1 - (d - 2) / 24, 0, 1), floor = dy > 2.5;
@@ -159,9 +161,10 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
   }
 
   return {
-    /** One recorded one-off by name, for this phone only: audio.cue('steps_after', { x, y, z }) or flat with { pan }. Returns its length, 0 if unknown. */
-    cue(k, o = {}) { const s = index?.sounds?.[k]; if (!s || !ctx() || !graph()) return 0; wait(buffer(k).then(b => b && play(b, { bus: graph().sfx, prio: 7, wet: 0.3, ...o, vol: (o.vol ?? 1) * s[2] * 1.4 }))); return s[1]; },
-    load, tick, warm(keys) { for (const k of keys) if (has(k)) bytes(k); }, // fetch now what a scene will need on the beat
+    /** One recorded one-off by name, for this phone only: audio.cue('steps_after', { x, y, z }) or flat with { pan }. Returns its length, 0 if unknown.
+     *  A sound marked loud in the index skips the compressor, as scares do, unless the player chose gentle. */
+    cue(k, o = {}) { const s = index?.sounds?.[k]; if (!s || !ctx() || !graph()) return 0; wait(buffer(k).then(b => b && play(b, { ...(s[3] && !gentle ? { bus: graph().scare, prio: 9, wet: 0 } : { bus: graph().sfx, prio: 7, wet: s[3] ? 0 : 0.3 }), ...o, vol: (o.vol ?? 1) * s[2] * 1.4 * (s[3] && gentle ? 0.4 : 1) }))); return s[1]; },
+    load, tick, warm(keys) { for (const k of keys) if (has(k) || index?.sounds?.[k]) bytes(k); }, // fetch now what a scene will need on the beat
     playing: () => now?.k || (stand ? '~' + stand : null),
     /** Every frame from the game: s is its state, r the room this player stands in, fear 0..1. */
     follow(s, r, fear = 0) { state = s; tense = tense ? fear > 0.1 : fear > 0.22; if (r) room = r; if (manual !== null && !s.scene) manual = null; if (s.flags?.music === 'hunt' && !s.chase) this.closeness(fear); if (want?.k === 'chase' && !s.chase && ctx()) mute = Math.max(mute, ctx().currentTime + 7); if (manual === null) go(cue(s, room, tense && !(ctx()?.currentTime < mute))); if (tense && now?.k.startsWith('tense')) { close = fear; heat(now, 0.6); } },

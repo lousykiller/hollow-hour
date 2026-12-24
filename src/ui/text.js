@@ -54,7 +54,7 @@ export const WAKE_LINES = ['Who tucked me in?', 'Why are my shoes off?', 'Did I 
 
 // What the connection is doing, in words a tired person understands.
 export const NET = {
-  connecting: 'Knocking on the door...', host: 'The door is open. Waiting for your friends.', client: 'You are in.', migrating: 'Finding your friends again...',
+  connecting: 'Knocking on the door...', slow: 'Nobody has answered yet. Are the four letters right?', host: 'The door is open. Waiting for your friends.', client: 'You are in.', migrating: 'Finding your friends again...',
   direct: 'Strong connection', relay: 'Slower route, still fine', offline: 'No internet', opening: 'Lighting the porch lamp...',
 };
 export const NOTICES = {

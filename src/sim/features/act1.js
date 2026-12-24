@@ -1,5 +1,5 @@
 // Goodnight: the place cards, the piano, the kitchen door.
-import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater, cool } from './lib.js';
+import { P, key, panel, nearP, songOf, verse, flag, doorPos, find, stepT, is, sayLater, cool } from './lib.js';
 import { dealt } from '../../shared/deal.js';
 
 export const SEATS = { n: 'di_seat_1', s: 'di_seat_2', w: 'di_seat_3', e: 'di_seat_4' };
@@ -34,7 +34,7 @@ export const places = {
 
 // Seven keys, one octave. Each has a picture.
 export const KEYS = ['sun', 'door', 'moon', 'ship', 'star', 'bird', 'crown']; // C D E F G A B
-export function playSong(z, k) { // rolling match, so a slip never needs a reset button
+export function playSong(z, k, SONG) { // rolling match, so a slip never needs a reset button
   z.played.push(k); if (z.played.length > 5) z.played.shift();
   return z.played.length === 5 && SONG.every((s, i) => z.played[i] === s);
 }
@@ -45,8 +45,8 @@ export function halves(s, pid) {
   const z = s.puz.piano, here = Object.keys(s.players).filter(p => s.players[p].st !== 'away').sort((a, b) => s.players[a].slot - s.players[b].slot);
   if (here.length < 2 || s.flags.piano_done || z.slips >= 9 || (z.tuned && s.t - z.tunedT > SHARE_S)) return 'ab'; return here.indexOf(pid) % 2 ? 'b' : 'a';
 }
-export const songProgress = z => { for (let n = Math.min(5, z.played.length); n > 0; n--) if (SONG.slice(0, n).every((s, i) => z.played[z.played.length - n + i] === s)) return n; return 0; };
-export const nextNote = z => SONG[songProgress(z) % 5];
+export const songProgress = (z, SONG) => { for (let n = Math.min(5, z.played.length); n > 0; n--) if (SONG.slice(0, n).every((s, i) => z.played[z.played.length - n + i] === s)) return n; return 0; };
+export const nextNote = (z, SONG) => SONG[songProgress(z, SONG) % 5];
 
 export const piano = {
   id: 'piano',
@@ -63,11 +63,11 @@ export const piano = {
     const hush = api.state.foes.hush; if (hush) api.state.flags.hush_listens = api.t; // she stops for her own song
     if (!api.state.flags.piano_done && ++z.n >= 3 && !z.lid) { z.lid = pid; z.lidT = api.t; }   // one player, once: somebody else is in the polish of the lid. Only their phone shows it.
     if (z.n >= 3 && !api.state.flags.host_piano) { flag(api, 'host_piano'); sayLater(api, [1.5, 'host_piano', null, 'a1_piano']); }
-    const before = songProgress(z), right = playSong(z, a.k); if (api.state.flags.piano_done) return;
-    if (!right && songProgress(z) <= before && before > 0) { z.slips++; api.stat(pid, 'wrong', 1); if (z.slips % 6 === 0) api.say('piano_wrong'); }
+    const SONG = songOf(api.state), before = songProgress(z, SONG), right = playSong(z, a.k, SONG); if (api.state.flags.piano_done) return;
+    if (!right && songProgress(z, SONG) <= before && before > 0) { z.slips++; api.stat(pid, 'wrong', 1); if (z.slips % 6 === 0) api.say('piano_wrong'); }
     if (right) {
       if (!(api.has('sheet_a') && api.has('sheet_b'))) { api.say('need_sheets', { to: pid }); z.played.length = 0; return; }
-      if (!z.slips) api.badge('perfect_pitch'); z.played.length = 0; flag(api, 'piano_done'); flag(api, 'verses', 1); api.give('kitchen_key'); api.toast('kitchen_key'); api.stat(pid, 'solves', 1); sayLater(api, [0.5, 'a1_piano_done'], [7, 'a1_voice_song']);
+      if (!z.slips) api.badge('perfect_pitch'); z.played.length = 0; flag(api, 'piano_done'); flag(api, 'verses', 1); api.give('kitchen_key'); api.toast('kitchen_key'); api.stat(pid, 'solves', 1); sayLater(api, [0.5, verse(api.state, 0)], [7, 'a1_voice_song']);
     }
   },
   step(api) { if (!api.state.flags.sheet_whole && api.has('sheet_a') && api.has('sheet_b')) { flag(api, 'sheet_whole'); find(api, null, 'note_sheet'); api.emit({ t: 'note', id: 'note_sheet' }); } },
@@ -76,7 +76,7 @@ export const piano = {
     for (const s of ['sheet_a', 'sheet_b']) if (it[s]) out.push({ go: it[s], use: 'items:' + s });
     if (out.length) return out;
     if (!z.tuned) return [{ go: 'pa_piano', hold: 'piano:play', secs: 1.5 }];
-    return [{ go: 'pa_piano', puz: 'piano', a: { k: nextNote(z) } }];
+    return [{ go: 'pa_piano', puz: 'piano', a: { k: nextNote(z, songOf(api.state)) } }];
   },
 };
 
