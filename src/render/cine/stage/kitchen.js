@@ -15,9 +15,10 @@ export function cookAgain(c) {
   const mark = (id, p) => { const h = c.marks[id] ||= [0, 0, 0]; h[0] = p[0]; h[1] = p[1]; h[2] = p[2]; };
   const row = S.map((_, i) => i).filter(i => i !== clumsy).concat(clumsy); // in single file, and whoever finds the pan comes last
   row.forEach((i, k) => {
-    const p = S[i], end = i === clumsy, [x, z] = end ? LAST : KITCHEN_AT[k], v = 1.25, z0 = -8.5 + (end ? 0.9 : 0), yaw = Math.atan2(x - REST[0], z - REST[1]) * 180 / Math.PI;
-    const there = end ? at.tread : at.tread - 0.5 - (n - 2 - k) * 0.35, d = Math.hypot(x + 14, z + 9) + Math.abs(-9 - z0), t0 = there - d / v;
-    const path = [[Math.min(0, t0), -14, z0 + 1.2], [Math.min(0.01, t0 + 0.01), -14, z0 + 1.2], [there - Math.hypot(x + 14, z + 9) / v, -14, -9], [there, x, z], [there + 0.6, x, z, end ? 0 : x < -14 ? -12 : 12]];
+    const p = S[i], end = i === clumsy, [x, z] = end ? LAST : k === 2 ? [-16.0, -10.35] : k || n < 4 ? KITCHEN_AT[k] : [KITCHEN_AT[0][0], KITCHEN_AT[0][1] - 0.22], v = 1.25, z0 = -8.5 + (end ? 0.9 : 0), yaw = Math.atan2(x - REST[0], z - REST[1]) * 180 / Math.PI;
+    const there = end ? at.tread : k === 2 ? at.tread - 0.1 : at.tread - 0.5 - (n - 2 - k) * 0.55, wide = x < -15.4, round = wide ? 3.1 : Math.hypot(x + 14, z + 9), d = round + Math.abs(-9 - z0), t0 = there - d / v;
+    const path = [ // wide: round the end of the open door, not through it
+      [Math.min(0, t0), -14, z0 + 1.2], [Math.min(0.01, t0 + 0.01), -14, z0 + 1.2], [there - round / v, -14, -9], ...(wide ? [[there - (round - 1.25) / v, -14.45, -10.15], [there - 0.8 / v, -15.3, -10.12]] : []), [there, x, z], [there + 0.6, x, z, end ? 0 : x < -14 ? -12 : 12]];
     const other = 'at' + (i === hungry ? clumsy : hungry), late = i * 0.12;
     cast['p' + i] = { kind: p.char, variant: p.variant, wear: p.wear, path, acts: [
       [-9, { ...CALM, anim: 'sneak', scared: 1, face: 'scared', look: 'cook' }], [there + 0.1, { ...CALM, anim: 'scared', face: 'scared', look: end ? 'pan' : 'cook' }],
@@ -32,13 +33,13 @@ export function cookAgain(c) {
   const shots = [
     { t: 0, pos: [[-14.2, 0.62, -12.75], [-14.1, 0.45, -12.1]], look: [[-14.0, 1.1, -8.6], [-13.9, 0.62, -9.2]], fov: [52, 44], hand: 0.5, key: () => [[-13.0, 2.3, -11.6], [-14, 0.9, -8.9]] },
     { t: at.near, pos: [[REST[0] + 0.55, 0.3, REST[1] + 1.05], [REST[0] + 0.45, 0.26, REST[1] + 0.85]], look: tall ? [[-14.4, 0.6, -12.5], [-14.4, 0.55, -12.5]] : [[-13.95, 0.42, -12.5], [-13.95, 0.36, -12.5]], fov: [50, 46], hand: 0.2, key: () => [[REST[0] + 0.9, 1.5, REST[1] + 1.0], [REST[0], 0.05, REST[1]]] },
-    { t: at.faces, pos: tall && n > 1 ? [[MID, 1.95, -14.3], [MID, 1.9, -13.9]] : [[MID, 0.95, -12.7], [MID, 1.1, -12.45]], look: [[MID, 0.85, -9.8], [MID, 0.95, -9.8]], fov: n < 2 ? [48, 45] : tall ? [50, 46] : [60, 56], hand: 0.3, key: () => [[-13.0, 2.3, -12.2], [-14.2, 1.1, -9.8]] },
+    { t: at.faces, pos: tall && n > 1 ? [[MID, 1.95, -14.3], [MID, 1.92, -14.15]] : [[MID, 0.95, -12.7], [MID, 1.1, -12.45]], look: [[MID, 0.85, -9.8], [MID, 0.95, -9.8]], fov: n < 2 ? [48, 45] : tall ? [56, 55] : [60, 56], hand: 0.3, key: () => [[-13.0, 2.3, -12.2], [-14.2, 1.1, -9.8]] },
     { t: at.whose, pos: () => [hx - side * 0.8, 1.25, hz - 1.95], look: () => [hx + side * 0.12, 1.2, hz], fov: u => mix(44, 40, u), hand: 0.3, key: () => [[hx + side * 0.8, 2.1, hz - 1.8], [hx, 1.1, hz]] },
     { t: at.cook, pos: see, look: (u, T) => [-14, mix(1.5, 1.85, smooth(at.round, at.say + 1, T)), cz], fov: (u, T) => mix(46, 37, smooth(at.round, at.say + 1.6, T)), hand: 0.6, key: () => [[-12.6, 2.6, -13.2], [-14, 1.5, cz]] },
   ];
   return {
     cast, shots, room: 'kitchen',
-    state(T, V) { V.doors.d_kitchen = { ...V.doors.d_kitchen, at: 1, open: 1 }; V.lights.dining = 'off'; V.lights.kitchen = 'dim'; },
+    state(T, V) { V.doors.d_kitchen = { ...V.doors.d_kitchen, at: 1, open: 1 }; V.lights.dining = 'off'; V.lights.kitchen = T < at.lamps ? 'dim' : 'fail1'; /* the fight begins with every lamp burning (sim/foes/suet.js) */ },
     tick(T) {
       const { lean, dir } = panAt(T - at.tread); axis.set(Math.cos(dir), 0, -Math.sin(dir)); tilt.quaternion.setFromAxisAngle(axis, lean); tilt.position.y = bottom * Math.sin(lean); pan.position.set(REST[0], 0.004, REST[1]);
       mark('pan', [REST[0], 0.05, REST[1]]); mark('cook', [cx, 2, cz]); mark('door', [-14.2, 1.1, -9.6]); S.forEach((p, i) => mark('at' + i, c.head('p' + i))); const h = c.head('p' + hungry); mark('belly', [h[0], 0.7, h[2] - 0.35]);

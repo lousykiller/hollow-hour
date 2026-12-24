@@ -154,9 +154,9 @@ export const SCENES = {
     [0, 'music', '', { fade: 1.4 }], [0.4, 'cue', 'winding', { at: [20, 2, -10], vol: 0.7 }], [1.8, 'cue', 'hangers', { at: [20, 1.5, -10], vol: 0.8 }], [at.lamps, 'sfx', 'lights_buzz', { at: [20, 6, -10] }], [at.lamps + 0.4, 'music', 'safe', { fade: 1.2, g: 0.8 }], [at.goes, 'cue', 'waltz_feet', { at: [20, 0.2, -13], vol: 0.7 }],
   ]),
   // Back to the cook, on tiptoe. A pan goes round on its rim for ages (shared/panspin.js), and stops, and he has not heard it over his own ladle. Then somebody's stomach
-  cook_again: meet({ tread: 2.4, near: 2.95, faces: 5.0, still: 2.4 + PAN.dur, growl: 8.6, whose: 9.35, cook: 11.0, round: 11.2, say: 11.4, end: 15.1 }, at => [
+  cook_again: meet({ tread: 2.4, near: 2.95, faces: 5.0, still: 2.4 + PAN.dur, growl: 8.6, whose: 9.35, cook: 11.0, round: 11.2, say: 11.4, lamps: 13.7, end: 15.3 }, at => [
     [0, 'music', '', { fade: 0.4 }], [0.3, 'cue', 'ladle', { at: [-14, 1.4, -17], vol: 0.9 }], [at.tread, 'sfx', 'pan_spin', { at: [-13.7, 0.2, -9.7], vol: 1 }], [at.tread + 0.1, 'sfx', 'small_gasp', { vol: 0.7 }], [4.2, 'cue', 'ladle', { at: [-14, 1.4, -17], vol: 0.7 }],
-    [at.growl, 'cue', 'stomach', { at: [-14.2, 1, -9.8], vol: 1.6 }], [at.say, 'say', 'a2_suet_hears', { r: 1, secs: 3.3 }],
+    [at.growl, 'cue', 'stomach', { at: [-14.2, 1, -9.8], vol: 1.6 }], [at.say, 'say', 'a2_suet_hears', { r: 1, secs: 3.3 }], [at.lamps, 'sfx', 'lights_buzz', { at: [-14, 4, -14], vol: 0.8 }], // every lamp in the kitchen catches, and there they all stand
   ]),
   // Nanny Nettle, before "Stand by your beds"
   meet_nettle: meet({ pass: 2.9, turn: 3.3, back: 3.9, say: 4.6, end: 8.2 }, at => [

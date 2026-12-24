@@ -21,7 +21,7 @@ export default {
     const calm = !!s.flags.suet_calm; if (boss && !calm && f.mode === 'sit') { s.flags.suet_hits = 3; s.flags.suet_calm = 0; f._rel = undefined; f._said = 0; setMode(f, 'idle'); f._quiet = 2; s.boss = null; } // a wrong supper: one more charge
     // They come back in: on tiptoe, one pan, a silence, and a stomach (the scene cook_again; Rama, 2026-12-24). Once a night, and the fight is on from the moment it ends.
     if (boss && !calm && !s.boss && st === 'a2_boss' && s.flags.cook_done && SCENES.cook_again) {
-      if (!s.flags.cook_again && !s.flags.over_suet && !s.flags.suet_hits && !s.scene && upright(s).some(p => p.room === 'kitchen')) { s.flags.cook_again = 1; f._met = 1; api.music('calm'); api.scene('cook_again'); return; }
+      if (!s.flags.cook_again && !s.flags.over_suet && !s.flags.suet_hits && !s.scene && upright(s).some(p => p.room === 'kitchen')) { s.flags.cook_again = 1; f._met = 1; api.music('calm'); api.scene('cook_again'); lamps(api); /* the scene keeps them low until its last second, so they are on already when it ends */ return; }
       if (!s.flags.cook_again && (f._door = (f._door || 0) - dt) <= 0 && api.noises.some(n => n.pid && n.r > 2.5 && s.players[n.pid]?.room === 'dining' && Math.hypot(n.x + 14, n.z + 8) < 7)) { f._door = 4.5; api.sfx('suet_sniff', -14, 1.6, -9); } // they walk up to his door instead of creeping: behind it, somebody sniffs
       if (f._met && s.scene) return;
       if (f._met) { const q = api.anchors.ki_suet; f._met = 0; Object.assign(f, { x: q.x, y: q.y, z: q.z, yaw: 172 * Math.PI / 180, _br: 0, _bell0: s.puz.bells?.n || 0, _quiet: 2.2, _lis: -0.1, _path: null, _tr: [], _idle: 36 }); setMode(f, 'listen'); }
