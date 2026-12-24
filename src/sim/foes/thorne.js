@@ -3,7 +3,7 @@
 import { pulled } from './pull.js';
 import { THORNE as T, BRIAR } from '../../shared/foes.js';
 import { MAZE } from '../../shared/mapdata.js';
-import { tearLoose, caseOf, released, release, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, hear, sees, gagged, later, canCatch, size, lostTwo, stepTo, wrap, knows, learn, teach } from './util.js';
+import { tearLoose, caseOf, released, release, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, hear, sees, gagged, later, canCatch, size, lostTwo, stepTo, wrap, knows, learn, teach, meet } from './util.js';
 
 const STEPS = ['a4_lamps', 'a4_sundial', 'a4_chase'], out = p => p.z < -34 && p.y < 3, LAMPS = ['mz_lamp_1', 'mz_lamp_2', 'mz_lamp_3', 'mz_lamp_4'];
 const THORNE_READ = 2.5; // how fast he reads, bent over
@@ -70,7 +70,7 @@ export default {
     const s = api.state, L = f._les ||= { ph: 0, t: 0 }; L.t += dt;
     if (L.ph === 0) {
       const p = s.stepT > 19 && !s.scene && ps.find(p => p.z < -38); f.vis = 0; // after the chapter card and the first two lines
-      if (!p) return; const way = api.world.path(p, api.anchors.mz_sundial, s), P = [{ x: p.x, z: p.z }]; if (!way?.length) return learn(s, 'thorne'), void (f.vis = 1);
+      if (!p || meet(api, 'thorne')) return; const way = api.world.path(p, api.anchors.mz_sundial, s), P = [{ x: p.x, z: p.z }]; if (!way?.length) return learn(s, 'thorne'), void (f.vis = 1);
       let left = 15; for (const q of way) { const a = P[P.length - 1], d = dist(a, q); if (d < 0.05) continue; const k = Math.min(1, left / d); P.push({ x: a.x + (q.x - a.x) * k, z: a.z + (q.z - a.z) * k }); left -= d * k; if (left <= 0) break; }
       const gate = api.anchors.mz_in, b = dist(gate, p) || 1, back = Math.min(3.2, b); P.unshift({ x: p.x + (gate.x - p.x) / b * back, z: p.z + (gate.z - p.z) / b * back }); P.reverse();
       const T0 = []; for (let i = 1; i < P.length; i++) { const a = P[i - 1], c = P[i], d = dist(a, c), n = Math.max(1, Math.round(d / 0.55)); for (let j = 0; j < n; j++) T0.push([a.x + (c.x - a.x) * j / n, a.z + (c.z - a.z) * j / n, Math.atan2(a.x - c.x, a.z - c.z)]); }

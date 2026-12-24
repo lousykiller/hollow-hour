@@ -169,3 +169,8 @@ export function stepLines(api) { const q = api.state.lines; if (!q?.length) retu
 export const ALTS = { coats_fall: 2, hush_balcony: 3, window_face: 3, cold_door: 3, hand_shoulder: 3, fingers_door: 3, hush_spot: 3, cook_there: 2, brass_hand: 2, portrait_shut: 2, mirror_late: 2, wardrobe_pip: 2 };
 export function version(s, k) { const n = ALTS[k]; if (!n) return 0; const night = s.settings.again | 0; let h = 0; for (const c of k) h = (h * 31 + c.charCodeAt(0)) >>> 0; const N = s.alt ||= {}, turn = k === 'hush_spot' ? (N[k] = (N[k] ?? -1) + 1) : 0; return (night * (n > 2 ? 1 + h % (n - 1) : 1) + turn + (s.seed ? (Math.imul(s.seed ^ h, 2654435761) >>> 9) % n : 0)) % n; }
 export const scare = (api, e) => api.emit({ t: 'scare', ...e, ...(ALTS[e.k] && e.v === undefined ? { v: version(api.state, e.k) } : {}) });
+/** Their entrance (render/cine/stage/meet.js): the first time this resident is met, once a night. true while it plays, and nothing may happen until it is over. */
+export function meet(api, id) {
+  const s = api.state, k = 'meet_' + id; if (s.scene) return s.scene.k === k; if (s.flags[k]) return false;
+  s.flags[k] = 1; api.scene(k); return true;
+}

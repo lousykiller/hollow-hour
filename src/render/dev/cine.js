@@ -16,7 +16,7 @@ window.at = (k, T, o = {}) => {
   const party = o.party || [['dex', ''], ['milo', '']], id = JSON.stringify([k, party, o.me, o.flags, o.data]);
   if (id !== key) { key = id; cinema.close(); const s = createSim({ settings: {} }); party.forEach(([char, name], i) => s.addPlayer('p' + i, { char, name })); state = s.state; for (const f of o.flags || []) state.flags[f] = 1; for (const p of Object.values(state.players)) p.st = 'scene'; }
   const view = { me: 'p' + (o.me || 0), state, hostT: T, input: {}, data: o.data, reduceMotion: o.calm, reduceFlash: o.calm };
-  const v = cinema.still(k, T, view, o.steps); actors.update(v, 0.03, render.camera, render.visibleRooms); if (!o.once) render.update(v, 0.016); render.update({ ...v, snap: false }, 0.03); ui.update({ ...view, prompts: [], project: () => ({ x: 0, y: 0 }) }, 0.016);
+  const v = cinema.still(k, T, view, o.steps); actors.update(v, 0.03, render.camera, render.visibleRooms); if (!o.once) render.update(v, 0.016); render.update({ ...v, snap: false }, 0.03); ui.update({ ...view, prompts: [], project: () => ({ x: 0, y: 0 }) }, o.dt || 0.016); // captions keep time with the film
   const cue = cinema.line(k, T); root.querySelector('.hh-sub').classList.toggle('on', !!cue); if (cue) { root.querySelector('.hh-sub b').textContent = cue.name; root.querySelector('.hh-sub p').textContent = cue.text; }
   const c = render.camera.position; return { ...render.stats(), visible: render.stats().visible.join(), free: render.rig.free(c.x, c.y, c.z) };
 };

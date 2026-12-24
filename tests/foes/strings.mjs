@@ -1,7 +1,7 @@
 // node tests/foes/strings.mjs : every boss ends by pulling his strings down. No clock ends it, nobody can be hurt, and an idle friend holds nobody up.
 import assert from 'node:assert/strict'; import { rig, STEP } from './bots.js'; import { BOSSES } from './brains.js'; import { LATCH, PULL } from '../../src/shared/foes.js'; import { ANCHORS as A } from '../../src/shared/anchors.js';
 const WIN = { suet: ['suet_calm', (s, f) => { s.boss.won = 1; f.mode = 'stunned'; f.modeT = 0; f._stun = 3; }], nettle: ['nettle_calm', s => { s.puz.musicbox.ok = 1; }, { nettle_met: 1 }], latch: ['latch_pinned', (s, f) => { s.boss.pins = LATCH.pins; f.mode = 'burning'; f.modeT = 0; }, { latch_met: 1 }],
-  thorne: ['thorne_calm', s => { s.boss.won = 1; }, {}, A.mz_sundial], keeper: ['keeper_p3', s => { s.boss.won = 1; }, {}, null, 'a7_p3'] };
+  thorne: ['thorne_calm', s => { s.boss.won = 1; }, { meet_thorne: 1 }, A.mz_sundial], keeper: ['keeper_p3', s => { s.boss.won = 1; }, {}, null, 'a7_p3'] };
 for (const [id, [flag, win, flags = {}, at, step]] of Object.entries(WIN)) for (const [n, pull] of [[1, 1], [2, 1], [4, 4]]) {
   const F = BOSSES[id], g = rig(n, 3), s = g.s; for (const d of Object.values(s.doors)) d.locked = 0; Object.assign(s.flags, F.flags, flags); s.cp = F.cp; s.step = step || F.step; s.act = +F.step[1]; (s.puz.case ||= {})[id] ||= { truth: 0, replay: 0, wrong: 0, done: 0 }; for (const d of F.open || []) s.doors[d].open = 1; g.put(at || F.start);
   let t = 0; for (; !(s.boss?.id === id && s.foes[id]) && t < 40; t += STEP) g.step(() => ({})); for (let q = 0; q < 1; q += STEP) g.step(() => ({})); assert.equal(s.boss?.id, id, id + ' is there'); win(s, s.foes[id]); const c0 = s.catches.length, m = `${id} ${n}p `;
