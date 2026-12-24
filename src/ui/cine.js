@@ -59,7 +59,7 @@ export function createCineUI(root, { onSkip } = {}) {
   function fuzz(dt) { // television snow, twelve pictures a second, never brighter than grey
     if ((snowT -= dt) > 0) return; snowT = 0.083; const g = snow.getContext('2d'), d = g.createImageData(96, 44); for (let i = 0; i < d.data.length; i += 4) { const y = (i / 4 / 96) | 0, v = Math.random() * (y % 11 < 2 ? 130 : 82); d.data[i] = v; d.data[i + 1] = v * 1.02; d.data[i + 2] = v * 1.12; d.data[i + 3] = 255; } g.putImageData(d, 0, 0);
   }
-  const quiet = () => { opacity(blk, 0); setCls(cap, 'on', false); setCls(rec, 'on', false); setCls(tear, 'on', false); setCls(ttl, 'on', false); setCls(wait, 'on', false); setCls(skip, 'on', false); mine = false; capKey = titleKey = ''; waitT = 0; setCls(name, 'on', false); };
+  const quiet = () => { setCls(root, 'filming', false); opacity(blk, 0); setCls(cap, 'on', false); setCls(rec, 'on', false); setCls(tear, 'on', false); setCls(ttl, 'on', false); setCls(wait, 'on', false); setCls(skip, 'on', false); mine = false; capKey = titleKey = ''; waitT = 0; setCls(name, 'on', false); };
   /** t: { text, t: seconds it has been up, out: seconds it has been going, slam, card, name }. slam: it lands. card: words on the dark. name: the big card of ui/talk.js, .hh-name, here so that it follows the picture's own clock */
   function title(t) {
     const big = !!t?.name; if (big) setText(name.firstChild, t.text); setCls(name, 'on', big && !(t.out > 0)); if (big) t = null;
@@ -72,7 +72,7 @@ export function createCineUI(root, { onSkip } = {}) {
     el,
     /** o: { black, waiting, caption:{who, text, you, by, side, u}, rec:{secs, clock, flip}, static, title:{text, t}, skip:{votes, voters, mine} } */
     show(o, dt = 0.016) {
-      opacity(blk, o.black || 0); waitT = o.waiting ? waitT + dt : 0; setCls(wait, 'on', waitT > 1.5);
+      setCls(root, 'filming', true); opacity(blk, o.black || 0); waitT = o.waiting ? waitT + dt : 0; setCls(wait, 'on', waitT > 1.5);
       const c = o.caption; setCls(cap, 'on', !!c);
       if (c) {
         if (capKey !== c.who + c.text) { // "DEX, 16. Made the dare." -> a big name, then the rest

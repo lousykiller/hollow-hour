@@ -12,7 +12,9 @@ import { LINE_S } from './line_s.js';
 //   loop   a sound that goes on until the scene ends or the next loop cue. '' stops it
 //   shake  camera shake, key is the strength
 // free: the players keep their hands and feet. The scene plays in the room around them, and the camera is their own.
-//   if     options.if: 'shut' only when a friend nobody plays was left outside the gate, 'ger' only when Gerald was found, 'noger' only when he was not
+//   if     options.if: the line belongs to one telling only (holds, below): 'shut' a friend nobody plays was left outside the gate, 'ger' Gerald was found, 'noger' he was not, 'solo' one player, 'group' more than one, 'dex' somebody plays Dex, 'nodex' nobody does
+/** Whether a cue's `if` is true tonight. q: { shut, ger, cast } */
+export const holds = (w, q) => !w || !!{ shut: q.shut, ger: q.ger, noger: !q.ger, solo: q.cast.length < 2, group: q.cast.length > 1, dex: q.cast.includes('dex'), nodex: !q.cast.includes('dex') }[w];
 const TW = [0, 2, -5]; // the middle of the workshop
 /** When the film has run out: first who is still counting on it, and why. BETTER seconds. Then her shadow, her, his voice, his hand, and Wren. */
 export const BETTER = 8.8;
@@ -20,7 +22,7 @@ const after = (s, t = s + BETTER) => [
   [s + 0.9, 'say', 'om_pip_better'],
   [t + 1.7, 'sfx', 'sting_soft'], [t + 3.2, 'loop', ''], [t + 3.3, 'music', 'build-3', { fade: 0.1, g: 0.9 }], // his voice comes in under the climb, which is over at t + 13.1
   [t + 5.6, 'say', 'a6_voice_ask_1'], [t + 9.0, 'say', 'a6_voice_ask_2'], [t + 14.0, 'say', 'a6_wren_move'], [t + 14.45, 'sfx', 'brass_punch', { at: TW }], [t + 14.45, 'shake', 1], [t + 14.5, 'sfx', 'sting_big'],
-  [t + 15.7, 'say', 'a6_wren_shotgun'], [t + 21.4, 'sfx', 'floor_flip', { at: TW, vol: 1.6 }], [t + 21.4, 'shake', 0.8],
+  [t + 15.7, 'say', 'a6_wren_shotgun', { if: 'nodex' }], [t + 15.7, 'say', 'a6_wren_shotgun_dex', { if: 'dex' }], [t + 21.4, 'sfx', 'floor_flip', { at: TW, vol: 1.6 }], [t + 21.4, 'shake', 0.8],
 ];
 /** Her voice, back after a century. g: seconds made for Gerald, when he is there to hear it. */
 const NAME = 2.6; // she has said Pip's name. The picture waits, and gives her back her own
@@ -49,7 +51,7 @@ function tell(cast) {
   const n = c.length, say = []; let t = MEET + 0.9;
   ['a', 'b', 'c'].slice(0, Math.max(1, Math.min(3, n === 3 ? 2 : n))).forEach((k, i) => { const id = `title_${k}_${c[i]}`; say.push([S2(t), 'say', id, { p: i }]); t += LINE_S[id] + 0.4; });
   // they crack up together, and stop one after another. Hers started underneath, and is still going. Then nothing; and while the camera looks for her on an empty balcony, once more, slower
-  const laugh = S2(t), asks = n > 2 ? n - 1 : 0, who = S2(laugh + 3.95), rise = S2(who + (n > 1 ? LINE_S.title_who : LINE_S.title_alone) + 1.1), bolt = S2(rise + 7), dont = S2(bolt + 2.9), shh = S2(dont + 5.0); // he gets to the end of "Do not let her...", there is half a second of nothing, and then her
+  const laugh = S2(t), asks = n > 2 ? n - 1 : 0, who = S2(laugh + 3.95), rise = S2(who + (n > 1 ? LINE_S.title_who : LINE_S.title_alone) + 1.1), bolt = S2(rise + 7), dont = S2(bolt + 2.9), still = n > 1 ? 'host_dont' : 'host_dont_solo', shh = S2(dont + LINE_S[still] + 5.0 - LINE_S.host_dont); // he gets to the end of "Do not let her...", there is half a second of nothing, and then her
   const at = { meet: MEET, say: say.map(q => q[0]), laugh, stop: c.map((k, i) => S2(laugh + i * 0.22 + LINE_S['title_laugh_' + k])), who, asks, rise, bolt, dont, shh };
   const r = { skip: true, dur: S2(shh + 2.7), at, cues: [
     [0, 'music', ''], [0.15, 'sfx', 'door_creak', { at: [0, 1.5, 16] }], [1.5, 'sfx', 'door_slam', { at: [0, 1.5, 16], vol: 6 }], [1.5, 'shake', 0.9], [1.8, 'sfx', 'gasp', { vol: 0.6 }],
@@ -61,7 +63,7 @@ function tell(cast) {
     [who, 'say', n > 1 ? 'title_who' : 'title_alone', { who: c[asks], p: asks, keep: 1, over: 4 }],
     // the lightning stays in the glass, and the thunder does not come: it lands in The Years, at 3:08
     [rise, 'music', 'rise', { fade: 0.05, g: 1.4 }], [bolt, 'cue', 'bolt'], [bolt, 'shake', 0.5], [S2(bolt + 0.55), 'sfx', 'her_rush', { vol: 1.1 }], [S2(bolt + 2.35), 'shake', 0.35], [bolt, 'music', 'frozen', { fade: 0.05, g: 1.4 }],
-    [dont, 'say', 'host_dont'], [shh, 'music', '', { fade: 0.05 }], [shh, 'say', 'hush_shh'],
+    [dont, 'say', still], [shh, 'music', '', { fade: 0.05 }], [shh, 'say', 'hush_shh'],
   ].sort((a, b) => a[0] - b[0]) };
   told.set(key, r); return r;
 }
@@ -84,9 +86,11 @@ export const MEET_AT = { nettle: [-21.5, 8], thorne: [-12.2, -55.1], suet: [-14,
 /** The first time the party meets a resident (render/cine/stage/meet.js): once a night (sim/foes/util.js, meet), then the game goes on where it was. */
 const meet = (at, cues) => ({ skip: true, at, dur: at.end, cues: cues(at) });
 /** The end of a run or a fight. us(t, n): the n-th friend, counted from the last, says they made it; a different friend and a different line every time. The last thing in every ending is a quiet shot of the friends, safe, for two seconds, with nobody talking (at.rest, or at.hold after the last line). */
+/** Which of them somebody says when nobody else is playing: [after the run from the cook, alone; after the run with Wren, who is there to hear it]. */
+const ALONE = { milo: [2, 0], sage: [1, 2], dex: [0, 1], ivy: [0, 1] };
 const MADE = { milo: [3.5, 4.1, 4.3], sage: [2, 2.8, 2.4], dex: [3.5, 2.1, 4.5], ivy: [3.6, 1.9, 4.1] };
 function over(at, cues) {
-  const tell = cast => { const c = cast?.length ? cast.slice(0, 4) : ['dex'], us = (t, n) => { const i = (c.length * 4 - 1 - n) % c.length, k = c[i], r = (n + i) % 3; return [[S2(t), 'say', 'made_it_' + k, { p: i, r }]]; };
+  const tell = cast => { const c = cast?.length ? cast.slice(0, 4) : ['dex'], us = (t, n) => { const i = (c.length * 4 - 1 - n) % c.length, k = c[i], r = c.length > 1 ? (n + i) % 3 : ALONE[k][n]; return [[S2(t), 'say', 'made_it_' + k, { p: i, r }]]; };
     const q = cues(at, us), end = q.reduce((m, [t, kind, id, o]) => kind === 'say' ? Math.max(m, t + (o?.secs ? o.secs : o?.r !== undefined ? MADE[c[o.p]][o.r] : LINE_S[id])) : m, 0); return { skip: true, at, cues: q, dur: S2(Math.max(end + (at.hold ?? 0.6), at.end || 0)) }; };
   return { tell, ...tell(['milo']) };
 }
@@ -213,7 +217,7 @@ export const SCENES = {
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [0.7, 'sfx', 'drag'], [1.1, 'say', 'a6_replay_1'], [5.1, 'sfx', 'drag'], [5.4, 'say', 'a6_replay_2'], [10.6, 'sfx', 'drag'], [11.0, 'say', 'a6_replay_3'], ...after(16.2),
   ] },
   truth_free: { dur: 40.3, skip: true, cues: [
-    [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [1.3, 'say', 'a6_replay_none'], [2.5, 'sfx', 'brass_punch', { vol: 0.5 }], ...after(6.5),
+    [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [1.3, 'say', 'a6_replay_none', { if: 'group' }], [1.3, 'say', 'a6_replay_none_solo', { if: 'solo' }], [2.5, 'sfx', 'brass_punch', { vol: 0.5 }], ...after(6.5),
   ] },
 };
 /** Where the intro leaves each player: far enough in that the camera behind them is inside the gate too. */

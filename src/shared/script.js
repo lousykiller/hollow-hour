@@ -79,6 +79,7 @@ export const SCRIPT = {
   title_who: { who: 'party', text: "Who's still laughing?" }, // whoever has not spoken yet, else the first friend again
   title_alone: { who: 'party', text: "That wasn't me." }, // instead of title_who, for one player alone
   host_dont: { who: 'voice', text: 'Oh dear. Quite still, all of you. Do not let her...' }, // whispered, as the camera goes in on her. He does not finish: his voice goes, there is half a second of nothing, and then her Shhhhhhh
+  host_dont_solo: { who: 'voice', text: 'Oh dear. Quite still, now. Do not let her...' }, // the same, to one player alone
   hush_shh: { who: 'hush', text: 'Shhhhhhh.' }, // from the balcony, one long finger up. Breath, not a word. On a first night she is hushing them. In truth she is hushing him
   a1_voice_hello_1: { who: 'voice', text: 'Guests! At this hour. How lovely.' },
   // The host: the Voice as a kind ghost, for as long as he can keep it up. When each line plays is in docs/STORY.md.
@@ -227,11 +228,13 @@ export const SCRIPT = {
   a6_replay_2: { who: 'wren', text: 'She was in front. So whose hand is that?', dur: 5 },
   a6_replay_3: { who: 'wren', text: 'It was him. She was pulling us OUT.', dur: 5 },
   a6_replay_none: { who: 'wren', text: 'She never caught any of you. She was only ever trying to.', dur: 5 },
+  a6_replay_none_solo: { who: 'wren', text: 'She never caught you. She was only ever trying to.', dur: 5 }, // one player alone
   a6_replay_threw: { who: 'wren', text: 'We threw things at her. We threw a LOT of things at her.', dur: 5 }, // after a6_replay_3, only if somebody knocked the Hush off a friend tonight
   a6_voice_ask_1: { who: 'voice', text: 'I did ask you to stay in the light.', dur: 4 },
   a6_voice_ask_2: { who: 'voice', text: 'One more minute. It is all I have ever asked for.', dur: 5 },
   a6_wren_move: { who: 'wren', text: 'MOVE!', dur: 1.5 },
-  a6_wren_shotgun: { who: 'wren', text: 'Tell Dex he owes me shotgun. Forever.', dur: 4 },
+  a6_wren_shotgun: { who: 'wren', text: 'Tell Dex he owes me shotgun. Forever.', dur: 4 }, // Dex is outside the gate
+  a6_wren_shotgun_dex: { who: 'wren', text: 'Dex. You owe me shotgun. Forever.', dur: 4 }, // Dex is standing there
   name_odette: { who: 'house', tag: 'card', text: 'ODETTE', dur: 4 }, // the same card as name_hush, after she has said Pip's name: her own name, at last
   a6_hush_pip: { who: 'odette', text: 'Pip?', dur: 4 },
   a6_hush_sorry_1: { who: 'odette', text: 'I was carrying you home.', dur: 4 },

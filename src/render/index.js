@@ -31,7 +31,7 @@ export function createRender(canvas, opts = {}) {
 
   const extras = [], hooks = [];
   const powers = createPowers({ scene, rig, fx, renderer }); hooks.push((view, dt, ctx) => powers.update(view, dt, ctx));
-  const pace = createPace({ tier, top: mobile ? tier : 2, idle: opts.idle }); let scale = 1, stale = false, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
+  const pace = createPace({ tier, top: mobile ? tier : 2, idle: opts.idle }); let scale = 1, stale = false, due = false, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
 
   function resize() {
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
@@ -44,6 +44,7 @@ export function createRender(canvas, opts = {}) {
   resize();
 
   function update(view = {}, dt = 0.016) {
+    if (due && (!view.cine || view.cut)) { due = false; tier = pace.tier; scale = pace.scale; stale = true; } // in a film the picture changes size on a cut, where nobody can see it
     if (stale) resize(); // never after drawing: a new size empties the picture, and that showed as a black flash
     const state = view.state || {}, input = view.input || {}, players = state.players || {};
     const me = players[view.me] || Object.values(players)[0] || { ...mapdata.SPAWN, st: 'ok' };
@@ -67,7 +68,7 @@ export function createRender(canvas, opts = {}) {
     post.render(scene, camera);
     info = { draws: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     firstFrame = false;
-    if (auto && !view.snap && !document.hidden && pace.step(dt)) { tier = pace.tier; scale = pace.scale; stale = true; }
+    if (auto && !view.snap && !document.hidden && !due && pace.step(dt)) due = true;
   }
 
   /** Build every shader in the house without freezing the page. The key of a shader includes where it draws to, so the real target is set while they are asked for. */
