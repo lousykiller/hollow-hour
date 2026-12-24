@@ -38,7 +38,7 @@ export function cookAgain(c) {
   ];
   return {
     cast, shots, room: 'kitchen',
-    state(T, V) { V.doors.d_kitchen = { ...V.doors.d_kitchen, at: 1, open: 1 }; V.lights.dining = 'off'; V.lights.kitchen = 'dim'; },
+    state(T, V) { V.doors.d_kitchen = { ...V.doors.d_kitchen, at: 1, open: 1 }; V.lights.dining = 'off'; V.lights.kitchen = T < at.lamps ? 'dim' : 'fail1'; /* the fight begins with every lamp burning (sim/foes/suet.js) */ },
     tick(T) {
       const { lean, dir } = panAt(T - at.tread); axis.set(Math.cos(dir), 0, -Math.sin(dir)); tilt.quaternion.setFromAxisAngle(axis, lean); tilt.position.y = bottom * Math.sin(lean); pan.position.set(REST[0], 0.004, REST[1]);
       mark('pan', [REST[0], 0.05, REST[1]]); mark('cook', [cx, 2, cz]); mark('door', [-14.2, 1.1, -9.6]); S.forEach((p, i) => mark('at' + i, c.head('p' + i))); const h = c.head('p' + hungry); mark('belly', [h[0], 0.7, h[2] - 0.35]);
