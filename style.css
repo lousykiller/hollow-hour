@@ -114,6 +114,22 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .hh-prompt.urgent{background:var(--lamp)!important}.hh-prompt.urgent:not(.held){animation:urgent .7s ease-in-out infinite alternate}@keyframes urgent{to{box-shadow:0 0 0 7px rgba(171,160,130,.35),0 3px 14px rgba(0,0,0,.55)}}.calm .hh-prompt.urgent,.noflash .hh-prompt.urgent{animation:none}
 .hh-pin{position:absolute;left:-5px;top:-5px;width:10px;height:10px;rotate:45deg;background:var(--amber);box-shadow:0 0 0 2px var(--ink),0 0 12px 3px rgba(171,160,130,.7);opacity:0}.hh-pin.on{opacity:1}
 
+/* tasks for the hands: grip.js */
+.hh-grip{position:absolute;left:0;top:0;width:140px;height:140px;pointer-events:none;color:var(--bone);transition:opacity .3s}.hh-grip[hidden]{display:none}.hh-grip>*{position:absolute}
+.hh-grip .plate{inset:4px;border-radius:50%;background:rgba(11,15,28,.62);box-shadow:inset 0 0 0 1.5px rgba(225,213,181,.35),0 4px 18px rgba(0,0,0,.5)}.hh-grip .ring{inset:0;width:140px;height:140px}.hh-grip .ring .t{stroke:rgba(225,213,181,.2)}
+.hh-grip .knob{left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;background:var(--amber);box-shadow:0 2px 8px rgba(0,0,0,.6),inset 0 0 0 2px var(--ink),inset 0 0 0 4px rgba(255,240,200,.5)}
+.hh-grip .arm{display:none;left:50%;top:50%;width:46px;height:12px;margin:-6px 0;transform-origin:0 50%;border-radius:6px;background:var(--bone);box-shadow:inset 0 0 0 1.5px var(--ink)}.hh-grip.turn .arm{display:block}
+.hh-grip .rail{display:none;left:50%;top:50%;border-radius:7px;background:rgba(225,213,181,.28);box-shadow:inset 0 0 0 1.5px rgba(11,15,28,.7)}.hh-grip.pull .rail{display:block;width:12px;height:112px;margin:-56px -6px}.hh-grip.swipe .rail{display:block;height:12px;width:112px;margin:-6px -56px}
+.hh-grip .pic{display:none}.hh-grip.hand .pic{display:grid;place-items:center;inset:38px}.hh-grip.hand .pic svg{width:58px;height:58px}.hh-grip.hand .knob,.hh-grip.hand .way{display:none}.hh-grip.hand .plate{background:rgba(70,44,16,.6);box-shadow:inset 0 0 0 2px var(--lamp),0 0 26px rgba(240,184,102,.45)}
+.hh-grip .say{left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);white-space:nowrap;font-weight:800;font-size:17px;text-shadow:0 1px 3px #000,0 0 10px #000,0 0 3px #000}
+.hh-grip .way{inset:0;transition:opacity .4s}.hh-grip .way u{position:absolute;left:50%;top:50%;width:0;height:0;margin:-7px;border:7px solid transparent;border-left:11px solid var(--lamp);border-right-width:0;opacity:0;animation:gripway 1.2s linear infinite}.hh-grip .way u:nth-child(2){animation-delay:.2s}.hh-grip .way u:nth-child(3){animation-delay:.4s}
+.hh-grip.turn .way u{--m:rotate(calc(var(--k)*1turn)) translateY(-58px)}.hh-grip.pull .way u{--m:translate(40px,calc(-50px + var(--k)*100px)) rotate(90deg)}.hh-grip.swipe .way u{--m:translate(calc(-50px + var(--k)*100px),-36px)}
+@property --k{syntax:'<number>';inherits:false;initial-value:0}@keyframes gripway{0%{--k:0;opacity:0}20%,70%{opacity:1}100%{--k:1;opacity:0}}.hh-grip .way u{transform:var(--m)}
+.hh-grip.sure .way,.hh-grip.sure .say,.hh-grip.still .way,.hh-grip.stuck .way{opacity:0}.hh-grip .say{transition:opacity .4s}.hh-grip.film.sure{opacity:.4}
+.hh-grip.stuck .say{color:#ff6a44}.hh-grip.stuck .knob{background:#c2452f}.hh-grip.stuck .plate{animation:gripstuck .09s linear infinite alternate}@keyframes gripstuck{from{transform:translateX(-3px)}to{transform:translateX(3px)}}.calm .hh-grip.stuck .plate{animation:none}
+
+.gripping:not(.st-asleep):not(.st-scene) .hh-sub{bottom:auto;top:calc(var(--m-t) + 62px)}.gripping .hh-toasts,.at-film .hh-toasts{opacity:0}.gripping .hh-cluster{opacity:.3}
+
 /* friends off screen */
 .hh-arrow,.hh-pull{position:absolute;left:0;top:0}.hh-arrow{width:50px;height:50px;display:grid;place-items:center;opacity:.9}.hh-arrow .cameo{width:30px;height:30px}.hh-arrow.call{--c:#8fd0ff;color:#8fd0ff;opacity:1}.hh-arrow.call .cameo{display:grid;place-items:center;background:#0b0a10}.hh-arrow.call .cameo svg{width:22px;height:22px}.hh-arrow.call span{position:absolute;top:100%;left:50%;translate:-50% -4px;white-space:nowrap;font-size:12px;color:#cfe9ff;text-shadow:0 1px 3px #000,0 0 6px #000}
 .pt{position:absolute;left:50%;top:50%;width:0;height:0}.pt::before{content:"";position:absolute;left:-7px;top:-6px;border:7px solid transparent;border-top-width:0;border-bottom:9px solid var(--c)}
