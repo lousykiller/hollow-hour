@@ -66,7 +66,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .ctx.shake.on:not(.calm){animation:shake .16s linear infinite}@keyframes shake{25%{translate:2px -1px}50%{translate:-2px 1px}75%{translate:1px 2px}}.calm .ctx.shake.on{animation:none!important}
 .ctx.hit .ico{animation:thump .14s}@keyframes thump{50%{transform:scale(1.35)}}
 @keyframes hh-swap{0%{transform:scale(1.5)}}.sprint.run :is(.ico,b){animation:hh-swap .35s ease-out}.sprint.using .ring{opacity:1}.sprint .ring .v{stroke:var(--verdigris)}.sprint.low .ring .v{stroke:#ff5a3c}
-.hh-round.lit{color:#e4d9bc!important}.torch .ring{opacity:1}.torch .dial,.sprint.using .dial{opacity:.3}.torch.lit{background:var(--lamp)!important;color:var(--ink)!important}.torch.low .ring .v{stroke:#ff5a3c}
+.hh-round.lit{color:#e4d9bc!important}.torch .ring{opacity:1}.torch .dial,.sprint.using .dial{opacity:.3}.torch.lit{background:var(--lamp)!important;color:var(--ink)!important}.torch.low .ring .v{stroke:#ff5a3c}.sprint.lit:not(.run){background:#e4d9bc!important;color:var(--ink)!important}.sprint.lit:not(.run) .dial{opacity:.3}
 .jump.vault{background:var(--bone)!important;color:var(--ink)!important;animation:beat .5s ease-in-out infinite alternate}@keyframes beat{to{box-shadow:0 0 0 10px rgba(171,160,130,.35),0 0 30px rgba(171,160,130,.6)}}.calm .jump.vault,.noflash .jump.vault{animation:none;box-shadow:0 0 0 6px rgba(171,160,130,.5)}
 .kbm .hh-round kbd{display:block;position:absolute;left:50%;bottom:-7px;transform:translateX(-50%)}
 .hh kbd{font:800 11px/1 var(--text);background:var(--paper);color:var(--ink);border-radius:3px;padding:3px 5px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
