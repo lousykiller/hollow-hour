@@ -67,22 +67,23 @@ export function realBody(R, rig, { rim }) {
 // What a face does, in muscles. 0 to 1. l and r are his own left and right.
 const FACE = {
   neutral: { smileL: 0.1, smileR: 0.1 }, smile: { smileL: 0.75, smileR: 0.75, squint: 0.35, upper: 0.25, browIn: 0.1, browUpL: 0.15, browUpR: 0.15 },
+  laugh: { smileL: 0.85, smileR: 0.85, squint: 0.4, upper: 0.45, lower: 0.12, browIn: 0.75, browUpL: 0.35, browUpR: 0.35, stretch: 0.2 }, // the mouth is laughing, the brows are not
   scared: { wide: 1.1, browIn: 1.5, browUpL: 0.7, browUpR: 0.7, stretch: 0.55, jaw: 0.16, lower: 0.35 }, scream: { wide: 1.2, browIn: 1.3, browUpL: 0.9, browUpR: 0.9, stretch: 0.5, upper: 0.5, lower: 0.6, sneer: 0.3 },
   talk: { smileL: 0.1, smileR: 0.1, browUpL: 0.1, browUpR: 0.1 }, asleep: { jaw: 0.07 }, grit: { browDown: 0.85, squint: 0.55, sneer: 0.6, upper: 0.6, lower: 0.75, stretch: 0.45, jaw: 0.03 },
   sad: { browIn: 0.9, frown: 0.65, press: 0.2, squint: 0.15 }, tired: { browIn: 0.25, frown: 0.2 }, sing: { browIn: 0.35, funnel: 0.5, jaw: 0.2 }, smug: { smileR: 0.7, smileL: 0.12, browUpL: 0.7, browDown: 0.15, squint: 0.25 },
 };
 const OWN = {
-  dex: { neutral: { smileR: 0.3, smileL: 0.08, browUpL: 0.18, browDown: 0.06, wide: 0.18 }, smug: { smileR: 0.8, smileL: 0.12, browUpL: 0.75, browDown: 0.06, wide: 0.22 }, smile: { smileL: 0.7, smileR: 1, browUpL: 0.5 }, scared: { ...FACE.scared, sneer: 0.25, lower: 0.6 } },
-  milo: { neutral: { smileL: 0.22, smileR: 0.12, browIn: 0.35 }, scared: { ...FACE.scared, smileL: 0.55, smileR: 0.45, stretch: 0.7, upper: 0.35 } }, // the laugh he can't stop
-  sage: { neutral: { press: 0.12, browUpR: 0.12 }, scared: { ...FACE.scared, press: 0.35, jaw: 0.05, stretch: 0.3 } },
-  ivy: { neutral: { browIn: 0.75, frown: 0.06 }, talk: { browIn: 0.7 }, tired: { browIn: 0.8, frown: 0.2 }, smile: { smileL: 0.5, smileR: 0.6, browIn: 0.7, squint: 0.2 }, scared: { ...FACE.scared, jaw: 0.08, lower: 0.15, stretch: 0.2, browIn: 1.7 } },
+  dex: { neutral: { smileR: 0.3, smileL: 0.08, browUpL: 0.18, browDown: 0.06, wide: 0.18 }, smug: { smileR: 0.8, smileL: 0.12, browUpL: 0.75, browDown: 0.06, wide: 0.22 }, smile: { smileL: 0.7, smileR: 1, browUpL: 0.5 }, laugh: { ...FACE.laugh, smileL: 0.75, smileR: 1, upper: 0.6, browIn: 0.55, browUpL: 0.55 }, scared: { ...FACE.scared, sneer: 0.25, lower: 0.6 } },
+  milo: { neutral: { smileL: 0.22, smileR: 0.12, browIn: 0.35 }, laugh: { ...FACE.laugh, smileL: 1, smileR: 0.95, stretch: 0.45, squint: 0.35, browIn: 1.4, browUpL: 0.7, browUpR: 0.7 }, scared: { ...FACE.scared, smileL: 0.55, smileR: 0.45, stretch: 0.7, upper: 0.35 } }, // the laugh he can't stop
+  sage: { neutral: { press: 0.12, browUpR: 0.12 }, laugh: { ...FACE.laugh, smileL: 0.6, smileR: 0.7, upper: 0.3, browUpL: 0.5, browUpR: 0.5, stretch: 0.05 }, scared: { ...FACE.scared, press: 0.35, jaw: 0.05, stretch: 0.3 } },
+  ivy: { neutral: { browIn: 0.75, frown: 0.06 }, talk: { browIn: 0.7 }, tired: { browIn: 0.8, frown: 0.2 }, smile: { smileL: 0.5, smileR: 0.6, browIn: 0.7, squint: 0.2 }, laugh: { ...FACE.laugh, smileL: 0.5, smileR: 0.6, browIn: 1.2, squint: 0.5, upper: 0.2 }, scared: { ...FACE.scared, jaw: 0.08, lower: 0.15, stretch: 0.2, browIn: 1.7 } },
 };
 export class RealFace {
   constructor(kind, meshes) { this.set = Object.fromEntries(Object.keys(FACE).map(k => [k, OWN[kind]?.[k] || FACE[k]])); this.m = [meshes.skin, meshes.brow || meshes.hair]; this.w = {}; for (const k in meshes.skin.userData.at) this.w[k] = 0; }
   /** e = expression, lid = 0 open to 1 shut, open = how far the voice opens the mouth, ey = looking up or down */
   update(d, e, lid, open, ey, t) {
     const E = this.set[e] || this.set.neutral, W = this.w, fear = e === 'scared' || e === 'scream', q = 1 - Math.exp(-d * (fear ? 20 : 11));
-    for (const k in W) { let x = E[k] || 0; if (k === 'jaw') x = Math.max(x, e === 'scream' ? 0.55 + 0.4 * open : open * 0.42); else if (k === 'funnel') x += open * 0.28 * (0.5 + 0.5 * Math.sin(t * 9.7)); else if (k === 'upper' || k === 'lower') x += open * 0.16; if (k === 'blinkL' || k === 'blinkR') { W[k] = clamp(lid + Math.max(0, -ey) * 0.18, 0, 1); continue; } if (k === 'wide') x *= 1 - clamp(lid * 2, 0, 1); W[k] += (x - W[k]) * (k === 'jaw' ? 1 - Math.exp(-d * 26) : q); }
+    for (const k in W) { let x = E[k] || 0; if (k === 'jaw') x = Math.max(x, e === 'scream' ? 0.55 + 0.4 * open : open * (e === 'laugh' ? 0.62 : 0.42)); else if (k === 'funnel') x += e === 'laugh' ? 0 : open * 0.28 * (0.5 + 0.5 * Math.sin(t * 9.7)); else if (k === 'upper' || k === 'lower') x += open * 0.16; if (k === 'blinkL' || k === 'blinkR') { W[k] = clamp(lid + Math.max(0, -ey) * 0.18, 0, 1); continue; } if (k === 'wide') x *= 1 - clamp(lid * 2, 0, 1); W[k] += (x - W[k]) * (k === 'jaw' ? 1 - Math.exp(-d * 26) : q); }
     for (const m of this.m) for (const k in m.userData.at) m.morphTargetInfluences[m.userData.at[k]] = W[k];
   }
 }
