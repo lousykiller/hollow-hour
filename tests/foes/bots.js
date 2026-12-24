@@ -46,7 +46,9 @@ export const FUMBLE = +globalThis.process?.env?.FUMBLE || 0;
 export function runner(g, route, opt = {}) {
   const pts = route.map(a => ANCHORS[a] || a);
   return (b, p) => {
-    const s = g.s, c = s.chase, sk = b.skill; if (!c || !c.pr) return { yaw: b.m.yaw }; const key = c.id + ':' + (c.tries || 0); if (b.key !== key) { b.key = key; b.leg = 1; b.react = 0.3 + g.R() * 1.6 * (1.3 - sk); } if (c.ph !== 'run') return { yaw: b.m.yaw }; if ((b.react -= STEP) > 0) return {};
+    const s = g.s, c = s.chase, sk = b.skill; if (!c || !c.pr) return { yaw: b.m.yaw }; const key = c.id + ':' + (c.tries || 0); if (b.key !== key) { b.key = key; b.leg = 1; b.react = b.react0 = 0.3 + g.R() * 1.6 * (1.3 - sk); } if (c.brace) { // the door at the end of c2: a moment to see what is wanted, and then a shoulder to it
+      if (c.brace.t < 0.6 + b.react0) return { yaw: b.m.yaw }; const d = g.prompts(b).find(q => q.id === 'chase:brace'); if (d && p.hold?.id !== d.id) g.intent(b, { t: 'hold', id: d.id, on: true }); else if (d && d.p > 0.55 && g.R() < STEP * 4) g.intent(b, { t: 'mash', id: d.id }); return d ? {} : g.walk(b, W.doorById.d_guest, { stop: 1.2, sprint: true }); }
+    if (c.ph !== 'run') return { yaw: b.m.yaw }; if ((b.react -= STEP) > 0) return {};
     const f = Object.values(s.foes).find(q => q.tgt !== undefined && q.vis), gap = f ? g.dist(f, p) : c.gap; let q = pts[b.leg];
     if (b.leg < pts.length - 1 && g.dist(q, b.m) < 1.0 && Math.abs(q.y - b.m.y) < 1) { b.leg++; q = pts[b.leg]; const e = 1.1 - sk; if (g.R() < 0.22 * e) b.wait = 0.3 + g.R() * 1.3; if (g.R() < 0.07 * e) { b.lost = 0.8 + g.R() * 1.6; }
       for (const d of g.prompts(b)) if (d.id.startsWith('core:slam:') && g.R() < sk * 0.7) { b.slam = d.id; break; } }
