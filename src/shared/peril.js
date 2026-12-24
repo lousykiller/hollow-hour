@@ -6,14 +6,13 @@ const FAR = 12, TOUCH = 1.3, clamp = v => (v < 0 ? 0 : v > 1 ? 1 : v);
 const of = d => clamp(1 - (d - TOUCH) / (FAR - TOUCH)), dist = (f, p) => Math.hypot(f.x - p.x, f.z - p.z) + Math.max(0, Math.abs(f.y - p.y) - 1) * 2;
 // the modes in which it is on its way to the player it has chosen
 const AFTER = { hush: ['chase', 'reach'], suet: ['chase', 'bash', 'charge'], nettle: ['scuttle'], thorne: ['chase', 'lunge'], latch: ['lunge'], face: ['creep'] };
-/** Is it time to run? It decides what the one button by the thumb does: SPRINT while something is after anybody or a fight is on the move, SNEAK the rest of the night (Rama's rule). */
+/** Is it time to run? It decides what the one button by the thumb does. Rama's rule: SPRINT for the whole of a chase, SNEAK the rest of the night, and SNEAK all through a
+ *  boss fight too, or it would keep switching. Every blow in a fight must therefore be one you can step out of at a walk. */
 export function hunted(s, pid) {
-  const p = s?.players?.[pid]; if (!p || s.lobby || s.scene && !s.scene.free) return false; const c = s.chase;
-  if (c && c.ph !== 'armed' && c.ph !== 'safe' && !c.out?.[pid] || p.freeT > s.t - 4 || p.snag > 0) return true;
-  if (s.boss && ALWAYS.includes(s.boss.id) && !s.boss.won) return true; // these two never stand still for long
-  return Object.values(s.foes || {}).some(f => f.vis !== 0 && (f.tell > 0 || f.mode === 'charge' || f.tgt && AFTER[f.kind]?.includes(f.mode)));
+  const p = s?.players?.[pid], c = s?.chase; if (!p || s.lobby || s.scene && !s.scene.free) return false;
+  if (c) return c.ph !== 'armed' && c.ph !== 'safe' && !c.out?.[pid]; if (s.boss) return false;
+  return p.freeT > s.t - 4 || Object.values(s.foes || {}).some(f => f.vis !== 0 && f.tgt && f.mode !== 'charge' && AFTER[f.kind]?.includes(f.mode)); // she has seen somebody and comes
 }
-const ALWAYS = ['keeper', 'latch'];
 export function peril(s, pid, at) {
   const p = s.players?.[pid]; if (!p || s.scene || p.st !== 'ok' && p.st !== 'hidden') return 0; const q = at || p, c = s.chase, C = c && CHASES[c.id]; let v = 0;
   if (C && c.ph === 'run' && !c.out?.[pid]) { if (C.foe === 'arms') v = of((c.pr?.[pid] ?? 99) - c.h); else { const f = s.foes[C.foe]; if (f && f.vis !== 0 && !(c.fool > 0) && !['listen', 'glide', 'count', 'peer', 'walk', 'reel'].includes(f.mode)) v = of(dist(f, q)); } }

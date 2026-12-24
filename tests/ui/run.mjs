@@ -102,7 +102,7 @@ async function touch() {
   i = await get(0.05); check(near(i.mz, -1) && i.yaw < -0.4 && i.jump, 'move, look and jump together', i); i = await get(0.05); check(!i.jump, 'jump lasts one frame', i.jump); check(near(i.mz, -1), 'still walking');
   await up(3);
   // the button by the thumb: SNEAK while the house is quiet, SPRINT while something hunts, and it never changes under a thumb
-  const hunt = on => p.evaluate(on => { const s = view.state; s.scene = s.boss = null; s.foes = on ? { suet: { kind: 'suet', x: 40, y: 0, z: 40, yaw: 0, mode: 'charge', vis: 1 } } : {}; s.chase = null; }, on), says = () => p.evaluate(() => document.querySelector('.hh-round.sprint b').textContent);
+  const hunt = on => p.evaluate(on => { const s = view.state; s.scene = s.boss = null; s.foes = on ? { hush: { kind: 'hush', x: 40, y: 0, z: 40, yaw: 0, mode: 'chase', tgt: 'nobody', vis: 1 } } : {}; s.chase = null; }, on), says = () => p.evaluate(() => document.querySelector('.hh-round.sprint b').textContent);
   await hunt(0); await get(4); check(await says() === 'SNEAK', 'quiet house: sneak', await says());
   await down(3, ...SP); i = await get(); check(i.sneak && !i.sprint && near(i.mz, -1), 'sneak while held', i); await hunt(1); i = await get(); check(i.sneak && await says() === 'SNEAK', 'no swap under a thumb', i); await p.waitForTimeout(320); await up(3); i = await get(); check(!i.sneak && await says() === 'SPRINT', 'sprint once the thumb is off', i);
   await hunt(0); await get(4); await down(3, ...SP); await up(3); i = await get(); check(i.sneak, 'a tapped sneak stays on', i); await hunt(1); i = await get(); check(i.sneak && !i.sprint, 'a hunt does not make you loud', i);
