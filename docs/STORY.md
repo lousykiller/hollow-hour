@@ -16,6 +16,7 @@ Everyone in the house is stuck keeping the last promise they made. Nobody is a m
 | Mr. Latch, butler | "No guest leaves without a proper goodnight." | He gets to say goodnight to Pip |
 | Odette, mother, the Hush | "I will sing until you sleep." | Her voice is given back |
 | Alistair, father, the Voice and the Keeper | "I will not let you go." | Everyone lets go together |
+| One More, the clockwork child | "I will count to a hundred, and then come and find you." | The clock moves, the count finishes, and Pip lets it find her |
 | The four friends | The dare. Nobody promised Wren anything, and that is the point | They go in, and nobody gets left |
 
 Each of the house's people is a case to solve across their wing: signs, a creepy welcome, the work, the truth, the release. The full design is in [CASES.md](CASES.md), and it wins for how each release works.
@@ -23,8 +24,10 @@ Each of the house's people is a case to solve across their wing: signs, a creepy
 ## What really happened
 In 1926 Pip Vane, eight, was dying of a sleeping sickness. Alistair, a clockmaker, built a clock that stops the night, so the morning that would take her could never come. Odette's lullaby would have let Pip go to sleep for good, so he took her voice and used it to seal the clock. It has been 3:07 ever since.
 
+Before she was ill he had already built her somebody to play with. On her last afternoon she told it to count to a hundred and come and find her. It is still counting. See One More, below.
+
 ## Decided with the owner
-All of this is approved: the brass hand, Gerald, Pip's death as a release, the wrong choice, time racing forward at the end, Willow, Roadie and Benny, and the haunted hedges.
+All of this is approved: the brass hand, Gerald, Pip's death as a release, the wrong choice, time racing forward at the end, Willow, Roadie and Benny, the haunted hedges, and One More: a fifth child who turns up in the party, and the figure in the cellar, as the same character.
 
 ## Rules of the house (the building must never break these)
 1. The clock runs on the heartbeats of children who are AWAKE at 3:07. The Voice wants visitors awake and inside. That is why he asks "are you quite awake?" Fright keeps a child awake, so a frightened heart is worth more to him. The house learns what frightens each player and aims at it.
@@ -117,6 +120,7 @@ The host teaches rules that suit him. Wren and Pip notice things that set people
 | Thorne | Through a gap in the hedge, he walks along old footprints one by one, past somebody standing off the trail, and stops where they stop | `new_tracks` |
 | Latch | He bows to a dancer across the floor. A breath later the dancer is gone | `teach_latch` |
 | The Guests | The coats in a hall get up and waltz past, and drop when the music stops | `teach_coats` |
+| One More | Its first count beside somebody's hiding place comes when nothing is near enough to hear | `teach_count` |
 | The Long Hand | It comes out, feels about, and knocks on the door they have just shut | `teach_longhand` |
 | The Keeper | His hand comes down where its shadow has been growing | `teach_hand` |
 
@@ -158,7 +162,7 @@ The dare as Wren's phone video, the walkie going wrong at the van, then the run 
 Act 4's job is to break the plan of simply leaving, and to tell players before the twist what morning means for Pip.
 
 ## Clues to the twist, in order
-Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Roadie. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. She hides her eyes at Pip's old hiding places. The texts are warnings, and they are politely punctuated. The four clue barks play once each, in order, before act 6.
+Tucked in after every catch. She stops when the piano plays. She hurries in light instead of attacking. She stops for Roadie. She was in front of you, so what had your ankle? The Voice hates the song. "Too near the end." The gravestone. GO HOME in neat handwriting. Willow is not scared of her. She hides her eyes at Pip's old hiding places. She tucks in One More as well. The texts are warnings, and they are politely punctuated. The four clue barks play once each, in order, before act 6.
 
 ## The catch, and whose hand it is
 Every Hush catch has two parts. Her veil fills the screen from the front. Something unseen drags you backwards by the ankle. Then her hands, a hum, black, and you wake tucked in. The dragging hand is the Keeper's, brass, up through the floor. She is tearing you free. The clue is fair: she was in front of you (`clue_ankle`, once, after the second catch). In act 6, after the film, up to three of the party's own catches replay from outside with the hand in plain sight. If nobody was ever caught, use `a6_replay_none`. Boss catches are the bosses' own and do not replay.
@@ -205,7 +209,7 @@ The owner's rule: the tubes must not all say the same thing. What answers depend
 ## Pip's animals
 Three, all Pip's in 1926. The house stopped them along with the clock. They have no promise and no strings: nobody asked them to stay, they just would not leave her. Nothing of theirs is in the first rooms, not even the family portrait. None can be hurt. Never show one hurt. Never call them dead, and never put their names on a stone.
 
-**The owner's design.** You collect them as you go, and **only one is out at a time**. Each has its own nature and its own way of helping. None before the first area is complete. Willow's job is the coordinator's and story thread's proposal, not yet confirmed by the owner.
+**The owner's design.** You collect them as you go, and **only one is out at a time**. Each has its own nature and its own way of helping. None before the first area is complete. The owner has approved Willow's job too.
 
 | | Benny, corgi | Roadie, Chihuahua | Willow, Siamese cat |
 |---|---|---|---|
@@ -221,7 +225,7 @@ Three, all Pip's in 1926. The house stopped them along with the clock. They have
 **Fair play for each.**
 - **Willow** goes only to a hiding place that is free and that the hunter is not already standing over. Where there is nowhere to hide, she does nothing. She does not run in the big chases.
 - **Benny** says near, never what or which. He does not point, lead or look back at you. He counts the thing the party needs next, secrets, and any wall with Gerald behind it. He goes quiet once it is found. He never whines at the answer to a puzzle, only at the room's part of it.
-- **Roadie** never gives you away: nothing in the house hunts by his bark. Once you are hiding he only shivers, harder the nearer it is. He growls at the Understudy, even when it looks like your friend. He does not spoil a staged jump scare.
+- **Roadie** never gives you away: nothing in the house hunts by his bark. Once you are hiding he only shivers, harder the nearer it is. He growls at One More, even when it looks like your friend. He does not spoil a staged jump scare.
 
 **When a party is stuck** (the owner's idea). After about two minutes without progress, if Benny is not the one out, he can be heard whining once, a long way off, from his shelf. That is a nudge to swap, and nothing on screen says so.
 
@@ -249,12 +253,13 @@ Gerald, 14, went in on a dare in 1986. His sister Donna, ten, bet him he would n
 - **The trail.** A wall in the kitchen (act 2), the nursery (act 3) and the library (act 5) has somebody behind it. Benny whines at it, Willow stares at it, Roadie growls at it: whichever one is out. Knock "shave and a haircut". Two knocks come back. A note comes through the crack. After the third, the kitchen dumbwaiter runs up to the Den. The trail closes when act 6 begins.
 - **The Den.** Funny first: comics, cassettes, Christmas lights, 1986 questions. Then Wren asks him what year it is. Let the silence run. Then he counts the soup bowls.
 - **After.** He comes along. In act 6 he sees the film and learns he hid from the one person trying to save him. In the tower he holds on with everyone else.
+- **He has seen One More.** He counts people through the walls. In act 2 his note says so (`ge_note_five`, `ge_note_more`), and in the Den he says it aloud (`ge_onemore`). He is warm and funny and never the scary one. One More is the scary one.
 - **Found:** Donna, 50, is at the gate with a thermos, as she is every year. **Not found:** during The Years somebody is heard knocking in the walls, five knocks, and nobody answers. In the drive, the attic light goes out. Never explain it.
 
 ## The ending
 1. **Hold.** All awake players hold the minute hand. The Keeper holds the other side and offers them the deal: stay, never grow up, never say goodbye.
 2. **LET GO.** The prompt changes. Pip says she is tired of tonight. The hand moves when every thumb lifts, and his opens with theirs. An idle phone counts as letting go.
-3. **3:08.** One tick. All the frozen snow falls at once.
+3. **3:08.** One tick. All the frozen snow falls at once. In the quiet, somebody says `om_hundred`. See One More, below, for how its ending runs through the next two steps.
 4. **The Years** (about 25 s). Time comes back for what it is owed. The sun rises and falls over the tower, one day at a time, then faster and faster, a hundred years of days and nights. Everyone HOLDS ON to each other, because the years only take what they are owed. Through the glass and down the stairs the house catches up: Suet hangs up his apron, Nettle closes her eyes, Thorne's lantern goes out at the end of a clear path, Latch opens the front door. Pip gets to be nine, for a moment. Safety rule: no strobing, at most 3 brightness swings a second, one slow sweep with reduced flashing on.
 5. **Morning.** The rush stops dead on one still, gold, ordinary sunrise. Quiet. Pip dies here, and it is a release. She is not taken and she is not afraid. She has been trapped in one night for a hundred years and she asks for it to be over. Her father puts it down. She lets her animals go, tells Wren that it is just morning, and walks into the light with her family. Never soften this into a cure, and never make it cruel.
 
@@ -273,15 +278,62 @@ The owner asked to push the creep factor. These four ideas sit inside the rules 
 - **Coming back** (`vr_`). He remembers players who have finished. `vr_letgo` only for those who reached 3:08.
 
 ## Strings
-Everyone bound by a promise hangs from fine threads that rise into the dark, visible in torchlight. They fall when that person is released. Suet, Nettle, Thorne, Latch, the Hush and the Keeper all have them, his running up into his own clock, because he is caught in it too. Pip has one, and it goes at dawn. Willow, Roadie, Benny, Gerald and the players have none: nobody bound them with a promise. The exception is One More Minute, where everyone at the table has them. The Hush's threads are a fair clue, since something that hangs from threads is not the one in charge. Pip explains it once (`pip_strings`) and nobody else ever does.
+Everyone bound by a promise hangs from fine threads that rise into the dark, visible in torchlight. They fall when that person is released. Suet, Nettle, Thorne, Latch, the Hush, One More and the Keeper all have them, his running up into his own clock, because he is caught in it too. Pip has one, and it goes at dawn. Willow, Roadie, Benny, Gerald and the players have none: nobody bound them with a promise. The exception is One More Minute, where everyone at the table has them. The Hush's threads are a fair clue, since something that hangs from threads is not the one in charge. Pip explains it once (`pip_strings`) and nobody else ever does.
 
-## The Understudy
-A clockwork puppet, made by Alistair to keep children apart, awake and frightened. It takes the shape of whoever has wandered off. It has strings, no torch and no footsteps, and it can only repeat something that person has already said tonight.
-- **He does not lie about it.** He never calls it by a player's name or says it is one of them. What he does say is true: he counts one more than came in, and he made a great many toys.
-- **It can also be a friend shut outside the gate,** calling "We'll keep the lights on!" from a dark corridor. Players watched that gate close. This is also how it works for one player alone.
-- **How to tell:** strings, no torch, no footsteps, nothing new to say. Ask it something with a quick phrase and it repeats itself.
-- It never appears during a release, in the Den, or beside Pip's gravestone. Those moments stay honest.
-- In the workshop one sits unfinished on the bench, in a small yellow raincoat.
+## One More
+The owner asked for a fifth person who turns up in the party, looks like another kid, is creepier than one, and has a purpose. They also liked a figure in the cellar. **Both are this character, and so is the false friend that used to be called the Understudy.** One puppet, one reason. The code still says `understudy`.
+
+**Who it is.** A clockwork child. Alistair made it so Pip would always have one more to play with, and everybody in the house called it that. There was a bed for it, and a place at the table. He had Pip count into a horn, and gave it her voice on a wax cylinder, so it counts in Pip's voice. That was the first voice he ever put on a cylinder. It was a present.
+
+**Its promise.** On her last afternoon, after tea, Pip said: count to a hundred, and then come and find me. Then she was too ill to play, and nobody told it that the game was over. The night does not move, so the count cannot finish. It gets to ninety-nine and starts again. It never hurts anybody. It is not hunting. **It is playing.**
+
+**What it looks like.** A child as tall as the players, in 1926 party clothes. A china face with a careful painted smile. **The paint has worn away around the eyes, where its hands have covered them for a hundred years.** Strings, no flashlight, and no sound from its feet. Between counts it goes about with its hands over its eyes and its fingers slightly open. It cheats.
+- **It wears what other children left behind,** so that the next ones might let it play: a scarf, a cap, a hair clip, one mitten on a string, each from a different year. On its feet are Cal's light-up trainers, 2009, which is why there are none with Cal's things. They make no sound, but **one heel blinks red in the dark.** That is its signature, and a fair warning.
+- By act 5 one thing it wears is in a player's colour. Nobody saw it taken.
+
+### Through the night
+| When | What happens | Lines |
+|---|---|---|
+| Act 1, her first visit, everybody hiding | A fifth face in the party list for one second: hands over its eyes, no name. Somebody else is playing too. Nobody comments | None, on purpose |
+| Act 2, the cellar, in the quiet of the fuse hunt | A voice, counting under its breath. A flashlight crosses a child standing with its face to the wall. Look away and back: gone, and one red blink further off. The wall where it stood is covered in numbers | `om_count_5`, `om_again`, then `om_saw`, `first_count` |
+| Act 2 or later, Gerald's first wall | A note about how many of you there are | `ge_note_five` with exactly four players and Wren not yet found, otherwise `ge_note_more` |
+| Act 3, Nettle's inspection | She counts one more, and tucks in an empty bed. She is not wrong. It was always counted | Already there: `case_nettle_count`, `case_nettle_extra` |
+| Act 3 on | It stands with the group as if it belonged. If one of you has wandered off, it comes as that friend | `us_*`, `bark_strings_*` |
+| Act 3 on, somebody hides near it | It thinks you are playing. It turns to the wall beside your hiding place and counts aloud | `teach_count` the first time, `om_count_1` to `_5` |
+| After a catch, once, act 3 on | You wake tucked in. In the next bed somebody else is tucked in too, shoes side by side, hands over its eyes | `om_wake` |
+| Act 3 to 5, once Pip is with you | Pip asks you not to tell. Then, in act 5, she says what it is called, and the party list has a name for it | `om_never`, `om_pip_hide`, `om_clothes`, `om_voice_rules`, `om_pip_name` |
+| Act 6, the film | The film begins with Pip and her new toy. She puts its hands over its eyes for it, runs off laughing, and stops to cough. In the last shot, behind her father and the great clock, it is in the corner with its face to the wall | `a6_film_count`, then `om_pip_better` after the replays |
+| Act 7 | It is in the tower, facing the wall, very quiet | |
+
+### When it counts beside you
+- **The count is a signal.** It starts at eighty-one and always stops at ninety-nine, about half a minute later. Then it peeks, finds nobody, and wanders off. Players learn to read how long is left.
+- **The Hush can hear it.** She comes to the counting. So you sit it out and hope, slip away to another hiding place, or have a friend walk past: it likes company more than it likes counting, and it goes with whoever is out in the open.
+- **First time safe.** The first count of the night happens with nothing near enough to come. `teach_count` belongs there.
+- **Once or twice a night, never more,** never in a chase, and never while somebody is stuck on a puzzle. Afterwards, once: `om_joke`.
+- **Kindness.** If the party has set the GUEST card at the table, it now and then sits there with its candle lit, and that night it counts beside nobody a second time. Nobody explains why.
+
+### When it comes as a friend
+It takes the shape of whoever has wandered off, because a friend is what it wants to be, and it can only repeat something that person has already said tonight.
+- **How to tell:** strings, no flashlight, no footsteps, a red blink at the heel, nothing new to say. Ask it something with a quick phrase and it repeats itself.
+- **When it is seen through,** the borrowed face goes first. For one blink the china one is there with its hands over its eyes, as if you had caught it cheating. Then its strings take it up.
+- **It can also be a friend shut outside the gate,** calling "We'll keep the lights on!" from a dark corridor. This is how it works for one player alone.
+- **He does not lie about it.** The Voice never calls it by a player's name or says it is one of you. What he says is true: he counts one more than came in, and he made a great many toys.
+- On the workshop bench, a row of china faces, not finished. They are starting to look like the players. There is one for Wren.
+
+### Rules
+- It never hurts, chases, blocks a door or takes anything while you watch. It never appears during a release, a boss, a chase, in the Den, or beside Pip's gravestone.
+- **Following it sometimes pays.** Between counts it drifts to a place where Pip used to hide, or to something small that somebody lost. Once a night there is a keepsake there.
+- **The party list never lies for long.** Its row shows only while it really is near that player. Before act 5 the row has no name.
+- Roadie growls at it. Willow rubs round its ankles, as she does with the Hush. It is the same clue twice.
+- Nobody says what it wants before the film. Players may say what they notice, which is that it never gets to a hundred.
+
+### The end of the game
+1. **3:08.** The snow falls. Then, from the corner, in Pip's voice: `om_hundred`. It has never said that before. Pip gasps, grins, and ducks behind her mother.
+2. **The Years.** `om_ready`. It takes its hands down, and turns round. It has no heartbeat and owes no years, so while everybody else is holding on it simply walks through them, slowly, toward the one voice it knows. Pip shouting that she is nine does not help her hide.
+3. **The rush stops.** It touches her sleeve. `om_found`. `om_pip_found`, and she is laughing. Then, kindly: `om_pip_stop`. Its strings fall slack, its spring runs down, and it leans on her shoulder. `a7_odette_onemore`.
+4. Then `a7_pip_sleepy`, and the rest of the morning as written. Being found is what lets her be tired. When the family walks into the light, Pip has it by the hand. The party list goes from five to four.
+- **One More Minute.** At the long table there is a place for it. As the lights go down: `om_again`.
+- **Epilogue.** The GUEST card is still on the table. Turned over, in chalk: `ep_onemore`.
 
 ## Voice directions
 Lines tagged card, chalk or note are silent. Everything else can be spoken.
@@ -295,6 +347,7 @@ Lines tagged card, chalk or note are silent. Everything else can be spoken.
 | Dex | 16, too loud. Goes quiet when it matters |
 | Ivy | 15, soft, says the true thing without weight |
 | Pip | 8, plain and matter-of-fact. Never spooky, never cute |
+| One More | Pip's own voice, on a worn wax cylinder. She was having fun when she recorded it, and the machine has worn the fun off. Even, patient, a little too slow. Only the numbers from the last page, `om_hundred` on, sound like a child again |
 | Suet | Enormous, hurt, echoing inside a pot. A tired, gentle voice once it is off |
 | Nettle | Thin, clipped, porcelain. Never breathes in |
 | Thorne | Slow, dry, rustling. A kind man who has been outside too long |
