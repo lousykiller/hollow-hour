@@ -136,7 +136,7 @@ export function setObjective(api) {
   else if (/^h\d/.test(S.chase?.id ?? '')) { id = 'hunted'; at = null; }                                        // she is after somebody between set pieces
   else if (S.boss?.pull?.t > 0) { id = 'pull_strings'; at = null; }                                            // beaten: nothing hunts now, and this is the only thing to do (sim/foes/pull.js)
   else if (back) { id = S.step + '_back'; at = back; }
-  else { id = goal(api); const j = id === S.step ? JOBS[id]?.(api) : null, g = solve(api)[0]; at = g && !g.pid ? g.go : null; find = WAY.test(id) ? 0 : 1; if (j) { [id, at] = j; n = j[2]?.n ?? 0; find = j[2]?.find ?? 0; } }
+  else { id = goal(api); const j = id === S.step ? JOBS[id]?.(api) : null, g = solve(api)[0]; at = g && (!g.pid || g.share) ? g.go : null; find = WAY.test(id) ? 0 : 1; if (j) { [id, at] = j; n = j[2]?.n ?? 0; find = j[2]?.find ?? 0; } }
   text ??= OBJECTIVES[id]; if (!text) { S.objective = null; return; } text = text.replace('{n}', n);
   const each = at && typeof at === 'object' && at.x === undefined ? at : null, a = each ? null : typeof at === 'string' ? api.anchors[at] : at, same = old?.id === id && old.text === text;
   const room = a ? a.room ?? api.world.roomAt(a.x, (a.y ?? 0) + 0.3, a.z) ?? null : null, c = find && ROOMS[room]?.b;   // the middle of the room, so that nothing gives the spot away

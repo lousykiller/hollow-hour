@@ -1,5 +1,5 @@
 // Fresh air: the frozen front door, the moonflower, the maze lanterns, the sundial.
-import { P, key, nearP, flag, holding, hands, is, doorPos, viaDoors, cool, sayLater } from './lib.js';
+import { P, key, nearP, flag, holding, hands, is, doorPos, viaDoors, cool, sayLater, part, fresh, turnOf, refuse, handOut, crewOf } from './lib.js';
 
 export const frontdoor = {
   id: 'frontdoor',
@@ -12,20 +12,36 @@ export const frontdoor = {
 export const PANES = ['gh_glass_1', 'gh_glass_2', 'gh_glass_3'];
 const TARGET = ['gh_glass_2', 'gh_glass_3', 'gh_flower'];
 export function paneGoal(anchors, i) { const a = anchors[PANES[i]], b = anchors[TARGET[i]], yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)); return ((Math.round(yaw / (Math.PI / 4)) % 8) + 8) % 8; }
+// With friends everybody turns a glass. With four of you there is one job more: the light alone is not enough, and somebody has to breathe on the frost.
+// state.puz.panes = { f: facings, lit, by: { pane: pid } }
+export const BREATH_S = 2.5;
 export const panes = {
   id: 'panes',
-  init(api) { api.state.puz.panes = { f: [0, 1, 2].map(i => (paneGoal(api.anchors, i) + 2 + Math.floor(api.rng() * 5)) % 8), lit: 0 }; },
-  prompts(api, pid, out) { if (api.state.flags.flower_open) return; PANES.forEach((a, i) => { P(api, pid, out, 'panes', i + 'r', a, 'Turn the ' + ['red', 'gold', 'blue'][i] + ' glass', { icon: 'turn', pri: 2 }); }); },
+  others: (z, i) => ({ ...z.by, [i]: null }),
+  may: (s, i, pid) => part(s, 'panes', panes.others(s.puz.panes, i), 3, pid),
+  frost: s => crewOf(s).length > 3,
+  init(api) { api.state.puz.panes = { f: [0, 1, 2].map(i => (paneGoal(api.anchors, i) + 2 + Math.floor(api.rng() * 5)) % 8), lit: 0, by: {} }; },
+  prompts(api, pid, out) { if (api.state.flags.flower_open) return; PANES.forEach((a, i) => { P(api, pid, out, 'panes', i + 'r', a, panes.may(api.state, i, pid) ? 'Turn the ' + ['red', 'gold', 'blue'][i] + ' glass' : turnOf(api.state, api.state.puz.panes.by, pid), { icon: 'turn', pri: 2 }); });
+    const z = api.state.puz.panes; if (z.lit === 3) P(api, pid, out, 'panes', 'frost', 'gh_flower', fresh(api.state, 'frost', z.by, pid) ? 'Breathe on the frost' : turnOf(api.state, z.by, pid), { hold: fresh(api.state, 'frost', z.by, pid) ? BREATH_S : 0, icon: 'hand', pri: 4 }); },
   use(api, pid, pr) {
-    const k = key('panes', pr), i = +k?.[0], z = api.state.puz.panes; if (!(i >= 0 && i < 3) || api.state.flags.flower_open) return;
+    const k = key('panes', pr), i = +k?.[0], z = api.state.puz.panes; if (api.state.flags.flower_open) return;
+    if (k === 'frost' && z.lit === 3) return fresh(api.state, 'frost', z.by, pid) ? panes.bloom(api, pid) : refuse(api, 'frost', z.by, pid); if (!(i >= 0 && i < 3)) return;
+    if (!panes.may(api.state, i, pid)) return refuse(api, 'panes', z.by ?? {}, pid); (z.by ??= {})[i] = pid;
     z.f[i] = (z.f[i] + 1) % 8; const q = api.anchors[PANES[i]]; api.sfx('glass_turn', q.x, q.y + 1, q.z); this.trace(api, pid);
   },
   trace(api, pid) {
     const z = api.state.puz.panes; let n = 0; while (n < 3 && z.f[n] === paneGoal(api.anchors, n)) n++;
     if (n > z.lit) { const q = api.anchors[TARGET[n - 1]]; api.sfx('beam', q.x, q.y + 1, q.z); } z.lit = n;
-    if (n === 3) { flag(api, 'flower_open'); api.state.puz.items.garden_key = 'gh_flower'; api.say('flower_open'); api.sfx('bloom', -16.2, 1, -27); api.stat(pid, 'solves', 1); }
+    if (n === 3) { if (panes.frost(api.state)) { api.say('flower_frost'); return; } panes.bloom(api, pid); }
   },
-  solve(api) { const z = api.state.puz.panes; return [0, 1, 2].filter(i => z.f[i] !== paneGoal(api.anchors, i)).map(i => ({ go: PANES[i], use: `panes:${i}r` })); },
+  step(api) { if (api.state.puz.panes.lit === 3 && !api.state.flags.flower_open && !panes.frost(api.state)) panes.bloom(api, crewOf(api.state)[0]); },   // the fourth has gone home
+  bloom(api, pid) {
+    flag(api, 'flower_open'); api.state.puz.items.garden_key = 'gh_flower'; api.say('flower_open'); api.sfx('bloom', -16.2, 1, -27); api.stat(pid, 'solves', 1);
+  },
+  solve(api) {
+    const z = api.state.puz.panes, l = [0, 1, 2].filter(i => z.f[i] !== paneGoal(api.anchors, i)).map(i => ({ part: i, go: PANES[i], use: `panes:${i}r` })); if (l.length) return handOut(api, 'panes', z.by ?? {}, 3, l);
+    if (z.lit < 3) return []; const pid = api.present().find(p => fresh(api.state, 'frost', z.by, p)) ?? api.present()[0]; return pid ? [{ pid, share: 1, go: 'gh_flower', hold: 'panes:frost', secs: BREATH_S }] : [];
+  },
 };
 
 export const LAMPS = ['mz_lamp_1', 'mz_lamp_2', 'mz_lamp_3', 'mz_lamp_4'];
@@ -34,22 +50,25 @@ export const LAMPS = ['mz_lamp_1', 'mz_lamp_2', 'mz_lamp_3', 'mz_lamp_4'];
 export const LONELY = [14, 26];
 export const lamps = {
   id: 'lamps',
-  init(api) { api.state.puz.lamps = { lit: [0, 0, 0, 0], prog: [0, 0, 0, 0], outs: 0, alone: 0 }; },
+  others: (z, i) => ({ ...z.by, [i]: null }),   // everybody lights a corner, as long as nothing is after you
+  may: (s, i, pid) => s.step !== 'a4_lamps' || part(s, 'lamps', lamps.others(s.puz.lamps, i), 4, pid),
+  init(api) { api.state.puz.lamps = { by: {}, lit: [0, 0, 0, 0], prog: [0, 0, 0, 0], outs: 0, alone: 0 }; },
   active: api => is(api, 'a4_lamps', 'a4_chase'),
   secs: api => (is(api, 'a4_chase') ? 2 : 4),
-  prompts(api, pid, out) { if (!lamps.active(api)) return; const z = api.state.puz.lamps; LAMPS.forEach((a, i) => { if (!z.lit[i]) P(api, pid, out, 'lamps', i, a, 'Light the lantern', { hold: 99, icon: 'flame', pri: 5, p: z.prog[i] }); }); },
+  prompts(api, pid, out) { if (!lamps.active(api)) return; const z = api.state.puz.lamps; LAMPS.forEach((a, i) => { if (z.lit[i]) return; if (lamps.may(api.state, i, pid)) P(api, pid, out, 'lamps', i, a, 'Light the lantern', { hold: 99, icon: 'flame', pri: 5, p: z.prog[i] }); else P(api, pid, out, 'lamps', i, a, turnOf(api.state, z.by, pid), { icon: 'flame', pri: 5 }); }); },
+  use(api, pid, pr) { const i = +key('lamps', pr), z = api.state.puz.lamps; if (LAMPS[i] && !z.lit[i] && !lamps.may(api.state, i, pid)) refuse(api, 'lamps', z.by ?? {}, pid); },
   step(api, dt) {
     if (!lamps.active(api)) return; const z = api.state.puz.lamps;
     for (let i = 0; i < 4; i++) if (!z.lit[i] && hands(api, 'lamps:' + i)) {
-      z.prog[i] = Math.min(1, z.prog[i] + dt * hands(api, 'lamps:' + i, 1.2) / lamps.secs(api)); if (z.prog[i] < 1) continue;
+      (z.by ??= {})[i] = holding(api, 'lamps:' + i)[0]; z.prog[i] = Math.min(1, z.prog[i] + dt * hands(api, 'lamps:' + i, 1.2) / lamps.secs(api)); if (z.prog[i] < 1) continue;
       z.lit[i] = 1; const q = api.anchors[LAMPS[i]]; api.sfx('lantern', q.x, q.y + 1, q.z); for (const pid of holding(api, 'lamps:' + i)) api.stat(pid, 'solves', 1);
     }
     const on = z.lit.filter(Boolean).length; if (on !== 1 || !is(api, 'a4_lamps') || api.present().length < 2 || z.outs >= LONELY.length) { z.alone = 0; return; }
     const i = z.lit.indexOf(1), q = api.anchors[LAMPS[i]], was = z.alone; if (!was) api.say('lamp_lonely'); z.alone += dt; const left = LONELY[z.outs] - z.alone; if (left < 5 && left + dt >= 5) api.sfx('candle', q.x, q.y + 1.4, q.z);
-    if (left <= 0) { z.lit[i] = 0; z.prog[i] = 0.5; z.alone = 0; z.outs++; api.sfx('breath', q.x, q.y + 1.4, q.z); api.say('lamp_out'); }
+    if (left <= 0) { z.lit[i] = 0; delete z.by?.[i]; z.prog[i] = 0.5; z.alone = 0; z.outs++; api.sfx('breath', q.x, q.y + 1.4, q.z); api.say('lamp_out'); }
   },
-  out(api) { const z = api.state.puz.lamps; z.lit = [0, 0, 0, 0]; z.prog = [0, 0, 0, 0]; api.sfx('lanterns_die'); },
-  solve(api) { const z = api.state.puz.lamps, o = LAMPS.map((a, i) => ({ go: a, hold: 'lamps:' + i, secs: 99 })).filter((_, i) => !z.lit[i]); return o.length ? o : [{ go: is(api, 'a4_chase') ? 'mz_sundial' : 'mz_in', wait: 1 }]; },
+  out(api) { const z = api.state.puz.lamps; z.lit = [0, 0, 0, 0]; z.prog = [0, 0, 0, 0]; z.by = {}; api.sfx('lanterns_die'); },
+  solve(api) { const z = api.state.puz.lamps, o = LAMPS.map((a, i) => ({ part: i, go: a, hold: 'lamps:' + i, secs: 99 })).filter((_, i) => !z.lit[i]); return o.length ? (is(api, 'a4_lamps') ? handOut(api, 'lamps', z.by ?? {}, 4, o) : o.map(({ part: _, ...j }) => j)) : [{ go: is(api, 'a4_chase') ? 'mz_sundial' : 'mz_in', wait: 1 }]; },
 };
 
 // Water the moonflower: Thorne's kindness.

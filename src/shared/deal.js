@@ -23,7 +23,7 @@ export const verse = (s, i) => { const S = songOf(s), k = S[i]; return k === 'mo
 export const seatFor = (s, who) => { const P = dealt(s).places; return Object.keys(P).find(k => P[k] === who); };
 
 export const lid = s => Object.entries(dealt(s).fuses).map(([k, m]) => `${METAL[m]} for ${SLOT[k]}.`);
-export const riddle = s => { const [a, b, c, d] = dealt(s).books.map(k => BOOK[k]); return [`${a[0]} goes first. ${b[0]} stands right after ${a[1]}.`, `${d[0]} stands last. ${c[0]} stands just before ${d[1]}.`]; };
+export const riddle = s => { const [a, b, c, d] = dealt(s).books.map(k => BOOK[k]); return [`${a[0]} goes first.`, `${b[0]} stands right after ${a[1]}.`, `${d[0]} stands last.`, `${c[0]} stands just before ${d[1]}.`]; };
 const table = s => { const { n, s: f, e, w } = dealt(s).places, [N, him] = PEOPLE[n], F = PEOPLE[f][0]; return { N, F, him, E: PEOPLE[e][0], W: PEOPLE[w][0] }; };
 
 // Clues that change, by line id. `back` is true when somebody on the host's phone has seen a whole night: the house remembers that.
