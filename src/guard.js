@@ -12,8 +12,8 @@ export function small({ ua = navigator.userAgent, w = screen.width, h = screen.h
 export function createGuard(now = () => Date.now(), build = '') {
   const start = now(), was = read(), past = was.build === build ? was.light || 0 : now() - (was.at || 0) < 3 * 864e5 ? Math.min(1, was.light || 0) : 0, crashed = !!was.open && now() - was.open < 6 * 60e3; let on = false, doing = '', told = 0; const trail = [];
   const n = !crashed ? 0 : now() - (was.at || 0) < 10 * 60e3 ? (was.n || 0) + 1 : 1; // crashes in a row
-  const died = [...(was.died || []), ...(crashed ? [`${new Date(was.open).toISOString().slice(5, 16)} ${was.doing || '?'}, light ${was.light || 0}`] : [])].slice(-4); // what the page was doing each time it died here, for the phone report
-  const g = { crashed, n, died, light: Math.max(small() ? 1 : 0, Math.min(2, (now() - (was.at || 0) < 14 * 864e5 ? past : 0) + (crashed ? 1 : 0))),
+  const died = [...(was.died || []), ...(crashed ? [`${new Date(was.open).toISOString().slice(5, 16)} ${was.doing || '?'}, light ${was.light || 0}, version ${was.build || '?'}`] : [])].slice(-4); // what the page was doing each time it died here, for the phone report
+  const g = { crashed, n, died, build, now: () => `${doing}, ${Math.round((now() - start) / 6e3) / 10} min in`, light: Math.max(small() ? 1 : 0, Math.min(2, (now() - (was.at || 0) < 14 * 864e5 ? past : 0) + (crashed ? 1 : 0))),
     /** on while the page does something heavy */
     busy(v) { on = v; mark(); },
     /** what the page is doing now, in a word or two: kept, so that after a crash we know where it died */
