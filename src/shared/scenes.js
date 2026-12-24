@@ -38,7 +38,8 @@ const van = (dur, ...cues) => ({ dur, skip: true, cues: [
   [24.3, 'sfx', 'radio_on'], [24.7, 'say', 'ep_walkie', { radio: 1 }], ...cues,
 ] });
 /** The Years: seconds before the rush begins, how long the rush is (the sky in render/world/timerace.js runs on it), and when a hand touches her sleeve. */
-export const LEAD = 9.5, RUSH = 28.4, FOUND = LEAD + 26.6;
+export const STORM = 5.4, LEAD = STORM + 9.5, RUSH = 28.4, // STORM: time moves, and the thunder from the first room gets here at last
+   FOUND = LEAD + 26.6;
 const late = (d, cues) => cues.map(([t, ...q]) => [+(t + d).toFixed(2), ...q]);
 /** The title scene for whoever is playing (their characters, first friend first): who jokes, who asks who is still laughing, and so how long it takes. Times hang on the real length of each line. */
 const TRIES = [4.1, 6.35, 9.0]; // when the second hand tries: the third is the hardest (shared/clocktry.js)
@@ -185,15 +186,16 @@ export const SCENES = {
   replay_latch: gold(14, [1.2, 'say', 'mem_latch']),
   // A hundred years come back at once. The sky does the counting (render/world/timerace.js): it lands on one still morning at 23.5 s. The music is the score's own.
   // Before it, in the quiet, somebody gets to a hundred; and when it has stopped, she is found.
-  years: { dur: FOUND + 21.1, skip: true, cues: [
-    [1.65, 'say', 'om_hundred'], [4.4, 'sfx', 'small_gasp', { at: [-2.7, 21, -23] }], [7.1, 'say', 'om_ready'],
+  years: { dur: FOUND + 24, skip: true, cues: [
+    [0.35, 'cue', 'thunder_late'], [1.9, 'shake', 0.3],
+    ...late(STORM, [[1.65, 'say', 'om_hundred'], [4.4, 'sfx', 'small_gasp', { at: [-2.7, 21, -23] }], [7.1, 'say', 'om_ready']]),
     ...late(LEAD, [
     [0.7, 'say', 'yr_odette_hold'], [5.4, 'say', 'yr_wren_sun', { over: 0.7 }],
     [12.4, 'say', 'yr_gerald', { if: 'ger' }],
     ...[12.0, 13.6, 15.2, 16.8, 18.2].map(t => [t, 'sfx', 'knock', { if: 'noger', at: [-9, 17, -20], vol: 0.8 }]), [12.4, 'say', 'yr_knock_1', { if: 'noger' }], [19.4, 'say', 'yr_knock_2', { if: 'noger' }],
     [20.4, 'say', 'yr_pip_nine_1'], [24.3, 'say', 'yr_pip_nine_2'],
     ]),
-    ...late(FOUND, [[1.2, 'say', 'om_found'], [3.7, 'say', 'om_pip_found'], [4.2, 'music', 'dawn', { fade: 2.5, g: 0.4 }], [9.7, 'say', 'om_pip_stop'], [12.5, 'cue', 'string_fall', { vol: 0.6 }], [15.7, 'say', 'a7_odette_onemore']]),
+    ...late(FOUND, [[1.2, 'say', 'om_found'], [3.7, 'say', 'om_pip_found'], [4.2, 'music', 'dawn', { fade: 2.5, g: 0.4 }], [9.5, 'say', 'a7_odette_laugh'], [12.6, 'say', 'om_pip_stop'], [15.4, 'cue', 'string_fall', { vol: 0.6 }], [18.6, 'say', 'a7_odette_onemore']]),
   ] },
   // Somebody held on. Everyone in their place, for ever; and then somebody else's dare.
   minute: { dur: 27.4, skip: true, cues: [
