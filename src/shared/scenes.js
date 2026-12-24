@@ -64,6 +64,17 @@ function tell(cast) {
   ].sort((a, b) => a[0] - b[0]) };
   told.set(key, r); return r;
 }
+/** Where the run from the cook leaves the party, by the night-light in the guest room: [x, z]. */
+export const SAFE_AT = [[9.9, 12.6], [9.75, 15.0], [10.9, 13.0], [9.0, 14.7]];
+/** And where they stand round the cook's table once he has sat down. */
+export const TABLE_AT = [[-14.3, -10.9], [-14.0, -9.7], [-15.0, -10.1], [-15.1, -11.3]];
+/** The end of a run or a fight. us(t, n): the n-th friend, counted from the last, says they made it; a different friend and a different line every time. It ends when the last line does. */
+const MADE = { milo: [3.5, 4.1, 4.3], sage: [2, 2.8, 2.4], dex: [3.5, 2.1, 4.5], ivy: [3.6, 1.9, 4.1] };
+function over(at, cues) {
+  const tell = cast => { const c = cast?.length ? cast.slice(0, 4) : ['dex'], us = (t, n) => { const i = (c.length * 4 - 1 - n) % c.length, k = c[i], r = (n + i) % 3; return [[S2(t), 'say', 'made_it_' + k, { p: i, r }]]; };
+    const q = cues(at, us), end = q.reduce((m, [t, kind, id, o]) => kind === 'say' ? Math.max(m, t + (o?.r !== undefined ? MADE[c[o.p]][o.r] : LINE_S[id])) : m, 0); return { skip: true, at, cues: q, dur: S2(end + 0.6) }; };
+  return { tell, ...tell(['milo']) };
+}
 /** A scene as it is told tonight. Most are always the same; some depend on who is in the party (data.cast). */
 export const sceneOf = (k, data) => SCENES[k]?.tell ? { ...SCENES[k], ...SCENES[k].tell(data?.cast) } : SCENES[k];
 /** The party as a scene counts it: their characters, in the order they joined. */
@@ -89,6 +100,16 @@ export const SCENES = {
   },
   // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is. Then the friends, one laugh too many, and her.
   title: { tries: TRIES, tell, ...tell(['sage', 'ivy', 'milo', 'dex']) }, // the longest telling. sceneOf() gives the one for tonight's party
+  // It is over, and why (render/cine/stage/over.js). The run from the cook: the guest room door shuts in his face, and he goes back to his stove.
+  over_cook_run: over({ slam: 1.75, pounds: [2.35, 3.3], hall: 4.1, goes: 6.6, safe: 8.8 }, (at, us) => [
+    [0, 'music', '', { fade: 0.3 }], [0.1, 'sfx', 'suet_roar', { at: [0, 2, 14], vol: 0.9 }], [at.slam, 'sfx', 'door_slam', { at: [7, 1.4, 14.1], vol: 4 }], [at.slam, 'shake', 0.6], ...at.pounds.flatMap(t => [[t, 'sfx', 'door_pound', { at: [6.8, 1.4, 14.1], vol: 1.6 }], [t, 'shake', 0.45]]),
+    [at.hall + 0.3, 'say', 'c2_suet_stuck'], [at.safe, 'music', 'safe', { fade: 0.8, g: 0.8 }], ...us(at.safe + 0.7, 0),
+  ]),
+  // The fight with him: no strings left. The lamps come up, he goes to his own table, and sits down. No jokes after this one: it is his moment
+  over_cook: over({ up: 3.0, lamps: 3.3, sits: 8.2 }, at => [
+    [0, 'music', '', { fade: 0.4 }], [0.35, 'cue', 'cleaver_steel', { at: [-13.6, 0.1, -17], vol: 0.8 }], [1.5, 'sfx', 'suet_grunt', { at: [-14.5, 1, -17.5], vol: 0.7 }], [at.lamps, 'sfx', 'lights_buzz', { at: [-14, 4, -14] }], [at.lamps + 0.5, 'music', 'safe', { fade: 1.2, g: 0.8 }],
+    [at.sits + 0.5, 'say', 'a2_suet_sit_1'], [at.sits + 3.5, 'say', 'a2_suet_sit_2'],
+  ]),
   // The lever goes over and the house wakes, window by window. Somebody was standing in the dark with them.
   power: {
     dur: 11.9, skip: true,

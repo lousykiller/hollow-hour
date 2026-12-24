@@ -7,14 +7,14 @@ import { fuses, bells } from './features/act2.js';
 import { herCatches } from './features/scenes.js';
 import { dollhouse, musicbox, wren } from './features/act3.js';
 import { frontdoor, panes, lamps } from './features/act4.js';
-import { library, gallery, goodnight, wind, WINDERS } from './features/act5.js';
+import { library, gallery, goodnight, wind } from './features/act5.js';
 import { cylinders, film, gift, greatbells, letgo } from './features/act6.js';
 import { cases, phase, caseNow } from './features/cases.js';
 import { plan } from './features/plan.js';
 import { CHASES } from '../shared/foes.js';
 import { VAN_SPOT } from '../shared/scenes.js';
 import { viaDoors, sayLater, cool, doorPos, flag, linkedN, verse } from './features/lib.js';
-import { hintsFor } from '../shared/deal.js';
+import { hintsFor, clocksOf } from '../shared/deal.js';
 
 const F = api => api.state.flags, P = api => Object.values(api.state.players);
 const anyIn = (api, ...rooms) => P(api).some(p => p.st === 'ok' && rooms.includes(p.room));
@@ -53,8 +53,9 @@ export const STEPS = [
   { id: 'a2_sneak', lines: [[17, 'a2_voice_cook'], [26, 'extra_plate']], done: api => P(api).some(p => p.st === 'ok' && (p.room === 'cellar' || (p.room === 'cellarstair' && p.y < -1))), solve: all('ce_valve') },
   { id: 'a2_fuses', done: api => { const z = api.state.puz.fuses; return z.K && z.G && z.U; }, solve: fuses.solve },
   { id: 'a2_valve', done: api => F(api).power_on, back: api => { const z = api.state.puz.fuses; return !(z.K && z.G && z.U) && !F(api).power_on && 'a2_fuses'; }, solve: fuses.solve, exit: api => api.scene('power') },
-  { id: 'a2_chase', done: api => F(api).cook_done, solve: wait('c2_end') },
-  { id: 'a2_boss', done: api => F(api).suet_calm, solve: bells.solve },
+  { id: 'a2_chase', done: api => F(api).cook_done, solve: wait('c2_end'), exit: api => api.scene('over_cook_run') },
+  { id: 'a2_boss', done: api => F(api).suet_calm, solve: bells.solve,
+    exit(api) { if (F(api).over_suet) return; flag(api, 'over_suet'); const f = api.state.foes.suet, t = api.anchors.ki_soup; if (f) Object.assign(f, { x: t.x - 1.6, y: 0, z: t.z - 1.2, yaw: Math.atan2(-1.6, -1.2), mode: 'sit', modeT: 0, _said: 1, _stun: 0 }); api.scene('over_cook'); } }, // beaten: the scene walks him to his table, so he is there when it ends. A second time (a wrong supper) he does it by himself,
   { id: 'a2_soup', lines: [[6, 'new_case']], done: api => F(api).soup_eaten && F(api).suet_rest, back: api => !F(api).suet_calm && !F(api).soup_eaten && 'a2_boss', solve: api => cases.solve(api, 'suet'), exit: api => sayLater(api, [1, verse(api.state, 1)], [9, 'a2_voice_after'], [16, 'host_fade_1']) },
 
   { id: 'a3_up', lines: [[14, 'a3_voice_up'], [22, 'a3_wren_knock']], done: api => anyIn(api, 'westhall'), solve: api => viaDoors(api, 'd_serv').concat(viaDoors(api, 'd_servtop')).slice(0, 1).concat([{ go: 'wh_doll_6', who: 'all' }]).slice(0, 1), exit: api => { open(api, 'd_piproom'); api.checkpoint('n_west'); } },
@@ -72,7 +73,7 @@ export const STEPS = [
 
   { id: 'a5_open', done: api => !api.state.doors.d_library.locked && anyIn(api, 'library'), solve: api => [...viaDoors(api, 'd_library'), { go: 'li_riddle', who: 'all' }].slice(0, 1), exit: api => api.checkpoint('n_library') },
   { id: 'a5_books', lines: [[20, 'a5_voice_odette'], [45, 'a5_pip_chair'], [70, 'a5_pip_willow']], done: api => F(api).library_done, solve: library.solve, exit: api => open(api, 'd_bookcase') },
-  { id: 'a5_clocks', lines: [[8, 'a5_voice_further']], done: api => F(api).gallery_done, solve: gallery.solve, exit: api => open(api, 'd_ball1', 'd_ball2') },
+  { id: 'a5_clocks', lines: [[8, 'a5_voice_further']], enter: api => sayLater(api, [24, 'a5_pip_laugh']), /* every night, however fast the clocks go: it is what the laugh on the balcony was */ done: api => F(api).gallery_done, solve: gallery.solve, exit: api => open(api, 'd_ball1', 'd_ball2') },
   { id: 'a5_latch', lines: [[3, 'new_mirror'], [30, 'a5_pip_morning']], done: api => F(api).latch_pinned, solve: wait('ba_latch') },
   { id: 'a5_night', lines: [[2, 'new_goodnight']], done: api => F(api).goodnights && F(api).latch_rest, back: api => !F(api).latch_pinned && !api.state.puz.case.latch.done && 'a5_latch', solve: api => (phase(api, 'latch') === 'goodnight' ? goodnight.solve(api) : cases.solve(api, 'latch')), exit(api) { api.give('cyl_3'); api.toast('cyl_3'); sayLater(api, [2, verse(api.state, 3)]); } },
 
@@ -141,7 +142,7 @@ const JOBS = {
   a7_p1: api => tower(api, 'a7_p1'), a7_p2: api => (api.state.boss?.reg > 0 ? ['a7_p2_more', 'to_hush', { find: 1 }] : null), a7_p3: api => tower(api, 'a7_p3'),
   a3_dolls: api => (api.state.puz.dollhouse.win ? ['a3_dolls_lit', null] : seek(api, 'a3_dolls_find', ['doll_pip', 'doll_nettle', 'doll_odette', 'doll_alistair']) ?? ['a3_dolls', 'nu_dollhouse']),
   a4_maze: api => (api.state.puz.items.garden_key ? ['a4_maze', 'gh_flower', { find: 1 }] : ['a4_maze', 'mz_in']),
-  a5_wind: api => (api.state.puz.wind.read ? ['a5_wind', WINDERS[api.state.puz.wind.left.findIndex(v => v <= 0)] ?? null, { find: 2 }] : ['a5_wind_go', 'fo_cyl']),
+  a5_wind: api => (api.state.puz.wind.read ? ['a5_wind', clocksOf(api.state)[api.state.puz.wind.left.findIndex(v => v <= 0)] ?? null, { find: 2 }] : ['a5_wind_go', 'fo_cyl']),
   a5_books: api => seek(api, 'a5_books_find', ['book_escapements', 'book_songs', 'book_nurse', 'book_mornings']) ?? ['a5_books', 'li_shelf'],
 };
 export function setObjective(api) {
@@ -151,7 +152,7 @@ export function setObjective(api) {
   else if (S.boss?.pull?.t > 0) { id = 'pull_strings'; at = null; }                                            // beaten: nothing hunts now, and this is the only thing to do (sim/foes/pull.js)
   else if (S.boss?.won) { id = S.boss.id === 'nettle' ? 'beaten_her' : 'beaten'; at = null; }
   else if (back) { id = S.step + '_back'; at = back; }
-  else { id = goal(api); const j = id === S.step ? JOBS[id]?.(api) : null, g = solve(api)[0]; at = g && !g.pid ? g.go : null; find = WAY.test(id) ? 0 : 1; if (j) { [id, at] = j; n = j[2]?.n ?? 0; find = j[2]?.find ?? 0; } }
+  else { id = goal(api); const j = id === S.step ? JOBS[id]?.(api) : null, g = solve(api)[0]; at = g && (!g.pid || g.share) ? g.go : null; find = WAY.test(id) ? 0 : 1; if (j) { [id, at] = j; n = j[2]?.n ?? 0; find = j[2]?.find ?? 0; } }
   text ??= OBJECTIVES[id]; if (!text) { S.objective = null; return; } text = text.replace('{n}', n);
   const each = at && typeof at === 'object' && at.x === undefined ? at : null, a = each ? null : typeof at === 'string' ? api.anchors[at] : at, same = old?.id === id && old.text === text;
   const room = a ? a.room ?? api.world.roomAt(a.x, (a.y ?? 0) + 0.3, a.z) ?? null : null, c = find && ROOMS[room]?.b;   // the middle of the room, so that nothing gives the spot away

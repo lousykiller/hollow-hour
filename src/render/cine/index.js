@@ -20,10 +20,11 @@ import years from './stage/years.js';
 import morning from './stage/morning.js';
 import minute from './stage/minute.js';
 import van from './stage/van.js';
+import { overCookRun, overCook } from './stage/over.js';
 
 const when = (w, c) => w === 'shut' ? c.out.length > 0 : w === 'ger' ? !!c.state.flags?.gerald_found : w === 'noger' ? !c.state.flags?.gerald_found : true;
 const SOON = { suet: ['suet'], nettle: ['nettle', 'pip'], thorne: ['thorne'], latch: ['latch', 'pip'], wren: ['wren'] };
-export const STAGES = { intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, home: van, van, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
+export const STAGES = { over_cook_run: overCookRun, over_cook: overCook, intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, home: van, van, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
 const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
@@ -78,7 +79,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
       else if (kind === 'shake') render.shake(key);
       else if (kind === 'voice') { const l = line(key, {}), secs = audio.speak?.(l, { vol: o.vol }) || sayLen(l.text); if (me) s.c.talk[me] = t + secs - 0.1; }
       else if (kind === 'say') {
-        const who = o.who || (s.stage.speaker?.(key)), l = line(key, who ? { who, char: who } : {}), secs = audio.voiceSecs?.(l) || sayLen(l.text); if (late > secs * 0.5) continue;
+        const who = o.who || (s.stage.speaker?.(key)), l = line(key, { r: o.r, ...(who ? { who, char: who } : {}) }), secs = audio.voiceSecs?.(l) || sayLen(l.text); if (late > secs * 0.5) continue;
         s.c.talk[me || s.stage.lips?.(key) || who || l.who] = t + secs - 0.2; ui.say({ ...l, radio: o.radio, quiet: o.quiet, keep: o.keep, now: true, dur: Math.max(l.dur || 0, secs + 0.3), ...(o.tight ? { ends: secs + 0.1 } : {}) });
       }
     }
@@ -124,12 +125,12 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
     const key = typeof cam.s.key === 'function' ? cam.s.key(cam.u, T) : cam.s.key, p = cam.shot.pos;
     S.players.cine_key = key ? { ...keyLight(...key), room: cam.s.room || s.stage.room } : { x: p[0], y: Math.max(0.6, p[1] - 1), z: p[2], st: 'cine', yaw: 0, pitch: 0, room: cam.s.room || s.stage.room };
     audio.listener?.(p[0], p[1], p[2], Math.atan2(-(cam.shot.look[0] - p[0]), -(cam.shot.look[2] - p[2])));
-    return { ...view, state: S, me: 'cine_key', cine: true, shot: cam.shot, windows: s.stage.windows?.(T), bolt: s.stage.bolt?.(T), prompts: [], interact: null, fear: s.stage.fear?.(T) || 0, sleep: 0, fade: 0, chase: null };
+    return { ...view, state: S, me: 'cine_key', cine: true, shot: cam.shot, windows: s.stage.windows?.(T), bolt: s.stage.bolt?.(T), dark: s.stage.dark?.(T), prompts: [], interact: null, fear: s.stage.fear?.(T) || 0, sleep: 0, fade: 0, chase: null };
   }
   return { /** Dev: where everything is right now. */ probe: () => on && { shot: on.shot?.i, cam: [...on.shot.shot.pos, ...on.shot.shot.look, on.shot.shot.fov], who: Object.fromEntries(Object.entries(on.actors).filter(([, { ch }]) => ch.root.visible).map(([id, { ch }]) => { const w = ch.headWorld(_v), r = [w.x, w.y, w.z], a = ch.getAnchor?.('hand'); if (a) { a.updateWorldMatrix(true, false); a.getWorldPosition(_v); r.push(_v.x, _v.y, _v.z); } return [id, r]; })) },
     update, get on() { return !!on; }, get T() { return on?.T ?? null; }, screen, close,
     /** Dev: the line being spoken at T, if any. */
-    line(k, T) { let now = null; for (const [t, kind, key, o = {}] of (on?.k === k ? on.say : SCENES[k]).cues) if (kind === 'say' && T >= t && (!o.if || on && when(o.if, on.c))) { const who = o.who || on?.stage.speaker?.(key), l = line(key, who ? { who, char: who } : {}); now = T < t + (audio.voiceSecs?.(l) || sayLen(l.text)) ? l : null; } return now; /* the later one, where somebody is cut off */ },
+    line(k, T) { let now = null; for (const [t, kind, key, o = {}] of (on?.k === k ? on.say : SCENES[k]).cues) if (kind === 'say' && T >= t && (!o.if || on && when(o.if, on.c))) { const who = o.who || on?.stage.speaker?.(key), l = line(key, { r: o.r, ...(who ? { who, char: who } : {}) }); now = T < t + (audio.voiceSecs?.(l) || sayLen(l.text)) ? l : null; } return now; /* the later one, where somebody is cut off */ },
     /** Dev and tests: draw scene k at time T with nothing running. view needs state.players and me. */
     still(k, T, view, steps = 12, dt = 1 / 30) { if (on && on.k !== k) close(); const data = { ...(SCENES[k].tell ? { cast: castOf(view.state.players) } : {}), ...view.data }; view.state.scene = { k, t0: 0, dur: sceneOf(k, data).dur, data }; const s = on || open(view); let v; view.state.scene.data = s.stage.data || data; for (let i = steps; i >= 0; i--) v = picture(s, view, clamp(T - i * dt, 0, 1e9), dt); s.T = T; screen.show({ ...s.stage.screen?.(T), black: s.stage.fade?.(T) || 0, skip: SCENES[k].skip ? { votes: 0, voters: 1 } : null }, 9); return { ...v, snap: true }; } };
 }

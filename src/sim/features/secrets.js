@@ -1,6 +1,7 @@
 // The telephone, hidden ducks, and giving keepsakes back.
 import { FURNITURE } from '../../shared/props.js';
-import { P, key, panel, nearP, flag, act, found, is, nearest, shuffle } from './lib.js';
+import { P, key, panel, nearP, flag, act, found, is, nearest, shuffle, danger } from './lib.js';
+import { rhymeAt } from '../../shared/rhymes.js';
 import { SCRIPT } from '../../shared/script.js';
 import { KEEPSAKES } from '../../shared/text/puzzles.js';
 
@@ -67,6 +68,22 @@ export const kindness = {
   use(api, pid, pr) {
     const k = key('kindness', pr), z = api.state.puz.kind, q = KIND[k]; if (!q || z[k] || !holds(api, q.item)) return; const late = is(api, 'a7_dawn'); if (!late && !q.at(api)) return;
     z[k] = 1; if (k === 'guest') api.state.flags.guest_set = api.t; api.take(q.item); api.stat(pid, 'kind', 1); api.say(late ? 'kind_plate' : 'kind_' + k); if (Object.keys(KIND).every(i => z[i])) api.badge('good_morning');
+  },
+};
+
+// The lost children's rhyme, half in one hiding place and half in another (shared/rhymes.js). Whoever has had both halves in front of them says so, once a night,
+// still beside the second one, as soon as it is safe to talk.
+export const rhymes = {
+  id: 'rhymes',
+  init(api) { api.state.puz.rhymes = { at: {}, read: {}, said: 0 }; },
+  step(api) {
+    const s = api.state, z = (s.puz.rhymes ??= { at: {}, read: {}, said: 0 }); if (z.said) return;
+    for (const [pid, p] of Object.entries(s.players)) {
+      if (p.st === 'hidden' && p.hide) { if (z.at[pid]?.h !== p.hide) z.at[pid] = { h: p.hide, id: rhymeAt(s, p.hide), t: s.t }; } // what is there when you climb in, and nothing appears later
+      const q = z.at[pid]; if (!q?.id) continue; if (p.st === 'hidden' && s.t - q.t > 2) (z.read[pid] ??= {})[q.id] = 1;
+      const R = z.read[pid]; if (!R?.hide_rhyme_1 || !R.hide_rhyme_2) continue;
+      const a = api.anchors[q.h]; if ((p.st === 'ok' || p.st === 'hidden') && Math.hypot(p.x - a.x, p.z - a.z) < 5 && Math.abs(p.y - a.y) < 2 && !s.chase && danger(api, p, 14) >= 14) { z.said = 1; api.say('hide_rhyme_say', { who: pid }); return; }
+    }
   },
 };
 

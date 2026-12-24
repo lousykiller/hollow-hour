@@ -1,6 +1,6 @@
 // Cutscenes: start them together, let the party vote to skip, and put everyone where the picture leaves them.
 // Pure sim: with nobody drawing anything, a scene is just a clock that runs out.
-import { ONE_MORE, SCENES, START } from '../../shared/scenes.js';
+import { ONE_MORE, SAFE_AT, SCENES, START, TABLE_AT } from '../../shared/scenes.js';
 import { CHASES } from '../../shared/foes.js';
 import { PRESENT_S } from '../api.js';
 import { spawn } from '../foes/util.js';
@@ -34,6 +34,10 @@ export const scenes = {
       api.state.npcs.onemore = { kind: 'onemore', ...ONE_MORE, mode: 'count', look: null, stay: 1 }; // and somebody was here before any of you, with its face to the wall
       sayLater(api, [1.2, 'a7_keeper_start_2', 0, 'a7_p1'], [6.5, 'a7_wren_no', 0, 'a7_p1']);
     }
+    if (end === 'over_cook_run') { // in the guest room with the door shut, and he has gone back to his stove
+      api.closeDoor('d_guest'); for (const [id, p] of Object.entries(api.state.players)) if (p.st === 'ok') { const [x, z] = SAFE_AT[p.slot % 4]; api.tp(id, x, 0, z, Math.atan2(x - 7, z - 14.1)); }
+    }
+    if (end === 'over_cook') for (const [id, p] of Object.entries(api.state.players)) if (p.st === 'ok' && p.room === 'kitchen') { const [x, z] = TABLE_AT[p.slot % 4]; api.tp(id, x, 0, z, Math.atan2(x + 12.2, z + 10.6)); } // round his table, looking at him
     if (end === 'odette' || end === 'odette_ger') delete api.state.foes.hush; // she has gone on ahead
   },
   /** A phone says its picture is up, and whether it has shown this scene before. */
