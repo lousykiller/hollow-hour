@@ -6,9 +6,10 @@ import { portrait } from '../portraits.js';
 import { badgeShelf } from './badges.js';
 import { nameOf, colourOf } from '../hud.js';
 import { SCRIPT } from '../../shared/script.js';
-import { CASES, ITEMS, KEEPSAKES, PETS, LINES, AGAIN } from '../../shared/text/puzzles.js';
+import { CASES, ITEMS, KEEPSAKES, PETS, LINES } from '../../shared/text/puzzles.js';
 import { ANCHORS } from '../../shared/anchors.js';
-import { PLACES, SEATS, KEYS, halves } from '../../sim/features/act1.js';
+import { told } from '../../shared/deal.js';
+import { SEATS, KEYS, halves } from '../../sim/features/act1.js';
 import { DOLL_ROOMS, windows, CANDLE_S } from '../../sim/features/act3.js';
 import { planPanel } from './plan.js';
 import { KIDS } from '../../sim/features/jars.js';
@@ -19,9 +20,9 @@ import { ROOMS } from '../../shared/mapdata.js';
 import { TABLE, SEAT_AT, PIANO, HOUSE, HOUSE_W, HOUSE_H, RECT, DOLLART, KID, JAR, LID } from './objects.js';
 
 const first = t => (Array.isArray(t) ? t[0] : t) ?? '';
-/** On a second night some clues have been rewritten. The panels tell us which night it is. */
-let second = false; export const rewritten = v => { second = v; };
-export const words = id => (second && AGAIN[id]) || first(SCRIPT[id]?.text ?? LINES[id]?.text);
+/** Some clues are written anew every game. The panels hand us the night as it is. */
+let night = null; export const tonight = s => { night = s; };
+export const words = id => (night && told(id, night)) || first(SCRIPT[id]?.text ?? LINES[id]?.text);
 export const titleOf = id => LINES[id]?.title ?? (id.startsWith('ge_note') ? 'A note pushed through the wall' : 'A note');
 // Sage's pencil line in the margin: on her phone only, an observation and never the answer (shared/powers.js).
 const margin = (ctx, s, id) => (MARGIN[id] && s.players[ctx.me()]?.char === 'sage' ? h('span.hp-pencil', MARGIN[id]) : null);

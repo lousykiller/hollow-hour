@@ -1,6 +1,7 @@
 // Shared pieces the grand wing owns and other rooms borrow: dust sheets, wall clocks, lecterns, reading tables, the coat check, balloons, cobwebs.
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { TAU, clamp, mix, smooth, write, specks, watched, whenAway, facing, draped, openBook, pile, coat, frame, paper, BOOKS } from './grand_kit.js';
+import { riddle as rhyme } from '../../../shared/deal.js';
 const T = WORLD_TEXT.grand, SHEET = [0.44, 0.45, 0.5];
 
 /** Roman dial, used by every hanging clock. */
@@ -56,8 +57,8 @@ export default {
     const { B, w, h, d } = P, c = [0.95, 0.7, 0.52], riddle = P.id === 'li_riddle', guest = /guest/.test(P.id);
     B.lathe('wood', 0, 0, 0, [[0.23, 0], [0.24, 0.04], [0.15, 0.09], [0.07, 0.14], [0.085, 0.22], [0.05, 0.3], [0.045, 0.62], [0.085, 0.7], [0.06, 0.78], [0.1, h * 0.76]], 12, { color: c });
     for (let i = 0; i < 4; i++) { const a = i * TAU / 4 + TAU / 8; B.tube('wood', [[Math.sin(a) * 0.05, 0.2, Math.cos(a) * 0.05, 0.03], [Math.sin(a) * 0.2, 0.1, Math.cos(a) * 0.2, 0.035], [Math.sin(a) * 0.27, 0.02, Math.cos(a) * 0.27, 0.04]], 6, { color: c }); }
-    const page = riddle ? P.paint('g_riddle', 176, 128, (g, W, H) => { g.strokeStyle = '#3a2214'; write(g, T.riddle_head, W * 0.26, 18, 9, { align: 'center' }); write(g, T.riddle_a, 12, 38, 8, { maxWidth: W * 0.4, seed: 3 }); write(g, T.riddle_b, W * 0.56, 20, 8, { maxWidth: W * 0.4, seed: 5 }); g.fillStyle = 'rgba(40,20,60,.5)'; g.beginPath(); g.ellipse(W * 0.75, H - 14, 9, 5, 0.3, 0, 7); g.fill(); for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(W * 0.68 + i * 6, H - 26 - (i % 2) * 2, 2.5, 3.5, 0, 0, 7); g.fill(); } })
-      : guest ? P.paint('g_guests', 176, 128, (g, W, H) => { write(g, T.guest_in, W * 0.25, 16, 11, { align: 'center' }); write(g, T.guest_out, W * 0.76, 16, 11, { align: 'center' }); g.strokeStyle = 'rgba(60,40,30,.5)'; g.lineWidth = 0.7; for (let i = 0; i < 10; i++) { g.beginPath(); g.moveTo(8, 32 + i * 9.6); g.lineTo(W - 8, 32 + i * 9.6); g.stroke(); squiggle(g, 12, 30 + i * 9.6, 50 + (i * 37) % 24, 4.5, i + 3); } })
+    const verse = both => (g, W, H) => { const [one, two] = both.split('|'); g.strokeStyle = '#3a2214'; write(g, T.riddle_head, W * 0.26, 18, 9, { align: 'center' }); write(g, one, 12, 38, 8, { maxWidth: W * 0.4, seed: 3 }); write(g, two, W * 0.56, 20, 8, { maxWidth: W * 0.4, seed: 5 }); g.fillStyle = 'rgba(40,20,60,.5)'; g.beginPath(); g.ellipse(W * 0.75, H - 14, 9, 5, 0.3, 0, 7); g.fill(); for (let i = 0; i < 5; i++) { g.beginPath(); g.ellipse(W * 0.68 + i * 6, H - 26 - (i % 2) * 2, 2.5, 3.5, 0, 0, 7); g.fill(); } };
+    const page = riddle ? P.dealt('g_riddle', 176, 128, s => rhyme(s).join('|'), verse) : guest ? P.paint('g_guests', 176, 128, (g, W, H) => { write(g, T.guest_in, W * 0.25, 16, 11, { align: 'center' }); write(g, T.guest_out, W * 0.76, 16, 11, { align: 'center' }); g.strokeStyle = 'rgba(60,40,30,.5)'; g.lineWidth = 0.7; for (let i = 0; i < 10; i++) { g.beginPath(); g.moveTo(8, 32 + i * 9.6); g.lineTo(W - 8, 32 + i * 9.6); g.stroke(); squiggle(g, 12, 30 + i * 9.6, 50 + (i * 37) % 24, 4.5, i + 3); } })
         : P.paint('g_page', 128, 96, (g, W, H) => { for (const x of [8, W / 2 + 7]) for (let i = 0; i < 10; i++) squiggle(g, x, 13 + i * 8, W / 2 - 22 - (i % 4) * 5, 3, i + x); });
     B.at({ y: h * 0.885, rx: 24 }, () => { // slope falls toward the reader
       B.bevel('wood', -w / 2, -0.04, -d / 2, w / 2, 0, d / 2, 0.012, { color: [1.1, 0.82, 0.6] }); B.bevel('wood', -w / 2 + 0.02, 0, -d / 2 + 0.005, w / 2 - 0.02, 0.03, -d / 2 + 0.035, 0.006, { color: c }); B.tube('brass', [[-w / 2 + 0.03, 0.036, -d / 2 + 0.02, 0.006], [w / 2 - 0.03, 0.036, -d / 2 + 0.02, 0.006]], 5);

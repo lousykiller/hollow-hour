@@ -1,6 +1,7 @@
 // Every player-facing word for puzzles, items, hints, secrets and gags, by id. script.js (story thread) wins on a clash.
 // Lines: who is the speaker key, or null for a caption. {name} is filled in from vars.
 import { register } from './index.js';
+// The words of note_portrait, note_fusebox and note_riddle, and some third hints, change with the answers: shared/deal.js writes those. Here they stand as FIRST.
 export const LINES = {
   // Notes and clues, readable again in the casebook
   note_portrait: { who: null, title: 'Family portrait', text: 'Brass plaque: "Supper. Father at the head, beneath the mantel clock. Mother facing him. Pip at Mother\'s right hand. Nanny across from Pip."' },
@@ -279,17 +280,6 @@ export const HINTS = {
   a7_letgo: ['Everyone holds the hand.', 'He is holding the other side. He won\'t go first.', 'When it says LET GO, everyone lifts their thumb together.'],
 };
 
-// Second night: the same clues, rewritten since your last visit. Keys are the line or hint they replace.
-export const AGAIN = {
-  note_portrait: 'Brass plaque: "Supper. Mother at the head, beneath the mantel clock. Father facing her. Pip at Father\'s right hand. Nanny across from Pip." The paint is still wet.',
-  note_fusebox: '"Iron for Kitchen. Copper for Great Hall. Glass for Upstairs. Steam before spark." Somebody has crossed out the old one.',
-  note_gallery: '"Papa stopped the clocks. I moved the pictures. P." Four brass plates: "Bed by seven." "Breakfast, eight sharp." "Tea at four." "Lessons at noon."',
-};
-export const HINTS2 = {
-  a1_cards: ['This family had their picture painted. It has changed.', 'The parlor painting shows who sits next to whom tonight.', 'Mother sits under the clock. Father faces her. Pip is on the side nearest the foyer. Nanny is across from Pip.'],
-  a2_fuses: ['Three fuses, three metals, somewhere in this cellar.', 'Read the lid again. It has changed.', 'Iron in K, copper in G, glass in U.'],
-  a5_clocks: ['Read the little brass plates. They have moved.', 'No hands? Somebody listen in the library.', 'Seven, eight, four, twelve.'],
-};
 // Goals say where to go and what is wrong there. Never what to use, and never the step that solves it. Only staying alive is said plainly.
 export const OBJECTIVES = {
   case_suet_truth: 'Look in the cold room, at the back of the kitchen.', case_suet_replay: 'Show the cook what you found.', case_suet_choose: 'What does he need?', case_suet_choose2: 'That was not it. What does he need?', case_suet_release: 'Stay with the cook. Somebody has laid a place for you.', case_suet_again: 'That was not it. Stop him once more.', case_suet_rest: '',

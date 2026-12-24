@@ -72,3 +72,15 @@ PUZZLE_ANCHORS.push(
   { id: 'ws_sheet_l', room: 'workshop', x: -2.2, y: 0, z: -11.9, ry: 180, type: 'puzzle', h: 1.5 },
   { id: 'ws_sheet_r', room: 'workshop', x: 2.2, y: 0, z: -11.9, ry: 180, type: 'puzzle', h: 1.5 },
 );
+// More places for things to lie, so that no two nights are laid out alike. Dealt in sim/features/deal.js
+const LIE = {
+  foyer: [['pc_7', 4.1, 8.25, 90, 0.5], ['pc_8', 3.42, 15.4, 0, 0.36], ['pc_9', 0.72, 15.5, 0, 0.5, 5]],
+  parlor: [['pc_10', -16.35, 9.85, 0, 0.55], ['pc_11', -11.15, 6.45, 20, 0.66], ['pc_12', -10.6, 10.5, 324, 0.45], ['pa_sheet_a2', -15.6, 8.75, 205, 0.47], ['pa_sheet_a3', -9.65, 4.45, 180, 0.82]],
+  dining: [['pc_13', -7.75, -5.2, 20, 0.48], ['pc_14', -16.7, -7.5, 180, 1.02], ['di_sheet_b2', -18.6, -6.8, 270, 0.82]],
+  cellar: [['ce_fuse_6', -15.2, -1.5, 90, 0.8, -5], ['ce_fuse_7', -21.1, 6.1, 270, 0.33, -5], ['ce_fuse_8', -12.9, 2.6, 0, 0, -5], ['ce_fuse_9', -12.6, -6.3, 180, 0, -5]],
+  nursery: [['nu_doll_7', -15.8, 11.3, 0, 0.3, 5]],
+  piproom: [['pr_doll_8', -13.6, 1.45, 0, 0.6, 5], ['pr_doll_9', -15.35, -3.1, 270, 0.7, 5]],
+  westhall: [['wh_doll_10', -7.4, 6.1, 90, 0.82, 5]],
+  library: [['li_book_7', 15.35, 15.2, 0, 0.45], ['li_book_8', 20.2, 10.35, 90, 0.45], ['li_book_9', 18.4, 6.75, 215, 0.47]],
+};
+for (const [room, spots] of Object.entries(LIE)) for (const [id, x, z, ry, h, y = 0] of spots) PUZZLE_ANCHORS.push({ id, room, x, y, z, ry, type: 'pickup', h });

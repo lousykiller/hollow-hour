@@ -1,10 +1,9 @@
 // Goodnight: the place cards, the piano, the kitchen door.
-import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater, cool, again } from './lib.js';
+import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater, cool } from './lib.js';
+import { dealt } from '../../shared/deal.js';
 
 export const SEATS = { n: 'di_seat_1', s: 'di_seat_2', w: 'di_seat_3', e: 'di_seat_4' };
-export const PLACES = { n: 'alistair', s: 'odette', w: 'nettle', e: 'pip' };
-const PLACES2 = { ...PLACES, n: 'odette', s: 'alistair' };
-export const placesOf = s => (again(s) ? PLACES2 : PLACES);
+export const placesOf = s => dealt(s).places;
 export const places = {
   id: 'places',
   init(api) { api.state.puz.places = { seats: { n: null, s: null, w: null, e: null } }; },
