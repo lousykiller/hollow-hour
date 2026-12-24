@@ -811,6 +811,8 @@ function zShape() {
 
 const AUTO_FACE = { asleep: 'asleep', cold: 'sad', scared: 'scared', held: 'scared', hidden: 'scared', scream: 'scared', fall: 'scared', dance: 'smile', wave: 'smile', dragged: 'scared', thrown: 'scared', ragdoll: 'scared', wakeGasp: 'scared', carried: 'scared', carry: 'grit', brace: 'grit', vault: 'grit', stumble: 'scared', pet: 'smile', come: 'smile', hold: 'grit' };
 
+/** what a puppet needs to be moved like a person: puppet.js, onemore.js */
+export const TOOLS = { get autoFace() { return AUTO_FACE; }, pose: poseHuman, armPose, clearArm, sleepers };
 // the Zs over a sleeper
 function sleepers(c, on, zs, scale) {
   if (!on) { zs?.forEach(z => { z.visible = false; }); return zs; } if (!zs) { const [g, m] = zShape(); zs = [0, 1, 2].map(() => { const z = new THREE.Mesh(g, m); z.renderOrder = 5; c.root.add(z); return z; }); }

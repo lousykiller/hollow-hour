@@ -15,7 +15,7 @@ const CTX = ['brace', 'slam', 'throw', 'crawl', 'hit'], TAP = { slam: 'SLAM', th
 const EMOTE_NAMES = Object.fromEntries(EMOTES);
 const short = (s, n = 18) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '.' : s; };
 export const nameOf = p => short(p?.name || CHARS[p?.char]?.name || 'Friend');
-const charOf = p => CHARS[p?.char] ? p.char : 'milo';
+const charOf = p => CHARS[p?.char] || p?.more !== undefined ? p.char : 'milo';
 export const colourOf = p => SLOT_COLOURS[p?.slot] || SLOT_COLOURS[0];
 
 /** Seconds left before a sleeper is lost. stT may be the start time or the time spent, both work. */
@@ -136,21 +136,23 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   // ---- friends
   const rows = new Map(), arrows = new Map(), bubbles = [];
   const bearing = (view, me, p) => { const yaw = view.input?.yaw ?? inp.input.yaw, dx = p.x - (me?.x ?? 0), dz = p.z - (me?.z ?? 0); return Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw)); };
-  function face(q, p) { if (p.call) { if (!q.k) { q.k = 'call'; q.face.replaceChildren(icon('candle')); } return; } const c = charOf(p), z = p.st === 'asleep', k = c + z; if (q.k !== k) { q.k = k; q.face.replaceChildren(portrait(c, { asleep: z })); } setVar(q.el, '--c', colourOf(p)); }
+  function face(q, p) { if (p.call) { if (!q.k) { q.k = 'call'; q.face.replaceChildren(icon('candle')); } return; } const c = charOf(p), z = p.st === 'asleep', k = c + z; if (q.k !== k) { q.k = k; q.face.replaceChildren(portrait(c, { asleep: z })); } setVar(q.el, '--c', p.more === undefined ? colourOf(p) : '#8d8f8a'); }
+  // One more of you. No name until somebody says it, and only while it really is near (sim/foes/onemore.js)
+  function extra(state, meId) { const f = state.foes?.onemore; return (state.fifth || 0) > (state.t || 0) || f?.by?.includes(meId) ? [['onemore', { char: 'onemore', more: state.flags?.onemore_named ? 'One More' : '', st: 'ok', slot: 9 }]] : []; }
   function drawStrip(state, meId) {
     const others = Object.entries(state.players || {}).filter(([id]) => id !== meId).sort((a, b) => (a[1].slot ?? 9) - (b[1].slot ?? 9)).slice(0, 3);
-    const seen = new Set();
-    for (const [id, p] of others) {
+    const seen = new Set(), all = [...others, ...extra(state, meId)];
+    for (const [id, p] of all) {
       seen.add(id); let q = rows.get(id);
       if (!q) { const f = h('i.face'), r = ring(), nm = h('b'), st = h('small'), e = h('div.row', h('i.cameo', f, r), h('span', nm, st)); q = { el: e, face: f, ring: r, name: nm, stat: st, says: 0 }; rows.set(id, q); strip.append(e); }
-      face(q, p); setText(q.name, nameOf(p));
+      face(q, p); setText(q.name, p.more ?? nameOf(p));
       const z = p.st === 'asleep', left = z ? sleepLeft(p, state.t || 0) : 0;
       setText(q.stat, q.says > 0 ? q.line : z ? `Asleep ${Math.ceil(left)} s` : p.st === 'hidden' ? 'Hidden' : p.st === 'away' ? 'Away' : p.st === 'held' ? 'Grabbed!' : '');
       setCls(q.el, 'asleep', z); setCls(q.el, 'hidden', p.st === 'hidden'); setCls(q.el, 'away', p.st === 'away'); setCls(q.el, 'says', q.says > 0); setCls(q.el, 'held', p.st === 'held');
       setVar(q.ring, '--p', z ? (left / SLEEP).toFixed(2) : 0);
     }
     for (const [id, q] of rows) if (!seen.has(id)) { q.el.remove(); rows.delete(id); dirty = 0; }
-    if (strip._n !== others.length) { strip._n = others.length; setCls(strip, 'none', !others.length); dirty = 0; }
+    if (strip._n !== all.length) { strip._n = all.length; setCls(strip, 'none', !all.length); dirty = 0; }
     return others;
   }
   function drawArrows(others, view, me, area, solids, wakePrompt) {

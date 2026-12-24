@@ -80,8 +80,24 @@ Beaten, he stands still, and the threads somebody else has been moving him by co
 ## The Hush between set pieces (hush.js)
 She never camps. She visits: about 40 to 60 s in the house, a few rooms, then gone for one and a half to two minutes. She leaves early if she has been near one player 15 s with nothing seen or heard. `_bye` is the walk away; `_rest` counts down to the next visit. Things players do bring her back sooner through `cue(api, at)`: any noise of 12 m or more, a step solved, the end of a dance that went wrong. `state.foes_near = {in, x, y, z}` is there for the last six seconds before she appears, for the pets and the dollhouse. While somebody watches the dollhouse she is out more. New modes `peer` and `count` belong to Ivy's gaps. A doorway or the space under the stairs is in no room at all: never treat "no room" as forbidden. `tests/foes/roaming.mjs` fails if she stays within 6 m of somebody hidden.
 
+## Humming (audio/score.js)
+Players are told: when you hear the Hush humming, hide; when the humming stops, do not breathe. So it hums only in the modes `glide`, `idle` and `carry`. Any other mode stops it dead. When she goes (`vis` 0 or no Hush at all) it fades into the distance over five seconds. After her first visit it goes on behind the wall from `state.visit.far`. Never give her a listening pose in a humming mode. In a hunt a friend shouts her name (`bark_hush_*`, at most every three minutes), and `hush_near` is whispered up to three times a night when she comes near unseen.
+
+## Nobody stands about (chase.js)
+A hunter that gets nowhere for two seconds leaves the route and comes for whoever it is after, wherever they are. After six seconds at a night-light the Hush gives up on it and backs off. After nine seconds of standing still for any other reason it gets you all the same, because somebody is stuck in the furniture and waking up is the way out. `tests/foes/standoff.mjs`.
+
+## One More (onemore.js)
+The clockwork child of docs/STORY.md. Playing, never hunting: it hurts nobody, blocks nothing, takes nothing. `state.foes.onemore`, one at a time, in one of four places (`_as`):
+- `cellar`: in the hunt for the fuses, facing the wall at `ce_count_spot`. Look away and back, or come close, and it is gone, and only its red heel blinks at the far end (mode `heel`).
+- `beside`: act 3 on, somebody hides and it counts beside them, 81 to 99, about 29 s. From the second time on the house can hear it (`api.noise`), so the Hush may come. Twice a night at most, once if its place at the table is set. The first time nothing is near enough to come. A friend in the open draws it away (`follow`), and coming out stops it.
+- `bed`: once, when somebody wakes in the guest bedroom in acts 3 to 5, it is tucked in in `gu_bed_4`.
+- `seat`: at its own place once the GUEST card is set (`flags.guest_set`).
+`state.fifth` is the second in act 1 when the party list has a row too many. `f.by` lists who is near enough to see that row later. The name appears only after `flags.onemore_named` (act 5). The false friend is the same child in a borrowed face: its heel blinks too, and the face goes first when it is drawn up. Numbers: `MORE` in shared/foes.js. Trap: it is hidden by its materials in mode `heel`, never by `mesh.visible`, because the bones hang from the mesh.
+
 ## Her first visit (visit.js)
-Runs in step `a1_hide`. The warning line is sent with `now: 1`, so it goes to the front of the speech queue, and she stays behind the door until it has been said (6 s). Any line that warns of something should do the same.
+Runs in step `a1_hide`, the moment the title scene ends: she has just been seen on the balcony, so being seen is the reason to hide (docs/STORY.md). Do not time anything by `s.stepT` here, because it counts the scene. Her steps come off the balcony, down behind the wall, and stop at the dining room door. `s.lesson.at` gives every player one free place in the hall, and `s.mood.ids` names the glowing ones: on each phone the player's own place gets a pool of light and a slow pulse, and the others only a small glow. When she has gone he says `host_wall`, `a1_voice_hello_1`, `a1_voice_balcony_1` and then `host_found` or `host_missed`, each when the one before is over. The falling coats come after all this, out of a closet nobody hid in (`s.dir.used`).
+
+The warning line is sent with `now: 1`, so it goes to the front of the speech queue, and she stays behind the door until it has been said (6.6 s). Any line that warns of something should do the same.
 
 ## The Guests (guests.js)
 Acts 2 to 5, in the foyer, library and parlor, until Latch is released. Dance music starts by itself, or somebody plays the parlor piano; three couples of coats get up and waltz, and one coat has no partner. Whoever moves gets asked. Stand still and nothing happens. Being asked throws you, twice at most, and the noise brings the Hush. The first time is harmless (`flags.lesson_guests`). `state.guests = {ph: wind|rise|dance|fall, t, room, m: {pid: warmth}}`. Foes `guest_*`, kind `coat`, `variant` 0 to 4, `lone`. Numbers: `GUESTS` in shared/foes.js.
