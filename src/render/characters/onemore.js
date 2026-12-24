@@ -97,6 +97,7 @@ export function createOneMore(o = {}) {
     const a = c.anim ?? k; spin += ((/^(slack|down)/.test(k) ? 0 : /^(walk|peek)/.test(k) ? 1.6 : 1) - spin) * Math.min(1, d * 0.9); turn += d * spin * 0.9; h = (h + d) % BLINK; const on = h < 0.13 || h > 0.26 && h < 0.36 ? 1 : 0; P.rot('key', 0, 0, turn); P.scale('heel', on ? 1 : 0.001); g.material.opacity = on * 0.85; c.blink = on; void a; return ap(d, k); };
   let own = null; const kill = c.dispose; if (kill) c.dispose = (...a) => { own?.dispose(); own = null; return kill.apply(c, a); };
   c.update = (dt, s = {}) => { up(dt, { ...s, torch: 0, anim: s.anim || s.mode || 'idle', scared: false });
-    if (s.strings && !own) { own = createStrings(c.root); } if (own) { own.begin(dt, [], s.w, s.h); if (s.strings) own.add(c, 'onemore', 'onemore', { loose: s.strings === 'slack', floor: c.root.position.y, up: 6.5, k: 2 + (s.glow ?? 0.55) }); own.end(); } }; // its own threads, for a scene that asks for them. In the house they are drawn with everybody else's c.update(0, {}); return c;
+    if (s.strings && !own) { own = createStrings(c.root); } if (own) { own.begin(dt, [], s.w, s.h); if (s.strings) own.add(c, 'onemore', 'onemore', { loose: s.strings === 'slack', floor: c.root.position.y, up: 6.5, k: 2 + (s.glow ?? 0.55) }); own.end(); } }; // its own threads, for a scene that asks for them. In the house they are drawn with everybody else's
+  c.update(0, {}); return c;
 }
 export const ONEMORE_KINDS = { onemore: createOneMore };
