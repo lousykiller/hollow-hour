@@ -159,8 +159,11 @@ function stroke(api, c, f, L, dt) {
   setMode(f, T > 1.1 && c.paused > 0.55 ? 'stroke' : 'still'); if (T > 2.1 && !D.said) { D.said = 1; api.say('c3_wren_dog', { who: 'wren' }); api.sfx('hush_hum', f.x, f.y + 1, f.z); }
   if (c.paused <= 0) { c.dog = null; petFree(s); }
 }
+/** how long it has got nowhere at all, and nobody has got away from it either. Somebody stands where it cannot come: in a lamp, behind the furniture, far off the way */
+function standing(c, f, dt) { const o = c.stood; if (!o || Math.hypot(f.x - o.x, f.z - o.z) > 0.6 || Math.abs(f.y - o.y) > 1) c.stood = { x: f.x, y: f.y, z: f.z, t: 0 }; else o.t += dt; return c.stood.t; }
+const STOOD = { off: 2, lamp: 6, last: 9 }; // it leaves the way to come for you; it has had enough of your lamp; it gets you all the same
 function hunt(api, f, c, C, L, run, pace, dt) {
-  const s = api.state; trail(f, api.t); if (C.foe === 'hush') { const open = run.filter(p => !inLamp(s, p)); if (open.length) run = open; else if (run.some(p => dist(p, f) < 4)) { setMode(f, 'still'); turn(f, yawTo(f, run[0]), 3, dt); return; } } if (f.mode === 'grab') { if (f.modeT < 1.5) return; setMode(f, 'chase'); }
+  const s = api.state; trail(f, api.t); if (C.foe === 'hush') { const open = run.filter(p => !inLamp(s, p)); if (open.length) run = open; else if (run.some(p => dist(p, f) < 4)) { setMode(f, 'still'); turn(f, yawTo(f, run[0]), 3, dt); if (standing(c, f, dt) > STOOD.lamp) { c.stood = null; c.fool = 6; c.back = Math.max(0, c.h); api.sfx('hush_leave', f.x, f.y, f.z); } return; } } if (f.mode === 'grab') { if (f.modeT < 1.5) return; setMode(f, 'chase'); }
   for (const [i, sec, fx] of C.pause || []) if (!c.pd[i] && c.h >= L.at[i] - 0.5) { c.pd[i] = 1; c.paused = sec; api.emit({ t: 'fx', k: 'crash', x: f.x, y: f.y, z: f.z }); api.sfx(fx, f.x, f.y + 1, f.z); api.shake(0.4); return; }
   if (C.vault && !c.pd.v && c.vaulted && near(f, api.anchors[C.vault], 1.6)) { c.pd.v = 1; c.paused = 1.2; return; }
   if (C.vault && run.some(p => p.anim === 'vault' && near(p, api.anchors[C.vault], 2))) c.vaulted = 1;
@@ -169,8 +172,11 @@ function hunt(api, f, c, C, L, run, pace, dt) {
   const got = tryReach(api, f, run, HUSH.reach, HUSH.reachT, dt); if (got) { caught(api, f, got, C.foe); return; }
   // close and in plain view: straight at them. Otherwise run the line.
   const prey = run.reduce((a, p) => !a || dist(p, f) - taste(s, p) < dist(a, f) - taste(s, a) ? p : a, null);
-  f.tgt = prey?.pid || null; let r;
-  if (prey && Math.abs(prey.y - f.y) < 1 && dist(prey, f) < 4.5 && clear(api, f, prey, 1, 1)) { if (dist(prey, f) > 0.55) r = stepTo(api, f, prey, Math.min(pace * dt, dist(prey, f) - 0.5), dt); const q = project(L, f, Math.max(0, c.h), 3, 8); if (q.off < 3) c.h = Math.max(c.h, q.m); }
+  f.tgt = prey?.pid || null; let r; const idle = standing(c, f, dt), open = prey && Math.abs(prey.y - f.y) < 1 && dist(prey, f) < 4.5 && clear(api, f, prey, 1, 1);
+  if (prey && idle > STOOD.last) { c.stood = null; c.astray = 0; caught(api, f, prey, C.foe); return; }
+  if (prey && idle > STOOD.off && !open) c.astray = 1; if (c.astray && (!prey || open || c.pr[prey.pid] > c.h + 3)) c.astray = 0;
+  if (c.astray) { const was = c.stood, g = go(api, f, prey, pace, dt); if (g === 'stuck') c.stood = was; r = { door: g === 'door' ? f._door : null }; const q = project(L, f, Math.max(0, c.h), 6, 8); if (q.off < 2) c.h = Math.max(c.h, q.m); } // they left the way, and stand somewhere else. So does it
+  else if (open) { if (dist(prey, f) > 0.55) r = stepTo(api, f, prey, Math.min(pace * dt, dist(prey, f) - 0.5), dt); const q = project(L, f, Math.max(0, c.h), 3, 8); if (q.off < 3) c.h = Math.max(c.h, q.m); }
   else { if (c.h < 0) { const q = L.pts[0]; r = stepTo(api, f, q, pace * dt, dt); if (!r.door) c.h = Math.min(0, -dist(f, q)); if (dist(f, q) < 0.2) c.h = 0.01; }
     else { const cap = Math.max(...run.map(p => c.pr[p.pid]), c.h), q = pointAt(L, Math.min(cap, c.h + 0.9)); r = stepTo(api, f, q, pace * dt, dt); if (!r.door && dist(f, pointAt(L, c.h)) < 1.6) c.h = Math.min(cap, c.h + pace * dt); } }
   setMode(f, r?.door ? (f.kind === 'suet' ? 'bash' : 'reach') : f._rch ? 'reach' : 'chase');
