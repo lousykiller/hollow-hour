@@ -82,6 +82,8 @@ export const CAM = {
   beast_turn: { dur: 0.6, keep: true, pri: 1, sfx: [[0, 'scare_snap']], frame(t, s, o) { s.view.yaw = clamp(o.rel || 0, -0.3, 0.3) * key(t, [0, 0], [0.05, 1, 'o'], [0.6, 0]); s.view.fov = key(t, [0, 0], [0.04, -9, 'o'], [0.6, 0]); s.shake([[0, 0.8, 0.8, 0.5, 0.04]]); } },
   // You blinked. She did not.
   nettle_blink: { dur: 0.42, keep: true, pri: 1, sfx: [[0, 'scare_blink']], frame(t, s) { s.lids(key(t, [0, 0], [0.07, 1, 'i'], [0.27, 1], [0.4, 0, 'o'])); } },
+  // The lamps go out for as long as a blink, and there is nobody standing by the wall any more.
+  blink_out: { dur: 0.55, keep: true, pri: 1, sfx: [[0.02, 'scare_lamp_out'], [0.34, 'lamp_gutter']], frame(t, s) { s.black(key(t, [0, 0], [0.04, 1], [0.3, 1], [0.36, 0.35], [0.4, 0.8], [0.54, 0])); } },
   hit: { dur: 0.7, keep: true, pri: 2, sfx: [[0, 'scare_hit']], frame(t, s, o) {
     const d = Math.sin(o.rel || 0) >= 0 ? 1 : -1; s.view.roll = d * key(t, [0, 0], [0.05, 0.2, 'o'], [0.6, 0]); s.view.fov = key(t, [0, 0], [0.04, 13, 'o'], [0.6, 0]); s.view.y = key(t, [0, 0], [0.07, -0.18, 'o'], [0.5, 0]);
     s.edge(key(t, [0, 1], [0.12, 0.9], [0.7, 0]), [0.55, 0.01, 0.02]); s.white(pulse(t, 0, 0.017) * 0.5, [4, 2.4, 2]); s.shake([[0, 1.9, d * 0.9, 0.8, 0.05]]);
