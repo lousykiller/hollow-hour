@@ -18,6 +18,7 @@ const BEAT = {
   host_piano: { mode: 'listen', more: 2 }, new_benny: { more: 4 }, a2_voice_cook: { more: 3 },
   a2_voice_after: { more: 8 }, host_fade_1: { more: 0.6 }, a3_voice_up: { more: 3 }, host_fade_2: { more: 0.6 },
 };
+const DIAL = { x: 0, y: 7.2, z: 0.6 }; // the great clock's face
 export const HOST = { early: 0.7, fade: 1.1, hunt: 11 };
 const CALM = { suet: 'suet_rest', nettle: 'nettle_rest', thorne: 'thorne_rest', latch: 'latch_rest' };
 const up = s => Object.values(s.players).filter(p => p.st === 'ok' || p.st === 'hidden'), inRoom = (s, r) => up(s).filter(p => p.room === r);
@@ -29,8 +30,8 @@ const danger = (s, x, y, z, room, world) => Object.entries(s.foes).some(([id, f]
 function wanted(api) {
   const s = api.state, v = s.voice?.was && s.t < s.voice.at - HOST.early ? s.voice.was : s.voice, V = s.visit; if (s.act < 1 || s.act > 3 || s.scene || s.chase || s.boss || s.arm || s.lobby || is(api, 'a1_hunt')) return null;
   const saying = v && s.t >= v.at - HOST.early && v, now = saying && s.t < v.end ? v.id : null;
-  if (is(api, 'a1_plan') && (s.stepT > 5.5 || now)) { // the welcome. A bow, and a glance at the plan when he speaks of it
-    const q = api.anchors.fo_plan; return { room: 'foyer', mode: now === 'a1_voice_hello_1' ? 'bow' : 'idle', look: now === 'host_plan' ? { x: q.x, y: q.y + 1, z: q.z } : null };
+  if (is(api, 'a1_plan') && (s.puz.plan?.hi || now)) { // the welcome. A bow, a look up at the clock he keeps, and a glance at the plan when he speaks of it
+    const q = api.anchors.fo_plan; return { room: 'foyer', mode: now === 'a1_voice_hello_1' ? 'bow' : 'idle', look: now === 'host_plan' ? { x: q.x, y: q.y + 1, z: q.z } : now === 'host_name' ? DIAL : null };
   }
   if (is(api, 'a1_hide')) return !V || V.ph === 'warn' || V.ph === 'gone' && V.t > 1.3 ? { room: 'foyer', mode: V?.ph === 'warn' ? 'listen' : 'idle' } : null; // out as the dining room door opens, back when she has gone through the wall
   if (is(api, 'a1_cards') && inRoom(s, 'foyer').length && s.stepT < 40) return { room: 'foyer', mode: 'idle' };
