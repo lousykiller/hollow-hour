@@ -16,9 +16,16 @@ export { hookMaterial, bodyMaterial, countTris, atlas } from './core.js';
 export { EXPRESSIONS } from './face.js';
 
 export const HUMANS = Object.keys(LOOKS);
+const FOUR = new Set(['milo', 'sage', 'dex', 'ivy']);
 
 export function createCharacter(kind, opts = {}) {
-  if (LOOKS[kind]) return createHuman(kind, opts);
+  if (LOOKS[kind]) {
+    const c = createHuman(kind, opts);
+    // Your own body melts away when the camera comes close (fadeMe in actors.js). A material that starts to fade is a new shader, five of them for one friend, and the
+    // phone built those on the first frame of play. So the four can fade from the start, and there is only one set for the scenes and the game.
+    if (FOUR.has(kind)) for (const m of c.materials) if (!m.transparent) { m.userData.solid = 1; m.transparent = true; m.forceSinglePass = true; }
+    return c;
+  }
   if (FOES[kind]) return FOES[kind](opts);
   if (PETS[kind]) return PETS[kind](opts);
   throw new Error('unknown character ' + kind);

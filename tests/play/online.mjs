@@ -19,7 +19,7 @@ let fail = null; try {
  
   const chars = await P[N - 1].evaluate('Object.values(__hh.game.state.players).map(p=>p.char).join()'); log('characters', chars); if (new Set(chars.split(',')).size !== N) throw new Error('character picks lost: ' + chars);
   const last = P[N - 1], pid = await last.evaluate('__hh.game.session.pid'); const from = await last.evaluate('[__hh.game.mover.x, __hh.game.mover.z]');
-  await last.keyboard.down('KeyW'); await last.waitForTimeout(1500); await last.keyboard.up('KeyW'); await last.waitForTimeout(500);
+  await last.keyboard.down('KeyW'); await last.waitForTimeout(1500); await W(last, `Math.hypot(__hh.game.mover.x - ${from[0]}, __hh.game.mover.z - ${from[1]}) > 1`, 12000).catch(() => {}); await last.keyboard.up('KeyW'); await last.waitForTimeout(500);
   const [ax, a] = await last.evaluate('[__hh.game.mover.x, __hh.game.mover.z]'), z = await h.evaluate(`__hh.game.state.players[${JSON.stringify(pid)}].z`); if (K ? Math.hypot(from[0] - ax, from[1] - a) < 0.7 : from[1] - a < 0.7) throw new Error(`friend could not walk: ${from} to ${ax},${a}`); if (Math.abs(a - z) > 0.5) throw new Error(`host sees ${z}, phone is at ${a}`); log('host sees the friend move', a.toFixed(1), z.toFixed(1));
   await h.screenshot({ path: '.shots/online-play.png' }); const t1 = await last.evaluate('__hh.game.state.t');
   await h.close(); P.shift(); await W(last, `Object.values(__hh.game.session.roster).filter(e=>e.on).length===${N - 1} && __hh.game.session.status!=="migrating" && __hh.game.state.t>${t1}+1`, 15000); log('host left, the night goes on'); if (N > 1) await last.screenshot({ path: '.shots/online-after.png' });
