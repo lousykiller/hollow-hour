@@ -26,7 +26,7 @@ export default {
     if ((B.n0 ?? size(s)) === 1 && petWatch(api, 'roadie', NETTLE.pet, f, B.t % (NETTLE.petOn + NETTLE.petOff) < NETTLE.petOn, B)) seen = true; // alone: Roadie holds her for you, for as long as he dares
     if (size(s) > 1 && (f._wd ??= B.prog) !== B.prog) { if (B.prog > f._wd) { f._bl = Math.min(f._bl ?? 9, 0.9); f._long = 1; } f._wd = B.prog; } // a key clicks home, and the lamps go out for longer than a blink
     f._bl = (f._bl ?? by(s, NETTLE.blinkMin) * 0.6) - dt; let blink = false; // the lamps gutter: for a third of a second nobody is looking
-    if (f._bl < 0) { if (f._bl > -(f._long ? NETTLE.keyBlink : NETTLE.blinkT)) blink = true; else { f._long = 0; f._bl = by(s, NETTLE.blinkMin) * (1 - B.prog * 0.12) + api.rng() * (size(s) > 1 ? 3 : 6); } if (blink && !f._bk) { f._bk = 1; api.emit({ t: 'scare', k: 'nettle_blink', x: f.x, y: f.y, z: f.z }); api.light('nursery', 'flicker'); } } else if (f._bk) { f._bk = 0; api.light('nursery', 'dim'); }
+    if (f._bl < 0) { if (f._bl > -(f._long ? by(s, NETTLE.keyBlink) : NETTLE.blinkT)) blink = true; else { f._long = 0; f._bl = by(s, NETTLE.blinkMin) * (1 - B.prog * 0.12) + api.rng() * (size(s) > 1 ? 3 : 6); } if (blink && !f._bk) { f._bk = 1; api.emit({ t: 'scare', k: 'nettle_blink', x: f.x, y: f.y, z: f.z }); api.light('nursery', 'flicker'); } } else if (f._bk) { f._bk = 0; api.light('nursery', 'dim'); }
     if (blink && size(s) > 1 && (B.prog === 2 || B.prog > 2 && !box.open) && !f._stole && !box.played?.length) this.steal(api, f, box, ps); if (f._key !== undefined && this.unwind(api, f, box, seen && !blink, dt)) return;
     if (seen && !blink) { if (f.mode !== 'watched') { f.pose = (f.pose + 1 + Math.floor(api.rng() * 5)) % 7; f.crack = clamp(f.crack + 0.045, 0, 1); setMode(f, 'watched'); api.sfx('nettle_stop', f.x, f.y + 1.5, f.z); const g = s.flags.gag; if (g?.k === 'dance' && api.t - g.t < 4) f.pose = 6; } f._creak = 0; return; }
     const prey = ps.filter(p => canCatch(api, p) && p.x < -10.8 && p.y > 3).reduce((a, p) => !a || dist(p, f) < dist(a, f) ? p : a, null); if (!prey) { setMode(f, 'watched'); return; } f.tgt = prey.pid;
@@ -41,7 +41,7 @@ export default {
       Object.assign(f, { x: q.x, y: q.y, z: q.z, yaw: yawTo(q, a), _path: null, _key: i, _kt: 0, _tr: [] }); f.crack = clamp(f.crack + 0.1, 0, 1); return; }
   },
   unwind(api, f, box, seen, dt) {
-    const T = NETTLE.thief, a = api.anchors['nu_key_' + (f._key + 1)], stop = () => { f._key = undefined; f._wait = 0.6; setMode(f, 'watched'); };
+    const T = NETTLE.thief, a = api.anchors['nu_key_' + (f._key + 1)], stop = () => { f._key = undefined; f._wait = 0.6; f._bl = Math.max(f._bl || 0, 5); /* one trick at a time: the lamps leave you alone for a moment after it */ setMode(f, 'watched'); };
     if (seen) { api.sfx('nettle_stop', f.x, f.y + 1.5, f.z); stop(); return true; }
     f._kt += dt; turn(f, yawTo(f, a), 9, dt); setMode(f, 'lean'); if (Math.floor(f._kt / 0.45) !== Math.floor((f._kt - dt) / 0.45)) api.sfx('ratchet_stop', a.x, a.y + 1, a.z);
     box.prog[f._key] = Math.max(T.least, box.prog[f._key] - T.undo * dt); if (f._kt > T.t) stop(); return true;

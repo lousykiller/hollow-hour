@@ -136,6 +136,8 @@ export const CAM = {
     m.position.set(d * lerp(-1, 1, step) * (w + 0.3), -0.02 + 0.012 * (Math.floor(q * 9) % 2), -0.62); m.rotation.set(0, 0, -d * 0.1); m.scale.set(d * 1.12, 1.12, 1); if (m.parent !== s.root) s.root.add(m); s.cast.push(m); s.room(1 - 0.55 * Math.sin(q * PI));
     s.edge(0.55 * Math.sin(q * PI), [0, 0, 0.01]); s.view.roll = -d * 0.012 * Math.sin(q * PI);
   } },
+  // It closed on nothing, a hand's breadth away. You go the other way with your whole head, and then you can hear your own heart.
+  near_miss: { dur: 1.1, keep: true, pri: 1, sfx: [[0, 'scare_cloth_pass'], [0.03, 'scare_sting_low']], frame(t, s, o) { const d = Math.sin(o.rel || 0) >= 0 ? 1 : -1, k = key(t, [0, 0], [0.05, 1, 'o'], [0.22, 0.8], [0.8, 0]); s.view.yaw = -d * 0.12 * k; s.view.roll = d * 0.1 * k; s.view.fov = key(t, [0, 0], [0.05, 9, 'o'], [0.3, 4], [0.9, 0]); s.edge(key(t, [0, 0.9], [0.2, 0.7], [0.45, 0.3], [0.6, 0.6], [1.1, 0]), [0.4, 0, 0.02]); s.shake([[0, 1.1, d * 0.7, 0.4, 0.05]]); } },
   // Someone breathes out, just behind your ear.
   breath_neck: { dur: 1.5, keep: true, pri: 0, soft: true, frame(t, s) {
     s.lens(s.camera); const m = s.extra('breath', breath); m.position.set(lerp(0.75, 0.1, smooth(0, 1.5, t)) * s.tan * s.aspect * 0.5, lerp(-0.5, -0.12, t / 1.5) * s.tan * 0.5, -0.5); m.scale.setScalar(0.25 + 0.4 * smooth(0, 1.3, t)); m.material.opacity = 0.17 * smooth(0, 0.25, t) * smooth(1.5, 0.6, t); if (m.parent !== s.root) s.root.add(m); s.cast.push(m); s.room(1); s.shake([[0.1, 0.18, 0.8, 0.2, 0.3]]);
