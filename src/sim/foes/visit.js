@@ -4,13 +4,14 @@
 //   warn: the hall goes cold, the hiding places stay warm, her feet stop behind the dining room door
 //   come: the door opens, she stands in it, then walks to the middle
 //   look: one long look for everybody, straight at them. Whoever is standing in the open is last, and gets the longest
-//   near: she goes to every hiding place with somebody in it, one after another, stops an arm's length and a half from the door, and listens.
+//   near: she goes to every hiding place with somebody in it, one after another, and listens. While they breathe she comes a little closer, and stops, and listens
+//         again. Two seconds of held breath and she turns away. This once she turns away in the end whatever they do.
 //         Whoever is standing in the open is last. Then her head comes up: she has heard something else
 //   fly:  up, over their heads, through the paper where a door used to be
 //   gone: two seconds of nothing, then the host dares to speak
-import { list, upright, awake, dist, near, clamp, spawn, drop, setMode, turn, yawTo, knock, go } from './util.js';
+import { LISTEN } from '../../shared/foes.js'; import { list, upright, awake, dist, near, clamp, spawn, drop, setMode, turn, yawTo, knock, go } from './util.js';
 export const VISIT = { step: 'a1_hide', room: 'foyer', mid: { x: 0, y: 0, z: 8 }, door: 'd_dining', from: { x: -8.2, y: 0, z: 2 }, way: [[-5.8, 2.2], [-2.2, 4.6], [0, 8]],
-  hurry: 8.2, soonest: 6.6, latest: 15, hold: 1.3, walk: 1.55, look: 1.35, stare: 2.4, glide: 2, close: 3.1, at: 1.25, longest: 6, listen: 0.95, fly: 0.85, brick: { x: 7, y: 5, z: 7.9 } };
+  hurry: 8.2, soonest: 6.6, latest: 15, hold: 1.3, walk: 1.55, look: 1.35, stare: 2.4, glide: 2, close: 3.1, least: 1.5, at: 1.25, patience: [6, 4.6, 3.6, 3], longest: 6, listen: 0.95, fly: 0.85, brick: { x: 7, y: 5, z: 7.9 } };
 const hall = (s, p) => p.room === VISIT.room && p.y < 2.5;
 const hides = api => Object.values(api.anchors).filter(a => a.type === 'hide' && !a.small && a.room === VISIT.room);
 
@@ -62,7 +63,10 @@ export default {
       const o = s.players[V.calls[V.c]]; if (V.c < V.calls.length) {
         if (!o || o.st === 'away' || !here.includes(o)) { V.c++; V.ct = 0; V.wait = 0; return; } const d = dist(f, o); f.tgt = o.pid; V.ct += dt;
         if (!V.wait && d > VISIT.close && V.ct < VISIT.longest) { V.v = Math.min(VISIT.glide, V.v + 3 * dt, 0.35 + (d - VISIT.close) * 1.8); if (go(api, f, o, V.v, dt) !== 'stuck') { setMode(f, 'glide'); return; } }
-        V.v = 0; if (!V.wait) { api.sfx('hush_hear', f.x, 2, f.z); setMode(f, 'listen'); } V.wait += dt; turn(f, yawTo(f, o), 2.6, dt); if (V.wait > 0.55) setMode(f, 'still'); if (V.wait > VISIT.at) { V.c++; V.ct = 0; V.wait = 0; V.t = 0; } return; }
+        V.v = 0; if (!V.wait) { api.sfx('hush_hear', f.x, 2, f.z); setMode(f, 'listen'); V.q = 0; } V.wait += dt; turn(f, yawTo(f, o), 2.6, dt); const on = () => { V.c++; V.ct = 0; V.wait = 0; V.t = 0; f.ear = null; };
+        if (o.st !== 'hidden') { if (V.wait > 0.55) setMode(f, 'still'); if (V.wait > VISIT.at) on(); return; }
+        f.ear = o.pid; if (o.quiet) V.q += dt; else V.q = 0; const c = V.wait % (LISTEN.step + LISTEN.stop), k = LISTEN.stop; if (!o.quiet && c > k && d > VISIT.least) go(api, f, o, LISTEN.creep * 0.8, dt); if (!o.quiet && c < dt && V.wait > 0.5) api.sfx('hush_hear', f.x, 2, f.z);
+        if (V.q > LISTEN.hold) { api.sfx('hush_leave', f.x, 1, f.z); on(); } else if (V.wait > VISIT.patience[clamp(V.calls.length, 1, 4) - 1]) on(); return; }
       const B = this.brick(api); f.tgt = null; setMode(f, 'still'); turn(f, yawTo(f, B), 7, dt); if (!V.heard) { V.heard = 1; s.mood = { ...s.mood, lit: [f.x, 0, f.z] }; } if ((V.up = (V.up || 0) + dt) < VISIT.listen) return;
       next(V, 'fly'); V.a = [f.x, f.y, f.z]; setMode(f, 'fly'); api.sfx('scare_hush', f.x, 2, f.z); api.shake(0.35); return;
     }

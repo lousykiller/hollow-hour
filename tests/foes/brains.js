@@ -56,6 +56,7 @@ export const BOSSES = {
 // Hitting back: an average player sees the big button most of the time, a moment late, and walks over to the cook when he is sitting there seeing stars.
 const HITS = globalThis.process?.env?.NOHIT !== '1';
 for (const F of Object.values(BOSSES)) { const play = F.brain; F.brain = (g, b, p) => {
+  if (g.s.boss?.pull) { b.pt = b.pt ?? 0.5 + g.R() * 1.5; if (g.prompts(b).some(q => q.id === 'pull:string')) return (b.pt -= STEP) > 0 ? {} : hold(g, b, p, 'pull:string'); return p.snag > 0 ? tear(g, b, p) : {}; } b.pt = undefined; // the end of every boss: take hold and pull
   const h = HITS && g.s.boss?.hit; if (!h) { b.hk = null; return play(g, b, p); }
   const key = h.k + (h.to || ''); if (b.hk !== key) { b.hk = key; b.ht = g.R() < 0.35 + b.skill * 0.5 ? 0.25 + g.R() * 0.6 * (1.4 - b.skill) : 99; }
   const o = (b.ht -= STEP) <= 0 && g.prompts(b).find(q => q.id === 'hit:' + h.k); if (o) { b.ht = 99; g.intent(b, { t: 'use', id: o.id }); }

@@ -25,10 +25,11 @@ export function createStrings(scene) {
       void main(){ float v = position.x; vec3 p = at(v), q = at(min(v + 0.04, 1.0)), r = at(max(v - 0.04, 0.0));
         vec4 c = projectionMatrix*viewMatrix*vec4(p, 1.0), d = projectionMatrix*viewMatrix*vec4(q, 1.0), e = projectionMatrix*viewMatrix*vec4(r, 1.0);
         vec2 dir = (d.xy/max(d.w, 0.05) - e.xy/max(e.w, 0.05))*uRes; vec2 n = normalize(vec2(-dir.y, dir.x) + 1e-5);
-        float px = clamp(4.2/max(c.w, 0.4), 0.75, 1.9)*max(1.0, uRes.y/800.0); c.xy += n*position.y*px/uRes*c.w; vS = position.y;
+        float own = step(2.0, iC.w), px = clamp(4.2/max(c.w, 0.4), 0.75, 1.9)*max(1.0, uRes.y/800.0)*(1.0 + own*1.1); c.xy += n*position.y*px/uRes*c.w; vS = position.y;
         float L = 0.0; for (int i = 0; i < 4; i++) { vec3 w = p - uTp[i].xyz; float l = length(w); L = max(L, uTp[i].w * smoothstep(0.80, 0.965, dot(w/max(l, 0.01), uTd[i])) * smoothstep(17.0, 3.0, l)); }
+        L = max(L, own*(iC.w - 2.0));   // the ones they pull by hand can be seen without a torch
         float shine = 0.55 + 0.45*pow(0.5 + 0.5*sin(v*34.0 - uT*1.1 + iC.y*20.0), 6.0);
-        vL = L * shine * iC.w * (iC.x < 0.0 ? smoothstep(1.0, 0.45, v) : smoothstep(${FALL.toFixed(1)}, ${(FALL - 8).toFixed(1)}, iC.x)); vK = v; gl_Position = c; }`,
+        vL = L * shine * mix(iC.w, 1.0, own) * (iC.x < 0.0 ? smoothstep(1.0, 0.45, v) : smoothstep(${FALL.toFixed(1)}, ${(FALL - 8).toFixed(1)}, iC.x)); vK = v; gl_Position = c; }`,
     fragmentShader: `varying float vL, vS, vK; void main(){ float a = vL * smoothstep(1.0, 0.35, abs(vS)); if (a < 0.012) discard; gl_FragColor = vec4(vec3(0.86, 0.91, 1.0)*(0.55 + 0.75*vL), a*0.72); }` });
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 4; mesh.name = 'strings'; mesh.visible = false; scene.add(mesh);
   const v = new THREE.Vector3(), cut = new Map(); let n = 0, T = 0, now = 0;
@@ -42,6 +43,8 @@ export function createStrings(scene) {
       let t = -1; if (loose) { const q = cut.get(id); if (q === undefined) { cut.set(id, null); return; } if (q === null) return; if (q.hung) { q.hung = 0; q.at = now; } t = now - q.at; if (t > FALL) { cut.set(id, null); return; } } else { const q = cut.get(id); if (q) q.hung = 1; else cut.set(id, { hung: 1, at: 0 }); }
       for (let i = 0; i < J.length && n < MAX; i++) { const b = by[J[i]] || by[J[i].replace('pot', 'head')]; if (!b) continue; b.getWorldPosition(v); if (J[i] === 'head' || J[i] === 'pot') v.y += 0.12; const s = ((i * 0.37 + id.length * 0.13 + id.charCodeAt(id.length - 1) * 0.071) % 1); A.setXYZ(n, v.x, v.y, v.z); const x = to ? to.x : c.root.position.x, z = to ? to.z : c.root.position.z, m = to ? 0.82 : 0.35; B.setXYZ(n, v.x + (x - v.x) * m, (to ? to.y : v.y + up), v.z + (z - v.z) * m); C.setXYZW(n, t, s, floor, k); n++; }
     },
+    /** one more thread, from a up to b, that shows by itself: glow 0 to 1. fell: seconds since it was pulled down, or -1 */
+    line(ax, ay, az, bx, by, bz, { glow = 1, seed = 0, floor = 0, fell = -1 } = {}) { if (n >= MAX || fell > FALL) return; A.setXYZ(n, ax, ay, az); B.setXYZ(n, bx, by, bz); C.setXYZW(n, fell, seed, floor, 2 + glow); n++; },
     end() { g.instanceCount = n; mesh.visible = n > 0; if (n) for (const a of [A, B, C]) { a.clearUpdateRanges(); a.addUpdateRange(0, n * a.itemSize); a.needsUpdate = true; } },
     clear() { cut.clear(); n = 0; mesh.visible = false; }, get count() { return n; }, dispose() { g.dispose(); mat.dispose(); mesh.removeFromParent(); },
   };

@@ -3,7 +3,7 @@ import { THREE, clamp, rig } from './kit.js';
 import { createStage, key } from './stage.js';
 import { CATCHES, gentleCatch } from './catches.js';
 import { CAM, WORLD, QUIET, SOFT, snagFrame, TOYS } from './moments.js';
-import { HUSH } from './hush4.js';
+import { HUSH } from './hush4.js'; import { TUCK } from './tuck.js';
 import { NIGHTS } from './nights.js'; import { AGAIN } from './again.js';
 import { createPuffs, createBits } from './fx.js';
 import { createReplay } from './replay.js';
@@ -12,7 +12,7 @@ import { haloTexture } from '../characters/core.js';
 import { ROOMS } from '../../shared/mapdata.js';
 
 export { SOFT };
-const DEFS = { ...CAM, ...CATCHES }, defOf = (k, o) => k === 'catch_hush' ? HUSH[(((o.v ?? o.seed ?? 0) % 4) + 4) % 4] : (o.again === 1 && AGAIN[k]) || (NIGHTS[k]?.[o.v]?.cam ?? DEFS[k]), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const DEFS = { ...CAM, ...CATCHES, tuck: TUCK }, defOf = (k, o) => k === 'catch_hush' ? HUSH[(((o.v ?? o.seed ?? 0) % 4) + 4) % 4] : (o.again === 1 && AGAIN[k]) || (NIGHTS[k]?.[o.v]?.cam ?? DEFS[k]), wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** ctx (all optional): renderer, view() -> last view, foe(id) -> live foe record, make(kind, opts) -> character, puffs, bits, waltz(on), flash(), mark(id, {look, face, freeze}) */
 export function createScares(scene, { onSfx, ctx = {} } = {}) {
@@ -92,6 +92,8 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
       const pri = d => d.hero ? 4 : d.pri || 0; if (cur && pri(cur.def) > pri(def)) return true; // never step on a catch
       cur = { k, def, o, t: 0, fired: 0 }; return true;
     },
+    /** a friend shook you awake in the middle of it */
+    cut(k) { if (cur?.k === k) { const f = !!last; cur = null; if (f) last = 1; } },
     /** how hard the hedge holds, 0..1; null lets go */
     setSnag(k, o = {}) { if (k > 0) { if (!snag.on) api.play('snag', o); snag.want = k; } else if (snag.on) api.play('snag_free', snag.o); },
     setMe(p) { me = p; },
@@ -101,7 +103,7 @@ export function createScares(scene, { onSfx, ctx = {} } = {}) {
       if (cur) {
         const c = cur; for (const [at, k] of c.def.sfx || []) if (at >= c.fired && at <= c.t && !(c.o.gentle && !c.def.soft)) sfx(k, c.o); c.fired = c.t + 1e-6;
         draw(c.def, c.t, c.o, camera); c.t += dt; last = 1; if (c.o.slip && c.t > c.o.slip) { cur = null; clean(camera); sfx('scare_briar_tear', c.o); api.play('hit', { ...c.o, slip: 0 }); return true; } // torn loose: it had you, and now it has not
-        if (c.t > c.def.dur + dt) { cur = null; clean(camera); } return true;
+        if (c.t > c.def.dur + dt) { cur = null; clean(camera); if (c.o.tuck) api.play('tuck', { ...c.o, tuck: 0, v: undefined }); } return true;
       }
       if ((snag.on || snag.t > 0) && drawSnag(camera, dt)) { last = 1; return true; }
       if (last) { last = 0; clean(camera); } return false;
