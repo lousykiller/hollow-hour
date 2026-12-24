@@ -51,10 +51,13 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 
 | When | He says | What it teaches |
 |---|---|---|
-| The door has shut, he lights up beside the plan, at the foot of the left stairs | `a1_voice_hello_1`, `a1_voice_count_*`, `host_name`, `host_plan` | The action button and the map |
+| In the title scene, before anybody has seen him, over the clock | `host_clock_1`, `host_clock_2` | Time has stopped here |
+| Still in the scene, cheerful, until she cuts him off | `host_home`, then her `hush_shh` | Be quiet in this house |
+| **Her first visit**, below. He is only a whisper | `host_coming`, `host_hurry`, `host_still` | Hiding, before anything hunts you |
+| She has gone. He lights up for the first time, by the left stairs, and bows as if nothing had happened | `host_wall`, `a1_voice_hello_1`, `a1_voice_balcony_1`, then `host_found` or `host_missed` | Humming means hide |
+| Straight after | `host_name`, `host_plan` | The action button and the map |
 | The plan is taken, or 45 s have passed | `host_pip_1`, `host_pip_2` | The story |
-| Straight after: **her first visit**, below | The lines below | Hiding, before anything hunts you |
-| She has gone | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle, see Mother's chair, below. "She is upstairs, with the children" lands harder now |
+| Then the dining room | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle, see Mother's chair, below. "She is upstairs, with the children" lands harder now |
 | Early, but never while she is coming: the cupboard bursts open and an armful of children's coats falls on whoever opened it, sleeves round their neck | `first_coats`, on screen. He says nothing, which is worse | The small early scare. First sign of the lost children |
 | Act 2, just inside the kitchen, right after the first hunt | `new_benny` | Benny |
 | Somebody has already started playing the piano, never before | `host_piano` | He does not want something. That is a first |
@@ -69,14 +72,37 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 
 **If the party is stuck** at the table he speaks once: `host_stuck_cards`. He stays quiet at the piano. From act 2 it is Benny who helps, if he is with you (see below), and the written hints are only for players who ask.
 
-### Her first visit
-The owner's scene. The host warns you, you hide, and she comes through the hall. Nobody can be caught in it.
-1. Humming, far off. The host drops his manners: `host_coming`. Anybody still in the open after 6 s gets `host_hurry`. As she comes in, `host_still`, and his light goes out. From here he is silent.
-2. She walks to the middle of the hall and stops. The humming stops with her. She looks round slowly, at every hiding place in turn. Then she bends and turns up the night-light, very gently. Nobody mentions it. After the twist it is a mother on her rounds, checking who is still up.
-3. She rises, and flies out through a wall, where the paper is paler in the shape of a door.
-4. Two seconds of nothing. The host's lamp comes back, and he speaks: `host_wall`, one of the two, then `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. For anyone in the open, she looks straight at them and lets them be.
+### The clock that tries
+The owner's idea: the first room inside must make it plain that time has stopped. A thing that is already still reads as furniture, so what players see is something **trying to move and not being allowed to**. It is the great clock, facing the front door, and it now has a second hand.
 
-Seen again later, this is him hiding the players from the one person trying to get them out. The balcony, before the first hunt, is now the second time they see her, and only `a1_voice_balcony_2` plays there.
+1. **In the title scene.** The door slams and the lamps go. Silence. The camera goes up to the dial. The second hand strains toward the next mark, bending, trembling, and is dragged back. Then again. The third time is the hardest: everything hanging in the hall shivers with it. From nowhere, warm: `host_clock_1`. The music climbs with the hand. It is wrenched back, and 3:07 slams up with the biggest hit of the opening (the owner wants this moment dramatic). Then dead silence, and into it `host_clock_2`. Then she is seen, below.
+2. **When he finally shows himself,** after her first visit, he says "Guests! At this hour." It is always this hour. Then: "I keep the time here." He means it. Nobody notices until act 6.
+3. **It creaks. It never ticks.** The first tick of the night belongs to `a5_wind`, and until then no clock in the house strikes either. When the power comes on in act 2, the tower creaks: that clock tries too. After act 5 clocks may strike, so One More Minute keeps its two.
+4. **It never stops trying,** whoever is or is not looking, and it needs no more words. When she is in the hall it does not dare. When she has gone through the wall, the hand is the first thing that moves.
+5. **It gets a little further each time somebody is released:** one second after Suet, two after Nettle, three after Thorne, four after Latch. It stopped at fifty-five, so by then it strains to within a hair of sixty, as One More gets to ninety-nine. Then it is dragged back as always. Nobody mentions it. The minute hand stays on 3:07 until 3:08.
+
+**Keep the opening short.** The lines are said during the scene. To pay for it, `a1_voice_count_*` is no longer said, and his welcome is folded into the end of her first visit, where he already had something to say. The clock does not strike in the scene: a clock that has stopped has nothing to strike with.
+
+### Her first visit
+The owner's scene, and the owner's "Shhhh". She sees you, you hide, and she comes through the hall. Nobody can be caught in it. It all runs on without a pause, so that being seen is the reason to hide.
+
+**In the title scene, after the clock:**
+1. The silence after "poor thing". He brightens: "Now then. Do come in, and make yourselves at..." One of them looks up. Then all of them.
+2. She is on the balcony above the front door. The camera goes past them and in on her. One long finger goes up. `hush_shh`. **His voice stops dead in the middle of his sentence,** and he does not finish it.
+3. Cut back to the four of them, and past them the balcony, empty. The scene ends there, and the players have their hands back at once. The learning is done by playing.
+
+**In play:**
+4. Her steps, overhead and then down, toward the dining room door. All four hiding places in the hall glow, and nothing else does. Each player's own nearest free place glows brightest on their own phone, so four friends do not run for one cupboard. A whisper, from nowhere: `host_coming`. Anybody still in the open after about 8 s gets `host_hurry`. As she comes in, `host_still`. From here he is silent. **The glow is for this one time.** After it, players look for the places themselves.
+5. She walks to the middle of the hall and stops. The humming stops with her. She looks round slowly, at every hiding place in turn, and comes close to each. For anyone in the open, she looks straight at them and lets them be.
+6. She rises, and flies out through a wall, where the paper is paler in the shape of a door. The clock's hand is the first thing to move.
+7. Two seconds of nothing. From nowhere, `host_wall`, one of the two. Then his lamp comes up, and there he is for the first time, bowing: "Guests! At this hour. How lovely." Then `a1_voice_balcony_1`, then `host_found` if everybody hid or `host_missed` if somebody did not. The joke is that he behaves as if nothing had happened.
+8. Then the welcome: `host_name`, `host_plan`, the plan, and the story of Pip.
+
+**What it really was.** She was never hushing the children. She was hushing *him*. He is the one who was talking, and he is the one she has spent a hundred years trying to keep them from. The "Shhhh" is the only word she has until act 6 ("I'm sorry I couldn't say"). In act 6 she does it once more, straight to his face, just before "Go up. I have him" (`c4_odette_shh`), and this time it is plain who it is for. Until then nobody says so.
+
+He, for his part, is hiding the players from the one person trying to get them out.
+
+The balcony before the first hunt is now the second time she stands there, and only `a1_voice_balcony_2` plays.
 
 ### The guest room
 The owner's call: being tucked in on the floor by the front door is odd, so the first area has one proper guest bedroom, and that is where you wake.
