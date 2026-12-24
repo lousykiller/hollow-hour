@@ -18,6 +18,7 @@ const BASE = {
   tired: { m: { w: 0.024, l: -0.004, r: -0.004, t: 0.002, b: 0.002 }, brow: [0.1, 0.12, -0.004], lid: 0.12, low: 0.1, iris: 1 },
   sing: { m: { w: 0.015, l: 0, r: 0, t: 0.014, b: -0.022 }, brow: [0.25, 0, 0.01], lid: 0.8, low: 0, iris: 1 },
   smug: { m: { w: 0.036, l: -0.002, r: 0.013, t: -0.008, b: -0.008 }, brow: [-0.1, 0.1, 0.002], lid: -0.16, low: 0.15, iris: 1, cock: 0.012 },
+  brave: { m: { w: 0.03, l: -0.004, r: 0.008, t: 0.002, b: 0.002 }, brow: [0.42, -0.05, 0.012], lid: -0.5, low: 0.05, iris: 0.8, cock: 0.006 }, // frightened, and smiling at you anyway
 };
 const own = (over) => { const o = {}; for (const k in BASE) o[k] = { ...BASE[k], ...over[k], m: { ...BASE[k].m, ...over[k]?.m } }; return o; };
 export const EXPR = {

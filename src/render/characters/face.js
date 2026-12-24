@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { makeCanvas, surface, decalMaterial, clamp } from './core.js';
 
 const TAU = Math.PI * 2;
-export const EXPRESSIONS = ['neutral', 'smile', 'scared', 'talk', 'asleep', 'grit', 'sad', 'tired', 'sing'];
+export const EXPRESSIONS = ['neutral', 'smile', 'scared', 'talk', 'asleep', 'grit', 'sad', 'tired', 'sing', 'brave'];
 
 // front(x, y) -> z on the head surface (head-local, facing -Z). Patch covers |x|<=w/2, y0..y1
 export function facePatch(front, w, y0, y1, lift = 0.004) {

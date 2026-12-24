@@ -53,10 +53,10 @@ export function createPost(renderer) {
       float g = fract(sin(dot(gl_FragCoord.xy + fract(uTime) * 91.7, vec2(12.9898, 78.233))) * 43758.5453);
       c += (g - 0.5) * 0.01; // just enough to hide bands in the dark: more than this reads as a grainy picture on a phone
       gl_FragColor = vec4(c * (1.0 - uFade), 1.0); }`);
-  let main = null, levels = [], msaa = 0, useBloom = false, W = 1, H = 1;
+  let main = null, levels = [], msaa = 0, glow = 1, useBloom = false, W = 1, H = 1;
   const pass = (mat, target) => { quad.material = mat; renderer.setRenderTarget(target); renderer.render(scene, cam); };
   return {
-    uniforms: fin.uniforms, aim() { renderer.setRenderTarget(main); },
+    uniforms: fin.uniforms, set glow(x) { glow = x; }, aim() { renderer.setRenderTarget(main); },
     setSize(w, h, tier) {
       W = w; H = h; useBloom = tier >= 2; const s = tier >= 2 ? 4 : 2; // smooth edges cost a phone almost nothing
       if (!main || s !== msaa || !!main.depthTexture !== (tier >= 1)) { main?.dispose(); msaa = s; main = rt(w, h, { depthBuffer: true, samples: s, ...(tier >= 1 ? { depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) } : {}) }); } else main.setSize(w, h);
@@ -73,7 +73,7 @@ export function createPost(renderer) {
         renderer.autoClear = false;
         for (let i = levels.length - 1; i > 0; i--) { up.uniforms.t.value = levels[i].texture; up.uniforms.px.value.set(1 / levels[i].width, 1 / levels[i].height); pass(up, levels[i - 1]); }
         renderer.autoClear = true;
-        fin.uniforms.bloom.value = levels[0].texture; fin.uniforms.uBloom.value = 0.32;
+        fin.uniforms.bloom.value = levels[0].texture; fin.uniforms.uBloom.value = 0.32 * glow;
       } else fin.uniforms.uBloom.value = 0;
       fin.uniforms.t.value = main.texture; pass(fin, null);
     },

@@ -59,7 +59,7 @@ export function createRender(canvas, opts = {}) {
     post.uniforms.uFear.value = Math.min(1, fear + flashFear);
     post.uniforms.uSleep.value = view.sleep ?? (me.st === 'asleep' ? 0.8 : 0);
     post.uniforms.uDawn.value = world.dawn(here); post.uniforms.uScratch.value.set(...world.sight.scratch);
-    post.uniforms.uFade.value = view.fade || 0; post.uniforms.uExposure.value = (view.exposure ?? 1.35) * (view.menu ? 1 : 0.7 + 0.6 * (view.brightness ?? 0.5));
+    post.uniforms.uFade.value = view.fade || 0; post.glow = view.glow ?? 1; post.uniforms.uExposure.value = (view.exposure ?? 1.35) * (view.menu ? 1 : 0.7 + 0.6 * (view.brightness ?? 0.5));
 
     renderer.info.reset();
     post.render(scene, camera);
