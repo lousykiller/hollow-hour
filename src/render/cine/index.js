@@ -21,10 +21,11 @@ import morning from './stage/morning.js';
 import minute from './stage/minute.js';
 import van from './stage/van.js';
 import { overFirst, overCookRun, overCook, overNettle, overCarry, overThorne, overLatch } from './stage/over.js';
+import { meetNettle, meetThorne, meetLatch } from './stage/meet.js';
 
 const when = (w, c) => w === 'shut' ? c.out.length > 0 : w === 'ger' ? !!c.state.flags?.gerald_found : w === 'noger' ? !c.state.flags?.gerald_found : true;
 const SOON = { suet: ['suet'], nettle: ['nettle', 'pip'], thorne: ['thorne'], latch: ['latch', 'pip'], wren: ['wren'] };
-export const STAGES = { over_first: overFirst, over_nettle: overNettle, over_carry: overCarry, over_thorne: overThorne, over_latch: overLatch, over_cook_run: overCookRun, over_cook: overCook, intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, home: van, van, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
+export const STAGES = { meet_nettle: meetNettle, meet_thorne: meetThorne, meet_latch: meetLatch, over_first: overFirst, over_nettle: overNettle, over_carry: overCarry, over_thorne: overThorne, over_latch: overLatch, over_cook_run: overCookRun, over_cook: overCook, intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, home: van, van, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
 const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
@@ -56,7 +57,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
     const y = act.y ?? a.y ?? climb(s, id, p, Math.max(0, getWorld().groundAt(p.x, 1, p.z)) || 0, dt), look = typeof act.look === 'string' ? s.heads[act.look] : act.look;
     const anim = act.anim || (p.speed > 3 ? 'run' : p.speed > 0.15 ? 'walk' : 'idle');
     s.pose[id] = { char: a.kind || id, x: p.x, y, z: p.z, yaw: act.yaw !== undefined ? act.yaw * Math.PI / 180 : p.yaw, pitch: act.pitch || 0, st: 'ok', torch: act.torch ? 1 : 0, beam: act.beam, room: getWorld().roomAt(p.x, y + 0.3, p.z), anim };
-    if (seen) { if (a.gold) ghostly(ch, 0xffc070, s.stage.gold(T, id)); ch.setFace(act.face || 'auto'); ch.update(dt, { ...s.pose[id], mode: act.mode, speed: p.speed, look: gaze(s, id, look, p, y, h, dt), talk: T < (s.c.talk[id] || 0) ? audio.mouth?.(a.voice || a.kind && a.kind !== 'hush' ? a.kind : id === 'her' ? 'odette' : id) ?? 0.8 : 0, lit: act.lit ?? 0.9, scared: act.scared, open: act.open, bound: act.bound, strings: act.strings, cleaver: act.cleaver, raise: act.raise, mirth: act.mirth, tug: act.tug }); const w = ch.headWorld(_v); h[0] = w.x; h[1] = w.y; h[2] = w.z; const q = s.soft[id], k = 1 - Math.exp(-dt * 4.5); if (!q || Math.hypot(h[0] - q[0], h[1] - q[1], h[2] - q[2]) > 0.8) s.soft[id] = [...h]; else for (let i = 0; i < 3; i++) q[i] += (h[i] - q[i]) * k; } else delete s.pose[id];
+    if (seen) { if (a.gold) ghostly(ch, 0xffc070, s.stage.gold(T, id)); ch.setFace(act.face || 'auto'); ch.update(dt, { ...s.pose[id], mode: act.mode, speed: p.speed, look: gaze(s, id, look, p, y, h, dt), talk: T < (s.c.talk[id] || 0) ? audio.mouth?.(a.voice || a.kind && a.kind !== 'hush' ? a.kind : id === 'her' ? 'odette' : id) ?? 0.8 : 0, lit: act.lit ?? 0.9, scared: act.scared, open: act.open, bound: act.bound, strings: act.strings, cleaver: act.cleaver, raise: act.raise, mirth: act.mirth, tug: act.tug, pose: act.pose, sniff: act.sniff, tell: act.tell }); const w = ch.headWorld(_v); h[0] = w.x; h[1] = w.y; h[2] = w.z; const q = s.soft[id], k = 1 - Math.exp(-dt * 4.5); if (!q || Math.hypot(h[0] - q[0], h[1] - q[1], h[2] - q[2]) > 0.8) s.soft[id] = [...h]; else for (let i = 0; i < 3; i++) q[i] += (h[i] - q[i]) * k; } else delete s.pose[id];
   }
   const _v = new THREE.Vector3();
   /** Steps and porches are walked up, not jumped onto. */
@@ -125,7 +126,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
     const key = typeof cam.s.key === 'function' ? cam.s.key(cam.u, T) : cam.s.key, p = cam.shot.pos;
     S.players.cine_key = key ? { ...keyLight(...key), room: cam.s.room || s.stage.room } : { x: p[0], y: Math.max(0.6, p[1] - 1), z: p[2], st: 'cine', yaw: 0, pitch: 0, room: cam.s.room || s.stage.room };
     audio.listener?.(p[0], p[1], p[2], Math.atan2(-(cam.shot.look[0] - p[0]), -(cam.shot.look[2] - p[2])));
-    return { ...view, state: S, me: 'cine_key', cine: true, shot: cam.shot, windows: s.stage.windows?.(T), bolt: s.stage.bolt?.(T), dark: s.stage.dark?.(T), prompts: [], interact: null, fear: s.stage.fear?.(T) || 0, sleep: 0, fade: 0, chase: null };
+    return { ...view, state: S, me: 'cine_key', cine: true, crowd: s.stage.crowd, shot: cam.shot, windows: s.stage.windows?.(T), bolt: s.stage.bolt?.(T), dark: s.stage.dark?.(T), prompts: [], interact: null, fear: s.stage.fear?.(T) || 0, sleep: 0, fade: 0, chase: null };
   }
   return { /** Dev: where everything is right now. */ probe: () => on && { shot: on.shot?.i, cam: [...on.shot.shot.pos, ...on.shot.shot.look, on.shot.shot.fov], who: Object.fromEntries(Object.entries(on.actors).filter(([, { ch }]) => ch.root.visible).map(([id, { ch }]) => { const w = ch.headWorld(_v), r = [w.x, w.y, w.z], a = ch.getAnchor?.('hand'); if (a) { a.updateWorldMatrix(true, false); a.getWorldPosition(_v); r.push(_v.x, _v.y, _v.z); } return [id, r]; })) },
     update, get on() { return !!on; }, get T() { return on?.T ?? null; }, screen, close,
