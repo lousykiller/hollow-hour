@@ -400,7 +400,7 @@ It takes the shape of whoever has wandered off, because a friend is what it want
 ### The end of the game
 1. **3:08.** The snow falls. Then, from the corner, in Pip's voice: `om_hundred`. It has never said that before. Pip gasps, grins, and ducks behind her mother.
 2. **The Years.** `om_ready`. It takes its hands down, and turns round. It has no heartbeat and owes no years, so while everybody else is holding on it simply walks through them, slowly, toward the one voice it knows. Pip shouting that she is nine does not help her hide.
-3. **The rush stops.** It touches her sleeve. `om_found`. `om_pip_found`, and she is laughing. Then, kindly: `om_pip_stop`. Its strings fall slack, its spring runs down, and it sits on the floor against her, because standing it is a head taller than she is. `a7_odette_onemore`.
+3. **The rush stops.** It touches her sleeve. `om_found`. `om_pip_found`, and she is laughing. Her mother comes up behind her and laughs too, the laugh from the balcony (`a7_odette_laugh`). Then, kindly: `om_pip_stop`. Its strings fall slack, its spring runs down, and it sits on the floor against her, because standing it is a head taller than she is. `a7_odette_onemore`.
 4. Then `a7_pip_sleepy`, and the rest of the morning as written. Being found is what lets her be tired. When the family walks into the light, Pip has it by the hand. The party list goes from five to four.
 - **One More Minute.** At the long table there is a place for it. As the lights go down: `om_again`.
 - **Epilogue.** The GUEST card is on the table, even if nobody found it in the night. Turned over, in chalk: `ep_onemore`.

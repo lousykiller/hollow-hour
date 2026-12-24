@@ -22,7 +22,7 @@ const BEFORE = {
   over_carry: a => { a.api.state.flags.power_on = 1; a.goto('a3_carry'); a.at('c3_end', 0, 0); a.api.state.flags.carry_done = 1; },
   over_nettle: a => { a.api.state.flags.power_on = 1; a.goto('a3_nettle'); a.at('nu_rocker', 3, 2); setTimeout(() => { a.api.state.flags.nettle_calm = 1; }, 1500); },
   over_thorne: a => { a.api.state.flags.power_on = 1; a.api.state.puz.lamps.lit.fill(true); a.goto('a4_chase'); a.at('mz_sundial', 1, 2); setTimeout(() => { a.api.state.flags.thorne_calm = 1; }, 1500); },
-  over_latch: a => { a.api.state.flags.power_on = 1; a.goto('a5_latch'); a.at('ba_latch', -2, 3); setTimeout(() => { a.api.state.flags.latch_pinned = 1; }, 1500); },
+  over_latch: a => { a.api.state.flags.power_on = 1; a.api.state.flags.meet_latch = 1; a.goto('a5_latch'); a.at('ba_latch', -2, 3); setTimeout(() => { a.api.state.flags.latch_pinned = 1; }, 1500); },
   meet_nettle: a => { a.api.state.flags.power_on = 1; for (const k of ['meet_nettle', 'nettle_met', 'lesson_nettle']) delete a.api.state.flags[k]; a.goto('a3_nettle'); a.at('nu_rocker', 3, 2); setTimeout(() => { const B = a.api.state.boss; if (B) B.t = 8; }, 2000); },
   meet_thorne: a => { a.api.state.flags.power_on = 1; for (const k of ['meet_thorne', 'lesson_thorne']) delete a.api.state.flags[k]; a.goto('a4_lamps'); a.at('mz_sundial', 1, 2); a.api.state.stepT = 12; },
   meet_latch: a => { a.api.state.flags.power_on = 1; for (const k of ['meet_latch', 'latch_met', 'lesson_latch']) delete a.api.state.flags[k]; a.goto('a5_latch'); a.at('ba_latch', -6, 3); },
