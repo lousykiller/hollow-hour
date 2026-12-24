@@ -14,7 +14,7 @@ import { createReport } from './ui/report.js';
 import { createPanels } from './ui/panels/index.js';
 import { memory } from './ui/panels/badges.js';
 import { CHAPTERS, chapterState } from './sim/chapters.js';
-import { ACTS } from './ui/text.js';
+import { ACTS, NET } from './ui/text.js';
 import { createGame, BUILD, line } from './game.js';
 import { loadNights, loadCrash, endNight } from './nights.js';
 import { canResume, resumeState } from './sim/resume.js';
@@ -136,7 +136,9 @@ async function enter() { // the host opened the door
 
 // how fast this phone shows pictures when there is nothing to draw: 30 a second in Low Power Mode
 const rests = [], idle = () => rests.length > 20 ? rests.sort((a, b) => a - b)[rests.length >> 1] : 16.7;
+let asked = null;
 function frame(t) {
+  if (mode === 'lobby' && game && asked !== game && game.session?.unanswered) { asked = game; ui.show('connecting', { busy: false, error: NET.slow }); } // most likely a typing mistake: say so early, and go on knocking
   requestAnimationFrame(frame); const began = performance.now(), dt = Math.min(0.1, (t - last) / 1000 || 0.016); if (!building && last && rests.length < 240 && !document.hidden) rests.push(t - last); last = t;
   let view = null;
   if (game) {

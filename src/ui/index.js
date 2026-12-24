@@ -80,7 +80,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
     else if (screen === 'wake') talk.wake(data);
     else if (screen === 'reconnecting') screens.openOver('notice', { ...data, kind: 'reconnecting' });
     else if (screen === 'hostchanged') { if (screens.over === 'notice') screens.closeOver(); talk.toast(data.name ? `${nameOf(data)}'s phone is running the house now. Carry on.` : 'Another phone is running the house now. Carry on.', 'crown'); }
-    else if (screen === 'connecting') screens.go('join', { ...data, busy: true });
+    else if (screen === 'connecting') screens.go('join', { busy: true, error: null, ...data });
     else if (NOTICE[screen]) { screens.closeOver(); screens.go('notice', { ...data, kind: screen }); }
     else { if (screen !== screens.name) screens.closeOver(); screens.go(screen, data); }
     sync();
