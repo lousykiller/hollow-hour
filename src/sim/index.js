@@ -46,7 +46,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
       if (state.lobby) { if (i.t === 'char' && CHARS.has(i.k)) { if (typeof i.name === 'string') p.name = i.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 24); p.char = i.k; const same = Object.values(state.players).filter(q => q !== p && q.char === i.k).map(q => q.variant); p.variant = [0, 1, 2, 3].find(v => !same.includes(v)); } else if (i.t === 'ready') p.ready = i.on ? 1 : 0; else if (i.t === 'start') start(); else if (i.t === 'emote' && EMOTES.has(i.k)) { p.emote = i.k; p.emoteT = state.t; } return; }
       if (i.t === 'use' || (i.t === 'hold' && i.on)) {
         const id = String(i.id).slice(0, 80), q = getPrompts(state, world, pid, { slack: 0.8 }).find(r => r.id === id); if (!q) return;
-        if (i.t === 'hold' || q.hold > 0) { if (p.hold?.id !== id) { p.hold = { id, t: 0 }; if (Number.isFinite(i.hand)) p.hand = i.hand; else delete p.hand; } } else { p.hold = null; run('use', pid, id); }
+        if (i.t === 'hold' || q.hold > 0) { if (p.hold?.id !== id) { p.hold = { id, t: 0 }; if (Number.isFinite(i.hand)) p.hand = i.hand; else delete p.hand; } } else { p.hold = null; run('use', pid, id, i.aim); }
       } else if (i.t === 'hold') { p.hold = null; }
       else if (i.t === 'puz') { const m = byId[String(i.id).split(':')[0]]; if (m && p.st === 'ok' && !state.scene) guard(m, 'puz', api, pid, i.a, i.id); }
       else if (i.t === 'emote' && EMOTES.has(i.k) && p.st === 'ok' && state.t - p.emoteT > 0.6) { p.emote = i.k; p.emoteT = state.t; if (i.k === 'scream') { p.stats.loud += 3; api.noise(p.x, p.y, p.z, 14, pid); } for (const m of mods) guard(m, 'emote', api, pid, i.k); }

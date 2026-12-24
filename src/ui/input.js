@@ -2,6 +2,7 @@
 //   mx, mz   move direction relative to the camera: +x right, -z forward (mz = -1 is "walk away from me").
 //            Length 0.6 to 1 in the sneak band, 1 when walking.
 //   yaw, pitch, zoom   main may write these (teleports); zoom 0 is first person.
+//   aim      null, or { k, id, own } while you aim a throw. own: { yaw, pitch } when the aim is not simply where you look: your feet keep going the way they were
 //   jump     true for exactly one update() after a press.   sprint, torch, sneak   booleans.
 import { clamp } from './dom.js';
 
@@ -26,7 +27,7 @@ export function stickVector(dx, dy, r, wasWalking = false) {
 }
 
 export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 }) {
-  const input = { mx: 0, mz: 0, yaw: 0, pitch: -0.12, zoom: opts().view === 'first' ? 0 : FEEL.zoomDefault, back: false, jump: false, sprint: false, torch: false, sneak: false };
+  const input = { mx: 0, mz: 0, yaw: 0, pitch: -0.12, zoom: opts().view === 'first' ? 0 : FEEL.zoomDefault, back: false, aim: null, jump: false, sprint: false, torch: false, sneak: false };
   const ptr = new Map();        // pointerId -> {kind, ...}
   const keys = new Set();
   let enabled = false, lookOnly = false, jumpQ = false, latch = false, walking = false, vx = 0, vy = 0, pinch = null, wantZoom = null, locked = false, kbm = false;
@@ -35,7 +36,8 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
   const mode = k => { if (k !== kbm) { kbm = k; onMode?.(k); } };
 
   function turn(dx, dy, sx, sy) {
-    const s = opts().sensitivity ?? 1;
+    const s = (opts().sensitivity ?? 1) * (input.aim ? 0.7 : 1), own = input.aim?.own; // a steadier hand while you aim
+    if (own) { own.yaw -= dx * sx * s; own.pitch = clamp(own.pitch - dy * sy * s, -FEEL.pitchMax, FEEL.pitchMax); return; }
     input.yaw -= dx * sx * s; input.pitch = clamp(input.pitch - dy * sy * s, -FEEL.pitchMax, FEEL.pitchMax);
   }
   const looks = () => [...ptr.values()].filter(p => p.kind === 'look');
@@ -139,7 +141,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
       press?.(e);
     });
   }
-  const onMove = e => { const p = ptr.get(e.pointerId); if (p?.drag?.(e.clientX, e.clientY)) { p.x = e.clientX; p.y = e.clientY; return; } if (p && !(p.kind === 'btn' && !p.steer)) move(e); };
+  const onMove = e => { const p = ptr.get(e.pointerId); if (p?.drag?.(e.clientX, e.clientY)) { p.x = e.clientX; p.y = e.clientY; return; } if (p && (p.kind !== 'btn' || p.steer || input.aim)) move(e); };
   const onUp = e => drop(e.pointerId, false), onCancel = e => drop(e.pointerId, true);
   const onMouse = e => { if (locked && enabled) turn(e.movementX, e.movementY, FEEL.lockX, FEEL.lockY); };
   const onLock = () => { locked = document.pointerLockElement === pad; root.classList.toggle('locked', locked); };
@@ -182,7 +184,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
     enable(on, look = false) {
       lookOnly = look; if (look && stick.on) for (const [id, p] of ptr) if (p.kind === 'stick') drop(id, true);
       if (on === enabled) return; enabled = on;
-      if (!on) { releaseAll(); if (locked) document.exitPointerLock?.(); input.mx = input.mz = 0; input.jump = input.sprint = input.sneak = input.back = false; }
+      if (!on) { releaseAll(); if (locked) document.exitPointerLock?.(); input.mx = input.mz = 0; input.jump = input.sprint = input.sneak = input.back = false; input.aim = null; }
     },
     update(dt, { winded = false } = {}) {
       input.jump = jumpQ; jumpQ = false;

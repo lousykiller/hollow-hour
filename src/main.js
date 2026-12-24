@@ -117,7 +117,7 @@ ui.on('chapter', async ({ k, solo, bots = 0 }) => { try { const from = await cha
 ui.on('start', () => { game?.send({ t: 'ready', on: true }); game?.send({ t: 'start' }); game?.session.claim(); game?.session.flush(); });
 ui.on('leave', home); ui.on('title', home); ui.on('again', home); ui.on('retry', () => { const c = room || normalizeRoomCode(location.hash.slice(1)); c ? start({ code: c }) : title(); });
 ui.on('use', ({ id }) => game?.press(id)); ui.on('hold', ({ id, on, hand }) => on ? game?.press(id, hand) : game?.release(id));
-ui.on('slam', ({ id }) => game?.press(id)); ui.on('brace', ({ id, on }) => on ? game?.press(id) : game?.release(id)); ui.on('mash', ({ id }) => game?.send({ t: 'mash', id }));
+ui.on('slam', ({ id, aim }) => game?.press(id, undefined, aim)); ui.on('brace', ({ id, on }) => on ? game?.press(id) : game?.release(id)); ui.on('mash', ({ id }) => game?.send({ t: 'mash', id }));
 ui.on('breath', ({ on }) => game?.send({ t: 'breath', on })); ui.on('emote', ({ k }) => game?.send({ t: 'emote', k })); ui.on('say', ({ k }) => game?.send({ t: 'say', k })); ui.on('hint', () => game?.send({ t: 'hint' }));
 const mic = createMic({ gameLevel: () => audio.level?.() ?? -100, onState: s => {
   ui.listening(s === 'listening'); if (s === 'listening') ui.toast('Real voice is on. Stay quiet for three seconds while it learns the room.', 'ear');
