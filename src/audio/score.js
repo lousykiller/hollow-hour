@@ -130,12 +130,13 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
   function next(q, count) {
     const last = q.i, before = q.was; q.was = last; q.run++;
     const pick = l => { l = l.filter(i => i !== last && (i !== before || rand() < 0.5)); return l.length ? l[Math.floor(rand() * l.length)] : before; };
-    if (count !== 4) { if (q.run % 3 === 0 && q.key < 2) q.key++; else if (q.key === 2 && q.run % 3 === 0) q.key = 0; return last < 0 ? 0 : pick([...Array(count).keys()]); } // a fight: its passes, shuffled
+    if (count < 4) { if (q.run % 3 === 0 && q.key < 2) q.key++; else if (q.key === 2 && q.run % 3 === 0) q.key = 0; return last < 0 ? 0 : pick([...Array(count).keys()]); } // a fight: its passes, shuffled
     if (last < 0) return close > 0.6 ? 1 : 0;
     if (last === 2) { q.key = 0; q.run = 1; return close > 0.4 ? 3 : pick([0, 1]); } // out of the quiet
     if (q.run > (close < 0.4 ? 3 : close < 0.75 ? 4 : 6) + Math.floor(rand() * 3)) return 2; // everything drops away but a heartbeat
     if (q.run % 2 === 0 && q.key < 2) q.key++;
-    return pick(close > 0.6 ? [0, 1, 3, 3] : close > 0.3 ? [0, 1, 1, 3] : [0, 0, 1, 3]);
+    const top = count - 1; // 3 is the attack; 4, where there is one, is the attack at its worst
+    return pick(close > 0.6 ? [0, 1, 3, 3, top, top] : close > 0.3 ? [0, 1, 1, 3, top] : [0, 0, 1, 3]);
   }
   /** The Hush hunts all night long, so she has two pieces and they take turns. */
   function vary(c) { const on = c?.k === 'hunt'; if (on && !hunting) hunts++; hunting = on; return on && hunts % 2 ? { ...c, k: 'chase-hush' } : c; }

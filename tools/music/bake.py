@@ -35,7 +35,7 @@ def add(k, y, inst, start_bar, bar, gap, up, vel, lead=1., **o):
     bpm = songs.S[k]['bpm']; b = start_bar * bar; return lay(y, part(call(b, gap, up, vel), inst, bpm, len(y), **o), b * 60 / bpm, (b + gap * 6.5) * 60 / bpm, lead)
 def bed(k, xf=4.0, start=0): # words-only takes: long crossfade into itself
     x = load(raw(k)); a = np.abs(x).max(1); on = np.flatnonzero(a > .004); x = x[on[0] + int(start * SR):on[-1]]; F = int(xf * SR); B = len(x) - F; r = np.linspace(0, 1, F)[:, None]; y = x[:B].copy(); y[:F] = y[:F] * np.sqrt(r) + x[B:] * np.sqrt(1 - r); return y
-PARTS = {**{'chase-' + k: 4 for k in ('hush', 'suet', 'wren', 'arms')}, **{k: 3 for k in ('suet', 'nettle', 'thorne', 'waltz', 'keeper')}}   # sections of equal length that score.js may deal out in any order
+PARTS = {'chase-hush': 4, **{'chase-' + k: 5 for k in ('suet', 'wren', 'arms')}, **{k: 3 for k in ('suet', 'nettle', 'thorne', 'waltz', 'keeper')}}   # sections of equal length that score.js may deal out in any order
 def write(k, y, lufs, lip=True, kb=72):
     os.makedirs(OUT, exist_ok=True); y = loud(filt(y, 'high', 32), lufs); L = int(LIP * SR); z = np.vstack([y[-L:], y, y[:L]]) if lip else y; ch = 1 if kb < 50 else 2; z = z.mean(1, keepdims=True) if ch == 1 else z
     save(f'{OUT}/{k}.m4a', z, '-c:a', 'aac', '-b:a', f'{kb}k', '-movflags', '+faststart'); save(f'{CACHE}/{k}.final.wav', y)
@@ -68,14 +68,16 @@ def tense(k, inst, up, **o): # a dark bed with the five notes sunk in it, one ev
 def build(i, end): # climbs, and is cut off before it arrives. Slowed down, which makes it darker
     x = load(raw(f'build-{i}')); a = np.flatnonzero(np.abs(x).max(1) > .003)[0]; x = x[a:int(end * SR)]; p = np.arange(0, len(x) - 1, .6); y = np.stack([np.interp(p, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1); n = len(y); y = y * (np.linspace(.12, 1, n) ** 1.4)[:, None]; y[-300:] *= np.linspace(1, 0, 300)[:, None]; return y
 def clocktry(k): import clock; return getattr(clock, k)()   # the title scene: the great clock. Made by clock.py
-def chase(k): import pursuit; return pursuit.pursuit(k)   # one family, a member for each hunter. Made by pursuit.py
+def chase(k): # one family, a member for each hunter. A real-sounding orchestra (reel.py); the Hush still has her first recording (pursuit.py) until hers is chosen
+    if k == 'hush': import pursuit; return pursuit.pursuit(k)
+    import reel; return reel.reel(k, sections=5)
 def storm(k): import storm as s; return getattr(s, k)()   # the lightning on the balcony. Made by storm.py
 def hushhum(): # the Hush, before you see her: the lullaby's five notes, over and over, and never the line that would finish it
     import horror as h; x = h.human(load(raw('h-huml')), 1, 2.6)[int(.6 * SR):int(17.6 * SR)]; r = int(.5 * SR); x[:r] *= np.linspace(0, 1, r)[:, None]; x[-r:] *= np.linspace(1, 0, r)[:, None]; return x
 SONGS = {'clock': (lambda: clocktry('clock'), -17, 0, 80), 'rise': (lambda: storm('rise'), -16, 0, 80), 'frozen': (lambda: storm('frozen'), -20, 0, 64), 'tense-house': (lambda: tense('house', 'cello', -24, low=1500), -21, 1, 64), 'tense-kitchen': (lambda: tense('kitchen', 'tuba', -24), -21, 1, 64), 'tense-nursery': (lambda: tense('nursery', 'box', 12), -22, 1, 64), 'tense-maze': (lambda: tense('maze', 'violin', 0, low=2200), -21, 1, 64), 'tense-ballroom': (lambda: tense('ballroom', 'vibes', 0), -22, 1, 64), 'tense-clock': (lambda: tense('clock', 'bells', -12), -20.5, 1, 64),
  'build-1': (lambda: build(1, 6.25), -16, 0, 64), 'build-2': (lambda: build(2, 4.08), -17, 0, 64), 'build-3': (lambda: build(3, 6.5), -16, 0, 64),
  'hush-hum': (hushhum, -20, 1, 56), 'title': (lambda: horror('a'), -19), 'theme-hum': (lambda: horror('b'), -19, 0), 'theme-house': (lambda: horror('c'), -17, 0), 'dread': (dread, -25), 'hunt': (hunt, -18.5), 'yard': (lambda: bed('yard', 5), -30),
- **{f'chase-{w}': ((lambda w=w: chase(w)), -16.5, 1, 80) for w in ('hush', 'suet', 'wren', 'arms')},
+ **{f'chase-{w}': ((lambda w=w: chase(w)), -16.5, 1, 72 if w != 'hush' else 80) for w in ('hush', 'suet', 'wren', 'arms')},
  'host': (lambda: gram(add('host', L('host'), 'muted', 4, 4, 1.5, 0, .7, g=.5)) , -25), 'kitchen': (lambda: L('kitchen'), -24), 'nursery': (lambda: L('nursery'), -26), 'garden': (lambda: add('garden', L('garden'), 'whistle', 0, 3, 1.5, 12, .5, g=.35), -25), 'library': (lambda: add('library', L('library'), 'celesta', 16, 3, 1.5, 24, .5, g=.6), -26), 'odette': (lambda: add('odette', L('odette'), 'oohs', 12, 3, 1.5, 0, .5, g=.7, wet=.6), -25), 'workshop': (lambda: L('workshop'), -25), 'den': (lambda: L('den'), -22),
  'suet': (lambda: L('suet'), -17), 'nettle': (lambda: L('nettle'), -18), 'thorne': (lambda: add('thorne', L('thorne'), 'horn', 16, 3, 1.5, 0, .9, g=.7), -16.5), 'waltz': (lambda: add('waltz', L('waltz'), 'glock', 0, 3, 1.5, 24, .7, 1.4), -17.5), 'keeper': (lambda: L('keeper'), -16),
  'lullaby': (lambda: add('lullaby', L('lullaby'), 'bells', 0, 3, 1.5, 0, .45, g=.35), -20), 'letgo': (lambda: add('letgo', L('letgo'), 'celesta', 0, 3, 1.5, 12, .5, g=.6), -19), 'dawn': (lambda: L('dawn'), -20), 'credits': (lambda: add('credits', L('credits'), 'glock', 0, 4, 1, 24, .6, g=.4), -17),

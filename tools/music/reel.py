@@ -42,9 +42,9 @@ LINE = dict(
  arms=[[('organ', 2, 0, 1, 1)], [('organ', 1, 0, 2, 1), ('horns', 1, 1, 2, .8)], [], [('organ', 2, 0, 1, 1), ('horns', 2, 0, 1, 1)], [('organ', 2, 0, 1, 1), ('horns', 2, 0, 1, .9), ('choir', 2, 0, 1, .9), ('brass', 2, 0, 1, .7)], [('horns', 2, 0, 1, 1), ('organ', 2, 0, 1, .8)]])
 LEVEL = (-3, -1.5, -10, 0, .8, -1); TAKE = (0, 1, None, 3, 4, 2)
 def rms(x): return np.sqrt((x ** 2).mean()) + 1e-9
-def reel(k, tune=.5):
+def reel(k, tune=.5, sections=6): # the game gets the first five; the sixth, near again, is for listening
     bpm, beats, *_ = st.S[k]; b = 60 / bpm; n = int(round(beats * b * SR)); x = load(raw('s-' + k)); at, d = cuts(x, k); out = []
-    for i in range(6):
+    for i in range(sections):
         if TAKE[i] is None:
             z = load(raw('g-' + k)); z = z[int(.25 * SR):][:n]; z = np.vstack([z, np.zeros((max(0, n - len(z)), 2))]); f = LINE[k][i]
         else: a = at[TAKE[i]]; z = resize(x[int(a * SR):int((a + d) * SR)], n); f = LINE[k][i]
