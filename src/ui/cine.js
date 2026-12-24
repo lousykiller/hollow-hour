@@ -34,7 +34,6 @@ const CSS = `
 body .hh-cine .rec.up{left:calc(50% - 36vh);right:calc(50% - 36vh)}.hh-cine .rec b{display:none}.hh-cine .rec.up b{display:block;position:absolute;top:0;bottom:0;right:100%;width:50vw;background:rgba(3,3,6,.6);-webkit-backdrop-filter:blur(16px) saturate(.8);backdrop-filter:blur(16px) saturate(.8);box-shadow:inset 0 0 60px rgba(0,0,0,.6)}.hh-cine .rec.up b+b{right:auto;left:100%}.tall .hh-cine .rec b{display:none!important}.hh-cine .rec.up .k:nth-of-type(n){--in:5%}.tall .hh-cine .rec.up{left:0;right:0}
 .tall .hh-cine .cap{top:calc(var(--m-t) + 12%);max-width:84%}.tall .hh-cine .cap.low{top:21%;bottom:auto;left:calc(7% + 14px)}.hh-cine .ttl .w{font-style:normal;display:inline-block;white-space:nowrap}
 .tall .hh-cine .ttl b{font-size:13.2vmin}.hh-cine .ttl.slam{background:none;place-content:center end;padding-right:9%}body .hh-cine .ttl.slam b{font-size:clamp(84px,33vmin,240px);letter-spacing:.02em}.tall .hh-cine .ttl.slam{place-content:end center;padding:0 0 calc(var(--m-b) + 27.2%)}body .hh-cine .ttl.card{place-content:center;padding:0;text-align:center}body .hh-cine .ttl.card b{font-size:clamp(26px,11vmin,84px);line-height:1.25;letter-spacing:.08em}.tall .hh-cine .skip{bottom:calc(var(--m-b) + 10%)}
-.hh-cine .ttl.name{background:none;place-content:end center;padding:0 0 calc(var(--m-b) + 37vh)}body .hh-cine .ttl.name b{font-size:clamp(60px,25vmin,190px);letter-spacing:.06em;line-height:.9}.tall .hh-cine .ttl.name{padding:0 0 calc(var(--m-b) + 41vh)}body.tall .hh-cine .ttl.name b,.tall .hh-cine .ttl.name b{font-size:17vmin;letter-spacing:.04em}
 `;
 const seed = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 
@@ -45,25 +44,26 @@ export function createCineUI(root, { onSkip } = {}) {
   const clk = h('div.clk'), secs = h('span'), rec = h('div.rec', h('b'), h('b'), h('i.k'), h('i.k'), h('i.k'), h('i.k'), h('div.dot', secs), clk, h('div.bat', h('i')));
   const snow = document.createElement('canvas'); snow.width = 96; snow.height = 44; const tear = h('div.tear', snow);
   const film = h('div.film', h('i'), h('i'), h('b')); // an old picture: the gate, a scratch or two, dust
-  const ttl = h('div.ttl', { role: 'status' }, h('b')), goal = h('div.goal', { role: 'status' });
+  const ttl = h('div.ttl', { role: 'status' }, h('b')), name = h('div.hh-name', { role: 'status' }, h('b')), goal = h('div.goal', { role: 'status' });
   let mine = false; const skip = h('button.skip', { 'aria-label': 'Hold to skip this scene' }, h('i'), h('span')), word = skip.lastChild;
   let press = 0, held = 0; const vote = on => { mine = on; onSkip?.(on); paint(); }, up = () => { clearTimeout(press); press = 0; setCls(skip, 'down', false); };
   skip.addEventListener('pointerdown', e => { if (mine) return vote(false); up(); held = e.timeStamp; setCls(skip, 'down', true); const id = press = setTimeout(() => setTimeout(() => { if (press !== id) return; up(); vote(true); }, 30), HOLD * 1000); });
   for (const e of ['pointerup', 'pointercancel', 'pointerleave']) skip.addEventListener(e, ev => { const long = press && ev.type === 'pointerup' && ev.timeStamp - held >= HOLD * 1000; up(); if (long) vote(true); }); // a slow phone may hear the timer late: the finger's own clock decides
   skip.addEventListener('contextmenu', e => e.preventDefault());
   skip.addEventListener('click', e => { if (!e.detail) vote(!mine); }); // keyboard and screen readers: one press
-  const el = h('div.hh-cine', rec, tear, cap, ttl, film, blk, wait, goal, skip); root.insertBefore(el, root.querySelector('.hh-sub'));
-  let capKey = '', titleKey = '', goalT = 0, goalMax = 0, named = null, votes = 0, voters = 1, waitT = 0, snowT = 0;
+  const el = h('div.hh-cine', rec, tear, cap, ttl, name, film, blk, wait, goal, skip); root.insertBefore(el, root.querySelector('.hh-sub'));
+  let capKey = '', titleKey = '', goalT = 0, goalMax = 0, votes = 0, voters = 1, waitT = 0, snowT = 0;
   const paint = () => { setText(word, voters > 1 ? `Hold to skip ${votes}/${voters}` : 'Hold to skip'); setCls(skip, 'mine', mine && voters > 1); };
   const opacity = (e, v) => { v = Math.round(clamp(v, 0, 1) * 100) / 100; if (e._o !== v) { e._o = v; e.style.opacity = v; e.style.visibility = v ? 'visible' : 'hidden'; } };
 
   function fuzz(dt) { // television snow, twelve pictures a second, never brighter than grey
     if ((snowT -= dt) > 0) return; snowT = 0.083; const g = snow.getContext('2d'), d = g.createImageData(96, 44); for (let i = 0; i < d.data.length; i += 4) { const y = (i / 4 / 96) | 0, v = Math.random() * (y % 11 < 2 ? 130 : 82); d.data[i] = v; d.data[i + 1] = v * 1.02; d.data[i + 2] = v * 1.12; d.data[i + 3] = 255; } g.putImageData(d, 0, 0);
   }
-  const quiet = () => { opacity(blk, 0); setCls(cap, 'on', false); setCls(rec, 'on', false); setCls(tear, 'on', false); setCls(ttl, 'on', false); setCls(wait, 'on', false); setCls(skip, 'on', false); mine = false; capKey = titleKey = ''; waitT = 0; named = null; };
-  /** t: { text, t: seconds it has been up, out: seconds it has been going, slam, card, name }. slam: it lands. card: words on the dark. name: a slam in the middle, low, for the two names */
+  const quiet = () => { opacity(blk, 0); setCls(cap, 'on', false); setCls(rec, 'on', false); setCls(tear, 'on', false); setCls(ttl, 'on', false); setCls(wait, 'on', false); setCls(skip, 'on', false); mine = false; capKey = titleKey = ''; waitT = 0; setCls(name, 'on', false); };
+  /** t: { text, t: seconds it has been up, out: seconds it has been going, slam, card, name }. slam: it lands. card: words on the dark. name: the big card of ui/talk.js, .hh-name, here so that it follows the picture's own clock */
   function title(t) {
-    setCls(ttl, 'on', !!t); if (!t) return; setCls(ttl, 'slam', !!t.slam && !t.name); setCls(ttl, 'card', !!t.card); setCls(ttl, 'name', !!t.name);
+    const big = !!t?.name; if (big) setText(name.firstChild, t.text); setCls(name, 'on', big && !(t.out > 0)); if (big) t = null;
+    setCls(ttl, 'on', !!t); if (!t) return; setCls(ttl, 'slam', !!t.slam); setCls(ttl, 'card', !!t.card);
     ttl.firstChild.style.opacity = 1 - clamp((t.out ?? -1) / 0.6, 0, 1);
     const b = ttl.firstChild; if (titleKey !== t.text) { titleKey = t.text; b.replaceChildren(...t.text.split(/(\s)/).map(w => w === '\n' ? h('br') : w === ' ' ? ' ' : h('i.w', ...[...w].map(x => h('span', x))))); b._l = [...b.querySelectorAll('span')]; }
     b._l.forEach((e, i) => { const k = t.slam ? clamp(t.t / 0.09, 0, 1) : clamp((t.t - 0.1 - seed(i + 3) * 1.1) / 0.5, 0, 1); e.style.opacity = k.toFixed(2); e.style.transform = t.slam ? `scale(${(1 + (1 - clamp(t.t / 0.16, 0, 1)) * 0.7).toFixed(2)})` : `translateY(${((1 - k) * 12).toFixed(1)}px)`; });
@@ -90,9 +90,7 @@ export function createCineUI(root, { onSkip } = {}) {
     fade(v) { opacity(blk, v); },
     /** The scene is over. A few words stay up as the players take control. */
     end(text, soft) { quiet(); opacity(blk, soft ? 0 : 1); goalT = text ? 4.6 : 0; goalMax = goalT; setText(goal, text || ''); },
-    /** The one name that is given in play, in the lettering of 3:07, while everybody can still move. */
-    name(text, dur = 3) { named = text ? { text, t: 0, dur, slam: 1, name: 1 } : null; },
-    idle(dt) { if (named) { named.t += dt; named.out = named.t - named.dur; if (named.out > 0.6) named = null; title(named); } if (goalT > 0) { goalT -= dt; opacity(goal, Math.min(1, goalT / 0.8, (goalMax - goalT) / 0.6)); } },
+    idle(dt) { if (goalT > 0) { goalT -= dt; opacity(goal, Math.min(1, goalT / 0.8, (goalMax - goalT) / 0.6)); } },
     clear() { quiet(); goalT = 0; opacity(goal, 0); },
   };
 }

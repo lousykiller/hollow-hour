@@ -28,7 +28,7 @@ const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEE
 const FRIENDS = ['milo', 'sage', 'dex', 'ivy'];
 
 export function createCinema({ render, actors, audio, ui, line, send, host }) {
-  const screen = createCineUI(host, { onSkip: on => send({ t: 'skip', on }) }); if (ui) ui.name = (text, dur) => screen.name(text, dur);
+  const screen = createCineUI(host, { onSkip: on => send({ t: 'skip', on }) });
   let on = null, after = 0, lights = [], hereT = 0;
   render.onFrame((view, dt, ctx) => { if (view.cine || on?.stage.free) for (const l of lights) ctx.pointHint(...l); });
 

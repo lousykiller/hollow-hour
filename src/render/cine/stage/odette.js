@@ -23,10 +23,10 @@ export default function odette(c) {
   const black = c.keep(new THREE.MeshStandardMaterial({ color: 0x07060a, roughness: 0.9 })), bits = Array.from({ length: 7 }, (_, i) => { const l = 0.05 + (i % 3) * 0.035, m = new THREE.Mesh(c.keep(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([0, 1, 2, 3].map(k => new THREE.Vector3(Math.sin(k * 2 + i) * 0.012, -k * l / 3, Math.cos(k * 3 + i) * 0.01))), 8, 0.0019, 5)), black); m.visible = false; group.add(m); return m; });
 
   const H = () => c.head('her'), P = i => c.head('p' + Math.min(i, n - 1));
-  const low = () => c.render.camera.aspect > 1.2, back = () => EASE.io(smooth(PIP + 0.65, NAME + 1.0, c.T));
+  const low = () => c.render.camera.aspect > 1.2, back = () => EASE.io(smooth(PIP + 0.6, NAME + 0.75, c.T));
   const shots = [
     { t: 0, pos: [[1.45, 1.2, -3.55], [1.3, 1.3, -3.45]], look: [[0.1, 1.05, -3.55], [0.05, 1.3, -3.3]], fov: [40, 40], hand: 0.8, key: () => [[1.7, 2.4, -4.6], [0, 1.4, -3]] }, // two hands and a small gold thing
-    { t: 1.55, pos: () => { const h = H(), k = smooth(1.55, PIP, c.T), q = back(); return [h[0] + mix(mix(0.42, 0.24, k), -0.38, q), h[1] - mix(mix(0.12, 0.07, k), 0.16, q), h[2] - mix(mix(1.0, 0.68, k), low() ? 1.95 : 1.5, q)]; }, look: () => { const h = H(); return [h[0], h[1] - mix(0.05, low() ? 0.37 : 0.26, back()), h[2]]; }, fov: 34, hand: 0.5, key: () => [[1.2, 2.7, -4.2], H()] }, // the stitches. She says it, and the picture backs away from her: a woman, standing there
+    { t: 1.55, pos: () => { const h = H(), k = smooth(1.55, PIP, c.T), q = back(); return [h[0] + mix(mix(0.42, 0.24, k), -0.38, q), h[1] - mix(mix(0.12, 0.07, k), 0.16, q), h[2] - mix(mix(1.0, 0.68, k), low() ? 1.95 : 1.5, q)]; }, look: () => { const h = H(); return [h[0], h[1] - mix(0.05, 0.36, back()), h[2]]; }, fov: 34, hand: 0.5, key: () => [[1.2, 2.7, -4.2], H()] }, // the stitches. She says it, and the picture backs away from her: a woman, standing there
     { t: KIDS, pos: [[-0.9, 1.7, -3.0], [-0.75, 1.72, -3.0]], look: () => { const h = P(0); return [h[0] + 0.25, h[1] - 0.12, h[2] - 0.1]; }, fov: [42, 38], hand: 0.6, key: () => [[-1.2, 2.6, -2.9], P(0)] }, // everybody finding out they were wrong
     { t: S1 + 0.75, pos: () => { const h = H(), k = smooth(S1, S2 + 2, c.T); return [h[0] - mix(0.75, 0.6, k), h[1] - 0.12, h[2] - mix(1.35, 1.1, k)]; }, look: () => { const h = H(); return [h[0], h[1] - 0.08, h[2]]; }, fov: 36, hand: 0.5, key: () => [[-1.5, 2.8, -4.2], H()] },
     ...(ger ? [{ t: G - 0.45, pos: [[-0.35, 1.5, -4.45], [-0.25, 1.5, -4.2]], look: [[0.4, 1.68, -3.0], [0.37, 1.72, -3.0]], fov: [68, 64], hand: 0.6, key: () => [[-1.3, 2.6, -4.8], [0.6, 1.4, -3.1]] }] : []),
@@ -45,7 +45,7 @@ export default function odette(c) {
       bits.forEach((q, i) => { const t = T - (LOOSE - 0.65 + i * 0.13); q.visible = t > 0 && t < 2.2; if (!q.visible) return; const x = h[0] + (i - 3) * 0.014, y0 = h[1] - 0.1, f = Math.max(0, t - 0.25); q.position.set(x + Math.sin(f * 5 + i) * 0.03 * f, Math.max(0.02, y0 - 0.9 * f * f), h[2] - 0.17 - 0.07 * Math.min(1, t * 3)); q.rotation.set(f * 2 + i, 0, Math.sin(f * 6 + i) * 0.6); });
       c.light(1.4, 2.7, -4.6, 0xffe2b8, 3.2, 6); c.light(-1.6, 2.4, -4.4, 0xaec2ff, 2.2, 6);
     },
-    screen: T => ({ title: T > NAME && T < KIDS ? { text: c.text('name_odette'), t: T - NAME, out: T - KIDS + 0.45, slam: 1, name: 1 } : null }), // the card that said THE HUSH
+    screen: T => ({ title: T > NAME && T < KIDS ? { text: c.text('name_odette'), t: T - NAME, out: T - KIDS + 0.75, name: 1 } : null }), // the card that said THE HUSH
     fear: T => T > GROAN ? 0.6 : 0.1, grade: () => '',
   };
 }

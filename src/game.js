@@ -42,7 +42,6 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     switch (e.t) {
       case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; if (l.who === 'wren' && state && !state.flags.wren_found && state.act < 4 && !/mimic/.test(e.id)) l.radio = 1; if (e.now) l.now = 1; if (e.us) l.at = { x: e.x, y: e.y, z: e.z }; ui.say(l); break; }
       case 'sfx': audio.sfx(e.k, { x: e.x, y: e.y, z: e.z, vol: e.vol, rate: e.rate, occluded: behind(e) }); break;
-      case 'name': { const l = line(e.id); ui.name?.(l.text, l.dur); break; } // name_hush: her name, once, big
       case 'shake': render.shake(e.a); break;
       case 'scare': { if (!e.soft) voice.scare(); const soft = e.soft || actors.isSoft?.(e.k), own = actors.ownsSound?.(e.k), lead = gentle() || soft ? 0 : e.lead; // the house goes quiet, then the picture and the hit land together
         const wait = (own ? soft ? 0 : audio.silence(lead) : audio.sfx(e.sfx || 'scare_' + e.k, { x: e.x, y: e.y, z: e.z, lead })) || 0; setTimeout(() => { if (closed) return; actors.playScare?.(e.k, { ...e, gentle: gentle(), reduceFlash: ui.settings?.reduceFlash }); if (soft) return; render.playScare(e.k, { gentle: gentle() }); navigator.vibrate?.(gentle() ? 40 : [80, 40, 200]); }, wait * 1000); break; }
