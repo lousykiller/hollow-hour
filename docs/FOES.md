@@ -170,6 +170,11 @@ In a chase, and in an ordinary hunt, the Hush and the cook do not catch you: the
 - **No glitches**: anything that swings with effort counts its own phase (never `sin(t * speed)` with a changing speed, the pose leaps late in a night); whoever holds you is cut away while the camera swings past (`uNear`, `open` in actors.js); the fallen torch travels between hand and floor (`swing` in world/index.js). smooth.mjs checks the first.
 - `tearLoose` is still what the arms of c4, the maze and the bosses do.
 
+## Rooms won back
+- `src/shared/wings.js`: `freed(state, room)` names the resident a room was won back from, or null. It follows `suet_rest`, `nettle_rest`, `thorne_rest` and `latch_rest`; Pip's room also waits for `carry_done`.
+- **Safe**: no hunt starts there. The Hush stops at the edge as she does at a night-light, looks in and leaves (`barred` and `edges` in hush.js), and goes round when she only wants to get past. The Long Hand, the Understudy and the scares stay out. Only c3 still runs through.
+- **Warm**: the look belongs to the lighting (render/world/dark). Test: `node tests/foes/wings.mjs`.
+
 ## Losing a chase, and staying close
 - **Everybody down** (chase.js): a chase is lost when nobody is left on their feet, whether they lie where they fell or are back in bed. A friend who has not moved for `GRAB.afk` seconds counts as nobody, so a phone on the sofa cannot keep the others in a lost chase.
 - **Distance** (chase.js): a hunter who is far behind and out of sight hurries (`CHASE.far`), and settles to its own `pace` once close, so `pace` decides only how hard the last metres are. While somebody holds a stuck door it slows to `CHASE.savour`, so the wait is for the player to win or lose. Alone (and for a moment with two) it also stops at `CHASE.arm` and only watches for the first `CHASE.fumble` seconds at each door: a real thumb needs two or three seconds to find the button. `FUMBLE=2.5 node tests/foes/chases.mjs` plays with such thumbs; tune with it.
