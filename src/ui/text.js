@@ -33,6 +33,11 @@ export const ACTS = [
 export const PLACES = ['The van and the front gate', 'The foyer', 'The kitchen and the cellar', 'Upstairs, the west wing', 'The glasshouse and the maze', 'The library and the ballroom', 'Behind the great clock', 'The top of the tower'];
 export const ORDINAL = ['Prologue', 'Act One', 'Act Two', 'Act Three', 'Act Four', 'Act Five', 'Act Six', 'The End'];
 
+/** A kept night in one line. act 7 is a spoiler by its name, so it goes by its place. */
+export const nightLine = n => `${n.act > 6 ? PLACES[7] : `${ORDINAL[n.act]}, ${ACTS[n.act][0]}`}. ${n.solo ? 'Alone' : 'With friends'}`;
+/** When it was: Tuesday, 10:45 PM, or a date once that would be unclear. */
+export const nightWhen = at => { const d = new Date(at), far = Date.now() - at > 6 * 864e5; return `${d.toLocaleDateString('en-US', far ? { month: 'long', day: 'numeric' } : { weekday: 'long' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`; };
+
 export const TIPS = [
   'Push the stick gently to sneak. Sneaking makes no noise at all.',
   'If a friend falls asleep, hold WAKE beside them. You have 20 seconds.',

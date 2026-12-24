@@ -10,14 +10,10 @@ import { ANCHORS } from './shared/anchors.js';
 import { MACHINE } from './shared/film.js';
 import { SCRIPT, SPEAKERS } from './shared/script.js';
 import * as TEXT from './shared/text/index.js';
+import { keepNight } from './nights.js';
 
-const SAVE = 'hh.save.v1';
 /** Which version of the game this is. Everyone in a party plays the host's version: tools/deploy.sh keeps the last few. */
 export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
-export const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s?.state?.v === 1 && Date.now() - s.at < 14 * 864e5 ? s : null; } catch { return null; } };
-/** Where a page that died a moment ago was, in a real night or in a chapter opened for testing. */
-export const loadCrash = (ms = 5 * 60e3) => { let best = null; for (const k of [SAVE, SAVE + '-now']) try { const s = JSON.parse(localStorage.getItem(k)); if (s?.state?.v === 1 && !s.state.lobby && Date.now() - s.at < ms && !(best?.at > s.at)) best = s; } catch { /* nothing kept */ } return best; };
-export const clearSave = () => { try { localStorage.removeItem(SAVE); } catch { /* private mode */ } };
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
 /** Looks a line up: story script first, then puzzle text, then the id itself. */
@@ -27,11 +23,11 @@ export function line(id, ev = {}) {
   return { id, v, who, now: ev.now, char: ev.char, name: SPEAKERS[who] ?? '', dur: e?.dur, tag: e?.tag, text: text.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; return typeof v === 'number' ? NUM[v] ?? String(v) : v ?? ''; }), missing: !e };
 }
 
-export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, transport: given, settings = {}, onStatus, onRoster, onBuild }) {
+export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, gives = false, transport: given, settings = {}, onStatus, onRoster, onBuild }) {
   let mover = createMover(me.char); const world = getWorld(), interp = createInterp();
   let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, charNow = me.char, hitT = {}, others = {}, voAct = null, stuckT = 0;
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
-  const session = createSession({ transport, me, create: create || solo,
+  const session = createSession({ transport, me, create: create || solo, gives,
     createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: { lobby: 1, ...settings } }); game.sim = withBots(sim); return sim; },
     onState: s => { state = s; if (s.t !== lastHeard) { lastHeard = s.t; interp.pushState(s, performance.now()); } }, onEvent: e => onEvent(e), onRoster, onStatus, build: BUILD, onBuild,
     silence: s => s?.lobby || (s?.stepT ?? 99) < 25 ? 12000 : 4000 }); // phones stall while the house loads: be patient then
@@ -83,7 +79,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     for (const g of ['players', 'foes', 'npcs']) for (const [id, e] of Object.entries(state[g])) { const s = g === 'players' && id === session.pid ? null : interp.sample(g + ':' + id, now); V[g][id] = s ? { ...e, ...s } : e; }
     V.players[session.pid] = { ...p, x: mover.x, y: mover.y, z: mover.z, yaw: mover.yaw, face: mover.face ?? mover.yaw, pitch: mover.pitch, anim: p.st === 'ok' ? mover.anim : p.anim, speed: mover.speed, torch: p.st === 'ok' && mover.torch ? 1 : 0, stam: mover.stam, batt: mover.batt };
     sounds(V, p, dt);
-    if (session.isHost && (saveT += dt) > 5 && !state.lobby) { saveT = 0; try { localStorage.setItem(state.settings.chapter ? SAVE + '-now' : SAVE, JSON.stringify({ at: Date.now(), room, solo, char: me.char, pid: session.pid, state })); } catch { /* full or private */ } }
+    if (now - saveT > 5000 && !state.lobby && state.act < 8) { saveT = now; keepNight({ room, solo, char: me.char, pid: session.pid, build: BUILD, state }); } // every phone, not only the host's: next time it may be another one that opens the house
     return { stuck: stuckT > 1.6, state: V, me: session.pid, prompts, held: heldId, hostT: state.t, input: inp, fear, isHost: session.isHost, nav: world, roster: session.roster, status: session.status, room,
       sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, brightness: ui.settings?.brightness, gentle: gentle() };
   }

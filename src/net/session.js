@@ -24,9 +24,10 @@ function tabId() { try { const s = globalThis.sessionStorage; let t = s.getItem(
 /**
  * createHostSim(stateOrNull) returns the sim of TECH.md. create:true for the phone that made the room.
  * transport:null is solo play. onStatus: 'connecting'|'host'|'client'|'migrating'|'full'|'noroom'|'closed'.
+ * gives: this phone opens a party again from its own copy, and gives way to that party if it is already up. claim() ends that, when the game begins.
  * build: which version of the game this is. The host's version wins: onBuild(host's build or null) is called once if it differs.
  */
-export function createSession({ transport = null, me, create = false, createHostSim, onState, onEvent, onRoster, onStatus, build = null, onBuild, silence = () => HOST_SILENCE,
+export function createSession({ transport = null, me, create = false, gives = false, createHostSim, onState, onEvent, onRoster, onStatus, build = null, onBuild, silence = () => HOST_SILENCE,
   now = () => performance.now() }) {
   const myId = transport?.id ?? 'solo';
   const key = me.key ?? (transport ? storedKey() : 'solo');
@@ -269,7 +270,7 @@ export function createSession({ transport = null, me, create = false, createHost
   // Deferred so callbacks never fire before the caller holds the session.
   queueMicrotask(() => {
     if (left) return;
-    if (!transport || create) becomeHost(1);
+    if (!transport || create) becomeHost(gives ? 0 : 1);
     else setStatus('connecting');
   });
 
@@ -279,12 +280,14 @@ export function createSession({ transport = null, me, create = false, createHost
     get slot() { return mine()?.slot ?? null; },
     get state() { return state; },
     get roster() { return list; },
+    /** whose phone runs the house */ get hostId() { return auth.id; },
     get term() { return auth.term; },
     get status() { return status; },
     sendPose(p) { if (sim) sim.pose(mine().pid, p); else pose = p; },
     sendIntent(i) { if (sim) sim.intent(mine().pid, i); else intents.push(i); },
     /** Host only: everyone gets the exact state now, before this phone does something slow. */
     flush() { if (sim && transport) sendFull(null); },
+    claim() { if (sim && transport) { auth.term++; sendRoster(); } },
     onNet: fn => out.on('net', fn),
     leave,
   };
