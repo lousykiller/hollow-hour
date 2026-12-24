@@ -94,7 +94,7 @@ def trim(x): i = np.flatnonzero(np.abs(x) > .012 * np.abs(x).max()); return x[ma
 def role(who): return ALIAS[who] if who in ALIAS else (who, *C[who][1:])
 ACT = {**json.load(open(f'{HERE}/acting.json')), **json.load(open(f'{HERE}/acting_gags.json'))}
 BORROW = {'c4_odette_shh': 'hush', 'a7_odette_laugh': 'odette_laugh', 'hush_laugh': 'hush_laugh', 'om_hundred': 'onemore_free', 'om_ready': 'onemore_free', 'om_found': 'onemore_found', 'ph_1926': 'latch', 'ph_843': 'tony', 'ph_843b': 'tony', 'a4_hedge_mimic': 'wren', 'a4_wren_mimic': 'wren'} # lines spoken in somebody else's voice
-SNAP = {'a2_still': .16, 'a2_back_key': .4} # lines that have to land at once: no pause in them longer than this many seconds
+SNAP = {'a2_still': .16, 'a2_back_key': .4, 'host_ears': .45, 'host_ears_done': .5} # lines that have to land at once: no pause in them longer than this many seconds
 def snap(x, most):
     e = np.sqrt(band(x * x, None, 30, 2).clip(1e-12)); quiet = e < .05 * np.percentile(e, 99); n = int(most * SR); run = np.zeros(len(x), int); c = 0
     for i, q in enumerate(quiet): c = c + 1 if q else 0; run[i] = c
