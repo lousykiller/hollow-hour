@@ -27,11 +27,11 @@ export const EMOTES = [['wave', 'Wave'], ['dance', 'Dance'], ['scream', 'Scream'
 
 export const ACTS = [
   ['The Gate', 'You are cordially invited.'], ['Goodnight', 'Do stay in the light.'], ['Supper', 'Every plate must be finished.'], ['Lights Out', 'Nobody blink.'],
-  ['Fresh Air', 'Do mind the gardener.'], ['The Last Dance', 'Carriages at never.'], ['The Truth', 'One more minute.'], ['3:08', 'Good morning.'],
+  ['Fresh Air', 'Do mind the gardener.'], ['The Last Dance', 'Carriages at never.'], ['The Truth', 'One more minute.'], ['The Tower', 'Mind the last step.'],
 ];
 // Where each act starts, for the chapter list. Places only: the list is a spoiler already.
 export const PLACES = ['The van and the front gate', 'The foyer', 'The kitchen and the cellar', 'Upstairs, the west wing', 'The glasshouse and the maze', 'The library and the ballroom', 'Behind the great clock', 'The top of the tower'];
-export const ORDINAL = ['Prologue', 'Act One', 'Act Two', 'Act Three', 'Act Four', 'Act Five', 'Act Six', 'The End'];
+export const ORDINAL = ['Prologue', 'Act One', 'Act Two', 'Act Three', 'Act Four', 'Act Five', 'Act Six', 'Act Seven'];
 
 /** A kept night in one line. act 7 is a spoiler by its name, so it goes by its place. */
 export const nightLine = n => `${n.act > 6 ? PLACES[7] : `${ORDINAL[n.act]}, ${ACTS[n.act][0]}`}. ${n.solo ? 'Alone' : 'With friends'}`;

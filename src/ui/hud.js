@@ -6,6 +6,7 @@ import { place } from './place.js';
 import { CHARS, PHRASE, EMOTES, itemName } from './text.js';
 import { ROOMS } from '../shared/mapdata.js';
 import { signOf } from '../shared/foes.js';
+import { useful } from '../shared/bag.js';
 import { handOf, createThumb } from '../shared/hands.js';
 import { createGrip } from './grip.js';
 import { pitchTo } from '../shared/powers.js';
@@ -256,13 +257,13 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   }
 
   // ---- satchel
-  let bagKey = null, groups = [];
-  function drawBag(items) {
-    const key = items.join(); if (key === bagKey) return; const grew = items.length > (bagKey ? bagKey.split(',').length : 0); bagKey = key; dirty = 0;
-    const m = new Map(); for (const id of items) { const n = itemName(id); m.has(n) ? m.get(n).n++ : m.set(n, { name: n, id, n: 1 }); }
-    groups = [...m.values()]; const show = groups.length > 5 ? groups.slice(-4) : groups;
-    slots.replaceChildren(...show.map(g => h('i.slot', { title: g.name }, icon(iconFor(g.id)), g.n > 1 && h('em', String(g.n)))), ...(groups.length > 5 ? [h('i.slot.more', '+' + (groups.length - 4))] : []));
-    setCls(bag, 'empty', !items.length); if (grew) { bag.classList.remove('hit'); void bag.offsetWidth; bag.classList.add('hit'); }
+  let bagKey = null, bagN = 0, groups = [];
+  function drawBag(state) {
+    const all = state.satchel || [], items = useful(state), rest = all.length > items.length, key = items.join() + (rest ? '|' : ''); if (key === bagKey) return; const grew = all.length > bagN; bagKey = key; bagN = all.length; dirty = 0;
+    const kinds = L => { const m = new Map(); for (const id of L) { const n = itemName(id); m.has(n) ? m.get(n).n++ : m.set(n, { name: n, id, n: 1 }); } return [...m.values()]; };
+    groups = kinds(all); const now = kinds(items), show = now.length > 5 ? now.slice(-4) : now;
+    slots.replaceChildren(...show.map(g => h('i.slot', { title: g.name }, icon(iconFor(g.id)), g.n > 1 && h('em', String(g.n)))), ...(now.length > 5 ? [h('i.slot.more', '+' + (now.length - 4))] : []), ...(rest && !items.length ? [h('i.slot.rest', { title: 'Satchel' }, icon('bag'))] : []));
+    setCls(bag, 'empty', !all.length); if (grew) { bag.classList.remove('hit'); void bag.offsetWidth; bag.classList.add('hit'); }
   }
 
   // ---- geometry cache
@@ -313,7 +314,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     const ck = String(view.clock || (state.act >= 7 || state.flags?.dawn ? '3:08' : '3:07')).slice(0, 5);
     if (ck !== clockKey) { const first = !clockKey; clockKey = ck; const [hh, mm] = ck.split(':'); setText(clockT.children[0], hh); setText(clockT.children[2], mm || ''); if (!first) { clock.classList.remove('tick'); void clock.offsetWidth; clock.classList.add('tick'); } }
     drawObjective(state.objective, asleep ? null : chase, dt, state.act, meId);
-    const others = drawStrip(state, meId); drawBag(state.satchel || []);
+    const others = drawStrip(state, meId); drawBag(state);
     const noise = scene || asleep ? 0 : +me?.noise || 0, lvl = noise <= 0.2 ? 0 : noise < 4 ? 1 : noise < 9 ? 2 : 3;
     if (ear._l !== lvl) { ear._l = lvl; ear.dataset.l = lvl; }
 
