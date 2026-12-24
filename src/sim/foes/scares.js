@@ -39,7 +39,7 @@ const LIST = [
 const SOFT = ['steps_behind', 'whisper_name', 'breath_neck', 'knock_wall', 'shadow_pass'];
 export default {
   id: 'scares',
-  init(api) { api.state.dir = { last: -99, done: {}, soft: 40 }; },
+  init(api) { api.state.dir = { last: -99, done: {}, soft: 25 + api.rng() * 45 }; },
   step(api, dt) {
     const s = api.state, D = s.dir ||= { last: -99, done: {}, soft: 40 }, h = s.foes.hush;
     if (h && h._stand) { const was = h._stand; h._stand -= dt; const p = upright(s).sort((x, y) => dist(x, h) - dist(y, h))[0]; if (p) h.yaw = Math.atan2(h.x - p.x, h.z - p.z); if (was > 0.35 && h._stand <= 0.35) { h._lamp = s.lights.foyer; api.light('foyer', 'flicker'); api.sfx('lamp_gutter', h.x, h.y + 2, h.z); } if (h._stand <= 0) { api.light('foyer', h._lamp ?? 'on'); drop(s, 'hush'); api.music('calm'); } }
@@ -49,7 +49,7 @@ export default {
       else { const m = Math.min(d, (C.v || 2.3) * dt); h.yaw = Math.atan2(h.x - C.x, h.z - C.z); if (d < 0.2) { drop(s, 'hush'); api.music('calm'); } else { h.x += (C.x - h.x) / d * m; h.z += (C.z - h.z) / d * m; } }
     }
     if (s.scene || s.visit || s.wolf || s.chase && s.chase.ph !== 'dread' || (s.boss && s.step !== 'a5_latch')) return;
-    for (const c of LIST) { if (D.done[c.k] || !c.when(s) || (!c.urgent && api.t - D.last < 50)) continue; const e = c.go(api, s); if (!e) continue; D.done[c.k] = 1; if (!c.urgent || c.k !== 'waltz') D.last = api.t; scare(api, { lead: 1.3, ...e }); if (e.k !== 'projector_shadow') startled(s, e.to || null); return; }
+    for (const c of LIST) { if (D.done[c.k] || !c.when(s) || (!c.urgent && api.t - D.last < (D.gap ||= 40 + api.rng() * 35))) continue; const e = c.go(api, s); if (!e) continue; D.done[c.k] = 1; D.gap = 0; if (!c.urgent || c.k !== 'waltz') D.last = api.t; scare(api, { lead: 1.3, ...e }); if (e.k !== 'projector_shadow') startled(s, e.to || null); return; }
     if (act(s) < 1 || s.boss || s.arm) return; D.soft -= dt; if (D.soft > 0 || api.t - D.last < 25) return; const ps = upright(s), lone = ps.filter(p => alone(s, p)), p = (lone.length ? lone : ps)[Math.floor(api.rng() * (lone.length || ps.length))]; if (!p) return;
     D.soft = 45 + api.rng() * 50; const a = p.yaw + Math.PI + (api.rng() - 0.5) * 1.2; api.emit({ t: 'scare', k: SOFT[Math.floor(api.rng() * SOFT.length)], to: p.pid, soft: 1, x: +(p.x - Math.sin(a) * 2).toFixed(2), y: p.y, z: +(p.z - Math.cos(a) * 2).toFixed(2) });
   },

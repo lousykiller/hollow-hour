@@ -20,7 +20,7 @@ export function createVoice(send) {
         return sorry > 0 || state.chase ? 0 : Math.min(VOICE.cap, level);   // everybody shouts directions in a chase
       }
       // Hidden, and something has stopped to listen. Being silent is holding your breath. Never sooner: a breath lasts seven seconds and ends in a gasp.
-      let d = 99; for (const k of LISTENERS) { const f = state.foes[k]; if (f && f.vis !== 0 && f.mode === 'listen' && Math.abs(f.y - at.y) < 2.2) d = Math.min(d, Math.hypot(f.x - at.x, f.z - at.z)); }
+      let d = 99; for (const k of LISTENERS) { const f = state.foes[k]; if (f?.ear && f.ear === me.pid) d = 0; if (f && f.vis !== 0 && f.mode === 'listen' && Math.abs(f.y - at.y) < 2.2) d = Math.min(d, Math.hypot(f.x - at.x, f.z - at.z)); }
       const heard = sorry <= 0 && loud >= VOICE.spike;   // the meter holds a peak for a third of a second, so a bump on the phone is not a word
       if (heard || d > VOICE.far || (me.breath ?? 1) < VOICE.breathMin) stop();
       else if (!button && d < VOICE.near && !me.quiet && again <= 0 && (me.breath ?? 1) > 0.3) { auto = true; again = 0.35; send({ t: 'breath', on: true }); }

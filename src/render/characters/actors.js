@@ -182,7 +182,8 @@ export function createActors(scene, opts = {}) {
     if (vw.cine) { if (!cine) { cine = true; for (const e of live.values()) { e.c.root.visible = false; if (e.c.taken) taken.close(e.c); } for (const m of extras()) if (m) m.visible = false; scares.clear(); } puffs.begin(); return; } cine = false; // a cutscene brings its own cast
     ctx ||= seenCtx; const pid0 = vw.me, me = s.players?.[pid0]; if (visible && !visible.has) visible = new Set(visible);
     camera.updateMatrixWorld(); camera.getWorldPosition(eye); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); puffs.begin(); if (s.act !== undefined && s.act !== act) { act = s.act; plan(act); }
-    takeT = me?.st === 'asleep' && (vw.input?.zoom ?? 9) < 0.7 && !vw.shot && TAKERS.includes(me.by || 'hush') ? takeT + (scares.busy ? 0 : dt) : 0; vw.taking = takeT > 0 && takeT < EYES.dur; // first your own hands, then the view from outside
+    if (scares.active?.k === 'tuck' && me?.st === 'ok') scares.cut('tuck');
+    takeT = me?.st === 'asleep' && (vw.input?.zoom ?? 9) < 0.7 && !vw.shot && TAKERS.includes(me.by || 'hush') ? takeT + (scares.busy ? 0 : dt) : 0; vw.taking = takeT > 0 && takeT < EYES.dur; if (scares.busy) vw.sleep = 0; /* the blur of sleep comes after the face, never over it */ // first your own hands, then the view from outside
     if (vw.taking) { const K = EYES[me.by || 'hush']; vw.sleep = 0.12 + 0.7 * smooth(EYES.dur - 0.9, EYES.dur, takeT); vw.input = { ...vw.input, back: 0, taking: K.y, yaw: K.spin ? (live.get('p:' + pid0)?.c.taken?.a ?? vw.input.yaw) : vw.input.yaw, pitch: lerp(vw.input.pitch || 0, K.pitch, smooth(0, 1.1, takeT)) }; }
     const list = [], fade = scares.busy ? 0 : vw.playerFade ?? render?.playerFade ?? 1; // a catch looks out of your own eyes
     own = !scares.busy && !vw.shot && !!me && fade < 0.04 && (vw.taking || ['ok', 'waking', 'hidden', undefined].includes(me.st)); if (!own) eyes.reset();
@@ -215,7 +216,27 @@ export function createActors(scene, opts = {}) {
     ts.length = 0; const add = (p, yaw, pitch) => ts.push({ x: p.x + Math.cos(yaw) * 0.2, y: (p.y || 0) + 1.3, z: p.z - Math.sin(yaw) * 0.2, yaw, pitch }); if (me?.torch && me.st === 'ok') add(me, vw.shot ? me.yaw : camera.rotation.y, vw.shot ? me.pitch || 0 : camera.rotation.x);
     for (const id in s.players) { const p = s.players[id]; if (p !== me && p.torch && p.st === 'ok') add(p, p.yaw || 0, p.pitch || 0); } const T_ = renderer?.domElement; strings.begin(dt, ts, T_?.width, T_?.height);
     if (!scares.busy) for (const e of live.values()) if (e.r?.who && e.group === 'f') strings.add(e.c, e.key ||= 'f:' + e.pid, 'player', { up: 6.5, k: e.r.mode === 'hoist' ? 1.5 : 1, floor: e.r.y || 0 }); else if (e.group !== 'p' && HUNG[e.kind] && !e.r?.ghost && !e.r?.fake && (e.show || e.off < 8) && e.d < 40) strings.add(e.c, e.key ||= e.group + ':' + e.pid, e.kind, { loose: freed(s, e.kind), floor: e.r.y || 0, up: e.kind === 'keeper' ? 9 : 6.5 });
-    strings.end();
+    safe('pull', () => stepPull(s, dt, camera, me, vw)); strings.end();
+  }
+  // The end of every boss (sim/foes/pull.js): one string to each of them, from his hands and head up into the dark and down again into theirs.
+  let tugOf = null, pa = new THREE.Vector3(), pb = new THREE.Vector3();
+  function stepPull(s, dt, camera, me, vw) {
+    const P = s.boss?.pull; if (P) { tugOf ||= {}; if (tugOf.id !== s.boss.id || P.t < tugOf.t - 1) { tugOf = { id: s.boss.id, n: P.n, down: Array(P.n).fill(null), q: Array(P.n).fill(0), h: [], at: T }; } tugOf.t = P.t; tugOf.live = T; } const G = tugOf; if (!G) return; if (T - G.live > 9) { tugOf = null; return; }
+    const e = [...live.values()].find(q => q.group === 'f' && q.kind === G.id && !q.r?.ghost && !q.r?.fake); if (!e || scares.busy) return; const J = HUNG[e.kind] || ['head'], y0 = e.r.y || 0, big = e.kind === 'keeper', come = P ? smooth(-0.6, 0.7, P.t) : 1;
+    for (let i = 0; i < G.n; i++) {
+      const by = e.c.rig?.by, b = by?.[J[i % J.length]] || by?.head; if (!b) continue; b.getWorldPosition(pa); if (P) G.q[i] += ((P.q[i] || 0) - G.q[i]) * Math.min(1, dt * 8);
+      if (P && P.q[i] >= 1 && G.down[i] === null) G.down[i] = T; const fell = G.down[i] === null ? -1 : T - G.down[i], a = (i / G.n) * Math.PI * 2 + 0.6, R = big ? 4.2 : 1.25;
+      // where the other end is: in somebody's hands, or hanging where anybody can take it
+      const who = P && Object.entries(P.who || {}).find(([, j]) => j === i)?.[0], w = who && live.get('p:' + who), heave = who ? 0.5 + 0.5 * Math.sin((P.t + i * 0.4) * 7) : 0; pb.set(e.r.x + Math.sin(a) * R, y0 + 1.45 - 0.5 * G.q[i], e.r.z + Math.cos(a) * R);
+      if (who === vw.me && own) { pb.set(0.03, -0.17 - 0.1 * heave, -0.5); camera.localToWorld(pb); } else if (w?.show) { const B = w.c.rig?.by; if (B?.haR && B.haL) { B.haR.getWorldPosition(pb); B.haL.getWorldPosition(hv); pb.lerp(hv, 0.5); } }
+      const H = G.h[i] ||= pb.clone(); if (fell < 0) H.lerp(pb, Math.min(1, dt * (who === vw.me && own ? 60 : 9))); const top = (big ? 9 : 5.2) + 2.5 * (1 - come), glow = (who ? 1 : 0.62 + 0.18 * Math.sin(T * 2.2 + i * 2)) * come;
+      const tx = pa.x + (H.x - pa.x) * 0.4, tz = pa.z + (H.z - pa.z) * 0.4, o = { glow, seed: (i * 0.37 + 0.11) % 1, floor: y0, fell }; strings.line(pa.x, pa.y, pa.z, tx, y0 + top, tz, o); strings.line(H.x, H.y, H.z, tx, y0 + top, tz, { ...o, seed: (i * 0.53 + 0.4) % 1 }); if (fell < 0) strings.line(H.x, Math.max(y0 + 0.02, H.y - 0.35 - 0.9 * G.q[i]), H.z, H.x, H.y, H.z, { ...o, glow: glow * 0.8 }); // what they have pulled in hangs from their hands
+    }
+  }
+  /** he hangs by what is left of them: every heave lifts an arm, and with each one that comes down he sinks a little */
+  function strung(e, c) {
+    const G = tugOf, P = view?.state?.boss?.pull, B = c.rig?.by; if (!G || !P || !B || G.id !== e.kind || e.r.ghost || e.r.fake) return; const up = smooth(-0.4, 0.8, P.t), left = P.q.filter(v => v < 1).length / P.n, on = Object.keys(P.who || {}).length;
+    const j = on ? Math.sin(P.t * 7) * 0.09 + Math.sin(P.t * 31) * 0.02 : 0, k = up * left; if (B.shL && B.shR && e.kind !== 'keeper') { nudge(B.shL, 'z', -(0.75 * k + j)); nudge(B.shR, 'z', 0.75 * k - j); } if (B.head) { nudge(B.head, 'z', 0.16 * k + j); nudge(B.head, 'x', 0.42 * up * (1 - left)); }
   }
   const pick = p => ({ x: p.x, y: p.y, z: p.z, yaw: p.face ?? p.yaw });
 
@@ -239,7 +260,7 @@ export function createActors(scene, opts = {}) {
     if (e.kind === 'cleaver') { c.root.position.set(r.x, r.y || 0, r.z); c.root.rotation.y = (r.yaw || 0) + PI / 2; c.u.uLit.value = e.lit; if (r.mode === 'stuck') c.spin.rotation.set(0, 0, -2.3 + 0.12 * Math.sin(e.mt * 60) * Math.exp(-e.mt * 7)); else c.spin.rotation.z = -T * 19; return; }
     if (e.kind === 'topiary') { c.update(d, { x: r.x, y: 0, z: r.z, yaw: r.yaw, grow: e.grow ??= s.flags?.topiary || 0, look: null, seen: true, lit: e.lit, tint: e.tint }); return; }
     if (c.briar) { poseBriar(e, r, d, camera); return; }
-    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, mine && !view.shot ? 0.45 : 0 /* the one you play is never a black shape in front of you */, marks[e.pid]?.lit || 0, 1.15 * (e.tell || 0)), tint, speed: e.sp };
+    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, mine && !view.shot ? 0.45 : 0 /* the one you play is never a black shape in front of you */, marks[e.pid]?.lit || 0, 1.15 * (e.tell || 0), s.boss?.pull && s.boss.id === e.kind ? 0.85 * smooth(-1, 0.6, s.boss.pull.t) : 0), tint, speed: e.sp };
 
     if (r.who) { mimic(e, r, s, d, base); return; }
     if (e.group === 'p' || human.has(e.kind)) { // people
@@ -269,7 +290,7 @@ export function createActors(scene, opts = {}) {
     if (mk.look !== undefined && mk.look !== null) look = mk.look ? { x: eye.x, y: eye.y, z: eye.z } : null; if (mk.face !== e.mface) { e.mface = mk.face; c.setFace?.(mk.face || null); }
     if (r.anim && e.sp < 0.4 && ['walk', 'chase', 'idle', 'track', 'patrol'].includes(mode)) mode = M[r.anim] || r.anim; // a one-off gesture, only while standing
     const dd = mk.freeze ? 0 : d; mk.pose?.(c, 0); c.update(dd, { ...only(r), ...base, yaw: r.yaw ?? 0, mode, anim: mode, look, modeT: e.mt, tgt: r.tgt }); c.root.position.set(r.x, y, r.z); stand(e, r, d); e.tilt = (e.tilt || 0) + ((r.mode === 'fly' ? -0.75 : 0) - (e.tilt || 0)) * Math.min(1, d * 7); if (e.kind === 'hush') { c.root.rotation.order = 'YXZ'; c.root.rotation.x = e.tilt; } if (e.kind === 'face') { e.flat = (e.flat || 0) + ((r.flat ? 1 : 0) - (e.flat || 0)) * Math.min(1, d * (r.flat ? 9 : 4)); c.root.rotation.order = 'YXZ'; c.root.rotation.x = 1.5 * e.flat; c.root.position.y += 0.14 * e.flat; } /* pushed over (hit.js) */ mk.pose?.(c, 1); if (mk.hide) c.root.visible = false;
-    if (e.kind === 'keeper' && s.npcs?.roadie?.mode === 'bite') e.bt ??= T; const g = s.npcs?.roadie || r, gt = e.bt === undefined ? 9 : T - e.bt; if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
+    if (e.kind === 'keeper' && s.npcs?.roadie?.mode === 'bite') e.bt ??= T; const g = s.npcs?.roadie || r, gt = e.bt === undefined ? 9 : T - e.bt; if (BOSS.has(e.kind)) strung(e, c); if (gt >= 0 && gt < 1.1 && BOSS.has(e.kind) && Math.hypot(r.x - g.x, r.z - g.z) < 14) flinch(c, r, g, smooth(0, 0.12, gt) * smooth(1.1, 0.45, gt)); // bitten, by a chihuahua
     if (r.ghost) ghostly(c, 0xffc070, smooth(0, 0.8, e.mt) * (r.mode === 'rest' ? 1 : smooth(7, 6, T - e.born)));
   }
   // Without a torch everything in the house is a thin blue line, a cupboard and a cook alike. What hunts you keeps a cold edge of its own, strongest
@@ -358,7 +379,7 @@ export function createActors(scene, opts = {}) {
     /** the live body for a player, npc or foe: 'p:<pid>', 'n:<id>', 'f:<id>' */
     body: id => live.get(id)?.c || null,
     stats() { let draws = 0, n = 0, full = 0; const t = o => { o.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) { draws++; const g = m.geometry, k = m.isPoints || !g ? 0 : (g.index ? Math.min(g.index.count, g.drawRange.count) : g.attributes.position.count) / 3; n += k * (m.isInstancedMesh ? m.count : 1); } }); }; for (const e of live.values()) if (e.c.root.visible) { t(e.c.root); if (e.lvl <= 0) full++; if (e.c.taken?.partner) t(e.c.taken.partner.root); } for (const m of [puffs.points, ...extras()]) if (m?.visible) t(m); return { actors: live.size, shown: [...live.values()].filter(e => e.show).length, full, draws, triangles: Math.round(n), ms: +cost.toFixed(2), createMs: { ...born }, pooled: [...pool.values()].reduce((a, b) => a + b.length, 0) }; },
-    clear() { for (const id of [...live.keys()]) gone(id); for (const k in flares) { flares[k].m.removeFromParent(); flares[k].m.material.dispose(); delete flares[k]; } scares.clear(); bits.clear(); blows.clear(); for (const m of extras()) if (m) m.visible = false; strings.clear(); puffs.begin(); puffs.end(); for (const o of [marks, talk, wakeT]) for (const k in o) delete o[k]; act = -1; view = null; waltzHold = false; turns.clear(); lastC = null; for (const k in nth) delete nth[k]; },
+    clear() { for (const id of [...live.keys()]) gone(id); for (const k in flares) { flares[k].m.removeFromParent(); flares[k].m.material.dispose(); delete flares[k]; } scares.clear(); bits.clear(); blows.clear(); for (const m of extras()) if (m) m.visible = false; strings.clear(); tugOf = null; puffs.begin(); puffs.end(); for (const o of [marks, talk, wakeT]) for (const k in o) delete o[k]; act = -1; view = null; waltzHold = false; turns.clear(); lastC = null; for (const k in nth) delete nth[k]; },
     dispose() { auto = false; api.clear(); for (const f of pool.values()) for (const c of f) c.kill(); pool.clear(); scares.dispose(); puffs.dispose(); bits.dispose(); blows.dispose(); eyes.dispose(); strings.dispose(); rt?.dispose(); for (const m of extras()) if (m) scene.remove(m); },
   };
   return api;

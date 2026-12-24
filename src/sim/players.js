@@ -19,19 +19,21 @@ export function playersApi(api) {
     },
     removePlayer(pid) { const p = state.players[pid]; if (!p) return; p.st = 'away'; p.stT = RULES.keepAway; p.hold = null; p.hide = null; p.carry = null; api.emit({ t: 'left', pid }); },
     tp(pid, x, y, z, yaw = 0) { const p = state.players[pid]; if (!p) return; p.tpN++; Object.assign(p, { x, y, z, yaw, face: yaw, room: world.roomAt(x, y + 0.2, z) }); api.emit({ t: 'tp', to: pid, x, y, z, yaw, n: p.tpN }); },
-    setSt(pid, st, data) { const p = state.players[pid]; if (!p) return; p.st = st; p.hold = null; if (st !== 'hidden') p.hide = null; Object.assign(p, data); },
+    /** Out of a hiding place in any way at all: caught in it, a scene, a friend's hand. Whoever stands up again stands in front of it, never inside the furniture (stepPlayers). */
+    leave(p) { if (p.st === 'hidden' && p.back) p.nook = [p.x, p.y, p.z, ...p.back]; },
+    setSt(pid, st, data) { const p = state.players[pid]; if (!p) return; if (st !== 'hidden') self.leave(p); p.st = st; p.hold = null; if (st !== 'hidden') p.hide = null; Object.assign(p, data); },
     /** Caught. In a chase, or with hard:true, you go straight back to the last night-light. */
     down(pid, by = 'hush', { hard = false } = {}) {
       const p = state.players[pid]; if (!p || (p.st !== 'ok' && p.st !== 'hidden')) return false;
       state.catches.push({ pid, by, room: p.room, x: p.x, y: p.y, z: p.z, t: Math.round(state.t) }); if (state.catches.length > 60) state.catches.shift();
       state.deaths++; api.stat(pid, 'naps'); self.setSt(pid, 'asleep', { stT: RULES.sleep, by, carry: null }); api.emit({ t: 'caught', pid, by });
-      if (!others(pid).length) { if (hard || state.chase || Object.keys(state.players).length > 1 || state.flags['solo_' + state.cp]) self.wipe(by); else p.stT = RULES.soloWake; }
+      if (!others(pid).length) { if (hard || state.chase || Object.keys(state.players).length > 1 || state.flags['solo_' + state.cp]) self.wipe(by); else p.stT = RULES.soloWake + (p.tuck ? 3 : 0); }
       else if (hard || state.chase) p.stT = Math.min(p.stT, state.chase ? 12 : 0.5);
       return true;
     },
-    wake(pid, byPid) { const p = state.players[pid]; if (!p || p.st !== 'asleep') return; self.setSt(pid, 'ok'); p.safe = state.t + 3; api.sfx('wake', p.x, p.y + 1, p.z); api.emit({ t: 'woke', pid, by: byPid || null }); if (byPid) api.stat(byPid, 'wakes'); },
+    wake(pid, byPid) { const p = state.players[pid]; if (!p || p.st !== 'asleep') return; self.setSt(pid, 'ok'); p.tuck = 0; p.safe = state.t + 3; api.sfx('wake', p.x, p.y + 1, p.z); api.emit({ t: 'woke', pid, by: byPid || null }); if (byPid) api.stat(byPid, 'wakes'); },
     /** Back to the last night-light, tucked in. */
-    toCheckpoint(pid) { const p = state.players[pid]; self.setSt(pid, 'waking', { stT: RULES.black }); p.torch = 0; const s = api.cpSpot(p.slot), ajar = NIGHTLIGHTS.find(n => n.id === state.cp)?.ajar; if (ajar) state.doors[ajar].open = 1; self.tp(pid, s.x, s.y, s.z, s.yaw); api.emit({ t: 'blackout', to: pid, deaths: state.deaths, dur: RULES.black }); },
+    toCheckpoint(pid) { const p = state.players[pid]; self.setSt(pid, 'waking', { stT: RULES.black + (p.tuck || 0) }); p.torch = 0; const s = api.cpSpot(p.slot), ajar = NIGHTLIGHTS.find(n => n.id === state.cp)?.ajar; if (ajar) state.doors[ajar].open = 1; self.tp(pid, s.x, s.y, s.z, s.yaw); api.emit({ t: 'blackout', to: pid, deaths: state.deaths, dur: RULES.black + (p.tuck || 0) }); p.tuck = 0; },
     /** Everyone is down: rewind the current step, keep all progress. */
     wipe(by) {
       state.wipes++; for (const [pid, p] of Object.entries(state.players)) if (p.st !== 'away') self.toCheckpoint(pid);
@@ -64,8 +66,10 @@ export function stepPlayers(api, dt) {
     if (p.st === 'hidden' && p.quiet && p.noise > 3) { p.quiet = 0; api.sfx('gasp', p.x, p.y + 1, p.z); }   // you cannot hold your breath and talk
     if (p.st === 'hidden' && p.quiet) { p.breath = (p.breath ?? 1) - dt / 7; if (p.breath <= 0) { p.breath = 0; p.quiet = 0; api.noise(p.x, p.y, p.z, 7, pid); api.sfx('gasp', p.x, p.y + 1, p.z); } }
     else { if (p.st !== 'hidden') p.quiet = 0; if ((p.breath ?? 1) < 1) p.breath = Math.min(1, p.breath + dt / 5); }
+    if (p.nook && p.st === 'ok') { const [x, y, z, ...out] = p.nook; delete p.nook; if (Math.hypot(p.x - x, p.z - z) < 0.6 && Math.abs(p.y - y) < 1) api.tp(pid, ...out, p.yaw); }
     if (p.st === 'waking') { p.stT -= dt; if (p.stT <= 0) { p.st = 'ok'; p.safe = state.t + 2; api.emit({ t: 'gasp', to: pid, deaths: state.deaths }); } }
     else if (p.st === 'asleep') {
+      if (p.tuck) p.tuck = Math.max(0, p.tuck - dt);
       const helped = Object.values(state.players).some(q => q.hold?.id === 'core:wake:' + pid); if (!helped) p.stT -= dt;
       if (p.stT <= 0) { const alone = !Object.entries(state.players).some(([id, q]) => id !== pid && q.st !== 'away'); if (alone && !state.chase) { state.flags['solo_' + state.cp] = 1; api.wake(pid, null); api.sfx('gasp', p.x, p.y + 1, p.z); } else api.toCheckpoint(pid); }
     } else if (p.st === 'away') { p.stT -= dt; if (p.stT <= 0) delete state.players[pid]; }

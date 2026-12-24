@@ -1,5 +1,7 @@
 // COOK SUET. Blind; he only hears. Sneak past him in act 2, then fight him with his own bells: hot, plated, put away.
 import { SUET, BELL_TARGET } from '../../shared/foes.js';
+import { pulled } from './pull.js';
+import { listenAt, breathing, stopEar } from './listen.js';
 import { caseOf, released, release, list, upright, awake, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, stepTo, tryReach, trail, caught, blow, by, yawTo, turn, wrap, hear, cast, gagged, later, canCatch, knows, learn, teach } from './util.js';
 
 const HERE = o => o.x > -19.5 && o.x < -9 && o.z > -20.5 && o.z < -7 && o.y > -1.5 && o.y < 3; // the kitchen
@@ -20,6 +22,7 @@ export default {
     if (boss && calm && s.lights.kitchen !== 'on' && s.flags.power_on) api.light('kitchen', 'on');
     if (boss && calm && !(f.mode === 'stunned' && f.modeT < f._stun)) { if (s.boss?.id === 'suet') { s.boss = null; dropAll(s, 'cleaver_'); } if (released(s, 'suet', s.flags.soup_eaten)) { if (f.mode !== 'unmasked') setMode(f, 'unmasked'); if (release(api, f, dt, caseOf(s, 'suet') ? [[17, 'a2_suet_rest_1', 'suet'], [21.5, 'a2_suet_rest_2', 'suet']] : [[0, 'a2_suet_rest_1', 'suet'], [4.5, 'a2_suet_rest_2', 'suet']], caseOf(s, 'suet') ? 24 : 0)) s.flags.suet_rest = 1; return; } const t = api.anchors.ki_soup, q = { x: t.x - 1.6, y: 0, z: t.z - 1.2 }; if (f.mode !== 'sit') { if (go(api, f, q, 1.3, dt) !== 'there') setMode(f, 'walk'); else { f.yaw = yawTo(f, t); setMode(f, 'sit'); if (!f._said) { f._said = 1; api.say('a2_suet_sit_1', { who: 'suet' }); later(api, 2.5, 'a2_suet_sit_2', 'suet'); } } } return; }
     if (!knows(s, 'suet')) { if (boss) learn(s, 'suet'); else return this.lesson(api, f, dt); }
+    if (s.boss?.won) { setMode(f, 'stunned'); s.boss.t += dt; this.cleavers(api, dt); if (f.modeT > 1 && pulled(api, f, dt)) s.flags.suet_calm = 1; return; } // three times shut in: he sits there, and they take the strings off him
     if (s.boss) s.boss.t += dt; trail(f, api.t); if (f.seat) return this.meal(api, f, dt); this.cleavers(api, dt); const ps = upright(s).filter(HERE);
     if (f._dim > 0 && (f._dim -= dt) <= 0) api.light('kitchen', 'dim'); // the rest of the fight is by torchlight
     if (f.mode === 'grab') { if (f.modeT > 1.6) { setMode(f, 'idle'); f._quiet = 3; } return; }
@@ -40,6 +43,8 @@ export default {
     const knock = stealth && (s.puz.hatch?.until ?? 0) > api.t, n = f._quiet ? null : hear(api, f, SUET.hear * (knock ? 0.4 : 1), HERE);
     if (n) { f._quiet = 1.2; f._n = (f._n || 0) + 1; const d = dist(f, n); if (d > 4 && !f._cd && boss) { f._aim = { x: n.x, y: n.y, z: n.z }; f.yaw = yawTo(f, n); setMode(f, 'throw'); api.sfx('suet_grunt', f.x, 2, f.z); return; } api.say('a2_suet_hears', { who: 'suet' }); return charge(api, f, n, 'noise'); }
     if (knock) { const q = SUET.hatch; if (dist(f, q) > 0.4) { go(api, f, q, SUET.walk * 1.7, dt); setMode(f, 'walk'); } else { turn(f, Math.PI, 5, dt); setMode(f, 'listen'); } f._lis = by(s, SUET.listen); return; }
+    // he cannot see a cupboard door, and he can hear what breathes behind it
+    const br = !boss && breathing(api, f); if (br && HERE(br)) { const r = listenAt(api, f, br, dt); if (r === 'taken') return this.take(api, f, br); if (r === 'fooled') { f._quiet = 1; f._lis = by(s, SUET.listen); f._pat = (f._pat + 2) % 4; } return; } if (f.ear) stopEar(f);
     // walk his rounds, stopping to listen
     f._lis = (f._lis ?? by(s, SUET.listen)) - dt; if (f._lis < 0) { if (f.mode !== 'listen' && api.rng() < 0.4) api.say('a2_suet_mutter', { who: 'suet' }); setMode(f, 'listen'); if (f._lis < -SUET.listenT) f._lis = by(s, SUET.listen); return; }
     const q = api.anchors[PAT[f._pat]], r = go(api, f, q, SUET.walk, dt); setMode(f, 'walk'); if (r !== 'go') f._pat = (f._pat + (r === 'stuck' ? 2 : 1)) % 4;
@@ -80,7 +85,7 @@ export default {
     if (s.foes.suet !== f) return; if (f._run < f._len && dist(f, f._to2) > 0.7) return;
     const target = BELL_TARGET[f._why]; if (!target) { if (f._run >= f._len - 0.3) { api.sfx('suet_thud', f.x, 1, f.z); api.shake(0.3); f._stun = f._why === 'fury' ? 0.7 : 1.2; setMode(f, 'stunned'); } else { setMode(f, 'listen'); f._quiet = 0.8; f._lis = -0.1; } return; }
     api.emit({ t: 'fx', k: 'crash', x: f.x, y: 1, z: f.z, what: f._why }); api.shake(0.7); api.noise(f.x, 0, f.z, 0.1);
-    if (B && f._why === B.need) { B.prog++; s.flags.suet_hits = B.prog; B.need = SUET.need[B.prog] || null; api.sfx('crash_' + f._why, f.x, 1, f.z); f._stun = SUET.stun; f._fury = SUET.fury[B.prog] || 0; api.say('a2_suet_' + f._why, { who: 'suet' }); setMode(f, 'stunned'); if (B.prog === 3) { f._stun += 1; f._out2 = 1; } if (B.prog >= SUET.need.length) { B.cold = 1; B.ph = 2; s.flags.suet_calm = 1; } }
+    if (B && f._why === B.need) { B.prog++; s.flags.suet_hits = B.prog; B.need = SUET.need[B.prog] || null; api.sfx('crash_' + f._why, f.x, 1, f.z); f._stun = SUET.stun; f._fury = SUET.fury[B.prog] || 0; api.say('a2_suet_' + f._why, { who: 'suet' }); setMode(f, 'stunned'); if (B.prog === 3) { f._stun += 1; f._out2 = 1; } if (B.prog >= SUET.need.length) { B.cold = 1; B.ph = 2; B.won = 1; f._out2 = 0; f._fury = 0; } }
     else { api.sfx('pot_clang', f.x, 2, f.z); f._stun = 1.6; setMode(f, 'stunned'); api.say('a2_suet_wrong', { who: 'suet' });  }
   },
   fling(api, f) { const s = api.state, i = (f._cl = ((f._cl || 0) + 1) % 4), t = f._aim, d = Math.max(1, dist(f, t)); s.foes['cleaver_' + i] = { kind: 'cleaver', x: f.x, y: 1.5, z: f.z, yaw: yawTo(f, t), mode: 'fly', modeT: 0, tgt: null, vis: 1, _vx: (t.x - f.x) / d * SUET.cleaver, _vz: (t.z - f.z) / d * SUET.cleaver, _l: cast(api, f, 16) - 0.2, _d: 0 }; api.sfx('cleaver', f.x, 1.5, f.z); },

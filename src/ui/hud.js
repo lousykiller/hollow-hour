@@ -262,10 +262,11 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     const all = (!asleep && !scene && view.prompts) || [], cp = all.find(p => CTX.includes(p.icon) && !p.id.startsWith('powers:in:')), vault = all.find(p => p.icon === 'vault');
     let want = cp ? { kind: cp.icon, id: cp.id, p: cp.p, label: cp.label } : st === 'hidden' ? { kind: 'breath', id: 'breath', p: me?.breath } : null;
     if (want?.id !== ctx?.id || want?.kind !== ctx?.kind) { const was = ctx; ctxDrop(); if (want) { ctx = { ...want, on: false, held: false }; ctxB.querySelector('.ico').replaceWith(icon(want.kind)); } if (!was !== !want) dirty = 0; }
+    const heardBy = st === 'hidden' && Object.values(state.foes || {}).some(f => f.ear === meId); // something has stopped at the door to listen
     if (ctx) {
       const strain = want.p ?? 0; ctx.mash = ctx.kind === 'brace' && (strain > 0.55 || !!cp?.mash);
-      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? 'HOLD BREATH' : ctx.kind === 'hit' ? ctx.label.toUpperCase() : TAP[ctx.kind] ? TAP[ctx.kind] : ctx.mash ? 'MASH!' : ctx.on ? 'HOLD IT!' : 'BRACE');
-      setVar(ctxB, '--p', ctx.kind === 'brace' ? clamp(1 - strain, 0, 1).toFixed(2) : (want.p ?? 1)); setCls(ctxB, 'shake', ctx.on || ctx.mash); setCls(ctxB, 'calm', ctx.kind === 'breath');
+      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? (heardBy && me?.quiet ? 'HOLD IT!' : 'HOLD BREATH') : ctx.kind === 'hit' ? ctx.label.toUpperCase() : TAP[ctx.kind] ? TAP[ctx.kind] : ctx.mash ? 'MASH!' : ctx.on ? 'HOLD IT!' : 'BRACE');
+      setVar(ctxB, '--p', ctx.kind === 'brace' ? clamp(1 - strain, 0, 1).toFixed(2) : (want.p ?? 1)); setCls(ctxB, 'shake', ctx.on || ctx.mash); setCls(ctxB, 'calm', ctx.kind === 'breath'); setCls(ctxB, 'now', ctx.kind === 'breath' && heardBy && !me?.quiet);
       if (ctxOff > 0 && !ctx.held) { ctxOff -= dt; if (ctxOff <= 0) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } }
     }
     setCls(ctxB, 'on', !!ctx); setCls(jumpB, 'vault', !!vault); setCls(backB, 'on', !ctx && (i.zoom < 0.7 || !!view.chase)); setCls(backB, 'lit', i.back); setCls(jumpB, 'nudge', !!view.stuck && !vault);
@@ -280,10 +281,10 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     if (ear._l !== lvl) { ear._l = lvl; ear.dataset.l = lvl; }
 
     // dread
-    let d = 0; if (chase && !asleep) d = clamp(1 - ((+chase.gap || 0) - 1) / 15, 0.28, 1);
+    const d = asleep || scene ? 0 : clamp(+view.peril || 0, 0, 1); // a red edge that grows inward as it closes on you, and only on you
     const flat = view.reduceFlash || view.reduceMotion || S().reduceFlash || S().reduceMotion;
     beat += dt * (1.4 + d * 2.4); const pulse = flat ? 0.75 : 0.62 + 0.38 * Math.max(0, Math.sin(beat * Math.PI * 2)) ** 2;
-    setVar(dread, 'opacity', (d * pulse).toFixed(2)); setVar(fear, 'opacity', clamp((view.fear || 0) * 0.9 + (st === 'hidden' ? 0.6 : 0), 0, 1).toFixed(2));
+    setVar(dread, 'opacity', (d > 0 ? Math.min(1, 0.3 + d) * pulse * (view.gentle ? 0.5 : 1) : 0).toFixed(2)); setVar(dread, 'transform', `scale(${(1.72 - 0.72 * d).toFixed(3)})`); setVar(fear, 'opacity', clamp((view.fear || 0) * 0.9 + (st === 'hidden' ? 0.6 : 0), 0, 1).toFixed(2));
 
     // asleep
     if (asleep) {

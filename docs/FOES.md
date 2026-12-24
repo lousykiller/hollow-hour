@@ -62,6 +62,21 @@ Ids: c1 to c4 (set pieces), c5 (Thorne's last run; for one or two players Wren k
 - **Soft blows**: `blow(..., soft)`: 1 hurts but never finishes anybody, 2 only throws.
 - A chase beat may carry `lights: 'off'`; the room lights come back when the chase stops.
 
+## At a hiding place (listen.js)
+Rama's kids: "when you're hiding, the bad guys should check if there are any sounds and they should have to hold their breath." One rule for the Hush, Suet, her first visit and every chase: `listenAt(api, f, p, dt)` returns `come`, `taken` or `fooled`.
+- While you breathe she creeps closer, a step at a time, with her head on one side. Too long and she opens it. `f.ear` = the pid she is listening to: it drives the breath button, the silence in the music and the red edge.
+- Two seconds of held breath and she turns away and goes to look somewhere else (`LISTEN.hold`; each time you fool her in one chase the next hold is longer). Breath is short, so when you start is the skill.
+- Seen climbing in: she walks up and takes you, whatever you do.
+
+## The red edge (shared/peril.js)
+`peril(state, pid, at)` 0..1, pure, worked out on each phone. Only for something that is truly after this player: never for a foe that is merely near. It drops to nothing when she vanishes and is back at once when she is behind you. Half as strong in Gentle, no pulse with "reduce flashing".
+
+## The first time she catches you
+Once per player and night (`p.tucked`): after the catch you see her draw the quilt up, hum, and close your eyes (`tuck` in render/scares/tuck.js, 6.4 s). No face, and no brass hand. `p.tuck` holds the wake-up back that long. A friend who wakes you cuts it short.
+
+## Every boss ends with the strings (pull.js)
+Beaten, he stands still, and the threads somebody else has been moving him by come down within reach. The party pulls them out of the dark, one each (three at least; alone you pull them in turn). `boss.won` is set, then `boss.pull = {t, n, q:[0..1], who:{pid: string}, end}`, and only when the last is down does the fight set its calm flag. There is no clock and no danger, and whoever is finished helps with the next, so an idle friend holds nobody up. The finer threads of his own promise stay until his case is solved. A new boss calls `pulled(api, f, dt)` each step once he is beaten and sets his flag when it returns true. `tests/foes/strings.mjs`.
+
 ## The Hush between set pieces (hush.js)
 She never camps. She visits: about 40 to 60 s in the house, a few rooms, then gone for one and a half to two minutes. She leaves early if she has been near one player 15 s with nothing seen or heard. `_bye` is the walk away; `_rest` counts down to the next visit. Things players do bring her back sooner through `cue(api, at)`: any noise of 12 m or more, a step solved, the end of a dance that went wrong. `state.foes_near = {in, x, y, z}` is there for the last six seconds before she appears, for the pets and the dollhouse. While somebody watches the dollhouse she is out more. New modes `peer` and `count` belong to Ivy's gaps. A doorway or the space under the stairs is in no room at all: never treat "no room" as forbidden. `tests/foes/roaming.mjs` fails if she stays within 6 m of somebody hidden.
 
