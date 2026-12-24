@@ -31,7 +31,7 @@ export default {
     if ((st === 'a4_sundial' || st === 'a4_chase' && s.flags.c5_lost) && knows(s, 'thorne')) { if (s.boss?.id === 'thorne') { s.boss = null; dropAll(s, 'briar_'); for (const p of list(s)) p.snag = 0; f._see = null; f._rch = null; f._path = null; f.tgt = null; f._far = null; api.music('calm'); }
       f._far = api.anchors.mz_thorne; this.away(api, f, api.anchors.mz_sundial, dt, 3); return; } // always to the same end, between two lanterns and beside neither: the run after it starts the same way every time
     if (s.boss?.id !== 'thorne') s.boss = { id: 'thorne', ph: 1, t: 0, prog: 0, goal: 4, lamps: [0, 0, 0, 0] };
-    const B = s.boss, ps = upright(s).filter(out), hot = st === 'a4_chase'; B.t += dt; B.lamps = [0, 1, 2, 3].map(i => +isLit(api, i)); B.prog = B.lamps.reduce((a, b) => a + b, 0); B.ph = hot ? 2 : 1;
+    const B = s.boss, ps = upright(s).filter(out), hot = st === 'a4_chase'; B.t += dt; B.lamps = [0, 1, 2, 3].map(i => +isLit(api, i)); B.prog = B.lamps.reduce((a, b) => a + b, 0); B._from ??= B.prog; B.ph = hot ? 2 : 1;
     if (!knows(s, 'thorne')) { if (hot) learn(s, 'thorne'); else { this.prints(api, ps); this.lesson(api, f, ps, dt); return; } }
     if (B.won) { const a = api.anchors.mz_sundial, d = dist(f, a); if (d > 5.5 && d < 60 && !B.pull && B.t < (B.wonT ??= B.t) + 6) { go(api, f, a, d > 16 ? 9 : 3.4, dt); setMode(f, 'walk'); return; } setMode(f, 'puzzled'); if (ps[0]) turn(f, yawTo(f, a), 2, dt); if (pulled(api, f, dt)) s.flags.thorne_calm = 1; return; } // he has walked into the light, and it shows what he is hanging from
     this.prints(api, ps); this.briars(api, ps, dt); this.beasts(api, f, ps, dt); if (s.boss !== B) return; this.trim(api, f, ps, dt); trail(f, api.t);
@@ -48,8 +48,8 @@ export default {
         if (in1) c.home += dt; if (in1 && in1 === ps.length || c.home > H.late || c.run > H.max) { B.won = 1; s.chase = null; f._see = null; f._ball = null; f._rch = null; f._path = null; dropAll(s, 'briar_'); drop(s, 'shears'); for (const p of list(s)) p.snag = 0; api.sfx('thorne_dazzled', f.x, f.y + 2, f.z); return; } }
     }
     if (f.mode === 'grab') { if (f.modeT > 1.7) { f._wait = 3; setMode(f, 'puzzled'); } return; }
-    // two flames burning: he draws off for a while. The breath in the middle of the maze.
-    if (!hot && B.prog >= 2 && !s.flags.maze_breath) { s.flags.maze_breath = 1; f._brk = T.breath; f._far = null; f._see = null; f._rch = null; f._path = null; f.tgt = null; api.music('calm'); api.sfx('thorne_dazzled', f.x, 2, f.z); }
+    // the second flame of a try, or the next one if two burned already when it began: he draws off for a while. Once in every try, the breath in the middle of the maze.
+    if (!hot && !B._brk && B.prog >= 2 && B.prog > B._from && B.prog < 4) { B._brk = 1; f._brk = T.breath; f._far = null; f._see = null; f._rch = null; f._path = null; f.tgt = null; api.music('calm'); api.sfx('thorne_dazzled', f.x, 2, f.z); }
     if (f._brk > 0) { f._brk -= dt; B.rest = +(f._brk > 0); this.away(api, f, ps[0] || api.anchors.mz_sundial, dt); if (!B.rest) { f._path = null; api.music('tension'); } return; }
     if (gagged(api, f, dt, ['lampshade', 'bucket'])) { setMode(f, 'puzzled'); return; }
     if (f._wait > 0) { if (!hot || ps.length) f._wait -= dt; return; } if (hot) s.chase.ph = 'run'; // the head start counts from the maze gate
