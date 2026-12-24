@@ -467,6 +467,8 @@ export const LINE_S = {
   host_coming: 6.6,
   host_dont: 4.5,
   host_dont_solo: 3.8,
+  host_ears: 7.7,
+  host_ears_done: 4.3,
   host_fade_1: 4.6,
   host_fade_2: 3,
   host_found: 6.2,
