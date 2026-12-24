@@ -2,7 +2,7 @@
 // The phone then only plays them. Run it after changing src/audio/sfx*.js, ambience.js, inst.js or synth.js (tests/audio/bank.mjs says so if you forget).
 import { build } from 'esbuild'; import { readFileSync, writeFileSync, readdirSync, unlinkSync } from 'node:fs'; import { createHash } from 'node:crypto'; import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../../', import.meta.url)), OUT = root + 'src/audio/bank.js', VO = root + 'public/vo/';
-const SOURCES = ['sfx.js', 'sfx_cine.js', 'sfx_comedy.js', 'sfx_intense.js', 'ambience.js', 'inst.js', 'synth.js'];
+const SOURCES = ['sfx.js', 'sfx_cine.js', 'sfx_comedy.js', 'sfx_intense.js', 'ambience.js', 'inst.js', 'synth.js', '../shared/panspin.js']; // panspin: when the pan's rim comes down
 export const sources = () => createHash('sha256').update(SOURCES.map(f => readFileSync(root + 'src/audio/' + f, 'utf8')).join('\n')).digest('hex').slice(0, 12);
 export const page = async code => { const r = await build({ stdin: { contents: code, resolveDir: root + 'src/audio', loader: 'js' }, bundle: true, format: 'iife', write: false, logLevel: 'error' }); return r.outputFiles[0].text; };
 export const chromium = () => createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright').chromium;
