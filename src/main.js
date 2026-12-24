@@ -22,7 +22,7 @@ import { genRoomCode, normalizeRoomCode } from './net/code.js';
 import { OnlineTransport } from './net/transport.js';
 
 const q = new URLSearchParams(location.search), canvas = document.getElementById('view');
-const audio = createAudio(), ui = createUI(document.getElementById('ui'), { audio, chapters: CHAPTERS });
+let walls; const audio = createAudio({ after: Promise.race([new Promise(r => { walls = r; }), new Promise(r => setTimeout(r, 25000))]) }), ui = createUI(document.getElementById('ui'), { audio, chapters: CHAPTERS });
 audio.loadVoices();
 const testBrokers = location.hostname === '127.0.0.1' && q.get('brokers')?.split(','); // tests only
 const QUALITY = { auto: 'auto', low: 0, medium: 1, high: 2 };
@@ -45,7 +45,7 @@ function build() {
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'hidden') { lostHidden = true; return; } guard.lost(); again(); });
     canvas.addEventListener('webglcontextrestored', () => { if (lostHidden) again(); });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
-    boot.house = performance.now(); guard.say('pictures and light'); await render.ready; boot.light = performance.now(); guard.say('first drawing'); await render.warm(); boot.shaders = performance.now(); guard.say('building the people');
+    boot.house = performance.now(); guard.say('pictures and light'); await render.ready; boot.light = performance.now(); walls(); guard.say('first drawing'); await render.warm(); boot.shaders = performance.now(); guard.say('building the people');
     actors = createActors(render, { onSfx: (k, o) => audio.sfx(k, { x: o?.x, y: o?.y, z: o?.z, lead: 0 }) }); await actors.ready; boot.people = performance.now();
     cinema = createCinema({ render, actors, audio, ui, line, send: i => game?.send(i), host: document.querySelector('.hh') || document.body }); createMenuScene(render); await breath(); render.update({ snap: true, state: {} }, 0.016); boot.first = performance.now();
     ready = true; progress = 1; ui.front.ready(await photos); if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData());
