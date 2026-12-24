@@ -16,6 +16,7 @@ export const SIZES = {
   winerack: [11.5, 2.1, 0.6], tun: [2.6, 2.75, 1.5], brickarch: [1.7, 2.35, 0.16, 'ghost'], toprack: [11.5, 1.2, 0.6, 'ghost'], smashed: [2.4, 0.02, 1.6, 'ghost'], crate: [1.2, 0.8, 1.0, 'low see'], barrel: [0.75, 1.0, 0.75, 'see'], hidebarrel: [1.1, 1.5, 1.1, 'hide'], sacks: [0.9, 0.7, 0.8, 'low see'], luggage: [1.2, 0.75, 0.6, 'low see'],
   // beds and nursery
   bed: [1.3, 1.1, 2.1, 'hide see'], canopybed: [2.0, 2.6, 2.3, 'see'], crib: [1.4, 1.9, 0.8, 'see'], dollhouse: [1.8, 2.0, 1.1], rockinghorse: [0.5, 1.0, 1.1, 'see'], littlebed: [0.8, 0.28, 1.4, 'low see'], musicbox: [1.0, 1.0, 0.5, 'see'], eyejar: [0.46, 0.7, 0.42, 'see'], fort: [2.6, 1.9, 2.4, 'see'], pram: [0.65, 1.0, 1.0, 'see'], windtoy: [0.55, 1.1, 0.55, 'see'], wigform: [0.5, 1.5, 0.45, 'see'],
+  guestcot: [0.86, 0.32, 1.75, 'low see'], doctorbed: [1.42, 1.0, 2.1, 'see'], bedveil: [4.6, 3.6, 0.9, 'ghost'], guestchalk: [0.8, 0.42, 0.02, 'ghost'], washstand: [0.72, 0.8, 0.42, 'low see'],
   // set pieces
   piano: [1.5, 1.05, 2.0, 'see'], gramophone: [0.6, 1.3, 0.6, 'see'], screen: [1.6, 1.8, 0.35, 'hide'], armour: [0.75, 2.0, 0.6], palm: [0.6, 2.0, 0.6, 'see'], umbrellas: [0.4, 0.8, 0.4, 'see'], coatcloset: [1.4, 2.3, 0.85, 'hide'],
   trimirror: [2.3, 2.4, 0.5], dressform: [0.6, 1.8, 0.6, 'see'], sheeted: [0.85, 1.75, 0.85], globe: [1.75, 2.35, 1.75], bust: [0.45, 1.75, 0.45, 'see'], ropes: [2.2, 0.95, 0.12, 'see'], bandstand: [3.8, 0.3, 3.6, 'see'], fallenlight: [4.8, 3.9, 4.8, 'see'],

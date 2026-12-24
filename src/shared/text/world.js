@@ -1,5 +1,6 @@
 // Every word painted into the world: plaques, labels, chalk, notes. Keyed by zone, then by thing. Story canon is docs/STORY.md; do not contradict it.
 export const WORLD_TEXT = {
+  guest: { doctor: 'FOR THE\nDOCTOR', chalk: 'SHE DOES\nTHE CORNERS\nPROPERLY' }, // the guest room
   lived: { // what people left behind. The children's names and years match the jars in the Workshop
     roles: ['QUEEN', 'THE MOON', 'A GHOST', 'WITCH', 'WIDOW'], seat: 'PIP', programme: 'TONIGHT\nONE SONG\nfor one\nguest', rows: 'ROW\n1,204,611', june: 'JUNE\n1967',
     winch: 'MORNING\nWIND HERE', slate: ['TODAY', 'TODAY IS', 'STILL', 'TODAY'], doses: ['AM', 'PM', 'AM?'], horse: 'HORSE', wilf: 'WILF 1944',
@@ -48,7 +49,7 @@ export const WORLD_TEXT = {
       // the servants' bells on their springs: [name, room]. One rings when somebody is in its room; the last has no room, and never quite hangs still
       springs: [['KITCHEN', 'kitchen'], ['PARLOR', 'parlor'], ['LIBRARY', 'library'], ['NURSERY', 'nursery'], ['MRS. VANE', 'odette'], ['BALLROOM', 'ballroom'], ['PIP', 'piproom'], ['NOBODY', '']],
       count: ['5', '4', '3', '2', '1'],
-      bibs: ['TOM', 'BEA', 'WILF', 'ADA', 'YOU'], boards: { kitchen: 'KITCHEN', parlor: 'PARLOR', dining: 'DINING ROOM', library: 'LIBRARY', servstair: 'BACK STAIRS', cellarstair: 'CELLAR', glasshouse: 'GLASSHOUSE', nursery: 'NURSERY', odette: 'ODETTE', westhall: 'WEST HALL', easthall: 'EAST HALL' }, stepsDown: '22 STEPS.\nMIND THE LAST.', stepsUp: '23', sit: 'SIT. EAT.\nTHEN DOWN.',
+      bibs: ['TOM', 'BEA', 'WILF', 'ADA', 'YOU'], boards: { kitchen: 'KITCHEN', parlor: 'PARLOR', dining: 'DINING ROOM', library: 'LIBRARY', guestroom: 'GUEST ROOM', servstair: 'BACK STAIRS', cellarstair: 'CELLAR', glasshouse: 'GLASSHOUSE', nursery: 'NURSERY', odette: 'ODETTE', westhall: 'WEST HALL', easthall: 'EAST HALL' }, stepsDown: '22 STEPS.\nMIND THE LAST.', stepsUp: '23', sit: 'SIT. EAT.\nTHEN DOWN.',
       rules: ['ON THIS STAIR', '1 WE ARE QUICK', '2 WE ARE QUIET', '3 WE DO NOT COUNT', '4 IF IT KNOCKS', '  IT IS NOT STAFF'], supper: ['FOR SUPPER', '-TOM', '-BEA', '-WILF', '-ADA', 'FOUR MORE'] },
   },
   childhood: {

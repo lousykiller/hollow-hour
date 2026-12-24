@@ -3,6 +3,7 @@
 // state.puz.gains = { got: {id: 1}, q: [id, t]|null, next }. Never during danger: a card waits WAIT_S for a quiet moment, and then it is not worth saying any more.
 import { NIGHTLIGHTS } from '../../shared/mapdata.js';
 import { caseNow } from './cases.js';
+import { hunted } from './lib.js';
 export const WAIT_S = 20, GAP_S = 9;
 const F = s => s.flags, some = (s, t) => Object.entries(s.players).some(([k, p]) => p.st !== 'away' && t(p, k));
 export const WHEN = {
@@ -11,6 +12,7 @@ export const WHEN = {
 };
 // Holding your breath is only worth knowing at the moment itself, and only to whoever is hiding.
 export const FIRST = {
+  guestroom: s => !s.visit && some(s, p => p.st === 'ok' && p.room === 'guestroom' && !hunted(s, p)),
   nightlight: s => s.act === 1 && (s.step === 'a1_door' || s.deaths > 0 || NIGHTLIGHTS.some(n => n.id === s.cp && some(s, p => Math.abs(p.y - n.y) < 2 && Math.hypot(p.x - n.x, p.z - n.z) < 3))), note: s => s.found.some(i => i.startsWith('note_')), keepsake: s => s.found.some(i => i.startsWith('k_')),
   song: s => F(s).verses > 0, cylinder: s => s.satchel.includes('cyl_1'), case: (s, api) => !!caseNow(api),
 };

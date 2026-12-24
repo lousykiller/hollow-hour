@@ -34,7 +34,7 @@ const van = (dur, ...cues) => ({ dur, skip: true, cues: [
   [24.3, 'sfx', 'radio_on'], [24.7, 'say', 'ep_walkie', { radio: 1 }], ...cues,
 ] });
 /** The Years: seconds before the rush begins, how long the rush is (the sky in render/world/timerace.js runs on it), and when a hand touches her sleeve. */
-export const LEAD = 9, RUSH = 28.4, FOUND = LEAD + 26.6;
+export const LEAD = 9.5, RUSH = 28.4, FOUND = LEAD + 26.6;
 const late = (d, cues) => cues.map(([t, ...q]) => [+(t + d).toFixed(2), ...q]);
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
@@ -91,7 +91,7 @@ export const SCENES = {
   // A hundred years come back at once. The sky does the counting (render/world/timerace.js): it lands on one still morning at 23.5 s. The music is the score's own.
   // Before it, in the quiet, somebody gets to a hundred; and when it has stopped, she is found.
   years: { dur: FOUND + 21.1, skip: true, cues: [
-    [2.0, 'say', 'om_hundred'], [3.95, 'sfx', 'small_gasp', { at: [-2.7, 21, -23] }], [7.0, 'say', 'om_ready'],
+    [1.65, 'say', 'om_hundred'], [4.4, 'sfx', 'small_gasp', { at: [-2.7, 21, -23] }], [7.1, 'say', 'om_ready'],
     ...late(LEAD, [
     [0.7, 'say', 'yr_odette_hold'], [5.4, 'say', 'yr_wren_sun', { over: 0.7 }],
     [12.4, 'say', 'yr_gerald', { if: 'ger' }],
@@ -101,8 +101,8 @@ export const SCENES = {
     ...late(FOUND, [[1.2, 'say', 'om_found'], [3.7, 'say', 'om_pip_found'], [4.2, 'music', 'dawn', { fade: 2.5, g: 0.4 }], [9.7, 'say', 'om_pip_stop'], [12.5, 'cue', 'string_fall', { vol: 0.6 }], [15.7, 'say', 'a7_odette_onemore']]),
   ] },
   // Somebody held on. Everyone in their place, for ever; and then somebody else's dare.
-  minute: { dur: 25.4, skip: true, cues: [
-    [0.8, 'say', 'end_stay_1'], [4.8, 'say', 'end_stay_2'], [9.0, 'sfx', 'clock_strike', { vol: 0.5 }], [11.3, 'sfx', 'clock_strike', { vol: 0.7, rate: 0.8 }], [13.7, 'say', 'om_again'], [18.4, 'say', 'end_stay_kid', { radio: true }], [22.2, 'say', 'end_stay_voice'], [24.8, 'sfx', 'door_slam', { at: [0, 1.5, 15] }],
+  minute: { dur: 27.4, skip: true, cues: [
+    [0.8, 'say', 'end_stay_1'], [4.8, 'say', 'end_stay_2'], [9.0, 'sfx', 'clock_strike', { vol: 0.5 }], [11.3, 'sfx', 'clock_strike', { vol: 0.7, rate: 0.8 }], [13.7, 'say', 'om_again'], [20.4, 'say', 'end_stay_kid', { radio: true }], [24.2, 'say', 'end_stay_voice'], [26.8, 'sfx', 'door_slam', { at: [0, 1.5, 15] }],
   ] },
   // She asked for it to be over, and he puts it down.
   morning: { dur: 65.6, skip: true, cues: [

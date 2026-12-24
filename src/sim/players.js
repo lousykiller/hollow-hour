@@ -1,5 +1,6 @@
 // Joining, leaving, going down, waking, hiding, checkpoints.
 import { ANCHORS } from '../shared/anchors.js';
+import { NIGHTLIGHTS } from '../shared/mapdata.js';
 import { newPlayer } from './state.js';
 import { hunted } from './features/lib.js';
 import { POWER } from '../shared/powers.js';
@@ -30,7 +31,7 @@ export function playersApi(api) {
     },
     wake(pid, byPid) { const p = state.players[pid]; if (!p || p.st !== 'asleep') return; self.setSt(pid, 'ok'); p.safe = state.t + 3; api.sfx('wake', p.x, p.y + 1, p.z); api.emit({ t: 'woke', pid, by: byPid || null }); if (byPid) api.stat(byPid, 'wakes'); },
     /** Back to the last night-light, tucked in. */
-    toCheckpoint(pid) { const p = state.players[pid]; self.setSt(pid, 'waking', { stT: RULES.black }); p.torch = 0; const s = api.cpSpot(p.slot); self.tp(pid, s.x, s.y, s.z, s.yaw); api.emit({ t: 'blackout', to: pid, deaths: state.deaths, dur: RULES.black }); },
+    toCheckpoint(pid) { const p = state.players[pid]; self.setSt(pid, 'waking', { stT: RULES.black }); p.torch = 0; const s = api.cpSpot(p.slot), ajar = NIGHTLIGHTS.find(n => n.id === state.cp)?.ajar; if (ajar) state.doors[ajar].open = 1; self.tp(pid, s.x, s.y, s.z, s.yaw); api.emit({ t: 'blackout', to: pid, deaths: state.deaths, dur: RULES.black }); },
     /** Everyone is down: rewind the current step, keep all progress. */
     wipe(by) {
       state.wipes++; for (const [pid, p] of Object.entries(state.players)) if (p.st !== 'away') self.toCheckpoint(pid);
