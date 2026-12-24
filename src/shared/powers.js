@@ -39,8 +39,31 @@ export const HEAVY = Object.fromEntries([
 ].map(([id, kind, room, x, z]) => [id, { id, kind, room, x, y: ROOMS[room].y, z }]));
 /** Which heavy thing this player has in their arms, or null. */
 export const heavyOf = p => typeof p?.carry === 'string' && p.carry.startsWith('heavy:') ? p.carry.slice(6) : null;
-/** Where a thrown thing is, t seconds in. f = { a: [x, y, z], v: [x, y, z], T } */
-export const flight = (f, t) => { const k = Math.max(0, Math.min(f.T, t)); return [f.a[0] + f.v[0] * k, f.a[1] + f.v[1] * k - POWER.g * k * k / 2, f.a[2] + f.v[2] * k]; };
+/** Where a thrown thing is, t seconds in. f = { a: [x, y, z], v: [x, y, z], T, g? } */
+export const flight = (f, t) => { const k = Math.max(0, Math.min(f.T, t)); return [f.a[0] + f.v[0] * k, f.a[1] + f.v[1] * k - (f.g || POWER.g) * k * k / 2, f.a[2] + f.v[2] * k]; };
+
+// ---- Aiming. Everything that can be thrown goes through aimed(), on the host when it is thrown and on the phone while the arc is drawn, so it lands where the ring was.
+//   heavy   Dex's: slow and steep. Looking up throws it further
+//   snow    fast and nearly straight: it goes where you look
+export const AIM = {
+  heavy: { v: (yaw, pitch) => { const k = POWER.throw * Math.cos(pitch * 0.7); return [-Math.sin(yaw) * k, POWER.up + Math.sin(pitch) * 5, -Math.cos(yaw) * k]; }, y: 1.3, T: 2.5, r: 0.7, low: -0.2, top: 2.4 },
+  snow: { v: (yaw, pitch) => { const k = 16 * Math.cos(pitch); return [-Math.sin(yaw) * k, 1.6 + 16 * Math.sin(pitch), -Math.cos(yaw) * k]; }, g: 9, y: 1.35, T: 1.2, r: 1.2, low: -0.2, top: 3 },
+};
+/** aim as it comes over the network: [yaw, pitch, x, z], or null when it is not one. */
+export const readAim = a => Array.isArray(a) && a.length === 4 && a.every(Number.isFinite) && Math.abs(a[1]) < 1.6 ? a : null;
+/** The whole flight, worked out at once. foes: what it stops at. -> { a, v, T, g?, hit: the id of the foe it meets, or null, wall: 1 when it stops at one } */
+export function aimed(world, state, k, from, yaw, pitch, foes = {}) {
+  const K = AIM[k], f = { a: [from.x, from.y + K.y, from.z], v: K.v(yaw, pitch), T: K.T, ...(K.g ? { g: K.g } : {}), hit: null }; let last = f.a;
+  for (let t = 0.04; t < K.T; t += 0.04) {
+    const q = flight(f, t), floor = world.groundAt(q[0], last[1], q[2]); if (world.ray(...last, ...q, state, { low: false }) < 1 || !Number.isFinite(floor)) { f.T = t - 0.04; f.wall = 1; break; }
+    f.hit = meets(k, q, foes); if (f.hit || q[1] <= floor + 0.15) { f.T = t; break; } last = q;
+  }
+  f.T = Math.max(0.04, f.T); return f;
+}
+/** How far up or down to look so that it passes h metres above your feet, d metres away: the flattest way that gets there. */
+export function pitchTo(k, d, h) { const K = AIM[k]; let best = 0, off = Infinity; for (let p = -1.2; p <= 0.8; p += 0.02) { const v = K.v(0, p), t = d / Math.max(0.1, -v[2]), e = Math.abs(K.y + v[1] * t - (K.g || POWER.g) * t * t / 2 - h); if (e < off - 0.02) { off = e; best = p; } } return best; }
+/** the foe a thing in the air at q touches, or null */
+export const meets = (k, q, foes) => { const K = AIM[k]; for (const id in foes) { const f = foes[id]; if (f.vis !== 0 && f.x !== undefined && Math.hypot(f.x - q[0], f.z - q[2]) < K.r && q[1] - f.y > K.low && q[1] - f.y < K.top) return id; } return null; };
 
 /** Things too heavy to carry that Dex can shove out of the way for good, for everybody. id is also the flag. A shortcut or a hiding place, never the only way on. */
 export const SHOVE = { pw_block_1: { room: 'odette', x: 12.5, y: ROOMS.odette.y, z: 12.45 } };
