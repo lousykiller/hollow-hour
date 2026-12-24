@@ -18,8 +18,8 @@ const EYES = { torch: [0.8, 4.2, 0.4], fresh: [0.6, 2.8, 0.36], open: [1.2, 5.5,
 const DEPTH = { tower: 0.35, yard: 1, glasshouse: 0.8, maze: 0.78 };
 /** Before the power is back every long dark room keeps one far light to walk toward: [x, y, z, colour, strength, metres]. Cold is the moon, red is the furnace, warm is what you came for. */
 const FAR = { foyer: [0, 8.1, 2.2, 0x9dbcff, 7, 5.5], westhall: [-9, 6.6, -7.4, 0x7ea6ff, 7, 5.5], servstair: [-8.25, 8.2, -10.2, 0x7ea6ff, 6, 6], cellarstair: [-20.5, -4.1, -8.4, 0xff5a2a, 3, 3.6], cellar: [-14, -3.4, 6.2, 0xffb35c, 6, 5] };
-/** And every big room shows one shape before the torch finds it, also from the next room: the stairs, pot cloud, tablecloth, piano lid, dollhouse. [x, y, z, metres, strength]. Always moon cold, because warm means the way in. */
-const SHAPE = { foyer: [0, 3.4, 5, 8, 2.2], kitchen: [-14, 1.9, -12, 4.2, 5], dining: [-13, 2.5, -2, 4.2, 15], parlor: [-15.6, 2.7, 7, 3.9, 20], nursery: [-16, 7.4, 10.6, 4.2, 2] };
+/** And every big room shows one shape before the torch finds it, also from the next room: the stairs, pot cloud, tablecloth, piano lid, the gauze over the small beds, dollhouse. [x, y, z, metres, strength]. Always moon cold, because warm means the way in. */
+const SHAPE = { foyer: [0, 3.4, 5, 8, 2.2], kitchen: [-14, 1.9, -12, 4.2, 5], dining: [-13, 2.5, -2, 4.2, 15], parlor: [-15.6, 2.7, 7, 3.9, 20], guestroom: [10.9, 2.6, 13.4, 3.6, 5], nursery: [-16, 7.4, 10.6, 4.2, 2] };
 /** Once the power is on the same pool moves to the room's hiding place, a step out into the room: between the lamps it is dark again, and that is the one thing you must find in a hurry. */
 const HIDE = {}; for (const a of Object.values(ANCHORS)) if (a.type === 'hide' && !HIDE[a.room] && ROOMS[a.room] && !ROOMS[a.room].outdoor) { const b = ROOMS[a.room].b, dx = (b[0] + b[2]) / 2 - a.x, dz = (b[1] + b[3]) / 2 - a.z, d = Math.hypot(dx, dz) || 1; HIDE[a.room] = [a.x + dx / d * 1.6, a.y + 2.1, a.z + dz / d * 1.6, 3.2, 3.2]; }
 const HUNTS = /^(hush|understudy)/;

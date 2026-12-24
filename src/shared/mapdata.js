@@ -42,7 +42,7 @@ export const DOORS = [
   { id: 'd_nurpip',   a: 'nursery', b: 'piproom',     axis: 'x', x: -17,   z: 2,   y: 5, w: 1.8, h: 2.8, kind: 'panel' },
   { id: 'd_easthall', a: 'foyer',   b: 'easthall',    axis: 'z', x: 7,     z: 14.5, y: 5, w: 1.8, h: 2.8, kind: 'panel' },
   { id: 'd_odette',   a: 'easthall', b: 'odette',     axis: 'z', x: 11,    z: 8,   y: 5, w: 1.8, h: 2.8, kind: 'panel' },
-  { id: 'd_guest',    a: 'foyer',   b: 'guestroom',   axis: 'z', x: 7,     z: 14.2, y: 0, w: 1.7, h: 2.8, kind: 'panel' },
+  { id: 'd_guest',    a: 'foyer',   b: 'guestroom',   axis: 'z', x: 7,     z: 14.1, y: 0, w: 1.6, h: 2.8, kind: 'panel' },
   { id: 'd_library',  a: 'foyer',   b: 'library',     axis: 'z', x: 7,     z: 2,   y: 0, w: 1.8, h: 2.8, kind: 'panel' },
   { id: 'd_bookcase', a: 'library', b: 'gallery',     axis: 'x', x: 9,     z: 0,   y: 0, w: 1.8, h: 2.8, kind: 'bookcase' },
   { id: 'd_ball1',    a: 'gallery', b: 'ballroom',    axis: 'z', x: 11,    z: -5,  y: 0, w: 2.4, h: 3.2, kind: 'double' },

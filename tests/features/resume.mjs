@@ -1,6 +1,6 @@
 // node tests/features/resume.mjs : a night can be put down at any moment and gone on with from the last night-light, by the same party or another, to the end.
-import assert from 'node:assert/strict'; import { party, STEPS, solve } from './bots.js'; import { createSim } from '../../src/sim/index.js'; import { stateAt } from '../../src/sim/chapters.js'; import { resumeState, canResume } from '../../src/sim/resume.js'; import { NIGHTLIGHTS } from '../../src/shared/mapdata.js';
-const names = ['milo', 'sage', 'dex', 'ivy'], copy = o => JSON.parse(JSON.stringify(o)), main = STEPS.filter(x => !x.side).map(x => x.id), quiet = console.warn; let bad = 0, n = 0; const warned = []; console.warn = (...a) => warned.push(a.map(x => x?.stack || x).join(' '));
+import assert from 'node:assert/strict'; import { party, STEPS, solve } from './bots.js'; import { createSim } from '../../src/sim/index.js'; import { stateAt } from '../../src/sim/chapters.js'; import { resumeState, canResume } from '../../src/sim/resume.js'; import { NIGHTLIGHTS } from '../../src/shared/mapdata.js'; import { ANCHORS } from '../../src/shared/anchors.js';
+const names = ['milo', 'sage', 'dex', 'ivy'], copy = o => JSON.parse(JSON.stringify(o)), main = STEPS.filter(x => !x.side).map(x => x.id), quiet = console.warn; let bad = 0, n = 0, woke = 0; const warned = []; console.warn = (...a) => warned.push(a.map(x => x?.stack || x).join(' '));
 const seen = s => { for (const p of Object.values(s.state.players)) p.seen = s.state.t; };
 async function check(label, state, { build = 'same', to = 1, end = true } = {}) {
   n++; const step = state.step; try {
@@ -8,7 +8,7 @@ async function check(label, state, { build = 'same', to = 1, end = true } = {}) 
     assert.deepEqual(st.players, {}); assert(st.lobby); assert(!st.scene && !st.chase && !st.boss, 'nothing is going on'); assert.equal(st.night, state.night ?? state.seed);
     if (build === 'same') { for (const k of ['satchel', 'found', 'deaths', 'wipes']) assert.deepEqual(st[k], state[k], k); assert.equal(st.cp, st.flags.morning ? 'n_foyer' : state.cp); }
     const s = createSim({ state: copy(st) }); s.strict = true; for (let i = 0; i < to; i++) s.addPlayer('p' + i, { slot: i, char: names[i] }); for (let i = 0; i < 900; i++) s.step(); s.intent('p0', { t: 'start' }); const S = s.state, cp = NIGHTLIGHTS.find(l => l.id === S.cp);
-    assert(!S.lobby && !S.resumed); for (const p of Object.values(S.players)) { assert.equal(p.st, 'ok'); assert(Math.hypot(p.x - cp.x, p.z - cp.z) < 2.6 && Math.abs(p.y - cp.y) < 0.6, 'at the night-light'); } if (state.players.p0) assert.equal(S.players.p0.stats.finds, state.players.p0.stats.finds);
+    assert(!S.lobby && !S.resumed); for (const p of Object.values(S.players)) { assert.equal(p.st, 'ok'); const bed = cp.beds && ANCHORS[cp.beds[p.slot % 4]], at = bed ? { x: bed.out[0], y: bed.y, z: bed.out[1] } : cp; assert(Math.hypot(p.x - at.x, p.z - at.z) < (bed ? 0.1 : 2.6) && Math.abs(p.y - at.y) < 0.6, bed ? 'beside their own bed' : 'at the night-light'); if (cp.id === 'n_foyer') { assert.equal(p.room, 'guestroom'); woke++; } } if (state.players.p0) assert.equal(S.players.p0.stats.finds, state.players.p0.stats.finds);
     for (let i = 0; i < 160; i++) { seen(s); s.step(); s.drain(); } assert.deepEqual(s.errors, []); if (!S.scene) assert(S.objective?.text || S.step === 'a7_dawn', 'an objective');
     if (end) { const b = party(to, 9, { state: st }).play(); assert.equal(b.log.at(-1)[0], 'end'); assert(b.log[0][0] === step || build !== 'same', `began at ${b.log[0][0]}`); }
   } catch (e) { bad++; console.log('FAIL', label, step, e.stack.split('\n').slice(0, 4).join(' ')); }
@@ -25,4 +25,5 @@ for (const step of main.filter(x => /hunt|sneak|chase|boss|nettle|carry|latch|ni
 }
 // kept by another version of the game
 { const b = party(2, 21), did = new Set(); while (b.s.state.step !== 'end') { b.once(); const S = b.s.state; if (S.cp && S.act < 8 && !S.scene && !did.has(S.step) && did.add(S.step)) await check('older version', S, { build: 'newer', end: did.size % 6 === 0 }); } const S = copy((await stateAt('a3_dolls', {}, 4))); S.step = 'a3_gone'; const r = await resumeState({ state: S, build: 'x' }, 'same').catch(e => e); if (r.step !== 'a3_up') { bad++; console.log('FAIL a step that is gone', r.step ?? r); } }
+if (!woke) { bad++; console.log('FAIL no night was resumed in the guest room'); }
 console.warn = quiet; console.log(bad ? `${bad} of ${n} failed` : `resume ok, ${n} moments, ${((Date.now() - t0) / 1000).toFixed(0)} s`); process.exit(bad ? 1 : 0);
