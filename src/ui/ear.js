@@ -15,8 +15,8 @@ export function createEar() {
     const st = me?.st, hid = st === 'hidden', t = state.t || 0, L = state.ears, shut = off || !me || chase && !hid; setCls(el, 'off', shut);
     const loud = me?.loud && t - me.loud.t < JUMP && t >= me.loud.t ? me.loud.r * (1 - 0.5 * (t - me.loud.t) / JUMP) : 0, now = shut ? 0 : Math.max(+me.noise || 0, loud), e = shut ? null : earshot(state, meId, now, me);
     r += (now - r) * Math.min(1, dt * (now > r ? 18 : 6)); if (r < 0.05) r = 0; bars.forEach((b, i) => setVar(b, '--k', clamp((r - BARS[i][0]) / (BARS[i][1] - BARS[i][0]), 0, 1).toFixed(2)));
-    const want = e?.sus || 0; sus += (want - sus) * Math.min(1, dt * 10); if (sus < 0.01) sus = 0; setVar(dial, '--p', sus.toFixed(2));
     const H = me?.heard, k = H ? H.k + H.t : ''; if (was === null) was = k; else if (k !== was) { was = k; if (H && !shut && t - H.t < 1.5) { sayT = SAY; text = WHO[H.k] || ''; } } sayT = Math.max(0, sayT - dt); // not for something that happened before this phone was looking
+    const want = sayT > 0 && !shut ? 1 : e?.sus || 0; sus += (want - sus) * Math.min(1, dt * 10); if (sus < 0.01) sus = 0; setVar(dial, '--p', sus.toFixed(2)); // full for as long as the words are there
     const n = sayT > 0 ? 'heard' : e?.near || sus > 0 ? 'near' : r > 0.2 ? 'loud' : me?.sneak && me.anim === 'sneak' ? 'soft' : ''; if (n !== tone) { if (tone) el.classList.remove(tone); if (n) el.classList.add(n); tone = n; }
     const done = L && (L.ok?.[meId] || 0) >= 1.6, learn = L && !shut ? done ? 'She cannot hear you' : LEARN(kbm)[L.ph] : ''; setCls(el, 'learn', !!learn); const say = sayT > 0 && !shut ? text : learn; if (say) setText(words, say); setCls(words, 'on', !!say);
   }
