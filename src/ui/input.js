@@ -109,6 +109,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
   }
   function drop(id, cancelled) {
     const p = ptr.get(id); if (!p) return; ptr.delete(id);
+    if (p.tap && !cancelled && performance.now() - p.t < 300 && Math.hypot(p.x - p.x0, p.y - p.y0) < 10) setTimeout(p.tap);
     if (p.kind === 'stick') { stick.on = false; stick.dx = stick.dy = 0; walking = false; latch = api.sprint.held; }
     else if (p.kind === 'btn') p.up?.(cancelled, performance.now() - p.t);
     if (pinch && (p === pinch.a || p === pinch.b)) { pinch = null; for (const q of looks()) q.hist = []; return; }
@@ -138,6 +139,11 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
       ptr.set(e.pointerId, { kind: 'btn', touch: e.pointerType === 'touch', steer, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), drag, up: (c, ms) => { el.classList.remove('down'); release?.(c, ms); } });
       press?.(e);
     });
+  }
+  /** Something drawn where the walking thumb lands: a quick tap is for it, anything longer is for the stick or the camera. A mouse just clicks it. */
+  function through(el, tap) {
+    el.addEventListener('touchstart', stop, { passive: false });
+    el.addEventListener('pointerdown', e => { if (!enabled || e.pointerType === 'mouse') return; e.stopPropagation(); down(e); const p = ptr.get(e.pointerId); if (p) p.tap = tap; });
   }
   const onMove = e => { const p = ptr.get(e.pointerId); if (p?.drag?.(e.clientX, e.clientY)) { p.x = e.clientX; p.y = e.clientY; return; } if (p && !(p.kind === 'btn' && !p.steer)) move(e); };
   const onUp = e => drop(e.pointerId, false), onCancel = e => drop(e.pointerId, true);
@@ -172,7 +178,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
   function jump() { if (enabled && !lookOnly) jumpQ = true; }
   const held = c => [...keys].some(k => KEYS[k] === c);
   const api = {
-    input, stick, button, jump, releaseAll, setView,
+    input, stick, button, through, jump, releaseAll, setView,
     get kbm() { return kbm; }, get enabled() { return enabled; }, get pointers() { return ptr.size; },
     toggleTorch() { input.torch = !input.torch; },
     sprint: { // hold to run, or tap once to keep running until you stop

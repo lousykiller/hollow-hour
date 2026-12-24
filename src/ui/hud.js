@@ -71,6 +71,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   inp.button(jumpB, { steer: true, press() { inp.jump(); } });
   inp.button(sprintB, { steer: true, press() { inp.sprint.press(); }, release(c, ms) { inp.sprint.release(c, ms); } });
   inp.button(backB, { steer: false, press() { inp.input.back = true; }, release() { inp.input.back = false; } });
+  inp.through(bag, () => act('satchel')); // it lies above the stick, where a thumb may come down to walk
   inp.button(torchB, { press() { inp.toggleTorch(); } });
   const ctxDown = () => {
     if (!ctx) return; const c = ctx;

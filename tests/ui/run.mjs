@@ -59,6 +59,7 @@ const layout = SIZES.map(async ([size, w, h, ins = [0, 0, 0, 0]]) => {
     if (n.startsWith('announce')) await p.evaluate(() => { const o = document.querySelector('.hh-objective'); o.setAttribute('style', 'animation-duration:3.1s!important'); for (const a of o.getAnimations()) { a.pause(); a.currentTime = 1200; } }); // caught at its biggest
     const bad = await p.evaluate(audit, { name: n, ins });
     if (n.startsWith('title') && n !== 'title_gate' && await p.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect(); return document.querySelector('.hh.tall') && b('.radio').bottom > b('.fr-title .menu').top; })) bad.push('the dashboard clock is on top of the menu');
+    if (process.env.SHOW?.split(',').includes(n)) await p.screenshot({ path: `${shots}see-${size}-${n}.png` });
     if (bad.length) { f++; console.log(`FAIL ${size} ${n}\n     ` + bad.slice(0, 6).join('\n     ')); await p.screenshot({ path: `${shots}${size}-${n}.png` }); }
   }
   fails += f; rows.push([`layout ${size}`, `${names.length - f}/${names.length}`]); await p.context().close();
@@ -132,6 +133,8 @@ async function touch() {
   // asleep, menus, left hand, keyboard
   await fresh('asleep'); await down(1, 180, 300); await slide(1, 180, 200); await down(2, 700, 60); await slide(2, 740, 60); i = await get(0); check(i.mz === 0 && i.yaw < -0.3, 'asleep can look but not walk', i); await cancel();
   await fresh('pause'); await down(1, 60, 370); i = await get(); check(i.mz === 0 && !(await p.evaluate(() => document.querySelector('.hh-stick.on'))), 'menu blocks the stick'); await cancel(); await p.tap('text=Keep playing'); check(await p.evaluate(() => ui.sheet === null), 'keep playing closes');
+  for (const n of [undefined, 'lefty']) { await fresh(n); const g = await p.evaluate(() => { const r = document.querySelector('.hh-bag').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }); await down(1, ...g); await slide(1, g[0], g[1] - 60); check(near((await get()).mz, -1), 'a thumb on the satchel can walk ' + (n || '')); await up(1); check(await p.evaluate(() => ui.sheet === null), 'and does not open it');
+    await down(1, ...g); await up(1); await p.waitForTimeout(60); check(await p.evaluate(() => ui.sheet) === 'satchel', 'a tap on the satchel opens it', await p.evaluate(() => String(ui.sheet))); }
   await fresh('lefty'); await down(1, 700, 250); await slide(1, 700, 190); check(near((await get()).mz, -1), 'left-handed stick is on the right'); await up(1);
   await fresh(); await p.keyboard.down('KeyW'); await p.keyboard.down('KeyD'); await p.keyboard.down('ShiftLeft'); i = await get(); check(near(i.mx, 0.707) && near(i.mz, -0.707) && i.sprint, 'WASD and shift', i); await p.keyboard.up('ShiftLeft'); await p.keyboard.down('KeyC'); check((await get()).sneak, 'C sneaks'); for (const k of ['KeyC', 'KeyW', 'KeyD']) await p.keyboard.up(k);
   await p.keyboard.press('Space'); check((await get()).jump, 'space jumps'); await p.keyboard.press('KeyF'); check((await get()).torch, 'F lights'); await p.evaluate(() => { view.prompts = [{ id: 'x', x: 0, y: 1, z: 4, label: 'Use', icon: 'use', hold: 0 }]; step(0.1); }); await p.keyboard.press('KeyE'); check((await ev('use')).length === 1, 'E uses');

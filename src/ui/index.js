@@ -101,7 +101,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
   // ---- size
   function resize() {
     const w = root.clientWidth, hh = root.clientHeight; if (!w) return;
-    const c = root.classList; c.toggle('tall', hh > w); c.toggle('short', hh <= 360 && w > hh); c.toggle('big', Math.min(w, hh) >= 600); c.toggle('narrow', w < 380);
+    const c = root.classList; c.toggle('tall', hh > w); c.toggle('short', hh <= 360 && w > hh); c.toggle('low', hh <= 400 && w > hh); c.toggle('big', Math.min(w, hh) >= 600); c.toggle('narrow', w < 380);
     hud.relayout();
   }
   root.addEventListener('scroll', () => { root.scrollLeft = root.scrollTop = 0; });
