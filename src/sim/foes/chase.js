@@ -84,7 +84,7 @@ export default {
     // everybody else is there, and it has long gone past the one who stood still (or put the phone down): do not wait for them
     const lag = run.filter(p => !there(p)); if (lag.length && lag.length < run.length && lag.every(p => c.pr[p.pid] < c.h - 3 && s.npcs.wren?.on !== p.pid)) { if ((c.lagT = (c.lagT || 0) + dt) > 4) { c.lagT = 0; for (const p of lag) c.out[p.pid] = 1; } } else c.lagT = 0;
     if (C.atEnd && lead > L.len - 3 && !s.flags[C.atEnd]) { s.flags[C.atEnd] = 1; }
-    if (C.endFlag ? s.flags[C.endFlag] : C.gate ? c.gate >= 1 && all : all) { C.beats.forEach((b, i) => b.end && beatKey(b, i)); return finish(api); }
+    if (C.endFlag ? s.flags[C.endFlag] : C.gate ? c.gate >= 1 && all && !(c.t - c.held < HELD) : all) { C.beats.forEach((b, i) => b.end && beatKey(b, i)); return finish(api); }
     const slow = Math.max(CHASE.floor / CHASE.mid, Math.pow(of(c, CHASE.deathSlow), c.tries)) * of(c, C.pace) * (c.loose && !(c.np === 1 && c.tries) && id !== 'c1' && !(id === 'c3' && c.np === 1) ? CHASE.stung : 1); // you got away from it once, and it did not like that
     if (c.dog && f) { stroke(api, c, f, L, dt); if (c.paused > 0) return; }
     if (c.paused > 0) { c.paused -= dt; if (f) setMode(f, C.foe === 'suet' ? 'stunned' : 'still'); if (C.foe !== 'arms') return; }
@@ -177,17 +177,18 @@ function hunt(api, f, c, C, L, run, pace, dt) {
 }
 // The House Folds: a collapse front instead of a body, and brass arms that burst out ahead of it.
 // The end of the last chase. Everyone is through, and She steps in behind you, her back to the brass, a hand on each wall. It gets no further than her.
+const SHH = 1.8, HELD = 4.9; // the lift waits until she has said both
 function holdBack(api, c, L) {
-  const s = api.state, q = pointAt(L, L.len - 4.2); c.held = 1; dropAll(s, 'arm_');
+  const s = api.state, q = pointAt(L, L.len - 4.2); c.held = c.t; dropAll(s, 'arm_');
   spawn(s, 'bar_hush', 'hush', q, 'bar', { yaw: 0, soft: 1 }); [[-0.75, 2.1], [0.8, 2.5], [0.1, 3.6]].forEach(([x, m], i) => { const a = pointAt(L, L.len - 4.2 - m); spawn(s, 'bar_arm' + i, 'arm', { x: a.x + x, y: a.y, z: a.z }, 'rise', { yaw: 0 }); });
-  api.sfx('brass_burst', q.x, q.y + 1, q.z); api.shake(0.4); api.say('c4_odette_go', { who: 'odette', now: 1 });
+  api.sfx('brass_burst', q.x, q.y + 1, q.z); api.shake(0.4); api.say('c4_odette_shh', { who: 'odette', now: 1 }); // the same breath as on the balcony, and now it is plain who it was for
 }
 function front(api, c, C, L, run, pace, dt) {
   const s = api.state; if (c.gate === undefined && s.flags[C.atEnd]) c.gate = 0;
   const stop = L.len - 4.5; c.h = Math.min(stop, c.h + pace * dt * (c.paused > 0 ? 0 : 1)); const q = pointAt(L, Math.max(0, c.h));
   s.foes.arms = { kind: 'arms', x: q.x, y: q.y, z: q.z, yaw: 0, mode: 'sweep', modeT: c.t, tgt: null, vis: 0, front: +c.h.toFixed(2) };
   for (const p of run) if (c.pr[p.pid] < c.h - 0.4 && c.h < stop) { caught(api, null, p, 'arms'); if (s.chase !== c) return; }
-  if (c.gate !== undefined && !c.held && run.every(p => c.pr[p.pid] > L.len - 4)) holdBack(api, c, L); if (c.held) return;
+  if (c.gate !== undefined && c.held === undefined && run.every(p => c.pr[p.pid] > L.len - 4)) holdBack(api, c, L); if (c.held !== undefined) { if (!c.go && c.t - c.held > SHH) { c.go = 1; api.say('c4_odette_go', { who: 'odette', now: 1 }); } return; }
   c.armCd = (c.armCd ?? 1.2) - dt; if (c.armCd <= 0 && run.length && c.h < stop - 6) { // one arm at a time, 4 to 6 m ahead of someone, off to one side
     c.armCd = 1.5 + api.rng(); const p = run[Math.floor(api.rng() * run.length)], m = c.pr[p.pid] + 4 + api.rng() * 2, a = pointAt(L, m), b = pointAt(L, m + 0.5), yaw = Math.atan2(-(b.x - a.x), -(b.z - a.z)), side = api.rng() < 0.5 ? 1 : -1; c.arms = (c.arms || 0) + 1;
     spawn(s, 'arm_' + c.arms % 5, 'arm', { x: a.x + Math.cos(yaw) * side * 1.1, y: a.y, z: a.z - Math.sin(yaw) * side * 1.1 }, 'rise', { yaw: yaw + side * Math.PI / 2 }); api.emit({ t: 'fx', k: 'burst_floor', x: a.x, y: a.y, z: a.z }); api.sfx('brass_burst', a.x, a.y, a.z); }

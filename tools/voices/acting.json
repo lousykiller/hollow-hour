@@ -18,6 +18,9 @@
   "a0_wren_shut.0": ["[whispering, scared] Dex. [pause] The door just shut. [voice shaking] I didn't shut it.", 0],
   "a0_dex_going.0": "[urgent, trying to sound calm] Wren, stay there. We're coming in.",
   "a0_wren_cold.0": "[shivering, joking] Hurry up. Not because I'm scared. Because it's cold. [small voice] ...And because I'm scared.",
+  "host_home.0": "[bright, delighted] Now then! [warmly] Do come in, and make yourselves at...",
+  "hush_shh.0": "[a long, slow, soft shushing breath, a mother at a bedside] Shhhhhhh.",
+  "c4_odette_shh.0": "[a long, slow, soft shushing breath, a mother at a bedside] Shhhhhhh.",
   "a1_voice_hello_1.0": "[delighted] Guests! At this hour. [warmly] How lovely.",
   "a1_voice_count_2.0": "[pleasantly surprised] Two of you? [gently] Do stay in the light.",
   "a1_voice_count_3.0": "[pleasantly surprised] Three of you? [gently] Do stay in the light.",
@@ -27,7 +30,7 @@
   "host_plan.0": "[helpful, brisk] Do take the plan. [amused] The house is LARGER than it looks.",
   "host_pip_1.0": "[storytelling, gentle] A hundred years ago, a little girl in this house... fell very ill.",
   "host_pip_2.0": "[tender] Everyone who loved her made her a promise. [pause] [softly, with pride] We are keeping them still.",
-  "host_coming.0": ["[urgent, hushed, the first time he has hurried] She is COMING. [sharp] Hide! In the cupboard, under a table, anywhere. [breathless] Quickly!", 0],
+  "host_coming.0": ["[whispers, urgent, frightened] She has SEEN you. [sharp whisper] Hide! The cupboard, the curtain, wherever it glows. [breathless] Quickly!", 0],
   "host_hurry.0": "[tense, still polite] Out of sight, please. [clipped] NOW.",
   "host_still.0": "[whispers, barely there] Not... a sound.",
   "host_found.0": "[lets out a breath] Very good. [kind, precise] Whenever you hear humming, HIDE, and do not make a sound.",
@@ -560,7 +563,7 @@
   "bark_chase_ivy.1": ["[shouting, breathless] LEFT! LEFT! LEFT!", 0],
   "bark_clock_sage.0": "[frowning] My phone says three oh seven. [slowly, uneasy] It has said three oh seven for twenty minutes.",
   "bark_clue1_ivy.0": "[thoughtful, soft] Look at her hands. [pause] That's how you reach for a toddler near a road.",
-  "bark_clue2_sage.0": "[suspicious, thinking aloud] Why does the scary one keep dropping us... by the front door?",
+  "bark_clue2_sage.0": "[thinking aloud] There are bedrooms upstairs. [slowing down, uneasy] Why does she always pick the one by the FRONT DOOR?",
   "bark_clue3_milo.0": "[puzzled, half joking] Bad guys don't usually FOLD your SOCKS.",
   "bark_clue4_sage.0": "[low, careful not to be overheard] The helpful voice... has never once mentioned an exit.",
   "clue_ankle.0.milo": "[out of breath, confused] She was in FRONT of me. [pause] So what had my ankle?",
@@ -678,5 +681,8 @@
   "om_faces.1.milo": "[leaning in, nervous] It's got my nose. [indignant] Give me back my NOSE.",
   "om_faces.1.sage": "[clinical] It's got my nose. [offended] Give me back my NOSE.",
   "om_faces.1.dex": "[disbelief] It's got my nose. [demanding] Give me back my NOSE.",
-  "om_faces.1.ivy": "[quiet, unsettled] It's got my nose. [firm little whisper] Give me back my NOSE."
+  "om_faces.1.ivy": "[quiet, unsettled] It's got my nose. [firm little whisper] Give me back my NOSE.",
+  "host_guestroom.0": "[showing you round, gracious] The guest room. [quieter] It was made up for a doctor... who never came. [light, but he means it] Do NOT get too comfortable.",
+  "host_clock_1.0": "[close, hushed, fond] Seven minutes past three. [quietly proud] It has been for a hundred years.",
+  "host_clock_2.0": "[tender, amused] It DOES keep trying, poor thing."
 }

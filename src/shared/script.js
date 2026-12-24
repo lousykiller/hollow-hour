@@ -18,6 +18,7 @@ export const SPEAKERS = {
   gerald: 'Gerald', donna: 'Donna', stranger: 'Somebody', hedge: '', party: 'A friend',
   milo: 'Milo', sage: 'Sage', dex: 'Dex', ivy: 'Ivy', house: '',
   onemore: '', // the clockwork child. Nobody knows what to call it, so its captions have no name
+  hush: 'The Hush', // her one word before act 6, and it is how players learn what to call her
   song: 'A woman singing', // Odette before the reveal. Her name must not show before act 6.
 };
 
@@ -54,6 +55,11 @@ export const SCRIPT = {
   a0_title: { who: 'house', text: '3:07', dur: 4, tag: 'card' },
 
   // ---------- Act 1, Goodnight ----------
+  // The great clock, in the title scene, before anybody has seen who is talking. docs/STORY.md, "The clock that tries"
+  host_clock_1: { who: 'voice', text: 'Seven minutes past three. It has been for a hundred years.' }, // the camera is on the dial as the second hand strains
+  host_clock_2: { who: 'voice', text: 'It does keep trying, poor thing.' }, // it has just been dragged back
+  host_home: { who: 'voice', text: 'Now then. Do come in, and make yourselves at...' }, // cheerful again, and cut off by her. He stops dead
+  hush_shh: { who: 'hush', text: 'Shhhhhhh.' }, // from the balcony, one long finger up. Breath, not a word. On a first night she is hushing them. In truth she is hushing him
   a1_voice_hello_1: { who: 'voice', text: 'Guests! At this hour. How lovely.' },
   a1_voice_count_2: { who: 'voice', text: 'Two of you? Do stay in the light.' }, // by party size, so it can be voiced
   a1_voice_count_3: { who: 'voice', text: 'Three of you? Do stay in the light.' },
@@ -65,7 +71,7 @@ export const SCRIPT = {
   host_pip_1: { who: 'voice', text: 'A hundred years ago, a little girl in this house fell very ill.' },
   host_pip_2: { who: 'voice', text: 'Everyone who loved her made her a promise. We are keeping them still.' },
   // The first sight of the Hush, in the foyer. She cannot catch anyone here.
-  host_coming: { who: 'voice', text: 'She is coming. Hide! In the cupboard, under a table, anywhere. Quickly!' }, // about 5 s before she comes in
+  host_coming: { who: 'voice', text: 'She has seen you. Hide! The cupboard, the curtain, wherever it glows. Quickly!' }, // whispered, the moment players have their hands back. About 6 s before she comes in
   host_hurry: { who: 'voice', text: 'Out of sight, please. Now.' }, // somebody is still standing in the open
   host_still: { who: 'voice', text: 'Not a sound.' }, // as she comes in. Then he is silent until she has gone
   host_missed: { who: 'voice', text: 'She saw you, and she let you be. She will not do that twice.' }, // after, if anybody was left in the open
@@ -76,6 +82,7 @@ export const SCRIPT = {
   host_cards: { who: 'voice', text: 'They each had their own chair. The place cards have wandered off. Do find them.' },
   host_cards_mother: { who: 'voice', text: 'Pip knew never to sit in her mother\'s. Her mother was very particular about her space.' }, // when the first card is picked up
   host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once
+  host_guestroom: { who: 'voice', text: 'The guest room. It was made up for a doctor, who never came. Do not get too comfortable.' }, // act 1, once, the first time anybody walks into the guest room awake
   host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
   host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // only if the party is stuck at the table, once
   host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // act 4, passing the kitchen shelf on the way to the glasshouse: the middle one of three china cats opens its eyes
@@ -95,6 +102,7 @@ export const SCRIPT = {
   c1_voice_run: { who: 'voice', text: 'Run, children! Not the front door. Never the front door.' },
   c1_safe: { who: 'voice', text: 'Safe in the kitchen. Do keep your voices down. Cook is a light sleeper.' },
 
+  guest_chalk: { who: 'pip', tag: 'chalk', text: 'SHE DOES THE CORNERS PROPERLY' }, // low on the guest room wall, by the smallest bed. It appears after the first time anybody wakes there
   pet_chalk_willow: { who: 'pip', tag: 'chalk', text: 'WILLOW LOOKS AT WALLS. PAPA SAYS NOTHING IS IN THEM.' },
   pet_chalk_roadie: { who: 'pip', tag: 'chalk', text: 'ROADIE IS A WOLF. DO NOT TELL HIM.' },
 
@@ -209,6 +217,7 @@ export const SCRIPT = {
   a6_hush_sorry_2: { who: 'odette', text: "I'm sorry I couldn't say.", dur: 4 },
   a6_hush_door: { who: 'odette', text: 'I could bring you to the door. I could never make it open.', dur: 5 },
   c4_voice_count: { who: 'voice', text: 'One. Two. Three. Do sit down.' },
+  c4_odette_shh: { who: 'odette', text: 'Shhhhhhh.' }, // to him, straight before c4_odette_go. The same breath as hush_shh, so players see who it was always for
   c4_odette_go: { who: 'odette', text: 'Go up. I have him.', dur: 4 },
 
   // ---------- Act 7, 3:08 ----------
@@ -401,6 +410,7 @@ export const SCRIPT = {
   // first_: the first time a small thing turns up, once a night
   first_coats: { who: 'house', tag: 'card', text: 'Coats. All of them small. Nobody ever came back for one.' }, // the early small scare: they fall out of the cupboard
   first_count: { who: 'house', tag: 'card', text: 'Numbers, all over the wall. Not one of them is a hundred.' }, // act 2 cellar, where the child was standing
+  first_guestroom: { who: 'house', tag: 'card', text: 'Every bed is turned down. Somebody was expecting you.' }, // the first time the party sees the guest room
   first_nightlight: { who: 'house', tag: 'card', text: 'A night-light. If you are caught, you wake up here.' },
   lost_two: { who: 'house', tag: 'card', text: 'Two of you were caught. When two are caught, everybody goes back.' }, // three or four players: why the whole party is back
   first_song: { who: 'house', tag: 'card', text: "A line of a song. It feels like there should be more." },
@@ -594,7 +604,7 @@ export const SCRIPT = {
   bark_clock_sage: { who: 'sage', tag: 'bark', text: 'My phone says 3:07. It has said 3:07 for twenty minutes.' },
   // Fair-play clues to the twist. Each plays once, in this order, before act 6.
   bark_clue1_ivy: { who: 'ivy', tag: 'bark', text: "Look at her hands. That's how you reach for a toddler near a road." },
-  bark_clue2_sage: { who: 'sage', tag: 'bark', text: 'Why does the scary one keep dropping us by the front door?' },
+  bark_clue2_sage: { who: 'sage', tag: 'bark', text: 'There are bedrooms upstairs. Why does she always pick the one by the front door?' },
   bark_clue3_milo: { who: 'milo', tag: 'bark', text: "Bad guys don't usually fold your socks." },
   bark_clue4_sage: { who: 'sage', tag: 'bark', text: 'The helpful voice has never once mentioned an exit.' },
   clue_ankle: { who: 'party', tag: 'bark', text: 'She was in FRONT of me. So what had my ankle?' }, // once, after the second Hush catch

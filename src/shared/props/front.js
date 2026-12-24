@@ -17,10 +17,10 @@ export default {
   foyer({ put, N, S, W, E }) {
     // the stairs themselves are solid in shared/world.js
     for (const s of [-1, 1]) { put('_post', s * 4.5, 13.24, 0, { h: 4.55 }); put('_post', s * 4.5, 3.95, 0, { w: 0.34, d: 0.34, h: 1.4 }); put('_candelabra', s * 4.35, 0.55); }
-    put('grandclock', 0, 0.48, 180, { id: 'fo_clock', col: [[1.41, 0, 0.78, 0.66], [-1.41, 0, 0.78, 0.66]], see: false, contact: 0 });
+    put('grandclock', 0, 0.48, 180, { id: 'fo_clock', col: [[1.41, 0, 0.78, 0.66], [-1.41, 0, 0.78, 0.66]], see: false, contact: 0 }); put('loose', 0, 8, 0, { id: 'fo_drops' });
     N('console', -3.1, { id: 'fo_console', w: 1.0 }); put('tubes', -2.15, 0.28, 180, { id: 'fo_tubes' });
     N('armour', 5.5, { id: 'fo_armour' });
-    S('coatcloset', 5.9, { id: 'fo_hide' }); S('coathooks', -5.75, { id: 'fo_hooks' }); S('luggage', 3.9); put('nightlight', 2.6, 14.6, 0, { id: 'n_foyer' });
+    S('coatcloset', 5.9, { id: 'fo_hide' }); S('coathooks', -5.75, { id: 'fo_hooks' }); S('luggage', 3.9);
     S('lectern', -2.1, { id: 'fo_guestbook' }); S('phonetable', -3.3, { id: 'fo_telephone' }); S('umbrellas', 1.75); N('phonotable', 2.65);
     put('portrait', -2.8, 0.18, 180, { y: 5.2, w: 1.1, h: 1.55, who: 'judge' }); put('portrait', 2.8, 0.18, 180, { y: 5.2, w: 1.1, h: 1.55, who: 'bride' });
     // along the stairs: guests from the book who never signed out, and a cupboard. `then` = who hangs there after each shift of the room

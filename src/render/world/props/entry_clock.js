@@ -1,6 +1,7 @@
 // The Grand Clock: nine metres of it, stopped at 3:07 between the twin stairs. The camera boxes are in mansion.js grandClock().
 import { write } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';
+import { TRY, strain, reach } from '../../../shared/clocktry.js';
 import { TAU, GILT, mul, arc, twist, patch, ringFrame, clamp, turn, seeded, bend } from './entry_kit.js';
 
 const DIAL_Y = 7.36, DIAL_R = 1.1;
@@ -83,13 +84,17 @@ function grandclock(P) {
   // ---- moving pieces (parts: pivots in the prop's own space)
   const F = back - 0.4; // front of the hood
   P.part('hour', [0, DIAL_Y, F - 0.062], b => hand(b, 0.6, 0.075, 0, [0.16, 0.14, 0.2]), { rz: (3 + 7 / 60) * 30 }); const min = P.part('minute', [0, DIAL_Y, F - 0.092], b => { hand(b, 0.98, 0.055, 0, [0.16, 0.14, 0.2]); discZ(b, 'brass', 0, 0, 0, [[0.09, 0], [0.08, 0.02], [0, 0.03]], 12, { color: G2 }); }, { rz: 42 });
+  // the second hand, in three lengths, so that it can bow like a rod somebody is holding by the end. Pale, with a red disc: it has to read from the front door
+  const PALE = [0.82, 0.74, 0.54], RED = [1.15, 0.06, 0.035], REST = TRY.rest * 6, L1 = 0.34, L2 = 0.3, rod = (b, y0, y1, w0, w1) => b.cut('glowA', [[-w0, y0], [w0, y0], [w1, y1], [-w1, y1]], 0, 0.012, { color: PALE });
+  const sec = P.part('second', [0, DIAL_Y, F - 0.128], b => { rod(b, -0.34, L1, 0.027, 0.024); b.cut('glowA', arc(12, t => [Math.cos(t * TAU) * 0.075, -0.3 + Math.sin(t * TAU) * 0.075]), 0, 0.014, { color: PALE }); discZ(b, 'brass', 0, 0, 0, [[0.06, 0], [0.05, 0.02], [0, 0.028]], 12, { color: G2 });
+    P.part('second1', [0, L1, 0], c => { rod(c, 0, L2, 0.024, 0.02); P.part('second2', [0, L2, 0], d => { rod(d, 0, 0.36, 0.02, 0.006); d.cut('glowA', arc(14, t => [Math.cos(t * TAU) * 0.082, 0.19 + Math.sin(t * TAU) * 0.082]), -0.004, 0.01, { color: RED }); }); }); }, { rz: REST });
   const moonS = P.paint('moonshut', 112, 112, moonFace(false)), moonO = P.paint('moonopen', 112, 112, moonFace(true)), moon = P.part('moon', [0, 8.94, back - 0.485], () => { P.part('shut', [0, 0, 0], b => b.card('glowPaint', moonS, 0, 0, 0, 0.54, 0.54, { color: [0.85, 0.85, 0.82] })); P.part('open', [0, 0, -0.004], b => b.card('glowPaint', moonO, 0, 0, 0, 0.54, 0.54, { color: [1.1, 0.95, 0.85] }), { hidden: true }); }); moon.children.forEach(n => n.updateMatrix());
   const pend = b => { b.box('soot', -0.05, -1.45, 0, 0.05, 0, 0.002, { color: [0.02, 0.01, 0.012], skip: 'xXyYZ' }); b.surf('soot', (u, v) => { const a = -u * TAU; return [Math.cos(a) * 0.36 * (1 - v), -1.6 + Math.sin(a) * -0.36 * (1 - v), 0]; }, 20, 1, { color: [0.02, 0.01, 0.012] }); };
   const shade = P.part('shade', [0, 5.78, back - 0.155], pend);
   const soft = P.paint('pendshade', 72, 176, (g, W, H) => { for (let i = 0; i < 12; i++) { g.strokeStyle = 'rgba(2,2,8,.12)'; g.lineWidth = 5 + i * 2; g.beginPath(); g.moveTo(W / 2, 4); g.lineTo(W / 2, H - 50); g.stroke(); } const r = g.createRadialGradient(W / 2, H - 38, 4, W / 2, H - 38, 35); r.addColorStop(0, 'rgba(2,2,8,.8)'); r.addColorStop(0.62, 'rgba(2,2,8,.72)'); r.addColorStop(1, 'rgba(2,2,8,0)'); g.fillStyle = r; g.fillRect(0, H - 76, W, 76); });
   const long = P.part('floorshade', [0, 0.03, back - 0.3], b => b.surf('decal', (u, v) => [(0.5 - u) * 3.2 * (0.55 + 0.45 * (1 - v)), 0, -0.9 - 6.2 * (1 - v)], 2, 6, { uv: (u, v) => [soft[0] + (soft[2] - soft[0]) * (1 - u), soft[1] + (soft[3] - soft[1]) * v] }));
   // the great pendulum: threads hold it where it stopped until the house is wound. Then it swings, and a bell pull on the pedestal jerks with it, low enough to hold
-  const SWING = 0.27, REST = 15 * Math.PI / 180, bob = P.part('bob', [0, 5.72, back - 0.24], b => {
+  const SWING = 0.27, REST_BOB = 15 * Math.PI / 180, bob = P.part('bob', [0, 5.72, back - 0.24], b => {
       for (const x of [-0.13, -0.065, 0, 0.065, 0.13]) b.box('brass', x - 0.012, -1.42, -0.008, x + 0.012, -0.12, 0.008, { color: x % 0.13 ? OLDSTEEL : G2, cell: 1 }); for (const y of [-0.12, -0.78, -1.42]) b.bevel('brass', -0.17, y - 0.03, -0.02, 0.17, y + 0.03, 0.02, 0.008, { color: G2 }); b.box('brass', -0.02, -0.12, -0.01, 0.02, 0.02, 0.01, { color: G2 });
       discZ(b, 'brass', 0, -1.55, 0.03, [[0, -0.03], [0.24, -0.02], [0.33, 0.02], [0.335, 0.045], [0.3, 0.07], [0.14, 0.095], [0, 0.105]], 16, { color: [1.7, 1.45, 0.95] }); for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; discZ(b, 'brass', Math.cos(a) * 0.285, -1.55 + Math.sin(a) * 0.285, -0.045, [[0.016, 0], [0, 0.014]], 5, { color: G2 }); }
   }, { rz: 15 });
@@ -103,20 +108,31 @@ function grandclock(P) {
   P.lamp(0, 7.7, back - 2.9, [1.0, 0.74, 0.46], 2.0, 6.2, 0); P.lamp(0, 4.6, back - 1.7, [1.0, 0.58, 0.3], 1.0, 4.6, 0); P.lamp(0, 9.2, back - 1.5, [0.55, 0.7, 1.0], 1.0, 3, 0);
   // 3:07 until the children let go; then it runs, and in the morning it tells the right time
   let mins = 42; P.when(S => S.flags.morning ? 7 + 43 / 60 : S.flags.let_go ? 3 + 8 / 60 : 3 + 7 / 60, h => { P.parts.hour.rotation.z = h * Math.PI / 6; mins = Math.round(h % 1 * 360); });
-  let tug = 0, eyes = null; P.update(S => {
+  let eyes = null, tryN = null, tryT = 99, run = 0, dare = 1, shook = false; P.update(S => {
     const amp = S.reduceFlash ? 0.7 : 1, sw = Math.sin(S.t * Math.PI / 1.5); shade.rotation.z = sw * 0.3; long.rotation.y = -sw * 0.13;
     const wound = !!S.flags.house_wound, free = wound && !S.flags.cylinders_in, held = free && Object.values(S.players || {}).some(p => p.hold?.id === 'cylinders:pend'); // held still, or stopped by itself once the machine has its voices
-    swing += ((free ? held ? 0.04 : 1 : 0) - swing) * (S.snap ? 1 : Math.min(1, S.dt * (held ? 5 : 0.9))); bob.rotation.z = wound ? sw * SWING * swing : REST; tied.visible = !wound; cord.position.y = 3.05 + sw * 0.1 * swing;
+    swing += ((free ? held ? 0.04 : 1 : 0) - swing) * (S.snap ? 1 : Math.min(1, S.dt * (held ? 5 : 0.9))); bob.rotation.z = wound ? sw * SWING * swing : REST_BOB; tied.visible = !wound; cord.position.y = 3.05 + sw * 0.1 * swing;
     const L = S.state.lights?.foyer, low = L !== 'on' && L !== 'dawn' && L !== 'flicker'; ember.visible = dim.visible = low; if (low) { const k = 0.92 + 0.08 * Math.sin(S.t * 0.9); ember.tint(k, k, k); dim.tint(k, k, k); }
-    tug = S.t % 9; const pull = tug < 1.6 ? Math.sin(tug / 1.6 * Math.PI) ** 2 : 0; min.rotation.z = (mins + (mins === 42 ? pull : 0) * 2.6 + (mins === 42 ? pull : 0) * amp * 0.5 * Math.sin(S.t * 31)) * Math.PI / 180; // every nine seconds it tries for 3:08
+min.rotation.z = mins * Math.PI / 180;
+    // the second hand. A scene may hold it (state.clocktry); otherwise the sim says when a try begins (state.second)
+    const go = !!(S.flags.let_go || S.flags.morning), scene = S.state.clocktry, Q = S.state.second; if (Q && Q.n !== tryN) { tryN = Q.n; tryT = S.state.t - Q.t; if (!(tryT >= 0)) tryT = 0; } else tryT += S.dt; if (!Q) tryN = null; dare = Q?.shy ? Math.max(0, dare - S.dt * 5) : 1; if (!dare) tryT = 99; // she has come in: it lets go at once, but it does not jump
+    const q = scene || (Q && !go ? strain(tryT) : STILL), deg = Math.PI / 180, brave = scene ? 1 : dare, k = (q.pull || 0) * brave, bow = go ? 0 : 11 * k, wob = (q.shake || 0) * brave * (S.reduceFlash ? 0.5 : 1), T = S.t; run = go ? run + S.dt : 0;
+    sec.rotation.z = (go ? run * 6 : REST + k * reach(S.flags) * 6 + bow + wob * 0.7 * Math.sin(T * 61)) * deg; P.parts.second1.rotation.z = (-bow + wob * 0.9 * Math.sin(T * 83 + 1)) * deg; P.parts.second2.rotation.z = (-bow + wob * 2.2 * Math.sin(T * 71 + 2)) * deg; // the end is held, so the middle gets ahead of it
+    const sh = q === scene ? q.shiver || 0 : Q?.hard ? q.shiver * dare : 0; if (sh > 0) { if (!wound) bob.rotation.z = REST_BOB + sh * 0.02 * Math.sin(T * 57); cord.rotation.z = sh * 0.035 * Math.sin(T * 49); } else if (shook) cord.rotation.z = 0; shook = sh > 0;
     const awake = !!S.state.chase || !!S.flags.film_done && !S.flags.dawn; if (awake !== eyes) { eyes = awake; P.parts.open.visible = awake; P.parts.shut.visible = !awake; } moon.rotation.z = Math.sin(S.t * 0.4) * 0.07;
     const n = S.puz.cylinders?.in?.length || 0; wax.forEach((w, i) => { w.visible = i < n; if (i < n) { w.rotation.z += S.dt * 1.4; S.glow(P.pos[0] + 1.39, 1.05 + i * 0.45, P.pos[2] + 0.35, 0.42, 0.12, 0.07, 0.03); } });
   });
 }
+const STILL = { pull: 0, shake: 0, shiver: 0 };
 const OLDSTEEL = [1.1, 1.1, 1.05];
 const ease = (a, b, y) => { const t = Math.max(0, Math.min(1, (y - a) / (b - a))); return t * t * (3 - 2 * t); };
 /** How far the head pokes out of the wall, as a multiple. */
 const HUNCH = 1.6;
 /** The clock hunches: a bowed waist, a head pushed forward over the hall, and its hat on crooked. */
 const stoop = ([x, y, z]) => { const w = y > 3.2 && y < 6 ? Math.sin((y - 3.2) / 2.8 * Math.PI) : 0, back = 0.33; return [x * (1 - 0.13 * w) + 0.2 * w, y + x * 0.13 * ease(8.45, 9.1, y), back - (back - z) * (1 + (HUNCH - 1) * ease(4.4, 6, y))]; };
-export default { grandclock: P => bend(P, stoop, () => grandclock(P)) };
+/** The crystal drops of the hall's chandelier (fixtures.js draws the rest). They hang loose, so they shiver when the clock tries its hardest. */
+function drops(P) {
+  const hang = P.part('hang', [0, 6.9, 0], B => { for (const [R, y, n, off] of [[1.45, 0, 10, 0], [1.45 * 0.55, 0.42, 6, 0.5]]) for (let i = 0; i < n; i++) { const p = k => { const a = (k + off) * TAU / n; return [Math.sin(a) * R, Math.cos(a) * R]; }, [x, z] = p(i), [X, Z] = p(i + 1); for (let k = 1; k < 4; k++) { const t = k / 4; B.lathe('glowE', x + (X - x) * t, y - 0.04 - Math.sin(t * Math.PI) * 0.16, z + (Z - z) * t, [[0, -0.022], [0.018, 0], [0, 0.022]], 4, { color: [0.55, 0.52, 0.55] }); } } });
+  let n = null, u = 99; P.update(S => { const c = S.state.clocktry, Q = S.state.second; if (Q && Q.n !== n) { n = Q.n; u = Math.max(0, S.state.t - Q.t || 0); } else u += S.dt; const k = c ? c.shiver || 0 : Q?.hard && !Q.shy ? strain(u).shiver : 0; hang.rotation.x = k * 0.02 * Math.sin(S.t * 53); hang.rotation.z = k * 0.02 * Math.sin(S.t * 47 + 1); });
+}
+export default { grandclock: P => bend(P, stoop, () => grandclock(P)), fo_drops: drops };

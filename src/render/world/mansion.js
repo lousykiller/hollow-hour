@@ -40,6 +40,7 @@ export const STYLE = {
   piproom: { paper: 'stars', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.95, 1.0], trim: [1.68, 1.47, 1.40], wainsMat: 'linen', curtain: [0.45, 0.12, 0.16] },
   easthall: { paper: 'damaskBlue', wains: 1.1, floor: 'oak', ceil: 'plaster', paperTint: [2.6, 1.6, 0.7], trim: [0.85, 0.85, 0.95], curtain: [0.09, 0.08, 0.14] },
   odette: { paper: 'damaskBlue', wains: 0.9, floor: 'oak', ceil: 'plaster', paperTint: [4.6, 2.1, 2.6], trim: [1.3, 1.2, 1.25], wainsMat: 'linen', curtain: [0.3, 0.24, 0.36] },
+  guest: { paper: 'damaskBlue', wains: 1.0, floor: 'oak', ceil: 'plaster', paperTint: [2.5, 2.3, 1.25], trim: [1.5, 1.42, 1.28], wainsMat: 'linen', curtain: [0.62, 0.5, 0.42] },
   library: { paper: 'panel', wains: 0, floor: 'oak', ceil: 'plaster', curtain: [0.02, 0.1, 0.07] },
   gallery: { paper: 'damaskGreen', wains: 0.95, floor: 'oak', ceil: 'plaster', paperTint: [1.5, 0.62, 0.95], trim: [0.62, 0.58, 0.62], curtain: [0.22, 0.02, 0.05] },
   ballroom: { paper: 'damaskBlue', wains: 1.2, floor: 'oakGloss', ceil: 'plaster', paperTint: [2.1, 2.0, 1.7], trim: [1.50, 1.39, 1.16], wainsMat: 'linen', curtain: [0.05, 0.05, 0.26] },
@@ -57,7 +58,8 @@ export const WIN = {
   piproom: { W: [[-6, 1.4, 0.8, 3.3], [-1, 1.4, 0.8, 3.3]], N: [[-17, 2.2, 0.6, 3.6, 1]] },
   easthall: { S: [[9, 1.8, 0.7, 3.5, 1]], N: [[9, 1.8, 0.7, 3.5, 1]] },
   odette: { S: [[14, 1.5, 0.7, 3.5, 1], [20, 1.5, 0.7, 3.5, 1]], E: [[3.5, 1.4, 0.7, 3.4, 1], [12.5, 1.4, 0.7, 3.4, 1]], N: [[17, 2.2, 0.7, 3.6, 1]] },
-  library: { S: [[11, 1.6, 0.8, 3.6], [17, 1.6, 0.8, 3.6]] },
+  guestroom: { S: [[11, 1.6, 0.8, 3.6]] },
+  library: { S: [[17, 1.6, 0.8, 3.6]] },
   servstair: { N: [[-8.25, 1.3, 5.5, 7.9, 1]] },
   gallery: { W: [[-17.2, 1.6, 0.8, 3.6, 1]] },
   ballroom: { N: [[13.6, 2.2, 0.5, 6.8, 1], [18, 2.2, 0.5, 6.8, 1], [22.4, 2.2, 0.5, 6.8, 1], [26.6, 2.2, 0.5, 6.8, 1]], E: [[-16.2, 2.2, 0.5, 6.8, 1], [-10, 2.2, 0.5, 6.8, 1], [-3.8, 2.2, 0.5, 6.8, 1]] },
@@ -66,7 +68,8 @@ export const WIN = {
 
 export function roomWalls(r) {
   const [x0, z0, x1, z1] = r.b, y = r.low ?? r.y, H = r.y + r.h - y, w = x1 - x0 - 2 * T, d = z1 - z0 - 2 * T;
-  return { H, y, N: new Wall([x0 + T, y, z0 + T], [1, 0, 0], w), E: new Wall([x1 - T, y, z0 + T], [0, 0, 1], d), S: new Wall([x1 - T, y, z1 - T], [-1, 0, 0], w), W: new Wall([x0 + T, y, z1 - T], [0, 0, -1], d) };
+  const [cx0, cz0, cx1, cz1] = r.cut || [], inner = r.cut && { cutN: new Wall([cx1 + T, y, cz0 - T], [-1, 0, 0], cx1 - x0), cutE: new Wall([cx1 + T, y, z1 - T], [0, 0, -1], cz1 - cz0) }; // a front left corner that belongs to another room: its two walls seen from this side
+  return { H, y, ...inner, N: new Wall([x0 + T, y, z0 + T], [1, 0, 0], w), E: new Wall([x1 - T, y, z0 + T], [0, 0, 1], d), S: new Wall([x1 - T, y, z1 - T], [-1, 0, 0], w), W: new Wall([x0 + T, y, z1 - T], [0, 0, -1], d) };
 }
 export const sOf = (F, x, z) => (x - F.o[0]) * F.T[0] + (z - F.o[2]) * F.T[2];
 
@@ -154,15 +157,16 @@ export function floor(C, r, st) {
   const B = C.B, [x0, z0, x1, z1] = r.b;
   let a = z0 + T, b = z1 - T;
   if (C.id === 'cellarstair') b = -17.5; if (st.floor === 'tile') return tileFloor(B, r, T);
-  B.quad(st.floor, [x0 + T, r.y, b], [x1 - x0 - 2 * T, 0, 0], [0, 0, a - b], { color: st.floorTint });
+  for (const [p, q, near, far] of r.cut ? [[x0 + T, x1 - T, r.cut[1] - T, a], [r.cut[2] + T, x1 - T, b, r.cut[1] - T]] : [[x0 + T, x1 - T, b, a]]) B.quad(st.floor, [p, r.y, near], [q - p, 0, 0], [0, 0, far - near], { color: st.floorTint });
 }
 
 // ------------------------------------------------------------------------------------------------
 export function shellRoom(C, id, r, st, doors) {
   const walls = roomWalls(r), shells = {};
-  for (const side of 'NESW') {
+  for (const side of [...'NESW', ...(r.cut ? ['cutN', 'cutE'] : [])]) {
     const F = walls[side], ops = [];
-    for (const d of doors) {
+    if (r.cut && side === 'W') ops.push({ s0: 0, s1: sOf(F, F.o[0], r.cut[1] - T), y0: -1, y1: 99, hole: true }); if (r.cut && side === 'S') ops.push({ s0: sOf(F, r.cut[2] + T, F.o[2]), s1: F.L, y0: -1, y1: 99, hole: true });
+    if (side.length === 1) for (const d of doors) {
       if (d.a !== id && d.b !== id) continue;
       const alongX = side === 'N' || side === 'S';
       if ((d.axis === 'x') !== alongX) continue;
@@ -187,6 +191,7 @@ export function shellRoom(C, id, r, st, doors) {
     wainscot(C, sh, F, st);
     if (id !== 'cellar') { baseboard(sh, st.wainsMat || 'panel', 0, st.trim); cornice(sh, walls.H, [0.85, 0.8, 0.72], r.h > 6 ? 1.5 : 1); }
     for (const op of ops) {
+      if (op.hole) continue;
       if (op.mirror) {
         sh.reveal(op, 'brass'); F.patch(C.B, 'mirror', op.s0, op.s1, op.y0, sh.topOf(op), -0.02, { nu: 14, nv: 8 });
         mirrorFrame(C, F, op);
@@ -354,7 +359,7 @@ function dress(C, id, r, st, shell) {
     case 'foyer': {
       grandStairs(C); balcony(C); grandClock(C, S('N'));
       beams(C, r, 3, 3, 0.34, 0.24); rose(C, 0, top, 8, 1.7);
-      chandelier(C, 0, 6.9, 8, top, 1.45, 10, 1.6);
+      chandelier(C, 0, 6.9, 8, top, 1.45, 10, 1.6, true);
       for (const side of 'NESW') { // first-floor string course
         const { sh } = shells[side]; sh.mould('panel', 4.6, [[0, -0.08], [0.06, -0.04], [0.04, 0.12], [0.11, 0.24], [0.11, 0.32], [0, 0.34]], { color: [1.2, 1.05, 0.95] });
         sh.mould('panel', 8.95 + 0.0, [[0, 0], [0.04, 0.03], [0, 0.07]], { color: [1.2, 1.05, 0.95] });
@@ -432,7 +437,7 @@ function dress(C, id, r, st, shell) {
       break;
     }
     case 'library': {
-      for (const side of 'NESW') {
+      for (const side of ['N', 'E', 'S', 'W', 'cutN', 'cutE']) {
         const { sh, F } = shells[side];
         for (const [a, b] of sh.gaps(0, 3.9, 0.3)) {
           let segs = [[a, b]];
@@ -441,12 +446,19 @@ function dress(C, id, r, st, shell) {
         }
       }
       hearth(C, S('E'), at('E', 8), H, { paper: 'panel' });
-      for (const [side, p, q] of [['N', 12.6, 20.5], ['E', 1.4, 6.45], ['E', 9.62, 15.48], ['W', 3.3, 15.5]]) { const F = S(side), u = at(side, p), v = at(side, q), lo = Math.min(u, v), hi = Math.max(u, v); C.solidWall(F, lo, hi, 2.4, 3.45, 0, 1.25); const k = F.p(lo, 2.5, 0.4), m = F.p(hi, 2.54, 1.15); C.solid(...[0, 1, 2].map(i => Math.min(k[i], m[i])), ...[0, 1, 2].map(i => Math.max(k[i], m[i]))); } // the upper walks (prop bookwalk): the camera stays out, and they shade what is under them
+      for (const [side, p, q] of [['N', 12.6, 20.5], ['E', 1.4, 6.45], ['E', 9.62, 15.48], ['W', 3.3, 10.0]]) { const F = S(side), u = at(side, p), v = at(side, q), lo = Math.min(u, v), hi = Math.max(u, v); C.solidWall(F, lo, hi, 2.4, 3.45, 0, 1.25); const k = F.p(lo, 2.5, 0.4), m = F.p(hi, 2.54, 1.15); C.solid(...[0, 1, 2].map(i => Math.min(k[i], m[i])), ...[0, 1, 2].map(i => Math.max(k[i], m[i]))); } // the upper walks (prop bookwalk): the camera stays out, and they shade what is under them
       beams(C, r, 3, 3, 0.2, 0.18); rose(C, cx, top, cz, 0.8); chandelier(C, cx, 3.3, cz, top, 0.75, 8, 1.0);
-      rug(C, 10.4, 4.6, 17.6, 11.4, 0, 'carpet', [0.9, 1.2, 1.0]);
+      rug(C, 10.4, 3.4, 17.6, 9.8, 0, 'carpet', [0.9, 1.2, 1.0]);
+      C.solid(...[r.cut[0], 0, r.cut[1] - T, r.cut[2] + T, r.h, r.cut[3]]); // the guest room stands in that corner
       sc('N', 7.58, 2.3, { i: 2.4, r: 5.5 }); bareBulb(C, 15.75, 2.12, 1.0, 2.38, 3.2, true); C.lamp(14.6, 1.7, 2.3, ELEC, 1.8, 4.5, 1); // two pools: the case by the door, and the alcove under the upper walk where the ladder stands
       C.lamp(18.1, 1.5, 8, WARM, 2.6, 5.5, 1); C.lamp(19.2, 1.7, 13, ELEC, 2.6, 5, 1); // the two chairs by the fire, and the little desk in the far corner
      
+      break;
+    }
+    case 'guestroom': {
+      beams(C, r, 2, 0, 0.16, 0.16); rose(C, cx, top, cz, 0.6);
+      rug(C, 7.9, 13.35, 10.7, 15.2, 0, 'carpet', [1.1, 0.95, 0.8]);
+      sc('N', 9.55, 2.25, { i: 1.3, r: 4.6 });
       break;
     }
     case 'gallery': {

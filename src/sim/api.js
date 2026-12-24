@@ -35,6 +35,7 @@ export function makeApi(state, world, hooks) {
     checkpoint(id) { if (state.cp === id) return; state.cp = id; out.push({ t: 'checkpoint', id }); },
     cpSpot(slot = 0) {
       const n = NIGHTLIGHTS.find(q => q.id === state.cp); if (!n) return { x: SPAWN.x + slot - 1.5, y: 0, z: SPAWN.z, yaw: 0 };
+      const bed = n.beds && ANCHORS[n.beds[slot % n.beds.length]]; if (bed) { const d = world.doorById[n.ajar], [x, z] = bed.out; return { x, y: bed.y, z, yaw: Math.atan2(x - d.x, z - d.z), bed: bed.id }; } // you sit up facing the door she left open
       const b = world.ROOMS[n.room].b, a = Math.atan2(-((b[0] + b[2]) / 2 - n.x), -((b[1] + b[3]) / 2 - n.z)) + (slot - 1.5) * 0.44; // fan toward the middle of the room
       const p = { x: n.x - Math.sin(a) * 0.95, y: n.y, z: n.z - Math.cos(a) * 0.95, vy: 0, ground: true }; world.pushOut(p, () => false); return { x: p.x, y: n.y, z: p.z, yaw: a };
     },

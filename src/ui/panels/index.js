@@ -10,7 +10,7 @@ import { createGain } from './gain.js';
 // Semitones from the first note of the song (the audio engine's note 0), one per picture.
 const SEMI = { sun: -4, door: -2, moon: 0, ship: 1, star: 3, bird: 5, crown: 7 };
 
-const FIRST_ICON = { nightlight: 'candle', note: 'book', keepsake: 'star', song: 'note', cylinder: 'cylinder', case: 'sheet', breath: 'hide', pets: 'paw' };
+const FIRST_ICON = { nightlight: 'candle', note: 'book', keepsake: 'star', song: 'note', cylinder: 'cylinder', case: 'sheet', guestroom: 'door', breath: 'hide', pets: 'paw' };
 
 export function createPanels(root, { send, audio, ui } = {}) {
   if (!document.getElementById('hp-css')) document.head.append(Object.assign(document.createElement('style'), { id: 'hp-css', textContent: CSS }));
