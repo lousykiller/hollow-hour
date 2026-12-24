@@ -62,7 +62,7 @@ export const SCENES = {
       [0, 'music', ''], [0.15, 'sfx', 'door_creak', { at: [0, 1.5, 16] }], [1.5, 'sfx', 'door_slam', { at: [0, 1.5, 16], vol: 6 }], [1.5, 'shake', 0.9], [1.8, 'sfx', 'gasp', { vol: 0.6 }],
       [2.3, 'sfx', 'lights_pop', { at: [-6, 6, 11], vol: 0.5 }], [2.7, 'sfx', 'lights_pop', { at: [6, 6, 8], vol: 0.6 }],
       // the clock creaks and never ticks or strikes: the first tick of the night is in a5_wind
-      [3.4, 'say', 'host_clock_1'], [4.1, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.6 }], [6.35, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.8 }], [8.6, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 1.3 }], [10.2, 'shake', 0.25],
+      [3.4, 'say', 'host_clock_1'], [4.1, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.6 }], [6.35, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.8 }], [8.6, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 1.3 }], [10.2, 'shake', 0.7],
       [10.4, 'say', 'host_clock_2'], [12.3, 'sfx', 'whisper', { at: [2, 6, 14] }],
     ],
   },
