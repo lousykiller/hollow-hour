@@ -12,7 +12,7 @@ import { box, hatch, pen, seed, INK, FLAME } from './ink.js';
 // b = what the sheet covers in metres, x0 z0 x1 z1. North is up.
 export const FLOORS = {
   up: { b: [-24, -13, 24, 17], rooms: { westhall: 0, nursery: 0, piproom: 0, easthall: 0, odette: 0, den: 0, foyer: [-7, 13, 7, 16], servstair: [-9.5, -12.4, -7, -9] } },
-  ground: { b: [-23, -23, 30, 17], rooms: { foyer: 0, parlor: 0, dining: 0, kitchen: 0, servstair: 0, cellarstair: 0, library: 0, gallery: 0, ballroom: 0, workshop: 0 } },
+  ground: { b: [-23, -23, 30, 17], rooms: { foyer: 0, parlor: 0, dining: 0, kitchen: 0, servstair: 0, cellarstair: 0, library: 0, guestroom: 0, gallery: 0, ballroom: 0, workshop: 0 } },
   down: { b: [-26, -21, -4, 9], rooms: { cellar: 0, cellarstair: 0 } },
   out: { b: [-35, -74, 6, -19], rooms: { glasshouse: 0, maze: 0 } },
 };
