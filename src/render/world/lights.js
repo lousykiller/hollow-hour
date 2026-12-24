@@ -11,6 +11,8 @@ import { darkV } from './dark/glsl.js';
 const MODES = {
   off: [0.85, 0, 0, 0.8, 0.88, 1.15], film: [0.1, 0, 0, 0.8, 0.9, 1.2], // film: somebody has put the lamps out to see the picture
   dim: [1.5, 0, 0, 0.94, 1, 1.04], on: [0.7, 1, 0, 1, 1, 1],
+  // the kitchen while the cook runs into things. He has every lamp blazing when they come back in, each crash takes a third of it, and at the end there is the moon (fail4; fail5 is the same, so that one more crash still makes it stutter)
+  fail1: [0.95, 1.5, 0, 1.04, 0.99, 0.9], fail2: [0.85, 1, 0, 1.02, 0.98, 0.92], fail3: [0.95, 0.55, 0, 1, 0.97, 0.94], fail4: [1.55, 0.06, 0, 0.94, 1, 1.04], fail5: [1.55, 0.06, 0, 0.94, 1, 1.04],
   flicker: [0.95, 0.55, 0, 1, 0.96, 0.92], red: [0.9, 0.5, 0, 1.7, 0.22, 0.18], dawn: [0.15, 0.05, 1, 1, 1, 1],
 };
 
@@ -36,6 +38,8 @@ export function createRoomLights(ids, rooms = {}) {
         const k = snap ? 1 : Math.min(1, dt * (m === 'on' ? 6 : 3)); for (let j = 0; j < 6; j++) c[j] += (target[j] - c[j]) * k;
         let n = 1;
         if (m === 'flicker') { const a = Math.sin(t * 7.1 + i * 7) + Math.sin(t * 11.7 + i) + Math.sin(t * 3.3); n = reduceFlash ? 0.85 + 0.1 * Math.sin(t * 3) : a > 1.3 ? 0.12 : a < -1.7 ? 0.45 : 1; } // never more than about two dips a second
+        if (m.startsWith('fail')) { const q = since[i], b = Math.sin(t * 5.3 + i) + Math.sin(t * 2.1) + Math.sin(t * 13.1); // a blow, two drops, and they catch again, lower. Afterwards one drops now and then
+          n = reduceFlash ? (q < 0.8 ? 0.7 : 1) : q < 0.16 ? 0.1 : q < 0.42 ? 1.15 : q < 0.66 ? 0.18 : q < 1 ? 0.9 : q < 1.2 ? 0.5 : b > 2.2 ? 0.55 : 1; }
         const warm = m === 'on' && since[i] < 1.5 && !reduceFlash ? (since[i] < 0.22 ? 1.5 : since[i] < 0.5 ? 0.15 : 1 + 0.35 * Math.max(0, 1.1 - since[i])) : 1; // bulbs surge, sag once, then hold
         const pulse = m === 'red' ? 0.85 + 0.15 * Math.sin(t * 2.4) : 1;
         shared.uRoomW.value[i].set(c[0] * n * pulse, c[1] * n * pulse * warm, c[2], flash * (ids[i] === 'yard' || ids[i] === 'tower' ? 0.3 : held !== undefined ? 0.12 : 0.05));
