@@ -29,4 +29,7 @@ await at('a5_wind', 5, Z, 'wh_wind', 'wind:0'); const c = await hand('wind:0', '
 await at('a5_wind', 5, Z, 'di_wind', 'wind:1'); const r = await hand('wind:1', 'rest', rest, 22); console.log(r); ok(await wound(1), 'a thumb that only rests gets there too, slowly');
 await at('a4_lamps', 4, 'S.puz.lamps.lit = [0, 0, 0, 0]', 'mz_lamp_1', 'lamps:0');
 const m = await hand('lamps:0', 'swipe', stroke, 3); console.log(m); ok(m?.seen && m.best > 0.4 && m.n > 0.5, 'strokes light the match');
+// the valve in the cellar, for somebody on their own: resting is enough, and then the wheel itself says let go
+await at('a2_valve', 2, "S.flags.power_on = 0; Object.assign(S.puz.fuses, { K: S.puz.deal.fuses.K, G: S.puz.deal.fuses.G, U: S.puz.deal.fuses.U, steam: 0 })", 'ce_valve', 'fuses:valve');
+const v = await hand('fuses:valve', 'valve', rest, 20); console.log(v); await p.waitForTimeout(700); await p.screenshot({ path: '.shots/hands-valve-after.png' }); ok(await run('return S.puz.fuses.steam > 5'), 'a resting thumb opens the valve, and the steam stays when it lifts'); ok(await run("return S.objective?.id === 'a2_valve_up'"), 'and the goal says where to run');
 await b.close(); s.close(); console.log(bad ? 'hands failed' : 'hands ok'); process.exit(bad ? 1 : 0);

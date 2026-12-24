@@ -7,7 +7,8 @@ for (const c of CHAPTERS) for (const n of [1, 3]) try {
   // with everything that hunts you, standing still for a while: the right place, awake, an objective, and no errors
   const s = begin(st && structuredClone(st), n, c.k); s.step(); assert(s.state.lobby, 'waits in the lobby'); for (let i = 0; i < 2400; i++) s.step(); // two minutes of choosing characters
   s.intent('q0', { t: 'start' }); const ev = []; for (let i = 0; i < 60; i++) { for (const p of Object.values(s.state.players)) p.seen = s.state.t; s.step(); ev.push(...s.drain()); }
-  const S = s.state; assert.equal(S.step, c.step); assert.equal(S.act, c.act); assert(!S.lobby); if (c.act) { assert(!S.scene, 'no scene'); assert(S.objective?.text, 'an objective'); assert(Object.values(S.players).every(p => p.st === 'ok'), 'everyone awake'); }
+  const S = s.state; assert.equal(S.step, c.step); assert.equal(S.act, c.act); assert(!S.lobby); if (c.k === 'a1') { assert.equal(S.scene?.k, 'title', 'chapter one opens with the clock'); s.api.endScene(); s.step(); }
+  if (c.act) { assert(!S.scene, 'no scene'); assert(S.objective?.text, 'an objective'); assert(Object.values(S.players).every(p => p.st === 'ok'), 'everyone awake'); }
   assert.equal(new Set(Object.values(S.players).map(p => p.room)).size, 1); const room = S.players.q0.room; for (let i = 0; i < 600; i++) { for (const p of Object.values(S.players)) p.seen = S.t; s.step(); } assert.deepEqual(s.errors, []);
   // and on to the end, by the quest's own answers
   const b = party(n, 40 + n, { state: st || undefined }).play(); const from = STEPS.filter(x => !x.side).map(x => x.id); assert.deepEqual(b.log.map(l => l[0]), from.slice(from.indexOf(c.step)), 'steps out of order');

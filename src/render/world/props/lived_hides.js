@@ -7,7 +7,7 @@ const AMBER = [2.0, 1.1, 0.42], EMBER = p => mul([1.25, 0.6, 0.2], 0.35 + 0.65 *
 /** The parts that glow. fn draws them; halos go in there too. warm = [x, y, z] of the faint warmth in the gap that is always there: warm means safe. */
 export function lit(P, warm, fn) {
   const n = P.part('lit', [0, 0, 0], fn, { hidden: true }), low = P.part('warm', [0, 0, 0], () => P.halo(...warm, 0.8, 'base', 0.32));
-  P.update(S => { const out = !(S.me?.st === 'hidden' && S.me.hide === P.id), on = !!S.flags.hides_lit; n.visible = out && on; low.visible = out && !on; });
+  P.update(S => { const out = !(S.me?.st === 'hidden' && S.me.hide === P.id), at = S.state.lesson?.at, on = !!S.flags.hides_lit && (!at || at[S.pid] === P.id); n.visible = out && on; low.visible = out && !on; }); // in the hiding lesson each player sees their own place lit, and the others only warm
 }
 /** Inner walls, seen only from inside: a box x0..x1, 0..y1, z0..z1 whose front (z0) has a hole [hx0, hy0, hx1, hy1]. */
 export function inside(P, x0, x1, y1, z0, z1, [a, b, c, d], color = mul(MAHOG, 0.3)) {

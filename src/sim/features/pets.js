@@ -36,7 +36,7 @@ const TRAIT = {
     z.told[best[0]] = (z.told[best[0]] ?? 0) + 1; n._w = s.t + 3; z.hush = s.t + 14; n.mode = 'whine'; face(n, s.players[z.with]); api.sfx('dog_whine', n.x, n.y + 0.4, n.z); return true;
   },
   roadie(api, n, z) {
-    const s = api.state, U = s.foes.understudy; if (U && U.mode !== 'hoist' && Math.abs(U.y - n.y) < 5 && dist(n, U) < 9) { face(n, U); n.mode = 'growl'; if (cool(api, 'roadie_growl', 3.5)) api.sfx('tiny_growl', n.x, n.y + 0.3, n.z); return true; }   // it may look like your friend
+    const s = api.state, U = s.foes.understudy || s.foes.onemore; if (U && !['hoist', 'up', 'heel'].includes(U.mode) && Math.abs(U.y - n.y) < 5 && dist(n, U) < 9) { face(n, U); n.mode = 'growl'; if (cool(api, 'roadie_growl', 3.5)) api.sfx('tiny_growl', n.x, n.y + 0.3, n.z); return true; }   // it may look like your friend
     let f = null, d = GROWL; for (const k of HUNT) { const q = s.foes[k]; if (q && q.vis !== 0 && !calm(q) && Math.abs(q.y - n.y) < 5 && dist(n, q) < d) { f = q; d = dist(n, q); } }
     const c = s.foes_near; if (!f && c && Math.hypot(c.x - n.x, c.z - n.z) < GROWL + 6) { f = { x: c.x, y: n.y, z: c.z }; d = GROWL; }   // not in the room yet
     n.shiver = Math.round((1 - danger(api, n, 16) / 16) * 10) / 10; if (!f) return false; if (s.players[z.with]?.st === 'hidden') { n.mode = 'shiver'; n.look = null; return true; } face(n, f); const near = d < BARK; n.mode = near ? 'bark' : 'growl';
@@ -45,6 +45,7 @@ const TRAIT = {
   willow(api, n, z, dt) {
     const s = api.state, p = s.players[z.with]; if (!p) return false;
     if (p.st === 'hidden') { n.mode = foeNear(api, 'hush', n, 9) ? 'purr' : 'sit'; n.look = null; if (n.mode === 'purr' && cool(api, 'cat_hush', 8)) api.sfx('purr', n.x, n.y + 0.4, n.z); return true; }   // she is not afraid of Her
+    const M = s.foes.onemore; if (M && !['up', 'heel'].includes(M.mode) && Math.abs(M.y - n.y) < 1.5 && dist(n, M) < 8 && !hunted(s, p, 16)) { if (dist(n, M) > 0.7) walkTo(api, n, M, 1.6, dt); else { face(n, M); n.mode = 'purr'; if (cool(api, 'cat_more', 9)) api.sfx('purr', n.x, n.y + 0.4, n.z); } return true; }   // round its ankles, as she does with Her
     if (!hunted(s, p, 16)) { n._to = null; return false; }
     const free = a => Math.abs(a.y - p.y) < 1.5 && !Object.values(s.players).some(q => q.hide === a.id); if (!n._to || !free(ANCHORS[n._to])) { const a = HIDES.filter(a => free(a) && dist(p, a) < LEAD).sort((a, b) => dist(p, a) - dist(p, b))[0]; n._to = a?.id ?? null; if (a) api.sfx('meow', n.x, n.y + 0.4, n.z); }
     const a = ANCHORS[n._to]; if (!a) return false; if (dist(n, a) > 1.3 && dist(n, p) < 7) walkTo(api, n, a, 4.4, dt); else face(n, p); n.mode = 'lead'; n.eyes = 1; return true;

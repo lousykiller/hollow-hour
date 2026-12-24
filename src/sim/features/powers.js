@@ -1,7 +1,7 @@
 // What only one of the four can do. The rules and numbers are in shared/powers.js, the picture is in render/powers.js.
 // state.puz.powers = { heavy: { id: { s: 'held', by } | { s: 'air', a, v, T, t, by } | { s: 'gone', t } }, said: { line: 1 }, gap: 1 once Ivy has used one }
 // A heavy thing that is not in the list stands where it belongs. Nothing in the story ever waits for any of this.
-import { POWER, HEAVY, SHOVE, GAPS, authored, heavyOf, inGap, inParty, mouthOf, through, flight, lead } from '../../shared/powers.js';
+import { POWER, HEAVY, SHOVE, GAPS, authored, heavyOf, inGap, inParty, mouthOf, through, flight, lead, aimed, meets, readAim } from '../../shared/powers.js';
 import { P, key, cool, danger, dist, okP, sayLater } from './lib.js';
 
 const Z = s => (s.puz.powers ??= { heavy: {}, said: {}, gap: 0 });
@@ -14,13 +14,10 @@ function once(api, id, who, wait = 0) {
 const spot = (h, z) => !z.heavy[h.id];
 
 // ---- Dex
-function toss(api, pid) { // the whole flight is worked out here, once, so every phone draws the same arc
-  const s = api.state, p = s.players[pid], id = heavyOf(p); if (!id) return; const up = POWER.up + Math.sin(p.pitch || 0) * 5, sx = -Math.sin(p.yaw), sz = -Math.cos(p.yaw), k = POWER.throw * Math.cos((p.pitch || 0) * 0.7);
-  const f = { a: [p.x, p.y + 1.3, p.z], v: [sx * k, up, sz * k], T: 2.5 }; let last = f.a;
-  for (let t = 0.04; t < 2.5; t += 0.04) {
-    const q = flight(f, t), floor = api.world.groundAt(q[0], last[1], q[2]); if (api.world.ray(...last, ...q, s, { low: false }) < 1 || !Number.isFinite(floor)) { f.T = t - 0.04; break; } if (q[1] <= floor + 0.15) { f.T = t; break; } last = q;
-  }
-  f.T = Math.max(0.04, f.T); p.carry = null; Z(s).heavy[id] = { s: 'air', ...f, t: api.t, by: pid }; api.emit({ t: 'throw', pid, k: HEAVY[id].kind }); api.sfx('cloth', p.x, p.y + 1.2, p.z);
+function toss(api, pid, aim) { // the whole flight is worked out here, once, so every phone draws the same arc
+  const s = api.state, p = s.players[pid], id = heavyOf(p); if (!id) return; const at = aim && Math.hypot(aim[2] - p.x, aim[3] - p.z) < 1.5 && api.world.ray(p.x, p.y + 1.3, p.z, aim[2], p.y + 1.3, aim[3], s, { low: false }) >= 1 ? { x: aim[2], y: p.y, z: aim[3] } : p; // from where the thrower saw themselves, if that is about right
+  const { a, v, T } = aimed(api.world, s, 'heavy', at, aim ? aim[0] : p.yaw, aim ? aim[1] : p.pitch || 0);
+  p.carry = null; Z(s).heavy[id] = { s: 'air', a, v, T, t: api.t, by: pid }; api.emit({ t: 'throw', pid, k: HEAVY[id].kind }); api.sfx('cloth', p.x, p.y + 1.2, p.z);
 }
 const CRASH = { bust: ['glass', 'body_thud'], urn: ['glass', 'body_thud'], pot: ['clang'], weight: ['clang', 'body_thud'] };
 function smash(api, id, e, at) {
@@ -47,25 +44,25 @@ export const powers = {
     }
     if (p.char === 'dex') {
       if (!p.carry && !authored(s)) for (const id in SHOVE) if (!s.flags[id]) P(api, pid, out, 'powers', 'shove:' + id, SHOVE[id], 'Shove', { icon: 'heave', r: 1.9, h: 0.6, hold: POWER.shove, pri: 0.3 });
-      if (heavyOf(p)) out.push({ id: 'powers:throw', x: p.x, y: p.y + 1.2, z: p.z, label: 'Throw', icon: 'throw', hold: 0, pri: 0.6, always: 1 });
+      if (heavyOf(p)) out.push({ id: 'powers:throw', x: p.x, y: p.y + 1.2, z: p.z, label: 'Throw', icon: 'throw', aim: 'heavy', hold: 0, pri: 0.6, always: 1 });
       else if (!p.carry && !authored(s) || !p.carry && s.chase?.ph === 'run') for (const id in HEAVY) if (spot(HEAVY[id], z)) P(api, pid, out, 'powers', 'lift:' + id, HEAVY[id], 'Lift', { icon: 'heave', r: 1.6, h: 0.7, hold: POWER.lift, pri: 0.3 });
     }
   },
   /** inside a gap: the way on, if it has one */
   hidden(api, pid, out) { const s = api.state, p = s.players[pid]; if (inGap(p) && through(s, api.anchors[p.hide])) out.push({ id: 'powers:on', x: p.x, y: p.y + 0.6, z: p.z, label: 'Crawl on', icon: 'crawl', hold: 0, dist: 0, always: 1 }); },
-  use(api, pid, pr) {
+  use(api, pid, pr, aim) {
     const s = api.state, p = s.players[pid], z = Z(s), [k, id] = (key('powers', pr) ?? '').split(':');
     if (k === 'in' || k === 'on') { const from = k === 'on' ? api.anchors[p.hide] : null, a = from ? through(s, from) : api.anchors[id]; if (!a?.small) return; const m = mouthOf(a); p.back = [m.x, m.y, m.z]; if (!from) api.setSt(pid, 'hidden', { hide: a.id }); else p.hide = a.id; api.tp(pid, a.x, a.y, a.z, a.ry * Math.PI / 180); api.sfx('cloth', a.x, a.y + 0.5, a.z, { vol: 0.6 }); z.gap = 1; if (from) api.stat(pid, 'crawls', 1); return; }
     if (k === 'lift' && HEAVY[id] && spot(HEAVY[id], z) && !p.carry) { p.carry = 'heavy:' + id; z.heavy[id] = { s: 'held', by: pid }; api.sfx('pot_stomp', p.x, p.y + 0.5, p.z, { vol: 0.4 }); api.stat(pid, 'lifts', 1); }
     if (k === 'shove' && SHOVE[id] && !s.flags[id]) { const q = SHOVE[id]; s.flags[id] = 1; api.sfx('chair_scrape', q.x, q.y + 0.4, q.z, { vol: 0.9 }); api.sfx('pot_stomp', q.x, q.y + 0.4, q.z, { vol: 0.5 }); api.stat(pid, 'lifts', 1); api.emit({ t: 'shove', pid, id }); }
-    if (k === 'throw') toss(api, pid);
+    if (k === 'throw') toss(api, pid, readAim(aim));
   },
   step(api, dt) {
     const s = api.state, z = Z(s);
     for (const id in z.heavy) {
       const e = z.heavy[id], h = HEAVY[id]; if (!h) { delete z.heavy[id]; continue; }
       if (e.s === 'held') { const p = s.players[e.by]; if (!p || p.st !== 'ok' || heavyOf(p) !== id) { if (p && heavyOf(p) === id) p.carry = null; z.heavy[id] = { s: 'gone', t: api.t }; } }
-      else if (e.s === 'air') { const q = flight(e, api.t - e.t); if (api.t - e.t >= e.T || Object.values(s.foes).some(f => f.vis !== 0 && f.x !== undefined && Math.hypot(f.x - q[0], f.z - q[2]) < 0.7 && q[1] - f.y > -0.2 && q[1] - f.y < 2.4)) smash(api, id, e, q); }
+      else if (e.s === 'air') { const q = flight(e, api.t - e.t); if (api.t - e.t >= e.T || meets('heavy', q, s.foes)) smash(api, id, e, q); }
       else if (api.t - e.t > POWER.back && !Object.values(s.players).some(p => p.st !== 'away' && (p.room === h.room || dist(p, h) < 12))) delete z.heavy[id];   // the house puts everything back, and nobody ever sees it done
     }
     for (const p of Object.values(s.players)) { const id = heavyOf(p); if (id && z.heavy[id]?.s !== 'held') p.carry = null; }

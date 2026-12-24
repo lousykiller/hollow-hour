@@ -134,7 +134,7 @@ export function towerFrame(S) {
   if (W.first) { W.first = false; for (const o of W.glass && W.ivy.parent.children) if (o.isMesh && o.userData.mat) o.material = towerMat(o.material); }
   const wv = shared.uRoomW.value[W.i], tv = shared.uRoomT.value[W.i], U = TU, G = W.glass.uniforms;
   // 3:08: every flake that hung still falls at once
-  const freed = !!(st.flags?.let_go || Y); W.fallT = !freed ? -1 : snap ? (race && race.p < 1 ? race.p * race.dur + (st.flags?.let_go ? 3 : 0) : 99) : W.fallT < 0 ? 0 : W.fallT + dt;
+  const freed = !!(st.flags?.let_go || Y); W.fallT = !freed ? -1 : snap ? (race && race.p < 1 ? (race.at ?? race.p * race.dur) + (st.flags?.let_go ? 2 : 0) : 99) : W.fallT < 0 ? 0 : W.fallT + dt;
   const fell = Math.max(0, W.fallT); W.snow.visible = fell < 7; W.snow.material.uniforms.uFall.value = fell; W.snow.material.uniforms.uTime.value = S.t; W.snow.material.uniforms.uPx.value = 420; G.uFall.value = fell < 0.4 ? 1.9 * fell * fell * 2 : 1.9 * (fell * 1.6 - 0.32);
   // the hands: 3:07, one tick to 3:08, then whirling
   let want = freed ? 188 : 187; if (Y) want = race.p >= 1 ? 368 : 188 + Math.max(0, Y.hour - 3.13) * 60 * (race.p > 0.9 ? 1 : 1); if (Y && race.p > 0.86) want = mix(want, 368 + 720 * Math.round((want - 368) / 720), sm(0.86, 0.93, race.p));

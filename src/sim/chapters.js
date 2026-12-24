@@ -1,6 +1,6 @@
 // Start the game at any act, for testing. A made-up player plays everything before it, by the quest's own answers, in under a second.
 // So a chapter start is always a place the real game can reach, and nothing here needs changing when a puzzle does.
-export const CHAPTERS = [['a0', 'a0_van'], ['a1', 'a1_cards'], ['a2', 'a2_sneak'], ['a3', 'a3_up'], ['a4', 'a4_ice'], ['a5', 'a5_open'], ['a6', 'a6_clock'], ['a7', 'a7_p1']].map(([k, step], act) => ({ k, act, step }));
+export const CHAPTERS = [['a0', 'a0_van'], ['a1', 'a1_hide'], ['a2', 'a2_sneak'], ['a3', 'a3_up'], ['a4', 'a4_ice'], ['a5', 'a5_open'], ['a6', 'a6_clock'], ['a7', 'a7_p1']].map(([k, step], act) => ({ k, act, step }));
 
 // What the house has already shown you by then. The made-up player walks through an empty house, so nobody was there to show it.
 const MET = [[2, ['lesson_hide', 'coats_out']], [3, ['benny_met', 'lesson_suet']], [4, ['roadie_met', 'lesson_nettle']], [5, ['willow_met', 'willow_shelf', 'lesson_thorne']], [6, ['lesson_latch']]];

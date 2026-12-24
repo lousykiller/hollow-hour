@@ -1,6 +1,6 @@
 // Cutscenes: start them together, let the party vote to skip, and put everyone where the picture leaves them.
 // Pure sim: with nobody drawing anything, a scene is just a clock that runs out.
-import { SCENES, START } from '../../shared/scenes.js';
+import { ONE_MORE, SCENES, START } from '../../shared/scenes.js';
 import { CHASES } from '../../shared/foes.js';
 import { PRESENT_S } from '../api.js';
 import { spawn } from '../foes/util.js';
@@ -31,6 +31,7 @@ export const scenes = {
     if (end === 'truth' || end === 'truth_free') { const h = api.anchors.ws_hush; delete api.state.npcs.wren; spawn(api.state, 'hush', 'hush', { x: h.x, y: h.y, z: h.z, ry: 0 }, 'still'); face('workshop', h); if (api.state.flags.gerald_found) api.say('ge_film', { d: 3 }); }
     if (end === 'lift') { // he has put her down by the night light, where he can see her
       const h = api.anchors.n_tower ?? { x: 0, y: 20, z: -9.2 }; api.state.npcs.wren = { kind: 'wren', x: h.x - 1.5, y: h.y, z: h.z - 0.3, yaw: 0, mode: 'sit', on: null, stay: 1 };
+      api.state.npcs.onemore = { kind: 'onemore', ...ONE_MORE, mode: 'count', look: null, stay: 1 }; // and somebody was here before any of you, with its face to the wall
       sayLater(api, [1.2, 'a7_keeper_start_2', 0, 'a7_p1'], [6.5, 'a7_wren_no', 0, 'a7_p1']);
     }
     if (end === 'odette' || end === 'odette_ger') delete api.state.foes.hush; // she has gone on ahead

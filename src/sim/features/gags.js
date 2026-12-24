@@ -69,6 +69,18 @@ export const mama = {
   step(api, dt) { if (!is(api, 'a7_dawn')) return; const z = (api.state.puz.mama ??= { t: 0, ok: 0 }); if (z.ok) return; z.t = nearest(api, api.anchors[mama.at(api.state)])[1] < 1.3 ? z.t + dt : 0; if (z.t > 2) mama.show(api); },
 };
 
+// The fifth place card, at the place that was always laid for one more. In the morning somebody has turned it over and written on the back.
+export const guestcard = {
+  id: 'guestcard',
+  init(api) { api.state.puz.guestcard = { up: 0, t: 0, ok: 0 }; }, // up: 0 not on the table, 1 GUEST, 2 the chalk side
+  step(api, dt) {
+    const s = api.state, z = (s.puz.guestcard ??= { up: 0, t: 0, ok: 0 }), it = s.puz.items, dawn = is(api, 'a7_dawn') && !!s.flags.morning;
+    if (dawn && it.k_guest === 'k_guest') it.k_guest = 'di_guest'; // nobody found it in the night, so it has found its own way to the table
+    z.up = s.puz.kind?.guest || it.k_guest === 'di_guest' ? (s.flags.morning ? 2 : 1) : 0;
+    if (!dawn || z.ok || z.up !== 2) return; z.t = nearest(api, api.anchors.di_guest)[1] < 1.6 ? z.t + dt : 0; if (z.t > 0.8) { z.ok = 1; api.say('ep_onemore'); }
+  },
+};
+
 export const toilet = {
   id: 'toilet',
   init(api) { api.state.puz.toilet = { flushes: 0 }; },

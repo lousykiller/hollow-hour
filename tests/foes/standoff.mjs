@@ -1,0 +1,12 @@
+// node tests/foes/standoff.mjs : somebody who stops running, or stands where nothing can reach them, never leaves a hunter staring at a wall for the rest of the night.
+import assert from 'node:assert/strict'; import { rig, ANCHORS, STEP } from './bots.js'; import { CHASES } from '../../src/shared/foes.js'; let bad = 0;
+for (const id of ['c1', 'c2', 'c3']) for (const how of ['stand', 'aside', 'wedged']) for (const n of id === 'c3' ? [1] : [1, 2]) { // c3 with friends begins when Wren is picked up
+  const C = CHASES[id], g = rig(n, 7), s = g.s; s.cp = { c1: 'n_foyer', c2: 'n_kitchen', c3: 'n_west' }[id]; s.step = C.step; for (const d of Object.values(s.doors)) { d.locked = 0; d.open = 1; } if (id === 'c1') s.doors.d_kitchen.locked = 'kitchen_key'; g.put(ANCHORS[C.start]);
+  let on = 0, end = 0, still = 0, worst = 0, last = null, spot = null, first = 0; for (let t = 0; t < 200 && !end; t += STEP) {
+    if (s.chase?.ph === 'run' && !on) { on = s.t; const p = s.players.p0, F = s.foes[C.foe], solids = g.sim.api.world.solids.filter(q => q.y1 > p.y + 0.8 && q.y0 < p.y + 0.4 && q.x1 - q.x0 > 0.5 && q.z1 - q.z0 > 0.5 && q.x1 - q.x0 < 3 && q.z1 - q.z0 < 3).map(q => ({ x: (q.x0 + q.x1) / 2, y: p.y, z: (q.z0 + q.z1) / 2 })).filter(q => { const d = Math.hypot(q.x - p.x, q.z - p.z); return d > 3 && d < 14; }).sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z));
+      const side = Object.values(ANCHORS).filter(a => Math.abs(a.y - p.y) < 1 && C.route.every(r => Math.hypot(ANCHORS[r].x - a.x, ANCHORS[r].z - a.z) > 5) && Math.hypot(a.x - p.x, a.z - p.z) < 22 && a.type !== 'foe').sort((a, b) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(b.x - p.x, b.z - p.z)); spot = how === 'aside' ? side[0] : how === 'wedged' ? solids[0] : null; void F; }
+    if (on && spot) for (const b of g.bots) { b.m.teleport({ x: spot.x, y: spot.y, z: spot.z, yaw: 0 }); g.sim.api.tp(b.pid, spot.x, spot.y, spot.z); }
+    g.step(() => ({})); const f = s.foes[C.foe]; if (on && f && s.chase?.ph === 'run') { if (last && Math.hypot(f.x - last.x, f.z - last.z) < 0.6) worst = Math.max(worst, still += STEP); else { last = { x: f.x, z: f.z }; still = 0; } } if (on && (s.catches.length || s.wipes)) end = s.t; }
+  const ok = end && end - on < 60 && worst < 14; if (!ok) bad++; console.log((ok ? 'ok  ' : 'BAD ') + id, n + 'p', how.padEnd(6), end ? 'over after ' + (end - on).toFixed(0) + ' s' : 'never', '| stood still', worst.toFixed(0) + ' s', spot?.id || '');
+}
+assert.ok(!bad, bad + ' standoffs'); console.log('standoff ok');

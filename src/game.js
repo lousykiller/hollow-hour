@@ -68,14 +68,16 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     if (p.tpN !== tpN) { tpN = p.tpN; mover.teleport({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, n: p.tpN }); inp.yaw = p.yaw; inp.pitch = 0; render.snap?.(); }
     const frozen = p.st !== 'ok' || !!state.scene && !state.scene.free || !!state.lobby || !!panels?.isOpen?.();
     if (p.snag > 0) inp.jump = false;
-    const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { mover.update({ mx: inp.mx, mz: -inp.mz, yaw: inp.yaw, pitch: inp.pitch, jump: inp.jump, sprint: inp.sprint && !leads(p.hold?.id), sneak: inp.sneak, torch: inp.torch }, dt / n, world, state, { frozen, tucked: p.st === 'hidden', carrying: !!p.carry, arena: !!state.boss, slow: p.snag > 0 ? 0 : (state.flags.slow?.[session.pid] ?? 1) * (inp.back ? 0.72 : 1) }); if (mover.jumped) audio.sfx('jump'); if (mover.landed > 3) audio.sfx('land', { vol: Math.min(1, mover.landed / 8) }); inp.jump = false; stuckT = !frozen && !p.snag && mover.ground && Math.hypot(inp.mx, inp.mz) > 0.6 && mover.speed < 0.5 ? stuckT + dt / n : 0; }
-    if (!state.lobby) { const q = mover.pose(); const said = voice.step(dt, micNoise, micOn, state, p, mover, ANCHORS.ws_jars); if (said > q.noise) q.noise = Math.round(said * 100) / 100; if (micOn && !told && p.st === 'hidden') { told = true; ui.toast({ text: 'Real voice is on. When she stops to listen, do not make a sound.', icon: 'ear' }); } if (inp.back) q.yaw = Math.round((q.yaw + Math.PI) * 100) / 100; if (Number.isFinite(inp.hand)) q.hand = Math.round(inp.hand * 1000) / 1000; session.sendPose(q); } // what you look at behind you counts as looked at, and your light goes there
+    const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { mover.update({ mx: inp.mx, mz: -inp.mz, yaw: inp.yaw, pitch: inp.pitch, jump: inp.jump, sprint: inp.sprint && !leads(p.hold?.id), sneak: inp.sneak, torch: inp.torch }, dt / n, world, state, { frozen, tucked: p.st === 'hidden', carrying: !!p.carry, arena: !!state.boss, slow: p.snag > 0 ? 0 : (state.flags.slow?.[session.pid] ?? 1) * (inp.back || inp.aim?.own ? 0.72 : 1) }); if (mover.jumped) audio.sfx('jump'); if (mover.landed > 3) audio.sfx('land', { vol: Math.min(1, mover.landed / 8) }); inp.jump = false; stuckT = !frozen && !p.snag && mover.ground && Math.hypot(inp.mx, inp.mz) > 0.6 && mover.speed < 0.5 ? stuckT + dt / n : 0; }
+    if (!state.lobby) { const q = mover.pose(); const said = voice.step(dt, micNoise, micOn, state, p, mover, ANCHORS.ws_jars); if (said > q.noise) q.noise = Math.round(said * 100) / 100; if (micOn && !told && p.st === 'hidden') { told = true; ui.toast({ text: 'Real voice is on. When she stops to listen, do not make a sound.', icon: 'ear' }); } if (inp.aim?.own) { q.yaw = Math.round(inp.aim.own.yaw * 100) / 100; q.pitch = Math.round(inp.aim.own.pitch * 100) / 100; } else if (inp.back) q.yaw = Math.round((q.yaw + Math.PI) * 100) / 100; if (Number.isFinite(inp.hand)) q.hand = Math.round(inp.hand * 1000) / 1000; session.sendPose(q); } // what you look at behind you counts as looked at, and your light goes there
     // things only this phone can judge fairly (sweeping hands, steam): foes expose them as pure functions of synced time
     for (const h of actors.hazards?.(state, mover) || []) if (!(hitT[h.k] > now)) { hitT[h.k] = now + 1200; send({ t: 'hit', k: h.k }); }
 
     prompts = frozen && p.st !== 'hidden' ? [] : getPrompts(state, world, session.pid).slice(0, 3);
     if (heldId && !prompts.some(q => q.id === heldId)) { send({ t: 'hold', id: heldId, on: false }); heldId = null; }
     const work = heldId && prompts.find(q => q.id === heldId); if (work && Number.isFinite(work.x) && mover.speed < 0.4) { const a = Math.atan2(-(work.x - mover.x), -(work.z - mover.z)), b = mover.face ?? mover.yaw; mover.face = b + Math.atan2(Math.sin(a - b), Math.cos(a - b)) * Math.min(1, dt * 9); } // you turn to what your hands are on
+
+    if (inp.aim && !inp.aim.own && mover.speed < 0.4) { const b = mover.face ?? mover.yaw; mover.face = b + Math.atan2(Math.sin(inp.yaw - b), Math.cos(inp.yaw - b)) * Math.min(1, dt * 12); } // and to where you mean to throw
 
     // smoothed copy of everyone else
     const V = { ...state, players: {}, foes: {}, npcs: {} };
@@ -110,7 +112,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
 
   const game = {
     session, world, get mover() { return mover; }, send, line, sim: null, get state() { return state; }, get prompts() { return prompts; }, update,
-    press(id, hand) { const q = prompts.find(r => r.id === id); if (!q) return; if (q.panel && panels) panels.open(q.panel); if (q.hold > 0) { heldId = id; send({ t: 'hold', id, on: true, ...(Number.isFinite(hand) ? { hand: Math.round(hand * 1000) / 1000 } : {}) }); } else send({ t: 'use', id }); },
+    press(id, hand, aim) { const q = prompts.find(r => r.id === id); if (!q) return; if (q.panel && panels) panels.open(q.panel); if (q.hold > 0) { heldId = id; send({ t: 'hold', id, on: true, ...(Number.isFinite(hand) ? { hand: Math.round(hand * 1000) / 1000 } : {}) }); } else send({ t: 'use', id, ...(aim ? { aim: [...aim, mover.x, mover.z].map(v => Math.round(v * 1000) / 1000) } : {}) }); },
     release() { if (heldId) { send({ t: 'hold', id: heldId, on: false }); heldId = null; } },
     leave() { closed = true; presence.clear(); session.leave(); audio.music(null); audio.heartbeat(0); },
   };

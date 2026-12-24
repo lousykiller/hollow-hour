@@ -35,7 +35,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
   }
   const start = () => { delete state.lobby; api.settleAll();
     if (state.settings.explore) { state.step = 'none'; state.objective = null; for (const id in state.doors) state.doors[id].locked = 0; }
-    for (const p of Object.values(state.players)) api.tp(Object.keys(state.players).find(k => state.players[k] === p), ...['x', 'y', 'z', 'yaw'].map(k => api.cpSpot(p.slot)[k])); api.emit({ t: 'started' }); const back = state.resumed; delete state.resumed; if (back === 1) { state.puz.later = []; } else if (back || state.settings.chapter && state.act) { state.puz.later = []; QUEST.goto(api, state.step); } else if (!state.settings.explore) api.broadcast({ t: 'start' }); };
+    for (const p of Object.values(state.players)) api.tp(Object.keys(state.players).find(k => state.players[k] === p), ...['x', 'y', 'z', 'yaw'].map(k => api.cpSpot(p.slot)[k])); api.emit({ t: 'started' }); const back = state.resumed; delete state.resumed; if (back === 1 && state.step !== 'a1_hide') { state.puz.later = []; } else if (back || state.settings.chapter && state.act) { state.puz.later = []; QUEST.goto(api, state.step); } else if (!state.settings.explore) api.broadcast({ t: 'start' }); };
   const sim = {
     state, api, world, errors: [], strict: false,
     addPlayer: (pid, info) => api.addPlayer(pid, info), removePlayer: pid => api.removePlayer(pid),
@@ -45,7 +45,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
       if (state.lobby) { if (i.t === 'char') { if (api.pick(pid, i.k) && typeof i.name === 'string') p.name = i.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 24); } else if (i.t === 'ready') p.ready = i.on ? 1 : 0; else if (i.t === 'start') start(); else if (i.t === 'emote' && EMOTES.has(i.k)) { p.emote = i.k; p.emoteT = state.t; } return; }
       if (i.t === 'use' || (i.t === 'hold' && i.on)) {
         const id = String(i.id).slice(0, 80), q = getPrompts(state, world, pid, { slack: 0.8 }).find(r => r.id === id); if (!q) return;
-        if (i.t === 'hold' || q.hold > 0) { if (p.hold?.id !== id) { p.hold = { id, t: 0 }; if (Number.isFinite(i.hand)) p.hand = i.hand; else delete p.hand; } } else { p.hold = null; run('use', pid, id); }
+        if (i.t === 'hold' || q.hold > 0) { if (p.hold?.id !== id) { p.hold = { id, t: 0 }; if (Number.isFinite(i.hand)) p.hand = i.hand; else delete p.hand; } } else { p.hold = null; run('use', pid, id, i.aim); }
       } else if (i.t === 'hold') { p.hold = null; }
       else if (i.t === 'puz') { const m = byId[String(i.id).split(':')[0]]; if (m && p.st === 'ok' && !state.scene) guard(m, 'puz', api, pid, i.a, i.id); }
       else if (i.t === 'emote' && EMOTES.has(i.k) && p.st === 'ok' && state.t - p.emoteT > 0.6) { p.emote = i.k; p.emoteT = state.t; if (i.k === 'scream') { p.stats.loud += 3; api.noise(p.x, p.y, p.z, 14, pid); } for (const m of mods) guard(m, 'emote', api, pid, i.k); }

@@ -1,5 +1,5 @@
 // node tests/foes/hits.mjs : every boss leaves an opening, one tap uses it, it buys seconds and never the fight, and Dex buys more of them.
-import { rig, STEP } from './bots.js'; import { BOSSES } from './brains.js'; import { HIT } from '../../src/shared/foes.js';
+import { rig, STEP } from './bots.js'; import { BOSSES } from './brains.js'; import { HIT } from '../../src/shared/foes.js'; import { pitchTo } from '../../src/shared/powers.js';
 let bad = 0; const say = (ok, ...w) => { if (!ok) bad++; if (!ok || process.argv.includes('-v')) console.log(ok ? 'ok  ' : 'BAD ', ...w); };
 function to(id, kind, char, k0 = 1, n = kind === 'push' ? 2 : 1) { // play until that opening is there, then stop playing
   for (let k = k0; k < k0 + 12; k++) { const F = BOSSES[id], g = rig(n, k), s = g.s; for (const d of Object.values(s.doors)) d.locked = 0; Object.assign(s.flags, F.flags); s.cp = F.cp; s.step = F.step; s.act = +F.step[1]; for (const d of F.open || []) s.doors[d].open = 1; g.put(F.start); s.players[g.bots[0].pid].char = char;
@@ -21,4 +21,6 @@ for (const [id, kind] of [['suet', 'bonk'], ['nettle', 'spin'], ['thorne', 'snow
 { const r = to('latch', 'bow', 'dex'); if (!r) say(false, 'latch bow, never offered'); else { const { s, f, g, b } = r; s.boss.pins = s.boss.prog = 3; s.boss.bowed = undefined; f._cut = 0; const p = b.pid; press(r, 'bow'); s.boss.pins = 3; let pin = 0, top = 0; for (let t = 0; t < 3; t += STEP) { g.sim.api.tp(p, f.x + 3, 0, f.z, 0); g.flush(); s.players[p].torch = true; g.step(() => ({ yaw: g.face(b, f), torch: true })); top = Math.max(top, f.light || 0); if (f.mode === 'burning') pin = 1; } say(!pin, 'latch bow', 'is not a pin by itself', top.toFixed(2)); } }
 // snow is for somebody who can see him
 { const r = to('thorne', 'snow', 'milo'); if (!r) say(false, 'thorne snow, never offered'); else { const { g, b, f, s } = r, y = g.face(b, f) + Math.PI; g.step(() => ({ yaw: y })); g.step(() => ({ yaw: y })); say(s.boss?.hit?.k !== 'snow', 'thorne snow', 'not with your back to him'); } }
+// aimed by hand it can miss, and then the next one is soon
+for (const off of [0, 0.7]) { const r = to('thorne', 'snow', 'milo'); if (!r) say(false, 'thorne snow, never offered'); else { const { g, b, f, s, p } = r, d = Math.hypot(f.x - p.x, f.z - p.z); g.intent(b, { t: 'use', id: 'hit:snow', aim: [Math.atan2(p.x - f.x, p.z - f.z) + off, pitchTo('snow', d, 1.2), p.x, p.z] }); const hit = !!f._ball; say(hit === !off && s.players[b.pid].stats.hits === (off ? undefined : 1) && (!off || HIT.snowCd[0] - (s.boss.t - s.boss.hitAt) <= HIT.snowMiss), 'thorne snow aimed ' + (off ? 'wide' : 'at him'), hit ? 'hits' : 'misses'); } }
 console.log(bad ? 'failed' : 'hits ok'); process.exit(bad ? 1 : 0);

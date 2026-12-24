@@ -24,7 +24,7 @@ function grain() {
  */
 export function createUI(host, { audio = null, chapters = [] } = {}) {
   const bus = emitter(), root = h('div.hh'), pad = h('div.hh-pad'); host.append(root); root.append(pad);
-  let S = loadSettings(), blocked = false, turned = false, lastSt = 'ok', dead = false;
+  let S = loadSettings(), blocked = false, turned = false, tip = false, lastSt = 'ok', dead = false;
   root.style.setProperty('--grain', grain());
   const settings = () => S, emit = bus.emit;
   const sfx = (k, o) => audio?.sfx?.(k, o);
@@ -71,7 +71,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
   function show(screen, data = {}) {
     for (const k of ['code', 'url', 'solo']) if (data[k] !== undefined) party[k] = data[k];
     if (screen === 'title') { party = {}; talk.clear(); }
-    if (screen === 'hud' || !screen) { const was = screens.name; screens.closeOver(); screens.go(null); if (was && root.classList.contains('tall') && !turned && matchMedia('(pointer: coarse)').matches) { turned = true; talk.toast('Turn your phone sideways for a bigger view. Or do not. Both work.', 'rotate'); } }
+    if (screen === 'hud' || !screen) { const was = screens.name; screens.closeOver(); screens.go(null); if (was && root.classList.contains('tall') && !turned && matchMedia('(pointer: coarse)').matches) { turned = true; tip = true; } }
     else if (OVER[screen]) screens.openOver(screen, { ...party, ...data });
     else if (screen === 'invite') screens.share({ ...party, ...data });
     else if (screen === 'wheel') talk.openWheel();
@@ -80,7 +80,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
     else if (screen === 'wake') talk.wake(data);
     else if (screen === 'reconnecting') screens.openOver('notice', { ...data, kind: 'reconnecting' });
     else if (screen === 'hostchanged') { if (screens.over === 'notice') screens.closeOver(); talk.toast(data.name ? `${nameOf(data)}'s phone is running the house now. Carry on.` : 'Another phone is running the house now. Carry on.', 'crown'); }
-    else if (screen === 'connecting') screens.go('join', { ...data, busy: true });
+    else if (screen === 'connecting') screens.go('join', { busy: true, error: null, ...data });
     else if (NOTICE[screen]) { screens.closeOver(); screens.go('notice', { ...data, kind: screen }); }
     else { if (screen !== screens.name) screens.closeOver(); screens.go(screen, data); }
     sync();
@@ -101,7 +101,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
   // ---- size
   function resize() {
     const w = root.clientWidth, hh = root.clientHeight; if (!w) return;
-    const c = root.classList; c.toggle('tall', hh > w); c.toggle('short', hh <= 360 && w > hh); c.toggle('big', Math.min(w, hh) >= 600); c.toggle('narrow', w < 380);
+    const c = root.classList; c.toggle('tall', hh > w); c.toggle('short', hh <= 360 && w > hh); c.toggle('low', hh <= 400 && w > hh); c.toggle('big', Math.min(w, hh) >= 600); c.toggle('narrow', w < 380);
     hud.relayout();
   }
   root.addEventListener('scroll', () => { root.scrollLeft = root.scrollTop = 0; });
@@ -129,6 +129,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
       dt = Math.min(0.1, dt); screens.update(dt); talk.update(dt);
       const st = (typeof view?.me === 'object' ? view.me : view?.state?.players?.[view?.me])?.st || 'ok', b = !!talk.black;
       if (st !== lastSt || b !== wasBlack) { lastSt = st; wasBlack = b; sync(); }
+      const sc = view?.state?.scene; if (tip && view?.state && !screens.name && (!sc || sc.free || sc.k === 'intro' && !sc.data?.wait && view.hostT - sc.t0 > 13)) { tip = false; if (root.classList.contains('tall')) talk.toast('Turn your phone sideways for a bigger view. Or do not. Both work.', 'rotate'); } // never before Wren's video, which is upright
       const me = typeof view?.me === 'object' ? view.me : view?.state?.players?.[view?.me];
       inp.update(dt, { winded: (me?.stam ?? 1) <= 0.02 });
       if (view?.state && !screens.name) hud.update(view, dt);
@@ -140,10 +141,10 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
 }
 
 /* Events, ui.on(name, fn); ui.on('*', (name, data) => ...) hears all.
-   use {id}   hold {id,on}   slam {id}   brace {id,on}   mash {id}   breath {on}
+   use {id}   hold {id,on}   slam {id} (the round thumb button)   mash {id}   breath {on}
    emote {k}  say {k}  hint {}  menu {open,sheet}  awake {}  settings {...all}  invite {url,code}
    create {}  join {code}  solo {}  continue {}  pick {char,name}  start {}  leave {}  title {}  retry {}  again {}            */
 /* What the HUD reads, beyond TECH.md:
-   prompt.icon 'brace' or 'slam' becomes the big red thumb button, 'vault' turns JUMP into VAULT, 'wake' glows. prompt.p (0..1) is shared progress; for a brace it is strain, and past 0.55 the button says MASH.
+   doors (icon 'brace' or 'slam', core:door, core:key, chase:gate) share one plate over the thumb buttons, throw, crawl and hit are the round one, 'vault' turns JUMP into VAULT, 'wake' glows. prompt.p (0..1) is shared progress; for a brace it is strain, and past 0.55 the button says MASH.
    chase.gap in metres drives the red edge. me.stam, me.batt 0..1. me.noise in metres. me.breath 0..1 while hidden. stT is state.t when the status began (time spent also works).
    project() returns CSS px and behind:true for points behind the camera. Subtitles call audio.speak themselves (a line with no recording is a silent caption); main plays every other story sound, including the gasp on 'wake'. */

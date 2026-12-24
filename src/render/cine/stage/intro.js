@@ -65,7 +65,7 @@ export default function intro(c) {
     // Wren's phone, held upright. The camera is in her hand.
     { t: W.phone, pos: [[0.05, 1.42, 36.5], [0.0, 1.44, 36.2]], look: () => [mix(H('dex')[0], H('milo')[0], 0.42), 1.2, 39], fov: 50, hand: 4.5, ease: 'line', key: () => [[0.1, 1.5, 36.3], [0, 1.2, 39]] },
     { t: W.self, pos: (u, T) => { const h = H('wren'); return [h[0] + 0.24, h[1] + 0.16 + Math.sin(T * 9) * 0.014, h[2] + 0.95]; }, look: () => side('wren', 0.02, -0.06, 0), fov: 62, hand: 5 },
-    { t: W.back, pos: [[0.1, 1.5, 32.4], [0, 1.45, 30.6]], look: (u, T) => { const k = smooth(W.door - 0.95, W.door - 0.05, T), a = Math.PI * (1 - k), z = mix(32.4, 30.6, u); return [Math.sin(a) * 6 - 0.05, 1.25 + 0.35 * k, z - Math.cos(a) * 6]; }, fov: 44, hand: 5, ease: 'line' }, // back at them, then she swings it round to the door
+    { t: W.back, pos: [[0.1, 1.5, 32.4], [0, 1.45, 30.6]], look: (u, T) => { const k = smooth(W.door - 1.3, W.door - 0.05, T), a = Math.PI * (1 - k), z = mix(32.4, 30.6, u); return [Math.sin(a) * 6 - 0.05, 1.25 + 0.35 * k, z - Math.cos(a) * 6]; }, fov: 44, hand: 5, ease: 'line' }, // back at them, then she swings it round to the door
     { t: W.door, pos: [[0, 1.45, 22.2], [0, 1.42, 19.2]], look: [[0, 1.7, 16], [0.05, 1.75, 15]], fov: 58, hand: 5, ease: 'line' },
     // the dead van, the gate, the house
     { t: W.van, pos: [[-3.4, 1.0, 45.4], [-2.8, 1.35, 44.5]], look: [[0.2, 3.6, 16], [0, 4.6, 16]], fov: [56, 52], hand: 0.5, ease: 'line' },

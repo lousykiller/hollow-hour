@@ -11,17 +11,20 @@
 // free: the players keep their hands and feet. The scene plays in the room around them, and the camera is their own.
 //   if     options.if: 'shut' only when a friend nobody plays was left outside the gate, 'ger' only when Gerald was found, 'noger' only when he was not
 const TW = [0, 2, -5]; // the middle of the workshop
-/** From the bare sheet on: her shadow, her, his voice, his hand, and Wren. */
-const after = t => [
+/** When the film has run out: first who is still counting on it, and why. BETTER seconds. Then her shadow, her, his voice, his hand, and Wren. */
+export const BETTER = 8.8;
+const after = (s, t = s + BETTER) => [
+  [s + 0.9, 'say', 'om_pip_better'],
   [t + 1.7, 'sfx', 'sting_soft'], [t + 3.2, 'loop', ''], [t + 3.3, 'music', 'build-3', { fade: 0.1, g: 0.9 }], // his voice comes in under the climb, which is over at t + 13.1
   [t + 5.6, 'say', 'a6_voice_ask_1'], [t + 9.0, 'say', 'a6_voice_ask_2'], [t + 14.0, 'say', 'a6_wren_move'], [t + 14.45, 'sfx', 'brass_punch', { at: TW }], [t + 14.45, 'shake', 1], [t + 14.5, 'sfx', 'sting_big'],
   [t + 15.7, 'say', 'a6_wren_shotgun'], [t + 21.4, 'sfx', 'floor_flip', { at: TW, vol: 1.6 }], [t + 21.4, 'shake', 0.8],
 ];
 /** Her voice, back after a century. g: seconds made for Gerald, when he is there to hear it. */
+const NAME = 2.6; // she has said Pip's name. The picture waits, and gives her back her own
 const her = g => [
   [0, 'music', '', { fade: 0.4 }], [0.5, 'cue', 'silk'], [1.7, 'cue', 'needle'], [2.7, 'cue', 'string_taut'], [3.55, 'cue', 'string_fall'], [3.95, 'cue', 'inhale'], [5.0, 'say', 'a6_hush_pip', { who: 'odette' }],
-  [6.3, 'music', 'odette', { g: 0.5, fade: 1.5 }], [6.7, 'say', 'a6_hush_sorry_1'], [9.5, 'say', 'a6_hush_sorry_2'], ...(g ? [[12.1, 'say', 'ge_odette']] : []),
-  [12.1 + g, 'say', 'a6_hush_door'], [14.6 + g, 'music', '', { fade: 1 }], [15.9 + g, 'sfx', 'house_groan'], [16.1 + g, 'shake', 0.35],
+  [6.4, 'music', 'odette', { g: 0.5, fade: 1.5 }], [6.7 + NAME, 'say', 'a6_hush_sorry_1'], [9.5 + NAME, 'say', 'a6_hush_sorry_2'], ...(g ? [[12.1 + NAME, 'say', 'ge_odette']] : []),
+  [12.1 + NAME + g, 'say', 'a6_hush_door'], [14.6 + NAME + g, 'music', '', { fade: 1 }], [15.9 + NAME + g, 'sfx', 'house_groan'], [16.1 + NAME + g, 'shake', 0.35],
 ];
 /** Gold: 1926, for a few seconds, where it happened. */
 const gold = (dur, ...cues) => ({ dur, free: true, cues: [[0, 'music', 'theme-hum', { fade: 1.2, g: 0.55 }], ...cues] });
@@ -31,10 +34,13 @@ const van = (dur, ...cues) => ({ dur, skip: true, cues: [
   [9.0, 'sfx', 'meow', { at: [3.4, 3, 41.4], vol: 0.5 }], [9.4, 'say', 'ep_van_pets_1'], [14.45, 'sfx', 'bark', { at: [2, 1.6, 41], vol: 0.35, rate: 1.5 }], [20.4, 'say', 'ep_van_pets_2'],
   [24.3, 'sfx', 'radio_on'], [24.7, 'say', 'ep_walkie', { radio: 1 }], ...cues,
 ] });
+/** The Years: seconds before the rush begins, how long the rush is (the sky in render/world/timerace.js runs on it), and when a hand touches her sleeve. */
+export const LEAD = 9.5, RUSH = 28.4, FOUND = LEAD + 26.6;
+const late = (d, cues) => cues.map(([t, ...q]) => [+(t + d).toFixed(2), ...q]);
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   intro: {
-    dur: 41.8, skip: true, wait: true, again: 25.85, /* everybody has watched it to the end before: begin at the window */ // wait: hold on black until every phone has loaded
+    dur: 42.2, skip: true, wait: true, again: 25.85, /* everybody has watched it to the end before: begin at the window */ // wait: hold on black until every phone has loaded
     cues: [
       // Wren's phone, a few minutes ago. No music, only what the phone heard. Milo is still laughing while she films the door.
       [0, 'music', ''], [0.6, 'sfx', 'phone_rec'], [0.6, 'sfx', 'wind_gust'], [1.1, 'say', 'title_dare_1'], [3.25, 'say', 'title_dare_2'], [5.5, 'say', 'title_dare_3'],
@@ -46,17 +52,21 @@ export const SCENES = {
       [26.0, 'say', 'in_ivy_window'], [28.2, 'sfx', 'sting_soft'],
       [29.9, 'music', 'theme-hum', { fade: 0.5, g: 0.6 }], [30.9, 'say', 'in_dex_sister'], [32.4, 'say', 'a0_dex_going'], [32.6, 'sfx', 'torch_on'], [32.85, 'sfx', 'torch_on'], [33.1, 'sfx', 'torch_on'],
       // the gate
-      [33.8, 'music', '', { fade: 0.5 }], [34.4, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [35.2, 'sfx', 'gate_slam', { at: [0, 1, 36], vol: 2.2 }], [35.2, 'shake', 0.7], [35.7, 'say', 'in_gate', { if: 'shut' }],
-      [38.2, 'sfx', 'clock_strike', { at: [0, 18, 9], vol: 2.5 }], [38.2, 'sfx', 'sting_mid'], [38.5, 'music', 'theme-house', { fade: 0.2 }],
+      [33.8, 'music', '', { fade: 0.5 }], [34.4, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [35.2, 'sfx', 'gate_slam', { at: [0, 1, 36], vol: 2.2 }], [35.2, 'shake', 0.7], [35.6, 'say', 'in_gate', { if: 'shut', tight: 1 }],
+      [38.6, 'sfx', 'clock_strike'], [38.6, 'sfx', 'sting_mid'], [38.9, 'music', 'theme-house', { fade: 0.2 }],
     ],
   },
   // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is.
   title: {
-    dur: 7.6,
+    dur: 22.2, skip: true, tries: [4.1, 6.35, 9.0], // when the second hand tries, in seconds: the third is the hardest (shared/clocktry.js)
     cues: [
       [0, 'music', ''], [0.15, 'sfx', 'door_creak', { at: [0, 1.5, 16] }], [1.5, 'sfx', 'door_slam', { at: [0, 1.5, 16], vol: 6 }], [1.5, 'shake', 0.9], [1.8, 'sfx', 'gasp', { vol: 0.6 }],
       [2.3, 'sfx', 'lights_pop', { at: [-6, 6, 11], vol: 0.5 }], [2.7, 'sfx', 'lights_pop', { at: [6, 6, 8], vol: 0.6 }],
-      [4.0, 'sfx', 'clock_strike', { at: [0, 7, 0.5] }], [4.0, 'sfx', 'sting_mid'], [4.0, 'shake', 0.4], [6.7, 'sfx', 'whisper', { at: [2, 6, 14] }],
+      // the clock creaks and never ticks or strikes: the first tick of the night is in a5_wind
+      [3.4, 'say', 'host_clock_1'], [4.1, 'music', 'clock', { fade: 0.05, g: 1.4 }], [4.1, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.6 }], [6.35, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.8 }], [9.0, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 1.3 }], [10.6, 'cue', 'clock_lock'], [10.6, 'shake', 0.7],
+      [11.6, 'say', 'host_clock_2'],
+      // and somebody has been listening from the balcony. He is still being cheerful when she stops him: breath only, it is the one thing she can say
+      [13.9, 'music', 'above', { fade: 0.05, g: 4.5 }], [14.2, 'say', 'host_home'], [15.7, 'sfx', 'small_gasp', { at: [0, 1.2, 10.6] }], [17.4, 'music', '', { fade: 0.05 }], [17.5, 'say', 'hush_shh'],
     ],
   },
   // The lever goes over and the house wakes, window by window. Somebody was standing in the dark with them.
@@ -64,14 +74,14 @@ export const SCENES = {
     dur: 11.9, skip: true,
     cues: [
       [0, 'music', '', { fade: 0.3 }], [0.1, 'sfx', 'clunk', { at: [-14, -3.6, 7.6] }], [0.7, 'sfx', 'lights_buzz', { at: [-14, -3.6, 7.6] }],
-      [2.2, 'sfx', 'power', { at: [0, 4, 20] }], [2.2, 'shake', 0.35], [2.6, 'sfx', 'clunk', { at: [-12, 5, 18] }], [3.0, 'sfx', 'clunk', { at: [10, 5, 18], rate: 0.9 }], [3.4, 'sfx', 'clunk', { at: [0, 8, 18], rate: 0.8 }], [3.9, 'sfx', 'clock_strike', { at: [0, 18, 9], vol: 0.8 }],
+      [2.2, 'sfx', 'power', { at: [0, 4, 20] }], [2.2, 'shake', 0.35], [2.6, 'sfx', 'clunk', { at: [-12, 5, 18] }], [3.0, 'sfx', 'clunk', { at: [10, 5, 18], rate: 0.9 }], [3.4, 'sfx', 'clunk', { at: [0, 8, 18], rate: 0.8 }], [3.9, 'sfx', 'clock_strain', { at: [0, 18, 9], vol: 1.4 }],
       [3.7, 'sfx', 'radio_on'], [4.0, 'say', 'a2_power_wren', { radio: 1 }],
       [8.2, 'sfx', 'lights_pop', { at: [-14, -2, 6], vol: 0.3 }], [8.8, 'sfx', 'lights_pop', { at: [-17, -2, 6], vol: 0.3 }], [9.8, 'cue', 'stomach', { at: [-20.4, -3.4, 6.2] }], // and then nothing at all
     ],
   },
   // The film runs on into tonight. The first is for a party the Hush has caught, the second for one she never touched.
-  odette: { dur: 17, skip: true, cues: her(0) },
-  odette_ger: { dur: 23, skip: true, cues: her(6) },
+  odette: { dur: 17 + NAME, skip: true, cues: her(0) },
+  odette_ger: { dur: 23 + NAME, skip: true, cues: her(6) },
   lift: { dur: 16.8, skip: true, cues: [
     [0, 'music', '', { fade: 0.5 }], [0.1, 'sfx', 'crank'], [0.7, 'sfx', 'gear_grind', { vol: 0.5 }], [2.2, 'sfx', 'gear_grind', { vol: 0.45, rate: 0.9 }], [3.5, 'sfx', 'clock_unlock'], [3.9, 'sfx', 'servant_bell'], [4.4, 'sfx', 'gate_creak', { vol: 0.6 }],
     [5.2, 'cue', 'pendulum'], [6.6, 'sfx', 'clock_strike', { vol: 0.8 }], [6.7, 'cue', 'strings_all'], [6.7, 'shake', 0.25], [7.7, 'say', 'a7_keeper_start_1'],
@@ -84,15 +94,20 @@ export const SCENES = {
   replay_thorne: gold(12, [1.8, 'say', 'mem_thorne'], [6.6, 'sfx', 'engine_die', { at: [-14.5, 1, -44], vol: 0.3, rate: 1.2 }]),
   replay_latch: gold(14, [1.2, 'say', 'mem_latch']),
   // A hundred years come back at once. The sky does the counting (render/world/timerace.js): it lands on one still morning at 23.5 s. The music is the score's own.
-  years: { dur: 28.4, skip: true, cues: [
+  // Before it, in the quiet, somebody gets to a hundred; and when it has stopped, she is found.
+  years: { dur: FOUND + 21.1, skip: true, cues: [
+    [1.65, 'say', 'om_hundred'], [4.4, 'sfx', 'small_gasp', { at: [-2.7, 21, -23] }], [7.1, 'say', 'om_ready'],
+    ...late(LEAD, [
     [0.7, 'say', 'yr_odette_hold'], [5.4, 'say', 'yr_wren_sun', { over: 0.7 }],
     [12.4, 'say', 'yr_gerald', { if: 'ger' }],
     ...[12.0, 13.6, 15.2, 16.8, 18.2].map(t => [t, 'sfx', 'knock', { if: 'noger', at: [-9, 17, -20], vol: 0.8 }]), [12.4, 'say', 'yr_knock_1', { if: 'noger' }], [19.4, 'say', 'yr_knock_2', { if: 'noger' }],
     [20.4, 'say', 'yr_pip_nine_1'], [24.3, 'say', 'yr_pip_nine_2'],
+    ]),
+    ...late(FOUND, [[1.2, 'say', 'om_found'], [3.7, 'say', 'om_pip_found'], [4.2, 'music', 'dawn', { fade: 2.5, g: 0.4 }], [9.7, 'say', 'om_pip_stop'], [12.5, 'cue', 'string_fall', { vol: 0.6 }], [15.7, 'say', 'a7_odette_onemore']]),
   ] },
   // Somebody held on. Everyone in their place, for ever; and then somebody else's dare.
-  minute: { dur: 21.6, skip: true, cues: [
-    [0.8, 'say', 'end_stay_1'], [4.8, 'say', 'end_stay_2'], [9.0, 'sfx', 'clock_strike', { vol: 0.5 }], [11.3, 'sfx', 'clock_strike', { vol: 0.7, rate: 0.8 }], [14.6, 'say', 'end_stay_kid', { radio: true }], [18.4, 'say', 'end_stay_voice'], [21.0, 'sfx', 'door_slam', { at: [0, 1.5, 15] }],
+  minute: { dur: 27.4, skip: true, cues: [
+    [0.8, 'say', 'end_stay_1'], [4.8, 'say', 'end_stay_2'], [9.0, 'sfx', 'clock_strike', { vol: 0.5 }], [11.3, 'sfx', 'clock_strike', { vol: 0.7, rate: 0.8 }], [13.7, 'say', 'om_again'], [20.4, 'say', 'end_stay_kid', { radio: true }], [24.2, 'say', 'end_stay_voice'], [26.8, 'sfx', 'door_slam', { at: [0, 1.5, 15] }],
   ] },
   // She asked for it to be over, and he puts it down.
   morning: { dur: 65.6, skip: true, cues: [
@@ -102,15 +117,17 @@ export const SCENES = {
   // Two endings. Somebody has been waiting at that gate since 1986; or nobody found him, and there is one more light on.
   home: van(57.2, [28.4, 'music', 'dawn', { fade: 1, g: 0.35 }], [29.2, 'say', 'ep_donna_1'], [31.6, 'say', 'ep_donna_2'], [36.4, 'say', 'ep_donna_3'], [40.8, 'say', 'ep_donna_4'], [43.8, 'say', 'ep_donna_5'], [47.8, 'sfx', 'cloth', { at: [-0.9, 1.2, 43.6] }], [47.6, 'music', 'dawn', { fade: 1, g: 0.75 }], [52.0, 'say', 'ep_donna_6']),
   van: van(41.2, [27.6, 'music', '', { fade: 2 }], [29.6, 'say', 'ep_window'], [37.8, 'sfx', 'lights_pop', { at: [0, 12.4, 16], vol: 0.5 }]),
-  truth: { dur: 41.2, skip: true, cues: [
+  truth: { dur: 50, skip: true, cues: [
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [0.7, 'sfx', 'drag'], [1.1, 'say', 'a6_replay_1'], [5.1, 'sfx', 'drag'], [5.4, 'say', 'a6_replay_2'], [10.6, 'sfx', 'drag'], [11.0, 'say', 'a6_replay_3'], ...after(16.2),
   ] },
-  truth_free: { dur: 31.5, skip: true, cues: [
+  truth_free: { dur: 40.3, skip: true, cues: [
     [0, 'music', '', { fade: 0.6 }], [0.5, 'loop', 'projector'], [1.3, 'say', 'a6_replay_none'], [2.5, 'sfx', 'brass_punch', { vol: 0.5 }], ...after(6.5),
   ] },
 };
 /** Where the intro leaves each player: far enough in that the camera behind them is inside the gate too. */
 export const START = { x: slot => (slot % 4) * 1.1 - 1.65, z: 32.7 };
+/** Where One More stands in the tower and counts, with its face to the east wall, until the night can move. */
+export const ONE_MORE = { x: 9.7, y: 20, z: -24.4, yaw: -Math.PI / 2 };
 /** Where the epilogue leaves everybody: in front of the van, in the order they joined. */
 export const VAN_SPOT = [[-2.0, 40.5], [-2.75, 39.7], [-2.6, 41.4], [-3.4, 40.6]];
 /** Seconds a line is likely to take when no recording says otherwise. */

@@ -35,7 +35,7 @@ export function createSession({ transport = null, me, create = false, gives = fa
   const out = emitter();
   let list = [], state = null, sim = null, status = null, left = false;
   let auth = { term: 0, slot: 99, id: null }; // whose word we follow
-  let hostHeard = now(), hostLeft = false, lastTick = now(), doubtUntil = 0, waited = 0; // waited: time this phone was really listening, so a phone that freezes while it loads does not give up
+  let hostHeard = now(), hostLeft = false, lastTick = now(), doubtUntil = 0, alone = 0, waited = 0; // waited: time this phone was really listening, so a phone that freezes while it loads does not give up
   let acc = 0, lastFast = 0, lastSlow = 0, lastFull = 0, lastHello = -1e9, lastPose = 0, lastRoster = 0;
   let pose = null, intents = [], sentKeys = new Map(), goneKeys = [], fastT = -1;
 
@@ -214,7 +214,8 @@ export function createSession({ transport = null, me, create = false, gives = fa
 
   function clientTick(t, gap) {
     if (auth.id === null) {
-      if ((waited += Math.min(gap, 250)) > (transport.peers.size ? NO_ANSWER : NO_ROOM)) setStatus('noroom'); // somebody is there but busy building the house: wait longer
+      if (transport.online && !transport.peers.size) alone += Math.min(gap, 1000);
+      if ((waited += Math.min(gap, 1000)) > (transport.peers.size ? NO_ANSWER : NO_ROOM)) setStatus('noroom'); // somebody is there but busy building the house: wait longer
     } else if (t - hostHeard > 1500 || hostLeft) {
       setStatus('migrating');
       if (takeoverDue(t)) return becomeHost(auth.term + 1);
@@ -283,6 +284,7 @@ export function createSession({ transport = null, me, create = false, gives = fa
     /** whose phone runs the house */ get hostId() { return auth.id; },
     get term() { return auth.term; },
     get status() { return status; },
+    /** Nobody at all is behind this code, so far. It goes on knocking. */ get unanswered() { return status === 'connecting' && alone > 5000 && !transport.peers.size; },
     sendPose(p) { if (sim) sim.pose(mine().pid, p); else pose = p; },
     sendIntent(i) { if (sim) sim.intent(mine().pid, i); else intents.push(i); },
     /** Host only: everyone gets the exact state now, before this phone does something slow. */

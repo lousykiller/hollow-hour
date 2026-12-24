@@ -6,7 +6,7 @@ import { mix, smooth } from '../kit.js';
 import { children, figure } from './shapes.js';
 
 const at = id => cueAt('power', id), all = id => SCENES.power.cues.filter(q => q[2] === id).map(q => q[0]), END = SCENES.power.dur;
-const HUM = at('lights_buzz'), FRONT = at('power') - 0.12, WAKE = [at('power') + 0.05, ...all('clunk').slice(1), at('clock_strike')], KIDS = 4.75, [B1, B2] = all('lights_pop'), DOWN = B1 - 0.35, GURGLE = at('stomach');
+const HUM = at('lights_buzz'), FRONT = at('power') - 0.12, WAKE = [at('power') + 0.05, ...all('clunk').slice(1), at('clock_strain')], KIDS = 4.75, [B1, B2] = all('lights_pop'), DOWN = B1 - 0.35, GURGLE = at('stomach');
 const HE = [-20.5, 6.2], WL = [-4.2, 7.35], WR = [4.2, 7.35]; // where he stands; the two windows upstairs
 
 export default function power(c) {

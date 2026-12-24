@@ -14,7 +14,7 @@ import { createReport } from './ui/report.js';
 import { createPanels } from './ui/panels/index.js';
 import { memory } from './ui/panels/badges.js';
 import { CHAPTERS, chapterState } from './sim/chapters.js';
-import { ACTS } from './ui/text.js';
+import { ACTS, NET } from './ui/text.js';
 import { createGame, BUILD, line } from './game.js';
 import { loadNights, loadCrash, endNight } from './nights.js';
 import { canResume, resumeState } from './sim/resume.js';
@@ -120,7 +120,7 @@ ui.on('chapter', async ({ k, solo, bots = 0 }) => { try { const from = await cha
 ui.on('start', () => { game?.send({ t: 'ready', on: true }); game?.send({ t: 'start' }); game?.session.claim(); game?.session.flush(); });
 ui.on('leave', home); ui.on('title', home); ui.on('again', home); ui.on('retry', () => { const c = room || normalizeRoomCode(location.hash.slice(1)); c ? start({ code: c }) : title(); });
 ui.on('use', ({ id }) => game?.press(id)); ui.on('hold', ({ id, on, hand }) => on ? game?.press(id, hand) : game?.release(id));
-ui.on('slam', ({ id }) => game?.press(id)); ui.on('brace', ({ id, on }) => on ? game?.press(id) : game?.release(id)); ui.on('mash', ({ id }) => game?.send({ t: 'mash', id }));
+ui.on('slam', ({ id, aim }) => game?.press(id, undefined, aim)); ui.on('brace', ({ id, on }) => on ? game?.press(id) : game?.release(id)); ui.on('mash', ({ id }) => game?.send({ t: 'mash', id }));
 ui.on('breath', ({ on }) => game?.send({ t: 'breath', on })); ui.on('emote', ({ k }) => game?.send({ t: 'emote', k })); ui.on('say', ({ k }) => game?.send({ t: 'say', k })); ui.on('hint', () => game?.send({ t: 'hint' }));
 const mic = createMic({ gameLevel: () => audio.level?.() ?? -100, onState: s => {
   ui.listening(s === 'listening'); if (s === 'listening') ui.toast('Real voice is on. Stay quiet for three seconds while it learns the room.', 'ear');
@@ -139,7 +139,9 @@ async function enter() { // the host opened the door
 
 // how fast this phone shows pictures when there is nothing to draw: 30 a second in Low Power Mode
 const rests = [], idle = () => rests.length > 20 ? rests.sort((a, b) => a - b)[rests.length >> 1] : 16.7;
+let asked = null;
 function frame(t) {
+  if (mode === 'lobby' && game && asked !== game && game.session?.unanswered) { asked = game; ui.show('connecting', { busy: false, error: NET.slow }); } // most likely a typing mistake: say so early, and go on knocking
   requestAnimationFrame(frame); const began = performance.now(), dt = Math.min(0.1, (t - last) / 1000 || 0.016); if (!building && last && rests.length < 240 && !document.hidden) rests.push(t - last); last = t;
   let view = null;
   if (game) {

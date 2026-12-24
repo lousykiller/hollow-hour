@@ -334,6 +334,12 @@ export function createHush({ quality = 2 } = {}) {
   }
   const FL = WR[1] - 0.385; // wrist to the tip of the long finger
   const hushing = (A) => hand(A, 2, 0.052, -0.058 - FL, -0.215, -0.105, 1, 0.0, -1, 0, -0.25, 0.75, -1, 0.35);
+  // s.raise: take that many seconds over it. The hands come up in front of her, and the fingers turn over on the way
+  let rise = null;
+  function lift(q) {
+    rise ||= ARMS.map(A => ({ pos: A.pos.clone(), f: A.f.clone(), n: A.n.clone(), pole: A.pole.clone() })); const b = Math.sin(q * PI);
+    ARMS.forEach((A, i) => { const R = rise[i], far = 1 - Math.max(0, R.f.dot(A.tf)); A.pos.lerpVectors(R.pos, A.tp, q); A.pos.z -= 0.22 * b * far; A.f.lerpVectors(R.f, A.tf, q); A.f.z -= 0.9 * b * far; A.f.normalize(); A.n.lerpVectors(R.n, A.tn, q).normalize(); A.pole.lerpVectors(R.pole, A.tq, q).normalize(); solve(A, 0); });
+  }
   function solve(A, k) { // two bones to a point, elbow toward the pole
     A.pos.lerp(A.tp, k); A.f.lerp(A.tf, k).normalize(); A.n.lerp(A.tn, k).normalize(); A.pole.lerp(A.tq, k).normalize();
     const sh = bones[A.sh], el = bones[A.el], ha = bones[A.ha], pm = M[par[A.sh]];
@@ -456,7 +462,7 @@ export function createHush({ quality = 2 } = {}) {
       case 14: hand(AL, 0, 0.98, 2.06 - w, -0.1, 0.35, 0.9, -0.2, 1, -0.3, -0.1, 0.4, -1, 0.3); break;
       case 11: hand(AL, 0, 0.3, 0.42, -0.42, -0.35, -0.75, -0.5, -0.4, 0.2, 0.9, 1, -0.1, 0.5); break;
     }
-    const kf = snap ? 1 : ease(k, h); solve(AR, kf); solve(AL, kf); skirt();
+    const kf = snap ? 1 : ease(k, h); if (s.raise && at < s.raise && !snap) lift(smooth(0, 1, at / s.raise)); else { rise = null; solve(AR, kf); solve(AL, kf); } skirt();
     mat.userData.u.uSuck.value = fm.userData.u.uSuck.value = suck; glow.visible = sing > 0.03; glow.material.opacity = 0.16 * sing;
   }
   // the crinoline keeps itself upright whatever the hips do, and folds up like a paper lantern when she sinks
