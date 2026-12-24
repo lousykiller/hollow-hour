@@ -1,7 +1,8 @@
 // MR. LATCH. Many tailcoats waltz; one of them is him. Light makes the false ones scatter and holds the real one. Two beams pin him.
+import { few, nearly } from './util.js';
 import { pulled } from './pull.js';
 import { LATCH } from '../../shared/foes.js';
-import { caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, sees, yawTo, turn, wrap, canCatch, size, TAU, knows, learn, teach, few, nearly } from './util.js';
+import { caseOf, released, release, later, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, caught, by, lit, sees, yawTo, turn, wrap, canCatch, size, TAU, knows, learn, teach } from './util.js';
 const C = { x: 20, z: -10, y: 0 };
 // The waltz is a pure function of time and slot, so nothing about it needs to be synced or can drift.
 const orbit = (i, n, t) => { const ring = i % 2, a = i / n * TAU + t * (ring ? -0.36 : 0.3), rx = ring ? 6.6 : 3.7, rz = ring ? 7.4 : 4.2, w = 0.5 * Math.sin(t * 1.7 + i); return { x: C.x + Math.cos(a) * (rx + w), z: C.z + Math.sin(a) * (rz + w), spin: a * 2 + t * 1.5 }; };
