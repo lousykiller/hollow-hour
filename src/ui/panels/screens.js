@@ -23,7 +23,7 @@ const first = t => (Array.isArray(t) ? t[0] : t) ?? '';
 /** Some clues are written anew every game. The panels hand us the night as it is. */
 let night = null; export const tonight = s => { night = s; };
 export const words = id => (night && told(id, night)) || first(SCRIPT[id]?.text ?? LINES[id]?.text);
-export const titleOf = id => LINES[id]?.title ?? (id.startsWith('ge_note') ? 'A note pushed through the wall' : 'A note');
+export const titleOf = id => LINES[id]?.title ?? (/^ge_note_(five|more)$/.test(id) ? 'Another note, pushed through after it' : id.startsWith('ge_note') ? 'A note pushed through the wall' : 'A note');
 // Sage's pencil line in the margin: on her phone only, an observation and never the answer (shared/powers.js).
 const margin = (ctx, s, id) => (MARGIN[id] && s.players[ctx.me()]?.char === 'sage' ? h('span.hp-pencil', MARGIN[id]) : null);
 const clue = (ctx, s, id) => (s.found.includes(id) ? h('p.hp-clue', h('b', titleOf(id)), words(id), margin(ctx, s, id)) : null);
@@ -214,11 +214,11 @@ function choice(ctx, d) {
 }
 
 // ---- notes, guest book, casebook
-const NAME = { suet: 'Mr. Suet, cook', nettle: 'Nanny Nettle', thorne: 'Thorne, gardener', latch: 'Mr. Latch, butler' };
+const NAME = { suet: 'Mr. Suet, cook', nettle: 'Nanny Nettle', thorne: 'Thorne, gardener', latch: 'Mr. Latch, butler', onemore: 'One More' };
 function guestPages(s) {
   const pages = bookPages(s), out = s.puz.book.out ?? {}, ps = Object.entries(s.players), sign = words('gb_signout').replace(/^DEPARTED, /, '');
   const L = s.settings.last, who = L?.chars?.length ? L.chars.map(c => c[0].toUpperCase() + c.slice(1)).join(', ') : 'You';
-  return [...(L ? [h('div.hp-case', h('b', words('gb_again')), h('span', `${who}. Arrived 11:40. Departed at first light.`), h('span', words(L.home ? 'gb_again_home' : 'gb_again_morning')))] : []), h('div.hp-guests', h('small', 'ARRIVED'), h('small', 'DEPARTED'), ...pages.flatMap(p => [h('span', NAME[p.id]), h('span.out', p.departed ? '3:07' : '')]), ...(s.flags.gerald_found ? [h('span', 'Gerald, by the wall'), h('span.out', '')] : []), ...ps.flatMap(([id, q]) => [h('span.wet', nameOf(q)), h('span.out', out[id] ? sign : '')])),
+  return [...(L ? [h('div.hp-case', h('b', words('gb_again')), h('span', `${who}. Arrived 11:40. Departed at first light.`), h('span', words(L.home ? 'gb_again_home' : 'gb_again_morning')))] : []), h('div.hp-guests', h('small', 'ARRIVED'), h('small', 'DEPARTED'), ...pages.flatMap(p => [h('span', NAME[p.id]), h('span.out', p.departed ? (p.id === 'onemore' ? '3:08' : '3:07') : '')]), ...(s.flags.gerald_found ? [h('span', 'Gerald, by the wall'), h('span.out', '')] : []), ...ps.flatMap(([id, q]) => [h('span.wet', nameOf(q)), h('span.out', out[id] ? sign : '')])),
     ...pages.map(p => h('div.hp-case', ...p.lines.map((l, i) => (i ? h('span', words(l)) : h('b', words(l))))))];
 }
 function guestbook(ctx) {

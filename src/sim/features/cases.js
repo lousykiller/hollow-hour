@@ -186,5 +186,8 @@ export const guestbook = {
 /** What the guest book may show. Pure over state. Each line is a text id. */
 export function bookPages(state) {
   const act = state.act, met = { suet: act >= 2, nettle: act >= 3, thorne: act >= 4, latch: act >= 5 };
-  return CASE_IDS.filter(id => met[id]).map(id => { const z = state.puz.case[id]; return { id, lines: ['gb_' + id + '_promise', ...(z.replay ? ['gb_' + id + '_wrong'] : []), ...(z.replay && (z.wrong > 1 || z.ready || z.done) ? ['gb_' + id + '_need'] : []), ...(z.lies ?? []).map(k => `gb_${id}_${k}`)], departed: state.flags[CASE[id].rest] ? 1 : 0 }; });
+  const out = CASE_IDS.filter(id => met[id]).map(id => { const z = state.puz.case[id]; return { id, lines: ['gb_' + id + '_promise', ...(z.replay ? ['gb_' + id + '_wrong'] : []), ...(z.replay && (z.wrong > 1 || z.ready || z.done) ? ['gb_' + id + '_need'] : []), ...(z.lies ?? []).map(k => `gb_${id}_${k}`)], departed: state.flags[CASE[id].rest] ? 1 : 0 }; });
+  // The toy signed in too, once somebody has said what it is called. What it needs is plain after the film, and it goes when everybody goes.
+  const f = state.flags; if (f.onemore_named) out.push({ id: 'onemore', lines: ['gb_onemore_promise', ...(f.film_done ? ['gb_onemore_wrong', 'gb_onemore_need'] : [])], departed: f.dawn ? 1 : 0 });
+  return out;
 }
