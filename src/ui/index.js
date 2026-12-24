@@ -2,6 +2,7 @@
 import { h, emitter } from './dom.js';
 import { icon, iconFor } from './icons.js';
 import { createInput } from './input.js';
+import { hunted } from '../shared/peril.js';
 import { createHud, nameOf } from './hud.js';
 import { createTalk } from './talk.js';
 import { createScreens } from './screens.js';
@@ -132,6 +133,7 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
       if (st !== lastSt || b !== wasBlack) { lastSt = st; wasBlack = b; sync(); }
       const sc = view?.state?.scene; if (tip && view?.state && !screens.name && (!sc || sc.free || sc.k === 'intro' && !sc.data?.wait && view.hostT - sc.t0 > 13)) { tip = false; if (root.classList.contains('tall')) talk.toast('Turn your phone sideways for a bigger view. Or do not. Both work.', 'rotate'); } // never before Wren's video, which is upright
       const me = typeof view?.me === 'object' ? view.me : view?.state?.players?.[view?.me];
+      if (view?.state && !view.menu) inp.hunted(hunted(view.state, typeof view.me === 'object' ? view.me.pid : view.me));
       inp.update(dt, { winded: (me?.stam ?? 1) <= 0.02 });
       if (view?.state && !screens.name) hud.update(view, dt);
     },

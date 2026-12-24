@@ -65,7 +65,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .ctx b{font-size:15px!important;max-width:76px;text-align:center}.ctx .ico{width:30px!important;height:30px!important}.ctx .ring{opacity:1!important}.ctx.calm.on{background:var(--moss)!important}.ctx.calm .ring .v{stroke:var(--verdigris)}.ctx.calm b{font-size:13px!important}.ctx.now.on{animation:now .55s ease-in-out infinite alternate}@keyframes now{to{box-shadow:0 0 0 10px rgba(110,150,130,.4),0 0 34px rgba(140,190,165,.65)}}.calm .ctx.now.on,.noflash .ctx.now.on{animation:none;box-shadow:0 0 0 7px rgba(110,150,130,.5)}
 .ctx.shake.on:not(.calm){animation:shake .16s linear infinite}@keyframes shake{25%{translate:2px -1px}50%{translate:-2px 1px}75%{translate:1px 2px}}.calm .ctx.shake.on{animation:none!important}
 .ctx.hit .ico{animation:thump .14s}@keyframes thump{50%{transform:scale(1.35)}}
-.sprint.using .ring{opacity:1}.sprint .ring .v{stroke:var(--verdigris)}.sprint.low .ring .v{stroke:#ff5a3c}
+@keyframes hh-swap{0%{transform:scale(1.5)}}.sprint.run :is(.ico,b){animation:hh-swap .35s ease-out}.sprint.using .ring{opacity:1}.sprint .ring .v{stroke:var(--verdigris)}.sprint.low .ring .v{stroke:#ff5a3c}
 .hh-round.lit{color:#e4d9bc!important}.torch .ring{opacity:1}.torch .dial,.sprint.using .dial{opacity:.3}.torch.lit{background:var(--lamp)!important;color:var(--ink)!important}.torch.low .ring .v{stroke:#ff5a3c}
 .jump.vault{background:var(--bone)!important;color:var(--ink)!important;animation:beat .5s ease-in-out infinite alternate}@keyframes beat{to{box-shadow:0 0 0 10px rgba(171,160,130,.35),0 0 30px rgba(171,160,130,.6)}}.calm .jump.vault,.noflash .jump.vault{animation:none;box-shadow:0 0 0 6px rgba(171,160,130,.5)}
 .kbm .hh-round kbd{display:block;position:absolute;left:50%;bottom:-7px;transform:translateX(-50%)}
@@ -295,7 +295,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .jump.nudge{animation:beat .6s ease-in-out infinite alternate}
 /* the eyelids are wider than the screen: nothing may ever scroll the interface sideways to reach them */
 .hh,.hh-black{overflow:hidden;overflow:clip}
-.hh-round.back{right:calc(var(--m-r) + var(--jump) + 20px);bottom:calc(var(--m-b) + var(--low) + var(--mini) + 12px);display:none}.hh-round.back.on{display:grid}.lefty .hh-round.back{left:calc(var(--m-l) + var(--jump) + 20px)}
+.hh-round.back{width:44px;height:44px;right:calc(var(--m-r) + var(--jump) + 25px);bottom:calc(var(--m-b) + var(--low) + var(--mini) + 12px);display:none}.hh-round.back :is(b,kbd){display:none!important}.hh-round.back .ico{width:22px;height:22px}.hh-round.back.on{display:grid}.lefty .hh-round.back{left:calc(var(--m-l) + var(--jump) + 25px)}
 .hh:not(.tall) .sets>.set:nth-last-child(-n+3){grid-column:1/-1;grid-template-columns:minmax(0,.5fr) minmax(0,1fr)}
 .mic .hh-ear{opacity:1}.mic .hh-ear::after{content:"";position:absolute;right:1px;top:3px;width:9px;height:9px;border-radius:50%;background:#e2452f;box-shadow:0 0 0 2px #100b08}
 /* a message from Wren's lost phone: the one clean, modern thing in the game */
