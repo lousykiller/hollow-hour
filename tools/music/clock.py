@@ -1,7 +1,7 @@
 """THE CLOCK THAT TRIES (docs/STORY.md): the music for the great clock in the title scene, one piece that starts with the first try.
 The hand reaches three times. The tune reaches with it, one note further each time, and is always dragged back before the last note.
 Then something enormous locks shut (its own sound, past the compressor), and there is nothing at all. Nothing here ticks and nothing rings: the first tick of the night is saved for act 5.
-  python clock.py takes | lock ; python bake.py clock above"""
+  python clock.py takes | lock ; python bake.py clock"""
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from bake import *; from gen import *; from gen import _curl; from concurrent.futures import ThreadPoolExecutor
 from horror import norm
@@ -67,11 +67,6 @@ def clock(): # up to the moment before the lock
 def lock(): # audio.cue('clock_lock'): it skips the compressor, like a scare
     y = parts()[1][int(HIT * SR):int(END * SR)]; y = filt(np.tanh(filt(y, 'high', 34) * 1.25), 'low', 9000) * .6; y[:60] *= np.linspace(0, 1, 60)[:, None]; y[-400:] *= np.linspace(1, 0, 400)[:, None]; save(f'{OUT}/s-clock_lock.m4a', y, '-c:a', 'aac', '-b:a', '192k', '-movflags', '+faststart')
     p = OUT + '/index.json'; d = json.load(open(p)); d['sounds']['clock_lock'] = ['s-clock_lock.m4a', round(len(y) / SR, 2), 1.15, 1]; d['v'] = int(time.time()); json.dump(d, open(p, 'w'), separators=(',', ':'))
-def above(): # the Hush on the balcony, and nobody has seen her: one thin cold thread of sound that keeps tightening and never arrives. The scene cuts it
-    n = int(14 * SR); T = np.arange(n) / SR - 2; g = lambda x, k: x / (np.sqrt((x[4 * SR:] ** 2).mean()) + 1e-9) * np.interp(T, *zip(*k))[:, None]                  # two seconds of run-up, so the bows are already moving when it begins
-    hi = play('slow', [(0, 14, 87, .55), (0, 14, 88, .55)], 60, 14); glass = bend(play('violin', [(1, 13, 94, .4), (2, 12, 95, .45)], 60, 14), np.interp(T, [0, 4, 12], [0, .5, 1])); throat = filt(play('oohs', [(0, 14, 63, .4), (0, 14, 64, .4)], 60, 14), 'low', 1500)
-    x = g(wow(hi, 24, 1.1, 3), [(0, .25), (1, .55), (4.4, 1), (12, 1)]) + g(filt(glass, 'high', 900), [(.5, 0), (4.4, .9), (12, 1)]) * .6 + g(wow(throat, 30, .6, 5), [(.8, 0), (4.4, .7), (12, 1)]) * .6
-    return hall(x, 3, .5, 6500)[2 * SR:] * np.interp(T[2 * SR:], [0, .5, 12], [0, 1, 1.15])[:, None]
 if __name__ == '__main__':
     if sys.argv[1] == 'takes': print(*takes(), sep='\n')
     if sys.argv[1] == 'lock': lock()

@@ -11,7 +11,6 @@
  "odette": "odette-11fce34abe.mp3",
  "workshop": "workshop-41b425eb08.mp3",
  "keeper": "keeper-a7b74a334f.mp3",
- "chase": "chase-9c15a70e29.mp3",
  "den": "den-d9fc68ca04.mp3",
  "dawn": "dawn-3da5d16b50.mp3",
  "credits": "credits-4ef59da4c5.mp3",
@@ -33,5 +32,12 @@
  "tense-clock": "tense-clock-5d75c8e166.mp3",
  "build-1": "build-1-3e365ca0a3.mp3",
  "build-2": "build-2-155bc12d5b.mp3",
- "build-3": "build-3-27a2e0cc56.mp3"
+ "build-3": "build-3-27a2e0cc56.mp3",
+ "p-hush": "p-hush-ed5bdc75a5.mp3",
+ "s-suet": "s-suet-c45f56b429.mp3",
+ "g-suet": "g-suet-8a422cb473.mp3",
+ "s-wren": "s-wren-68e900e028.mp3",
+ "g-wren": "g-wren-1b8eca6ea3.mp3",
+ "s-arms": "s-arms-96ba8b0456.mp3",
+ "g-arms": "g-arms-e10bcc5b57.mp3"
 }
