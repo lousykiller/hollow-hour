@@ -7,7 +7,7 @@ const R = 70, ARM = 46;
 export function createGrip({ inp, snd }) {
   const r = ring(), knob = h('i.knob'), arm = h('i.arm'), rail = h('i.rail'), say = h('b.say'), pic = h('i.pic'), way = h('i.way', h('u'), h('u'), h('u'));
   const el = h('div.hh-grip', { 'data-solid': true, hidden: true }, h('i.plate'), r, rail, arm, way, knob, pic, say); let G = null, total = 0;
-  const words = () => { const { g, me } = G; return me?.stuck ? 'IT IS STUCK' : G.freed > 0 ? 'AGAIN!' : g.then && G.T.n >= g.open ? g.then : g.ask || ''; };
+  const words = () => { const { g, me } = G; return me?.stuck ? 'IT IS STUCK' : G.freed > 0 ? 'AGAIN!' : me?.free ? g.free : g.then && Math.max(G.T.n, me?.n || 0) >= g.open ? g.then : g.ask || ''; };
   return {
     el, on: q => G?.q === q, get busy() { return G?.q; },
     take(q, g, x, y, T) {
@@ -29,7 +29,7 @@ export function createGrip({ inp, snd }) {
       if (g.k === 'turn') { if (Math.hypot(dx, dy) > 12 && !me?.stuck) G.ang = Math.atan2(dy, dx); kx = Math.cos(G.ang) * ARM; ky = Math.sin(G.ang) * ARM; arm.style.transform = `rotate(${G.ang}rad)`; }
       else if (g.k === 'pull') ky = clamp(dy, -ARM, ARM); else if (g.k === 'swipe') kx = clamp(dx, -ARM, ARM);
       knob.style.transform = `translate(${kx.toFixed(1)}px,${ky.toFixed(1)}px)`; setVar(r, '--p', f.toFixed(3)); setText(say, words());
-      const learnt = G.busy > 14 && G.idle < 1.2 && T.n > 0.6, held = g.then && T.n >= g.open; setCls(el, 'sure', learnt && !me?.stuck && G.freed <= 0 && !held); setCls(el, 'still', held || g.k === 'hand' || calm); setCls(el, 'stuck', !!me?.stuck); // the film is the thing to look at: its crank moves down into the corner, and the thumb may stay where it is
+      const learnt = G.busy > 14 && G.idle < 1.2 && T.n > 0.6, held = g.then && Math.max(T.n, me?.n || 0) >= g.open; setCls(el, 'sure', learnt && !me?.stuck && G.freed <= 0 && !held); setCls(el, 'still', held || g.k === 'hand' || calm); setCls(el, 'stuck', !!me?.stuck); // the film is the thing to look at: its crank moves down into the corner, and the thumb may stay where it is
       const film = showing && G.q.id.startsWith('film:'), sx = film ? area.x + area.w - R : G.cx, sy = film ? area.y + area.h - R : G.cy; setPos(el, sx - R, sy - R);
       return { x: sx - R, y: sy - R - 26, w: R * 2, h: R * 2 + 26 };
     },
