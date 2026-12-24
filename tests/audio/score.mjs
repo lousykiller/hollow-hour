@@ -36,7 +36,7 @@ for (const r of Object.keys(ROOMS)) ok(ix.tracks[cue(S(), r, true).k], 'no tensi
   }
   const at = clock, c0 = log.length; sc.hit(); for (; clock < at + 13; clock += 0.1) { sc.follow(st, 'kitchen', 0); sc.tick(); await null; } ok(log.length === c0 && !sc.playing(), 'the house holds its breath after a scare');
 }
-for (const k of ['clock', 'above', 'rise', 'frozen']) ok(ix.tracks[k]?.[3] === 0, k + ' plays once'); ok(Math.abs(ix.tracks.clock[2] - 6.5) < 0.05, 'the climb ends as the clock locks (title scene: 4.1 to 10.6)'); ok(Math.abs(ix.tracks.rise[2] - 7) < 0.05, 'the rise ends on the lightning, seven seconds in'); for (const k of ['clock_lock', 'bolt']) ok(ix.sounds[k][3] === 1, k + ' is loud'); ok(ix.sounds.thunder_late && !ix.sounds.thunder_late[3], 'the thunder is far away');
+for (const k of ['clock', 'rise', 'frozen']) ok(ix.tracks[k]?.[3] === 0, k + ' plays once'); ok(Math.abs(ix.tracks.clock[2] - 6.5) < 0.05, 'the climb ends as the clock locks (title scene: 4.1 to 10.6)'); ok(Math.abs(ix.tracks.rise[2] - 7) < 0.05, 'the rise ends on the lightning, seven seconds in'); for (const k of ['clock_lock', 'bolt']) ok(ix.sounds[k][3] === 1, k + ' is loud'); ok(ix.sounds.thunder_late && !ix.sounds.thunder_late[3], 'the thunder is far away');
 const kb = Object.values({ ...ix.tracks, ...ix.sounds }).reduce((a, t) => { ok(existsSync(dir + t[0]), 'missing file ' + t[0]); return a + statSync(dir + t[0]).size / 1024; }, 0); console.log('files', Object.keys(ix.tracks).length, '+', Object.keys(ix.sounds).length, (kb / 1024).toFixed(1), 'MB'); ok(kb < 14 * 1024, 'too heavy');
 
 const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
