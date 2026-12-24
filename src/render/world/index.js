@@ -24,9 +24,9 @@ import { ANCHORS } from '../../shared/anchors.js';
 const BENDS = { westhall: 0.09, easthall: 0.1, gallery: 0.09, foyer: 0.06, yard: 0.07, tower: 0.03, ballroom: 0.1, maze: 0.14, cellar: 0.12, servstair: 0.03, cellarstair: 0.03 };
 
 /** opts: { renderer, scene, quality 0|1|2, map, syncBake, only:[rooms] (dev) } */
-export function createWorldView({ renderer, scene, quality = 2, map, syncBake = false, only = null }) {
+export function createWorldView({ renderer, scene, quality = 2, small = false, map, syncBake = false, only = null }) {
   const { ROOMS, DOORS } = map, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const textures = createTextures({ renderer, scale: quality === 0 ? 0.5 : 1, anisotropy: aniso }), paint = createPaint({ size: quality === 0 ? 1024 : 2048, anisotropy: aniso });
+  const textures = createTextures({ renderer, scale: small || quality === 0 ? 0.5 : 1, anisotropy: aniso }), paint = createPaint({ size: small || quality === 0 ? 1024 : 2048, anisotropy: aniso });
   const matlib = createMatLib(textures, { lambert: quality === 0, paint });
   const group = new THREE.Group(); group.name = 'world'; scene.add(group);
   const mansion = buildMansion(map, matlib, paint, { only }); group.add(mansion.group);

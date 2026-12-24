@@ -1,24 +1,26 @@
 // Did this page die on this phone last time? Phones with little memory close a heavy page without a word, reload it, and close it again.
 // So a mark is kept while the house is being built or played, and taken away when the page ends the normal way. A mark still there
-// at the start means a crash, and from then on this phone gets a lighter house: 1 = small pictures and simple light, 2 = also a smaller screen picture.
+// at the start means a crash, and this phone gets a lighter house: 1 = small surface pictures, which hardly shows, 2 = also simple light and people.
+// It does not stay that way: a new version starts afresh, and a good long visit takes one step back. It used to last two weeks, with a blocky picture.
 const K = 'hh.guard', read = () => { try { return JSON.parse(localStorage.getItem(K)) || {}; } catch { return {}; } }, write = o => { try { localStorage.setItem(K, JSON.stringify(o)); } catch { /* private mode */ } };
 
 /** Old iPhones stop at iOS 16 or older, or have the small screen of an iPhone 8. */
 export function small({ ua = navigator.userAgent, w = screen.width, h = screen.height, cores = navigator.hardwareConcurrency || 4, memory = navigator.deviceMemory || 4 } = {}) {
   const ios = /iPhone|iPod/.test(ua) && ua.match(/OS (\d+)_/); return ios ? +ios[1] <= 16 || Math.max(w, h) <= 667 : memory <= 2 || cores <= 2;
 }
-export function createGuard(now = () => Date.now()) {
-  const start = now(), was = read(), crashed = !!was.open && now() - was.open < 6 * 60e3; let on = false, doing = '';
+export function createGuard(now = () => Date.now(), build = '') {
+  const start = now(), was = read(), past = was.build === build ? was.light || 0 : 0, crashed = !!was.open && now() - was.open < 6 * 60e3; let on = false, doing = '';
   const n = !crashed ? 0 : now() - (was.at || 0) < 10 * 60e3 ? (was.n || 0) + 1 : 1; // crashes in a row
   const died = [...(was.died || []), ...(crashed ? [`${new Date(was.open).toISOString().slice(5, 16)} ${was.doing || '?'}, light ${was.light || 0}`] : [])].slice(-4); // what the page was doing each time it died here, for the phone report
-  const g = { crashed, n, died, light: Math.max(small() ? 1 : 0, Math.min(2, (now() - (was.at || 0) < 14 * 864e5 ? was.light || 0 : 0) + (crashed ? 1 : 0))),
+  const g = { crashed, n, died, light: Math.max(small() ? 1 : 0, Math.min(2, (now() - (was.at || 0) < 14 * 864e5 ? past : 0) + (crashed ? 1 : 0))),
     /** on while the page does something heavy */
     busy(v) { on = v; mark(); },
     /** what the page is doing now, in a word or two: kept, so that after a crash we know where it died */
     say(what) { if (what === doing) return; doing = what; if (on) mark(); },
     /** the picture was lost: the graphics side ran out */
-    lost() { g.light = Math.min(2, g.light + 1); write({ light: g.light, at: now(), died: [...died, `${new Date(now()).toISOString().slice(5, 16)} ${doing}, picture lost`].slice(-4) }); on = false; } };
-  const keep = () => ({ light: crashed || was.light ? g.light : 0, at: crashed ? start : was.at || 0, n: n || was.n || 0, died });
+    lost() { g.light = Math.min(2, g.light + 1); write({ build, light: g.light, at: now(), died: [...died, `${new Date(now()).toISOString().slice(5, 16)} ${doing}, picture lost`].slice(-4) }); on = false; } };
+  const well = () => now() - start > 15 * 60e3 ? 1 : 0; // fifteen minutes without a crash
+  const keep = () => ({ build, light: crashed || past ? Math.max(0, g.light - well()) : 0, at: crashed ? start : was.at || 0, n: n || was.n || 0, died });
   const mark = () => write(on && document.visibilityState !== 'hidden' ? { ...keep(), open: now(), doing: `${doing}, ${Math.round((now() - start) / 6e3) / 10} min in` } : keep());
   mark(); setInterval(() => { if (on) mark(); }, 20000);
   document.addEventListener('visibilitychange', mark); addEventListener('pagehide', () => { on = false; mark(); });

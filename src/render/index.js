@@ -9,30 +9,32 @@ import { createWorldView } from './world/index.js';
 import { createPost } from './post.js';
 import { createRig } from './camera.js';
 import { createPowers } from './powers.js';
+import { createPace, sharpness } from './pace.js';
 
 export { makeLit, shared, LAMPS, CLOCK_SOCKETS };
 
 export function createRender(canvas, opts = {}) {
-  const auto = opts.quality === undefined || opts.quality === 'auto';
+  let auto = opts.quality === undefined || opts.quality === 'auto';
   const mobile = /Mobi|Android|iPhone|iPad/.test(navigator.userAgent), weak = (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
-  const light = opts.light || 0; let tier = light ? 0 : auto ? (weak ? 0 : mobile ? 1 : 2) : +opts.quality;
+  // light (guard.js): 1 = small surface pictures, the same drawing; 2 = simple drawing too
+  const light = opts.light || 0; let tier = light > 1 ? 0 : auto ? (weak ? 0 : mobile ? 1 : 2) : +opts.quality;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.info.autoReset = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x02030a);
   const camera = new THREE.PerspectiveCamera(62, 1, 0.07, 220); camera.rotation.order = 'YXZ';
 
-  const world = createWorldView({ renderer, scene, quality: tier, map: mapdata, syncBake: opts.syncBake, only: opts.only }), { mansion, matlib, fx, roomAt } = world;
+  const world = createWorldView({ renderer, scene, quality: tier, small: light > 0, map: mapdata, syncBake: opts.syncBake, only: opts.only }), { mansion, matlib, fx, roomAt } = world;
   const post = createPost(renderer);
   const rig = createRig(mapdata, { solids: world.solids, doors: world.doors });
 
   const extras = [], hooks = [];
   const powers = createPowers({ scene, rig, fx, renderer }); hooks.push((view, dt, ctx) => powers.update(view, dt, ctx));
-  let frameAvg = 16, goodT = 0, badT = 0, scale = light > 1 ? 0.75 : 1, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
+  const pace = createPace({ tier, top: mobile ? tier : 2, idle: opts.idle }); let scale = 1, stale = false, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
 
   function resize() {
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     const dpr = window.devicePixelRatio || 1;
-    const pr = (tier === 0 ? Math.min(dpr, 1) * (light === 1 ? 1 : 0.8) : tier === 1 ? Math.min(dpr, 1.35) : Math.min(dpr, 2)) * scale;
+    const pr = sharpness(tier, scale, dpr); stale = false;
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     post.setSize(Math.round(w * pr), Math.round(h * pr), tier);
@@ -40,6 +42,7 @@ export function createRender(canvas, opts = {}) {
   resize();
 
   function update(view = {}, dt = 0.016) {
+    if (stale) resize(); // never after drawing: a new size empties the picture, and that showed as a black flash
     const state = view.state || {}, input = view.input || {}, players = state.players || {};
     const me = players[view.me] || Object.values(players)[0] || { ...mapdata.SPAWN, st: 'ok' };
     const snap = firstFrame || !!view.snap;
@@ -62,14 +65,7 @@ export function createRender(canvas, opts = {}) {
     post.render(scene, camera);
     info = { draws: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     firstFrame = false;
-    if (auto && !view.snap) adapt(dt);
-  }
-  function adapt(dt) {
-    if (dt > 0.2) return;
-    frameAvg += (dt * 1000 - frameAvg) * 0.05;
-    badT = frameAvg > 26 ? badT + dt : 0; goodT = frameAvg < 17.5 ? goodT + dt : 0;
-    if (badT > 2.5) { badT = 0; if (scale > 0.75) scale -= 0.12; else if (tier > 0) { tier--; scale = 1; } resize(); }
-    else if (goodT > 8) { goodT = 0; if (scale < 1) { scale = Math.min(1, scale + 0.12); resize(); } else if (tier < 2 && !mobile) { tier++; resize(); } }
+    if (auto && !view.snap && !document.hidden && pace.step(dt)) { tier = pace.tier; scale = pace.scale; stale = true; }
   }
 
   /** Build every shader in the house without freezing the page. The key of a shader includes where it draws to, so the real target is set while they are asked for. */
@@ -102,7 +98,7 @@ export function createRender(canvas, opts = {}) {
       if (k === 'window' || k === 'lightning' || k === 'face') world.lightning();
     },
     get quality() { return tier; }, light,
-    setQuality(q) { tier = q; scale = 1; resize(); },
+    setQuality(q) { auto = false; tier = q; scale = 1; stale = true; },
     stats() {
       return { draws: info.draws, triangles: info.triangles, memory: { ...world.stats(), targetMB: +(post.bytes() / 1048576).toFixed(1), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }, tier, visible: [...world.visible] };
     },
