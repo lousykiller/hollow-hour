@@ -64,6 +64,7 @@ function tell(cast) {
   ].sort((a, b) => a[0] - b[0]) };
   told.set(key, r); return r;
 }
+const over = (dur, at, cues) => ({ dur, skip: true, at, cues: cues(at) });
 /** A scene as it is told tonight. Most are always the same; some depend on who is in the party (data.cast). */
 export const sceneOf = (k, data) => SCENES[k]?.tell ? { ...SCENES[k], ...SCENES[k].tell(data?.cast) } : SCENES[k];
 /** The party as a scene counts it: their characters, in the order they joined. */
@@ -89,6 +90,16 @@ export const SCENES = {
   },
   // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is. Then the friends, one laugh too many, and her.
   title: { tries: TRIES, tell, ...tell(['sage', 'ivy', 'milo', 'dex']) }, // the longest telling. sceneOf() gives the one for tonight's party
+  // It is over, and why (render/cine/stage/over.js). The run from the cook: the guest room door shuts in his face, and he goes back to his stove.
+  over_cook_run: over(11.2, { slam: 1.75, pounds: [2.35, 3.3], hall: 4.1, goes: 6.9, safe: 8.7 }, at => [
+    [0, 'music', '', { fade: 0.3 }], [0.1, 'sfx', 'suet_roar', { at: [0, 2, 14], vol: 0.9 }], [at.slam, 'sfx', 'door_slam', { at: [7, 1.4, 14.1], vol: 4 }], [at.slam, 'shake', 0.6], ...at.pounds.flatMap(t => [[t, 'sfx', 'door_pound', { at: [6.8, 1.4, 14.1], vol: 1.6 }], [t, 'shake', 0.45]]),
+    [at.hall + 0.5, 'say', 'c2_suet_stuck'], [at.safe, 'music', 'safe', { fade: 0.8, g: 0.8 }],
+  ]),
+  // The fight with him: no strings left. The lamps come up, he goes to his own table, and sits down.
+  over_cook: over(13.4, { up: 3.0, lamps: 3.3, sits: 7.4 }, at => [
+    [0, 'music', '', { fade: 0.4 }], [0.35, 'cue', 'cleaver_steel', { at: [-13.6, 0.1, -17], vol: 0.8 }], [1.5, 'sfx', 'suet_grunt', { at: [-14.5, 1, -17.5], vol: 0.7 }], [at.lamps, 'sfx', 'lights_buzz', { at: [-14, 4, -14] }], [at.lamps + 0.5, 'music', 'safe', { fade: 1.2, g: 0.8 }],
+    [at.sits + 0.6, 'say', 'a2_suet_sit_1'], [at.sits + 2.6, 'say', 'a2_suet_sit_2'],
+  ]),
   // The lever goes over and the house wakes, window by window. Somebody was standing in the dark with them.
   power: {
     dur: 11.9, skip: true,
