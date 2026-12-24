@@ -15,7 +15,7 @@ import { planPanel } from './plan.js';
 import { KIDS } from '../../sim/features/jars.js';
 import { RHYTHM } from '../../sim/features/gerald.js';
 import { bookPages } from '../../sim/features/cases.js';
-import { calm, SONG } from '../../sim/features/lib.js';
+import { calm, songOf } from '../../sim/features/lib.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { TABLE, SEAT_AT, PIANO, HOUSE, HOUSE_W, HOUSE_H, RECT, DOLLART, KID, JAR, LID } from './objects.js';
 
@@ -66,11 +66,11 @@ function keyboard(ctx, inst, id) {
   const played = h('div.hp-played', { 'aria-label': 'The last five notes' }, ...[0, 1, 2, 3, 4].map(() => h('i')));
   return { row: h('div.hp-keys', ...keys), played, press, event(e, inst0) { if (e.t === 'note_on' && e.i === inst0 && e.pid !== ctx.me()) press(e.k); }, draw(z) { [...played.children].forEach((n, i) => { const k = z.played[i]; if (n._k !== k) { n._k = k; n.replaceChildren(...(k ? [icon(k)] : [])); } setCls(n, 'on', !!k); }); }, num: n => { const b = keys[n]; if (b) b.dispatchEvent(new PointerEvent('pointerdown', { cancelable: true })); } };
 }
-const PAGE = { a: ['For Pip', 'moon', 'star', 'bird'], b: ['fine', 'star', 'door'] };
+const PAGE = s => ({ a: ['For Pip', ...songOf(s).slice(0, 3)], b: ['fine', ...songOf(s).slice(3)] });
 /** The torn pages as this phone can read them. The other half shows who to ask. */
 function pages(ctx, s) {
   const can = halves(s, ctx.me()), out = [];
-  for (const k of ['a', 'b']) { if (!s.satchel.includes('sheet_' + k)) continue; const [w, ...n] = PAGE[k];
+  for (const k of ['a', 'b']) { if (!s.satchel.includes('sheet_' + k)) continue; const [w, ...n] = PAGE(s)[k];
     if (can.includes(k)) out.push(h(`div.hp-scrap.${k}${can.length < 2 ? '.mine' : ''}`, ...(k === 'a' ? [h('small', w)] : []), ...n.map(i => icon(i)), ...(k === 'b' ? [h('small', w)] : [])));
     else { const ask = Object.keys(s.players).filter(p => s.players[p].st !== 'away' && halves(s, p) === k); out.push(h(`div.hp-scrap.${k}.blot`, h('small', 'Ask'), ...ask.slice(0, 2).map(p => h('i.hp-ask1', { title: nameOf(s.players[p]) }, portrait(s.players[p].char))))); } }
   return out;
@@ -83,7 +83,7 @@ function piano(ctx) {
     draw(s) {
       K.draw(s.puz.piano); const pg = pages(ctx, s); top.replaceChildren(...(pg.length ? pg : [h('p.hp-tip', 'No music on the stand.')])); if (!self.firstChild) self.append(portrait(s.players[ctx.me()]?.char));
       // It has the tune now. It plays it back without you.
-      if (s.flags.piano_done && done === false) { setCls(el, 'haunt', true); off = SONG.map((k, i) => setTimeout(() => { K.press(k); ctx.note(k, 'piano', { vol: 0.5 }); }, 1100 + i * 430)); ctx.closeSoon(3700); } done = !!s.flags.piano_done;
+      if (s.flags.piano_done && done === false) { setCls(el, 'haunt', true); off = songOf(s).map((k, i) => setTimeout(() => { K.press(k); ctx.note(k, 'piano', { vol: 0.5 }); }, 1100 + i * 430)); ctx.closeSoon(3700); } done = !!s.flags.piano_done;
     } };
 }
 function musicbox(ctx) {

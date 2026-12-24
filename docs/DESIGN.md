@@ -144,8 +144,11 @@ The host's game deals these from its seed, so a whole party has the same house a
 | The order of the four books, with the riddle | 24 |
 | Which hour hangs over which gallery clock | 24 |
 | Where the torn music lies | 6 |
+| The order of the song: the torn pages, the stars over Pip's bed, the music box, the great bells, and which line is heard first | 12 |
 
-Kept the same on purpose: the lullaby (recorded, and the finale plays it), which doll belongs in which room and what each resident needs (they are the story), and the hedge maze (footprints, scares and hiding places are fitted to it).
+Her five lines are recorded once each, and each is about one sign, so the first four can come in any order and still rhyme. The door is always last: it is the line the father cut.
+
+Kept the same on purpose: which doll belongs in which room and what each resident needs (they are the story), and the hedge maze (footprints, scares and hiding places are fitted to it).
 
 ## Tasks for the hands
 

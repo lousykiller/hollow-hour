@@ -1,5 +1,5 @@
 // Lights out: the dollhouse, the music box, the wardrobe fort.
-import { P, key, panel, nearP, shuffle, SONG, flag, holding, hands, is, fling, cool, danger, aloud } from './lib.js';
+import { P, key, panel, nearP, shuffle, songOf, flag, holding, hands, is, fling, cool, danger, aloud } from './lib.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { KEYS, playSong, songProgress, nextNote } from './act1.js';
 
@@ -97,13 +97,13 @@ export const musicbox = {
   },
   puz(api, pid, a) { // {k}
     const z = api.state.puz.musicbox, q = api.anchors.nu_musicbox; if (z.wound < 3 || z.ok || !KEYS.includes(a?.k) || !nearP(api, pid, q, 4)) return;
-    api.emit({ t: 'note_on', i: 'musicbox', k: a.k, pid, x: q.x, y: q.y + 1, z: q.z }); const before = songProgress(z), ok = playSong(z, a.k);
-    if (ok) { z.ok = 1; api.stat(pid, 'solves', 1); } else if (before > 0 && songProgress(z) <= before) { z.slips++; api.stat(pid, 'wrong', 1); }
+    api.emit({ t: 'note_on', i: 'musicbox', k: a.k, pid, x: q.x, y: q.y + 1, z: q.z }); const SONG = songOf(api.state), before = songProgress(z, SONG), ok = playSong(z, a.k, SONG);
+    if (ok) { z.ok = 1; api.stat(pid, 'solves', 1); } else if (before > 0 && songProgress(z, SONG) <= before) { z.slips++; api.stat(pid, 'wrong', 1); }
   },
   solve(api) {
     const z = api.state.puz.musicbox; if (z.ok) return [{ go: 'nu_musicbox', wait: 1 }];
     const w = [0, 1, 2].filter(i => z.prog[i] < 1).map(i => ({ go: WIND[i], hold: 'musicbox:wind' + i, secs: 99 }));
-    return w.length ? w : [{ go: 'nu_musicbox', puz: 'musicbox', a: { k: nextNote(z) } }];
+    return w.length ? w : [{ go: 'nu_musicbox', puz: 'musicbox', a: { k: nextNote(z, songOf(api.state)) } }];
   },
 };
 

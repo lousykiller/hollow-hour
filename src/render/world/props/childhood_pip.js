@@ -4,6 +4,7 @@ import { WORLD_TEXT } from '../../../shared/text/world.js';
 import common from './common.js';
 import { block, small, TAU, ROSE, CREAM, DUSK, GOLD, MOSS, INK, mul, grime, dot, eyes, seam, TOYS, STILL, visits } from './childhood_toys.js';
 import { paper, boat } from './childhood_shared.js';
+import { songOf } from '../../../shared/deal.js';
 const T = WORLD_TEXT.childhood, BONE = [0.82, 0.74, 0.58], LIGHTS = [[1.9, 0.7, 0.2], [1.6, 0.35, 0.2], [1.7, 1.1, 0.5], [0.5, 0.9, 1.5]];
 const star = (r, k = 0.42, n = 5) => Array.from({ length: n * 2 }, (_, i) => { const a = i / (n * 2) * TAU, q = i % 2 ? r * k : r; return [Math.sin(a) * q, Math.cos(a) * q]; });
 
@@ -68,11 +69,17 @@ export default {
     B.at({ y: h / 2, rz: 2 }, () => { B.surf('parchment', (u, v) => [(0.5 - u) * w * 1.02 + 0.008, (v - 0.5) * h - 0.01, -0.001], 1, 1, { color: [0.7, 0.6, 0.45] }); B.card('paint', r, 0, 0, -0.006, w, h, { curl: 0.012 }); B.bevel('wood', -w / 2 - 0.01, h / 2 - 0.01, -0.016, w / 2 + 0.01, h / 2 + 0.015, 0.0, 0.004, { color: [0.7, 0.45, 0.3] }); B.tube('linen', [[-w * 0.3, h / 2, -0.004, 0.003], [0, h / 2 + 0.1, -0.004, 0.003], [w * 0.3, h / 2, -0.004, 0.003]], 3, { color: ROSE }); }); B.tube('iron', [[0, h + 0.1, 0.005, 0.005], [0, h + 0.105, -0.025, 0.006]], 5);
   },
 
-  /** The lullaby, stuck on the ceiling in glow stars: moon, star, bird, star, door. Read left to right with your back to the hall. */
+  /** The lullaby, stuck on the ceiling in glow stars: five signs, the door last, in tonight's order. Read left to right with your back to the hall. */
   starsong(P) {
-    const { B } = P, c = [0.34, 0.62, 0.3], at = (i, fn) => B.at({ z: 2.75 - i * 1.375, y: -0.01, x: 0.1 * Math.sin(i * 2), rx: 90, ry: 90 }, fn), flat = (o, k = 1) => B.cut('glowA', o, -0.004, 0, { sides: false, color: mul(c, k) }), poly = l => l.map(([x, y]) => [x * 0.5, y * 0.5]);
-    at(0, () => { const o = []; for (let i = 0; i <= 12; i++) { const a = 0.5 + i / 12 * 2.15 * 1.7; o.push([-Math.sin(a) * 0.46, Math.cos(a) * 0.46]); } for (let i = 12; i >= 0; i--) { const a = 0.62 + i / 12 * 3.4; o.push([-Math.sin(a) * 0.36 + 0.17, Math.cos(a) * 0.37 + 0.04]); } flat(o); }); for (const i of [1, 3]) at(i, () => flat(star(0.42), i === 1 ? 1 : 0.9));
-    at(2, () => { flat(poly([[-0.95, 0.12], [-0.5, 0.2], [-0.1, 0.02], [0.35, 0.1], [0.55, 0.3], [0.78, 0.28], [0.98, 0.14], [0.76, 0.1], [0.6, -0.25], [0.1, -0.45], [-0.4, -0.28]])); flat(poly([[-0.12, 0.08], [0.22, 0.12], [-0.05, 0.85], [-0.42, 0.8]]), 0.8); }); at(4, () => { flat(poly([[-0.5, -0.9], [-0.36, -0.9], [-0.36, 0.5], [0, 0.78], [0.36, 0.5], [0.36, -0.9], [0.5, -0.9], [0.5, 0.56], [0, 0.96], [-0.5, 0.56]])); flat(poly([[-0.24, -0.9], [0.24, -0.9], [0.24, 0.42], [0, 0.6], [-0.24, 0.42]]), 0.35); flat([[0.07, -0.13], [0.1, -0.1], [0.07, -0.07], [0.04, -0.1]], 1.5); });
+    const { B } = P, c = [0.34, 0.62, 0.3], C = P.B, poly = l => l.map(([x, y]) => [x * 0.5, y * 0.5]), at = (b, i, fn) => b.at({ z: 2.75 - i * 1.375, y: -0.01, x: 0.1 * Math.sin(i * 2), rx: 90, ry: 90 }, () => fn((o, k = 1) => b.cut('glowA', o, -0.004, 0, { sides: false, color: mul(c, k) }))), flat = (o, k = 1) => C.cut('glowA', o, -0.004, 0, { sides: false, color: mul(c, k) });
+    const SIGN = {
+      moon: flat => { const o = []; for (let i = 0; i <= 12; i++) { const a = 0.5 + i / 12 * 2.15 * 1.7; o.push([-Math.sin(a) * 0.46, Math.cos(a) * 0.46]); } for (let i = 12; i >= 0; i--) { const a = 0.62 + i / 12 * 3.4; o.push([-Math.sin(a) * 0.36 + 0.17, Math.cos(a) * 0.37 + 0.04]); } flat(o); },
+      star: flat => flat(star(0.42)),
+      bird: flat => { flat(poly([[-0.95, 0.12], [-0.5, 0.2], [-0.1, 0.02], [0.35, 0.1], [0.55, 0.3], [0.78, 0.28], [0.98, 0.14], [0.76, 0.1], [0.6, -0.25], [0.1, -0.45], [-0.4, -0.28]])); flat(poly([[-0.12, 0.08], [0.22, 0.12], [-0.05, 0.85], [-0.42, 0.8]]), 0.8); },
+      door: flat => { flat(poly([[-0.5, -0.9], [-0.36, -0.9], [-0.36, 0.5], [0, 0.78], [0.36, 0.5], [0.36, -0.9], [0.5, -0.9], [0.5, 0.56], [0, 0.96], [-0.5, 0.56]])); flat(poly([[-0.24, -0.9], [0.24, -0.9], [0.24, 0.42], [0, 0.6], [-0.24, 0.42]]), 0.35); flat([[0.07, -0.13], [0.1, -0.1], [0.07, -0.07], [0.04, -0.1]], 1.5); },
+    };
+    at(B, 4, SIGN.door); const four = [0, 1, 2, 3].flatMap(i => ['moon', 'star', 'bird'].map(k => [i, k, P.part(k + i, [0, 0, 0], b => at(b, i, SIGN[k]))]));   // the first four are dealt, so all three signs hang at each place and one of them shows
+    P.when(S => songOf(S.state).join(), v => { const N = v.split(','); for (const [i, k, n] of four) n.visible = N[i] === k; });
     for (let i = 0; i < 22; i++) { const t = i / 21, x = 0.1 * Math.sin(t * 8) + 0.5 * (i % 2 ? 1 : -1) * (0.6 + 0.4 * Math.sin(i * 3)); B.at({ z: 3.3 - t * 6.6, x, y: -0.006, rx: 90, ry: 90 }, () => flat(star(0.035 + 0.012 * (i % 3)), 0.7)); } P.lamp(0, -0.9, 0, [0.45, 0.85, 0.5], 0.4, 4.5);
   },
 
