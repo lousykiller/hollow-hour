@@ -4,7 +4,7 @@ const pw = createRequire(import.meta.url)(execSync('npm root -g').toString().tri
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e => ok(false, 'page error', e.stack.slice(0, 300)));
 const run = js => p.evaluate(`(() => { const g = __hh.game, api = g.sim.api, S = g.sim.state, id = g.session.pid, P = S.players[id]; ${js} })()`), cdp = await p.context().newCDPSession(p);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
-await p.addInitScript(() => addEventListener('pointerdown', e => { window.__id = e.pointerId; }, true)); await p.goto(s.url + '?q=0&explore'); await p.getByText('Play solo').tap(); await p.locator('.start').tap(); await p.waitForFunction('__hh.mode==="play"');
+await p.addInitScript(() => addEventListener('pointerdown', e => { window.__id = e.pointerId; }, true)); await p.goto(s.url + '?q=0&explore'); await p.getByText('Play solo').tap(); await p.locator('.char').first().tap({ timeout: 90000 }); await p.locator('.start').tap(); await p.waitForFunction('__hh.mode==="play"');
 await p.waitForFunction('__hh.game.state.scene && !__hh.game.state.scene.data.wait', null, { timeout: 30000 }).then(() => p.evaluate('__hh.game.sim.api.endScene()')).catch(() => {});
 async function at(step, act, prep, anchor, prompt) {
   await run(`S.scene = null; S.lesson = S.visit = S.chase = null; S.settings.nofoes = 1; S.step = '${step}'; S.act = ${act}; S.stepT = 30; ${prep}; const a = api.anchors['${anchor}'], k = (a.ry || 0) * Math.PI / 180; api.tp(id, a.x - Math.sin(k) * 1.1, a.y || 0, a.z - Math.cos(k) * 1.1, k); P.torch = true;`);
@@ -28,8 +28,13 @@ await run("S.step = 'a5_wind'; S.act = 5"); await p.waitForTimeout(6000); // the
 await at('a5_wind', 5, Z, 'wh_wind', 'wind:0'); const c = await hand('wind:0', 'turn', circle, 4); console.log(c); ok(c?.best > 0.5 && await wound(0), 'a thumb going round winds the clock'); ok(c && !c.left, 'and it goes away when the thumb lifts');
 await at('a5_wind', 5, Z, 'di_wind', 'wind:1'); const r = await hand('wind:1', 'rest', rest, 22); console.log(r); ok(await wound(1), 'a thumb that only rests gets there too, slowly');
 await at('a4_lamps', 4, 'S.puz.lamps.lit = [0, 0, 0, 0]', 'mz_lamp_1', 'lamps:0');
-const m = await hand('lamps:0', 'swipe', stroke, 3); console.log(m); ok(m?.seen && m.best > 0.4 && m.n > 0.5, 'strokes light the match');
+const m = await hand('lamps:0', 'swipe', stroke, 1.8); console.log(m); ok(m?.seen && m.best > 0.4 && m.n > 0.5, 'strokes light the match');
 // the valve in the cellar, for somebody on their own: resting is enough, and then the wheel itself says let go
 await at('a2_valve', 2, "S.flags.power_on = 0; Object.assign(S.puz.fuses, { K: S.puz.deal.fuses.K, G: S.puz.deal.fuses.G, U: S.puz.deal.fuses.U, steam: 0 })", 'ce_valve', 'fuses:valve');
 const v = await hand('fuses:valve', 'valve', rest, 20); console.log(v); await p.waitForTimeout(700); await p.screenshot({ path: '.shots/hands-valve-after.png' }); ok(await run('return S.puz.fuses.steam > 5'), 'a resting thumb opens the valve, and the steam stays when it lifts'); ok(await run("return S.objective?.id === 'a2_valve_up'"), 'and the goal says where to run');
+// the kitchen key, alone, by a slow thumb: when the ring is full the door is open, and not before
+await at('a1_hunt', 1, "S.flags.c1_door = 1; delete S.flags.kitchen_open; delete S.flags.key_f; delete S.flags.key_stuck; api.lock('d_kitchen', 'story'); api.closeDoor('d_kitchen'); api.tp(id, -14, 0, -7.4, 0)", 'c1_end', 'kdoor:force');
+await p.evaluate(() => { window.__ring = []; window.__t0 = __hh.game.state.t; window.__rt = setInterval(() => { const g = __hh.game, r = document.querySelector('.hh-grip:not([hidden]) [style*="--p"]'); __ring.push([+(g.state.t - __t0).toFixed(1), r ? +r.style.getPropertyValue('--p') : null, g.state.flags.key_f || 0, g.state.flags.kitchen_open || 0]); }, 100); });
+const k = await hand('kdoor:force', 'key', 't => [Math.cos(t * 4) * 44 - 44, Math.sin(t * 4) * 44]', 9), log = await p.evaluate('clearInterval(__rt), __ring'); console.log(k, JSON.stringify(log.filter((_, i) => i % 5 === 0)));
+ok(log.some(l => l[3]), 'the kitchen key opens the door'); ok(log.some(l => l[1] > 0.2) && log.every(l => l[1] === null || l[1] < 0.995 || l[3]), 'the ring is never full before the door is open');
 await b.close(); s.close(); console.log(bad ? 'hands failed' : 'hands ok'); process.exit(bad ? 1 : 0);

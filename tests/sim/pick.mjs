@@ -1,0 +1,12 @@
+// node tests/sim/pick.mjs : one player for each character, in the lobby and when somebody comes late or comes back
+import assert from 'node:assert/strict'; import { createSim } from '../../src/sim/index.js';
+const lobby = n => { const s = createSim({ seed: 3, settings: { lobby: 1 } }); s.strict = true; for (let i = 0; i < n; i++) s.addPlayer('p' + i, { slot: i, char: 'milo', name: '' }); return s; };
+const pick = (s, id, k, name) => s.intent(id, { t: 'char', k, ...(name ? { name } : {}) }), who = s => Object.values(s.state.players).map(p => p.char).join(), P = s => s.state.players; let n = 0; const test = (name, f) => { f(); n++; console.log('ok  ', name); };
+test('nobody has picked before a tap', () => { const s = lobby(4); assert.ok(Object.values(P(s)).every(p => !p.pick)); });
+test('the second to ask is refused and keeps their name', () => { const s = lobby(2); pick(s, 'p0', 'dex', 'Brave Dex'); pick(s, 'p1', 'dex', 'Sneaky Dex'); assert.equal(P(s).p0.name, 'Brave Dex'); assert.equal(P(s).p1.pick, 0); assert.equal(P(s).p1.name, ''); pick(s, 'p1', 'ivy', 'Ivy'); pick(s, 'p1', 'dex'); assert.equal(P(s).p1.char, 'ivy'); });
+test('changing your mind frees the first one', () => { const s = lobby(2); pick(s, 'p0', 'dex'); pick(s, 'p0', 'sage'); pick(s, 'p1', 'dex'); assert.equal(who(s), 'sage,dex'); });
+test('leaving the lobby frees them, and coming back asks again', () => { const s = lobby(2); pick(s, 'p1', 'ivy'); s.removePlayer('p1'); pick(s, 'p0', 'ivy'); s.addPlayer('p1', { char: 'ivy', name: 'Ivy' }); assert.equal(P(s).p1.pick, 0); });
+test('whoever never chose gets one that is left, with a name', () => { const s = lobby(4); pick(s, 'p2', 'milo', 'Silly Milo'); s.intent('p0', { t: 'start' }); assert.equal(new Set(who(s).split(',')).size, 4); assert.equal(P(s).p2.char, 'milo'); for (const p of Object.values(P(s))) assert.ok(p.name && p.name.toLowerCase().endsWith(p.char), p.name); });
+test('nobody picked at all, alone', () => { const s = lobby(1); s.intent('p0', { t: 'start' }); assert.equal(P(s).p0.name, 'Milo'); });
+test('a late friend is somebody free, a returning one is who they were', () => { const s = lobby(3); pick(s, 'p0', 'milo'); pick(s, 'p1', 'sage'); pick(s, 'p2', 'dex'); s.intent('p0', { t: 'start' }); s.removePlayer('p1'); s.addPlayer('late', { char: 'sage', name: 'Sage' }); assert.equal(P(s).late.char, 'ivy'); assert.equal(P(s).late.name, 'Ivy'); s.addPlayer('p1', { char: 'milo' }); assert.equal(P(s).p1.char, 'sage'); });
+console.log(n + ' ok');

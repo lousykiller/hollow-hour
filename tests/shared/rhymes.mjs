@@ -1,0 +1,5 @@
+// node tests/shared/rhymes.mjs : the rhyme inside the hiding places. Real places, real words, and never before her first visit.
+import assert from 'node:assert/strict'; import { RHYMES, rhymeAt } from '../../src/shared/rhymes.js'; import { SCRIPT } from '../../src/shared/script.js'; import { ANCHORS } from '../../src/shared/anchors.js';
+for (const [h, r] of Object.entries(RHYMES)) { assert.equal(ANCHORS[h]?.type, 'hide', h); for (const id of [r.id, r.after].filter(Boolean)) assert.ok(SCRIPT[id]?.text, id); assert.equal(rhymeAt({ act: 1, flags: {} }, h), null); assert.equal(rhymeAt({ act: 3, flags: { lesson_hide: 1 } }, h), r.id); assert.equal(rhymeAt({ act: 7, flags: { lesson_hide: 1, morning: 1 } }, h), r.after || r.id); }
+const at = act => Object.keys(RHYMES).filter(h => rhymeAt({ act, flags: { lesson_hide: 1 } }, h)); assert.equal(at(1).length, 2); assert.equal(at(2).length, 5); assert.equal(rhymeAt({ act: 3, flags: { lesson_hide: 1 } }, 'pa_hide'), null);
+console.log('rhymes ok');

@@ -53,20 +53,21 @@ export const fuses = {
 };
 
 // The serving hatch between the dining room and the kitchen. Ring and he comes to it, and while he listens there he hears little else, so
-// the others can slip past behind him. Nobody has to: he can always be sneaked past. Let go, and he stays LINGER seconds (longer for somebody on their own).
-// After HATCH_S he hands out a plate, slams it, and goes back to his rounds. state.puz.hatch = { until, t, off }. foes/suet.js reads until.
-export const HATCH_S = 22, LINGER = [9, 3], HATCH_REST = 9;
+// the others can slip past behind him. Nobody has to: he can always be sneaked past. Two or three good pulls (RING_S) and he comes and stays LINGER seconds, hands on
+// the sill, whether or not anybody is still there: long enough for somebody on their own to walk round and through the kitchen. Then he hands out a plate, slams it, and
+// goes back to his rounds. state.puz.hatch = { until, t, off, on }. foes/suet.js reads until.
+export const RING_S = 3, LINGER = [26, 18], HATCH_REST = 6;
 const PASSING = ['a2_sneak', 'a2_fuses', 'a2_valve'];
 export const hatch = {
   id: 'hatch',
-  init(api) { api.state.puz.hatch = { until: 0, t: 0, off: 0 }; },
-  prompts(api, pid, out) { const z = api.state.puz.hatch; if (z && is(api, ...PASSING) && !api.state.flags.power_on && api.t > z.off) P(api, pid, out, 'hatch', 'ring', 'di_hatch', 'Ring for the cook', { hold: 99, icon: 'bell', pri: 2, p: z.t / HATCH_S }); },
+  init(api) { api.state.puz.hatch = { until: 0, t: 0, off: 0, on: 0 }; },
+  prompts(api, pid, out) { const z = api.state.puz.hatch; if (z && is(api, ...PASSING) && !api.state.flags.power_on && !z.on && api.t > z.off) P(api, pid, out, 'hatch', 'ring', 'di_hatch', 'Ring for the cook', { hold: 99, icon: 'bell', pri: 2, p: Math.min(1, z.t / RING_S) }); },
   step(api, dt) {
-    const z = (api.state.puz.hatch ??= { until: 0, t: 0, off: 0 }), q = api.anchors.di_hatch; if (!is(api, ...PASSING)) { z.t = z.until = 0; return; }
-    const on = api.t > z.off && holding(api, 'hatch:ring').find(p => effort(api, p) > 0.2); if (!on) { z.t = Math.max(0, z.t - dt); return; }
-    z.t += dt; z.until = api.t + LINGER[api.present().length > 1 ? 1 : 0]; if (cool(api, 'hatch_line', 14)) api.say('a2_suet_bell', { who: 'suet' });
-    if (z.t < HATCH_S) return;
-    z.t = z.until = 0; z.off = api.t + HATCH_REST; api.sfx('slam', q.x, q.y + 1.2, q.z); api.say(z.fed ? 'hatch_again' : 'hatch_plate', { to: on }); z.fed = 1; api.stat(on, 'gags', 1);
+    const z = (api.state.puz.hatch ??= { until: 0, t: 0, off: 0, on: 0 }), q = api.anchors.di_hatch; if (!is(api, ...PASSING)) { z.t = z.until = z.on = 0; return; }
+    if (z.on) { if (api.t < z.until) return; z.on = 0; z.off = api.t + HATCH_REST; api.sfx('slam', q.x, q.y + 1.2, q.z); for (const p of api.present()) if (nearP(api, p, q, 5)) api.say(z.fed ? 'hatch_again' : 'hatch_plate', { to: p }); z.fed = 1; return; }
+    const by = api.t > z.off && holding(api, 'hatch:ring').find(p => effort(api, p) > 0.2); if (!by) { z.t = Math.max(0, z.t - dt / 2); return; }
+    z.t += dt; z.until = api.t + 1.5; if (z.t < RING_S) return;   // he is on his way at the first pull
+    z.t = 0; z.on = 1; z.until = api.t + LINGER[linkedN(api) > 1 ? 1 : 0]; for (const p of holding(api, 'hatch:ring')) api.state.players[p].hold = null; api.sfx('servant_bell', q.x, q.y + 1.8, q.z); api.say('a2_suet_bell', { who: 'suet' }); api.say('hatch_come', { to: by }); api.stat(by, 'gags', 1);
   },
 };
 
@@ -79,6 +80,10 @@ export const bells = {
   use(api, pid, pr) {
     const k = key('bells', pr); if (!BELLS[k]) return; const z = api.state.puz.bells, q = api.anchors[BELLS[k]]; if (api.t - z.t < 0.5) return;
     z.last = k; z.n++; z.t = api.t; z.by = pid; api.sfx('bell', q.x, q.y + 2, q.z); api.noise(q.x, q.y, q.z, 22, pid);
+  },
+  // Did the bell send him into the right thing? state.puz.bells.bad = the last crash was the wrong one: then the goal line says where to look.
+  step(api) {
+    const s = api.state, z = s.puz.bells, f = s.foes.suet, n = s.flags.suet_hits || 0; if (f?.mode === 'charge' && BELLS[f._why]) z.was ??= n; else if (z.was !== undefined) { if (f?.mode === 'stunned') z.bad = n > z.was ? 0 : 1; delete z.was; }
   },
   solve(api) {
     const k = api.state.boss?.need ?? 'stove';

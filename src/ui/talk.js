@@ -11,7 +11,7 @@ export function createTalk({ root, audio, emit, settings, hud }) {
     const l = typeof a === 'object' && a ? { ...a } : { who: a, text, ...o };
     if (!l.text) return 0; if (/^name_/.test(l.id || '')) { nameCard(String(l.text), l.dur); return l.dur || 3; }
     l.text = String(l.text).slice(0, 260); l.who = String(l.who || 'house');
-    if (l.now) { q = []; if (cur) { cur = null; audio?.hushVoices?.(); } }
+    if (l.now) { q = []; if (cur) { cur = null; if (!l.keep) audio?.hushVoices?.(); } }
     l.born = clock;
     q.push(l); if (q.length > 4) q.splice(0, q.length - 4);
     if (!cur && cardT <= 0) next(); return cur?.dur ?? 0;

@@ -31,6 +31,8 @@ export function rig(n, seed = 1, skill = 0.6, given = null) {
   return g;
 }
 // How an average teenager runs a chase: late start, a few stumbles in judgement, sprint while there is breath, slam doors half the time.
+/** how long they look for the button at a door: 0 for a bot, two or three seconds for a real thumb. FUMBLE=2.5 node tests/foes/chases.mjs */
+export const FUMBLE = +globalThis.process?.env?.FUMBLE || 0;
 export function runner(g, route, opt = {}) {
   const pts = route.map(a => ANCHORS[a] || a);
   return (b, p) => {
@@ -39,7 +41,7 @@ export function runner(g, route, opt = {}) {
     const mate = Object.entries(s.players).find(([id, o]) => id !== b.pid && o.st === 'asleep' && g.dist(o, p) < 6); if (mate && gap > 9 && g.R() < 0.5) { if (g.dist(mate[1], p) < 1.8) { if (p.hold?.id !== 'core:wake:' + mate[0]) g.intent(b, { t: 'hold', id: 'core:wake:' + mate[0], on: true }); return {}; } return g.walk(b, mate[1], { sprint: true }); }
     if (b.leg < pts.length - 1 && g.dist(q, b.m) < 1.0 && Math.abs(q.y - b.m.y) < 1) { b.leg++; q = pts[b.leg]; const e = 1.1 - sk; if (g.R() < 0.22 * e) b.wait = 0.3 + g.R() * 1.3; if (g.R() < 0.07 * e) { b.lost = 0.8 + g.R() * 1.6; }
       for (const d of g.prompts(b)) if (d.id.startsWith('core:slam:') && g.R() < sk * 0.7) { b.slam = d.id; break; } }
-    const bar = g.prompts(b).find(d => d.id.startsWith('chase:bar')); if (bar) { if (p.hold?.id !== bar.id) g.intent(b, { t: 'hold', id: bar.id, on: true }); return {}; }
+    const bar = g.prompts(b).find(d => d.id.startsWith('chase:bar')); if (bar) { if ((b.fum = b.fumId === bar.id ? b.fum + STEP : 0, b.fumId = bar.id, b.fum) < FUMBLE) return {}; if (p.hold?.id !== bar.id) g.intent(b, { t: 'hold', id: bar.id, on: true }); return {}; }
     if (b.lost > 0) { b.lost -= STEP; return { ...g.walk(b, pts[Math.max(0, b.leg - 2)]), sprint: false }; }
     if (b.slam) { const d = W.doorById[b.slam.slice(10)], past = g.dist(d, b.m); if (past > 0.9 && past < 2.3) { g.intent(b, { t: 'use', id: b.slam }); b.slam = null; b.wait = 0.25; } else if (past > 2.6) b.slam = null; }
     const last = b.leg === pts.length - 1, w = g.walk(b, q, { stop: 0.5 }); if (last && w.there) { opt.atEnd?.(b, p); return {}; }

@@ -21,11 +21,12 @@ export function createRoomLights(ids, rooms = {}) {
     bolt() { flashT = 0; },
     state(id) { return mode[ids.indexOf(id)]; },
     /** from: where power comes back from or fails from; a change rolls through the house instead of landing everywhere at once. */
-    update(lights, dt, t, { reduceFlash = false, snap = false, from = null, memory = null } = {}) {
+    update(lights, dt, t, { reduceFlash = false, held, snap = false, from = null, memory = null } = {}) {
       flashT += dt; nextBolt -= dt;
       if (nextBolt <= 0) { flashT = 0; nextBolt = 18 + 25 * Math.abs(Math.sin(t * 13.7)); }
       let flash = flashT < 0.09 ? 1 : flashT < 0.16 ? 0.15 : flashT < 0.26 ? 0.75 : Math.max(0, 0.5 - (flashT - 0.26));
-      if (reduceFlash) flash *= 0.15;
+      if (held !== undefined) { flash = held; flashT = 9; nextBolt = Math.max(nextBolt, 12); } // a cutscene holds the lightning, and no other comes
+      if (reduceFlash) flash *= held !== undefined ? 0.4 : 0.15;
       shared.uFlash.value = flash; shared.uTime.value = t; shared.uInkTime.value = t;
       for (let i = 0; i < ids.length && i < MAX_ROOMS; i++) {
         const want = lights?.[ids[i]] || 'dim';
@@ -37,7 +38,7 @@ export function createRoomLights(ids, rooms = {}) {
         if (m === 'flicker') { const a = Math.sin(t * 7.1 + i * 7) + Math.sin(t * 11.7 + i) + Math.sin(t * 3.3); n = reduceFlash ? 0.85 + 0.1 * Math.sin(t * 3) : a > 1.3 ? 0.12 : a < -1.7 ? 0.45 : 1; } // never more than about two dips a second
         const warm = m === 'on' && since[i] < 1.5 && !reduceFlash ? (since[i] < 0.22 ? 1.5 : since[i] < 0.5 ? 0.15 : 1 + 0.35 * Math.max(0, 1.1 - since[i])) : 1; // bulbs surge, sag once, then hold
         const pulse = m === 'red' ? 0.85 + 0.15 * Math.sin(t * 2.4) : 1;
-        shared.uRoomW.value[i].set(c[0] * n * pulse, c[1] * n * pulse * warm, c[2], flash * (ids[i] === 'yard' || ids[i] === 'tower' ? 0.3 : 0.05));
+        shared.uRoomW.value[i].set(c[0] * n * pulse, c[1] * n * pulse * warm, c[2], flash * (ids[i] === 'yard' || ids[i] === 'tower' ? 0.3 : held !== undefined ? 0.12 : 0.05));
         // a memory of the past plays here: the room warms to old gold, then lets go
         gold[i] += ((memory === ids[i] ? 1 : 0) - gold[i]) * (snap ? 1 : Math.min(1, dt * 1.6));
         if (gold[i] > 0.004) { const g = gold[i], w = shared.uRoomW.value[i], breathe = 1 + 0.05 * Math.sin(t * 1.3); w.x += (1.15 * breathe - w.x) * g; w.y += (0.75 * breathe - w.y) * g; shared.uRoomT.value[i].set(c[3] + (1.5 - c[3]) * g, c[4] + (0.98 - c[4]) * g, c[5] + (0.42 - c[5]) * g); }

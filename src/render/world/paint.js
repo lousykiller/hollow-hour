@@ -58,5 +58,11 @@ export function write(g, text, x, y, size, o = {}) {
       cx += adv(ch) * k; } });
   g.restore(); return lines.length * size * (o.lead || 1.6);
 }
+/** The same handwriting as lines in space, for scratches and chalk that must read in the dark: [[[x, y], ...], ...], first line at y 0, going down. */
+export function strokes(text, size, { wobble = 0.5, seed = 7, lead = 1.5, slant = 0 } = {}) {
+  let q = seed; const R = () => (q = (q * 16807) % 2147483647) / 2147483647 - 0.5, k = size / 8, out = [];
+  String(text).split('\n').forEach((ln, n) => { let cx = 0; for (const ch of ln) { const dy = R() * wobble * 1.8, tilt = slant + R() * wobble * 0.14, big = 1 + R() * wobble * 0.22; for (const s of (G[ch] || G[ch.toUpperCase()])?.l || []) out.push(s.map(([x, y]) => [cx + (x * big + y * tilt + R() * wobble * 0.6) * k, (y * big + dy + R() * wobble * 0.6) * k - n * size * lead])); cx += adv(ch) * k; } });
+  return out;
+}
 /** Scatter soft dots: age spots, splatter, dust. */
 export function specks(g, w, h, n, color, r0, r1, seed = 3) { let s = seed; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; g.fillStyle = color; for (let i = 0; i < n; i++) { g.beginPath(); g.arc(R() * w, R() * h, r0 + R() * R() * (r1 - r0), 0, 7); g.fill(); } }
