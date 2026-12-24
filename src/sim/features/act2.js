@@ -1,5 +1,5 @@
 // Supper: fuses, steam, bells, soup.
-import { P, key, panel, nearP, flag, holding, hands, effort, fling, sayLater, is, cool, linkedN, part, open, fresh, turnOf, refuse, awake, handOut, crewOf, patient } from './lib.js';
+import { P, key, panel, nearP, flag, holding, hands, effort, fling, sayLater, is, cool, linkedN, part, open, fresh, turnOf, refuse, handOut, crewOf, patient } from './lib.js';
 import { cases } from './cases.js';
 import { dealt, FIRST } from '../../shared/deal.js';
 import { HANDS } from '../../shared/hands.js';
@@ -34,7 +34,7 @@ export const fuses = {
   },
   puz(api, pid, a) { // {slot, fuse|null}
     const z = api.state.puz.fuses; if (api.state.flags.power_on || !(a?.slot in FUSES) || !nearP(api, pid, 'ce_fusebox', 4)) return;
-    if (a.fuse !== null && !(Object.values(FUSES).includes(a.fuse) && api.has('fuse_' + a.fuse))) return; const by = { ...z.by, [a.slot]: null }; awake(api, pid);
+    if (a.fuse !== null && !(Object.values(FUSES).includes(a.fuse) && api.has('fuse_' + a.fuse))) return; const by = { ...z.by, [a.slot]: null };
     if (a.fuse && !part(api.state, 'fuses', by, 3, pid)) return refuse(api, 'fuses', by, pid); z.by = by; if (a.fuse) by[a.slot] = pid;
     if (z[a.slot]) { api.give('fuse_' + z[a.slot]); z[a.slot] = null; }
     if (a.fuse) { api.take('fuse_' + a.fuse); z[a.slot] = a.fuse; const q = api.anchors.ce_fusebox; api.sfx('click', q.x, q.y + 1, q.z); }

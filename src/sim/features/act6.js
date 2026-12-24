@@ -65,11 +65,11 @@ export const film = {
     if (on && !z.light && z.p < 1) { z.wait = (z.wait || 0) + dt; const by = n > 1 && film.lamp(api, [...crank, ...ends]);
       if (z.wait > (n < 2 ? 1 : by ? 0.6 : CATCH_S)) { z.light = 1; z.by = by || null; api.sfx('torch_on', at.x, 1.3, at.z); } else if (n > 1 && z.wait > 2 && !z.film_dark && api.quiet()) { z.film_dark = 1; api.say('film_dark'); } }
     z.miss = !on || !z.light || ends.length >= needEnds ? (on ? 0 : z.miss || 0) : (z.miss || 0) + dt; const sag = z.miss > SAG_S && !patient(api.state, 'sheet'); if (sag) (api.state.puz.crew.wait ??= {}).sheet ??= api.t;
+    if (z.miss > 2 && !z.film_sheet && (api.quiet() || sag)) { z.film_sheet = 1; api.say('film_sheet'); }
     const run = (on || back) && z.light && !sag ? 1 : 0; z.turn = on || back ? w : 0; z.sheet = needEnds ? Math.min(1, ends.length / needEnds) : 1;
     if (z.run && !run && z.p < 1) { api.sfx('film_sag', 0, 1.5, at.z); if (cool(api, 'film', 12)) api.say('film_stop'); } z.run = run; film.dark(api, !!run, dt); if (!run) return;
     if (back) { z.p = Math.max(z.mark || 0, z.p + dt / FILM_S * w); return; }   // turned the wrong way, the film runs backwards, though never past what has been said
     const b = z.p; z.p = Math.min(1, z.p + dt / FILM_S * w * Math.max(FILM_MIN, (1 + Math.min(needEnds, ends.length)) / (1 + needEnds)));
-    if (z.miss > 2 && !z.film_sheet && api.quiet()) { z.film_sheet = 1; api.say('film_sheet'); }
     if (b < filmAt(0.76) && z.p >= filmAt(0.76)) { z.mark = filmAt(0.76); api.say('a6_film_2'); } // the first two cards, COUNT TO A HUNDRED and FOR PIP, are painted on the film itself
     if (b < filmAt(0.35) && z.p >= filmAt(0.35)) { z.mark = filmAt(0.35); for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p }); }
     if (z.p > filmAt(0.55) && ends.length && !z.breath) { z.breath = 1; api.say('film_breath', { to: ends[0] }); }   // only the one with a hand on the sheet can tell

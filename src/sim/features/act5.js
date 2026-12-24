@@ -1,5 +1,5 @@
 // The last dance: the humming books, the gallery clocks, goodnight.
-import { P, key, panel, nearP, flag, cool, is, sayLater, holding, linkedN, part, fresh, turnOf, refuse, awake, handOut, crewOf, share } from './lib.js';
+import { P, key, panel, nearP, flag, cool, is, sayLater, holding, linkedN, part, fresh, turnOf, refuse, handOut, crewOf, share } from './lib.js';
 import { dealt, FIRST } from '../../shared/deal.js';
 
 export const BOOKS = FIRST.books, booksOf = s => dealt(s).books;
@@ -12,7 +12,7 @@ export const library = {
   use(api, pid, pr) { if (pr === 'library:shelf' && !api.state.flags.library_done) panel(api, pid, 'library'); },
   puz(api, pid, a) { // {slot:0..3, book|null}
     const z = api.state.puz.library, q = api.anchors.li_shelf; if (api.state.flags.library_done || !Number.isInteger(a?.slot) || a.slot < 0 || a.slot > 3 || !nearP(api, pid, q, 4)) return;
-    if (a.book !== null && !(BOOKS.includes(a.book) && api.has('book_' + a.book))) return; const by = { ...z.by, [a.slot]: null }; awake(api, pid);
+    if (a.book !== null && !(BOOKS.includes(a.book) && api.has('book_' + a.book))) return; const by = { ...z.by, [a.slot]: null };
     if (a.book && !part(api.state, 'library', by, 4, pid)) return refuse(api, 'library', by, pid); z.by = by; if (a.book) by[a.slot] = pid;
     if (z.slots[a.slot]) { api.give('book_' + z.slots[a.slot]); z.slots[a.slot] = null; }
     if (!a.book) return; api.take('book_' + a.book); z.slots[a.slot] = a.book; api.sfx('book', q.x, q.y + 1, q.z);

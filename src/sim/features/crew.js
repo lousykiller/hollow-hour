@@ -60,5 +60,5 @@ export const crew = {
     for (const pid in z.idle) if (!s.players[pid]) delete z.idle[pid];
   },
 };
-/** A tap in a puzzle screen: that phone is in somebody's hands. */
+/** Any tap at all: that phone is in somebody's hands. sim/index.js calls it. */
 export const awake = (api, pid) => { memo(api).at[pid] = api.state.t; if (api.state.puz.crew?.idle) delete api.state.puz.crew.idle[pid]; };

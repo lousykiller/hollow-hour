@@ -7,6 +7,7 @@ import { newState } from './state.js';
 import { makeApi } from './api.js';
 import { applyPose, stepPlayers } from './players.js';
 import { getPrompts } from './prompts.js';
+import { awake } from './features/crew.js';
 import { FEATURES } from './features/index.js';
 import { grip, handOf } from '../shared/hands.js';
 import { FOES } from './foes/index.js';
@@ -42,7 +43,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
     addPlayer: (pid, info) => api.addPlayer(pid, info), removePlayer: pid => api.removePlayer(pid),
     pose(pid, q) { applyPose(api, pid, q); },
     intent(pid, i) {
-      const p = state.players[pid]; if (!p || !i || typeof i !== 'object' || p.st === 'away') return; p.seen = state.t;
+      const p = state.players[pid]; if (!p || !i || typeof i !== 'object' || p.st === 'away') return; p.seen = state.t; awake(api, pid);
       if (state.lobby) { if (i.t === 'char' && CHARS.has(i.k)) { if (typeof i.name === 'string') p.name = i.name.replace(/[^\p{L}\p{N} .'-]/gu, '').slice(0, 24); p.char = i.k; const same = Object.values(state.players).filter(q => q !== p && q.char === i.k).map(q => q.variant); p.variant = [0, 1, 2, 3].find(v => !same.includes(v)); } else if (i.t === 'ready') p.ready = i.on ? 1 : 0; else if (i.t === 'start') start(); else if (i.t === 'emote' && EMOTES.has(i.k)) { p.emote = i.k; p.emoteT = state.t; } return; }
       if (i.t === 'use' || (i.t === 'hold' && i.on)) {
         const id = String(i.id).slice(0, 80), q = getPrompts(state, world, pid, { slack: 0.8 }).find(r => r.id === id); if (!q) return;

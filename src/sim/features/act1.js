@@ -1,5 +1,5 @@
 // Goodnight: the place cards, the piano, the kitchen door.
-import { P, key, panel, nearP, songOf, verse, flag, doorPos, find, stepT, is, sayLater, cool, part, refuse, awake, share, handOut, linkedN, holder } from './lib.js';
+import { P, key, panel, nearP, songOf, verse, flag, doorPos, find, stepT, is, sayLater, cool, part, refuse, share, handOut, linkedN, holder } from './lib.js';
 import { dealt } from '../../shared/deal.js';
 
 export const SEATS = { n: 'di_seat_1', s: 'di_seat_2', w: 'di_seat_3', e: 'di_seat_4' };
@@ -16,7 +16,7 @@ export const places = {
   puz(api, pid, a) { // {seat, card|null}
     const z = api.state.puz.places; if (api.state.flags.places_done || !(a?.seat in SEATS) || !nearP(api, pid, 'di_table', 6)) return;
     const PLACES = placesOf(api.state), old = z.seats[a.seat], q = api.anchors[SEATS[a.seat]];
-    if (a.card !== null && !(Object.values(PLACES).includes(a.card) && api.has('card_' + a.card))) return; const by = { ...z.by, [a.seat]: null }; awake(api, pid);
+    if (a.card !== null && !(Object.values(PLACES).includes(a.card) && api.has('card_' + a.card))) return; const by = { ...z.by, [a.seat]: null };
     if (a.card && !part(api.state, 'places', by, 4, pid)) return refuse(api, 'places', by, pid); z.by = by; if (a.card) by[a.seat] = pid;
     if (old) { api.give('card_' + old); z.seats[a.seat] = null; }
     const hers = Object.keys(PLACES).find(k => PLACES[k] === 'odette');   // nobody sits there but her mother
@@ -57,7 +57,7 @@ export const piano = {
     panel(api, pid, 'piano');
   },
   puz(api, pid, a) { // {k}
-    const z = api.state.puz.piano, q = api.anchors.pa_piano; awake(api, pid); if (!z.tuned || !KEYS.includes(a?.k) || !nearP(api, pid, q, 4)) return;
+    const z = api.state.puz.piano, q = api.anchors.pa_piano; if (!z.tuned || !KEYS.includes(a?.k) || !nearP(api, pid, q, 4)) return;
     api.emit({ t: 'note_on', i: 'piano', k: a.k, pid, x: q.x, y: q.y + 1, z: q.z }); api.noise(q.x, q.y, q.z, 9, pid);
     const hush = api.state.foes.hush; if (hush) api.state.flags.hush_listens = api.t; // she stops for her own song
     if (!api.state.flags.piano_done && ++z.n >= 3 && !z.lid) { z.lid = pid; z.lidT = api.t; }   // one player, once: somebody else is in the polish of the lid. Only their phone shows it.

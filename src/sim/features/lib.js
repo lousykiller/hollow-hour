@@ -2,7 +2,7 @@
 import { DOORS } from '../../shared/mapdata.js';
 import { crewOf } from './crew.js';
 export { songOf, verse } from '../../shared/deal.js';
-export { crewOf, part, open, fresh, turnOf, refuse, patient, share, handOut, awake } from './crew.js';
+export { crewOf, part, open, fresh, turnOf, refuse, patient, share, handOut } from './crew.js';
 export const DOOR = Object.fromEntries(DOORS.map(d => [d.id, d]));
 export const doorPos = id => ({ x: DOOR[id].x, y: DOOR[id].y, z: DOOR[id].z });
 export const pos = (api, a) => (typeof a === 'string' ? api.anchors[a] : a);
