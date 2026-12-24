@@ -4,7 +4,11 @@ export const HUSH = {
   lose: 9, chaseMax: 34, near: 7, eyed: 4, rest: [130, 115, 105, 95], stall: 2, stallCd: 10, hurryT: 4, searchT: 10, elsewhere: 7, lightCone: 0.26, lightR: 9,
   stay: [38, 24], loiter: 15, idle: 9, leave: 2.6, gone: 11, leaveMax: 16, cueAfter: 28, cueIn: 7, loud: 12, // she never camps: how long a visit lasts [least, plus up to], how long near one player with nothing seen or heard, and what brings her back early
 };
-export const SUET = { breath: 10, hatch: { x: -16.9, y: 0, z: -9.9 }, walk: 1.6, home: 3.2, hear: 1, tell: 0.8, fury: [0, 2, 3, 2], furyTell: 0.75, furyCharge: 7, charge: 8, lane: 0.6, reach: 1.25, stun: 4, puff: 6, listen: [8, 7, 6, 6], listenT: 2, bellLag: [1.2, 1, 1, 1], still: 0.5, stir: 0.35, bellTell: 0.6, bellCharge: 9, first: 3, throwCd: 9, throwT: 1.1, cleaver: 11, seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
+export const SUET = { breath: 10, hatch: { x: -16.9, y: 0, z: -9.9 }, walk: 1.6, home: 3.2, wary: 0.75 /* of certain: how sure he stays of somebody he has just run at */, tell: 0.8, fury: [0, 2, 3, 2], furyTell: 0.75, furyCharge: 7, charge: 8, lane: 0.6, reach: 1.25, stun: 4, puff: 6, listen: [8, 7, 6, 6], listenT: 2, bellLag: [1.2, 1, 1, 1], still: 0.5, stir: 0.35, bellTell: 0.6, bellCharge: 9, first: 3, throwCd: 9, throwT: 1.1, cleaver: 11, seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
+/** What a crash in the kitchen leaves on the floor (sim/foes/mess.js). n: pieces a crash. far: how wide they go. r: how near a foot has to come. noise: metres it carries. clear: free floor round the bells. */
+export const MESS = { n: 6, max: 24, far: 2.6, r: 0.38, noise: 8, clear: 1.1 };
+/** The kitchen lamps, crash by crash: how many steps down from whole, and where they stop (render/world/lights.js, modes fail1 to fail5). */
+export const LAMPS = { first: 1, last: 4 };
 export const BELL_TARGET = { stove: 'ki_stove', dresser: 'ki_dresser', cold: 'ki_cold' };
 export const NETTLE = { breath: 8.5, speed: [2.2, 2.8, 3.2, 3.6], view: 0.52, viewR: 16, reach: 0.9, creak: 0.4, petOn: 6, petOff: 4, pet: [-15, 5, 11], blinkMin: [11, 12, 6.5, 5], blinkT: 0.32, keyBlink: [0.32, 0.42, 0.7, 0.7], thief: { away: 2, undo: 0.24, least: 0.3, t: 4 },
   beds: [[-19.4, 11.7], [-17.6, 11.7], [-15.8, 11.7], [-14, 11.7], [-12.4, 11.7]], bedY: 5, lineZ: 10.45, look: 2.8, eyes: 3 }; // five little cots in a row; she inspects from lineZ

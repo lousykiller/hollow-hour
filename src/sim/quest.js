@@ -132,7 +132,7 @@ const JOBS = {
   // The big fights (Rama's rule): the idea is said plainly at the start, what stops this one, and then how far they have got. What to use, and where it is, they find themselves.
   a2_boss(api) {
     const S = api.state, z = S.puz.bells, hits = F(api).suet_hits || 0, f = S.foes.suet;
-    if (!z.n && !anyIn(api, 'kitchen')) return ['a2_boss_go', doorPos('d_kitchen')]; if (hits > 3) return ['beaten', null]; if (f?._out2) return ['a2_boss_in', null];
+    if (!z.n && !anyIn(api, 'kitchen')) return [anyIn(api, 'dining') ? 'a2_boss_near' : 'a2_boss_go', doorPos('d_kitchen')]; if (hits > 3) return ['beaten', null]; if (f?._out2) return ['a2_boss_in', null];
     return [z.bad ? 'a2_boss_bad' : hits ? 'a2_boss_' + hits : S.flags.suet_shown || z.n || S.boss?.t > ASK_S ? 'a2_boss_ask' : 'a2_boss', 'ki_soup', { find: 1 }];
   },
   a3_nettle: api => { const n = 3 - api.state.puz.musicbox.wound; return n > 2 ? null : n > 0 ? [some('a3_nettle_wind', n), 'nu_musicbox', { n, find: 1 }] : ['a3_nettle_play', 'nu_musicbox']; },

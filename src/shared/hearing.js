@@ -9,7 +9,7 @@ export const NOTICE = 0.4, CLIMB = 1.5, WALK_R = 5;
  *  creep: how near a creeping foot is heard, and how long that takes. from: nearer than this it goes by something else. */
 export const EARS = {
   hush: { gain: 1, T: 2, calm: 3 },
-  suet: { gain: 1.4, T: 1, calm: 4, creep: { r: 1.8, T: 2.5 } }, // blind, so his ears are all he has
+  suet: { gain: 1.4, T: 0.8, calm: 4, creep: { r: 1.8, T: 2.5 } }, // blind, so his ears are all he has
   thorne: { gain: 0.7, T: 1.5, calm: 3, from: 3 },
 };
 export const HATCH = 0.4;  // with somebody knocking on the hatch the cook hears this much of the rest
