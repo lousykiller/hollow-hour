@@ -302,7 +302,7 @@ The owner asked for a fifth person who turns up in the party, looks like another
 | Act 3 on, somebody hides near it | It thinks you are playing. It turns to the wall beside your hiding place and counts aloud | `teach_count` the first time, `om_count_1` to `_5` |
 | After a catch, once, act 3 on | You wake tucked in. In the next bed somebody else is tucked in too, shoes side by side, hands over its eyes | `om_wake` |
 | Act 3 to 5, once Pip is with you | Pip asks you not to tell. Then, in act 5, she says what it is called, and the party list has a name for it | `om_never`, `om_pip_hide`, `om_clothes`, `om_voice_rules`, `om_pip_name` |
-| Act 6, the film | The film begins with Pip and her new toy. She puts its hands over its eyes for it, runs off laughing, and stops to cough. In the last shot, behind her father and the great clock, it is in the corner with its face to the wall | `a6_film_count`, then `om_pip_better` after the replays |
+| Act 6, the film | The film begins with Pip and her new toy. She puts its hands over its eyes for it, runs off laughing, and stops to cough. In the last shot, behind her father and the great clock, it is in the corner with its face to the wall | `a6_film_count`. After the replays the picture comes back by itself, and it is alone on the sheet, counting ninety-nine, one, two: `om_pip_better` |
 | Act 7 | It is in the tower, facing the wall, very quiet | |
 
 ### When it counts beside you
@@ -330,10 +330,10 @@ It takes the shape of whoever has wandered off, because a friend is what it want
 ### The end of the game
 1. **3:08.** The snow falls. Then, from the corner, in Pip's voice: `om_hundred`. It has never said that before. Pip gasps, grins, and ducks behind her mother.
 2. **The Years.** `om_ready`. It takes its hands down, and turns round. It has no heartbeat and owes no years, so while everybody else is holding on it simply walks through them, slowly, toward the one voice it knows. Pip shouting that she is nine does not help her hide.
-3. **The rush stops.** It touches her sleeve. `om_found`. `om_pip_found`, and she is laughing. Then, kindly: `om_pip_stop`. Its strings fall slack, its spring runs down, and it leans on her shoulder. `a7_odette_onemore`.
+3. **The rush stops.** It touches her sleeve. `om_found`. `om_pip_found`, and she is laughing. Then, kindly: `om_pip_stop`. Its strings fall slack, its spring runs down, and it sits on the floor against her, because standing it is a head taller than she is. `a7_odette_onemore`.
 4. Then `a7_pip_sleepy`, and the rest of the morning as written. Being found is what lets her be tired. When the family walks into the light, Pip has it by the hand. The party list goes from five to four.
 - **One More Minute.** At the long table there is a place for it. As the lights go down: `om_again`.
-- **Epilogue.** The GUEST card is still on the table. Turned over, in chalk: `ep_onemore`.
+- **Epilogue.** The GUEST card is on the table, even if nobody found it in the night. Turned over, in chalk: `ep_onemore`.
 
 ## Voice directions
 Lines tagged card, chalk or note are silent. Everything else can be spoken.
