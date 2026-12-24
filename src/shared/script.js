@@ -133,6 +133,8 @@ export const SCRIPT = {
   a2_power_wren: { who: 'wren', text: 'The lights came on! Was that you? Pip is clapping.' },
   c2_suet_start: { who: 'suet', text: "Who's in my cellar? WASH YOUR HANDS.", dur: 3 },
   c2_suet_stuck: { who: 'suet', text: 'This door was BIGGER.' },
+  a2_back_key: { who: 'wren', text: "Pip drew the cook. There's a key in his apron. It's the key to ME." }, // just after the run ends in the guest room: why anybody would go back in there
+  a2_still: { who: 'voice', text: 'Do not move. Not until HE does.' }, // the first time somebody moves while he is listening for whoever rang. It costs nothing that once
   a2_suet_stove: { who: 'suet', text: 'HOT! Hot, hot, hot.' },
   a2_suet_dresser: { who: 'suet', text: 'Not the good plates!' },
   a2_suet_cold: { who: 'suet', text: 'Who left this open? Everything will spoil.' },

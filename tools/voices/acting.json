@@ -68,6 +68,8 @@
   "a2_power_wren.0": "[excited, over a walkie-talkie] The lights came on! Was that YOU? [warm laugh] Pip is clapping.",
   "c2_suet_start.0": ["[low growl] Who's in my cellar? [roaring] WASH YOUR HANDS!", 0],
   "c2_suet_stuck.0": ["[straining, grunting] This door was BIGGER.", 0],
+  "a2_back_key.0": "[hushed, fast] Pip drew the cook. There's a KEY in his apron. [dry] It's the key to ME.",
+  "a2_still.0": "[whispers, hurried] Do not move! Not until HE does.",
   "a2_suet_stove.0": ["[yelping in pain] HOT! Hot, hot, hot!", 0],
   "a2_suet_dresser.0": ["[anguished wail] Not the GOOD plates!", 0],
   "a2_suet_cold.0": "[shivering, outraged] Who left this open? [whimpering] Everything will SPOIL.",
