@@ -114,6 +114,15 @@ def heard(f):
     return open(c).read()
 def match(want, got):
     a, b = ' '.join(words(want)), ' '.join(words(got or '')); return difflib.SequenceMatcher(None, a, b).ratio()
+PHONE = -25 # dB: how loud the spoken part of a line has to be above 300 Hz. The middle of all lines is -20.6
+def above(x): on = x[np.abs(x) > .02 * np.abs(x).max()]; y = band(x, 300, None, 4); return 20 * np.log10(np.sqrt((y[np.abs(x) > .02 * np.abs(x).max()] ** 2).mean()) + 1e-9) if len(on) else 0
+def phone(x): # a phone speaker plays next to nothing under 300 Hz, and a low husky voice is mostly that. Too quiet lines get their weight moved up to where the words are; all the others are left alone
+    if above(x) >= PHONE: return x
+    lo, mid, air = band(x, None, 300, 2), band(x, 300, 3600, 2), band(x, 3600, None, 2)
+    for g in np.linspace(1.1, 5, 40):
+        y = mix((lo, .6, 0), (mid, g, 0), (air, g ** .25, 0)); e = np.sqrt(band(y * y, None, 12, 2).clip(1e-9)); y = y / (e + .3 * e.max()) ** .2; k = .9 / np.percentile(np.abs(y), 99.9); y = np.tanh(y * k * .9) / .9 * .92
+        if above(y) >= PHONE + 2.2: break
+    return y * min(1, 10 ** ((PHONE + 3 - above(y)) / 20))
 def write(x, out):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'aac', '-b:a', '48k', '-movflags', '+faststart', out], input=x.astype('f4').tobytes(), check=True)
 
@@ -146,7 +155,7 @@ def main():
                 x, f = take(ids, who, t, seed, act, light(.6, .1) if tag == 'memory' else None); tmp = f'{RAW}/{k}.{seed}.m4a'; write(x, tmp); r = match(t, heard(tmp)); 
                 if not best or r > best[0]: best = (r, x, seed, heard(tmp))
                 if r > .84 or song: break
-            r, x, seed, h = best; name = k.replace('.', '-') + '.m4a'; write(x, f'{out}/{name}')
+            r, x, seed, h = best; x = phone(x); name = k.replace('.', '-') + '.m4a'; write(x, f'{out}/{name}')
             if r <= .84: print(f'CHECK {k} {who} {r:.2f} want: {t} | heard: {h}', flush=True)
             loud = np.flatnonzero(np.abs(x) > .06 * np.abs(x).max()); return k, [name, round(min(len(x), loud[-1] + .12 * SR) / SR, 2)] # when the words end, not the echo
         with ThreadPoolExecutor(4) as p: lines = dict(p.map(one, jobs))
@@ -168,6 +177,12 @@ def main():
             for k in ('giggle', 'scare_pip_giggle'): fx[k] = ['fx-giggle.m4a', round(len(x) / SR, 2), .8]
         idx = f'{out}/index.json'; old = json.load(open(idx)) if os.path.exists(idx) else {'lines': {}}
         json.dump({'v': int(time.time()), 'lines': old['lines'], 'fx': {**old.get('fx', {}), **fx}}, open(idx, 'w'), separators=(',', ':')); print(len(fx), 'effects', sum(os.path.getsize(f'{out}/{e[0]}') for e in fx.values()) // 1024, 'KB')
+    elif cmd == 'phone': # python eleven.py phone [OUTDIR] : lines already recorded that a phone speaker loses, put right in place. Costs nothing
+        out = a[0] if a else f'{ROOT}/public/vo'; I = json.load(open(f'{out}/index.json')); n = 0
+        for k, (f, s) in I['lines'].items():
+            x = decode(f'{out}/{f}'); b = above(x)
+            if b < PHONE: y = phone(x)[:len(x)]; write(y, f'{out}/{f}'); n += 1; print(f'{k:28} {b:6.1f} -> {above(y):6.1f} dB', flush=True)
+        I['v'] = int(time.time()); json.dump(I, open(f'{out}/index.json', 'w'), separators=(',', ':')); print(n, 'lines')
     elif cmd == 'music':
         os.makedirs(a[1], exist_ok=True)
         for id, secs, prompt in json.load(open(a[0])):
