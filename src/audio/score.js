@@ -144,13 +144,14 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
   function noise(k, o) { const g = graph(), id = whoNow; if (!has(k) && !index?.sounds?.[k]) return; buffer(k).then(b => { if (!b || whoNow !== id) return; const v = play(b, { bus: g.amb, prio: 2, ...o }); if (k.startsWith('build')) climb = v; }); }
 
   // You hear the Hush before you see her: her hum hangs in the air where she is. Far off it is hurried and a little sharp; the nearer she
-  // comes, the slower and truer it gets, until it is exactly the lullaby. It stops when she has seen you.
+  // comes, the slower and truer it gets, until it is exactly the lullaby. Players are told a rule, and it has to be true all night: when she stops to
+  // listen, or has seen you, it stops DEAD. When she leaves, it goes away into the distance. Never the other way round.
   let hum = null;
-  const HUMS = ['glide', 'listen', 'idle', 'still', 'flinch', 'carry'];
+  const HUMS = ['glide', 'idle', 'carry'], AWAY = 5;
   function hush() {
-    const h = state?.foes?.hush, e = ear(), g = graph(), ac = ctx(), on = h && h.vis !== 0 && h.vis !== false && e && HUMS.includes(h.mode) && !state.chase && !state.scene && !state.flags?.hush_voice && has('hush-hum');
+    const h = state?.foes?.hush || state?.visit?.far, e = ear(), g = graph(), ac = ctx(), on = h && h.vis !== 0 && h.vis !== false && e && (!h.mode || HUMS.includes(h.mode)) && !state.chase && !state.scene && !state.flags?.hush_voice && has('hush-hum');
     const t = ac.currentTime;
-    if (!on) { if (hum?.src) { hum.out.gain.setTargetAtTime(0, t, 0.25); const x = hum; try { x.src.stop(t + 1.5); } catch { /* over */ } x.src.onended = () => x.out.disconnect(); } hum = null; return; }
+    if (!on) { if (hum?.src) { const gone = !h || h.vis === 0 || h.vis === false, x = hum; x.out.gain.cancelScheduledValues(t); x.out.gain.setTargetAtTime(0, t, gone ? AWAY / 4 : 0.03); if (gone) { x.lp.frequency.setTargetAtTime(260, t, AWAY / 4); x.wet.gain.setTargetAtTime(1, t, 0.8); } try { x.src.stop(t + (gone ? AWAY : 0.4)); } catch { /* over */ } x.src.onended = () => x.out.disconnect(); } hum = null; return; }
     if (!hum) { const me = hum = {}; buffer('hush-hum').then(b => { if (!b || hum !== me) { if (hum === me) hum = null; return; } const [, a, z] = index.tracks['hush-hum'], s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = Math.min(z, b.duration); const lp = ac.createBiquadFilter(), out = ac.createGain(), pan = ac.createStereoPanner(), wet = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 500; out.gain.value = 0; wet.gain.value = 0.7; s.connect(lp); lp.connect(out); out.connect(pan); pan.connect(g.amb); if (g.large) { pan.connect(wet); wet.connect(g.large); } s.start(ac.currentTime, a); Object.assign(me, { src: s, lp, out, pan, wet }); }); return; }
     if (!hum.src) return;
     const dx = h.x - e.x, dz = h.z - e.z, dy = Math.abs(h.y + 1.5 - e.y), flat = Math.hypot(dx, dz), d = flat + dy, near = clamp(1 - (d - 2) / 24, 0, 1), floor = dy > 2.5;

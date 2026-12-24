@@ -80,6 +80,9 @@ Beaten, he stands still, and the threads somebody else has been moving him by co
 ## The Hush between set pieces (hush.js)
 She never camps. She visits: about 40 to 60 s in the house, a few rooms, then gone for one and a half to two minutes. She leaves early if she has been near one player 15 s with nothing seen or heard. `_bye` is the walk away; `_rest` counts down to the next visit. Things players do bring her back sooner through `cue(api, at)`: any noise of 12 m or more, a step solved, the end of a dance that went wrong. `state.foes_near = {in, x, y, z}` is there for the last six seconds before she appears, for the pets and the dollhouse. While somebody watches the dollhouse she is out more. New modes `peer` and `count` belong to Ivy's gaps. A doorway or the space under the stairs is in no room at all: never treat "no room" as forbidden. `tests/foes/roaming.mjs` fails if she stays within 6 m of somebody hidden.
 
+## Humming (audio/score.js)
+Players are told: when you hear the Hush humming, hide; when the humming stops, do not breathe. So it hums only in the modes `glide`, `idle` and `carry`. Any other mode stops it dead. When she goes (`vis` 0 or no Hush at all) it fades into the distance over five seconds. After her first visit it goes on behind the wall from `state.visit.far`. Never give her a listening pose in a humming mode. In a hunt a friend shouts her name (`bark_hush_*`, at most every three minutes), and `hush_near` is whispered up to three times a night when she comes near unseen.
+
 ## Nobody stands about (chase.js)
 A hunter that gets nowhere for two seconds leaves the route and comes for whoever it is after, wherever they are. After six seconds at a night-light the Hush gives up on it and backs off. After nine seconds of standing still for any other reason it gets you all the same, because somebody is stuck in the furniture and waking up is the way out. `tests/foes/standoff.mjs`.
 

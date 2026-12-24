@@ -13,7 +13,7 @@
 import { LISTEN } from '../../shared/foes.js'; import { list, upright, awake, dist, near, clamp, spawn, drop, setMode, turn, yawTo, knock, go } from './util.js'; import { LINE_S } from '../../shared/line_s.js';
 export const VISIT = { step: 'a1_hide', room: 'foyer', mid: { x: 0, y: 0, z: 8 }, door: 'd_dining', from: { x: -8.2, y: 0, z: 2 }, way: [[-5.8, 2.2], [-2.2, 4.6], [0, 8]],
   hurry: 8.2, soonest: 6.6, latest: 15, hold: 1.3, walk: 1.55, look: 1.35, stare: 2.4, glide: 2, close: 3.1, least: 1.5, at: 1.25, patience: [6, 4.6, 3.6, 3], longest: 6, listen: 0.95, fly: 0.85, keep: 1.6,
-  feet: [[0.8, 1.2, 5, 13.75], [1.6, -1.6, 5, 13.75], [2.4, -4.4, 5, 13.2], [3.3, -8.4, 5, 10], [4.2, -8.6, 3.4, 7], [5, -8.6, 1.6, 4.5], [5.8, -8.4, 0, 2]], brick: { x: 7, y: 5, z: 7.9 } };
+  feet: [[0.8, 1.2, 5, 13.75], [1.6, -1.6, 5, 13.75], [2.4, -4.4, 5, 13.2], [3.3, -8.4, 5, 10], [4.2, -8.6, 3.4, 7], [5, -8.6, 1.6, 4.5], [5.8, -8.4, 0, 2]], brick: { x: 7, y: 5, z: 7.9 }, name: { sink: 2.4, card: 3.7, up: 5.6 }, far: { t: 7, v: 2.4 } };
 const hall = (s, p) => p.room === VISIT.room && p.y < 2.5;
 const hides = api => Object.values(api.anchors).filter(a => a.type === 'hide' && !a.small && a.room === VISIT.room);
 
@@ -81,8 +81,10 @@ export default {
   },
   brick: api => api.anchors.fo_brick || VISIT.brick,
   gone(api, V) {
-    const s = api.state, was = V.n || 0, say = ['host_wall', 'a1_voice_hello_1', 'a1_voice_balcony_1', Object.keys(V.saw || {}).length ? 'host_missed' : 'host_found']; // each when the one before it is over
-    if (was < say.length && V.t >= (V.at ??= 1.8)) { api.say(say[was], { who: 'voice' }); V.n = was + 1; V.at = V.t + LINE_S[say[was]] + 0.45; if (!was) api.music('calm'); }
+    const s = api.state, was = V.n || 0, say = ['host_wall', 'a1_voice_hello_1', 'a1_voice_balcony_1', ...(Object.keys(V.saw || {}).length ? ['host_missed'] : []), 'host_found']; // each when the one before it is over. The rule comes last, for everybody
+    if (was === 3 && V.named === undefined) V.named = 0; if (V.named !== undefined && V.named < 9) { const N = VISIT.name, t = V.t - V.nt, at = x => t >= x && !(V.named > x); if (at(N.sink)) { V.sink = 1; api.music('silence'); } if (at(N.card)) api.emit({ t: 'say', id: 'name_hush', r: 0 }); if (at(N.up)) { V.sink = 0; V.named = 9; } else V.named = Math.max(V.named, t); } // she gets her name, once, over nothing at all (docs/STORY.md, "The name: the Hush"). V.sink: his lamp goes down for that sentence
+    if (V.t < VISIT.far.t) { const B = this.brick(api), F = VISIT.far; V.far = { x: B.x + 2 + V.t * F.v, y: 0, z: B.z }; } else V.far = null; // and her humming goes away into the house: audio/score.js
+    if (was < say.length && V.t >= (V.at ??= 1.8)) { api.say(say[was], { who: 'voice' }); if (say[was] === 'a1_voice_balcony_1') V.nt = V.t; V.n = was + 1; V.at = V.t + LINE_S[say[was]] + 0.45; if (!was || was === 3) api.music('calm'); }
     if (V.n >= say.length && V.t >= V.at) s.flags.lesson_hide = 1;
   },
 };
