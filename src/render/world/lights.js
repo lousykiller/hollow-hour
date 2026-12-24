@@ -36,13 +36,13 @@ export function createRoomLights(ids, rooms = {}) {
         if (wait[i] && ((wait[i] -= dt) <= 0 || snap)) { wait[i] = 0; mode[i] = want; since[i] = 0; } since[i] += dt;
         const m = mode[i], target = MODES[m] || MODES.dim, c = cur[i];
         const k = snap ? 1 : Math.min(1, dt * (m === 'on' ? 6 : 3)); for (let j = 0; j < 6; j++) c[j] += (target[j] - c[j]) * k;
-        let n = 1;
+        let n = 1, sag = 1; // sag: the lamps alone, never the moon
         if (m === 'flicker') { const a = Math.sin(t * 7.1 + i * 7) + Math.sin(t * 11.7 + i) + Math.sin(t * 3.3); n = reduceFlash ? 0.85 + 0.1 * Math.sin(t * 3) : a > 1.3 ? 0.12 : a < -1.7 ? 0.45 : 1; } // never more than about two dips a second
-        if (m.startsWith('fail')) { const q = since[i], b = Math.sin(t * 5.3 + i) + Math.sin(t * 2.1) + Math.sin(t * 13.1); // a blow, two drops, and they catch again, lower. Afterwards one drops now and then
-          n = reduceFlash ? (q < 0.8 ? 0.7 : 1) : q < 0.16 ? 0.1 : q < 0.42 ? 1.15 : q < 0.66 ? 0.18 : q < 1 ? 0.9 : q < 1.2 ? 0.5 : b > 2.2 ? 0.55 : 1; }
+        if (m.startsWith('fail')) { const q = since[i], b = Math.sin(t * 5.1 + i) + Math.sin(t * 1.9) + Math.sin(t * 0.83); // a blow, two drops, and they catch again, lower. Once he has hit something they sag now and then, softly: a hard step looks like a broken screen. Before the first crash (fail1) they burn steady
+          n = reduceFlash ? (q < 0.8 ? 0.7 : 1) : q < 0.16 ? 0.1 : q < 0.42 ? 1.15 : q < 0.66 ? 0.18 : q < 1 ? 0.9 : q < 1.2 ? 0.5 : 1; if (m !== 'fail1' && !reduceFlash && q > 2) { const k = Math.min(1, Math.max(0, (b - 1.9) / 0.8)); sag = 1 - 0.45 * k * k * (3 - 2 * k); } }
         const warm = m === 'on' && since[i] < 1.5 && !reduceFlash ? (since[i] < 0.22 ? 1.5 : since[i] < 0.5 ? 0.15 : 1 + 0.35 * Math.max(0, 1.1 - since[i])) : 1; // bulbs surge, sag once, then hold
         const pulse = m === 'red' ? 0.85 + 0.15 * Math.sin(t * 2.4) : 1;
-        shared.uRoomW.value[i].set(c[0] * n * pulse, c[1] * n * pulse * warm, c[2], flash * (ids[i] === 'yard' || ids[i] === 'tower' ? 0.3 : held !== undefined ? 0.12 : 0.05));
+        shared.uRoomW.value[i].set(c[0] * n * pulse, c[1] * n * pulse * warm * sag, c[2], flash * (ids[i] === 'yard' || ids[i] === 'tower' ? 0.3 : held !== undefined ? 0.12 : 0.05));
         // a memory of the past plays here: the room warms to old gold, then lets go
         gold[i] += ((memory === ids[i] ? 1 : 0) - gold[i]) * (snap ? 1 : Math.min(1, dt * 1.6));
         if (gold[i] > 0.004) { const g = gold[i], w = shared.uRoomW.value[i], breathe = 1 + 0.05 * Math.sin(t * 1.3); w.x += (1.15 * breathe - w.x) * g; w.y += (0.75 * breathe - w.y) * g; shared.uRoomT.value[i].set(c[3] + (1.5 - c[3]) * g, c[4] + (0.98 - c[4]) * g, c[5] + (0.42 - c[5]) * g); }
