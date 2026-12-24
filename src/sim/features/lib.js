@@ -1,6 +1,6 @@
 // Shared helpers for puzzle features. No state lives here.
 import { DOORS } from '../../shared/mapdata.js';
-export const SONG = ['moon', 'star', 'bird', 'star', 'door'];
+export { songOf, verse } from '../../shared/deal.js';
 export const DOOR = Object.fromEntries(DOORS.map(d => [d.id, d]));
 export const doorPos = id => ({ x: DOOR[id].x, y: DOOR[id].y, z: DOOR[id].z });
 export const pos = (api, a) => (typeof a === 'string' ? api.anchors[a] : a);

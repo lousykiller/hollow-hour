@@ -1,6 +1,6 @@
 // How average players fight each boss. Shared by the balance test (fights.mjs) and by whole-story playthroughs.
 // BOSSES[id].brain(g, b, p) returns input for one bot; FIGHTS[step](g) returns (b, p) => input, the same shape as runner().
-import { STEP, ANCHORS as A, W } from './bots.js'; import { nextNote } from '../../src/sim/features/act1.js';
+import { STEP, ANCHORS as A, W } from './bots.js'; import { nextNote } from '../../src/sim/features/act1.js'; import { songOf } from '../../src/shared/deal.js';
 import { BELL_TARGET, NETTLE, SUET } from '../../src/shared/foes.js';
 const D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), wrap = a => { a = (a + Math.PI) % (2 * Math.PI); if (a < 0) a += 2 * Math.PI; return a - Math.PI; }, hyp = Math.hypot;
 const hold = (g, b, p, id) => { if (p.hold?.id !== id && g.prompts(b).some(q => q.id === id)) g.intent(b, { t: 'hold', id, on: true }); return {}; };
@@ -26,7 +26,7 @@ export const BOSSES = {
     if (first && up.length > 1) { if (b.at && D(b.at, f) > 2.5) b.lose = 1.2 + g.R() * 2 * (1.4 - b.skill); b.at = { x: f.x, z: f.z }; if ((b.lose = (b.lose || 0) - STEP) > 0) return { yaw: b.m.yaw + 0.07 }; /* she was over there a moment ago */ if (D(b.m, { x: -17, z: 12 }) > 2.5 && d > 6) return { ...g.walk(b, { x: -16.8, y: 5, z: 12 }) }; b.away = (b.away || 0) - STEP; if (b.away < -3 && g.R() < 0.01 * (1.4 - b.skill)) b.away = 0.8 + g.R() * 1.2; return b.away > 0 ? { yaw: face.yaw + 2 } : face; } // somebody has to watch. They blink
     if (up.length === 1 && d < (B.pet ? 0 : 4.5)) { if (d < 1.4) return { mz: -1, yaw: face.yaw }; return face; }
     const w = up.indexOf(b) - (up.length > 1 ? 1 : 0), left = [0, 1, 2].filter(i => z.prog[i] < 1); if (left.length) { const i = left[w % left.length], k = 'nu_key_' + (i + 1); return at(g, b, k, 1.5) ? hold(g, b, p, 'musicbox:wind' + i) : g.walk(b, A[k], { stop: 1.1, sprint: true }); }
-    if (w === 0) { if (!at(g, b, 'nu_musicbox', 1.8)) return g.walk(b, A.nu_musicbox, { stop: 1.3, sprint: true }); if ((b.note = (b.note || 0) - STEP) <= 0) { b.note = 0.7; g.intent(b, { t: 'puz', id: 'musicbox', a: { k: nextNote(z) } }); } } return up.length === 1 ? { yaw: b.m.yaw } : face; } },
+    if (w === 0) { if (!at(g, b, 'nu_musicbox', 1.8)) return g.walk(b, A.nu_musicbox, { stop: 1.3, sprint: true }); if ((b.note = (b.note || 0) - STEP) <= 0) { b.note = 0.7; g.intent(b, { t: 'puz', id: 'musicbox', a: { k: nextNote(z, songOf(s)) } }); } } return up.length === 1 ? { yaw: b.m.yaw } : face; } },
   latch: { step: 'a5_latch', cp: 'n_library', start: { x: 12.5, y: 0, z: -5 }, flags: { gallery_done: 1, library_done: 1, power_on: 1 }, open: ['d_bookcase', 'd_library', 'd_ball1', 'd_ball2'], done: s => s.flags.latch_pinned && s.step !== 'a5_latch', brain: (g, b, p) => {
     const s = g.s, f = s.foes.latch, B = s.boss; if (!f || !B) return {}; const down = Object.entries(s.players).find(([id, o]) => id !== b.pid && o.st === 'asleep'); if (down && g.bots.filter(o => g.me(o).st === 'ok').length > 1 && b.i % 2) { if (D(down[1], p) < 1.7) return hold(g, b, p, 'core:wake:' + down[0]); return g.walk(b, down[1], { sprint: true }); }
     if (B.ph === 0) return D(b.m, { x: 15, z: -7 }) > 2 ? g.walk(b, { x: 15 + b.i * 0.6, y: 0, z: -7 }) : { yaw: g.face(b, f) };

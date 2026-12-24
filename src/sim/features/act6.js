@@ -1,5 +1,5 @@
 // The truth, and 3:08: cylinders, projector, the gift, the great bells, letting go.
-import { P, key, flag, holding, effort, is, SONG, cool, linkedN, holder } from './lib.js';
+import { P, key, flag, holding, effort, is, songOf, cool, linkedN, holder } from './lib.js';
 import { lit } from '../foes/util.js';
 /** The great pendulum swings from the winding of the house until the machine has its voices. Then it stops by itself. */
 export const swinging = s => !!s.flags.house_wound && !s.flags.cylinders_in;
@@ -105,10 +105,11 @@ export const greatbells = {
     const k = key('greatbells', pr), z = api.state.puz.greatbells, q = api.anchors[GREAT[k]]; if (!q) return;
     if (z.last === k && api.t - z.t < 0.5) return; const gap = api.t - z.t; z.last = k; z.n++; z.t = api.t; z.by = pid; api.sfx('greatbell', q.x, q.y + 3, q.z, { note: k, rate: { moon: 1, star: 1.189, bird: 1.335, door: 0.891 }[k] }); api.noise(q.x, q.y, q.z, 30, pid);
     if (!is(api, 'a7_p4') || !api.state.flags.keeper_dark || z.ok) return;
+    const SONG = songOf(api.state);
     if (k === SONG[z.prog]) { if (++z.prog === 5) { z.prog = 0; z.rounds++; api.emit({ t: 'songround', n: z.rounds }); api.stat(pid, 'solves', 1); if (z.rounds >= greatbells.need(api)) z.ok = 1; } }
-    else if (gap >= 0.4) { z.prog = k === 'moon' ? 1 : 0; api.stat(pid, 'wrong', 1); }   // two bells at once is a fumble, not a mistake
+    else if (gap >= 0.4) { z.prog = k === SONG[0] ? 1 : 0; api.stat(pid, 'wrong', 1); }   // two bells at once is a fumble, not a mistake
   },
-  solve(api) { const z = api.state.puz.greatbells; return z.ok || !api.state.flags.keeper_dark ? [{ go: 'to_hush', wait: 1 }] : [{ go: GREAT[SONG[z.prog]], use: 'greatbells:' + SONG[z.prog] }]; },
+  solve(api) { const z = api.state.puz.greatbells, SONG = songOf(api.state); return z.ok || !api.state.flags.keeper_dark ? [{ go: 'to_hush', wait: 1 }] : [{ go: GREAT[SONG[z.prog]], use: 'greatbells:' + SONG[z.prog] }]; },
 };
 
 // Hold the minute hand together, then let go together. He is holding the other side.
