@@ -1,0 +1,25 @@
+// node tests/shared/pace.mjs : the picture is only made less sharp when that helps, a crash does not spoil it for long, and everybody starts in third person.
+import assert from 'node:assert/strict';
+import { createPace, sharpness } from '../../src/render/pace.js';
+const run = (p, secs, ms) => { let t = 0, changes = 0; while (t < secs) { const d = ms(p, t); if (p.step(d / 1000)) changes++; t += d / 1000; } return changes; };
+const vsync = w => Math.ceil(w / 16.7 - 0.01) * 16.7, work = full => p => vsync(full * p.scale ** 2 * (p.tier ? 1 : 0.6));
+{ const p = createPace(); assert.equal(run(p, 300, () => 16.7), 0); assert.deepEqual([p.tier, p.scale], [1, 1]); }
+{ const p = createPace({ idle: 33.4 }); assert.equal(run(p, 300, () => 33.4), 0, 'Low Power Mode changes nothing'); }
+{ const p = createPace(), n = run(p, 600, () => 33.4); assert(n <= 3, 'a cap we did not see coming is tried once, ' + n); assert.deepEqual([p.tier, p.scale], [1, 1], 'and the sharp picture comes back'); }
+{ const p = createPace(), n = run(p, 600, work(22)); assert(p.scale < 1 && p.tier === 1); assert(n <= 5, 'no swinging back and forth: ' + n); assert(work(22)(p) < 17); }
+{ const p = createPace(); run(p, 600, work(60)); assert.equal(p.tier, 0, 'a slow phone gets the simple drawing'); }
+assert(sharpness(1, 0.75, 3) >= 1.3 && sharpness(0, 0.85, 3) > 1.05, 'never blocky'); assert.equal(sharpness(1, 1, 1), 1);
+
+// the guard: localStorage and a page, as small as they come
+const box = {}; globalThis.localStorage = { getItem: k => box[k] ?? null, setItem: (k, v) => { box[k] = v; } }; globalThis.document = { visibilityState: 'visible', addEventListener() {} }; globalThis.addEventListener = () => {}; globalThis.matchMedia = () => ({ matches: false }); globalThis.screen = { width: 402, height: 874 };
+Object.defineProperty(globalThis, 'navigator', { value: { userAgent: 'iPhone OS 26_1', hardwareConcurrency: 6 }, configurable: true }); globalThis.setInterval = () => 0;
+const { createGuard } = await import('../../src/guard.js'); let t = 1e12; const now = () => t, saved = () => JSON.parse(box['hh.guard']);
+let g = createGuard(now, 'a'); assert.equal(g.light, 0); g.busy(true); t += 6e4;
+g = createGuard(now, 'a'); assert.equal(g.light, 1, 'after a crash, one step'); g.busy(true); t += 5 * 6e4; g.busy(false); assert.equal(saved().light, 1);
+g = createGuard(now, 'a'); assert.equal(g.light, 1); g.busy(true); t += 16 * 6e4; g.busy(false); assert.equal(saved().light, 0, 'a good visit takes it back');
+box['hh.guard'] = JSON.stringify({ light: 2, at: t, n: 2, died: ['x'] }); g = createGuard(now, 'b'); assert.equal(g.light, 0, 'a new version starts afresh'); assert.equal(g.died.length, 1, 'and keeps the note of what happened');
+
+const { loadSettings, saveSettings } = await import('../../src/ui/settings.js');
+assert.equal(loadSettings().view, 'third'); box['hh-settings'] = JSON.stringify({ view: 'first', music: 0.2 }); assert.equal(loadSettings().view, 'third', 'a phone that saved the old default'); assert.equal(loadSettings().music, 0.2);
+saveSettings({ ...loadSettings(), view: 'first' }); assert.equal(loadSettings().view, 'first', 'a choice made now stays');
+console.log('pace ok');

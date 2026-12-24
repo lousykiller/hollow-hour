@@ -18,6 +18,7 @@ export const HANDS = {
   'soup:eat': { k: 'pull', pace: 0.9, coast: 0.8, max: 1.2, per: 1, tick: 'spoon', ask: 'Dip the spoon, again and again' },
   'lamps:': { k: 'swipe', pace: 1, coast: 0.6, max: 1.2, per: 1, tick: 'click', ask: 'Strike the match, again and again' },
   'cases:hand': { k: 'hand', ask: 'Hold on, and walk with her' }, 'cases:hand2': { k: 'hand', ask: 'Hold on, and walk with her' },
+  'pull:string': { k: 'pull', pace: 0.9, coast: 0.8, max: 1.2, ask: 'Pull, again and again' },   // the strings at the end of a boss: sim/foes/pull.js
   'letgo:hand': { k: 'hand' },
 };
 const KEYS = Object.keys(HANDS);

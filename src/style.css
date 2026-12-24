@@ -128,7 +128,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .hh-grip.sure .way,.hh-grip.sure .say,.hh-grip.still .way,.hh-grip.stuck .way{opacity:0}.hh-grip .say{transition:opacity .4s}.hh-grip.film.sure{opacity:.4}
 .hh-grip.stuck .say{color:#ff6a44}.hh-grip.stuck .knob{background:#c2452f}.hh-grip.stuck .plate{animation:gripstuck .09s linear infinite alternate}@keyframes gripstuck{from{transform:translateX(-3px)}to{transform:translateX(3px)}}.calm .hh-grip.stuck .plate{animation:none}
 
-.gripping:not(.st-asleep):not(.st-scene) .hh-sub{bottom:auto;top:calc(var(--m-t) + 62px)}.gripping .hh-toasts{opacity:0}.gripping .hh-cluster{opacity:.3}
+.gripping:not(.st-asleep):not(.st-scene) .hh-sub{bottom:auto;top:calc(var(--m-t) + 62px)}.gripping .hh-toasts,.at-film .hh-toasts{opacity:0}.gripping .hh-cluster{opacity:.3}
 
 /* friends off screen */
 .hh-arrow,.hh-pull{position:absolute;left:0;top:0}.hh-arrow{width:50px;height:50px;display:grid;place-items:center;opacity:.9}.hh-arrow .cameo{width:30px;height:30px}.hh-arrow.call{--c:#8fd0ff;color:#8fd0ff;opacity:1}.hh-arrow.call .cameo{display:grid;place-items:center;background:#0b0a10}.hh-arrow.call .cameo svg{width:22px;height:22px}.hh-arrow.call span{position:absolute;top:100%;left:50%;translate:-50% -4px;white-space:nowrap;font-size:12px;color:#cfe9ff;text-shadow:0 1px 3px #000,0 0 6px #000}

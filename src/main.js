@@ -24,7 +24,7 @@ const audio = createAudio(), ui = createUI(document.getElementById('ui'), { audi
 audio.loadVoices();
 const testBrokers = location.hostname === '127.0.0.1' && q.get('brokers')?.split(','); // tests only
 const QUALITY = { auto: 'auto', low: 0, medium: 1, high: 2 };
-const guard = createGuard(); if (guard.light) thrifty();
+const guard = createGuard(undefined, BUILD); if (guard.light) thrifty();
 let render = null, actors = null, cinema = null, panels = null, game = null, ready = false, mode = 'title', last = 0, room = null, solo = false, scene = null, lastAct = null, me = loadMe(), started = false, credits = null, wasChase = 0, lock = null;
 
 function loadMe() { try { const m = JSON.parse(localStorage.getItem('hh.me')); if (m?.char) return m; } catch { /* first visit */ } return { char: ['milo', 'sage', 'dex', 'ivy'][Math.floor(Math.random() * 4)], name: '' }; }
@@ -38,8 +38,8 @@ function build() {
   return building ||= (async () => {
     await new Promise(r => setTimeout(r, 30)); // let the screen paint first
     const { getWorld } = await import('./sim/index.js');
-    guard.busy(true); guard.say('building the house'); render = createRender(canvas, { light: guard.light, quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
-    loadKids({ small: render.quality < 2, none: !!guard.light }); // the four, fetched while the house is being built
+    guard.busy(true); guard.say('building the house'); render = createRender(canvas, { light: guard.light, idle: idle(), quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
+    loadKids({ small: render.quality < 2, none: guard.light > 1 }); // the four, fetched while the house is being built
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'hidden') { lostHidden = true; return; } guard.lost(); again(); });
     canvas.addEventListener('webglcontextrestored', () => { if (lostHidden) again(); });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
@@ -129,8 +129,10 @@ async function enter() { // the host opened the door
   try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not allowed */ }
 }
 
+// how fast this phone shows pictures when there is nothing to draw: 30 a second in Low Power Mode
+const rests = [], idle = () => rests.length > 20 ? rests.sort((a, b) => a - b)[rests.length >> 1] : 16.7;
 function frame(t) {
-  requestAnimationFrame(frame); const began = performance.now(), dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t;
+  requestAnimationFrame(frame); const began = performance.now(), dt = Math.min(0.1, (t - last) / 1000 || 0.016); if (!building && last && rests.length < 240 && !document.hidden) rests.push(t - last); last = t;
   let view = null;
   if (game) {
     if (mode === 'lobby' && game.state && !game.state.lobby) enter();
