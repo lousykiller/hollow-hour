@@ -1,5 +1,5 @@
 // Fresh air: the frozen front door, the moonflower, the maze lanterns, the sundial.
-import { P, key, nearP, flag, holding, hands, is, doorPos, viaDoors, cool, sayLater, part, fresh, turnOf, refuse, handOut, crewOf } from './lib.js';
+import { P, key, nearP, flag, holding, hands, is, doorPos, viaDoors, cool, sayLater, part, fresh, turnOf, refuse, handOut, crewOf, linkedN } from './lib.js';
 
 export const frontdoor = {
   id: 'frontdoor',
@@ -54,7 +54,7 @@ export const lamps = {
   may: (s, i, pid) => s.step !== 'a4_lamps' || part(s, 'lamps', lamps.others(s.puz.lamps, i), 4, pid),
   init(api) { api.state.puz.lamps = { by: {}, lit: [0, 0, 0, 0], prog: [0, 0, 0, 0], outs: 0, alone: 0 }; },
   active: api => is(api, 'a4_lamps', 'a4_chase'),
-  secs: api => (is(api, 'a4_chase') ? 2 : 4),
+  secs: api => (is(api, 'a4_chase') ? 2 : linkedN(api) > 1 ? 4 : 2.5),
   prompts(api, pid, out) { if (!lamps.active(api)) return; const z = api.state.puz.lamps; LAMPS.forEach((a, i) => { if (z.lit[i]) return; if (lamps.may(api.state, i, pid)) P(api, pid, out, 'lamps', i, a, 'Light the lantern', { hold: 99, icon: 'flame', pri: 5, p: z.prog[i] }); else P(api, pid, out, 'lamps', i, a, turnOf(api.state, z.by, pid), { icon: 'flame', pri: 5 }); }); },
   use(api, pid, pr) { const i = +key('lamps', pr), z = api.state.puz.lamps; if (LAMPS[i] && !z.lit[i] && !lamps.may(api.state, i, pid)) refuse(api, 'lamps', z.by ?? {}, pid); },
   step(api, dt) {

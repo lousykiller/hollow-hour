@@ -1,5 +1,5 @@
 // Goodnight: the place cards, the piano, the kitchen door.
-import { P, key, panel, nearP, songOf, verse, flag, doorPos, find, stepT, is, sayLater, cool, part, refuse, awake, share, handOut } from './lib.js';
+import { P, key, panel, nearP, songOf, verse, flag, doorPos, find, stepT, is, sayLater, cool, part, refuse, awake, share, handOut, linkedN, holder } from './lib.js';
 import { dealt } from '../../shared/deal.js';
 
 export const SEATS = { n: 'di_seat_1', s: 'di_seat_2', w: 'di_seat_3', e: 'di_seat_4' };
@@ -79,22 +79,26 @@ export const piano = {
   },
 };
 
-// First try jams and starts the hunt. After the run, force it while she closes in.
-const STUCK_AT = 1.5, STUCK_S = 0.9;   // finding the turn again takes a real thumb about a second, so by hand the count is one shorter
+// First try jams and starts the hunt. After the run, force it while she closes in. What is turned stays turned: let go, or be caught, and the next hand goes on from there.
+// Somebody on their own has nobody to slam a door for them, so for them it is shorter. flags.key_f: how far it has turned, 0 to 1.
+const JAM = 0.5, STUCK_S = [0.5, 0.8], TURN_S = [1.8, 2.4], PLAIN_S = 0.6, NEARLY = 0.9;   // [alone, with friends]. A plain button cannot be hurried, so it takes PLAIN_S more
 export const kdoor = {
   id: 'kdoor',
+  need: (api, pid) => TURN_S[linkedN(api) > 1 ? 1 : 0] + (api.state.players[pid].hand !== undefined ? 0 : PLAIN_S),
   prompts(api, pid, out) {
     const l = api.state.doors.d_kitchen; if (!l?.locked) return; const p = { ...doorPos('d_kitchen'), h: 1.2 };
-    if (is(api, 'a1_hunt')) { if (kdoor.ready(api)) P(api, pid, out, 'kdoor', 'force', p, 'FORCE THE KEY', { hold: api.state.players[pid].hand !== undefined ? 3 : 4, icon: 'key', pri: 9 }); return; }
+    if (is(api, 'a1_hunt')) { if (kdoor.ready(api)) P(api, pid, out, 'kdoor', 'force', p, 'FORCE THE KEY', { hold: kdoor.need(api, pid), icon: 'key', pri: 9, p: api.state.flags.key_f || 0 }); return; }
     P(api, pid, out, 'kdoor', 'try', p, api.has('kitchen_key') ? 'Unlock the kitchen' : 'Kitchen: locked', { icon: api.has('kitchen_key') ? 'key' : 'lock', pri: 3 });
   },
-  /** Halfway round it sticks, once, for as long as you can hold your breath. The whole thing takes as long as it did before there was a jam. */
-  hold(api, pid, pr, t) {
-    if (pr !== 'kdoor:force') return; const h = api.state.players[pid].hold, f = api.state.flags, d = doorPos('d_kitchen'); if (!f.key_stuck && t < STUCK_AT) return;
-    if (!f.key_stuck) { flag(api, 'key_stuck', api.t); api.sfx('rattle', d.x, 1, d.z); api.sfx('clunk', d.x, 1, d.z); h.stuck = 1; }
-    if (!h.stuck) return; if (api.t - f.key_stuck < STUCK_S) { h.t = STUCK_AT + api.t - f.key_stuck; return; }
-    h.stuck = 0; if (api.state.players[pid].hand !== undefined) h.w = h.m = 0;   // and round again
+  /** Halfway round it sticks, once, for as long as you can hold your breath. */
+  hold(api, pid, pr) {
+    if (pr !== 'kdoor:force') return; const h = api.state.players[pid].hold, f = api.state.flags, d = doorPos('d_kitchen'), N = kdoor.need(api, pid); if (!h.on) { h.on = 1; h.t = Math.max(h.t, (f.key_f || 0) * N); }
+    if (!f.key_stuck && h.t >= N * JAM) { flag(api, 'key_stuck', api.t); api.sfx('rattle', d.x, 1, d.z); api.sfx('clunk', d.x, 1, d.z); h.stuck = 1; }
+    if (h.stuck) { if (api.t - f.key_stuck < STUCK_S[linkedN(api) > 1 ? 1 : 0]) h.t = N * JAM; else { h.stuck = 0; if (api.state.players[pid].hand !== undefined) h.w = h.m = 0; } }   // and round again
+    f.key_f = Math.max(f.key_f || 0, Math.floor(Math.min(0.99, h.t / N) * 100) / 100);
   },
+  /** The thumb came up a breath too soon: it was as good as round. */
+  step(api) { const f = api.state.flags; if (f.key_f >= NEARLY && !f.kitchen_open && is(api, 'a1_hunt') && kdoor.ready(api) && !holder(api, 'kdoor:force')) { const pid = api.present().find(p => nearP(api, p, doorPos('d_kitchen'), 3.2)); if (pid) kdoor.use(api, pid, 'kdoor:force'); } },
   ready: api => !!api.state.flags.c1_door || (!api.state.chase && stepT(api) > 4),
   use(api, pid, pr) {
     const k = key('kdoor', pr), d = doorPos('d_kitchen');

@@ -6,5 +6,5 @@ window.shoot = async () => { document.body.innerHTML = '<canvas id="v" style="po
 const js = (await build({ stdin: { contents: entry, resolveDir: process.cwd() }, bundle: true, format: 'iife', write: false, define: { __BUILD__: '"photos"' }, logLevel: 'warning' })).outputFiles[0].text;
 const s = await serveDist(), b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await (await b.newContext({ viewport: { width: 760, height: 760 } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message)); p.on('console', m => m.type() === 'warning' && /photo/.test(m.text()) && console.log(m.text()));
 await p.goto(s.url + '?blank'); await p.evaluate(js); const out = await p.evaluate(() => window.shoot());
-if (!out.four || Object.keys(out.faces || {}).length !== 5) { console.log('photos failed'); process.exit(1); }
+if (!out.four || Object.keys(out.faces || {}).length !== 6) { console.log('photos failed'); process.exit(1); }
 writeFileSync('public/photos.json', JSON.stringify(out)); console.log('public/photos.json', (JSON.stringify(out).length / 1024).toFixed(0) + ' KB'); await b.close(); s.close(); process.exit(0);

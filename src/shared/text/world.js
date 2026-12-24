@@ -18,7 +18,7 @@ export const WORLD_TEXT = {
     guests: [['1926', 'Two hundred for the party'], ['1931', 'Carol singers (4)'], ['1938', 'A man about the drains'], ['1949', 'Edith, selling brushes'], ['1950', 'Edith\'s sister, for Edith'], ['1963', 'Boy, after a ball'], ['1963', 'The ball'], ['1971', 'Honeymooners. Lost'], ['1986', 'Gerald. For a dare'], ['1998', 'Pizza. Still warm'], ['2012', 'Man from the council']],
     wren: 'Wren Calloway',
     gone: { suet_rest: 'Mr. Suet', nettle_rest: 'Nanny Nettle', thorne_rest: 'Mr. Thorne', latch_rest: 'Mr. Latch', keeper_rest: 'Mr. Vane', morning: 'Miss Pip' },
-    cards: { alistair: 'Father', odette: 'Mother', nettle: 'Nanny', pip: 'PIP' }, mama: 'MAMA SAID\nI COULD',
+    cards: { alistair: 'Father', odette: 'Mother', nettle: 'Nanny', pip: 'PIP' }, guest: 'GUEST', mama: 'MAMA SAID\nI COULD',
     song: 'For Pip, to sleep by',
     phone: 'DO NOT\nDIAL\n307', tag: 'WILL\nCALL\nBACK', luggage: 'ONE NIGHT\nONLY',
     supper: 'SUPPER, 1926',
@@ -83,7 +83,7 @@ export const WORLD_TEXT = {
     now: '3:07', next: '3:08', gauge: ['STEADY'], weight: 'one more minute', lift: ['UP', 'HOUSE', 'DOWN'],
     tubes: ['FOYER', 'PARLOR', 'DINING', 'KITCHEN', 'CELLAR', 'NURSERY', 'PIP', 'LIBRARY', 'GALLERY', 'BALLROOM', 'ODETTE', 'GLASS'], tubeNote: 'Do keep warm.',
     jars: ['Pip', 'Edith 1931', 'Tom 1938', 'Wilf 1944', 'Rosa 1952', 'Alan 1959', 'June 1967', 'Dev 1974', 'Gerald 1986', 'Mina 1998', 'Cal 2009', 'Wren'], jarNote: 'Awake',
-    cylinders: ['HUMMING', 'SCALES', 'LAUGHING', 'FIRST WORDS', 'SNEEZE', 'TEA, 4 PM', 'ODETTE'], shoes: 'For Pip, size eight. So you need never be tired.', plan: ['HOLD THE HAND', 'one more minute', '3:07'], film: 'FOR PIP', calendar: 'TOMORROW',
+    cylinders: ['HUMMING', 'SCALES', 'LAUGHING', 'FIRST WORDS', 'SNEEZE', 'TEA, 4 PM', 'ODETTE'], shoes: 'For Pip, size eight. So you need never be tired.', plan: ['HOLD THE HAND', 'one more minute', '3:07'], film: 'FOR PIP', film_count: 'COUNT TO A\nHUNDRED', calendar: 'TOMORROW',
   },
   // What the books on the reading table spell each time the house shifts. Same nine books every time, until three more turn up.
   door: { lintel: 'NO GUEST LEAVES', small: 'without a proper goodnight' }, // cut over the front door: Mr. Latch's promise

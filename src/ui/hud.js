@@ -8,6 +8,7 @@ import { ROOMS } from '../shared/mapdata.js';
 import { signOf } from '../shared/foes.js';
 import { handOf, createThumb } from '../shared/hands.js';
 import { createGrip } from './grip.js';
+import { pitchTo } from '../shared/powers.js';
 
 const SLEEP = 20, MAX_PROMPTS = 2, HEAD = 2.05;
 export const SLOT_COLOURS = ['#f0b148', '#7fc6a6', '#ee8d74', '#bfa3ea'];
@@ -15,7 +16,7 @@ const CTX = ['brace', 'slam', 'throw', 'crawl', 'hit'], TAP = { slam: 'SLAM', th
 const EMOTE_NAMES = Object.fromEntries(EMOTES);
 const short = (s, n = 18) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '.' : s; };
 export const nameOf = p => short(p?.name || CHARS[p?.char]?.name || 'Friend');
-const charOf = p => CHARS[p?.char] ? p.char : 'milo';
+const charOf = p => CHARS[p?.char] || p?.more !== undefined ? p.char : 'milo';
 export const colourOf = p => SLOT_COLOURS[p?.slot] || SLOT_COLOURS[0];
 
 /** Seconds left before a sleeper is lost. stT may be the start time or the time spent, both work. */
@@ -71,16 +72,28 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   inp.button(jumpB, { steer: true, press() { inp.jump(); } });
   inp.button(sprintB, { steer: true, press() { inp.sprint.press(); }, release(c, ms) { inp.sprint.release(c, ms); } });
   inp.button(backB, { steer: false, press() { inp.input.back = true; }, release() { inp.input.back = false; } });
+  inp.through(bag, () => act('satchel')); // it lies above the stick, where a thumb may come down to walk
   inp.button(torchB, { press() { inp.toggleTorch(); } });
   const ctxDown = () => {
     if (!ctx) return; const c = ctx;
     if (c.kind === 'breath') { breathOn = true; emit('breath', { on: true }); return; }
+    if (c.aim && !S().simpleHands) { c.down = performance.now(); if (!inp.input.aim) startAim(c); else c.go = true; return; }
     if (TAP[c.kind]) { emit('slam', { id: c.id }); return; }
     if (c.mash) { emit('mash', { id: c.id }); ctxB.classList.remove('hit'); void ctxB.offsetWidth; ctxB.classList.add('hit'); }
     if (!c.on) { c.on = true; emit('brace', { id: c.id, on: true }); } ctxOff = 0; c.held = true;
   };
-  const ctxUp = () => { if (breathOn) { breathOn = false; emit('breath', { on: false }); } if (ctx?.on) { ctx.held = false; ctxOff = ctx.mash ? 0.45 : 0.001; } };
-  const ctxDrop = () => { if (ctx?.on) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } if (breathOn) { breathOn = false; emit('breath', { on: false }); } ctx = null; ctxOff = 0; };
+  // AIM. Hold, slide to aim, let go to throw. Or tap once to aim with your thumb free, and tap again to throw. What is thrown at somebody (to: 1) starts on them, and one tap throws it.
+  const startAim = c => {
+    const a = inp.input.aim = { k: c.aim, id: c.id, own: null }, me = c.me;
+    if (c.to && me) { const dx = c.at.x - me.x, dz = c.at.z - me.z, d = Math.max(0.5, Math.hypot(dx, dz)); a.own = { yaw: Math.atan2(-dx, -dz), pitch: pitchTo(c.aim, d, c.at.y - me.y) }; }
+  };
+  const throwIt = () => { const i = inp.input, a = i.aim, q = a.own || i; emit('slam', { id: a.id, aim: [q.yaw, q.pitch] }); i.aim = null; if (ctx) ctx.go = false; };
+  const aimUp = cancelled => {
+    const c = ctx; if (!c?.aim || !c.down || !inp.input.aim) return; const ms = performance.now() - c.down; c.down = 0;
+    if (cancelled) { inp.input.aim = null; c.go = false; } else if (c.go || c.to || ms > 260) throwIt();
+  };
+  const ctxUp = cancelled => { aimUp(cancelled === true); if (breathOn) { breathOn = false; emit('breath', { on: false }); } if (ctx?.on) { ctx.held = false; ctxOff = ctx.mash ? 0.45 : 0.001; } };
+  const ctxDrop = () => { if (ctx?.on) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } if (breathOn) { breathOn = false; emit('breath', { on: false }); } inp.input.aim = null; ctx = null; ctxOff = 0; };
   inp.button(ctxB, { press: ctxDown, release: ctxUp });
 
   // ---- prompts
@@ -96,7 +109,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   function press(q, e) {
     if (q.held) return;
     if (!q.hold) { emit('use', { id: q.id }); snd('ui_tap'); q.el.classList.remove('hit'); void q.el.offsetWidth; q.el.classList.add('hit'); return; }
-    q.held = true; q.t = 0; const g = handOf(q.id), own = g && e && !S.simpleHands; if (own) grip.take(q, g, e.clientX, e.clientY, createThumb(g.k)); emit('hold', { id: q.id, on: true, ...(own ? { hand: inp.input.hand } : {}) });
+    q.held = true; q.t = 0; const g = handOf(q.id), own = g && e && !S().simpleHands; if (own) grip.take(q, g, e.clientX, e.clientY, createThumb(g.k)); emit('hold', { id: q.id, on: true, ...(own ? { hand: inp.input.hand } : {}) });
   }
   function letGo(q) { if (!q.held) return; q.held = false; q.t = 0; grip.drop(q); emit('hold', { id: q.id, on: false }); }
   function drawPrompts(list, view, me, area, solids, dt) {
@@ -111,7 +124,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       if (!q.w) { setCls(q.el, 'mini', false); q.w = q.el.offsetWidth; q.h = q.el.offsetHeight; }
       if (q.held) q.t += dt;
       const srv = me?.hold?.id === p.id ? +me.hold.t || 0 : 0;
-      const f = typeof p.p === 'number' ? clamp(p.p, 0, 1) : q.hold ? clamp(Math.max(q.held ? q.t : 0, srv) / q.hold, 0, 1) : 0;
+      const f = typeof p.p === 'number' ? clamp(p.p, 0, 1) : q.hold ? clamp((grip.on(q) ? srv : Math.max(q.held ? q.t : 0, srv)) / q.hold, 0, 1) : 0;   // a hand task shows the work done, as the host counts it, never the seconds the thumb is down
       setVar(q.ring, '--p', f.toFixed(3)); setCls(q.el, 'held', q.held);
       let a = proj(view, p.x, p.y, p.z), off = false;
       if (!a || a.behind) { const b = bearing(view, me, p); a = { x: b < 0 ? area.x : area.x + area.w, y: area.y + area.h * 0.55 }; off = true; }
@@ -123,7 +136,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       q.el.style.visibility = '';
       const k = q.x === null || view.reduceMotion ? 1 : 1 - Math.exp(-dt * 26); q.x = q.x === null ? at.x : q.x + (at.x - q.x) * k; q.y = k === 1 ? at.y : q.y + (at.y - q.y) * k;
       if (Math.abs(q.x - at.x) + Math.abs(q.y - at.y) < 0.6) { q.x = at.x; q.y = at.y; }
-      setPos(q.el, q.x, q.y); if (grip.on(q)) { q.el.style.visibility = 'hidden'; setCls(q.pin, 'on', false); solids.push(grip.draw(f, me?.hold, area, dt, S.reduceMotion, root.classList.contains('at-film'))); continue; }
+      setPos(q.el, q.x, q.y); if (grip.on(q)) { q.el.style.visibility = 'hidden'; setCls(q.pin, 'on', false); solids.push(grip.draw(f, me?.hold, area, dt, S().reduceMotion, root.classList.contains('at-film'))); continue; }
       const far = !off && Math.hypot(at.x + w / 2 - a.x, at.y + q.h / 2 - a.y) > 34 && a.x > area.x && a.x < area.x + area.w && a.y > area.y && a.y < area.y + area.h;
       setCls(q.pin, 'on', far); if (far) setPos(q.pin, a.x, a.y);
       solids.push({ x: at.x, y: at.y, w, h: q.h });
@@ -135,21 +148,23 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   // ---- friends
   const rows = new Map(), arrows = new Map(), bubbles = [];
   const bearing = (view, me, p) => { const yaw = view.input?.yaw ?? inp.input.yaw, dx = p.x - (me?.x ?? 0), dz = p.z - (me?.z ?? 0); return Math.atan2(dx * Math.cos(yaw) - dz * Math.sin(yaw), -dx * Math.sin(yaw) - dz * Math.cos(yaw)); };
-  function face(q, p) { if (p.call) { if (!q.k) { q.k = 'call'; q.face.replaceChildren(icon('candle')); } return; } const c = charOf(p), z = p.st === 'asleep', k = c + z; if (q.k !== k) { q.k = k; q.face.replaceChildren(portrait(c, { asleep: z })); } setVar(q.el, '--c', colourOf(p)); }
+  function face(q, p) { if (p.call) { if (!q.k) { q.k = 'call'; q.face.replaceChildren(icon('candle')); } return; } const c = charOf(p), z = p.st === 'asleep', k = c + z; if (q.k !== k) { q.k = k; q.face.replaceChildren(portrait(c, { asleep: z })); } setVar(q.el, '--c', p.more === undefined ? colourOf(p) : '#8d8f8a'); }
+  // One more of you. No name until somebody says it, and only while it really is near (sim/foes/onemore.js)
+  function extra(state, meId) { const f = state.foes?.onemore; return (state.fifth || 0) > (state.t || 0) || f?.by?.includes(meId) ? [['onemore', { char: 'onemore', more: state.flags?.onemore_named ? 'One More' : '', st: 'ok', slot: 9 }]] : []; }
   function drawStrip(state, meId) {
     const others = Object.entries(state.players || {}).filter(([id]) => id !== meId).sort((a, b) => (a[1].slot ?? 9) - (b[1].slot ?? 9)).slice(0, 3);
-    const seen = new Set();
-    for (const [id, p] of others) {
+    const seen = new Set(), all = [...others, ...extra(state, meId)];
+    for (const [id, p] of all) {
       seen.add(id); let q = rows.get(id);
       if (!q) { const f = h('i.face'), r = ring(), nm = h('b'), st = h('small'), e = h('div.row', h('i.cameo', f, r), h('span', nm, st)); q = { el: e, face: f, ring: r, name: nm, stat: st, says: 0 }; rows.set(id, q); strip.append(e); }
-      face(q, p); setText(q.name, nameOf(p));
+      face(q, p); setText(q.name, p.more ?? nameOf(p));
       const z = p.st === 'asleep', left = z ? sleepLeft(p, state.t || 0) : 0;
       setText(q.stat, q.says > 0 ? q.line : z ? `Asleep ${Math.ceil(left)} s` : p.st === 'hidden' ? 'Hidden' : p.st === 'away' ? 'Away' : p.st === 'held' ? 'Grabbed!' : '');
       setCls(q.el, 'asleep', z); setCls(q.el, 'hidden', p.st === 'hidden'); setCls(q.el, 'away', p.st === 'away'); setCls(q.el, 'says', q.says > 0); setCls(q.el, 'held', p.st === 'held');
       setVar(q.ring, '--p', z ? (left / SLEEP).toFixed(2) : 0);
     }
     for (const [id, q] of rows) if (!seen.has(id)) { q.el.remove(); rows.delete(id); dirty = 0; }
-    if (strip._n !== others.length) { strip._n = others.length; setCls(strip, 'none', !others.length); dirty = 0; }
+    if (strip._n !== all.length) { strip._n = all.length; setCls(strip, 'none', !all.length); dirty = 0; }
     return others;
   }
   function drawArrows(others, view, me, area, solids, wakePrompt) {
@@ -260,13 +275,14 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
 
     // the big thumb button
     const all = (!asleep && !scene && view.prompts) || [], cp = all.find(p => CTX.includes(p.icon) && !p.id.startsWith('powers:in:')), vault = all.find(p => p.icon === 'vault');
-    let want = cp ? { kind: cp.icon, id: cp.id, p: cp.p, label: cp.label } : st === 'hidden' ? { kind: 'breath', id: 'breath', p: me?.breath } : null;
+    let want = cp ? { kind: cp.icon, id: cp.id, p: cp.p, label: cp.label, aim: cp.aim, to: cp.to } : st === 'hidden' ? { kind: 'breath', id: 'breath', p: me?.breath } : null;
     if (want?.id !== ctx?.id || want?.kind !== ctx?.kind) { const was = ctx; ctxDrop(); if (want) { ctx = { ...want, on: false, held: false }; ctxB.querySelector('.ico').replaceWith(icon(want.kind)); } if (!was !== !want) dirty = 0; }
     const heardBy = st === 'hidden' && Object.values(state.foes || {}).some(f => f.ear === meId); // something has stopped at the door to listen
+    if (ctx?.aim) { ctx.at = cp; ctx.me = me; }
     if (ctx) {
       const strain = want.p ?? 0; ctx.mash = ctx.kind === 'brace' && (strain > 0.55 || !!cp?.mash);
-      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? (heardBy && me?.quiet ? 'HOLD IT!' : 'HOLD BREATH') : ctx.kind === 'hit' ? ctx.label.toUpperCase() : TAP[ctx.kind] ? TAP[ctx.kind] : ctx.mash ? 'MASH!' : ctx.on ? 'HOLD IT!' : 'BRACE');
-      setVar(ctxB, '--p', ctx.kind === 'brace' ? clamp(1 - strain, 0, 1).toFixed(2) : (want.p ?? 1)); setCls(ctxB, 'shake', ctx.on || ctx.mash); setCls(ctxB, 'calm', ctx.kind === 'breath'); setCls(ctxB, 'now', ctx.kind === 'breath' && heardBy && !me?.quiet);
+      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? (heardBy && me?.quiet ? 'HOLD IT!' : 'HOLD BREATH') : ctx.aim && inp.input.aim ? (ctx.down && !ctx.go ? 'LET GO' : 'THROW') : ctx.aim && !ctx.to && !S().simpleHands ? 'AIM' : ctx.kind === 'hit' ? ctx.label.toUpperCase() : TAP[ctx.kind] ? TAP[ctx.kind] : ctx.mash ? 'MASH!' : ctx.on ? 'HOLD IT!' : 'BRACE');
+      setVar(ctxB, '--p', ctx.kind === 'brace' ? clamp(1 - strain, 0, 1).toFixed(2) : (want.p ?? 1)); setCls(ctxB, 'shake', ctx.on || ctx.mash); setCls(ctxB, 'calm', ctx.kind === 'breath'); setCls(ctxB, 'aiming', ctx.aim && inp.input.aim); setCls(ctxB, 'now', ctx.kind === 'breath' && heardBy && !me?.quiet);
       if (ctxOff > 0 && !ctx.held) { ctxOff -= dt; if (ctxOff <= 0) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } }
     }
     setCls(ctxB, 'on', !!ctx); setCls(jumpB, 'vault', !!vault); setCls(backB, 'on', !ctx && (i.zoom < 0.7 || !!view.chase)); setCls(backB, 'lit', i.back); setCls(jumpB, 'nudge', !!view.stuck && !vault);

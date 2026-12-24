@@ -28,8 +28,13 @@ await run("S.step = 'a5_wind'; S.act = 5"); await p.waitForTimeout(6000); // the
 await at('a5_wind', 5, Z, 'wh_wind', 'wind:0'); const c = await hand('wind:0', 'turn', circle, 4); console.log(c); ok(c?.best > 0.5 && await wound(0), 'a thumb going round winds the clock'); ok(c && !c.left, 'and it goes away when the thumb lifts');
 await at('a5_wind', 5, Z, 'di_wind', 'wind:1'); const r = await hand('wind:1', 'rest', rest, 22); console.log(r); ok(await wound(1), 'a thumb that only rests gets there too, slowly');
 await at('a4_lamps', 4, 'S.puz.lamps.lit = [0, 0, 0, 0]', 'mz_lamp_1', 'lamps:0');
-const m = await hand('lamps:0', 'swipe', stroke, 3); console.log(m); ok(m?.seen && m.best > 0.4 && m.n > 0.5, 'strokes light the match');
+const m = await hand('lamps:0', 'swipe', stroke, 1.8); console.log(m); ok(m?.seen && m.best > 0.4 && m.n > 0.5, 'strokes light the match');
 // the valve in the cellar, for somebody on their own: resting is enough, and then the wheel itself says let go
 await at('a2_valve', 2, "S.flags.power_on = 0; Object.assign(S.puz.fuses, { K: S.puz.deal.fuses.K, G: S.puz.deal.fuses.G, U: S.puz.deal.fuses.U, steam: 0 })", 'ce_valve', 'fuses:valve');
 const v = await hand('fuses:valve', 'valve', rest, 20); console.log(v); await p.waitForTimeout(700); await p.screenshot({ path: '.shots/hands-valve-after.png' }); ok(await run('return S.puz.fuses.steam > 5'), 'a resting thumb opens the valve, and the steam stays when it lifts'); ok(await run("return S.objective?.id === 'a2_valve_up'"), 'and the goal says where to run');
+// the kitchen key, alone, by a slow thumb: when the ring is full the door is open, and not before
+await at('a1_hunt', 1, "S.flags.c1_door = 1; delete S.flags.kitchen_open; delete S.flags.key_f; delete S.flags.key_stuck; api.lock('d_kitchen', 'story'); api.closeDoor('d_kitchen'); api.tp(id, -14, 0, -7.4, 0)", 'c1_end', 'kdoor:force');
+await p.evaluate(() => { window.__ring = []; window.__t0 = __hh.game.state.t; window.__rt = setInterval(() => { const g = __hh.game, r = document.querySelector('.hh-grip:not([hidden]) [style*="--p"]'); __ring.push([+(g.state.t - __t0).toFixed(1), r ? +r.style.getPropertyValue('--p') : null, g.state.flags.key_f || 0, g.state.flags.kitchen_open || 0]); }, 100); });
+const k = await hand('kdoor:force', 'key', 't => [Math.cos(t * 4) * 44 - 44, Math.sin(t * 4) * 44]', 9), log = await p.evaluate('clearInterval(__rt), __ring'); console.log(k, JSON.stringify(log.filter((_, i) => i % 5 === 0)));
+ok(log.some(l => l[3]), 'the kitchen key opens the door'); ok(log.some(l => l[1] > 0.2) && log.every(l => l[1] === null || l[1] < 0.995 || l[3]), 'the ring is never full before the door is open');
 await b.close(); s.close(); console.log(bad ? 'hands failed' : 'hands ok'); process.exit(bad ? 1 : 0);

@@ -7,7 +7,7 @@ import { clamp, smooth } from './core.js';
 const MAX = 72, N = 14, TAU = Math.PI * 2, FALL = 26; // threads, points along each, seconds until the fallen ones have faded
 const JOINTS = ['haL', 'haR', 'elL', 'elR', 'head', 'shL', 'shR'];
 /** which joints each of them hangs by. Latch has his rods at the wrists already; Pip is small and has only one. */
-export const HUNG = { hush: ['haL', 'haR', 'elL', 'elR', 'head'], suet: ['haL', 'haR', 'elL', 'elR', 'pot'], nettle: ['haL', 'haR', 'elL', 'elR', 'head'], latch: ['elL', 'elR', 'head'], thorne: ['haL', 'haR', 'elL', 'elR', 'head'], keeper: ['shL', 'shR', 'head', 'bellL', 'bellR'], pip: ['chest'], player: ['haL', 'haR', 'elL', 'elR', 'neck'] };
+export const HUNG = { hush: ['haL', 'haR', 'elL', 'elR', 'head'], suet: ['haL', 'haR', 'elL', 'elR', 'pot'], nettle: ['haL', 'haR', 'elL', 'elR', 'head'], latch: ['elL', 'elR', 'head'], thorne: ['haL', 'haR', 'elL', 'elR', 'head'], keeper: ['shL', 'shR', 'head', 'bellL', 'bellR'], pip: ['chest'], onemore: ['haL', 'haR', 'elL', 'elR', 'head'], player: ['haL', 'haR', 'elL', 'elR', 'neck'] };
 
 export function createStrings(scene) {
   const g = new THREE.InstancedBufferGeometry(), P = new Float32Array(N * 2 * 3), I = [];

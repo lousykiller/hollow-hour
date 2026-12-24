@@ -1,6 +1,7 @@
 // The truth, and 3:08: cylinders, projector, the gift, the great bells, letting go.
 import { P, key, flag, holding, effort, is, songOf, cool, linkedN, holder, part, fresh, open, turnOf, refuse, patient, handOut, crewOf } from './lib.js';
 import { lit } from '../foes/util.js';
+import { FILM_S, filmAt } from '../../shared/film.js';
 /** The great pendulum swings from the winding of the house until the machine has its voices. Then it stops by itself. */
 export const swinging = s => !!s.flags.house_wound && !s.flags.cylinders_in;
 
@@ -39,7 +40,7 @@ export const cylinders = {
 // and if nobody thinks of it the lamp gives in after a long while. No picture until it burns; from then on it stays lit, the room goes dark, and everybody can watch.
 // Three or four: somebody else pulls the sheet straight at each side. Without them it sags, and after SAG_S the picture stops until they are back.
 // state.puz.film = { p, turn, run, light, sheet }: turn = the crank is moving, run = the picture is, light = the lamp has caught, sheet 0 to 1 (render draws them).
-export const FILM_S = 26, FILM_MIN = 0.5, CATCH_S = 40, SAG_S = 4, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
+export const FILM_MIN = 0.625, CATCH_S = 40, SAG_S = 4, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
 export const film = {
   id: 'film',
   init(api) { api.state.puz.film = { p: 0, turn: 0, run: 0, light: 0, sheet: 1 }; },
@@ -69,10 +70,10 @@ export const film = {
     if (back) { z.p = Math.max(z.mark || 0, z.p + dt / FILM_S * w); return; }   // turned the wrong way, the film runs backwards, though never past what has been said
     const b = z.p; z.p = Math.min(1, z.p + dt / FILM_S * w * Math.max(FILM_MIN, (1 + Math.min(needEnds, ends.length)) / (1 + needEnds)));
     if (z.miss > 2 && !z.film_sheet && api.quiet()) { z.film_sheet = 1; api.say('film_sheet'); }
-    if (b < 0.76 && z.p >= 0.76) { z.mark = 0.76; api.say('a6_film_2'); } // the first card, FOR PIP, is painted on the film itself
-    if (b < 0.35 && z.p >= 0.35) z.mark = 0.35; if (z.mark === 0.35 && b < 0.35) for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p });
-    if (z.p > 0.55 && ends.length && !z.breath) { z.breath = 1; api.say('film_breath', { to: ends[0] }); }   // only the one with a hand on the sheet can tell
-    if (z.p > 0.55 && z.by && !z.shadow) { z.shadow = 1; api.say('film_shadow', { to: z.by }); }
+    if (b < filmAt(0.76) && z.p >= filmAt(0.76)) { z.mark = filmAt(0.76); api.say('a6_film_2'); } // the first two cards, COUNT TO A HUNDRED and FOR PIP, are painted on the film itself
+    if (b < filmAt(0.35) && z.p >= filmAt(0.35)) { z.mark = filmAt(0.35); for (const p of api.present()) api.say('film_frame_' + (api.state.players[p].slot % 4 + 1), { to: p }); }
+    if (z.p > filmAt(0.55) && ends.length && !z.breath) { z.breath = 1; api.say('film_breath', { to: ends[0] }); }   // only the one with a hand on the sheet can tell
+    if (z.p > filmAt(0.55) && z.by && !z.shadow) { z.shadow = 1; api.say('film_shadow', { to: z.by }); }
     if (z.p >= 1) { flag(api, 'film_done'); z.run = z.turn = 0; }
   },
   solve(api) {
@@ -107,21 +108,21 @@ export const gift = {
 export const GREAT = { moon: 'to_bell_moon', star: 'to_bell_star', bird: 'to_bell_bird', door: 'to_bell_door' };
 export const greatbells = {
   id: 'greatbells',
-  init(api) { api.state.puz.greatbells = { last: null, n: 0, t: 0, prog: 0, rounds: 0, ok: 0, by: {} }; },
-  /** Everybody has bells of their own, as long as whoever has it is on their feet. by = { sign: pid } */
-  may: (s, k, pid) => { const z = s.puz.greatbells, q = z.by?.[k]; return s.step !== 'a7_p4' || !s.flags.keeper_dark || q === pid || (q && s.players[q]?.st !== 'ok') || part(s, 'greatbells', { ...z.by, [k]: null }, 4, pid) && (!q || !crewOf(s).includes(q)) || patient(s, 'greatbells'); },
+  init(api) { api.state.puz.greatbells = { last: null, n: 0, t: 0, prog: 0, rounds: 0, ok: 0, own: {} }; },
+  /** Everybody has bells of their own, as long as whoever has it is on their feet. own = { sign: pid } */
+  may: (s, k, pid) => { const z = s.puz.greatbells, q = z.own?.[k]; return s.step !== 'a7_p4' || !s.flags.keeper_dark || q === pid || (q && s.players[q]?.st !== 'ok') || part(s, 'greatbells', { ...z.own, [k]: null }, 4, pid) && (!q || !crewOf(s).includes(q)) || patient(s, 'greatbells'); },
   need: api => Math.max(1, Math.min(3, api.present().length)),
   prompts(api, pid, out) { if (api.state.act === 7 && !is(api, 'a7_dawn')) for (const k in GREAT) P(api, pid, out, 'greatbells', k, GREAT[k], greatbells.may(api.state, k, pid) ? 'Ring the ' + k + ' bell' : greatbells.whose(api.state, k, pid), { icon: k, h: 1.6, pri: 2, r: 2.6 }); },
-  whose: (s, k, pid) => turnOf(s, s.puz.greatbells.by?.[k] ? crewOf(s).filter(p => p !== s.puz.greatbells.by[k]) : s.puz.greatbells.by, pid),
+  whose: (s, k, pid) => turnOf(s, s.puz.greatbells.own?.[k] ? crewOf(s).filter(p => p !== s.puz.greatbells.own[k]) : s.puz.greatbells.own, pid),
   use(api, pid, pr) {
-    const k = key('greatbells', pr), z = api.state.puz.greatbells, q = api.anchors[GREAT[k]]; if (!q) return; if (!greatbells.may(api.state, k, pid)) return refuse(api, 'greatbells', z.by?.[k] ? crewOf(api.state).filter(p => p !== z.by[k]) : z.by ?? {}, pid);
+    const k = key('greatbells', pr), z = api.state.puz.greatbells, q = api.anchors[GREAT[k]]; if (!q) return; if (!greatbells.may(api.state, k, pid)) return refuse(api, 'greatbells', z.own?.[k] ? crewOf(api.state).filter(p => p !== z.own[k]) : z.own ?? {}, pid);
     if (z.last === k && api.t - z.t < 0.5) return; const gap = api.t - z.t; z.last = k; z.n++; z.t = api.t; z.by = pid; api.sfx('greatbell', q.x, q.y + 3, q.z, { note: k, rate: { moon: 1, star: 1.189, bird: 1.335, door: 0.891 }[k] }); api.noise(q.x, q.y, q.z, 30, pid);
     if (!is(api, 'a7_p4') || !api.state.flags.keeper_dark || z.ok) return;
     const SONG = songOf(api.state);
-    (z.by ??= {})[k] = pid; if (k === SONG[z.prog]) { if (++z.prog === 5) { z.prog = 0; z.rounds++; api.emit({ t: 'songround', n: z.rounds }); api.stat(pid, 'solves', 1); if (z.rounds >= greatbells.need(api)) z.ok = 1; } }
+    (z.own ??= {})[k] = pid; if (k === SONG[z.prog]) { if (++z.prog === 5) { z.prog = 0; z.rounds++; api.emit({ t: 'songround', n: z.rounds }); api.stat(pid, 'solves', 1); if (z.rounds >= greatbells.need(api)) z.ok = 1; } }
     else if (gap >= 0.4) { z.prog = k === SONG[0] ? 1 : 0; api.stat(pid, 'wrong', 1); }   // two bells at once is a fumble, not a mistake
   },
-  solve(api) { const z = api.state.puz.greatbells, SONG = songOf(api.state); return z.ok || !api.state.flags.keeper_dark ? [{ go: 'to_hush', wait: 1 }] : handOut(api, 'greatbells', z.by ?? {}, 4, [{ part: SONG[z.prog], go: GREAT[SONG[z.prog]], use: 'greatbells:' + SONG[z.prog] }], 0, z.by?.[SONG[z.prog]] && api.present().includes(z.by[SONG[z.prog]]) ? [z.by[SONG[z.prog]]] : undefined); },
+  solve(api) { const z = api.state.puz.greatbells, SONG = songOf(api.state); return z.ok || !api.state.flags.keeper_dark ? [{ go: 'to_hush', wait: 1 }] : handOut(api, 'greatbells', z.own ?? {}, 4, [{ part: SONG[z.prog], go: GREAT[SONG[z.prog]], use: 'greatbells:' + SONG[z.prog] }], 0, z.own?.[SONG[z.prog]] && api.present().includes(z.own[SONG[z.prog]]) ? [z.own[SONG[z.prog]]] : undefined); },
 };
 
 // Hold the minute hand together, then let go together. He is holding the other side.
