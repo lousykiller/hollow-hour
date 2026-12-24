@@ -96,7 +96,7 @@ The owner's scene, and the owner's "Shhhh". She sees you, you hide, and she come
 | Three | `title_a`, `title_b`, all laugh, then the third: `title_who` |
 | Four | `title_a`, `title_b`, `title_c`, all laugh, then the fourth: `title_who` |
 
-2. **One laugh too many.** They crack up, all at once, because they are scared. One after another they stop. Somebody is still laughing. `hush_laugh` starts underneath theirs, so nobody can say when it began: soft, warm, delighted, with the mouth shut. "Who's still laughing?" It goes on.
+2. **One laugh too many.** They crack up, all at once, because they are scared. One after another they stop. Somebody is still laughing. `hush_laugh` starts underneath theirs, so nobody can say when it began: a delighted giggle through closed teeth, and then the same giggle again, slower and lower than a person should be able to. "Who's still laughing?" It goes on.
 3. **Her.** Their faces come up, all of them. The camera pulls back over their heads and rises, past the stairs, to the dark balcony, where there is nothing to see. Lightning: the windows behind her go white, and she was standing there all along, much too tall. **The lightning does not go out.** It hangs in the glass for a long breath, like everything else here, and the thunder never comes.
 4. **In on her,** slowly, while the light in the window dies. Him, whispering, no longer cheerful: `host_dont`, "Oh dear. Quite still, all of you. Do not let her..." One long finger goes up. `hush_shh`. **His voice stops dead in the middle of his sentence,** and he does not finish it.
 5. **Straight to the players,** hands on, on her last breath. Nobody is on the balcony any more.
