@@ -39,14 +39,14 @@ export const nightLine = n => `${n.act > 6 ? PLACES[7] : `${ORDINAL[n.act]}, ${A
 export const nightWhen = at => { const d = new Date(at), far = Date.now() - at > 6 * 864e5; return `${d.toLocaleDateString('en-US', far ? { month: 'long', day: 'numeric' } : { weekday: 'long' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`; };
 
 export const TIPS = [
-  'Push the stick gently to sneak. Sneaking makes no noise at all.',
+  'The bars by the ear are how loud you are. The ring is how close they are to noticing.',
   'If a friend is down, go back for them. Swipe up each time the ring closes.',
   'When she grabs you, tap. The second time, only a friend can knock her off.',
   'Lost? Follow the warm light. Still lost? Tap the candle.',
   'Your flashlight charges itself while it is off.',
   'Slam doors behind you. Then lean on them. Then regret it together.',
   'Wardrobes are good hiding places. Usually.',
-  'If you hear humming, go quiet. If the humming stops, run.',
+  'If you hear humming, go quiet. If the humming stops, freeze.',
   'Keys and clues are shared, so nobody can walk off with them.',
   'Pinch out to see more. Pinch all the way in to see too much.',
   'Call your friends on speaker. Screaming alone is a waste.',

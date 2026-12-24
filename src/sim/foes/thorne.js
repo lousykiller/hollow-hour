@@ -2,8 +2,9 @@
 // leaves none, and crossing your own trail confuses him. Lit lanterns slow him and calm the hedge.
 import { pulled } from './pull.js'; import { lamps } from '../features/act4.js';
 import { THORNE as T, BRIAR } from '../../shared/foes.js';
+import { EARS } from '../../shared/hearing.js';
 import { MAZE } from '../../shared/mapdata.js';
-import { tearLoose, caseOf, released, release, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, hear, sees, gagged, later, canCatch, size, stepTo, wrap, knows, learn, teach, meet } from './util.js';
+import { tearLoose, caseOf, released, release, list, upright, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, tryReach, trail, caught, blow, by, yawTo, turn, suspect, sees, gagged, later, canCatch, size, stepTo, wrap, knows, learn, teach, meet } from './util.js';
 
 const STEPS = ['a4_lamps', 'a4_sundial', 'a4_chase'], out = p => p.z < -34 && p.y < 3, LAMPS = ['mz_lamp_1', 'mz_lamp_2', 'mz_lamp_3', 'mz_lamp_4'];
 const THORNE_READ = 2.5; // how fast he reads, bent over
@@ -87,7 +88,7 @@ export default {
   read(api, f, ps, slow, dt) {
     const s = api.state, tr = s.tracks || []; f._cc = Math.max(0, (f._cc || 0) - dt);
     if (f._conf > 0) { f._conf -= dt; setMode(f, 'puzzled'); return; }
-    const n = hear(api, f, 0.7); if (n && dist(n, f) > 3) f._go = { x: n.x, y: 0, z: n.z, t: api.t };
+    const { heard: n } = suspect(api, f, dt); if (n && dist(n, f) > EARS.thorne.from) f._go = { x: n.x, y: 0, z: n.z, t: api.t };
     if (!f._on) { let b = null; for (const k of tr) if (Math.hypot(k[0] - f.x, k[1] - f.z) < 3.2 && (!b || k[2] > b[2])) b = k; if (b) { f._on = { pid: b[3], t: b[2] }; api.sfx('thorne_sniff', f.x, 0.5, f.z); } }
     if (f._on) {
       const k = tr.find(q => q[3] === f._on.pid && q[2] > f._on.t + 0.01); f.sniff = 1;

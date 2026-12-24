@@ -62,6 +62,13 @@ Ids: c1 to c4 (set pieces), c5 (Thorne's last run; for one or two players Wren k
 - **Soft blows**: `blow(..., soft)`: 1 hurts but never finishes anybody, 2 only throws.
 - A chase beat may carry `lights: 'off'`; the room lights come back when the chase stops.
 
+## Being heard (shared/hearing.js)
+Rama: how long is a player within hearing before the bad guy is triggered? It used to be one tick. Now suspicion fills: `suspect(api, f, dt, { keep })` in util.js, once a step while a foe is listening.
+- Walking at 2.5 m: 2.0 s for the Hush, 0.9 s for the cook, and longer farther off. Running about 0.2 s. Creeping: never for the Hush, within 1.8 m for the cook. Quiet empties it in 3 to 4 s. `tests/foes/earshot.mjs` prints the table.
+- `f.sus = { pid: 0..1 }`. From 0.4 (`NOTICE`) the foe stops and turns its head; the Hush stops humming. At 1 it goes for the sound, and `p.heard = { k, t }` is set (`heardYou`). Set it wherever a foe acts on a sound in some other way.
+- `api.noise(x, y, z, r, pid)` is one sudden sound and counts for half a second. Always give the pid of whoever made it: the ear on their screen (src/ui/ear.js) jumps at it. A sound nobody made is heard at once.
+- The ear reads the same rule, so change numbers only in `EARS`. The lesson is sim/features/ears.js, in act 1 after the floor plan: she hums behind a wall, `state.ears.she`, and nobody can be caught.
+
 ## At a hiding place (listen.js)
 Rama's kids: "when you're hiding, the bad guys should check if there are any sounds and they should have to hold their breath." One rule for the Hush, Suet, her first visit and every chase: `listenAt(api, f, p, dt)` returns `come`, `taken` or `fooled`.
 - While you breathe she creeps closer, a step at a time, with her head on one side. Too long and she opens it. `f.ear` = the pid she is listening to: it drives the breath button, the silence in the music and the red edge.
