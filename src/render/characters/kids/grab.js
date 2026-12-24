@@ -19,18 +19,18 @@ const M = new THREE.Matrix4(), N = new THREE.Matrix4(), E = new THREE.Euler(), Q
 /** the frame of a bone as the pose has it so far, measured from where they stand */
 function frame(P, names, out) { out.identity(); for (const n of names) { const b = P.rig.by[n], i = P.i(n), t = P.t, o = b.userData.base; Q.setFromEuler(E.set(t[i], t[i + 1], t[i + 2], b.rotation.order)); out.multiply(N.compose(p3.set(o.x + t[i + 3], o.y + t[i + 4], o.z + t[i + 5]), Q, one)); } return out; }
 /** wrist to x, y, z (from where they stand); the elbow points towards (ex, ey, ez). k below 1 leaves the arm partly where it was */
-function reach(P, S, x, y, z, ex = 0, ey = -1, ez = 0.3, k = 1) {
+export function reach(P, S, x, y, z, ex = 0, ey = -1, ez = 0.3, k = 1) {
   const by = P.rig.by, sb = by['sh' + S], eb = by['el' + S].userData.base, hb = by['ha' + S].userData.base, i = P.i('sh' + S), j = P.i('el' + S), T = P.t; frame(P, ['hips', 'spine', 'chest'], M);
   const inv = N.copy(M).invert(); v.set(x, y, z).applyMatrix4(inv); v.x -= sb.userData.base.x + T[i + 3]; v.y -= sb.userData.base.y + T[i + 4]; v.z -= sb.userData.base.z + T[i + 5]; pole.set(ex, ey, ez).transformDirection(inv);
   const a = Math.hypot(eb.y, eb.z), b = Math.hypot(hb.y, hb.z), d = clamp(Math.hypot(v.length()), Math.abs(a - b) + 0.03, (a + b) * 0.985), rest = Math.atan2(-hb.z, -hb.y) - Math.atan2(-eb.z, -eb.y), bend = PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1)), e = bend - rest;
   el.copy(eb); u.copy(hb).applyAxisAngle(w.set(1, 0, 0), e).add(eb); v.normalize(); Q.setFromUnitVectors(u.clone().normalize(), v); // the whole arm along the line to the spot
   el.applyQuaternion(Q); el.addScaledVector(v, -el.dot(v)).normalize(); pole.addScaledVector(v, -pole.dot(v)).normalize(); Q2.setFromAxisAngle(v, Math.atan2(w.crossVectors(el, pole).dot(v), el.dot(pole))); Q.premultiply(Q2); // and the elbow round that line
-  E.setFromQuaternion(Q, sb.rotation.order); const off = (q, was) => Math.atan2(sin(q - was), cos(q - was)), far = (x, y, z) => Math.abs(off(x, T[i])) + Math.abs(off(y, T[i + 1])) + Math.abs(off(z, T[i + 2])), near = (q, was) => was + off(q, was) * k;
-  if (far(PI - E.x, E.y + PI, E.z + PI) < far(E.x, E.y, E.z)) E.set(PI - E.x, E.y + PI, E.z + PI, E.order); /* the same turn, said the way the arm already is, so that nothing spins on the way there */ T[i] = near(E.x, T[i]); T[i + 1] = near(E.y, T[i + 1]); T[i + 2] = near(E.z, T[i + 2]); T[j] = lerp(T[j], e, k); T[j + 1] *= 1 - k; T[j + 2] *= 1 - k;
+  E.setFromQuaternion(Q, sb.rotation.order); const off = (q, was) => Math.atan2(sin(q - was), cos(q - was)), held = (P.held ||= {})[S] ||= { x: 0, y: 0, z: 0, n: -9 }, now = P.frame - held.n === 1 ? held : sb.rotation, far = (x, y, z) => Math.abs(off(x, now.x)) + Math.abs(off(y, now.y)) + Math.abs(off(z, now.z)), to = (n, q, at) => { const a = at + off(T[n], at); T[n] = a + (at + off(q, at) - a) * k; };
+  if (far(PI - E.x, E.y + PI, E.z + PI) < far(E.x, E.y, E.z)) E.set(PI - E.x, E.y + PI, E.z + PI, E.order); /* the same turn can be said in two ways: always the one nearest to a frame ago (or to where the arm is, when it only starts to reach), or it changes its mind on the way and the hand jumps */ to(i, E.x, now.x); to(i + 1, E.y, now.y); to(i + 2, E.z, now.z); held.x = now.x + off(E.x, now.x); held.y = now.y + off(E.y, now.y); held.z = now.z + off(E.z, now.z); held.n = P.frame; T[j] = lerp(T[j], e, k); T[j + 1] *= 1 - k; T[j + 2] *= 1 - k;
 }
 const ankle = P => { const b = P.rig.by; return b.hips.userData.base.y + b.thL.userData.base.y + b.knL.userData.base.y + b.ftL.userData.base.y; };
 /** a point on a bone (from its own base, in the frame it hangs in), from where they stand */
-const spot = (P, names, x, y, z) => v.set(x, y, z).applyMatrix4(frame(P, names, M));
+export const spot = (P, names, x, y, z) => v.set(x, y, z).applyMatrix4(frame(P, names, M));
 
 // ------------------------------------------------------------------------------------------------ in her hands
 /** G keeps what must run on smoothly: G.ph the rhythm of the fight, G.e and G.s effort and slip, eased */
@@ -97,7 +97,7 @@ export function hauled(P, kind, t, dt, s, G) {
 /** the friend: down on one knee to get hold, then back and up, a heave to each beat */
 export function haul(P, kind, at, t, dt, s, G) {
   const k = legOf(P) / 0.83, ank = ankle(P), hip = P.rig.by.hips.userData.base.y, up = clamp(s.up || 0, 0, 1), beat = clamp(s.beat || 0, 0, 1); G.u = lerp(G.u ?? up, up, 1 - Math.exp(-9 * dt)); const f = G.u, pull = tug(G, smooth(0.5, 0.85, beat) * (up < 1 ? 1 : 0), dt), low = 1 - smooth(0.1, 0.95, f), dig = low * (1 - 0.35 * pull);
-  P.mov('hips', 0.02 * sin(t * 3), lerp(-0.04, -0.46 * hip, dig), (-0.06 * low + 0.09 * pull) * k); P.rot('hips', lerp(-0.06, -0.47, dig) + 0.16 * pull, 0.06, 0); P.rot('spine', lerp(-0.04, -0.36, dig) + 0.08 * pull, 0.05 * pull, 0); P.rot('chest', -0.1 * dig + 0.1 * pull, 0, 0); P.rot('neck', 0.12 * dig, 0, 0); P.rot('head', 0.3 * dig - 0.18 * pull, 0.07 * sin(t * 1.1), 0.05 * pull); aside(P, f);
+  P.mov('hips', 0.02 * sin(t * 3), lerp(-0.04, -0.46 * hip, dig), (-0.06 * low + 0.045 * pull) * k); P.rot('hips', lerp(-0.06, -0.47, dig) + 0.09 * pull, 0.06, 0); P.rot('spine', lerp(-0.04, -0.36, dig) + 0.05 * pull, 0.05 * pull, 0); P.rot('chest', -0.1 * dig + 0.05 * pull, 0, 0); /* no further back than the arm is long, or the hands come apart */ P.rot('neck', 0.12 * dig, 0, 0); P.rot('head', 0.3 * dig - 0.18 * pull, 0.07 * sin(t * 1.1), 0.05 * pull); aside(P, f);
   plant(P, 'L', -0.12 * k, ank, -0.2 * k, 0.1 * pull, 0.12); plant(P, 'R', 0.13 * k, ank, lerp(0.16, 0.34, dig) * k, lerp(-0.1, -0.62, dig), -0.15);
   const [y, z0] = meet(clamp(f + 0.05 * pull, 0, 1), pull), z = -APART - z0, go = smooth(0, 0.25, at) * (1 - smooth(0.93, 1, f)); arm(P, 'L', 0.4, 0.2, 0.15, 0.8); arm(P, 'R', 0.4, 0.2, 0.15, 0.8); reach(P, 'R', -0.05, y, z, 0.7, -0.7, 0.4, go); reach(P, 'L', -0.09, y - 0.07, z + 0.09, -0.8, -0.6, 0.4, go); for (const S of ['L', 'R']) fist(P, S, 0.95, 0.95, 0.7); return pull > 0.3 ? 'grit' : 'neutral';
 }
