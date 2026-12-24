@@ -99,7 +99,7 @@ function status(s) {
   else if (s === 'migrating') { if (mode === 'play') ui.show('reconnecting'); }
   else if (s === 'client' || s === 'host') {
     build().catch(() => {});
-    if (was === 'migrating' && mode === 'play') { const h = game?.session.roster.find(e => e.host || e.id === game.state?.hostId); ui.show('hostchanged', h && h.pid !== game.session.pid ? { name: h.name } : {}); }
+    if (was === 'migrating' && mode === 'play') { const h = game?.session.roster.find(e => e.id === game.session.hostId); ui.show('hostchanged', h && h.pid !== game.session.pid ? { name: h.name } : {}); }
     if (mode === 'lobby' && s === 'client') ui.show('lobby', lobbyData());
   }
   was = s;
