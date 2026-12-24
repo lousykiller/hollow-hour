@@ -34,7 +34,7 @@ function parse(buf) {
     if (m.lod) { // lighter copies are other triangles over the same points, in the same buffer: no second copy of the faces' muscles. Which range is drawn is chosen per person, see actors.js level()
       const L = [I, ...m.lod.map(l => take(Uint16Array, l))], all = new Uint16Array(L.reduce((a, l) => a + l.length, 0)), R = []; let q = 0; for (const l of L) { all.set(l, q); R.push([q, l.length]); q += l.length; } g.setIndex(new THREE.BufferAttribute(all, 1)); g.userData.ranges = R; g.userData.tail = R[2]; g.setDrawRange(...R[0]);
     }
-    g.computeBoundingSphere(); g.boundingSphere.radius *= 1.6; geo[name] = g;
+    g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.7); geo[name] = g; // wherever they sit or lie: hair must not vanish because a head has left the place it stands at
     if (name !== 'skin' && name !== 'cloth') for (const a of [...Object.values(g.attributes), g.index]) a.onUpload(function () { this.array = new this.array.constructor(0); }); // the graphics side has them now. Skin and clothes stay: gear.js measures them, and briars grow on them (scares/taken.js)
   }
   return { H, geo };

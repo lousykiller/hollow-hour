@@ -23,6 +23,14 @@ const JOG = { D: 0.36, front: 0.31, lift: 0.13, tuck: 0.2, strike: 0.1, push: 0.
 const RUN = { D: 0.29, front: 0.27, lift: 0.2, tuck: 0.34, strike: 0, push: 1.1, w: 0.03, toe: 0.03, drop: 0.065, bob: -0.036, roll: 0.03, yaw: 0.16, sway: 0.005, late: 0.45 };
 const CREEP = { D: 0.64, front: 0.52, lift: 0.1, tuck: 0.03, strike: -0.32, push: 0.6, w: 0.07, toe: 0.08, drop: 0.15, bob: 0.01, roll: 0.02, yaw: 0.06, sway: 0.03, late: 0 }; // toes first
 const herm = (a, b, m, n, s) => { const q = s * s, c = q * s; return a * (2 * c - 3 * q + 1) + b * (3 * q - 2 * c) + m * (c - 2 * q + s) + n * (c - q); }; // from a to b, leaving at speed m and arriving at speed n
+/** a foot on a spot: the ankle at x, y, z from where they stand, the toes up by p and turned by yaw. The hips must be set first; hip and knee follow */
+export function plant(P, S, x, y, z, p = 0, yaw = 0) {
+  const by = P.rig.by, h0 = by.hips.userData.base, hi = P.i('hips'), tb = by['th' + S].userData.base, kb = by['kn' + S].userData.base, fb = by['ft' + S].userData.base, rx = P.t[hi], ry = P.t[hi + 1], rz = P.t[hi + 2];
+  M1.makeRotationFromEuler(E1.set(rx, ry, rz)).transpose(); T1.set(x, y, z).sub(H1.set(h0.x + P.t[hi + 3], h0.y + P.t[hi + 4], P.t[hi + 5])).applyMatrix4(M1).sub(tb);
+  const a = Math.hypot(kb.y, kb.z), b = Math.hypot(fb.y, fb.z), dn = Math.hypot(T1.x, T1.y), out = Math.atan2(T1.x, max(-T1.y, 0.08)), l0 = Math.hypot(dn, T1.z), top = a + b, l = Math.max(abs(a - b) * 1.05, l0 < top * 0.95 ? l0 : top * (0.95 + 0.047 * (1 - Math.exp((0.95 - l0 / top) / 0.047)))), at = Math.atan2(-T1.z, dn); // a leg is never quite straight, so a knee never snaps
+  const A = Math.acos(clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1)), B = Math.acos(clamp((b * b + l * l - a * a) / (2 * b * l), -1, 1)), th = at + A - Math.atan2(-kb.z, -kb.y), kn = at - B - Math.atan2(-fb.z, -fb.y) - th;
+  P.rot('th' + S, th, 0, out - Math.atan2(kb.x, -kb.y)); P.rot('kn' + S, kn); P.rot('ft' + S, p - th - kn - rx, yaw - ry, -out - rz);
+}
 /** what the body under them is doing, set before every pose: slope of the floor ahead (+ up), lean into a corner (+ to the left), push off and pull up (+ forward) */
 export const FLOW = { slope: 0, lean: 0, push: 0, dip: 0 };
 /** where in the step to begin: one foot under the body, the other just leaving the floor */
@@ -32,7 +40,6 @@ export function go(P, ph, anim, v, o = {}) {
   const by = P.rig.by, h0 = by.hips.userData.base, leg0 = legOf(P), L = strideOf(anim, v, leg0), k = leg0 / LEG, j = anim === 'walk' ? smooth(2.1, 3.3, v) : 1, G = {}; for (const n in WALK) { G[n] = anim === 'run' ? RUN[n] : anim === 'sneak' ? CREEP[n] : lerp(WALK[n], JOG[n], j); if (o[n] !== undefined) G[n] += o[n]; }
   const slow = anim === 'walk' ? smooth(0.3, 1.6, v) : 1, U = ph / (PI * 2) - 0.25 - G.late / (PI * 2), over = cos((U - G.D / 2) * PI * 2), s = sin(ph) * slow; // over: 1 on the left foot, -1 on the right
   const hx = -over * G.sway * k - FLOW.lean * leg0 * 0.8, hy = (cos((U - G.D / 2) * PI * 4) * G.bob - G.drop) * k - abs(FLOW.slope) * 0.06 - FLOW.dip, hz = -FLOW.push * leg0 * 0.5; P.mov('hips', hx, hy, hz); P.rot('hips', -FLOW.push, -s * G.yaw, FLOW.lean - over * G.roll);
-  const hi = P.i('hips'); E1.set(P.t[hi], P.t[hi + 1], P.t[hi + 2]); M1.makeRotationFromEuler(E1).transpose();
   for (const [S, d] of [['L', -1], ['R', 1]]) {
     const tb = by['th' + S].userData.base, kb = by['kn' + S].userData.base, fb = by['ft' + S].userData.base, ank = h0.y + tb.y + kb.y + fb.y, u = (((U + (d > 0 ? 0.5 : 0)) % 1) + 1) % 1, D = G.D, go = L * D; let z, y = 0, p;
     // where the sole goes: rolls over the heel, lies flat, comes up over the ball of the foot, swings
@@ -41,11 +48,7 @@ export function go(P, ph, anim, v, o = {}) {
       const w = (u - D) / (1 - D), e = 0.02, q = (1 - D) / D / e; down(1 - e); const z0 = z, y0 = y, p0 = p; down(1); const z1 = z, y1 = y, p1 = p; down(0); // it leaves the floor at the speed it had, and is already coming back when it lands
       z = herm(z1, z, (z1 - z0) * q * 0.45, L * (1 - D) * 0.35, w); y = herm(y1, y, (y1 - y0) * q * 0.7, -0.06 * k, w) + 16 * w * w * (1 - w) * (1 - w) * G.lift * k + 6.75 * w * (1 - w) * (1 - w) * w * 2 * G.tuck * k; p = herm(p1, p, (p1 - p0) * q * 0.35, 0, w);
     }
-    // from the hip to the ankle, in the frame of the hips
-    T1.set(d * G.w * k, y + ank - z * FLOW.slope, z + (tb.z + kb.z + fb.z)).sub(H1.set(hx, h0.y + hy, hz)).applyMatrix4(M1).sub(tb);
-    const a = Math.hypot(kb.y, kb.z), b = Math.hypot(fb.y, fb.z), dn = Math.hypot(T1.x, T1.y), out = Math.atan2(T1.x, -T1.y), l0 = Math.hypot(dn, T1.z), top = a + b, l = l0 < top * 0.95 ? l0 : top * (0.95 + 0.047 * (1 - Math.exp((0.95 - l0 / top) / 0.047))), at = Math.atan2(-T1.z, dn);
-    const A = Math.acos(clamp((a * a + l * l - b * b) / (2 * a * l), -1, 1)), B = Math.acos(clamp((b * b + l * l - a * a) / (2 * b * l), -1, 1)), th = at + A - Math.atan2(-kb.z, -kb.y), kn = at - B - Math.atan2(-fb.z, -fb.y) - th;
-    P.rot('th' + S, th, 0, out - Math.atan2(kb.x, -kb.y)); P.rot('kn' + S, kn); P.rot('ft' + S, p + Math.atan(FLOW.slope) * 0.8 - th - kn - P.t[hi], s * G.yaw - d * G.toe, -out + over * G.roll);
+    plant(P, S, d * G.w * k, y + ank - z * FLOW.slope, z + (tb.z + kb.z + fb.z), p + Math.atan(FLOW.slope) * 0.8, -d * G.toe);
   }
   return [s, over, j];
 }
