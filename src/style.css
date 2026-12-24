@@ -70,6 +70,10 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .jump.vault{background:var(--bone)!important;color:var(--ink)!important;animation:beat .5s ease-in-out infinite alternate}@keyframes beat{to{box-shadow:0 0 0 10px rgba(171,160,130,.35),0 0 30px rgba(171,160,130,.6)}}.calm .jump.vault,.noflash .jump.vault{animation:none;box-shadow:0 0 0 6px rgba(171,160,130,.5)}
 .kbm .hh-round kbd{display:block;position:absolute;left:50%;bottom:-7px;transform:translateX(-50%)}
 .hh kbd{font:800 11px/1 var(--text);background:var(--paper);color:var(--ink);border-radius:3px;padding:3px 5px;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.hh-door{position:absolute!important;right:calc(var(--m-r) + 4px);bottom:calc(var(--m-b) + var(--low) + var(--jump) + var(--mini) + 26px);height:58px;min-width:156px;display:none!important;align-items:center;justify-content:center;gap:9px;padding:0 18px 0 12px!important;border-radius:9px;overflow:hidden;touch-action:none!important;color:var(--ink);background:var(--lamp)!important;box-shadow:0 0 0 2px rgba(20,16,8,.75),0 0 0 5px rgba(255,206,120,.5),0 4px 22px rgba(255,180,80,.45);--p:0}
+.hh-door.on{display:flex!important;animation:doorin .16s ease-out}@keyframes doorin{from{transform:scale(.8);opacity:.3}}
+.hh-door .fill{position:absolute;inset:0;transform-origin:0 50%;transform:scaleX(var(--p));background:rgba(255,255,255,.45)}.hh-door>:not(.fill){position:relative}.hh-door .pic,.hh-door .pic .ico{width:30px;height:30px;display:grid}.hh-door b{font:400 25px/1 var(--display);letter-spacing:.03em;white-space:nowrap}.hh-door small{display:none;font:800 13px/1 var(--text);opacity:.8}.hh-door.hold:not(.held) small{display:block}.hh-door kbd{display:none;background:var(--ink);color:var(--paper)}.kbm .hh-door kbd{display:block}
+.hh-door.now{color:#fff;background:var(--wax)!important;box-shadow:0 0 0 2px rgba(20,8,8,.8),0 0 0 5px rgba(255,120,90,.55),0 4px 24px rgba(220,50,30,.55)}.hh-door.now .fill{background:rgba(255,214,120,.4)}.hh-door.down{filter:brightness(1.15);scale:.96}.hh-door.hit .pic{animation:thump .14s}.hh-door.shake{animation:shake .16s linear infinite}.calm .hh-door{animation:none!important}
 .kbm .hh-stick:not(.on){opacity:0}
 
 .hh-topl,.hh-topr{position:absolute;top:var(--m-t);display:flex;gap:8px;align-items:center}.hh-topl{left:var(--m-l)}.hh-topr{right:var(--m-r)}
@@ -246,7 +250,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .items{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;overflow-y:auto;touch-action:pan-y;max-height:46vh}.items div{display:flex;align-items:center;gap:9px;min-height:44px;font-weight:800;border-bottom:1px solid rgba(36,48,84,.3);line-height:1.05}.items em{font-style:normal;color:#544d38}
 
 /* ---------- portrait phones ---------- */
-.tall{--low:104px}.tall .hh-bar{bottom:calc(var(--m-b) + var(--low) + 164px)}
+.tall{--low:104px}.tall .hh-bar{bottom:calc(var(--m-b) + var(--low) + 164px)}.tall .hh-door{bottom:calc(var(--m-b) + var(--low) + 222px)}
 .tall .hh-objective{top:calc(var(--m-t) + 58px);max-width:calc(100% - var(--m-l) - var(--m-r))}.tall .hh-objective.announce{animation-name:announcet;max-width:calc((100% - var(--m-l) - var(--m-r))/1.12)}.calm.tall .hh-objective.announce{animation-name:fadein}@keyframes announcet{0%{opacity:0;transform:translate(-50%,-10px) scale(1)}10%,78%{opacity:1;transform:translate(-50%,0) scale(1.1);color:#fff6dc}100%{transform:translate(-50%,0)}}
 .tall .hh-strip{top:calc(var(--m-t) + 112px)}.tall.chasing .hh-strip{top:calc(var(--m-t) + 142px)}
 .tall .hh-toasts{top:calc(var(--m-t) + 112px);left:auto;right:var(--m-r);transform:none;justify-items:end;max-width:calc(100% - var(--m-l) - var(--m-r) - 146px)}.tall.lefty .hh-toasts{right:auto;left:var(--m-l);justify-items:start}.tall.chasing .hh-toasts{top:calc(var(--m-t) + 142px)}
@@ -264,6 +268,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .short .head h2{font-size:21px}.short .slip{padding:18px 24px!important;gap:7px}.short .hh-paper h2{font-size:23px}
 .short .set small{display:none!important}.short .hh-stickhome{width:122px;height:122px}.short .hh-bar{bottom:calc(var(--m-b) + 128px)}.short .hh-strip{grid-auto-flow:column;gap:8px}.short .hh-strip b{display:none}.short .hh-strip small{font-size:12px}.short .hh-strip .row{gap:4px}.short .hh-toasts{left:auto;right:calc(var(--m-r) + 156px);transform:none;justify-items:end;max-width:min(400px,calc(100% - var(--m-l) - var(--m-r) - 418px))}.short.lefty .hh-toasts{right:auto;left:calc(var(--m-l) + 156px);justify-items:start}
 .short .hh-toasts>:nth-last-child(n+3){display:none}
+.hh:not(.tall):has(.hh-door.on) .hh-toasts{left:auto;right:calc(var(--m-r) + 210px);transform:none;justify-items:end;max-width:min(300px,calc(100% - var(--m-l) - var(--m-r) - 470px))}.lefty.hh:not(.tall):has(.hh-door.on) .hh-toasts{right:auto;left:calc(var(--m-l) + 210px);justify-items:start}
 .low .hh-stickhome{width:122px;height:122px}.low .hh-bar{bottom:calc(var(--m-b) + 128px)}.short .hh-stick:not(.on){top:calc(100% - var(--m-b) - 60px)}.short .hh-asleep .count{width:70px;height:70px}.short .hh-asleep .box{gap:8px}
 
 /* ---------- bigger screens ---------- */
@@ -271,7 +276,7 @@ html,html *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none
 .big .hh-round.ctx{width:104px;height:104px}
 
 /* ---------- left-handed ---------- */
-.lefty .hh-round{right:auto}.lefty .hh-round.jump{left:calc(var(--m-l) + 4px)}.lefty .hh-round.sprint{left:calc(var(--m-l) + var(--jump) + 16px)}.lefty .hh-round.torch{left:calc(var(--m-l) + 15px)}.lefty .hh-round.ctx{left:calc(var(--m-l) + var(--jump) + 14px)}
+.lefty .hh-door{right:auto;left:calc(var(--m-l) + 4px)}.lefty .hh-round{right:auto}.lefty .hh-round.jump{left:calc(var(--m-l) + 4px)}.lefty .hh-round.sprint{left:calc(var(--m-l) + var(--jump) + 16px)}.lefty .hh-round.torch{left:calc(var(--m-l) + 15px)}.lefty .hh-round.ctx{left:calc(var(--m-l) + var(--jump) + 14px)}
 .lefty .hh-stick:not(.on){left:calc(100% - var(--m-r) - 66px)}.lefty .hh-stickhome{left:auto;right:var(--m-r)}
 .lefty .hh-bar{left:auto;right:var(--m-r);flex-direction:row}.lefty .hh-strip{left:auto;right:var(--m-r)}.lefty .hh-strip .row{flex-direction:row-reverse;text-align:right}
 @media (prefers-reduced-motion:reduce){.hh-in,.hh-sheet{animation:none}}
