@@ -37,7 +37,7 @@ export const cylinders = {
 // and if nobody thinks of it the lamp gives in after a while. No picture until it burns; from then on it stays lit, the room goes dark, and everybody can watch.
 // Three or four: somebody pulls the sheet straight at each side. Without them it is slower and hangs crooked, and never stops.
 // state.puz.film = { p, turn, run, light, sheet }: turn = the crank is moving, run = the picture is, light = the lamp has caught, sheet 0 to 1 (render draws them).
-export const FILM_MIN = 0.5, CATCH_S = 7, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
+export const FILM_MIN = 0.625, CATCH_S = 7, SIDES = { left: 'ws_sheet_l', right: 'ws_sheet_r' };
 export const film = {
   id: 'film',
   init(api) { api.state.puz.film = { p: 0, turn: 0, run: 0, light: 0, sheet: 1 }; },
