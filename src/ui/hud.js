@@ -12,7 +12,7 @@ import { pitchTo } from '../shared/powers.js';
 
 const SLEEP = 20, MAX_PROMPTS = 2, HEAD = 2.05;
 export const SLOT_COLOURS = ['#f0b148', '#7fc6a6', '#ee8d74', '#bfa3ea'];
-const CTX = ['brace', 'slam', 'throw', 'crawl', 'hit'], TAP = { slam: 'SLAM', throw: 'THROW', crawl: 'CRAWL ON', hit: 'HIT' };            // prompt icons that live on the big thumb button, not in the world
+const CTX = ['throw', 'crawl', 'hit'], TAP = { throw: 'THROW', crawl: 'CRAWL ON', hit: 'HIT' };            // prompt icons that live on the big thumb button, not in the world
 const EMOTE_NAMES = Object.fromEntries(EMOTES);
 const short = (s, n = 18) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '.' : s; };
 export const nameOf = p => short(p?.name || CHARS[p?.char]?.name || 'Friend');
@@ -47,8 +47,10 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const stickHome = h('div.hh-stickhome', { 'data-solid': true, 'data-ghost': true });
   // ---- round buttons
   const round = (cls, name, ico, label, key, r, hands) => solid(`button.hh-round.${cls}`, { 'aria-label': name }, dial({ hands }), r && ring(), icon(ico), h('b', label), h('kbd', key));
-  const jumpB = round('jump', 'Jump', 'up', 'JUMP', 'Space'), sprintB = round('sprint', 'Sprint', 'sprint', 'SPRINT', 'Shift', true), torchB = round('torch', 'Flashlight', 'torch', 'LIGHT', 'F', true), backB = round('back', 'Look behind you', 'back', 'BEHIND', 'Q'), ctxB = round('ctx', 'Brace', 'brace', 'BRACE', 'E', true);
-  const pad = h('div.hh-cluster', jumpB, sprintB, torchB, backB, ctxB);
+  const jumpB = round('jump', 'Jump', 'up', 'JUMP', 'Space'), sprintB = round('sprint', 'Sprint', 'sprint', 'SPRINT', 'Shift', true), torchB = round('torch', 'Flashlight', 'torch', 'LIGHT', 'F', true), backB = round('back', 'Look behind you', 'back', 'BEHIND', 'Q'), ctxB = round('ctx', 'Throw', 'throw', 'THROW', 'E', true);
+  // Doors have one place of their own, a big plate over the thumb buttons, and only ever say the one thing that helps now.
+  const doorB = solid('button.hh-door', { 'aria-label': 'Door' }, h('i.fill'), h('i.pic'), h('b'), h('small', 'hold'), h('kbd', 'E'));
+  const pad = h('div.hh-cluster', jumpB, sprintB, torchB, backB, ctxB, doorB);
   // ---- top
   const small = (cls, name, ico, fn) => solid(`button.hh-small.${cls}`, { 'aria-label': name, onpointerdown: e => e.stopPropagation(), onclick: fn }, icon(ico));
   const menuB = small('menu', 'Menu', 'menu', () => act('pause')), chatB = small('chat', 'Quick chat and emotes', 'chat', () => act('wheel'));
@@ -68,7 +70,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const safe = h('i.hh-safe'); el.append(safe, fx, stickHome, stickEl, bubblesEl, world, grip.el, strip, topL, topR, objective, bar, pad, asleepEl);
 
   // ---- buttons
-  let ctx = null, ctxOff = 0, vaultId = null, breathOn = false;
+  let ctx = null, vaultId = null, breathOn = false;
   inp.button(jumpB, { steer: true, press() { inp.jump(); } });
   inp.button(sprintB, { steer: true, press() { inp.sprint.press(); }, release(c, ms) { inp.sprint.release(c, ms); } });
   inp.button(backB, { steer: false, press() { inp.input.back = true; }, release() { inp.input.back = false; } });
@@ -79,8 +81,6 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     if (c.kind === 'breath') { breathOn = true; emit('breath', { on: true }); return; }
     if (c.aim && !S().simpleHands) { c.down = performance.now(); if (!inp.input.aim) startAim(c); else c.go = true; return; }
     if (TAP[c.kind]) { emit('slam', { id: c.id }); return; }
-    if (c.mash) { emit('mash', { id: c.id }); ctxB.classList.remove('hit'); void ctxB.offsetWidth; ctxB.classList.add('hit'); }
-    if (!c.on) { c.on = true; emit('brace', { id: c.id, on: true }); } ctxOff = 0; c.held = true;
   };
   // AIM. Hold, slide to aim, let go to throw. Or tap once to aim with your thumb free, and tap again to throw. When there is somebody to throw it at (at) it starts on them; with tap: 1 a single tap throws.
   const startAim = c => {
@@ -92,9 +92,31 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     const c = ctx; if (!c?.aim || !c.down || !inp.input.aim) return; const ms = performance.now() - c.down; c.down = 0;
     if (cancelled) { inp.input.aim = null; c.go = false; } else if (c.go || c.tap || ms > 260) throwIt();
   };
-  const ctxUp = cancelled => { aimUp(cancelled === true); if (breathOn) { breathOn = false; emit('breath', { on: false }); } if (ctx?.on) { ctx.held = false; ctxOff = ctx.mash ? 0.45 : 0.001; } };
-  const ctxDrop = () => { if (ctx?.on) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } if (breathOn) { breathOn = false; emit('breath', { on: false }); } inp.input.aim = null; ctx = null; ctxOff = 0; };
+  const ctxUp = cancelled => { aimUp(cancelled === true); if (breathOn) { breathOn = false; emit('breath', { on: false }); } };
+  const ctxDrop = () => { if (breathOn) { breathOn = false; emit('breath', { on: false }); } inp.input.aim = null; ctx = null; };
   inp.button(ctxB, { press: ctxDown, release: ctxUp });
+  // The door plate. A thumb that slams and stays down goes on to brace.
+  let dr = null, drDown = false, drOff = 0, drT = 0;
+  const drHold = on => { if (!dr || dr.on === on) return; dr.on = on; drT = 0; emit('hold', { id: dr.id, on }); };
+  const drPress = () => {
+    drDown = true; if (!dr) return; doorB.classList.remove('hit'); void doorB.offsetWidth; doorB.classList.add('hit');
+    if (!dr.hold) { emit('use', { id: dr.id }); snd('ui_tap'); return; }
+    if (dr.mash) emit('mash', { id: dr.id }); drOff = 0; drHold(true);
+  };
+  const drUp = () => { drDown = false; if (dr?.on) { if (dr.mash) drOff = 0.45; else drHold(false); } };
+  const isDoor = p => p.icon === 'brace' || p.icon === 'slam' || /^core:(door|key):|^chase:gate/.test(p.id);
+  const doorWord = p => p.icon === 'slam' ? 'SLAM!' : p.id.startsWith('core:key') ? 'UNLOCK' : p.id.startsWith('chase:bar') ? 'PUSH!' : p.id.startsWith('chase:gate') ? 'PULL!' : p.icon === 'brace' ? (dr?.mash ? 'MASH!' : dr?.on ? 'HOLD IT!' : 'BRACE') : p.label.toUpperCase();
+  function drawDoor(p, me, dt) {
+    if (p?.id !== dr?.id) { const was = dr; if (was?.on) drHold(false); dr = p ? { id: p.id, hold: +p.hold || (p.icon === 'brace' ? 99 : 0), on: false, mash: false } : null; drOff = 0; if (p) { doorB.querySelector('.pic').replaceChildren(icon(p.icon === 'hold' ? 'hold' : p.icon)); if (drDown && p.icon === 'brace' && was?.id.startsWith('core:slam')) drHold(true); } if (!was !== !p) dirty = 0; setCls(doorB, 'on', p); }
+    if (!p) return;
+    const brace = dr.hold >= 90, k = brace ? clamp(p.p ?? 0, 0, 1) : 0; dr.mash = brace && k > 0.55; if (dr.on) drT += dt;
+    const w = doorWord(p); if (dr.w !== w) { dr.w = w; setText(doorB.querySelector('b'), w); doorB.setAttribute('aria-label', w); }
+    setCls(doorB, 'hold', dr.hold && !dr.mash); setCls(doorB, 'now', p.icon !== 'door' || view0?.chase); setCls(doorB, 'shake', dr.on && brace); setCls(doorB, 'held', dr.on);
+    setVar(doorB, '--p', brace ? (1 - k).toFixed(3) : dr.hold ? clamp(Math.max(drT, me?.hold?.id === p.id ? +me.hold.t || 0 : 0) / dr.hold, 0, 1).toFixed(3) : 0);
+    if (drOff > 0 && !drDown && (drOff -= dt) <= 0) drHold(false);
+  }
+  let view0 = null, doorFirst = false;
+  inp.button(doorB, { steer: true, press: drPress, release: drUp });
 
   // ---- prompts
   const pills = new Map();
@@ -273,17 +295,16 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     stamShow = stam < 0.985 || i.sprint ? 1.2 : Math.max(0, stamShow - dt);
     setCls(sprintB, 'using', stamShow > 0); setCls(sprintB, 'low', stam < 0.25); setVar(sprintB, '--p', stam.toFixed(2)); setVar(torchB, '--p', batt.toFixed(2)); setCls(torchB, 'low', batt < 0.2);
 
-    // the big thumb button
+    // doors, then the big thumb button
     const all = (!asleep && !scene && view.prompts) || [], cp = all.find(p => CTX.includes(p.icon) && !p.id.startsWith('powers:in:')), vault = all.find(p => p.icon === 'vault');
+    view0 = view; const doorNow = all.find(isDoor); drawDoor(doorNow, me, dt); doorFirst = !!doorNow && all.find(p => !CTX.includes(p.icon) && p.icon !== 'vault') === doorNow; // for the E key
     let want = cp ? { kind: cp.icon, id: cp.id, p: cp.p, label: cp.label, aim: cp.aim } : st === 'hidden' ? { kind: 'breath', id: 'breath', p: me?.breath } : null;
-    if (want?.id !== ctx?.id || want?.kind !== ctx?.kind) { const was = ctx; ctxDrop(); if (want) { ctx = { ...want, on: false, held: false }; ctxB.querySelector('.ico').replaceWith(icon(want.kind)); } if (!was !== !want) dirty = 0; }
+    if (want?.id !== ctx?.id || want?.kind !== ctx?.kind) { const was = ctx; ctxDrop(); if (want) { ctx = { ...want }; ctxB.querySelector('.ico').replaceWith(icon(want.kind)); } if (!was !== !want) dirty = 0; }
     const heardBy = st === 'hidden' && Object.values(state.foes || {}).some(f => f.ear === meId); // something has stopped at the door to listen
     if (ctx?.aim) { ctx.at = cp.at; ctx.tap = cp.tap; ctx.me = me; }
     if (ctx) {
-      const strain = want.p ?? 0; ctx.mash = ctx.kind === 'brace' && (strain > 0.55 || !!cp?.mash);
-      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? (heardBy && me?.quiet ? 'HOLD IT!' : 'HOLD BREATH') : ctx.aim && inp.input.aim ? (ctx.down && !ctx.go ? 'LET GO' : 'THROW') : ctx.aim && !ctx.tap && !S().simpleHands ? 'AIM' : ctx.kind === 'hit' ? ctx.label.toUpperCase() : TAP[ctx.kind] ? TAP[ctx.kind] : ctx.mash ? 'MASH!' : ctx.on ? 'HOLD IT!' : 'BRACE');
-      setVar(ctxB, '--p', ctx.kind === 'brace' ? clamp(1 - strain, 0, 1).toFixed(2) : (want.p ?? 1)); setCls(ctxB, 'shake', ctx.on || ctx.mash); setCls(ctxB, 'calm', ctx.kind === 'breath'); setCls(ctxB, 'aiming', ctx.aim && inp.input.aim); setCls(ctxB, 'now', ctx.kind === 'breath' && heardBy && !me?.quiet);
-      if (ctxOff > 0 && !ctx.held) { ctxOff -= dt; if (ctxOff <= 0) { ctx.on = false; emit('brace', { id: ctx.id, on: false }); } }
+      setText(ctxB.querySelector('b'), ctx.kind === 'breath' ? (heardBy && me?.quiet ? 'HOLD IT!' : 'HOLD BREATH') : ctx.aim && inp.input.aim ? (ctx.down && !ctx.go ? 'LET GO' : 'THROW') : ctx.aim && !ctx.tap && !S().simpleHands ? 'AIM' : ctx.kind === 'hit' ? ctx.label.toUpperCase() : TAP[ctx.kind]);
+      setVar(ctxB, '--p', want.p ?? 1); setCls(ctxB, 'calm', ctx.kind === 'breath'); setCls(ctxB, 'aiming', ctx.aim && inp.input.aim); setCls(ctxB, 'now', ctx.kind === 'breath' && heardBy && !me?.quiet);
     }
     setCls(ctxB, 'on', !!ctx); setCls(jumpB, 'vault', !!vault); setCls(backB, 'on', !ctx && (i.zoom < 0.7 || !!view.chase)); setCls(backB, 'lit', i.back); setCls(jumpB, 'nudge', !!view.stuck && !vault);
     if (vaultId !== (vault?.id ?? null)) { vaultId = vault?.id ?? null; setText(jumpB.querySelector('b'), vault ? 'VAULT' : 'JUMP'); }
@@ -314,17 +335,17 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     // floating things
     dirty -= dt; if (dirty <= 0) measure();
     const solids = rects.slice(); if (s.on) solids.push({ x: s.x - r - 8, y: s.y - r - 8, w: r * 2 + 16, h: r * 2 + 16 });
-    const list = all.filter(p => p !== vault && (!CTX.includes(p.icon) || p.id.startsWith('powers:in:')));
+    const list = all.filter(p => p !== vault && !isDoor(p) && (!CTX.includes(p.icon) || p.id.startsWith('powers:in:')));
     drawPrompts(list, view, me, area, solids, dt);
     drawArrows(others, view, me, area, solids, list.some(p => p.icon === 'wake'));
     drawBubbles(state, view, area, solids, dt);
   }
   return {
-    el, update, bubble, objective, get items() { return groups; }, get ctx() { return ctx; },
+    el, update, bubble, objective, get items() { return groups; }, get ctx() { return ctx; }, get door() { return dr; },
     relayout() { dirty = 0; for (const q of pills.values()) q.w = 0; for (const q of arrows.values()) q.w = 0; for (const b of bubbles) b.w = 0; },
     keyUse(on) {
-      if (!on) { ctxUp(); for (const q of pills.values()) letGo(q); } else if (ctx && ctx.kind !== 'breath') ctxDown(); else if (primary) press(primary); else ctxDown();
+      if (!on) { ctxUp(); drUp(); for (const q of pills.values()) letGo(q); } else if (ctx && ctx.kind !== 'breath') ctxDown(); else if (dr && (!primary || view0?.chase || doorFirst)) drPress(); else if (primary) press(primary); else ctxDown();
     },
-    release() { ctxDrop(); for (const q of pills.values()) letGo(q); },
+    release() { ctxDrop(); drDown = false; drHold(false); for (const q of pills.values()) letGo(q); },
   };
 }
