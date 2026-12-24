@@ -70,9 +70,9 @@ export const meets = (k, q, foes) => { const K = AIM[k]; for (const id in foes) 
 
 // ---- Anybody. Small things that lie about where the Hush walks. One in your hand at a time, and it does not slow you down. The house puts them back.
 export const SMALL = Object.fromEntries([
-  ['sm_foyer_1', 'candlestick', 'foyer', 3.35, 0.3], ['sm_foyer_2', 'ball', 'foyer', -6.7, 0.35], ['sm_parlor_1', 'book', 'parlor', -16, 15.55], ['sm_parlor_2', 'tin', 'parlor', -15.4, 4.45], ['sm_dining_1', 'cup', 'dining', -18.65, -0.8], ['sm_dining_2', 'candlestick', 'dining', -14.65, 3.45],
-  ['sm_west_1', 'boot', 'westhall', -10.7, -2.4], ['sm_west_2', 'book', 'westhall', -10.4, 7.8], ['sm_nursery', 'ball', 'nursery', -20.15, 15.35], ['sm_pip', 'boot', 'piproom', -22.65, -6.75], ['sm_east_1', 'tin', 'easthall', 7.35, 9.9], ['sm_east_2', 'candlestick', 'easthall', 10.7, 3.6],
-  ['sm_library_1', 'book', 'library', 9.7, 4.35], ['sm_library_2', 'book', 'library', 15.7, 12.75], ['sm_gallery_1', 'tin', 'gallery', 7.35, -17], ['sm_gallery_2', 'cup', 'gallery', 7.75, -0.5], ['sm_stair', 'boot', 'servstair', -7.4, -9.25],
+  ['sm_foyer_1', 'candlestick', 'foyer', 3.35, 0.3], ['sm_foyer_2', 'ball', 'foyer', -4.9, 0.35], ['sm_parlor_1', 'book', 'parlor', -16, 15.55], ['sm_parlor_2', 'tin', 'parlor', -15.4, 4.45], ['sm_dining_1', 'cup', 'dining', -18.65, -0.8], ['sm_dining_2', 'candlestick', 'dining', -14.65, 3.45],
+  ['sm_west_1', 'boot', 'westhall', -10.7, -1.2], ['sm_west_2', 'book', 'westhall', -7.3, 9], ['sm_nursery', 'ball', 'nursery', -20.15, 15.35], ['sm_pip', 'boot', 'piproom', -22.65, -6.75], ['sm_east_1', 'tin', 'easthall', 7.35, 9.9], ['sm_east_2', 'candlestick', 'easthall', 10.7, 3.6],
+  ['sm_library_1', 'book', 'library', 9.7, 4.35], ['sm_library_2', 'book', 'library', 15.7, 12.75], ['sm_gallery_1', 'tin', 'gallery', 7.35, -17], ['sm_gallery_2', 'cup', 'gallery', 10.7, -12.5], ['sm_stair', 'boot', 'servstair', -7.4, -9.25],
 ].map(([id, kind, room, x, z]) => [id, { id, kind, room, x, y: ROOMS[room].y, z }]));
 export const SMALL_HOW = 'Somebody in trouble? Throw it at her.';
 

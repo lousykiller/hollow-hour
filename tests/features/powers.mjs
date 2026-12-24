@@ -75,6 +75,9 @@ test('small things: on free floor, reachable, by a wall, and away from everythin
   return Object.keys(SMALL).length + ' things';
 });
 const face = (g, i, h) => { const a = { x: h.x, y: h.y, z: h.z }, q = W.path(a, { x: 0, y: 0, z: 8 }, () => true)?.find(o => Math.hypot(o.x - h.x, o.z - h.z) > 0.5) || { x: 0, z: 8 }, d = Math.hypot(q.x - h.x, q.z - h.z), x = h.x + (q.x - h.x) / d * 0.8, z = h.z + (q.z - h.z) / d * 0.8; at(g, i, { x, y: h.y, z }, Math.atan2(x - h.x, z - h.z)); };
+test('small things: standing in front of one, it is what the button is about', () => {
+  const g = set(['sage']), bad = []; for (const k in g.s.puz.items) if (/^(card|sheet)_/.test(k)) delete g.s.puz.items[k]; for (const h of Object.values(SMALL)) { face(g, 0, h); const k = ids(g, 0)[0]; if (k !== 'powers:take:' + h.id) bad.push(h.id + ' loses to ' + k); } assert.equal(bad.join(', '), '');
+});
 test('anybody picks one up, one at a time, only once she walks, and it is always the last thing on offer', () => {
   const g = set(['milo', 'dex']), h = SMALL.sm_foyer_1, id = 'powers:take:sm_foyer_1'; g.s.flags.hunt1_done = 0; face(g, 0, h); assert(!ids(g, 0).includes(id)); g.s.flags.hunt1_done = 1; assert.equal(ids(g, 0).at(-1), id); face(g, 1, h); assert(ids(g, 1).includes(id));
   use(g, 0, id); const p = g.s.players.p0; assert.equal(p.small, 'sm_foyer_1'); assert.equal(p.carry, null); use(g, 1, id); assert(!g.s.players.p1.small); assert(!ids(g, 0).some(k => k.includes('take'))); assert(ids(g, 0).includes('powers:throw')); face(g, 0, SMALL.sm_foyer_2); assert(!ids(g, 0).some(k => k.includes('take')), 'one at a time');

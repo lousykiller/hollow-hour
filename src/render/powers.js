@@ -119,7 +119,7 @@ export function createPowers({ scene, rig, fx, renderer }) {
   // ---- Aiming: a line of chalk dots where it will fly, and a ring where it will land. Both turn gold when there is somebody in the way
   const D = 16, dots = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 8, 6), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, depthWrite: false, fog: false, toneMapped: false }), D); dots.count = 0; dots.frustumCulled = false; dots.renderOrder = 14; dots.name = 'powers:arc'; scene.add(dots);
   const ringGeo = new THREE.RingGeometry(0.3, 0.37, 40); ringGeo.rotateX(-Math.PI / 2); const target = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.95, side: THREE.DoubleSide, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4, fog: false, toneMapped: false })); target.visible = false; target.frustumCulled = false; target.renderOrder = 14; target.name = 'powers:ring'; scene.add(target);
-  const CHALK = new THREE.Color('#e8eef6'), GOLD = new THREE.Color('#ffc24a'); let beatT = 0, arc = null;
+  const CHALK = new THREE.Color('#e8eef6'), GOLD = new THREE.Color('#ffc24a'); let low = 0, beatT = 0, arc = null;
   function aim(view, state, me, dt, nav) {
     const a = view.input?.aim; arc = null; if (!a || !nav || me.st !== 'ok' || view.shot || view.cine) { dots.count = 0; target.visible = false; return; }
     const q = a.own || view.input, f = arc = aimed(nav, state, a.k, me, q.yaw, q.pitch, state.foes || {}); beatT += dt; const c = f.hit ? GOLD : CHALK, from = Math.min(0.12, f.T * 0.3); let n = 0;
@@ -130,20 +130,21 @@ export function createPowers({ scene, rig, fx, renderer }) {
   }
   // ---- Dex
   function smash(kind, p, n = 14) { for (let i = 0; i < n; i++) { const b = B[nb++ % B.length], a = i * 2.4, v = 1.2 + (i % 5) * 0.5; Object.assign(b, { life: 9, x: p[0], y: p[1], z: p[2], vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: 1.5 + (i % 4) * 0.7, r: a, s: 0.5 + (i % 4) * 0.35, c: BIT[kind], floor: null }); } for (let i = 0; i < 6; i++) fx?.emit?.(p[0], p[1] + 0.1, p[2], { vx: Math.sin(i * 1.1) * 0.7, vy: 0.4, vz: Math.cos(i * 1.1) * 0.7, life: 1.1, size: 0.16, grow: 0.5, alpha: 0.24 }); }
-  function small(m, p, pid, own, view, camera) { // in the hand without the flashlight
-    if (own) { F.set(0, 0, -1).applyQuaternion(camera.quaternion); U.set(0, 1, 0).applyQuaternion(camera.quaternion); R.set(1, 0, 0).applyQuaternion(camera.quaternion); const bob = Math.sin(performance.now() * 0.009) * 0.007 * Math.min(1, (p.speed || 0) / 3), up = view.input?.aim ? 0.05 : 0; m.position.copy(camera.position).addScaledVector(F, 0.5).addScaledVector(R, -0.175).addScaledVector(U, -0.2 + up + bob); m.quaternion.copy(camera.quaternion); m.rotateX(0.5); m.rotateY(0.6); return; }
+  function small(m, kind, p, pid, own, view, camera) { // in the hand without the flashlight
+    if (own) { F.set(0, 0, -1).applyQuaternion(camera.quaternion); U.set(0, 1, 0).applyQuaternion(camera.quaternion); R.set(1, 0, 0).applyQuaternion(camera.quaternion); const bob = Math.sin(performance.now() * 0.009) * 0.007 * Math.min(1, (p.speed || 0) / 3), up = view.input?.aim ? 0.05 : 0; m.position.copy(camera.position).addScaledVector(F, 0.49).addScaledVector(R, -0.165).addScaledVector(U, -0.245 + up + bob); m.quaternion.copy(camera.quaternion); m.rotateX(0.5); m.rotateY(kind === 'boot' ? 2.3 : 0.6); return; }
     const y = p.face ?? p.yaw ?? 0, w = view.palms?.[pid], near = w && Math.hypot(w.x - p.x, w.z - p.z) < 1.2; if (near) m.position.set(w.x - Math.sin(y) * 0.03, w.y - 0.07, w.z - Math.cos(y) * 0.03); else m.position.set(p.x - Math.cos(y) * 0.3, p.y + 0.75, p.z + Math.sin(y) * 0.3); m.rotation.set(0.2, y, 0);
   }
   function heavy(view, state, me, dt, visible, camera, nav) {
-    const pw = state.puz?.powers, list = { ...pw?.heavy, ...pw?.small };
+    low += ((view.input?.aim ? 0.17 : 0) - low) * Math.min(1, dt * 9); const pw = state.puz?.powers, // out of the way of the ring
+      list = { ...pw?.heavy, ...pw?.small };
     for (const id in things) {
       const T = things[id], { m, h } = T, e = list[id], s = e?.s || 'home'; if (T.was !== s) { if (s === 'air') T.t = 0; if (s === 'gone' && T.was === 'air' && T.e) smash(h.kind, flight(T.e, Math.min(T.e.T, T.t + 0.1)), SMALL[id] ? 5 : 14); T.was = s; } if (s === 'air') T.e = e;
       if (s === 'gone') { m.visible = false; continue; }
       if (s === 'home') { m.visible = visible.has(h.room) && !view.menu; if (m.visible) { m.position.set(h.x, h.y, h.z); m.rotation.set(0, T.turn, 0); } continue; }
       if (s === 'air') { T.t = Math.min(e.T, T.t + dt); const q = flight(e, T.t); m.visible = true; m.position.set(q[0], q[1] - 0.18, q[2]); m.rotation.set(-T.t * 7, Math.atan2(-e.v[0], -e.v[2]), T.t * 1.7); continue; }
       const p = state.players[e.by]; m.visible = !!p && (heavyOf(p) === id || p.small === id && p.st !== 'hidden') && (p === me || visible.has(p.room)); if (!m.visible) continue;
-      if (SMALL[id]) { small(m, p, e.by, p === me && rig.firstPerson, view, camera); continue; }
-      if (p === me && rig.firstPerson) { F.set(0, 0, -1).applyQuaternion(camera.quaternion); U.set(0, 1, 0).applyQuaternion(camera.quaternion); const bob = Math.sin(performance.now() * 0.009) * 0.008 * Math.min(1, (p.speed || 0) / 3); m.position.copy(camera.position).addScaledVector(F, 0.62).addScaledVector(U, -0.56 + bob); m.quaternion.copy(camera.quaternion); }
+      if (SMALL[id]) { small(m, h.kind, p, e.by, p === me && rig.firstPerson, view, camera); continue; }
+      if (p === me && rig.firstPerson) { F.set(0, 0, -1).applyQuaternion(camera.quaternion); U.set(0, 1, 0).applyQuaternion(camera.quaternion); const bob = Math.sin(performance.now() * 0.009) * 0.008 * Math.min(1, (p.speed || 0) / 3); m.position.copy(camera.position).addScaledVector(F, 0.62).addScaledVector(U, -0.56 - (view.heldLow = low) + bob); m.quaternion.copy(camera.quaternion); }
       else { const y = p.face ?? p.yaw ?? 0; m.position.set(p.x - Math.sin(y) * 0.36, p.y + 0.86, p.z - Math.cos(y) * 0.36); m.rotation.set(0.08, y, 0); }
     }
     let n = 0; for (const b of B) { if (b.life <= 0) continue; b.life -= dt; if (b.floor === null) { const g = nav?.groundAt(b.x, b.y + 0.3, b.z); b.floor = Number.isFinite(g) ? g + 0.03 : b.y; } b.vy -= 9 * dt; b.y += b.vy * dt; if (b.y < b.floor) { b.y = b.floor; b.vy = Math.abs(b.vy) > 1 ? -b.vy * 0.3 : 0; b.vx *= 0.4; b.vz *= 0.4; } b.x += b.vx * dt; b.z += b.vz * dt; b.r += (Math.abs(b.vx) + Math.abs(b.vz)) * dt * 5; dummy.position.set(b.x, b.y, b.z); dummy.rotation.set(b.r, b.r * 0.7, 0); dummy.scale.setScalar(b.s * Math.min(1, b.life)); dummy.updateMatrix(); bits.setMatrixAt(n, dummy.matrix); bits.setColorAt(n++, tint.setHex(b.c)); }
