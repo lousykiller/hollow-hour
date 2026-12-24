@@ -160,9 +160,10 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
   }
 
   return {
-    /** One recorded one-off by name, for this phone only: audio.cue('steps_after', { x, y, z }) or flat with { pan }. Returns its length, 0 if unknown. */
-    cue(k, o = {}) { const s = index?.sounds?.[k]; if (!s || !ctx() || !graph()) return 0; wait(buffer(k).then(b => b && play(b, { bus: graph().sfx, prio: 7, wet: 0.3, ...o, vol: (o.vol ?? 1) * s[2] * 1.4 }))); return s[1]; },
-    load, tick, warm(keys) { for (const k of keys) if (has(k)) bytes(k); }, // fetch now what a scene will need on the beat
+    /** One recorded one-off by name, for this phone only: audio.cue('steps_after', { x, y, z }) or flat with { pan }. Returns its length, 0 if unknown.
+     *  A sound marked loud in the index skips the compressor, as scares do, unless the player chose gentle. */
+    cue(k, o = {}) { const s = index?.sounds?.[k]; if (!s || !ctx() || !graph()) return 0; wait(buffer(k).then(b => b && play(b, { ...(s[3] && !gentle ? { bus: graph().scare, prio: 9, wet: 0 } : { bus: graph().sfx, prio: 7, wet: s[3] ? 0 : 0.3 }), ...o, vol: (o.vol ?? 1) * s[2] * 1.4 * (s[3] && gentle ? 0.4 : 1) }))); return s[1]; },
+    load, tick, warm(keys) { for (const k of keys) if (has(k) || index?.sounds?.[k]) bytes(k); }, // fetch now what a scene will need on the beat
     playing: () => now?.k || (stand ? '~' + stand : null),
     /** Every frame from the game: s is its state, r the room this player stands in, fear 0..1. */
     follow(s, r, fear = 0) { state = s; tense = tense ? fear > 0.1 : fear > 0.22; if (r) room = r; if (manual !== null && !s.scene) manual = null; if (s.flags?.music === 'hunt' && !s.chase) this.closeness(fear); if (want?.k === 'chase' && !s.chase && ctx()) mute = Math.max(mute, ctx().currentTime + 7); if (manual === null) go(cue(s, room, tense && !(ctx()?.currentTime < mute))); if (tense && now?.k.startsWith('tense')) { close = fear; heat(now, 0.6); } },
