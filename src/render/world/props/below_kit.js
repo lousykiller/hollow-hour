@@ -4,9 +4,10 @@ import { WORLD_TEXT } from '../../../shared/text/world.js';
 export { write, specks };
 export const T = WORLD_TEXT.below, TAU = Math.PI * 2;
 export const OAK = [0.88, 0.84, 0.76], DARK = [0.48, 0.42, 0.38], PINE = [1.2, 1.2, 1.02], BLACK = [0.42, 0.42, 0.46], COPPER = [0.84, 1.14, 1.14], CREAM = [0.98, 0.94, 0.84], RUST = [0.95, 0.6, 0.42];
-const ORDER = ['stove', 'dresser', 'cold'];
-/** How many of Suet's charges have landed: 1 the range, 2 the dresser, 3 the cold room door. */
-export const landed = S => S.flags.suet_calm || S.flags.suet_rest || S.flags.soup_eaten || S.puz.case?.suet?.wrong || S.puz.case?.suet?.truth ? 3 : S.flags.suet_hits || Math.max(0, ORDER.indexOf(S.state.boss?.need ?? 'stove'));
+import { ordersOf } from '../../../shared/deal.js';
+/** How many of Suet's charges have landed. Which piece of the kitchen each one broke: struck(S, 'stove' | 'dresser' | 'cold'). */
+export const landed = S => S.flags.suet_calm || S.flags.suet_rest || S.flags.soup_eaten || S.puz.case?.suet?.wrong || S.puz.case?.suet?.truth ? 3 : S.flags.suet_hits || Math.max(0, ordersOf(S.state).indexOf(S.state.boss?.need));
+export const struck = (S, what) => landed(S) > ordersOf(S.state).indexOf(what);
 export const suetFreed = S => !!(S.flags.suet_rest || S.puz.case?.suet?.done);
 export const hiddenIn = (S, id) => { for (const p of Object.values(S.players)) if (p.hide === id) return true; return false; };
 export const mix = (a, b, t) => a + (b - a) * t;

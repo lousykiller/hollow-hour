@@ -29,7 +29,7 @@ export const WORLD_TEXT = {
     milk: 'No milk\ntomorrow,\nthank you.', milkSign: 'Latch',
   },
   below: {
-    menu: ['EVERY PLATE:', 'HOT, THEN PLATED,', 'THEN PUT AWAY.'], tonight: 'Tonight: soup. Tomorrow: soup.', never: ['IT WAS', 'NEVER', 'YOUR', 'COOKING'],
+    tonight: 'Tonight: soup. Tomorrow: soup.', never: ['IT WAS', 'NEVER', 'YOUR', 'COOKING'],
     served: 'SERVED', eaten: 'EATEN', none: 'none', total: '36,524',
     bells: { ki_bell_1: 'STOVE', ki_bell_2: 'DRESSER', ki_bell_3: 'COLD ROOM' },
     board: ['FRONT DOOR', 'PARLOR', 'LIBRARY', 'BALLROOM', 'NURSERY', 'MR. VANE', 'MRS. VANE', 'TOWER', '', 'PIP'], // the ninth name has been scratched out

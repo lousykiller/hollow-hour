@@ -8,7 +8,7 @@ const SLOT = { K: 'Kitchen', G: 'Great Hall', U: 'Upstairs' }, METAL = { copper:
 const BOOK = { escapements: ['Who winds', 'him', 'Papa'], songs: ['Who sings', 'her', 'Mama'], nurse: ['Who watches', 'her', 'Nanny'], mornings: ['Who sleeps', 'her', 'Pip'] };
 const WORD = { 8: 'eight', 12: 'twelve', 4: 'four', 7: 'seven' }, list = a => a.join(', ').replace(/^./, c => c.toUpperCase()) + '.';
 /** The house as it stands before anybody has come in: the title screen, the room viewer, and nights that began before nights were dealt. */
-export const FIRST = { places: { n: 'alistair', s: 'odette', w: 'nettle', e: 'pip' }, fuses: { K: 'copper', G: 'glass', U: 'iron' }, books: ['escapements', 'songs', 'nurse', 'mornings'], hours: [8, 12, 4, 7], song: ['moon', 'star', 'bird', 'star', 'door'], glass: [0, 1, 2], dolls: { pip: 'piproom', nettle: 'nursery', odette: 'odette', alistair: 'clock' }, clocks: ['wh_wind', 'di_wind', 'li_wind'] };
+export const FIRST = { places: { n: 'alistair', s: 'odette', w: 'nettle', e: 'pip' }, fuses: { K: 'copper', G: 'glass', U: 'iron' }, books: ['escapements', 'songs', 'nurse', 'mornings'], hours: [8, 12, 4, 7], song: ['moon', 'star', 'bird', 'star', 'door'], glass: [0, 1, 2], dolls: { pip: 'piproom', nettle: 'nursery', odette: 'odette', alistair: 'clock' }, clocks: ['wh_wind', 'di_wind', 'li_wind'], plates: ['stove', 'dresser'] };
 export const dealt = s => s?.puz?.deal ?? FIRST;
 const of = (s, k) => dealt(s)[k] ?? FIRST[k]; // a night that began before this was dealt keeps the old answer
 // Where the grown-ups were at 3:07, and the paper that says so without naming the room (Story's words). Pip is always in her own bed and Papa behind the clock.
@@ -21,7 +21,7 @@ const GLASS = ['red', 'gold', 'blue'], cap = t => t.replace(/^./, c => c.toUpper
 export const deal = mix => {
   const over = (o, m) => Object.fromEntries(Object.keys(o).map((k, i) => [k, m[i]]));
   return { places: over(FIRST.places, mix(Object.values(FIRST.places))), fuses: over(FIRST.fuses, mix(Object.values(FIRST.fuses))), books: mix(FIRST.books), hours: mix(FIRST.hours), song: [...mix(FIRST.song.slice(0, 4)), 'door'],
-    glass: mix(FIRST.glass), dolls: { ...FIRST.dolls, nettle: mix(Object.keys(NANNY))[0], odette: mix(Object.keys(MOTHER))[0] }, clocks: CLOCKS.map(l => mix(Object.keys(l))[0]) };
+    glass: mix(FIRST.glass), dolls: { ...FIRST.dolls, nettle: mix(Object.keys(NANNY))[0], odette: mix(Object.keys(MOTHER))[0] }, clocks: CLOCKS.map(l => mix(Object.keys(l))[0]), plates: mix(FIRST.plates) };
 };
 /** Her song tonight: five signs, the door last. */
 export const songOf = s => dealt(s).song ?? FIRST.song;
@@ -35,6 +35,9 @@ export const diary = s => ['Seven past. Pip is in her own bed at last.', NANNY[d
 const clock = (s, i) => CLOCKS[i][clocksOf(s)[i]];
 /** The three pictures over the keyholes of the great clock. */
 export const pictures = s => ({ a: clock(s, 1)[0], b: clock(s, 0)[0], c: clock(s, 2)[0] });
+/** What the cook has to run into, in this order. The cold room is always last, and he breaks out of it once. The board says which way round the plate goes. */
+export const ordersOf = s => [...of(s, 'plates'), 'cold', 'cold'];
+export const board = s => ordersOf(s)[0] === 'stove' ? ['EVERY PLATE:', 'HOT, THEN PLATED,', 'THEN PUT AWAY.'] : ['EVERY PLATE:', 'OFF THE SHELF, HOT,', 'THEN PUT AWAY.'];
 /** Which seat is whose: n is under the clock, s faces it, w has its back to the wall, e to the foyer. */
 export const seatFor = (s, who) => { const P = dealt(s).places; return Object.keys(P).find(k => P[k] === who); };
 
@@ -47,7 +50,7 @@ const TOLD = {
   note_portrait: (s, back) => { const t = table(s); return `Brass plaque: "Supper. ${t.N} at the head, beneath the mantel clock. ${t.F} facing ${t.him}. ${t.E} at ${t.F}'s right hand. ${t.W} across from ${t.E}."${back ? ' The paint is still wet.' : ''}`; },
   note_fusebox: (s, back) => `"${lid(s).join(' ')} Steam before spark."${back ? ' Somebody has crossed out the old one.' : ''}`,
   note_riddle: s => `"${riddle(s).join(' ')}"`,
-  note_garden: s => `"${garden(s).join(' ')} Mind your feet on the bulbs."`, note_diary: s => `"${diary(s).join(' ')}"`, note_order: s => `"${slip(s)}"`,
+  note_garden: s => `"${garden(s).join(' ')} Mind your feet on the bulbs."`, note_diary: s => `"${diary(s).join(' ')}"`, note_order: s => `"${slip(s)}"`, note_board: s => ordersOf(s)[0] === 'stove' ? '"Every plate: hot, then plated, then put away."' : '"Every plate: off the shelf, then hot, then put away."',
   note_stars: s => `Glow stars in five little shapes, seen from the pillow: ${songOf(s).join(', ')}.`,
 };
 export const told = (id, s) => TOLD[id]?.(s, (s.settings?.again | 0) > 0);
@@ -57,6 +60,7 @@ const HINT = {
   a1_piano: tune('The pages are in the parlor and the dining room. Tune the piano, then play '), a3_nettle: tune('Someone stares at Nanny. Everyone else winds. Then '), case_nettle_again: tune('Wind the stopped key, then play '),
   a1_cards: (s, back) => { const t = table(s); return { ...(back ? { 0: 'This family had their picture painted. It has changed.', 1: 'The parlor painting shows who sits next to whom tonight.' } : {}), 2: `${t.N} sits under the clock. ${t.F} faces ${t.him}. ${t.E} is on ${t.F}'s right, the side nearest the foyer. ${t.W} is across from ${t.E}.` }; },
   a2_fuses: (s, back) => { const f = dealt(s).fuses; return { ...(back ? { 1: 'Read the lid again. It has changed.' } : {}), 2: `${METAL[f.K]} in K, ${f.G} in G, ${f.U} in U.` }; },
+  a2_boss: s => { const [a, b] = ordersOf(s); return { 2: `Ring the ${a}, the ${b}, then the cold room, and get clear each time. If he breaks out, put him back.` }; },
   a5_books: s => ({ 2: `One book is at Mama's bedside, upstairs. The order is ${dealt(s).books.map(k => BOOK[k][2]).join(', ')}.` }),
   a3_dolls: s => { const d = dollsOf(s), R = { nursery: 'in the Nursery', westhall: 'in the West Hall', odette: 'in her own room upstairs', library: 'in the Library', parlor: 'in the Parlor' }; return { 2: `Pip in Pip's Room, Nanny ${R[d.nettle]}, Mother ${R[d.odette]}. The little clock face opens. Papa goes inside. Candle in a window? One of you looks, one of you goes there alone.` }; },
   a4_panes: s => { const [a, b, c] = glassOf(s).map(i => GLASS[i]); return { 0: `The moon comes in through the ${a} glass.`, 2: `${cap(a)} looks at ${b}, ${b} looks at ${c}, ${c} looks at the flower.` }; },

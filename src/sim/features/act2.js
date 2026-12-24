@@ -1,7 +1,7 @@
 // Supper: fuses, steam, bells, soup.
 import { P, key, panel, nearP, flag, holding, hands, effort, fling, sayLater, is, cool, linkedN, part, open, fresh, turnOf, refuse, handOut, crewOf, patient } from './lib.js';
 import { cases } from './cases.js';
-import { dealt, FIRST } from '../../shared/deal.js';
+import { dealt, ordersOf, FIRST } from '../../shared/deal.js';
 import { HANDS } from '../../shared/hands.js';
 
 export const fusesOf = s => dealt(s).fuses;
@@ -76,7 +76,6 @@ export const hatch = {
 };
 
 export const BELLS = { stove: 'ki_bell_1', dresser: 'ki_bell_2', cold: 'ki_bell_3' };
-export const BELL_ORDER = ['stove', 'dresser', 'cold'];
 export const bells = {
   id: 'bells',
   init(api) { api.state.puz.bells = { last: null, n: 0, t: 0 }; },
@@ -90,7 +89,7 @@ export const bells = {
     const s = api.state, z = s.puz.bells, f = s.foes.suet, n = s.flags.suet_hits || 0; if (f?.mode === 'charge' && BELLS[f._why]) z.was ??= n; else if (z.was !== undefined) { if (f?.mode === 'stunned') z.bad = n > z.was ? 0 : 1; delete z.was; }
   },
   solve(api) {
-    const k = api.state.boss?.need ?? 'stove';
+    const k = api.state.boss?.need ?? ordersOf(api.state)[0];
     return api.t - api.state.puz.bells.t > 5 ? [{ go: BELLS[k], use: 'bells:' + k }] : [{ go: 'ki_soup', wait: 1 }];
   },
 };
