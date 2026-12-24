@@ -117,6 +117,9 @@ export const SEEK_S = 45;
 const WAY = /^(a0_|a1_plan|a1_hide|a1_door|a1_hunt|a2_sneak|a2_chase|a3_up|a3_wren|a3_carry|a4_ice|a4_sundial|a5_open|a6_clock|a6_fold|a7_dawn)/;
 const left = (api, ids) => ids.filter(i => api.state.puz.items[i]);
 const seek = (api, id, items) => { const l = left(api, items); return l.length ? [id + (l.length === 1 ? '_last' : ''), api.state.puz.items[l[0]], { n: l.length, find: 2 }] : null; };
+const ASK_S = 15;   // seconds into the cook's fight. suet_shown is set once he has shown it himself (sim/foes/suet.js); without it the words come by the clock
+const some = (id, n) => id + (n === 1 ? '_last' : ''), dark = api => api.state.puz.lamps.lit.filter(v => !v).length;
+const tower = (api, id) => { const B = api.state.boss, n = B?.id === 'keeper' ? B.goal - B.prog : 0; return !(B?.prog > 0) ? null : n > 0 ? [some(id + '_more', n), 'to_hush', { n, find: 1 }] : ['beaten', null]; };
 const JOBS = {
   a1_hide: api => (api.state.visit?.ph === 'gone' ? ['a1_hide_gone', null] : linkedN(api) < 2 ? ['a1_hide_one', null] : ['a1_hide', null]),
   a1_plan: api => (api.state.puz.plan.got ? ['a1_plan_got', null] : null),
@@ -125,6 +128,17 @@ const JOBS = {
   a1_hunt: api => (kdoor.ready(api) && !F(api).kitchen_open ? ['a1_hunt_door', doorPos('d_kitchen')] : null),
   a2_fuses: api => seek(api, 'a2_fuses', ['fuse_copper', 'fuse_glass', 'fuse_iron']) ?? ['a2_fuses_set', 'ce_fusebox'],
   a2_valve: api => (api.state.puz.fuses.steam > 0 && linkedN(api) < 2 ? ['a2_valve_up', 'ce_fusebox'] : null),
+  // The big fights (Rama's rule): the idea is said plainly at the start, what stops this one, and then how far they have got. What to use, and where it is, they find themselves.
+  a2_boss(api) {
+    const S = api.state, z = S.puz.bells, hits = F(api).suet_hits || 0, f = S.foes.suet;
+    if (!z.n && !anyIn(api, 'kitchen')) return ['a2_boss_go', doorPos('d_kitchen')]; if (hits > 3) return ['beaten', null]; if (f?._out2) return ['a2_boss_in', null];
+    return [z.bad ? 'a2_boss_bad' : hits ? 'a2_boss_' + hits : S.flags.suet_shown || z.n || S.boss?.t > ASK_S ? 'a2_boss_ask' : 'a2_boss', 'ki_soup', { find: 1 }];
+  },
+  a3_nettle: api => { const n = 3 - api.state.puz.musicbox.wound; return n > 2 ? null : n > 0 ? [some('a3_nettle_wind', n), 'nu_musicbox', { n, find: 1 }] : ['a3_nettle_play', 'nu_musicbox']; },
+  a4_lamps: api => { const n = dark(api); return [some('a4_lamps', n), 'mz_sundial', { n, find: 1 }]; },
+  a4_chase: api => { const n = dark(api); return n ? [some('a4_chase_lamps', n), 'mz_sundial', { n, find: 1 }] : null; },
+  a5_latch: api => { const B = api.state.boss, n = B?.id === 'latch' ? B.goal - B.prog : 0; return !(B?.prog > 0) ? null : n > 0 ? [some('a5_latch_more', n), 'ba_latch', { n, find: 1 }] : ['beaten', null]; },
+  a7_p1: api => tower(api, 'a7_p1'), a7_p2: api => (api.state.boss?.reg > 0 ? ['a7_p2_more', 'to_hush', { find: 1 }] : null), a7_p3: api => tower(api, 'a7_p3'),
   a3_dolls: api => (api.state.puz.dollhouse.win ? ['a3_dolls_lit', null] : seek(api, 'a3_dolls_find', ['doll_pip', 'doll_nettle', 'doll_odette', 'doll_alistair']) ?? ['a3_dolls', 'nu_dollhouse']),
   a4_maze: api => (api.state.puz.items.garden_key ? ['a4_maze', 'gh_flower', { find: 1 }] : ['a4_maze', 'mz_in']),
   a5_wind: api => (api.state.puz.wind.read ? ['a5_wind', WINDERS[api.state.puz.wind.left.findIndex(v => v <= 0)] ?? null, { find: 2 }] : ['a5_wind_go', 'fo_cyl']),
@@ -135,6 +149,7 @@ export function setObjective(api) {
   if (L) { id = 'lesson_' + L.id; at = L.at; text = L.text ?? (linkedN(api) < 2 && OBJECTIVES[id + '_one'] || OBJECTIVES[id]); }                              // somebody is teaching something: that is the only goal. at may be {pid: anchorId}
   else if (/^h\d/.test(S.chase?.id ?? '')) { id = 'hunted'; at = null; }                                        // she is after somebody between set pieces
   else if (S.boss?.pull?.t > 0) { id = 'pull_strings'; at = null; }                                            // beaten: nothing hunts now, and this is the only thing to do (sim/foes/pull.js)
+  else if (S.boss?.won) { id = S.boss.id === 'nettle' ? 'beaten_her' : 'beaten'; at = null; }
   else if (back) { id = S.step + '_back'; at = back; }
   else { id = goal(api); const j = id === S.step ? JOBS[id]?.(api) : null, g = solve(api)[0]; at = g && !g.pid ? g.go : null; find = WAY.test(id) ? 0 : 1; if (j) { [id, at] = j; n = j[2]?.n ?? 0; find = j[2]?.find ?? 0; } }
   text ??= OBJECTIVES[id]; if (!text) { S.objective = null; return; } text = text.replace('{n}', n);

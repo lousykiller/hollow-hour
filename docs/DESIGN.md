@@ -131,6 +131,14 @@ Steps that used to keep one player busy. A missing job makes the step slower, ne
 
 Steps that are left alone on purpose: the short walks between rooms, which are the quiet moments, and act 1, where the place cards already split four ways.
 
+## What a big moment tells you (Rama, 2026-12-23)
+1. **The idea, at the start, in plain words.** What this one does and what stops them: the cook is blind and charges at any noise. The goal line says it, and he shows it himself once.
+2. **What to use and where it is, they find.** No goal line names a bell, a lantern, a lens or a crank before somebody has used one.
+3. **"It works!" and how many are left**, the moment something helps. If it did not help, the line says that too.
+4. **A card at the end** says what happened and what it means: you got away, you stopped him, he will not hurt you now.
+
+The lines are in `OBJECTIVES` (`src/shared/text/puzzles.js`), chosen in `JOBS` (`src/sim/quest.js`). `tests/foes/goals.mjs -v` prints them for every fight.
+
 ## Dealt afresh every game
 
 The host's game deals these from its seed, so a whole party has the same house and the next game has another. `src/sim/features/deal.js` deals, `src/shared/deal.js` words the clues.
