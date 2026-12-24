@@ -77,7 +77,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
       else if (kind === 'cue') audio.cue?.(key, { ...(o.at ? { x: o.at[0], y: o.at[1], z: o.at[2] } : {}), vol: o.vol, rate: o.rate });
       else if (kind === 'loop') key ? audio.loop?.(key, 'cine', { vol: o.vol }) : audio.stopLoop?.('cine');
       else if (kind === 'shake') render.shake(key);
-      else if (kind === 'voice') { const l = line(key, {}), secs = audio.speak?.(l, { vol: o.vol }) || sayLen(l.text); if (me) s.c.talk[me] = t + secs - 0.1; }
+      else if (kind === 'voice') { const l = line(key, {}), secs = audio.speak?.(l, { vol: o.vol, wet: o.wet, from: o.from, dur: o.dur, fade: o.fade }) || sayLen(l.text); if (me) s.c.talk[me] = t + secs - 0.1; }
       else if (kind === 'say') {
         const who = o.who || (s.stage.speaker?.(key)), l = line(key, { r: o.r, ...(who ? { who, char: who } : {}) }), secs = audio.voiceSecs?.(l) || sayLen(l.text); if (late > secs * 0.5) continue;
         s.c.talk[me || s.stage.lips?.(key) || who || l.who] = t + secs - 0.2; ui.say({ ...l, radio: o.radio, quiet: o.quiet, keep: o.keep, now: true, dur: Math.max(l.dur || 0, secs + 0.3), ...(o.tight ? { ends: secs + 0.1 } : {}) });

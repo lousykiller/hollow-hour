@@ -89,11 +89,11 @@ export function createAudio(opts = {}) {
     const t = Math.max(o.t ?? ac.currentTime, ac.currentTime), rate = o.rate || 1;
     const sp = spatial(o), level = (o.vol ?? 1) * sp.g;
     if (!o.loop && (level < 0.004)) return null;
-    const dur = o.loop ? 1e9 : Math.min(buf.duration / rate, o.dur ?? 1e9);
+    const from = o.from || 0, dur = o.loop ? 1e9 : Math.min((buf.duration - from) / rate, o.dur ?? 1e9); // from: seconds into the recording
     const v = claim(o.prio ?? 4, t, t + dur); if (!v) return null;
     const src = ac.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate; src.loop = !!o.loop;
     const g = ac.createGain(); g.gain.value = level; v.src = src; v.gain = g;
-    if (o.dur && !o.loop && o.dur < buf.duration / rate) { g.gain.setValueAtTime(level, t + o.dur * 0.75); g.gain.linearRampToValueAtTime(0, t + o.dur); }
+    if (o.dur && !o.loop && o.dur < (buf.duration - from) / rate) { g.gain.setValueAtTime(level, t + (o.fade ? o.dur - o.fade : o.dur * 0.75)); g.gain.linearRampToValueAtTime(0, t + o.dur); }
     let tail = src; const nodes = [src, g];
     const add = n => { tail.connect(n); tail = n; nodes.push(n); return n; };
     add(g);
@@ -104,7 +104,7 @@ export function createAudio(opts = {}) {
     const wet = o.wet ?? 0.25;
     if (wet > 0 && G.room !== 'none') { const s = ac.createGain(); s.gain.value = wet * (1 + Math.min(1, sp.d / 14)); tail.connect(s); s.connect(G[G.room]); nodes.push(s); }
     src.onended = () => { for (const n of nodes) n.disconnect(); const i = voices.indexOf(v); if (i >= 0) voices.splice(i, 1); };
-    src.start(t); if (!o.loop) src.stop(t + dur + 0.02);
+    src.start(t, from); if (!o.loop) src.stop(t + dur + 0.02);
     v.lp = lpNode; v.pan = panNode; plays++; return v;
   }
   // run `fn(buffer)` now if rendered, else when ready (dropped if it would be stale)
@@ -316,7 +316,7 @@ export function createAudio(opts = {}) {
     const pr = voBuf(file).then(buf => {
       pend.delete(pr); if (!buf || disposed || vo.now.get(who) !== id || ac.currentTime - asked > 1.5) return;
       const prev = vo.now.get(who + ':v'); if (prev) prev.kill(ac.currentTime);
-      const v = playBuf(buf, { ...o, prio: 9, bus: l.radio ? radio() : G.voice, wet: l.radio ? 0 : 0.08 }); if (v) { vo.now.set(who + ':v', v); vo.now.set(who + ':m', { env: envelope(buf), t0: ac.currentTime }); duck(0.4, secs); }
+      const v = playBuf(buf, { ...o, prio: 9, bus: l.radio ? radio() : G.voice, wet: l.radio ? 0 : o.wet ?? 0.08 }); if (v) { vo.now.set(who + ':v', v); vo.now.set(who + ':m', { env: envelope(buf), t0: ac.currentTime - (o.from || 0) }); duck(0.4, o.dur || secs); }
     });
     pend.add(pr); return secs;
   }

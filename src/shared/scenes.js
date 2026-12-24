@@ -47,8 +47,8 @@ function tell(cast) {
   const c = cast?.length ? cast.slice(0, 4) : ['dex'], key = c.join(); if (told.has(key)) return told.get(key);
   const n = c.length, say = []; let t = MEET + 0.9;
   ['a', 'b', 'c'].slice(0, Math.max(1, Math.min(3, n === 3 ? 2 : n))).forEach((k, i) => { const id = `title_${k}_${c[i]}`; say.push([S2(t), 'say', id, { p: i }]); t += LINE_S[id] + 0.4; });
-  // they crack up together, and stop one after another. Hers started underneath, and is still going
-  const laugh = S2(t), asks = n > 2 ? n - 1 : 0, who = S2(laugh + 3.7), rise = S2(who + (n > 1 ? LINE_S.title_who : LINE_S.title_alone) + 1.1), bolt = S2(rise + 7), dont = S2(bolt + 2.9), shh = S2(dont + 5.0); // he gets to the end of "Do not let her...", there is half a second of nothing, and then her
+  // they crack up together, and stop one after another. Hers started underneath, and is still going. Then nothing; and while the camera looks for her on an empty balcony, once more, slower
+  const laugh = S2(t), asks = n > 2 ? n - 1 : 0, who = S2(laugh + 3.95), rise = S2(who + (n > 1 ? LINE_S.title_who : LINE_S.title_alone) + 1.1), bolt = S2(rise + 7), dont = S2(bolt + 2.9), shh = S2(dont + 5.0); // he gets to the end of "Do not let her...", there is half a second of nothing, and then her
   const at = { meet: MEET, say: say.map(q => q[0]), laugh, stop: c.map((k, i) => S2(laugh + i * 0.22 + LINE_S['title_laugh_' + k])), who, asks, rise, bolt, dont, shh };
   const r = { skip: true, dur: S2(shh + 2.7), at, cues: [
     [0, 'music', ''], [0.15, 'sfx', 'door_creak', { at: [0, 1.5, 16] }], [1.5, 'sfx', 'door_slam', { at: [0, 1.5, 16], vol: 6 }], [1.5, 'shake', 0.9], [1.8, 'sfx', 'gasp', { vol: 0.6 }],
@@ -56,7 +56,7 @@ function tell(cast) {
     // the clock creaks and never ticks or strikes: the first tick of the night is in a5_wind
     [3.4, 'say', 'host_clock_1'], [4.1, 'music', 'clock', { fade: 0.05, g: 1.4 }], ...TRIES.map((x, i) => [x, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: [0.6, 0.8, 1.3][i] }]), [10.6, 'cue', 'clock_lock'], [10.6, 'shake', 0.7],
     [11.7, 'say', 'host_clock_2'], [14.4, 'music', '', { fade: 0.6 }],
-    ...say, ...c.map((k, i) => [S2(laugh + i * 0.22), 'voice', 'title_laugh_' + k, { p: i, vol: n > 1 ? 0.8 : 0.6 }]), [S2(laugh + 0.9), 'voice', 'hush_laugh'], [S2(laugh + 2.6), 'say', 'hush_laugh', { quiet: 1 }],
+    ...say, ...c.map((k, i) => [S2(laugh + i * 0.22), 'voice', 'title_laugh_' + k, { p: i, vol: n > 1 ? 0.8 : 0.6 }]), [S2(laugh + 1.1), 'voice', 'hush_laugh', { vol: 1.3, wet: 0.2, dur: 2.95, fade: 0.15 }], [S2(laugh + 2.6), 'say', 'hush_laugh', { quiet: 1 }], [S2(rise + 3.3), 'voice', 'hush_laugh', { vol: 1.5, wet: 0.3, from: 2.95 }], [S2(rise + 3.4), 'say', 'hush_laugh', { quiet: 1 }],
     [who, 'say', n > 1 ? 'title_who' : 'title_alone', { who: c[asks], p: asks, keep: 1, over: 4 }],
     // the lightning stays in the glass, and the thunder does not come: it lands in The Years, at 3:08
     [rise, 'music', 'rise', { fade: 0.05, g: 1.4 }], [bolt, 'cue', 'bolt'], [bolt, 'shake', 0.5], [S2(bolt + 0.55), 'sfx', 'her_rush', { vol: 1.1 }], [S2(bolt + 2.35), 'shake', 0.35], [bolt, 'music', 'frozen', { fade: 0.05, g: 1.4 }],

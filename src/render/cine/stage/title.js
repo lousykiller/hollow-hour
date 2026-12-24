@@ -23,7 +23,7 @@ export default function title(c) {
       else if (k === 1 && i === 0) on(t - 0.7, { look: 'at1', face: 'scared', anim: 'tug' });
       else on(t + 0.1 + i * 0.13, { look: 'at' + k, face: i % 2 ? 'scared' : 'neutral' });
     });
-    on(LAUGH + i * 0.2, { look: others[(i + 1) % others.length] || 'front', face: 'smile', anim: 'laugh' });
+    on(LAUGH + i * 0.22, { look: others[(i + 1) % others.length] || 'front', face: 'smile', anim: 'laugh' });
     on(stop - 0.15, { look: 'front', face: 'neutral' }); // his laugh is over. Whose is that?
     if (n > 1) on(LAUGH + 3.05 + i * 0.21, { look: others[i % others.length], face: 'scared' });
     if (i === ASKS) on(WHO - 0.1, { look: n > 1 ? others[0] : 'front', face: 'scared' });
