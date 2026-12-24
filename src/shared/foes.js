@@ -25,7 +25,7 @@ export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, 
 export const PATROL = [
   { room: 'foyer', at: [[0, 0, 5], [-3.9, 0, 3.4], [3.9, 0, 10], [0, 5, 14.5]] }, { room: 'parlor', at: [[-11.5, 0, 9], [-15, 0, 12]] }, { room: 'dining', at: [[-9, 0, 0], [-17, 0, -4]] },
   { room: 'westhall', at: [[-9.4, 5, 13], [-9.6, 5, 1], [-9, 5, -6.5]] }, { room: 'nursery', at: [[-16, 5, 4.5]] }, { room: 'piproom', at: [[-14, 5, -4]] }, { room: 'easthall', at: [[9, 5, 4], [9, 5, 12]] },
-  { room: 'library', at: [[14, 0, 6], [10, 0, 12]] }, { room: 'gallery', at: [[9, 0, -5], [9, 0, -16]] },
+  { room: 'library', at: [[14, 0, 6], [15.4, 0, 10.2]] }, { room: 'gallery', at: [[9, 0, -5], [9, 0, -16]] },
 ];
 export const BARRED = ['yard', 'odette', 'workshop', 'tower', 'cellar', 'cellarstair', 'kitchen', 'glasshouse', 'maze', 'ballroom'];
 
@@ -59,6 +59,6 @@ export const signOf = (chase, pid) => { if (chase?.home !== undefined) return 'R
 
 // THE GUESTS: coats nobody came back for. Dance music plays, they get up and waltz in pairs, and one of them has nobody. Stand still until it stops.
 export const GUESTS = { wind: 3.2, rise: 2.2, dance: [20, 24, 26, 26], fall: 7, couples: 3, spin: 1.9, orbit: 0.42, wander: 1.15, ask: 3.3, askTurn: 2.6, still: 0.35, warm: [0.75, 0.6, 0.55, 0.5], cool: 0.9, look: 2.4, reach: 0.85, after: 95, first: 55, max: 1,
-  rooms: { foyer: { b: [-5.6, 1.6, 5.6, 11.4], y: 0 }, library: { b: [8.6, 1.6, 19.4, 14], y: 0 }, parlor: { b: [-17.6, 5.4, -8.4, 14.6], y: 0 } } };
+  rooms: { foyer: { b: [-5.6, 1.6, 5.6, 11.4], y: 0 }, library: { b: [8.6, 1.6, 19.4, 9.6], y: 0 }, parlor: { b: [-17.6, 5.4, -8.4, 14.6], y: 0 } } };
 // THE LONG HAND: somebody stayed in one hiding place long after she had gone. Fingers drum under the floor, a white glove comes up. Get out.
 export const LONGHAND = { wait: [26, 24, 22, 22], drum: 4.2, near: 2.2, feel: 5.5, knock: 1.6, cd: 80, clear: 15 };

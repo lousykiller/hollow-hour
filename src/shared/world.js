@@ -20,7 +20,8 @@ export function buildWorld(map = MAP, COLLIDERS = []) {
   // Walls, with openings for doors.
   for (const [id, r] of Object.entries(ROOMS)) {
     const [x0, z0, x1, z1] = r.b, lo = r.low ?? r.y, hi = r.y + Math.min(r.h, r.outdoor ? 6 : 99);
-    for (const [axis, at, a, b] of [['x', z0, x0, x1], ['x', z1, x0, x1], ['z', x0, z0, z1], ['z', x1, z0, z1]]) {
+    for (let [axis, at, a, b] of [['x', z0, x0, x1], ['x', z1, x0, x1], ['z', x0, z0, z1], ['z', x1, z0, z1]]) {
+      if (r.cut) { const [c, d] = axis === 'x' ? [0, 2] : [1, 3]; if (r.cut[axis === 'x' ? 1 : 0] === at || r.cut[axis === 'x' ? 3 : 2] === at) { if (r.cut[c] === a) a = r.cut[d]; else if (r.cut[d] === b) b = r.cut[c]; } } // that stretch is the other room's wall
       const ds = DOORS.filter(d => (d.a === id || d.b === id) && d.axis === axis && (axis === 'x' ? d.z : d.x) === at)
         .map(d => ({ d, c: axis === 'x' ? d.x : d.z })).sort((p, q) => p.c - q.c);
       const put = (s, e, y0, y1) => { if (e - s > 0.01 && y1 - y0 > 0.01) axis === 'x' ? box(s, y0, at - WALL, e, y1, at + WALL, { wall: id }) : box(at - WALL, y0, s, at + WALL, y1, e, { wall: id }); };
@@ -64,7 +65,7 @@ export function buildWorld(map = MAP, COLLIDERS = []) {
     for (const id of roomIds) { const r = ROOMS[id]; if (!inB(r.b, x, z)) continue; if (r.low !== undefined) { const rm = RAMPS.find(q => q.room === id); if (z <= rm.b[1]) out.push(r.y); } else out.push(r.y); }
     for (const p of PLATFORMS) if (inB(p.b, x, z)) out.push(p.y);
     for (const r of RAMPS) if (inB(r.b, x, z)) { const h = rampH(r, z); for (let i = out.length - 1; i >= 0; i--) if (out[i] < h && out[i] >= Math.min(r.y0, r.y1) - 0.01 && r.y1 > r.y0) out.splice(i, 1); out.push(h); }
-    return out.sort((a, b) => a - b);
+    return out.sort((a, b) => a - b).filter((h, i) => h !== out[i - 1]); // a cut corner belongs to two rooms
   }
   /** Highest floor at or below y + step. Low furniture counts as floor when you are above it. */
   function groundAt(x, y, z) {

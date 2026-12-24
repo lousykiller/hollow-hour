@@ -5,7 +5,7 @@
 // Whose rooms are whose. g and lp: how it is heard there (the Host's record plays in the parlor; elsewhere it comes through a wall).
 import { decode, MUSIC_HZ } from './decode.js';
 export const AREA = {
-  yard: { k: 'yard', who: null }, foyer: { k: 'host', who: 'host', g: 0.5, lp: 1100 }, parlor: { k: 'host', who: 'host' }, dining: { k: 'host', who: 'host', g: 0.7, lp: 2200 },
+  yard: { k: 'yard', who: null }, foyer: { k: 'host', who: 'host', g: 0.5, lp: 1100 }, guestroom: { k: 'host', who: 'host', g: 0.35, lp: 800 }, parlor: { k: 'host', who: 'host' }, dining: { k: 'host', who: 'host', g: 0.7, lp: 2200 },
   kitchen: { k: 'kitchen', who: 'suet' }, cellar: { k: 'kitchen', who: 'suet', g: 0.8, lp: 1500 }, cellarstair: { k: 'kitchen', who: 'suet', g: 0.6, lp: 900 },
   servstair: { k: 'nursery', who: 'nettle', g: 0.4, lp: 900 }, westhall: { k: 'nursery', who: 'nettle', g: 0.6, lp: 1600 }, nursery: { k: 'nursery', who: 'nettle' }, piproom: { k: 'nursery', who: 'nettle', g: 0.5, lp: 1300 },
   glasshouse: { k: 'garden', who: 'thorne', g: 0.7, lp: 2600 }, maze: { k: 'garden', who: 'thorne' },

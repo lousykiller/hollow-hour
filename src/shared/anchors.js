@@ -17,6 +17,13 @@ const list = [
   {id:'sp_foyer_1',room:'foyer',x:-0.75,y:0,z:11,ry:0,type:'spawn'},
   {id:'sp_foyer_2',room:'foyer',x:0.75,y:0,z:11,ry:0,type:'spawn'},
   {id:'sp_foyer_3',room:'foyer',x:2.25,y:0,z:11,ry:0,type:'spawn'},
+  // the guest room, where the caught wake. x, z = the middle of the mattress, h = its top, ry = where the sleeper's feet point, out = where they stand up
+  {id:'gu_bed_0',room:'guestroom',x:11.95,y:0,z:12.87,ry:90,type:'bed',h:0.34,out:[10.62,12.87]},
+  {id:'gu_bed_1',room:'guestroom',x:11.95,y:0,z:13.99,ry:90,type:'bed',h:0.34,out:[10.62,13.99]},
+  {id:'gu_bed_2',room:'guestroom',x:11.95,y:0,z:11.75,ry:90,type:'bed',h:0.34,out:[10.62,11.85]},
+  {id:'gu_bed_3',room:'guestroom',x:11.95,y:0,z:15.11,ry:90,type:'bed',h:0.34,out:[10.62,15.11]},
+  {id:'gu_bed_4',room:'guestroom',x:9.75,y:0,z:11.8,ry:180,type:'bed',h:0.3,out:[9.75,12.9]}, // the one more. The smallest
+  {id:'gu_doctor',room:'guestroom',x:8.25,y:0,z:12.2,ry:180,type:'mark',h:0.62}, // the good bed, never slept in
   {id:'fo_cyl',room:'foyer',x:1.4,y:0,z:0.9,ry:180,type:'puzzle',h:1.5},
   {id:'fo_tube',room:'foyer',x:-2.15,y:0,z:0.4,ry:180,type:'use',h:1.3},
   {id:'fo_mid',room:'foyer',x:0,y:0,z:8,ry:180,type:'npc'},

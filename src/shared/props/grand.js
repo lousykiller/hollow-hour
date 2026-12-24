@@ -3,10 +3,10 @@ import { MACHINE } from '../film.js';
 export default {
   library({ put, N, S, W, E }) {
     // the built-in shelves stand 0.35 m off the walls
-    for (const [x0, x1, z0, z1] of [[10.2, 20.85, 0.15, 0.52], [7.15, 7.52, 3.2, 15.85], [7.52, 9.9, 15.48, 15.85], [12.1, 15.9, 15.48, 15.85], [18.1, 20.48, 15.48, 15.85], [20.48, 20.85, 0.15, 6.5], [20.48, 20.85, 9.5, 15.85]]) put('_block', (x0 + x1) / 2, (z0 + z1) / 2, 0, { w: x1 - x0, d: z1 - z0, h: 3.7 });
-    E('_hearth', 8); put('mantelclock', 20.5, 8, 90, { id: 'li_clock', y: 1.6 }); for (const [x, z] of [[8.0, 5], [8.0, 12.6], [19.9, 1.1], [16.6, 0.95]]) put('_candelabra', x, z);
-    put('nightlight', 8.2, 14.6, 0, { id: 'n_library' }); put('lectern', 12, 8, 0, { id: 'li_riddle' }); put('globe', 14.6, 8, 0, { id: 'li_globe' });
-    put('stack', 17.4, 12.6, 0, { id: 'li_stack_1' }); put('stack', 11.6, 12.0, 0, { id: 'li_stack_2' }); put('stack', 17.2, 3.4, 0, { id: 'li_stack_3' });
+    for (const [x0, x1, z0, z1] of [[10.2, 20.85, 0.15, 0.52], [7.15, 7.52, 3.2, 10.48], [7.15, 13.15, 10.48, 10.85], [13.15, 13.52, 10.85, 15.85], [13.52, 15.9, 15.48, 15.85], [18.1, 20.48, 15.48, 15.85], [20.48, 20.85, 0.15, 6.5], [20.48, 20.85, 9.5, 15.85]]) put('_block', (x0 + x1) / 2, (z0 + z1) / 2, 0, { w: x1 - x0, d: z1 - z0, h: 3.7 });
+    E('_hearth', 8); put('mantelclock', 20.5, 8, 90, { id: 'li_clock', y: 1.6 }); for (const [x, z] of [[8.0, 5], [9.1, 9.95], [19.9, 1.1], [16.6, 0.95]]) put('_candelabra', x, z);
+    put('nightlight', 12.4, 9.9, 0, { id: 'n_library' }); put('lectern', 12, 8, 0, { id: 'li_riddle' }); put('globe', 14.6, 8, 0, { id: 'li_globe' });
+    put('stack', 17.4, 12.6, 0, { id: 'li_stack_2' }); put('stack', 17.2, 3.4, 0, { id: 'li_stack_3' });
     put('wingchair', 18.4, 6.75, 215); put('wingchair', 18.4, 9.3, 325); put('sidetable', 17.6, 8, 0, { id: 'li_side' }); put('readtable', 10.6, 5.2, 0, { id: 'li_table' }); put('loose', 10.6, 5.22, 0, { id: 'li_spell', y: 0.803 }); put('hallchair', 10.6, 6.15, 0);
     put('catalogue', 7.8, 8.2, 270, { id: 'li_catalogue' }); put('screen', 19.7, 14.9, 45, { id: 'li_hide' });
     put('riddleshelf', 11.6, 0.62, 180, { id: 'li_shelf' }); put('ladder', 14.95, 1.84, 180, { id: 'li_ladder' }); put('coatstand', 16.75, 15.35, 0, { id: 'li_coats' });
@@ -15,7 +15,7 @@ export default {
     for (const [x, z, n] of [[13.3, 0.85, 9], [7.85, 9.25, 8], [18.85, 12.95, 6], [15.35, 15.2, 8], [20.2, 10.35, 7]]) put('bookpile', x, z, 0, { n }); put('cobweb', 20.0, 15.0, 0, { y: 3.85, w: 1.4, d: 1.4, h: 0.7 }); put('cobweb', 19.95, 0.95, 90, { y: 3.85, w: 1.4, d: 1.4, h: 0.7 });
     // the upper storey: walks in front of the top shelves, 2.1 m clear underneath. They stop short of both doors, the uncle, the windows and the hearth
     const walk = (id, x, z, ry, w, o) => put('bookwalk', x, z, ry, { id: 'li_walk_' + id, y: 2.5, w, contact: 0, ...o });
-    walk('n', 16.55, 0.95, 180, 7.9, { ends: 'r', open: { l: 0.9 }, lamps: [2.2, -1.9] }); walk('e', 20.05, 3.92, 90, 5.05, { ends: 'l', reader: 1.25, awake: 1 }); walk('se', 20.05, 12.55, 90, 5.85, { ends: 'r', lamps: [0], step: 0.25 }); walk('w', 7.95, 9.4, 270, 12.2, { ends: 'l', lamps: [-3, 2.6], step: 0.27 });
+    walk('n', 16.55, 0.95, 180, 7.9, { ends: 'r', open: { l: 0.9 }, lamps: [2.2, -1.9] }); walk('e', 20.05, 3.92, 90, 5.05, { ends: 'l', reader: 1.25, awake: 1 }); walk('se', 20.05, 12.55, 90, 5.85, { ends: 'r', lamps: [0], step: 0.25 }); walk('w', 7.95, 6.65, 270, 6.7, { ends: 'l', lamps: [-1.6, 1.5], step: 0.27 });
   },
   gallery({ put, N, S, W, E }) {
     [-2.6, -8.5, -12.5, -19].forEach((z, i) => { put('wallclock', 7.25, z, 270, { id: 'ga_clock_' + (i + 1), y: 1.0 }); put('portrait', 7.2, z, 270, { id: 'ga_painting_' + (i + 1), y: 2.35 }); });

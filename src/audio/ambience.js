@@ -16,6 +16,7 @@ export const ROOM_AMB = {
   piproom: { wet: 'small', beds: [air(0.03, 300), wind(0.01, 800)], ev: [['box', 10, 24, 0.35], ['breath', 12, 28, 0.25]] },
   easthall: { wet: 'small', beds: [air(0.04, 260), wind(0.022, 560)], ev: [['groan', 8, 20, 0.6], ['hum', 25, 50, 0.3]] },
   odette: { wet: 'small', beds: [air(0.035, 300), wind(0.015, 900)], ev: [['hum', 9, 22, 0.45], ['groan', 20, 45, 0.3]] },
+  guestroom: { wet: 'small', beds: [air(0.03, 260), wind(0.012, 620)], ev: [['hum', 26, 60, 0.18], ['window_tap', 30, 70, 0.3], ['groan', 20, 45, 0.3]] },
   library: { wet: 'small', beds: [air(0.045, 200)], ev: [['whisper', 6, 17, 0.35], ['page', 7, 19, 0.6], ['groan', 18, 40, 0.3]] },
   gallery: { wet: 'large', beds: [air(0.05, 250)], ev: [['groan', 11, 26, 0.45], ['whisper', 25, 55, 0.2]] },
   ballroom: { wet: 'large', beds: [air(0.06, 260), wind(0.012, 500)], ev: [['strings', 6, 13, 0.5], ['chandelier', 10, 25, 0.35]] },

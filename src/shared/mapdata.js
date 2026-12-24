@@ -15,7 +15,8 @@ export const ROOMS = {
   den:         { name: 'The Den',          b: [-21, 4, -13, 14],  y: 10, h: 3.0, style: 'den', act: 5 },
   easthall:    { name: 'East Hall',        b: [7, 0, 11, 16],     y: 5,  h: 4.4, style: 'hall', act: 5 },
   odette:      { name: "Odette's Room",    b: [11, 0, 23, 16],    y: 5,  h: 4.4, style: 'odette', act: 5 },
-  library:     { name: 'Library',          b: [7, 0, 21, 16],     y: 0,  h: 4.6, style: 'library', act: 5 },
+  guestroom:   { name: 'Guest Room',       b: [7, 11, 13, 16],    y: 0,  h: 4.0, style: 'guest', act: 1 }, // stands inside the library's front corner. It has to come first in this list, so that a spot in here is never taken for the library
+  library:     { name: 'Library',          b: [7, 0, 21, 16],     y: 0,  h: 4.6, style: 'library', act: 5, cut: [7, 11, 13, 16] }, // cut = the corner that belongs to another room
   gallery:     { name: 'Gallery',          b: [7, -20, 11, 0],    y: 0,  h: 4.6, style: 'gallery', act: 5 },
   ballroom:    { name: 'Ballroom',         b: [11, -20, 29, 0],   y: 0,  h: 8.5, style: 'ballroom', act: 5 },
   workshop:    { name: 'The Workshop',     b: [-7, -14, 7, 0],    y: 0,  h: 4.6, style: 'workshop', act: 6 },
@@ -41,6 +42,7 @@ export const DOORS = [
   { id: 'd_nurpip',   a: 'nursery', b: 'piproom',     axis: 'x', x: -17,   z: 2,   y: 5, w: 1.8, h: 2.8, kind: 'panel' },
   { id: 'd_easthall', a: 'foyer',   b: 'easthall',    axis: 'z', x: 7,     z: 14.5, y: 5, w: 1.8, h: 2.8, kind: 'panel' },
   { id: 'd_odette',   a: 'easthall', b: 'odette',     axis: 'z', x: 11,    z: 8,   y: 5, w: 1.8, h: 2.8, kind: 'panel' },
+  { id: 'd_guest',    a: 'foyer',   b: 'guestroom',   axis: 'z', x: 7,     z: 14.2, y: 0, w: 1.7, h: 2.8, kind: 'panel' },
   { id: 'd_library',  a: 'foyer',   b: 'library',     axis: 'z', x: 7,     z: 2,   y: 0, w: 1.8, h: 2.8, kind: 'panel' },
   { id: 'd_bookcase', a: 'library', b: 'gallery',     axis: 'x', x: 9,     z: 0,   y: 0, w: 1.8, h: 2.8, kind: 'bookcase' },
   { id: 'd_ball1',    a: 'gallery', b: 'ballroom',    axis: 'z', x: 11,    z: -5,  y: 0, w: 2.4, h: 3.2, kind: 'double' },
@@ -75,12 +77,15 @@ export const RAILS = [
 
 export const SPAWN = { room: 'yard', x: 0, y: 0, z: 40, yaw: 0 }; // yaw 0 looks toward -Z
 // Night-lights: checkpoints. The Hush will not step within r metres of one.
+// beds: whoever is caught wakes in these (anchors of type 'bed'), and `ajar` is the door she leaves open behind her. Without beds they wake standing round the light.
+// n_foyer is the guest room by the front door. Its id is older than the room and is in every saved night, so it stays.
+const GUEST = { beds: ['gu_bed_0', 'gu_bed_1', 'gu_bed_2', 'gu_bed_3'], ajar: 'd_guest' };
 export const NIGHTLIGHTS = [
-  { id: 'n_foyer',   room: 'foyer',    x: 2.6,   y: 0,  z: 14.6, r: 2.5 },
+  { id: 'n_foyer',   room: 'guestroom', x: 10.1, y: 0,  z: 13.6, r: 3.4, ...GUEST }, // r covers the room and its doorway
   { id: 'n_kitchen', room: 'dining',   x: -8.2,  y: 0,  z: -6.6, r: 2.5 },
   { id: 'n_west',    room: 'westhall', x: -7.5,  y: 5,  z: 11.5, r: 1.8 },
   { id: 'n_glass',   room: 'glasshouse', x: -10.6, y: 0, z: -21.4, r: 2.5 },
-  { id: 'n_library', room: 'library',  x: 8.2,   y: 0,  z: 14.6, r: 2.5 },
+  { id: 'n_library', room: 'library',  x: 12.4,  y: 0,  z: 9.9, r: 2.5, ...GUEST }, // the only beds near it are next door
   { id: 'n_workshop', room: 'workshop', x: 6,    y: 0,  z: -1.2, r: 2.5 },
   { id: 'n_tower',   room: 'tower',    x: 0,     y: 20, z: -9.2, r: 2.0 },
 ];
