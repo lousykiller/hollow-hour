@@ -153,7 +153,7 @@ export function setObjective(api) {
   else if (S.boss?.won) { id = S.boss.id === 'nettle' ? 'beaten_her' : 'beaten'; at = null; }
   else if (back) { id = S.step + '_back'; at = back; }
   else { id = goal(api); const j = id === S.step ? JOBS[id]?.(api) : null, g = solve(api)[0]; at = g && (!g.pid || g.share) ? g.go : null; find = WAY.test(id) ? 0 : 1; if (j) { [id, at] = j; n = j[2]?.n ?? 0; find = j[2]?.find ?? 0; } }
-  text ??= OBJECTIVES[id]; if (!text) { S.objective = null; return; } text = text.replace('{n}', n);
+  text ??= id === 'a2_chase' && S.flags.cook_done ? null : OBJECTIVES[id]; if (!text) { S.objective = null; return; } text = text.replace('{n}', n);
   const each = at && typeof at === 'object' && at.x === undefined ? at : null, a = each ? null : typeof at === 'string' ? api.anchors[at] : at, same = old?.id === id && old.text === text;
   const room = a ? a.room ?? api.world.roomAt(a.x, (a.y ?? 0) + 0.3, a.z) ?? null : null, c = find && ROOMS[room]?.b;   // the middle of the room, so that nothing gives the spot away
   S.objective = { id, text, t: same ? old.t : api.t, ...(find ? { find } : {}), ...(S.puz.hint.mark ? { mark: 1 } : {}), ...(each ? { each } : {}), ...(a && !(find === 2 && !S.puz.hint.mark && (!same || api.t - old.t < SEEK_S)) ? { x: c ? (c[0] + c[2]) / 2 : a.x, y: a.y ?? 0, z: c ? (c[1] + c[3]) / 2 : a.z, room } : {}) };
