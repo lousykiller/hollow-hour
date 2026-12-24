@@ -48,6 +48,8 @@ It takes the library's front corner: `library.cut` in mapdata.js is that corner,
 
 The great clock's second hand rests at 55 seconds and tries for the next one every 8 to 12 s (`src/shared/clocktry.js` is the shape of one try, `state.second` says when). It keeps still while the Hush is in the hall and moves first after she has gone. Each release (`suet_rest`, `nettle_rest`, `thorne_rest`, `latch_rest`) wins it one second. A scene holds the hand with `state.clocktry = { pull, shake, shiver }`. After `let_go` it runs.
 
+**The first view (yard).** The third person camera stands about 3 m behind the four starting spots (x -1.65 to 1.65, z 32.7), so keep z 32 to 37 on the drive free of props. The fallen tree is bare 'wood', not 'bark', which takes snow on top and read as a drift nobody could pass. The van's knocked-out headlight rakes across it with low lamps. The party sign is away (`flags.sign_away`, set by the intro) while the film looks at the front door.
+
 **Inside hiding places.** The lost children's rhyme about the Hush, in three hands (`src/shared/rhymes.js` says where, whose and when; `rhyme()` in props/lived_hides.js scratches it). Only the one inside sees it, and it never appears while somebody is in there. Keep words in the upper left: the breath button, the hands and Come out take the rest of a phone's screen.
 
 **Parlor.** Moss green damask, walnut, brass. **Grand piano under a sheet of moonlight.** Family portrait over the fire, settee, two wing chairs turned toward each other, gramophone, tea table with tea hanging mid-pour, bay curtains, music cabinet. *One wing chair is worn through, the other new.* Moves: dying fire, curtains. Touch: piano, gramophone, portrait plaque.
