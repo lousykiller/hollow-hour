@@ -53,8 +53,9 @@ export const STEPS = [
   { id: 'a2_sneak', lines: [[17, 'a2_voice_cook'], [26, 'extra_plate']], done: api => P(api).some(p => p.st === 'ok' && (p.room === 'cellar' || (p.room === 'cellarstair' && p.y < -1))), solve: all('ce_valve') },
   { id: 'a2_fuses', done: api => { const z = api.state.puz.fuses; return z.K && z.G && z.U; }, solve: fuses.solve },
   { id: 'a2_valve', done: api => F(api).power_on, back: api => { const z = api.state.puz.fuses; return !(z.K && z.G && z.U) && !F(api).power_on && 'a2_fuses'; }, solve: fuses.solve, exit: api => api.scene('power') },
-  { id: 'a2_chase', done: api => F(api).cook_done, solve: wait('c2_end') },
-  { id: 'a2_boss', done: api => F(api).suet_calm, solve: bells.solve },
+  { id: 'a2_chase', done: api => F(api).cook_done, solve: wait('c2_end'), exit: api => api.scene('over_cook_run') },
+  { id: 'a2_boss', done: api => F(api).suet_calm, solve: bells.solve,
+    exit(api) { if (F(api).over_suet) return; flag(api, 'over_suet'); const f = api.state.foes.suet, t = api.anchors.ki_soup; if (f) Object.assign(f, { x: t.x - 1.6, y: 0, z: t.z - 1.2, yaw: Math.atan2(-1.6, -1.2), mode: 'sit', modeT: 0, _said: 1, _stun: 0 }); api.scene('over_cook'); } }, // beaten: the scene walks him to his table, so he is there when it ends. A second time (a wrong supper) he does it by himself,
   { id: 'a2_soup', lines: [[6, 'new_case']], done: api => F(api).soup_eaten && F(api).suet_rest, back: api => !F(api).suet_calm && !F(api).soup_eaten && 'a2_boss', solve: api => cases.solve(api, 'suet'), exit: api => sayLater(api, [1, verse(api.state, 1)], [9, 'a2_voice_after'], [16, 'host_fade_1']) },
 
   { id: 'a3_up', lines: [[14, 'a3_voice_up'], [22, 'a3_wren_knock']], done: api => anyIn(api, 'westhall'), solve: api => viaDoors(api, 'd_serv').concat(viaDoors(api, 'd_servtop')).slice(0, 1).concat([{ go: 'wh_doll_6', who: 'all' }]).slice(0, 1), exit: api => { open(api, 'd_piproom'); api.checkpoint('n_west'); } },
