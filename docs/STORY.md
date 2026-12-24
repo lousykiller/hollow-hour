@@ -348,7 +348,7 @@ Lines tagged card, chalk or note are silent. Everything else can be spoken.
 | Dex | 16, too loud. Goes quiet when it matters |
 | Ivy | 15, soft, says the true thing without weight |
 | Pip | 8, plain and matter-of-fact. Never spooky, never cute |
-| One More | Pip's own voice, on a worn wax cylinder. She was having fun when she recorded it, and the machine has worn the fun off. Even, patient, a little too slow. Only the numbers from the last page, `om_hundred` on, sound like a child again |
+| One More | Pip's own voice, as an old recording on an old radio: thin, boxy, wavering. The owner asked for the radio and for no crackle, so nothing plays behind it. She was having fun when she recorded it, and the machine has worn the fun off. Even, patient, a little too slow. At the end the radio falls away: less of it on `om_hundred` and `om_ready`, and none on `om_found`, which is simply a child |
 | Suet | Enormous, hurt, echoing inside a pot. A tired, gentle voice once it is off |
 | Nettle | Thin, clipped, porcelain. Never breathes in |
 | Thorne | Slow, dry, rustling. A kind man who has been outside too long |
