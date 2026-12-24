@@ -151,7 +151,7 @@ export function createAudio(opts = {}) {
     p = fetch(vo.base + file + '?v=' + (vo.index.v || 0)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => decode(ac, b)).catch(() => { fxBufs.delete(file); return null; });
     fxBufs.set(file, p); return p;
   }
-  async function preloadFx() { const f = Object.entries(vo.index?.fx || {}).sort(([a], [b]) => b.startsWith('scare_') - a.startsWith('scare_')); for (const [, [file]] of f) { if (disposed) return; await fxBuf(file); } }
+  async function preloadFx() { const f = Object.entries(vo.index?.fx || {}).sort(([a], [b]) => b.startsWith('scare_') - a.startsWith('scare_')); let i = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (i < f.length && !disposed) await fxBuf(f[i++][1][0]); })); } // four at a time: each waits for a picture to be drawn, and one by one that took minutes on a slow phone
   /** Near silence, now, for `secs`. Returns how long until the hit may land. */
   function silence(secs = LEAD) { if (!ac || !unlocked || gentle) return 0; silenceUntil(ac.currentTime + secs); return secs; }
   // pull everything else away, then let it creep back once the hit has rung out
@@ -302,7 +302,7 @@ export function createAudio(opts = {}) {
   let lvBuf = null;
   const vo = { index: null, base: opts.voBase ?? 'vo/', bufs: new Map(), now: new Map() };
   async function loadVoices(url = vo.base + 'index.json') { try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); } catch { /* no recordings: captions only */ } vo.none = !vo.index; if (vo.waiting && ac) { vo.waiting = 0; warmUp(); } }
-  function warmUp() { if (offline) return; preload(); if (vo.index) preloadFx(); }
+  async function warmUp() { if (offline) return; await opts.after; if (disposed) return; preload(); if (vo.index) preloadFx(); } // opts.after: the house is being built, and two hundred sounds unpacked on top of that is what a phone has no room for. A sound that is wanted sooner is fetched when it is wanted
   const voKey = l => { const t = vo.index?.lines; if (!t || !l?.id) return null; const k = `${l.id}.${l.v || 0}`; return t[`${k}.${l.char}`] ? `${k}.${l.char}` : t[k] ? k : null; };
   function voBuf(file) {
     let p = vo.bufs.get(file); if (p) { vo.bufs.delete(file); vo.bufs.set(file, p); return p; }
@@ -337,6 +337,7 @@ export function createAudio(opts = {}) {
   }
   /** Fetch the lines we will need soon, quietly, a few at a time. prefix 'a2_' loads act 2. */
   function preloadVoices(prefix, max = 14) { if (!ac || !vo.index) return; const f = Object.entries(vo.index.lines).filter(([k]) => k.startsWith(prefix)).slice(0, max).map(e => e[1][0]); (async () => { for (const x of f) await voBuf(x); })(); }
+  function warmFx(l) { if (ac && vo.index?.fx) for (const k of l) if (vo.index.fx[k]) fxBuf(vo.index.fx[k][0]); } // the same for sounds
   function warmLines(l) { if (ac && vo.index) for (const x of l) { const k = voKey(x); if (k) voBuf(vo.index.lines[k][0]); } } // fetched ahead, for lines that must land on time
   function duck(amount = 0.35, secs = 1.5) {
     if (!ac || !G) return;
@@ -387,7 +388,7 @@ export function createAudio(opts = {}) {
   return {
     /** How loud the game itself is right now, in dB. */
     level() { const m = G?.meter; if (!m) return -100; const b = lvBuf ||= new Float32Array(1024); m.getFloatTimeDomainData(b); let q = 0; for (const x of b) q += x * x; return 10 * Math.log10(q / 1024 + 1e-10); },
-    unlock, silence, mouth, hushVoices() { for (const [k, v] of vo.now) if (k.endsWith(':v')) v.kill?.(ac.currentTime); vo.now.clear(); }, sfx, loop, stopLoop, music: offline && !opts.musicBase ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, speak, loadVoices, preloadVoices, warmLines, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
+    unlock, silence, mouth, hushVoices() { for (const [k, v] of vo.now) if (k.endsWith(':v')) v.kill?.(ac.currentTime); vo.now.clear(); }, sfx, loop, stopLoop, music: offline && !opts.musicBase ? setMusic : (k, o) => score.set(k, o), follow: score.follow.bind(score), signature: score.signature, cue: score.cue, score, ambience, heartbeat, speak, loadVoices, preloadVoices, warmLines, warmFx, hasVoice: l => !!voKey(l), voiceSecs: l => vo.index?.lines[voKey(l)]?.[1] || 0, note, duck, preload, pump, closeness,
     listener(x, y, z, yaw) { L.x = x; L.y = y; L.z = z; L.yaw = yaw || 0; if (ac) for (const e of loops.values()) if (e.o.x !== undefined) place(e); },
     tension(v) { tension = clamp(v, 0, 1); },
     setVolume(master, mus) {
