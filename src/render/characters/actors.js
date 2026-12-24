@@ -183,7 +183,7 @@ export function createActors(scene, opts = {}) {
     ctx ||= seenCtx; const pid0 = vw.me, me = s.players?.[pid0]; if (visible && !visible.has) visible = new Set(visible);
     camera.updateMatrixWorld(); camera.getWorldPosition(eye); fr.setFromProjectionMatrix(pm.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); puffs.begin(); if (s.act !== undefined && s.act !== act) { act = s.act; plan(act); }
     if (scares.active?.k === 'tuck' && me?.st === 'ok') scares.cut('tuck');
-    takeT = me?.st === 'asleep' && (vw.input?.zoom ?? 9) < 0.7 && !vw.shot && TAKERS.includes(me.by || 'hush') ? takeT + (scares.busy ? 0 : dt) : 0; vw.taking = takeT > 0 && takeT < EYES.dur; // first your own hands, then the view from outside
+    takeT = me?.st === 'asleep' && (vw.input?.zoom ?? 9) < 0.7 && !vw.shot && TAKERS.includes(me.by || 'hush') ? takeT + (scares.busy ? 0 : dt) : 0; vw.taking = takeT > 0 && takeT < EYES.dur; if (scares.busy) vw.sleep = 0; /* the blur of sleep comes after the face, never over it */ // first your own hands, then the view from outside
     if (vw.taking) { const K = EYES[me.by || 'hush']; vw.sleep = 0.12 + 0.7 * smooth(EYES.dur - 0.9, EYES.dur, takeT); vw.input = { ...vw.input, back: 0, taking: K.y, yaw: K.spin ? (live.get('p:' + pid0)?.c.taken?.a ?? vw.input.yaw) : vw.input.yaw, pitch: lerp(vw.input.pitch || 0, K.pitch, smooth(0, 1.1, takeT)) }; }
     const list = [], fade = scares.busy ? 0 : vw.playerFade ?? render?.playerFade ?? 1; // a catch looks out of your own eyes
     own = !scares.busy && !vw.shot && !!me && fade < 0.04 && (vw.taking || ['ok', 'waking', 'hidden', undefined].includes(me.st)); if (!own) eyes.reset();

@@ -78,6 +78,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
 
     prompts = frozen && p.st !== 'hidden' ? [] : getPrompts(state, world, session.pid).slice(0, 3);
     if (heldId && !prompts.some(q => q.id === heldId)) { send({ t: 'hold', id: heldId, on: false }); heldId = null; }
+    const work = heldId && prompts.find(q => q.id === heldId); if (work && Number.isFinite(work.x) && mover.speed < 0.4) { const a = Math.atan2(-(work.x - mover.x), -(work.z - mover.z)), b = mover.face ?? mover.yaw; mover.face = b + Math.atan2(Math.sin(a - b), Math.cos(a - b)) * Math.min(1, dt * 9); } // you turn to what your hands are on
 
     // smoothed copy of everyone else
     const V = { ...state, players: {}, foes: {}, npcs: {} };
