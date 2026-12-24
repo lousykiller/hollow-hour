@@ -115,23 +115,39 @@ Puzzles that want the party spread through the house. Every one of them can be f
 | --- | --- | --- |
 | Act 2, the serving hatch | Three seconds on the bell rope in the dining room, and the cook goes to the hatch, faces it and hears little else for 18 s, whether or not anybody still holds the rope, so everybody can cross the kitchen. Then he hands out a plate, slams it, and rests for 6 s | He stays 26 s, long enough to walk round |
 | Act 3, the dollhouse | One watches. Tap an empty room to light a candle there for everybody else; tap a friend while she is out to warn only that friend. A room flickers just before she steps into it | The candles are answered alone, as before |
-| Act 5, winding the house | Three clocks, in the west hall, the dining room and the library, all ticking at once. The time a clock runs gets shorter with more players: 55, 26, 13, 13 s, and half as long again after each failure | 55 s is enough for the round trip, and it grows |
+| Act 5, winding the house | Three clocks in three parts of the house (dealt, see below), all ticking at once. The time a clock runs gets shorter with more players: 55, 26, 13, 13 s, and half as long again after each failure | 55 s is enough for the round trip, and it grows |
 
 The dollhouse shows the Hush only where she really is. The pale doll beside somebody answering a candle is a scare and never the real one. She does not come into the kitchen or the nursery while the candles are lit.
 
-## Something to do for everybody
+## Something to do for everybody (Rama, 2026-12-24)
 
-Steps that used to keep one player busy. A missing job makes the step slower, never impossible, and the jobs only appear with that many players.
+Every puzzle is set for the friends who are playing: with four, all four play a part, with three, all three. A job that somebody has already had says whose turn it is. The rules live in `src/sim/features/crew.js`.
 
-| Where | What the party does | Playing alone |
+- **Who counts:** every phone that is linked and in somebody's hands. After 75 s without a touch, or 8 s without a line, the puzzle closes up around the others, and opens again when that friend is back.
+- **Nobody is ever stuck on a friend.** Two minutes after the first "your turn", anybody may do it.
+- **Alone** every puzzle has its own way through, and no button ever mentions a friend.
+- More friends than parts: the one left over gets a job of their own. More parts than friends: a fair share each.
+
+| Where | With friends | Playing alone |
 | --- | --- | --- |
-| Act 2, Pip's supper | Everybody finishes the bowl together. 4 s with every spoon, 10 s with one of four | 4 s |
-| Act 5, Pip's hand | A little way across the floor she asks for a second hand. After 9 s she goes on without it. She asks only if somebody is near enough | She does not ask |
-| Act 6, the great clock | The pendulum swings from the winding until the machine has its voices, and a bell pull on the left pedestal jerks with it. One holds it still (1.2 s a voice, otherwise 3.2 s). Each of the others gets a different voice | 3.2 s a voice, no pendulum button |
-| Act 6, the film | One cranks. The lamp in the machine has to catch first: a flashlight shone into it wakes it at once (no button), and after 7 s it wakes by itself. Then the room goes dark, whoever holds on sees the sheet from the best seat, and the others watch from where they are. With three or four, a hand at one or both sides pulls the sheet straight. 33 s with everybody, 52 s with only the crank | 33 s with the crank |
+| Act 1, the place cards | Four cards, shared out | All four |
+| Act 1, the piano | Each reads another piece of the page, and tells the one who plays | The whole page |
+| Act 2, the fuse box | A fuse each; the fourth turns the valve | All of it, and the valve stays where it was turned |
+| Act 2, Pip's supper | Everybody at the table eats a share, 4 s in all | 4 s |
+| Act 3, the dollhouse | One watches, the others light candles in different rooms | The candles are answered alone |
+| Act 3, Nanny's keys | A key each; whoever is left over looks at her | All three |
+| Act 4, the coloured glass | A glass each; the fourth breathes on the frost | All of it |
+| Act 4, the lanterns | Four lanterns, shared out | All four |
+| Act 5, the library | Four books, shared out, and every phone shows other lines of the riddle | All four, the whole riddle |
+| Act 5, the gallery | Four clocks, shared out | All four |
+| Act 5, three clocks at once | A clock each; the fourth lifts the weight | 55 s, which is enough for the round trip |
+| Act 5, Pip's hand | A little way across the floor she asks for a second hand | She does not ask |
+| Act 6, the great clock | A voice each; the one left over holds the pendulum still | 3.2 s a voice, no pendulum |
+| Act 6, the film | One cranks, the others hold the sheet straight. Without a hand on it the sheet sags and the film waits | 33 s with the crank |
 | Act 6, the blank cylinder | One holds it out, and she only comes nearer while nobody in the room walks. After 25 s she stops minding | 2 s |
+| Act 7, the great bells | Everybody has a bell of their own | All of them |
 
-Steps that are left alone on purpose: the short walks between rooms, which are the quiet moments, and act 1, where the place cards already split four ways.
+Left alone on purpose: the short walks between rooms, which are the quiet moments.
 
 ## What a big moment tells you (Rama, 2026-12-23)
 1. **The idea, at the start, in plain words.** What this one does and what stops them: the cook is blind and charges at any noise. The goal line says it, and he shows it himself once.
@@ -155,10 +171,14 @@ The host's game deals these from its seed, so a whole party has the same house a
 | Which hour hangs over which gallery clock | 24 |
 | Where the torn music lies | 6 |
 | The order of the song: the torn pages, the stars over Pip's bed, the music box, the great bells, and which line is heard first | 12 |
+| Which way round the cook's plate goes, with the chalkboard. The cold room is always last | 2 |
+| Where Mother and Nanny were at 3:07, for the dollhouse, with the slip on the tray and the diary | 6 |
+| Which coloured glass comes first, with the gardener's notebook and the beams | 6 |
+| Which three clocks wake the great one, with the pictures over its keyholes | 8 |
 
 Her five lines are recorded once each, and each is about one sign, so the first four can come in any order and still rhyme. The door is always last: it is the line the father cut.
 
-Kept the same on purpose: which doll belongs in which room and what each resident needs (they are the story), and the hedge maze (footprints, scares and hiding places are fitted to it).
+Kept the same on purpose: Pip in her own bed, Papa behind the clock and what each resident needs (they are the story), and the hedge maze (footprints, scares and hiding places are fitted to it).
 
 ## Tasks for the hands
 

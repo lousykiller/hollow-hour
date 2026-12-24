@@ -1,5 +1,5 @@
 // Mr. Suet's kitchen: the big pieces. He believes no child goes hungry; everything a child would use is spotless, the rest is soot and dents.
-import { T, TAU, OAK, DARK, PINE, BLACK, COPPER, CREAM, RUST, FILLS, landed, hiddenIn, ease, label, write, specks, pot, hungPan, hook, jar, bowl, spoon, tinyTable, plaque } from './below_kit.js';
+import { T, TAU, OAK, DARK, PINE, BLACK, COPPER, CREAM, RUST, FILLS, landed, struck, hiddenIn, ease, label, write, specks, pot, hungPan, hook, jar, bowl, spoon, tinyTable, plaque } from './below_kit.js';
 
 const crack = P => P.paint('b_crack', 128, 128, (g, W) => { const r = g.createRadialGradient(64, 64, 4, 64, 64, 62); r.addColorStop(0, 'rgba(6,4,4,.9)'); r.addColorStop(0.4, 'rgba(10,6,5,.55)'); r.addColorStop(1, 'rgba(10,6,5,0)'); g.fillStyle = r; g.fillRect(0, 0, W, W); g.strokeStyle = 'rgba(4,3,3,.95)'; g.lineCap = 'round'; for (let i = 0; i < 11; i++) { let a = i / 11 * TAU + 0.2, x = 64 + Math.cos(a) * 10, y = 64 + Math.sin(a) * 10; g.lineWidth = 3.6; for (let k = 0; k < 4; k++) { g.beginPath(); g.moveTo(x, y); a += Math.sin(i * 7.3 + k * 2.1) * 0.6; x += Math.cos(a) * 13; y += Math.sin(a) * 13; g.lineTo(x, y); g.stroke(); g.lineWidth *= 0.66; } } });
 const frost = P => P.paint('b_frost', 224, 224, (g, W, H) => {
@@ -32,7 +32,7 @@ function ki_stove(P) {
     b.at({ x: -0.41, y: 0.1, z: F - 0.02, ry: -52, rz: 11, rx: -8 }, () => { b.surf('iron', (u, v) => { const x = -0.76 * (1 - u), y = v * 0.5, d = Math.hypot(u - 0.45, v - 0.55); return [x, y, 0.17 * Math.exp(-d * d * 9)]; }, 8, 6, { color: p => { const k = 0.7 - p[2] * 2.6; return [k, k, k * 1.05]; } }); });
     b.card('decal', crack(P), -0.95, 1.3, 0.4 - 0.53, 0.95, 0.95, { color: [0.6, 0.6, 0.6] }); for (const [x, z, r] of [[-1.3, -0.62, 20], [-0.95, -0.8, 70], [-0.6, -0.62, 130]]) b.at({ x, z, ry: r }, () => b.bevel('brick', -0.11, 0, -0.055, 0.11, 0.07, 0.055, 0.01));
   }, { hidden: true });
-  P.when(landed, n => { good.visible = n < 1; bad.visible = n >= 1; });
+  P.when(S => struck(S, 'stove'), v => { good.visible = !v; bad.visible = v; });
   // brass rail, cloths, hob
   B.tube('brass', [[-1.2, 0.86, F - 0.1, 0.014], [1.2, 0.86, F - 0.1, 0.014]], 6); for (const x of [-1.15, 1.15, -0.42, 0.42]) B.tube('brass', [[x, 0.86, F - 0.1, 0.012], [x, 0.88, F, 0.012]], 4);
   B.surf('linen', (u, v) => [0.92 - u * 0.24, 0.875 - Math.abs(v - 0.42) * 0.62, F - 0.1 + (v < 0.42 ? 0.018 : -0.018) + Math.sin(u * 9) * 0.004], 4, 6, { color: p => (Math.sin(p[1] * 70) > 0.4 ? [0.8, 0.3, 0.26] : [0.95, 0.92, 0.85]) });
@@ -129,7 +129,7 @@ function dresser(P) {
     let s = 5; const R = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < 26; i++) { const x = -1 + R() * 2, z = F - 0.1 - R() * R() * 1.1, r = 0.03 + R() * 0.06, a = R() * 6; b.at({ x, y: 0.008, z, ry: a * 60, rx: R() * 12 }, () => b.cut('porcelain', [[0, 0], [r, r * 0.2], [r * 0.7, r], [r * 0.1, r * 0.8]], 0, 0.006, { color: i % 3 ? [1, 1, 1] : [0.5, 0.62, 0.95] })); }
     b.at({ x: 0.97, y: 0.11, z: F + 0.015, ry: -62, rz: -9 }, () => leaf(b, -1)); b.card('decal', crack(P), 0.3, 1.45, zb - 0.02, 1.2, 1.1);
   }, { hidden: true });
-  const last = P.part('leaf', [0.97, 0.11, F + 0.015], b => leaf(b, -1)); P.when(landed, n => { whole.visible = last.visible = n < 2; wreck.visible = n >= 2; });
+  const last = P.part('leaf', [0.97, 0.11, F + 0.015], b => leaf(b, -1)); P.when(S => struck(S, 'dresser'), v => { whole.visible = last.visible = !v; wreck.visible = v; });
   // on top of the counter: bread, a jug, and a list of who is allergic to what (nobody, any more)
   B.pillow('leather', -0.45, 0.99, F + 0.14, 0.3, 0.14, 0.17, { e: 0.8, nu: 10, nv: 5, color: p => [0.92, 0.6, 0.32] }); B.lathe('lacquer', 0.62, 0.93, F + 0.14, [[0.05, 0], [0.075, 0.06], [0.05, 0.15], [0.055, 0.2], [0.045, 0.19], [0, 0.1]], 9, { color: [0.6, 0.76, 0.95] });
 }
@@ -166,7 +166,7 @@ function coldroom(P) {
     for (const [x, z, ry, l, v] of [[-0.3, -0.62, 66, 1.3, 0.2], [0.35, -0.78, -72, 1.0, 0.19], [0.1, -0.52, 84, 0.8, 0.16]]) b.at({ x, y: 0.0, z, ry, rx: 1.5 }, () => { b.at({ rx: -90 }, () => b.cut('bone', [[-v / 2, -l / 2], [v / 2, -l / 2 + 0.1], [v / 2, l / 2 - 0.16], [0, l / 2], [-v / 2, l / 2 - 0.09]], 0.005, 0.06, { color: [0.4, 0.47, 0.56] })); });
     for (const [x, z, s, r] of [[-0.75, -0.7, 0.13, 20], [0.55, -0.62, 0.1, 50], [0.05, -0.55, 0.16, 75], [-0.35, -0.92, 0.09, 10], [0.75, -0.95, 0.11, 35]]) b.at({ x, y: s * 0.4, z, ry: r, rx: r }, () => b.bevel('lacquer', -s / 2, -s / 2, -s / 2, s / 2, s / 2, s / 2, s * 0.2, { color: [0.7, 0.95, 1.25] }));
   }, { hidden: true });
-  P.when(landed, n => { shut.visible = n < 3; split.visible = n >= 3; });
+  P.when(S => struck(S, 'cold'), v => { shut.visible = !v; split.visible = v; });
   // frost on the floor, reaching further each time you look
   const creep = P.part('creep', [0, 0.012, F - 0.01], b => { b.at({ ry: 0 }, () => b.flatCard('decal', frost(P), 0, 0, -0.55, 1.7, 1.1)); }); 
   let t = 0, t2 = 0; P.update(S => {

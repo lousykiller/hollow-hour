@@ -1,6 +1,8 @@
 // Shared helpers for puzzle features. No state lives here.
 import { DOORS } from '../../shared/mapdata.js';
+import { crewOf } from './crew.js';
 export { songOf, verse } from '../../shared/deal.js';
+export { crewOf, part, open, fresh, turnOf, refuse, patient, share, handOut } from './crew.js';
 export const DOOR = Object.fromEntries(DOORS.map(d => [d.id, d]));
 export const doorPos = id => ({ x: DOOR[id].x, y: DOOR[id].y, z: DOOR[id].z });
 export const pos = (api, a) => (typeof a === 'string' ? api.anchors[a] : a);
@@ -29,8 +31,8 @@ export const effort = (api, pid) => api.state.players[pid]?.hold?.w ?? 1;
 export const hands = (api, id, max = 1.6) => Math.min(max, holding(api, id).reduce((n, pid) => n + Math.max(0, effort(api, pid)), 0));
 export const holding = (api, id) => Object.keys(api.state.players).filter(pid => okP(api, pid) && api.state.players[pid].hold?.id === id);
 export function shuffle(api, list) { const a = [...list]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(api.rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
-/** How many phones are playing just now, 1 to 4. Works in prompts too, where api has no present(). */
-export const linkedN = api => Math.min(4, Math.max(1, Object.values(api.state.players).filter(p => p.st !== 'away').length));
+/** How many friends are really playing just now, 1 to 4 (crew.js). Works in prompts too, where api has no present(). */
+export const linkedN = api => Math.max(1, crewOf(api.state).length);
 /** Somebody other than `not` whose thumb is on this button. */
 export const holder = (api, id, not) => Object.entries(api.state.players).find(([q, p]) => q !== not && p.hold?.id === id)?.[0];
 export const spawnItem = (api, item, anchor) => { api.state.puz.items[item] = anchor; };
