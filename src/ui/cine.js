@@ -33,7 +33,7 @@ const CSS = `
 .hh-cine .skip.on{opacity:.88;visibility:visible}.hh-cine .skip.mine{background:var(--amber);color:var(--ink);opacity:1}
 body .hh-cine .rec.up{left:calc(50% - 36vh);right:calc(50% - 36vh);box-shadow:0 0 0 100vw rgba(3,3,6,.93)}.hh-cine .rec.up .k:nth-of-type(n){--in:5%}.tall .hh-cine .rec.up{left:0;right:0}
 .tall .hh-cine .cap{top:calc(var(--m-t) + 12%);max-width:84%}.tall .hh-cine .cap.low{top:21%;bottom:auto;left:calc(7% + 14px)}.hh-cine .ttl .w{font-style:normal;display:inline-block;white-space:nowrap}
-.tall .hh-cine .ttl b{font-size:13.2vmin}.hh-cine .ttl.slam{background:none;place-content:center end;padding-right:9%}body .hh-cine .ttl.slam b{font-size:clamp(84px,33vmin,240px);letter-spacing:.02em}.tall .hh-cine .ttl.slam{place-content:end center;padding:0 0 calc(var(--m-b) + 24%)}body .hh-cine .ttl.card{place-content:center;padding:0;text-align:center}body .hh-cine .ttl.card b{font-size:clamp(26px,11vmin,84px);line-height:1.25;letter-spacing:.08em}.tall .hh-cine .skip{bottom:calc(var(--m-b) + 10%)}
+.tall .hh-cine .ttl b{font-size:13.2vmin}.hh-cine .ttl.slam{background:none;place-content:center end;padding-right:9%}body .hh-cine .ttl.slam b{font-size:clamp(84px,33vmin,240px);letter-spacing:.02em}.tall .hh-cine .ttl.slam{place-content:end center;padding:0 0 calc(var(--m-b) + 27.2%)}body .hh-cine .ttl.card{place-content:center;padding:0;text-align:center}body .hh-cine .ttl.card b{font-size:clamp(26px,11vmin,84px);line-height:1.25;letter-spacing:.08em}.tall .hh-cine .skip{bottom:calc(var(--m-b) + 10%)}
 `;
 const seed = n => { const x = Math.sin(n * 127.1) * 43758.5453; return x - Math.floor(x); };
 

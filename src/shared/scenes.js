@@ -57,11 +57,13 @@ export const SCENES = {
   },
   // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is.
   title: {
-    dur: 7.6,
+    dur: 12.9, skip: true, tries: [4.1, 6.15, 8.25], // when the second hand tries, in seconds: the third is the hardest (shared/clocktry.js)
     cues: [
       [0, 'music', ''], [0.15, 'sfx', 'door_creak', { at: [0, 1.5, 16] }], [1.5, 'sfx', 'door_slam', { at: [0, 1.5, 16], vol: 6 }], [1.5, 'shake', 0.9], [1.8, 'sfx', 'gasp', { vol: 0.6 }],
       [2.3, 'sfx', 'lights_pop', { at: [-6, 6, 11], vol: 0.5 }], [2.7, 'sfx', 'lights_pop', { at: [6, 6, 8], vol: 0.6 }],
-      [4.0, 'sfx', 'clock_strike', { at: [0, 7, 0.5] }], [4.0, 'sfx', 'sting_mid'], [4.0, 'shake', 0.4], [6.7, 'sfx', 'whisper', { at: [2, 6, 14] }],
+      // the clock creaks and never ticks or strikes: the first tick of the night is in a5_wind
+      [3.4, 'say', 'host_clock_1'], [4.1, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.6 }], [6.15, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 0.8, rate: 0.94 }], [8.25, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: 1.3, rate: 0.86 }], [9.8, 'shake', 0.25],
+      [10.05, 'say', 'host_clock_2'], [11.9, 'sfx', 'whisper', { at: [2, 6, 14] }],
     ],
   },
   // The lever goes over and the house wakes, window by window. Somebody was standing in the dark with them.
