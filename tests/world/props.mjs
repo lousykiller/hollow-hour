@@ -28,6 +28,7 @@ const near = (L, x, z, r) => { const n = Math.ceil(r / G); let best = 9; for (le
 const onRamp = a => RAMPS.some(r => r.room === a.room && a.x >= r.b[0] - 0.1 && a.x <= r.b[2] + 0.1 && a.z >= r.b[1] - 0.2 && a.z <= r.b[3] + 0.6);
 for (const a of [...Object.values(ANCHORS), ...NIGHTLIGHTS]) {
   if (['mark'].includes(a.type) || onRamp(a) || !levels.includes(a.y)) continue;
+  if (a.solid) continue; // the Keeper himself: nobody can stand where he does
   const lim = ['spawn', 'wp', 'npc', 'foe', 'zone'].includes(a.type) ? 0.25 : 1.5, d = near(a.y, a.x, a.z, 2); if (d > lim) fail('anchor', a.id, a.type, 'nearest free spot', d > 8 ? 'over 2 m' : d.toFixed(1) + ' m');
 }
 // whoever hides looks out of the hiding place, never into the wall behind it

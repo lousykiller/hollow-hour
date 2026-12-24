@@ -18,6 +18,8 @@ export const ids = s => Object.keys(s.players);
 export const list = s => ids(s).map(pid => { const p = s.players[pid]; if (p.pid !== pid) p.pid = pid; return p; });
 export const upright = s => list(s).filter(p => p.st === 'ok');
 export const awake = s => list(s).filter(p => p.st === 'ok' || p.st === 'hidden');
+/** AFTER IT, QUIET. For this long after a fight or a chase is over nothing new begins: no footstep, no shape, no Hush. They have earned it, and the next fright is worth more for it. */
+export const RELIEF = 20; export const relief = s => Math.max(0, (s._rel || 0) - s.t);
 export const size = s => clamp(list(s).filter(p => p.st !== 'away').length, 1, 4);
 export const by = (s, arr) => arr[size(s) - 1];
 export const nearest = (f, ps) => { let b = null, bd = 1e9; for (const p of ps) { const d = dist(f, p) + Math.abs(f.y - p.y) * 2.5; if (d < bd) { bd = d; b = p; } } return b; };
@@ -136,6 +138,11 @@ export function caught(api, f, p, kind) {
   api.down(p.pid, kind);
 }
 // A blow throws you; the second one inside 14 s puts you down.
+/** NEARLY. One or two players are seldom caught late in the night, and then nothing is frightening. So once in every round it comes within a hand's breadth of one of them, and it costs nothing. */
+export const few = s => Math.min((s.chase || s.boss)?.n0 ?? 4, size(s)) <= SMALL;
+export function nearly(api, from, p, kind) { api.emit({ t: 'scare', k: 'near_miss', by: kind, near: 1, to: p.pid, x: from.x, y: (from.y ?? p.y) + 1.2, z: from.z }); api.stat(p.pid, 'near', 1); }
+/** a spot this far ahead of somebody, the way they are facing: where it lands, they were about to be */
+export const ahead = (p, d) => ({ x: p.x - Math.sin(p.yaw) * d, z: p.z - Math.cos(p.yaw) * d });
 export function blow(api, p, from, kind, power = 7, soft = 0) { // soft 1: it hurts but never finishes anyone; soft 2: it only throws
   const s = api.state, h = (s.hurt ||= {})[p.pid] ||= { n: 0, t: -99 }; if (p.st !== 'ok' || p.safe > api.t || api.t - Math.max(h.t, h.s || -99) < 1.3) return false;
   if (soft > 1) h.s = api.t; else { h.n = api.t - h.t > 14 || soft ? 1 : h.n + 1; h.t = api.t; } if (h.n >= 2) { h.n = 0; caught(api, null, p, kind); return true; }

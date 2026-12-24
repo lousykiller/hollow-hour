@@ -2,7 +2,7 @@
 // It hangs from threads, carries no torch, makes no footsteps, and says only what that player has already said tonight.
 // Only friends who cannot see the real one see it: foe.only = [pids]. Friends notice, or the real one comes back, and it is drawn up into the dark.
 // Rare: at most three a night, act 3 on, never at a puzzle gate, in a fight, a chase, a release, the Den or by the grave.
-import { list, upright, dist, spawn, drop, setMode, stepTo, turn, yawTo, roomOf, clear, wrap, size, go, near } from './util.js';
+import { list, upright, dist, spawn, drop, setMode, stepTo, turn, yawTo, roomOf, clear, wrap, size, go, near, relief } from './util.js';
 import { habit, startled } from './habits.js';
 
 const KIDS = ['milo', 'sage', 'dex', 'ivy'];
@@ -11,7 +11,7 @@ const NOT = new Set(['yard', 'odette', 'workshop', 'tower', 'maze', 'glasshouse'
 const act = s => +(/^a(\d)/.exec(s.step || '')?.[1] ?? -1);
 /** can q see the spot, right now: in front of them and nothing in between */
 const seen = (api, q, o, half = 1.0) => Math.abs(o.y - q.y) < 3 && (dist(q, o) < 1.5 || Math.abs(wrap(yawTo(q, o) - q.yaw)) < half) && clear(api, q, o, 1.5, 1.2);
-const calm = s => act(s) >= 3 && act(s) <= 6 && !s.scene && !s.boss && !s.arm && !s.chase && !QUIET.test(s.step || '') && !(s.foes.hush?.vis && s.foes.hush.tgt);
+const calm = s => act(s) >= 3 && act(s) <= 6 && !s.scene && !s.boss && !s.arm && !s.chase && !relief(s) && !QUIET.test(s.step || '') && !(s.foes.hush?.vis && s.foes.hush.tgt);
 
 // Everything a player says tonight may be used again.
 function listen(api) {

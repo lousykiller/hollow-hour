@@ -4,7 +4,7 @@
 // felt its way round the door: it takes you. Out, but running about beside it: it feels that through the floor. A friend can stamp near it and buy you time.
 // The first time it only throws you out (flags.lesson_longhand). state.hand = {ph: drum|up|gone, t, hide, pid} is there while it is about.
 import { LONGHAND as L } from '../../shared/foes.js'; import { ANCHORS } from '../../shared/anchors.js';
-import { awake, upright, list, dist, near, by, spawn, drop, setMode, blow, caught, knows, learn, teach, canCatch, yawTo } from './util.js';
+import { awake, upright, list, dist, near, by, spawn, drop, setMode, blow, caught, knows, learn, teach, canCatch, yawTo, relief } from './util.js';
 import { roams } from './hush.js';
 const act = s => +(/^a(\d)/.exec(s.step || '')?.[1] ?? -1);
 const hunted = s => Object.values(s.foes).some(f => f.vis && !f.soft && f.kind !== 'longarm' && awake(s).some(p => p.st === 'hidden' && near(f, p, L.clear)));
@@ -25,7 +25,7 @@ export default {
     for (const p of list(s)) { const q = B.in[p.pid]; if (p.st !== 'hidden' || !p.hide) delete B.in[p.pid]; else if (!q || q.id !== p.hide) B.in[p.pid] = { id: p.hide, t: 0 }; }
     if (s.scene || s.boss || s.arm || s.chase || s.visit || !roams(s)) { if (M) this.end(api, 0); return; }
     if (!M) {
-      B.cd -= dt; if (a < 3 || a > 5 || s.guests || hunted(s)) return; const h = s.foes.hush;
+      B.cd -= dt; if (a < 3 || a > 5 || s.guests || relief(s) || hunted(s)) return; const h = s.foes.hush;
       for (const p of list(s)) { const q = B.in[p.pid], A = ANCHORS[p.hide]; if (!q) continue; q.t += dt; if (q.t < by(s, L.wait) || B.cd > 0 || !A || A.small) continue; const at = hole(api, A); if (!at) { q.t = -60; continue; }
         if (h && !h.vis) h._rest = Math.max(h._rest || 0, 14); s.hand = { ph: 'drum', t: 0, hide: p.hide, pid: p.pid, at, n: 0, more: 0 }; B.n = (B.n || 0) + 1; if (teach(api, 'teach_longhand', 'wren', 0.2)) s.hand.hold = 1; return; }
       return;

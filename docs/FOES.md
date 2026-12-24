@@ -42,7 +42,7 @@ Humans use `player.anim`, plus these set from `player.st`: held, dragged, asleep
 `{id, ph:'armed'|'dread'|'run', t, leg, prog 0..1, gap, heat 0..1}`. `heat` drives music layers, heartbeat and the red edge.
 
 ## Events foes send
-- `{t:'scare', k, to?, x,y,z}`: k = catch_hush, catch_suet, catch_nettle, catch_latch, catch_thorne, catch_keeper, catch_arms, catch_face (first person, 1.5 s, that player only), hit, hush_spot, hush_balcony, fingers_door, cook_there, hand_shoulder, brass_hand, hush_behind, window_face, cold_door, wardrobe_pip, mirror_late, portrait_shut, waltz_stop, beast_turn, nettle_blink, snag, snag_free, suet_seat, toy_eyes (`n` toys awake), nettle_lean (quiet), shadow_taken, snip (`n`), faces_dark (the tower lamp gutters, the faces rush)
+- `{t:'scare', k, to?, x,y,z}`: k = catch_hush, catch_suet, catch_nettle, catch_latch, catch_thorne, catch_keeper, catch_arms, catch_face (first person, 1.5 s, that player only), hit, hush_spot, hush_balcony, fingers_door, cook_there, hand_shoulder, brass_hand, hush_behind, window_face, cold_door, wardrobe_pip, mirror_late, portrait_shut, waltz_stop, beast_turn, nettle_blink, snag, snag_free, suet_seat, toy_eyes (`n` toys awake), nettle_lean (quiet), shadow_taken, snip (`n`), faces_dark (the tower lamp gutters, the faces rush), near_miss (`by`: latch, face, arms, keeper; it closed on nothing, right beside `to`)
 - `{t:'fx', k, x,y,z}`: slam_ring, door_burst, crash, steam, burst_floor, cleaver_stick, snow_puff, lens_burst
 - `{t:'knock', to, vx,vy,vz, stun}`: the client applies it to its own body
 
@@ -123,6 +123,7 @@ Everybody bound by a promise hangs from threads seen only in torchlight; the tab
 - `settings.nofoes` in createSim: an empty house, for puzzle tests.
 - `node tests/foes/chases.mjs [seeds] [c1..c5] [-v players]`
 - `node tests/foes/comings.mjs [-v]`: friends join, leave, drop out, come back or stand still in the middle of every chase, and lights, dancers, bells and pets come out right.
+- `node tests/foes/smooth.mjs [foes]`: nobody jumps, and nobody who stands still is frozen (STILL: more than half of the joints move less than 1 cm in 3 s).
 - `node tests/foes/fury.mjs`: the cook's repeated charges leave one player alone a way out from every spot in the kitchen.
 - `node tests/foes/fights.mjs [seeds] [meal|suet|nettle|latch|thorne|keeper|hush|case_*] [-v players]`
 - `tests/foes/brains.js`: how an average player fights each boss, `FIGHTS[step](g)` returns `(b, p) => input`.
@@ -136,6 +137,10 @@ What to aim for: a chase catches somebody in roughly half of all runs; hardly an
 ## A second chance, and room to breathe
 - **Tearing loose** (`tearLoose` in foes/util.js). With one or two players, the first catch in every chase, hunt or fight is not a catch: `{t:'scare', k:'catch_*', slip: 0.62}` shows the face for half a second, the player is thrown clear and safe for 3 s, and the foe stands still for 2.4 s. Kept in `state.chase.loose` or `state.boss.loose`, so a new attempt has a new one. In the maze (c5) two players have one each. After it the hunter is 12% faster (`CHASE.stung`, not in c1, nor in c3 for one player, who is carrying Wren). A slip is not in `state.catches` and is never shown in the film.
 - **`state.boss.rest`** is 1 while a fight has not begun or is taking a breath: before Nettle, before each of the Keeper's first three rounds, and once in the maze at the second flame. Suet mutters at his stove for 10 s before `state.boss` is set at all; a bell ends it at once. In `a4_sundial` Thorne keeps to the far end.
+- **Relief** (`RELIEF`, `relief(s)` in foes/util.js, test relief.mjs): for 20 s after every fight and chase nothing new begins: no omen, no small scare, no visit, no Hush. Ask `relief(s)` before starting anything that a quest step does not demand.
+- **Near misses** (`few`, `nearly` in foes/util.js, test near.mjs): one or two players are seldom caught in acts 5 to 7, so once a round something gets within a hand's breadth of one of them and costs nothing: Mr. Latch comes right through a light and vanishes, a fist or a hand closes where they were about to be, a face stops in front of them, an arm comes up beside the last runner. Three or four players never get one.
+- **The Keeper and the camera** (`uNear` in characters/core.js, `open()` in actors.js): he stands in the middle of the tower and is solid (`to_life` in props/grand.js). Whatever of him is between a player and their own camera is cut away.
+- **Half way through the cook's fight** (`SUET.puff`): after the second right bell he sits for 10 s and the music stops. Then he roars and is angrier than before.
 - **Omens** (omens.js): in acts 2 to 6, after 50 to 80 s with nothing near anybody, one far-off sound that fits the act. Never over speech, never somebody who is at rest.
 - **Hunts**: she gives up for good after `HUSH.chaseMax`, or after the second hunt of one visit.
 - **Her first visit**: phase `near` takes her to about 3 m from every hiding place with somebody in it, one after another.
@@ -151,7 +156,7 @@ What to aim for: a chase catches somebody in roughly half of all runs; hardly an
 
 - **Suet, hurt** (`SUET.fury`): after the first and second right bell he makes two, then three charges in a row at whoever he hears, with a 0.95 s warning, and bells do not call him until he is done. Creeping and standing still make no noise.
 - **Latch, hurt** (`LATCH.still`, `state.boss.still`): the music stops for 2.6 s, every dancer turns to the nearest player, then he changes places and it starts again. With friends he comes for somebody straight after. Each wipe gives 1.5 s more between his bows, three times at most.
-- **Nettle, with friends** (`NETTLE.keyBlink`): each key that clicks home puts the lamps out for 0.7 s.
+- **Nettle, with friends** (`NETTLE.keyBlink`): each key that clicks home puts the lamps out for 0.7 s, for 0.5 s with two players, and she does not put them out herself for 5 s after it.
 - **Thorne** reaches for 0.7 s in the maze (`mazeT`) and `reachT` (0.6 s) in c5; the lamp and the mouth swell open during it.
 - **The cold edge** (`uStand` in characters/core.js, `stand()` in actors.js): without a torch everything in the house is a thin blue line. Whatever hunts you keeps a faint edge of its own within 9 m, strongest at 4 m, less for the Hush, none in a lit room. Not for the sheet, the guests or the topiary, which are meant to pass for furniture.
 

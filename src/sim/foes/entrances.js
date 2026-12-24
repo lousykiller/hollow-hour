@@ -6,12 +6,12 @@
 // THE SHARK (act 4, the maze, once, only if Benny is the one who is out). Something swims under the snow, straight at somebody, and stops at their feet. Ears.
 import { NIGHTLIGHTS } from '../../shared/mapdata.js';
 import { SCRIPT } from '../../shared/script.js';
-import { upright, dist, sees, scare, later, yawTo } from './util.js';
+import { upright, dist, sees, scare, later, yawTo, relief } from './util.js';
 import { startled } from './habits.js';
 export const WOLF = { growl: 1.5, snarl: 1.9, out: 3.5, line: 4.6, end: 5.4 }; // seconds after the shadow starts to rise
 export const LOW = { x: -9.35, y: 0, z: -7.1, eyes: 0.3, line: 1.6, show: 1.9, end: 3.4 };
 function willow(api, dt) { // on the shelf over the night-light, between two china cats that were always there; on the floor beside it in a house without the shelf
-  const s = api.state, C = s.cat, Q = api.anchors.ki_shelf, CAT = Q ? { ...LOW, x: Q.x - 0.27, y: Q.h, z: Q.z } : LOW; if (!C) { if (s.flags.willow_met || !/^a4_(ice|panes)$/.test(s.step || '') || s.stepT < 4 || s.scene || s.chase || s.boss || s.flags.pet_busy) return; const p = upright(s).find(p => dist(p, CAT) < 6 && Math.abs(p.y) < 1 && (sees(api, p, CAT, 0.6, 6) || dist(p, CAT) < 2.4)); if (!p) return;
+  const s = api.state, C = s.cat, Q = api.anchors.ki_shelf, CAT = Q ? { ...LOW, x: Q.x - 0.27, y: Q.h, z: Q.z } : LOW; if (!C) { if (s.flags.willow_met || relief(s) || !/^a4_(ice|panes)$/.test(s.step || '') || s.stepT < 4 || s.scene || s.chase || s.boss || s.flags.pet_busy) return; const p = upright(s).find(p => dist(p, CAT) < 6 && Math.abs(p.y) < 1 && (sees(api, p, CAT, 0.6, 6) || dist(p, CAT) < 2.4)); if (!p) return;
     const d0 = yawTo(CAT, p); s.cat = { t: 0 }; s.npcs.willow = Object.assign(s.npcs.willow || { kind: 'willow' }, { x: CAT.x, y: CAT.y, z: CAT.z, yaw: d0, mode: 'stare', vis: 0, high: CAT.y > 1 ? 1 : 0 }); s.flags.pet_busy = 'willow'; s.flags.willow_shelf = 1; scare(api, { k: 'cat_eyes', soft: 1, x: CAT.x - Math.sin(d0) * 0.2, y: CAT.y + 0.385, z: CAT.z - Math.cos(d0) * 0.2 }); return; }
   const a = C.t, d = s.npcs.willow, at = q => a < q && C.t >= q; C.t += dt; if (at(CAT.show)) { s.flags.willow_met = 1; d.vis = 1; api.sfx('meow', d.x, d.y + 0.4, d.z); } if (at(CAT.line) && SCRIPT.host_cat) { later(api, 0, 'host_cat', 'voice'); if (SCRIPT.host_cat_2) later(api, 3.4, 'host_cat_2', 'voice'); } if (at(2.6)) d.mode = 'groom'; if (C.t >= CAT.end) { s.cat = null; s.flags.pet_busy = 0; }
 }
@@ -30,7 +30,7 @@ function loaf(api, dt) { // he is there from the first second of act 2, and he i
 export const SHARK = { from: 11, speed: 4.6, stop: 1.75, out: 2.9, count: 4.2, end: 7 };
 function shark(api, dt) {
   const s = api.state, B = s.shark; if (!B) {
-    if (s.flags.shark_done || !s.flags.benny_met || s.puz.pets && s.puz.pets.out !== 'benny' || s.flags.pet_busy || !/^a4_(lamps|sundial)$/.test(s.step || '') || !s.flags.lesson_thorne || s.stepT < 50 || s.scene || s.chase || api.t < (s.benny_at || 0)) return; const T = s.foes.thorne, o = s.npcs.benny; if (o && upright(s).some(p => dist(p, o) < 3 || dist(p, o) < 16 && sees(api, p, o, 0.8, 16))) return; const p = upright(s).find(p => p.room === 'maze' && !(p.snag > 0) && (!T || dist(T, p) > 15)); if (!p) return; s.benny_at = api.t + 2;
+    if (s.flags.shark_done || !s.flags.benny_met || s.puz.pets && s.puz.pets.out !== 'benny' || s.flags.pet_busy || !/^a4_(lamps|sundial)$/.test(s.step || '') || !s.flags.lesson_thorne || s.stepT < 50 || relief(s) || s.scene || s.chase || api.t < (s.benny_at || 0)) return; const T = s.foes.thorne, o = s.npcs.benny; if (o && upright(s).some(p => dist(p, o) < 3 || dist(p, o) < 16 && sees(api, p, o, 0.8, 16))) return; const p = upright(s).find(p => p.room === 'maze' && !(p.snag > 0) && (!T || dist(T, p) > 15)); if (!p) return; s.benny_at = api.t + 2;
     // out of the dark at the far end of whatever they are looking down
     let best = null; for (let i = -2; i <= 2; i++) { const y = p.yaw + i * 0.3, m = api.world.ray(p.x, 0.6, p.z, p.x - Math.sin(y) * SHARK.from, 0.6, p.z - Math.cos(y) * SHARK.from, s, { low: false }) * SHARK.from - 0.6, v = m - Math.abs(i) * 0.4; if (m > 5 && (!best || v > best.v)) best = { v, x: p.x - Math.sin(y) * m, z: p.z - Math.cos(y) * m }; } if (!best) return;
     s.shark = { t: 0, ph: 0, pid: p.pid }; s.npcs.benny = Object.assign(s.npcs.benny || { kind: 'benny' }, { x: best.x, y: 0, z: best.z, yaw: yawTo(best, p), mode: 'swim', vis: 1, look: null }); s.flags.pet_busy = 'benny'; api.music('silence'); api.sfx('snow_tunnel', best.x, 0.3, best.z); return; }
@@ -45,7 +45,7 @@ export default {
   step(api, dt) {
     loaf(api, dt); willow(api, dt); shark(api, dt);
     const s = api.state, W = s.wolf, L = NIGHTLIGHTS.find(n => n.id === 'n_west');
-    if (!W) { if (!/^a3_(up|dolls)$/.test(s.step || '') || s.flags.roadie_met || s.scene || s.chase || s.boss || s.visit || s.foes.hush && dist(s.foes.hush, L) < 14) return;
+    if (!W) { if (!/^a3_(up|dolls)$/.test(s.step || '') || s.flags.roadie_met || relief(s) || s.scene || s.chase || s.boss || s.visit || s.foes.hush && dist(s.foes.hush, L) < 14) return;
       const p = upright(s).find(p => p.room === 'westhall' && dist(p, L) < 17 && (dist(p, L) < 4.5 || dist(p, L) < 13 && sees(api, p, { x: -9, y: 5, z: 14 }, 0.55, 18))); if (!p) return;
       s.wolf = { t: 0 }; s.npcs.roadie = Object.assign(s.npcs.roadie || { kind: 'roadie' }, { x: L.x - 0.35, y: 5, z: L.z + 0.55, yaw: 0, mode: 'growl', vis: 0, on: null, shiver: 0 }); s.flags.pet_busy = 'roadie'; api.music('silence'); api.sfx('growl', -9, 6.5, 15); scare(api, { k: 'wolf_shadow', soft: 1, x: L.x, y: 5, z: L.z }); return; }
     const a = W.t, d = s.npcs.roadie, at = q => a < q && W.t >= q; W.t += dt;

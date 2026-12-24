@@ -7,6 +7,7 @@ import { Character } from './base.js';
 import { PI, TAU, HC, RX, RY, RZ, EX, EY, ER, frontZ, head, flashlight } from './carve.js';
 import { LOOK, WARDROBE, PUPPETS } from './wardrobe.js';
 import { attachHats } from './hats.js';
+import { go, strideOf, legOf, FLOW } from './kids/acting.js';
 
 export { PUPPETS };
 
@@ -46,6 +47,8 @@ function drawFace(g, { expr, open }, st) {
 }
 const LIDS = { neutral: -0.1, smile: -0.04, scared: -0.3, talk: 0.02, asleep: 1, grit: 0.34, sad: 0.12, tired: 0.5, sing: 0.85, brave: -0.22 };
 
+const HEM = { front: -0.13, lift: -0.03, tuck: -0.05, drop: -0.03, w: -0.015 }; // under a nightgown knees stay low and steps go out behind
+const LEGS = ['hips', 'thL', 'thR', 'knL', 'knR', 'ftL', 'ftR'];
 /** pose(c, P, anim, t, at, s) and autoFace come from humans.js, so every animation there works here. */
 export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 'neck' } = {}, { pose, autoFace, armPose, clearArm, sleepers }) {
   const h = { ...LOOK[kind] }; if (variant) h.top = '#' + new THREE.Color(h.top).offsetHSL([0, 0.52, 0.3, 0.74][variant % 4], 0, 0).getHexString();
@@ -55,17 +58,17 @@ export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 
   face.mesh.position.set(0, dy, 0); hb.add(face.mesh); c.faces.push(face); c.use(face.material); c.body.scale.setScalar(scale);
   c.anchor('head', hb, 0, dy, 0); c.anchor('face', hb, 0, dy, -RZ); c.anchor('ankle', rig.by.ftR, 0, 0.03, 0); c.anchor('ankleL', rig.by.ftL, 0, 0.03, 0); c.anchor('torch', rig.by.torch, 0, -0.14, 0); c.anchor('hand', rig.by.haR, 0, -0.06, -0.01); c.anchor('chest', rig.by.chest);
   if (h.glow) { const g = halo(...h.glow); g.position.y = 0.95; c.body.add(g); c.own.push(g.material); }
-  const P = new Poser(rig, 16); c.poser = P; c.rig = rig; attachHats(c, hb, dy + (h.hatY ?? 0), h.hat ?? 0.86, 1.14);
+  const P = new Poser(rig, 16), legs = legOf(P), steps = !h.china && !(h.skirt < 0.3); /* a foot that is put down stays where it is put (not under a floor-length gown) */ c.poser = P; c.rig = rig; attachHats(c, hb, dy + (h.hatY ?? 0), h.hat ?? 0.86, 1.14);
   let lid = 0.1, sway = 0, sv = 0, lastYaw = 0, zz = null;
   c.update = (dt, s = {}) => {
     dt = Math.min(dt, 0.1); c.place(dt, s); if (h.float) c.body.position.y = h.float + Math.sin(c.time * 1.7) * h.float * 0.4; let anim = s.emote || s.anim || 'idle'; if (s.mode === 'asleep') anim = 'asleep'; c.tick(anim, dt);
-    const sp = s.speed ?? (anim === 'run' ? 4.2 : anim === 'walk' ? 2.2 : anim === 'sneak' ? 1 : 0), stride = anim === 'run' ? 2.1 : anim === 'sneak' ? 0.95 : 1.4;
-    if (anim === 'walk' || anim === 'run' || anim === 'sneak' || anim === 'carry' || anim === 'carried') c.phase += dt * clamp(sp, 0.6, 6) / stride * TAU / scale;
+    const sp = s.speed ?? (anim === 'run' ? 4.2 : anim === 'walk' ? 2.2 : anim === 'sneak' ? 1 : 0), going = anim === 'walk' || anim === 'run' || anim === 'sneak'; if (steps && going) FLOW.slope = FLOW.lean = FLOW.push = FLOW.dip = 0; const stride = steps && going ? strideOf(anim, sp / scale, legs) : h.china ? 0.82 : anim === 'run' ? 2.1 : anim === 'sneak' ? 0.95 : 1.4;
+    if (going || anim === 'peek' || anim === 'carry' || anim === 'carried') c.phase += dt * clamp(sp, 0.6, 6) / stride * TAU / scale;
     c.danceVariant = s.dance ?? (variant + Math.floor(c.animT / 7)) % 4; c.light(s, dt);
     zz = sleepers(c, anim === 'asleep', zz, scale);
     const d = dt; // every frame. A held pose looked hand-made on paper and broken on a phone
-    P.begin(); pose(c, P, anim, c.time, c.animT, s); if (h.big) P.scale('head', h.big); if (h.skirt && /walk|run|sneak/.test(anim)) for (const n of ['thL', 'thR', 'knL', 'knR']) P.t[P.i(n)] *= h.skirt;
-    const hi = P.i('hips'); P.t[hi + 3] *= 1.16; P.t[hi + 4] *= 1.2; P.t[hi + 5] *= 1.16; // small steps under a long hem; longer legs than the first cast
+    P.begin(); pose(c, P, anim, c.time, c.animT, s); if (h.big) P.scale('head', h.big); if (h.skirt && !steps && going) for (const n of ['thL', 'thR', 'knL', 'knR']) P.t[P.i(n)] *= h.skirt;
+    const hi = P.i('hips'); P.t[hi + 3] *= 1.16; P.t[hi + 4] *= 1.2; P.t[hi + 5] *= 1.16; if (steps && going) { for (const n of LEGS) { const i = P.i(n); P.t.fill(0, i, i + 6); } go(P, c.phase, anim, clamp(sp, 0.6, 6) / scale, h.skirt ? HEM : undefined); if (h.skirt) { const i = P.i('coat'); P.t[i] = 0.62 * Math.max(P.t[P.i('thL')], P.t[P.i('thR')]); P.scale('coat', 1.1); } /* the leading knee takes the cloth along */ } // small steps under a long hem; longer legs than the first cast
     const up = s.torch && ['idle', 'walk', 'run', 'sneak', 'jump', 'fall', 'land'].includes(anim);
     if (up) { clearArm(P, 'R'); armPose(P, 'R', 0.4 + (s.pitch || 0) * 0.8 + (anim === 'run' ? Math.sin(c.phase) * 0.18 : 0) + (anim === 'sneak' ? 0.35 : 0), -0.05, 0.1, 1.15, 0); }
     P.scale('torch', s.torch && anim !== 'asleep' ? 1 : 0.001); const ears = (s.headphones ?? at) === 'ears'; for (const n of ['phones', 'cord']) { P.scale(n + 'Ears', ears ? 1 : 0.001); P.scale(n + 'Neck', ears ? 0.001 : 1); }

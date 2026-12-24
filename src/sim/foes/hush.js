@@ -6,7 +6,7 @@
 // see and hear: she turns her back and glides off, and is gone once nobody is looking. `f._bye` is that walk. Things that happen in the house
 // bring her back early (`cue`): a loud noise, or a puzzle solved. She goes to look at the place it came from.
 import { HUSH, PATROL, BARRED } from '../../shared/foes.js'; import { NIGHTLIGHTS } from '../../shared/mapdata.js';
-import { tearLoose, list, awake, upright, near, dist, clamp, clear, spawn, drop, setMode, go, tryReach, trail, caught, by, roomOf, yawTo, turn, wrap, hear, inLamp, lit, lampOn, teach, gagged, pt, canCatch, passable, yawTo as face, scare } from './util.js'; import { lastHide, taste } from './habits.js'; import { listenAt, breathing, atHide, stopEar } from './listen.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
+import { tearLoose, list, awake, upright, near, dist, clamp, clear, spawn, drop, setMode, go, tryReach, trail, caught, by, roomOf, yawTo, turn, wrap, hear, inLamp, lit, lampOn, teach, gagged, pt, canCatch, passable, yawTo as face, scare, relief } from './util.js'; import { lastHide, taste } from './habits.js'; import { listenAt, breathing, atHide, stopEar } from './listen.js'; import { POWER, inGap, mouthOf } from '../../shared/powers.js';
 
 // Steps where she stays away: fights, chases, scenes, and everything from the twist on.
 const QUIET = /^(a0_|a1_cards|a1_piano|a1_door|a1_hunt|a2_chase|a2_boss|a2_soup|a3_nettle|a3_wren|a3_carry|a4_|a5_latch|a5_night|a6_|a7_)/;
@@ -68,7 +68,7 @@ export default {
     if (!f) { f = spawn(s, 'hush', 'hush', { x: 0, y: 5, z: 14.5 }, 'idle', { _roam: 1, vis: 0, aware: 0, _rest: 14 + api.rng() * 18 }); return; }
     if (!f._roam) return;
     if (f._step !== s.step) { if (f._step) { const p = awake(s)[0]; if (p) cue(api, p, HUSH.cueIn * 2); } f._step = s.step; } // a puzzle gave way: a moment to enjoy it, then she comes to see
-    if (f._rest > 0) { f._off = (f._off || 0) + dt; const n = f._rest > HUSH.cueIn && api.noises.reduce((b, q) => (q.pid && q.r >= HUSH.loud && (!b || q.r > b.r) ? q : b), null); if (n) cue(api, n);
+    if (f._rest > 0) { f._off = (f._off || 0) + dt; f._rest = Math.max(f._rest, relief(s)); const n = f._rest > HUSH.cueIn && api.noises.reduce((b, q) => (q.pid && q.r >= HUSH.loud && (!b || q.r > b.r) ? q : b), null); if (n) cue(api, n);
       f._rest -= dt * (awake(s).length ? 1 : 0); if (f._rest < 6) f._at ||= place(api, f); s.foes_near = f._rest < 6 ? { in: Math.max(0, Math.round(f._rest)), ...(f._at && { x: f._at.x, y: f._at.y, z: f._at.z }) } : null; /* a dog can tell, and so can the dollhouse */ if (f._rest <= 0 && !arrive(api, f)) f._rest = 4; return; }
     trail(f, api.t); const ps = upright(s), mode = f.mode;
     whisper(api, f);

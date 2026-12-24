@@ -155,7 +155,7 @@ const list = [
   {id:'sp_tower_1',room:'tower',x:-6.4,y:20,z:-21,ry:270,type:'spawn'},
   {id:'sp_tower_2',room:'tower',x:-6.4,y:20,z:-20,ry:270,type:'spawn'},
   {id:'sp_tower_3',room:'tower',x:-5.4,y:20,z:-21,ry:270,type:'spawn'},
-  {id:'to_keeper',room:'tower',x:0,y:20,z:-19,ry:180,type:'foe'},
+  {id:'to_keeper',room:'tower',x:0,y:20,z:-19,ry:180,type:'foe',solid:1},
   {id:'to_bell_moon',room:'tower',x:-8,y:20,z:-27,ry:0,type:'bell'},
   {id:'to_bell_star',room:'tower',x:8,y:20,z:-27,ry:0,type:'bell'},
   {id:'to_bell_bird',room:'tower',x:8,y:20,z:-11,ry:0,type:'bell'},
