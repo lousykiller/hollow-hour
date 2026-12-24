@@ -4,7 +4,7 @@ const pw = createRequire(import.meta.url)(execSync('npm root -g').toString().tri
 const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e => ok(false, 'page error', e.stack.slice(0, 300)));
 const run = js => p.evaluate(`(() => { const g = __hh.game, api = g.sim.api, S = g.sim.state, id = g.session.pid, P = S.players[id]; ${js} })()`), cdp = await p.context().newCDPSession(p);
 const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
-await p.addInitScript(() => addEventListener('pointerdown', e => { window.__id = e.pointerId; }, true)); await p.goto(s.url + '?q=0&explore'); await p.getByText('Play solo').tap(); await p.locator('.start').tap(); await p.waitForFunction('__hh.mode==="play"');
+await p.addInitScript(() => addEventListener('pointerdown', e => { window.__id = e.pointerId; }, true)); await p.goto(s.url + '?q=0&explore'); await p.getByText('Play solo').tap(); await p.locator('.char').first().tap({ timeout: 90000 }); await p.locator('.start').tap(); await p.waitForFunction('__hh.mode==="play"');
 await p.waitForFunction('__hh.game.state.scene && !__hh.game.state.scene.data.wait', null, { timeout: 30000 }).then(() => p.evaluate('__hh.game.sim.api.endScene()')).catch(() => {});
 async function at(step, act, prep, anchor, prompt) {
   await run(`S.scene = null; S.lesson = S.visit = S.chase = null; S.settings.nofoes = 1; S.step = '${step}'; S.act = ${act}; S.stepT = 30; ${prep}; const a = api.anchors['${anchor}'], k = (a.ry || 0) * Math.PI / 180; api.tp(id, a.x - Math.sin(k) * 1.1, a.y || 0, a.z - Math.cos(k) * 1.1, k); P.torch = true;`);

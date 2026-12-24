@@ -9,7 +9,7 @@ export function withBots(sim, seed = (Math.random() * 1e6) | 0) {
   const ids = Array.from({ length: n }, (_, i) => ID + i), { step, drain, removePlayer } = sim; let g = null, team = null;
   const human = () => Object.entries(s.players).find(([id]) => !ids.includes(id));
   const seats = () => { // in the lobby they take the characters nobody has picked
-    const free = CAST.filter(c => c !== human()[1].char); ids.forEach((id, i) => { const p = s.players[id]; if (!p || p.st === 'away') sim.addPlayer(id, { slot: i + 1, char: p?.char || free[i], name: 'Bot ' + (i + 1) }); else if (s.lobby && p.char !== free[i]) sim.intent(id, { t: 'char', k: free[i] }); });
+    const free = CAST.filter(c => c !== human()[1].char); ids.forEach((id, i) => { const p = s.players[id]; if (!p || p.st === 'away') sim.addPlayer(id, { slot: i + 1, char: p?.char || free[i], name: 'Bot ' + (i + 1) }); else if (s.lobby) p.char = free[i]; }); // never a pick of their own: the person may take any of the four
   };
   const wake = () => { g = rig(n, seed, 0.6, { sim, ids, chars: ids.map(id => s.players[id].char) }); for (const b of g.bots) { const p = s.players[b.pid]; b.m.teleport({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, n: p.tpN }); } team = crew(g); };
   sim.removePlayer = id => { if (!ids.includes(id)) removePlayer(id); }; // the session only knows real phones

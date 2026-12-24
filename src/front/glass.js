@@ -3,7 +3,7 @@ import { h, svg, setCls } from '../ui/dom.js';
 import { portrait } from '../ui/portraits.js';
 
 const rnd = s => () => (s = (s * 16807) % 2147483647) / 2147483647;
-/** Paint a full pane of ice and an edges-only pane, w by h. */
+/** Paint a full pane of ice, w by h. */
 function ice(w, hh) {
   const R = rnd(31), mk = () => { const c = document.createElement('canvas'); c.width = w; c.height = hh; return [c, c.getContext('2d')]; }, [full, g] = mk(), D = Math.hypot(w, hh);
   const bg = g.createLinearGradient(0, 0, 0, hh); bg.addColorStop(0, 'rgba(84,108,150,.94)'); bg.addColorStop(0.55, 'rgba(52,72,112,.94)'); bg.addColorStop(1, 'rgba(22,32,58,.96)'); g.fillStyle = bg; g.fillRect(0, 0, w, hh);
@@ -14,11 +14,13 @@ function ice(w, hh) {
   const N = Math.min(210, w * hh / 1900 | 0);
   for (let i = 0; i < N; i++) { const e = R(), side = R() * 4 | 0, inn = R() * R() * 0.42; const [x, y, a] = side === 0 ? [e * w, inn * hh, 1.57] : side === 1 ? [e * w, hh * (1 - inn), -1.57] : side === 2 ? [inn * w, e * hh, 0] : [w * (1 - inn), e * hh, 3.14]; fern(x, y, a + (R() - 0.5) * 2, 30 + R() * D * 0.13, 0.05 + R() * 0.17, 0.6 + R() * 0.7); }
   for (let i = 0; i < 500; i++) { g.fillStyle = `rgba(236,244,255,${R() * 0.5})`; g.fillRect(R() * w, R() * hh, 1 + R(), 1 + R()); }
-  // edges only: eat the middle away with soft uneven bites
-  const [edge, e] = mk(); e.drawImage(full, 0, 0); e.globalCompositeOperation = 'destination-out';
-  const q = e.createRadialGradient(0, 0, 0.35, 0, 0, 1); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(0.62, 'rgba(0,0,0,.97)'); q.addColorStop(1, 'rgba(0,0,0,0)'); e.save(); e.translate(w * 0.54, hh * 0.44); e.scale(w * 0.66, hh * 0.82); e.fillStyle = q; e.fillRect(-2, -2, 4, 4); e.restore();
-  for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, k = 0.72 + R() * 0.3, r = D * (0.03 + R() * 0.06); blob(e, w * 0.54 + Math.cos(a) * w * 0.47 * k, hh * 0.44 + Math.sin(a) * hh * 0.52 * k, r, 0.8); }
-  return { full, edge };
+  return { full };
+}
+/** The same pane with one uneven hole melted in it. The rest is a little thinner, so that shapes move behind it: the finger does the rest. */
+function open(full, x, y, r) {
+  const R = rnd(77), c = document.createElement('canvas'); c.width = full.width; c.height = full.height; const e = c.getContext('2d'); e.globalAlpha = 0.76; e.drawImage(full, 0, 0); e.globalAlpha = 1; e.globalCompositeOperation = 'destination-out';
+  blob(e, x, y, r, 1); blob(e, x, y, r * 0.8, 1); for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283, k = 0.62 + R() * 0.34; blob(e, x + Math.cos(a) * r * k, y + Math.sin(a) * r * k, r * (0.16 + R() * 0.22), 0.8); } for (let i = 0; i < 5; i++) { const X = x + (R() - 0.5) * r * 1.2, L = r * (0.9 + R() * 0.9); for (let q = 0; q < L; q += r * 0.03) blob(e, X + Math.sin(q * 0.05) * 1.5, y + r * 0.4 + q, r * 0.035 * (1 + (q > L * 0.94)), 0.5); } // and it has run
+  return c;
 }
 function blob(g, x, y, r, a = 1) { const q = g.createRadialGradient(x, y, r * 0.25, x, y, r); q.addColorStop(0, `rgba(0,0,0,${a})`); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
 
@@ -30,30 +32,36 @@ const charm = () => svg('<svg class="charm" viewBox="0 0 40 120" aria-hidden="tr
 const PALM = [[-7.5, 4, 8.5, 12], [7.5, 5, 7.5, 11.5], [0, -8, 15, 6], [0, 8, 8, 8]];
 const HAND = (() => { const o = [...PALM]; for (const [a, l, r] of [[-0.4, 38, 4.3], [-0.12, 45, 4.6], [0.14, 43, 4.4], [0.42, 34, 3.8]]) for (const [k, q, n] of [[0.5, 1, 5.4], [0.76, 0.96, 5], [1, 1.04, 5.6]]) o.push([Math.sin(a) * l * k * 1.05, -Math.cos(a) * l * k, r * q, n, a]); for (const [x, y, r] of [[-17.5, 1, 5.4], [-23.5, -7, 5.2]]) o.push([x, y, r, r * 1.35, -0.75]); return o; })();
 
-/** createGlass(root) -> { el, mode(k), melt(), update(dt), wipe(x,y), knock(), black(on), flash() } */
+/** createGlass(root) -> { el, mode(k), melt(), picture(), hole(), update(dt), wipe(x,y), knock(), black(on), flash() } */
 export function createGlass({ calm = () => false } = {}) {
   const c = h('canvas.fr-ice'), digits = h('b', '3:07'), radio = h('div.radio', h('span', digits, h('small', 'AM')));
   const van = h('div.fr-van', roof(), h('i.pillar.l'), h('i.pillar.r'), charm(), h('div.dash', dash(), wheel(), radio, walkie())), flashEl = h('i.fr-flash'), blackEl = h('i.fr-black');
-  const el = h('div.fr-glass', { 'aria-hidden': 'true' }, h('i.fr-sky'), c, van, h('i.fr-shade'), flashEl, blackEl);
-  el.hidden = true; let g = c.getContext('2d'), P = null, w = 0, hh = 0, k = 1, mode = 'off', target = 'full', ready = false, late = 0, meltT = 0, acc = 0, prev = null, t = 0, tick = 9, jump = 0, size = '', held = false;
+  const still = h('img', { alt: '', draggable: 'false' }), sky = h('i.fr-sky', still); still.addEventListener('load', () => setCls(el, 'still', true));
+  const el = h('div.fr-glass', { 'aria-hidden': 'true' }, sky, c, van, h('i.fr-shade'), flashEl, blackEl);
+  el.hidden = true; let g = c.getContext('2d'), P = null, w = 0, hh = 0, k = 1, mode = 'off', target = 'full', ready = false, late = 0, meltT = 0, acc = 0, prev = null, t = 0, tick = 9, jump = 0, size = '', held = false, hole = null, win = null, shown = '';
+  const cut = () => { if (P && hole) P.edge = open(P.full, hole.x * k, hole.y * k, hole.r * k); };
   function resize() {
-    const W = el.clientWidth, H = el.clientHeight, key = W + 'x' + H; if (!W || !H || key === size) return; size = key; late = 0; k = Math.min(1, 1100 / Math.max(W, H)); w = c.width = Math.round(W * k); hh = c.height = Math.round(H * k); P = ice(w, hh); g = c.getContext('2d'); g.drawImage(P[target], 0, 0);
+    const W = el.clientWidth, H = el.clientHeight, key = W + 'x' + H; if (!W || !H || key === size) return; size = key; late = 0; k = Math.min(1, 1100 / Math.max(W, H)); w = c.width = Math.round(W * k); hh = c.height = Math.round(H * k); P = ice(w, hh); cut(); g = c.getContext('2d'); g.drawImage(P[target] || P.full, 0, 0);
   }
   const print = (shapes, x, y, s, rot, a) => { g.save(); g.globalCompositeOperation = 'destination-out'; g.translate(x * k, y * k); g.rotate(rot); g.scale(s * k, s * k); for (const [X, Y, rx, ry, q = 0] of shapes) { g.save(); g.translate(X, Y); g.rotate(q); g.scale(rx * 1.12, ry * 1.12); const f = g.createRadialGradient(0, 0, 0.55, 0, 0, 1); f.addColorStop(0, `rgba(0,0,0,${a})`); f.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = f; g.fillRect(-1, -1, 2, 2); g.restore(); } g.restore(); };
   return {
     el,
-    mode(m) { if (m === mode) return; mode = m; el.dataset.m = m; el.hidden = m === 'off'; target = ready && !held && m !== 'join' && m !== 'create' ? 'edge' : 'full'; if (ready && target === 'edge') meltT = 1.6; if (m !== 'off' && (m !== 'line' || !P)) resize(); },
-    /** The house is ready behind the ice: let it through. */
-    melt() { if (ready) return; ready = true; setCls(el, 'ready', true); if (mode === 'title' && !held) { target = 'edge'; meltT = 2.6; } },
+    mode(m) { if (m === mode) return; mode = m; el.dataset.m = m; el.hidden = m === 'off'; target = m === 'title' && !held ? 'edge' : 'full'; meltT = target === 'edge' ? 1.2 : 0; if (m !== 'off' && (m !== 'line' || !P)) resize(); },
+    /** The house is ready behind the ice: the live picture takes the place of the still one. */
+    melt() { if (ready) return; ready = true; setCls(el, 'ready', true); },
+    /** Until then: a picture of it, laid so that its two marks fall on a and b, px. */
+    picture(name, { w: W, at: [p, q], h: H }, a, b) { if (ready) return; if (shown !== name) { shown = name; setCls(el, 'still', false); still.src = `front/${name}.jpg`; } const z = Math.hypot(b.x - a.x, b.y - a.y) / Math.hypot((q[0] - p[0]) * W, (q[1] - p[1]) * H); still.style.width = (W * z).toFixed(1) + 'px'; still.style.transform = `translate(${(a.x - p[0] * W * z).toFixed(1)}px,${(a.y - p[1] * H * z).toFixed(1)}px)`; },
+    /** Where the lit window is, px: there the ice opens. */
+    hole(x, y, r, at) { win = at; if (hole && Math.abs(hole.x - x) + Math.abs(hole.y - y) < 2 && hole.r === r) return; hole = { x, y, r }; cut(); if (P && target === 'edge') { g.clearRect(0, 0, w, hh); g.drawImage(P.edge, 0, 0); } },
     wipe(x, y, first) { if (!P || mode === 'line' || mode === 'off') { prev = null; return; } g.save(); g.globalCompositeOperation = 'destination-out'; const r = 25 * k; x *= k; y *= k; if (first || !prev) prev = [x, y]; const d = Math.hypot(x - prev[0], y - prev[1]), n = Math.max(1, d / (r * 0.35) | 0); for (let i = 1; i <= n; i++) blob(g, prev[0] + (x - prev[0]) * i / n, prev[1] + (y - prev[1]) * i / n, r, 0.75); g.restore(); prev = [x, y]; },
     hand(x, y, s = 1.05, rot = -0.12) { if (P && mode !== 'line') print(HAND, x, y, s, rot, 0.9); },
     /** The gate: the ice stays shut, and there is one small handprint on the far side of it. */
-    hold(on) { held = on; setCls(el, 'held', on); if (!on && ready && mode === 'title') { target = 'edge'; meltT = 2.6; } },
+    hold(on) { held = on; setCls(el, 'held', on); target = on || mode !== 'title' ? 'full' : 'edge'; if (!on) meltT = 1.2; },
     jolt() { van.animate?.([{ translate: '0 0' }, { translate: '5px -4px' }, { translate: '-4px 3px' }, { translate: '0 0' }], 150); },
     /** Breath on the outside of the glass, then one small hand in it, dragged away. */
     knock() {
       if (!P) return; const W = w / k, H = hh / k, x = W * (W < H ? 0.32 : 0.66), y = H * (W < H ? 0.56 : 0.42), r = 105 * k, f = g.createRadialGradient(x * k, y * k, 0, x * k, y * k, r); f.addColorStop(0, 'rgba(150,176,216,.8)'); f.addColorStop(0.55, 'rgba(130,156,200,.55)'); f.addColorStop(1, 'rgba(120,146,190,0)');
-      g.fillStyle = f; g.fillRect(x * k - r, y * k - r, r * 2, r * 2); for (let i = 0; i < 5; i++) print(HAND, x + i * 3, y + i * 11, 1.2, 0.2, 0.95 - i * 0.2);
+      g.fillStyle = f; g.fillRect(x * k - r, y * k - r, r * 2, r * 2); print(HAND, x, y, 1.2, 0.2, 0.95); for (let i = 1; i < 5; i++) print(HAND, x + i * 3, y + i * 11, 1.2, 0.2, 0.95 - i * 0.2);
     },
     flash(a = 1) { flashEl.style.transition = 'none'; flashEl.style.opacity = a; flashEl.offsetWidth; flashEl.style.transition = 'opacity .7s'; flashEl.style.opacity = 0; },
     black(on, secs = 0.5) { blackEl.style.transitionDuration = (on ? secs : 0) + 's'; setCls(blackEl, 'on', on); },
@@ -66,8 +74,9 @@ export function createGlass({ calm = () => false } = {}) {
       // the radio tries for 3:08 and never gets it
       if ((tick -= dt) < 0) { tick = 11 + (t * 5.7) % 8; jump = 0.5; } if (jump > 0) { jump -= dt; digits.textContent = jump > 0.12 ? (jump * 20 & 1 ? '3:08' : '3:0 ') : '3:07'; if (jump <= 0) digits.textContent = '3:07'; }
       if (!P || mode === 'line') return;
-      if (meltT > 0) { meltT -= dt; g.save(); g.globalCompositeOperation = 'destination-out'; const u = 1 - meltT / 2.6; for (let i = 0; i < 5; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * u; blob(g, w * (0.54 + Math.cos(a) * r * 0.46), hh * (0.44 + Math.sin(a) * r * 0.5), hh * (0.05 + Math.random() * 0.13), 0.5); } g.restore(); }
-      if ((acc += dt) > 0.3) { acc = 0; const a = meltT > 0 ? 0.05 : target === 'full' ? 0.18 : 0.1; g.globalCompositeOperation = 'destination-out'; g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(0, 0, w, hh); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(P[target], 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (held) print(HAND, w / k / 2, hh / k * 0.4, 1.7, 0.1, 0.6); }
+      if (meltT > 0) { meltT -= dt; g.save(); g.globalCompositeOperation = 'destination-out'; const u = 1 - meltT / 1.2; if (hole) for (let i = 0; i < 4; i++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * u * hole.r * 0.75 * k; blob(g, hole.x * k + Math.cos(a) * r, hole.y * k + Math.sin(a) * r, hole.r * k * (0.12 + Math.random() * 0.2), 0.6); } g.restore(); }
+      if (target === 'edge' ? meltT <= 0 && (acc += dt) > 1.6 : (acc += dt) > 0.3) { acc = 0; const a = target === 'full' ? 0.18 : 0.05; // on the title what you wiped stays clear for half a minute, then it creeps back
+        g.globalCompositeOperation = 'destination-out'; g.fillStyle = `rgba(0,0,0,${a})`; g.fillRect(0, 0, w, hh); g.globalCompositeOperation = 'lighter'; g.globalAlpha = a; g.drawImage(P[target] || P.full, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; if (held && hole) print(HAND, win.x, win.y, 1.7, 0.1, 0.6); }
     },
   };
 }

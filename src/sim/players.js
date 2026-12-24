@@ -1,7 +1,7 @@
 // Joining, leaving, going down, waking, hiding, checkpoints.
 import { ANCHORS } from '../shared/anchors.js';
 import { NIGHTLIGHTS } from '../shared/mapdata.js';
-import { newPlayer } from './state.js';
+import { newPlayer, KIDS } from './state.js';
 import { hunted } from './features/lib.js';
 import { POWER } from '../shared/powers.js';
 export const RULES = { sleep: 20,  soloWake: 8, black: 3.5, keepAway: 120, maxSpeed: 8 };
@@ -10,11 +10,22 @@ const HIDES = Object.values(ANCHORS).filter(a => a.type === 'hide' && !a.small);
 export function playersApi(api) {
   const { state, world } = api;
   const others = pid => Object.entries(state.players).filter(([id, p]) => id !== pid && (p.st === 'ok' || p.st === 'hidden')).map(([id]) => id);
+  // One of each: nobody plays a friend somebody else is playing. In the lobby only a tap makes one yours (pick); outside it everybody is somebody.
+  const taken = (pid, k, gone) => Object.entries(state.players).some(([id, p]) => id !== pid && p.char === k && (p.pick || !state.lobby) && (gone || p.st !== 'away'));
+  const spare = (pid, want) => { const ks = [want, ...KIDS]; return ks.find(k => KIDS.includes(k) && !taken(pid, k, true)) || ks.find(k => KIDS.includes(k) && !taken(pid, k)) || 'milo'; }; // somebody who only lost the line keeps theirs while there is a choice
+  const settle = (pid, p, want) => { const k = spare(pid, want); if (k !== want || !p.name) p.name = k[0].toUpperCase() + k.slice(1); p.char = k; p.pick = 1; };
   const self = {
+    /** pid would like to be k. False if a friend already is. */
+    pick(pid, k) { const p = state.players[pid]; if (!p || !KIDS.includes(k) || taken(pid, k)) return false; p.char = k; p.pick = 1; return true; },
+    /** The door opens: whoever never chose is one of those left over. */
+    settleAll() { for (const [pid, p] of Object.entries(state.players).sort((a, b) => a[1].slot - b[1].slot)) if (!p.pick && p.st !== 'away') settle(pid, p, p.char); },
     addPlayer(pid, info = {}) {
-      const old = state.players[pid]; if (old) { if (old.st === 'away') { old.st = state.scene && !state.scene.free ? 'scene' : 'ok'; old.stT = 0; } if (info.char) old.char = info.char; if (info.name !== undefined) old.name = info.name; old.seen = state.t; return old; }
+      const old = state.players[pid]; if (old) {
+        if (old.st === 'away') { if (state.lobby) { if (taken(pid, old.char)) old.pick = 0; } else if (!old.pick || taken(pid, old.char)) settle(pid, old, old.char); old.st = state.scene && !state.scene.free ? 'scene' : 'ok'; old.stT = 0; }
+        if (!old.pick && KIDS.includes(info.char)) old.char = info.char; if (info.name && !old.name) old.name = info.name; old.seen = state.t; return old;
+      }
       const used = new Set(Object.values(state.players).map(p => p.slot)); let slot = info.slot ?? 0; while (used.has(slot)) slot++;
-      const p = newPlayer(slot, info, api.cpSpot(slot)); p.variant = Object.values(state.players).filter(q => q.char === p.char).length; p.seen = state.t; if (state.past?.[pid]) Object.assign(p.stats, state.past[pid]); if (state.scene && !state.scene.free) p.st = 'scene';
+      const p = newPlayer(slot, info, api.cpSpot(slot)); if (!state.lobby) settle(pid, p, p.char); p.seen = state.t; if (state.past?.[pid]) Object.assign(p.stats, state.past[pid]); if (state.scene && !state.scene.free) p.st = 'scene';
       state.players[pid] = p; self.tp(pid, p.x, p.y, p.z, p.yaw); api.emit({ t: 'joined', pid }); return p;
     },
     removePlayer(pid) { const p = state.players[pid]; if (!p) return; p.st = 'away'; p.stT = RULES.keepAway; p.hold = null; p.hide = null; p.carry = null; api.emit({ t: 'left', pid }); },
