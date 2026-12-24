@@ -373,7 +373,7 @@ export function createHush({ quality = 2 } = {}) {
         P.rot('spine', -0.05); P.rot('chest', -0.10); neck(-0.42, -0.42, -0.2, 0.06); hy = Math.sin(t * 0.42) * 0.42; hr = 0.05 + 0.03 * br; lids = 0.55 + 0.35 * aware;
         grip('R', 1.45, 1.7, 0.7, 0, 0.02, 0.02, 0.9); grip('L', 0.35 + 0.08 * br, 0.4, 0.2, 0.2, 0.22, 0.1, -0.1, 0.2); doR = doL = 1; break;
       case 'listen': // the head goes over in clicks, a hand opens behind the ear
-        w = 0.25 + 0.75 * smooth(0, 0.5, at); P.rot('spine', -0.03, 0.12, 0); P.rot('chest', -0.05, 0.1, -0.05); neck(-0.3, -0.3, -0.15, -0.16 * w); hp = -0.05; hr = -0.66 * w + tic * 0.07; hy = -0.12; lids = 0.8; turn = 9; look = 0.25;
+        w = 0.25 + 0.75 * smooth(0, 0.5, at); P.rot('spine', -0.03 + 0.015 * br, 0.12 + 0.05 * Math.sin(t * 0.5), 0.012 * Math.sin(t * 0.8)); P.rot('chest', -0.05 + 0.02 * br, 0.1, -0.05); neck(-0.3 + 0.02 * br, -0.3, -0.15, -0.16 * w); hp = -0.05; hr = -0.66 * w + tic * 0.07; hy = -0.12; lids = 0.8; turn = 9; look = 0.25;
         grip('R', -0.05, 0.25, 0.2, -0.1, 0.2, 0.12, -0.4, 1); grip('L', 0.1, 0.18, 0.1, 0.05, 0.1, 0.05, -0.2, 0.7); doR = doL = 2; break;
       case 'chase': // folded over like someone running at a falling child
         w = Math.sin(walk * PI + t * 2) * 0.5 + Math.sin(t * 5) * 0.5; P.mov('hips', 0, -0.07, 0.1); P.rot('hips', -0.42); P.rot('spine', -0.42, st * 0.05, 0); P.rot('chest', -0.26, st * 0.08, st * 0.05); neck(0.12, 0.2, 0.25, st * 0.03);

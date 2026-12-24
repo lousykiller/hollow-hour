@@ -514,20 +514,21 @@ function createThorne({ quality = 2 } = {}) {
         want.h = 1.75; want.w = 1.2; want.white = 0.9; want.wild = 1; break;
       }
       case 'listen': {
-        torso(-0.08, -0.12, -0.06); bend('neck', -0.05, 0.25, 0); bend('head', 0.05, 0.2, -0.38);
-        P.mov('hips', 0, -0.05, 0);
-        for (const [S, k] of SIDES) { arm(S, -0.08, 0.3, 0.45, 0.16, S === 'R' ? 0.22 : 0.05); leg(S, k > 0 ? 0.18 : -0.12, k > 0 ? -0.05 : -0.18, 0, 0.05); }
-        tails(1); hang(Math.sin(t * 0.9) * 0.015, 0.2, 0.15);
+        // he stands, but he is not a post: the weight goes over from one boot to the other, the back breathes, and the lantern comes round to whatever that was
+        const sw = Math.sin(t * 0.8), far = Math.sin(t * 0.47); torso(-0.08 + 0.012 * br, -0.12 - 0.03 * br, -0.06 - 0.02 * br); P.rot('spine', 0, 0.07 * far, 0.02 * sw); bend('neck', -0.05, 0.25 + 0.08 * far, 0); bend('head', 0.05, 0.2 + 0.2 * far, -0.38 + 0.04 * sw);
+        P.mov('hips', 0.035 * sw, -0.05 - 0.008 * br, 0);
+        for (const [S, k] of SIDES) { arm(S, -0.08 + 0.03 * br, 0.3 + 0.05 * Math.sin(t * 1.3 - 0.6 - k * 0.3), 0.45 + 0.07 * Math.sin(t * 1.3 - 1.2 - k * 0.3), 0.16, S === 'R' ? 0.22 + 0.05 * br : 0.05); leg(S, k > 0 ? 0.18 : -0.12, k > 0 ? -0.05 : -0.18, 0, 0.05); P.rot('th' + S, 0, 0, -0.028 * sw); P.rot('ft' + S, 0, 0, 0.028 * sw); }
+        tails(1, 0.02 * sw); hang(Math.sin(t * 1.7) * 0.05, 0.2, 0.15 + Math.sin(t * 1.1) * 0.06);
         want.h = 1.05 + Math.sin(t * 6) * 0.04; want.w = 0.85; break;
       }
       case 'puzzled': {
         const sw = Math.sin(t * 1.9); scratch = Math.sin(t * 11) * (Math.sin(t * 1.4) > -0.3 ? 1 : 0);
-        torso(0.02, 0, 0.02); bend('neck', 0.02, 0, 0.1); bend('head', 0.02, sw * 0.12, 0.3 + sw * 0.05);
-        arm('L', -0.05, 0.15, 0.25, 0.1, 0.1 + Math.pow(Math.max(0, Math.sin(t * 2.6)), 8) * 0.25);
+        torso(0.02, -0.025 * br, 0.02 - 0.02 * br); P.rot('spine', 0, 0.05 * sw, 0.03 * sw); P.mov('hips', 0.03 * sw, -0.006 * br, 0); bend('neck', 0.02, 0, 0.1); bend('head', 0.02, sw * 0.12, 0.3 + sw * 0.05);
+        arm('L', -0.05 + 0.03 * sw, 0.15 + 0.06 * Math.sin(t * 1.9 - 0.6), 0.25 + 0.09 * Math.sin(t * 1.9 - 1.1), 0.1, 0.1 + Math.pow(Math.max(0, Math.sin(t * 2.6)), 8) * 0.25);
         // right arm up, the blade tip worrying at the brim
         aim('R', [0.8, 0.12, -0.58], [-0.22, 0.95, -0.2 + scratch * 0.03], [-0.85, 0.5 + scratch * 0.14, 0.05]); P.rot('saR', 0, 0, 0.04); P.rot('sbR', 0, 0, -0.04);
-        for (const [S, k] of SIDES) leg(S, k > 0 ? 0.06 : -0.02, k > 0 ? 0 : -0.05, 0, 0.06);
-        tails(1); hang(0, -0.12 + sw * 0.1, sw * 0.85);
+        for (const [S, k] of SIDES) { leg(S, k > 0 ? 0.06 : -0.02, k > 0 ? 0 : -0.05, 0, 0.06); P.rot('th' + S, 0, 0, -0.024 * sw); P.rot('ft' + S, 0, 0, 0.024 * sw); }
+        tails(1, 0.02 * sw); hang(0.04 * sw, -0.12 + sw * 0.1, sw * 0.85);
         want.h = 0.75 + Math.sin(t * 8) * 0.1; want.w = 0.85; break;
       }
       case 'lunge': {
@@ -559,11 +560,11 @@ function createThorne({ quality = 2 } = {}) {
       }
       case 'rest': {
         lapWant = 1; bloom = 1;
-        P.mov('hips', 0, -1.13 + br * 0.006, 0.18); torso(0.06, -0.14, -0.1 + br * 0.015);
-        bend('neck', -0.18); bend('head', -0.16, Math.sin(t * 0.3) * 0.08, 0.16);
-        for (const [S, k] of SIDES) { arm(S, 0.3, 1.35, 1.75, 0.2, 0.02, -0.25); leg(S, 1.42, 1.56, k > 0 ? 0.25 : 0.05, k > 0 ? 0.24 : 0.14); }
+        P.mov('hips', 0, -1.13 + br * 0.006, 0.18); torso(0.06, -0.14 + br * 0.025, -0.1 + br * 0.03); P.rot('spine', 0, 0, 0.025 * Math.sin(t * 0.6));
+        bend('neck', -0.18 - br * 0.02); bend('head', -0.16, Math.sin(t * 0.3) * 0.14, 0.16 + 0.04 * Math.sin(t * 0.6));
+        for (const [S, k] of SIDES) { arm(S, 0.3 + 0.02 * br, 1.35 + 0.03 * br, 1.75 + 0.04 * Math.sin(t * 0.9 + k), 0.2, 0.02, -0.25); leg(S, 1.42, 1.56, k > 0 ? 0.25 : 0.05, k > 0 ? 0.24 : 0.14); }
         P.rot('tailB', -1.72); P.rot('tailL', 1.55, 0, -0.45); P.rot('tailR', 1.55, 0, 0.45);
-        hang(0, 0.03, 0);
+        hang(0, 0.03, 0.05 * Math.sin(t * 0.8));
         want.h = 0.6 + Math.sin(t * 2) * 0.02; want.w = 0.85; break;
       }
       default: { // walk and idle: a slow, heavy, dragging stride

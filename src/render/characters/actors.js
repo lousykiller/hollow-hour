@@ -299,7 +299,7 @@ export function createActors(scene, opts = {}) {
   // near you, gone by nine metres. Not the sheeted figure and not the guests: those are meant to pass for furniture. The false dancers
   // have it too, or it would tell you which one is Latch.
   const PLAIN = new Set(['sheet', 'coat', 'topiary']);
-  function stand(e, r, d) { if (PLAIN.has(e.kind)) return; const want = r.ghost ? 0 : smooth(9, 4, e.d) * (1 - clamp(e.lit, 0, 1)) * (e.kind === 'hush' ? 0.45 : 1); e.stand = (e.stand || 0) + (want - (e.stand || 0)) * Math.min(1, d * 4); for (const m of e.c.materials) { const u = m.userData.u; if (u?.uStand) u.uStand.value = e.stand; } }
+  function stand(e, r, d) { if (PLAIN.has(e.kind)) return; const fine = q0() || e.kind === 'hush', want = r.ghost ? 0 : (fine ? smooth(9, 4, e.d) : smooth(18, 9, e.d)) /* the plainest picture has no light in the air to stand against, so everybody but her starts further off and never quite goes */ * (1 - clamp(e.lit, 0, 1) * (fine ? 1 : 0.4)) * (e.kind === 'hush' ? 0.45 : 1); e.stand = (e.stand || 0) + (want - (e.stand || 0)) * Math.min(1, d * 4); for (const m of e.c.materials) { const u = m.userData.u; if (u?.uStand) u.uStand.value = e.stand; } }
   // ABOUT TO STRIKE. The house is dark and the hands are low, so the warning is in the head: the fire behind the cook's grate, the lamps on the coat
   // stand, the clock in the Keeper's face, the gardener's lantern. It swells while he winds up and is brightest just before. When it goes out, move.
   const TELL = { nettle: [0xc9dcff, 0.85, r => r.mode === 'inspect' ? 0 : (r.crack || 0) * 1.1, 0.5], // hers is not a strike coming: it is how far her face has come open, and there is something pale behind it
