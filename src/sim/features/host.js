@@ -20,6 +20,7 @@ const BEAT = {
 };
 const DIAL = { x: 0, y: 7.2, z: 0.6 }; // the great clock's face
 export const HOST = { early: 0.7, fade: 1.1, hunt: 11 };
+export const SINK = { line: 'a1_voice_balcony_1', from: 2.7, to: 4.9, glow: 0.22 }; // "We call her the Hush." Even his lamp does not like the name
 const CALM = { suet: 'suet_rest', nettle: 'nettle_rest', thorne: 'thorne_rest', latch: 'latch_rest' };
 const up = s => Object.values(s.players).filter(p => p.st === 'ok' || p.st === 'hidden'), inRoom = (s, r) => up(s).filter(p => p.room === r);
 
@@ -54,7 +55,7 @@ export const host = {
     const s = api.state, z = (s.puz.host ??= { room: null, off: 0 }), n = s.npcs.host; let w = wanted(api);
     if (n && !n.off) { // lit. He stays where he is as long as somebody is there to see him
       if (!w || w.room && w.room !== z.room || !inRoom(s, z.room).length || n.shy && up(s).some(p => Math.hypot(n.x - p.x, n.z - p.z) < n.shy) || danger(s, n.x, n.y, n.z, z.room, api.world)) { n.glow = 0; n.off = 1; z.off = s.t; return; }
-      n.stage = left(api, z.room); n.mode = w.mode; if (w.look) n.look = w.look; else delete n.look; return;
+      const v = s.voice, u = v?.id === SINK.line ? s.t - v.at : -1; n.glow = u >= SINK.from && u < SINK.to ? SINK.glow : 1; n.stage = left(api, z.room); n.mode = w.mode; if (w.look) n.look = w.look; else delete n.look; return;
     }
     if (n) { if (s.t - z.off > HOST.fade) delete s.npcs.host; return; }
     if (!w) return; const count = r => inRoom(s, r).length, room = w.room || Object.keys(SPOTS).filter(count).sort((a, b) => count(b) - count(a))[0], at = room && count(room) && place(api, room); if (!at) return;

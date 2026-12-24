@@ -46,7 +46,7 @@ export const STEPS = [
   { id: 'a1_cards', enter(api) { sayLater(api, [4, 'a1_voice_wren'], [8.5, 'a1_sage_children']); },
     during(api) { if (!F(api).cards_told && anyIn(api, 'dining')) { flag(api, 'cards_told'); const w = Math.max(1, ...api.state.puz.later.map(l => l.at - api.t + 3.5)); sayLater(api, [w, 'a1_voice_table', null, 'a1_cards'], [w + 5, 'host_cards', null, 'a1_cards']); } },
     done: api => F(api).places_done, solve: places.solve, exit: api => { api.give('tuning_key'); api.toast('tuning_key'); sayLater(api, [2, 'a1_voice_table_done']); } },
-  { id: 'a1_piano', enter(api) { const it = api.state.puz.items; if (it.k_welly === 'k_welly') { it.k_welly = 'k_welly_in'; sayLater(api, [40, 'boot_in']); } }, lines: [[14, 'a1_wren_kid']], done: api => F(api).piano_done, solve: piano.solve },
+  { id: 'a1_piano', enter(api) { const it = api.state.puz.items; if (it.k_welly === 'k_welly') { it.k_welly = 'k_welly_in'; sayLater(api, [40, 'boot_in']); } }, lines: [[14, 'a1_wren_kid'], [34, 'a1_wren_hush']], done: api => F(api).piano_done, solve: piano.solve },
   { id: 'a1_door', done: api => F(api).key_jam, solve: kdoor.solve },
   { id: 'a1_hunt', done: api => F(api).kitchen_open && (F(api).hunt1_done || !api.state.chase), solve: kdoor.solve, exit(api) { api.checkpoint('n_kitchen'); if (!P(api).some(p => p.stats.naps)) api.badge('stayed_in_the_light'); sayLater(api, [3, 'c1_safe']); } },
 
