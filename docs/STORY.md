@@ -75,7 +75,7 @@ The owner's idea: the first room inside must make it plain that time has stopped
 
 1. **In the title scene.** The door slams and the lamps go. Silence. The camera goes up to the dial. The second hand strains toward the next mark, bending, trembling, and is dragged back. Then again. The third time is the hardest: everything hanging in the hall shivers with it. From nowhere, warm: `host_clock_1`. It is dragged back. `host_clock_2`. The card 3:07 belongs to this moment. Then the scene ends as it did, with somebody on the balcony.
 2. **Straight after,** he lights up: "Guests! At this hour." It is always this hour. Then: "I keep the time here." He means it. Nobody notices until act 6.
-3. **It creaks. It never ticks.** The first tick of the night belongs to `a5_wind`.
+3. **It creaks. It never ticks.** The first tick of the night belongs to `a5_wind`, and until then no clock in the house strikes either. When the power comes on in act 2, the tower creaks: that clock tries too. After act 5 clocks may strike, so One More Minute keeps its two.
 4. **It never stops trying,** whoever is or is not looking, and it needs no more words. When she is in the hall it does not dare. When she has gone through the wall, the hand is the first thing that moves.
 5. **It gets a little further each time somebody is released:** one second after Suet, two after Nettle, three after Thorne, four after Latch. Then it is dragged back as always. Nobody mentions it. The minute hand stays on 3:07 until 3:08.
 
