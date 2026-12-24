@@ -51,7 +51,7 @@ Format: palette. **Big shape.** Props. *Story you can read without words.* Moves
 
 **Servant Stair.** Torn striped paper, rope handrail. **The servants' bells on their springs, climbing with the steps.** One small window at the top of the well. Laundry line, buckets, boot rack, mouse hole with a tiny door. *Children's heights scratched low, a butler's note above: "I did not see this."*
 
-**Cellar Stair and Cellar.** A brick vault over the steps, chalk numbers counting down, coal hands, two sagging pipes. **A furnace with a face, square in front of the arch, so it is what you walk down to.** Wine racks forming the dead end, fuse box, steam pipes and valve wheel, coal heap, barrels, preserves, drain. *The post with forty height marks, all "Pip, 8".* Ankle mist, drips, a rat that runs from light. Changes: power brings buzzing cage lamps.
+**Cellar Stair and Cellar.** A brick vault over the steps, chalk numbers counting down, coal hands, two sagging pipes. **A furnace with a face, square in front of the arch, so it is what you walk down to.** Wine racks forming the dead end, fuse box, steam pipes and valve wheel, coal heap, barrels, preserves, drain. *The post with forty height marks, all "Pip, 8".* **At the dark east end of the north aisle, a wall of chalk numbers, one to ninety-nine, rubbed out and begun again, up to the ceiling. Never a hundred.** One More counts there (anchor `ce_count_spot`): a worn patch in the brick at a child's height, two clean soles in the dust. Ankle mist, drips, a rat that runs from light. Changes: power brings buzzing cage lamps.
 
 **West Hall.** Faded blue paper, long runner. **A bath that came through the ceiling, hanging in the moonlight.** Row of children's portraits, faces to the wall. Night-light, wardrobe, toilet door ajar, lamp brackets shaped like hands, window seat. *Pale rectangles where portraits have been moved closer to the stairs.* Changes: portraits flip as she passes.
 
@@ -69,7 +69,7 @@ Format: palette. **Big shape.** Props. *Story you can read without words.* Moves
 
 **Ballroom.** Midnight blue, tarnished gold, moonlit parquet. **A fallen chandelier in the middle of a mirror-lined hall.** Tall arched windows, bandstand with waiting instruments, chairs along the walls, fallen garland, coat check, a cake a hundred years old. *Balloons still in the air.* Mirrors show 1926.
 
-**Workshop.** Brass, lamp black, oilcloth. **The back of the great clock, gears three metres across, all stopped but one.** Projector and screen, workbench, speaking-tube hub, cylinder rack, jars labelled with children's names, lift cage. *A tiny pair of clockwork shoes, size for eight.* The gears tremble at a heartbeat. The jars glow and dim with it.
+**Workshop.** Brass, lamp black, oilcloth. **The back of the great clock, gears three metres across, all stopped but one.** Projector and screen, workbench, speaking-tube hub, cylinder rack, jars labelled with children's names, lift cage. *A tiny pair of clockwork shoes, size for eight.* Over the bench, five china faces on pegs, each further on than the last: Sage, Ivy, Dex, Milo, and Wren, who is finished. Each time everybody looks away, one more has eyes. The gears tremble at a heartbeat. The jars glow and dim with it.
 
 **Clock Tower.** Brass on storm sky. **Four glass clock faces, one per wall, with the blizzard behind them.** Bells, gear floor with a safe ring, minute hand, lenses, sofa-sized counterweights. Changes: lights die, then dawn through the east face, and the snow falls.
 

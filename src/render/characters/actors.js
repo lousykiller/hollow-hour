@@ -260,7 +260,7 @@ export function createActors(scene, opts = {}) {
     if (e.kind === 'cleaver') { c.root.position.set(r.x, r.y || 0, r.z); c.root.rotation.y = (r.yaw || 0) + PI / 2; c.u.uLit.value = e.lit; if (r.mode === 'stuck') c.spin.rotation.set(0, 0, -2.3 + 0.12 * Math.sin(e.mt * 60) * Math.exp(-e.mt * 7)); else c.spin.rotation.z = -T * 19; return; }
     if (e.kind === 'topiary') { c.update(d, { x: r.x, y: 0, z: r.z, yaw: r.yaw, grow: e.grow ??= s.flags?.topiary || 0, look: null, seen: true, lit: e.lit, tint: e.tint }); return; }
     if (c.briar) { poseBriar(e, r, d, camera); return; }
-    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, marks[e.pid]?.lit || 0, 1.15 * (e.tell || 0), s.boss?.pull && s.boss.id === e.kind ? 0.85 * smooth(-1, 0.6, s.boss.pull.t) : 0), tint, speed: e.sp };
+    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, mine && !view.shot ? 0.45 : 0 /* the one you play is never a black shape in front of you */, marks[e.pid]?.lit || 0, 1.15 * (e.tell || 0), s.boss?.pull && s.boss.id === e.kind ? 0.85 * smooth(-1, 0.6, s.boss.pull.t) : 0), tint, speed: e.sp };
 
     if (r.who) { mimic(e, r, s, d, base); return; }
     if (e.group === 'p' || human.has(e.kind)) { // people

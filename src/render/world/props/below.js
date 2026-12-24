@@ -6,6 +6,7 @@ import cellar from './below_cellar.js';
 import tun from './below_tun.js';
 import stairs from './below_stairs.js';
 import flight from './below_flight.js';
+import { countwall } from './one_more.js';
 import { carve } from './below_carve.js';
 // how each piece is carved: narrow feet, heavy heads, nothing square
 const CARVE = {
@@ -15,5 +16,5 @@ const CARVE = {
   furnace: { base: 0.84, top: 1.08, lean: 0.12, h: 2.2 }, winerack: { base: 0.97, top: 1.015, lean: 0.08, tilt: 0.006 }, fusebox: { lean: 0.05, tilt: 0.06 }, preserves: { base: 0.84, top: 1.08, lean: 0.08, tilt: 0.06, nod: 0.05 }, heightpost: { lean: 0.09, base: 1.2, top: 0.85 }, hidebarrel: { base: 0.84, top: 1.03, lean: 0.05, tilt: 0.05 },
   bootrack: { base: 0.86, top: 1.05, lean: 0.04, tilt: 0.06 }, souptable: { base: 0.95 }, tinytable: { base: 0.9 },
 };
-const all = { ...kitchen, ...supper, ...shared, ...cellar, ...tun, ...stairs, ...flight };
+const all = { ...kitchen, ...supper, ...shared, ...cellar, ...tun, ...stairs, ...flight, countwall };
 export default Object.fromEntries(Object.entries(all).map(([k, m]) => [k, typeof m === 'function' ? Object.assign(carve(m, CARVE[k]), m) : m]));

@@ -2,6 +2,7 @@
 import { WORLD_TEXT } from '../../../shared/text/world.js';
 import { TAU, clamp, mix, write, specks, facing, frame, eyesOf } from './grand_kit.js';
 import { HOURS, birthday, pipPose, today } from './grand_pictures.js';
+import { dealt, FIRST } from '../../../shared/deal.js';
 const T = WORLD_TEXT.grand, OX = [0.4, 0.07, 0.06];
 const pupil = (b, r) => { b.cut('soot', Array.from({ length: 9 }, (_, i) => [Math.cos(i / 9 * TAU) * r, Math.sin(i / 9 * TAU) * r * 1.15]), 0, 0.001, { color: [0.12, 0.09, 0.11], sides: false }); b.cut('glowA', [[-0.5, 0.25], [-0.12, 0.25], [-0.12, 0.62], [-0.5, 0.62]].map(([x, y]) => [-x * r, y * r]), -0.0015, -0.001, { color: [0.5, 0.5, 0.52], sides: false }); };
 /** The same picture on a smaller canvas. */
@@ -52,7 +53,8 @@ const props = {
 
 };
 for (let i = 0; i < 4; i++) props['ga_painting_' + (i + 1)] = P => { // one hour of a small girl's day. It lights when the house remembers what time is
-  const { B, w, h, d } = P, z = d / 2, fw = 0.1, pw = w - fw * 2 + 0.02, ph = h - fw * 2 + 0.02; B.card('paint', P.paint('g_hour' + i, 126, 168, small(HOURS[i], 0.875)), 0, h / 2, z - 0.015, pw, ph); frame(B, 'brass', 0, h / 2, z, pw - 0.02, ph - 0.02, fw + 0.01, 0.075, { color: [0.72, 0.55, 0.36] }); crest(B, h - 0.03, z - 0.035, 0.9, [0.72, 0.55, 0.36]); lampOver(P, h - 0.02, z, 0.42, 1.15);
+  const { B, w, h, d } = P, z = d / 2, fw = 0.1, pw = w - fw * 2 + 0.02, ph = h - fw * 2 + 0.02; // which hour hangs over which clock is dealt every game
+  B.card('paint', P.dealt('g_hour' + i, 126, 168, s => dealt(s).hours[i], h => small(HOURS[FIRST.hours.indexOf(h)], 0.875)), 0, h / 2, z - 0.015, pw, ph); frame(B, 'brass', 0, h / 2, z, pw - 0.02, ph - 0.02, fw + 0.01, 0.075, { color: [0.72, 0.55, 0.36] }); crest(B, h - 0.03, z - 0.035, 0.9, [0.72, 0.55, 0.36]); lampOver(P, h - 0.02, z, 0.42, 1.15);
   const gold = P.part('gold', [0, 0, 0], () => { P.halo(0, h / 2, z - 0.1, 1.9, 'base', 0.5); }, { hidden: true }); P.when(S => !!S.flags.gallery_done, v => { gold.visible = v; });
 };
 export default props;

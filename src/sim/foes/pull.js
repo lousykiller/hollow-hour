@@ -4,10 +4,9 @@
 // put the phone down holds nobody up. What he promised still hangs over him afterwards, by finer threads: that is what his case is for.
 // state.boss.pull = { t, n, q: [0..1 per string], who: {pid: which string is in their hands}, end }. Drawn by render/characters/strings.js.
 import { PULL } from '../../shared/foes.js';
-import * as lib from '../features/lib.js';
+import { effort } from '../features/lib.js'; // how well the thumb is pulling, 0 to about 1.2; a plain hold is 1
 import { list, size, clamp } from './util.js';
 
-const effort = (api, pid) => lib['effort']?.(api, pid) ?? 1;   // how well the thumb is pulling, 0 to about 1.3; a plain hold is 1
 const ID = 'pull:string';
 /** Call every step once he is beaten. True when the last string is down: only then does his fight end. */
 export function pulled(api, f, dt) {

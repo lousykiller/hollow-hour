@@ -1,10 +1,9 @@
 // Goodnight: the place cards, the piano, the kitchen door.
-import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater, cool, again } from './lib.js';
+import { P, key, panel, nearP, SONG, flag, doorPos, find, stepT, is, sayLater, cool } from './lib.js';
+import { dealt } from '../../shared/deal.js';
 
 export const SEATS = { n: 'di_seat_1', s: 'di_seat_2', w: 'di_seat_3', e: 'di_seat_4' };
-export const PLACES = { n: 'alistair', s: 'odette', w: 'nettle', e: 'pip' };
-const PLACES2 = { ...PLACES, n: 'odette', s: 'alistair' };
-export const placesOf = s => (again(s) ? PLACES2 : PLACES);
+export const placesOf = s => dealt(s).places;
 export const places = {
   id: 'places',
   init(api) { api.state.puz.places = { seats: { n: null, s: null, w: null, e: null } }; },
@@ -82,12 +81,20 @@ export const piano = {
 };
 
 // First try jams and starts the hunt. After the run, force it while she closes in.
+const STUCK_AT = 1.5, STUCK_S = 0.9;   // finding the turn again takes a real thumb about a second, so by hand the count is one shorter
 export const kdoor = {
   id: 'kdoor',
   prompts(api, pid, out) {
     const l = api.state.doors.d_kitchen; if (!l?.locked) return; const p = { ...doorPos('d_kitchen'), h: 1.2 };
-    if (is(api, 'a1_hunt')) { if (kdoor.ready(api)) P(api, pid, out, 'kdoor', 'force', p, 'FORCE THE KEY', { hold: 4, icon: 'key', pri: 9 }); return; }
+    if (is(api, 'a1_hunt')) { if (kdoor.ready(api)) P(api, pid, out, 'kdoor', 'force', p, 'FORCE THE KEY', { hold: api.state.players[pid].hand !== undefined ? 3 : 4, icon: 'key', pri: 9 }); return; }
     P(api, pid, out, 'kdoor', 'try', p, api.has('kitchen_key') ? 'Unlock the kitchen' : 'Kitchen: locked', { icon: api.has('kitchen_key') ? 'key' : 'lock', pri: 3 });
+  },
+  /** Halfway round it sticks, once, for as long as you can hold your breath. The whole thing takes as long as it did before there was a jam. */
+  hold(api, pid, pr, t) {
+    if (pr !== 'kdoor:force') return; const h = api.state.players[pid].hold, f = api.state.flags, d = doorPos('d_kitchen'); if (!f.key_stuck && t < STUCK_AT) return;
+    if (!f.key_stuck) { flag(api, 'key_stuck', api.t); api.sfx('rattle', d.x, 1, d.z); api.sfx('clunk', d.x, 1, d.z); h.stuck = 1; }
+    if (!h.stuck) return; if (api.t - f.key_stuck < STUCK_S) { h.t = STUCK_AT + api.t - f.key_stuck; return; }
+    h.stuck = 0; if (api.state.players[pid].hand !== undefined) h.w = h.m = 0;   // and round again
   },
   ready: api => !!api.state.flags.c1_door || (!api.state.chase && stepT(api) > 4),
   use(api, pid, pr) {

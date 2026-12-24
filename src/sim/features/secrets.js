@@ -1,4 +1,5 @@
 // The telephone, hidden ducks, and giving keepsakes back.
+import { FURNITURE } from '../../shared/props.js';
 import { P, key, panel, nearP, flag, act, found, is, nearest, shuffle } from './lib.js';
 import { SCRIPT } from '../../shared/script.js';
 import { KEEPSAKES } from '../../shared/text/puzzles.js';
@@ -65,6 +66,25 @@ export const kindness = {
   },
   use(api, pid, pr) {
     const k = key('kindness', pr), z = api.state.puz.kind, q = KIND[k]; if (!q || z[k] || !holds(api, q.item)) return; const late = is(api, 'a7_dawn'); if (!late && !q.at(api)) return;
-    z[k] = 1; api.take(q.item); api.stat(pid, 'kind', 1); api.say(late ? 'kind_plate' : 'kind_' + k); if (Object.keys(KIND).every(i => z[i])) api.badge('good_morning');
+    z[k] = 1; if (k === 'guest') api.state.flags.guest_set = api.t; api.take(q.item); api.stat(pid, 'kind', 1); api.say(late ? 'kind_plate' : 'kind_' + k); if (Object.keys(KIND).every(i => z[i])) api.badge('good_morning');
+  },
+};
+
+// New faces over the workshop bench, one for each of you. The first to find their own says so, once a night: before the picture runs, or while they look for something to give her afterwards.
+const PEGS = FURNITURE.find(p => p.id === 'ws_faces'), ROW = ['sage', 'ivy', 'dex', 'milo', 'wren'];
+export const FACE_AT = Object.fromEntries(ROW.map((who, i) => [who, { x: PEGS.x, y: PEGS.y, z: PEGS.z + (i - 2) * PEGS.w / ROW.length }]));
+const turned = (p, a) => { const d = Math.hypot(a.x - p.x, a.z - p.z) || 1; return (-Math.sin(p.yaw) * (a.x - p.x) - Math.cos(p.yaw) * (a.z - p.z)) / d; };
+/** Which face is in the middle of what this player sees, if any. */
+export function faceSeen(p) {
+  if (p.st !== 'ok' || p.room !== 'workshop' || Math.hypot(p.x - PEGS.x, p.z - PEGS.z) > 2.8) return null;
+  const who = ROW.reduce((a, b) => (turned(p, FACE_AT[b]) > turned(p, FACE_AT[a]) ? b : a)); return turned(p, FACE_AT[who]) > 0.95 ? who : null;
+}
+export const faces = {
+  id: 'faces',
+  init(api) { api.state.puz.faces = { t: {}, said: 0 }; },
+  step(api, dt) {
+    const s = api.state, z = s.puz.faces; if (!z || z.said || s.act !== 6 || s.chase || s.boss || s.scene) return;
+    if (is(api, 'a6_film') ? s.puz.film.p > 0 || s.puz.film.turn : !is(api, 'a6_give') || !s.puz.items.cyl_blank) return;
+    for (const [pid, p] of Object.entries(s.players)) { z.t[pid] = faceSeen(p) === p.char && p.char ? (z.t[pid] || 0) + dt : 0; if (z.t[pid] >= 0.5 && api.quiet()) { z.said = 1; api.say('om_faces', { who: pid }); return; } }
   },
 };

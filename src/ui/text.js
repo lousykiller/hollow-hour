@@ -14,7 +14,7 @@ export const SPEAKERS = {
   milo: ['Milo', '#f0b93f'], sage: ['Sage', '#86cba0'], dex: ['Dex', '#f0877b'], ivy: ['Ivy', '#c5a6ee'], wren: ['Wren', '#ffdf5a'],
   pip: ['Pip', '#fff0d2'], voice: ['The Voice', '#e2b272'], keeper: ['The Keeper', '#e2b272'], keeperDark: ['The Keeper', '#ff7a5c'],
   nettle: ['Nanny Nettle', '#d9e3ea'], suet: ['Cook Suet', '#e59a63'], latch: ['Mr. Latch', '#a9b9d6'], odette: ['Odette', '#bcd9e6'], hush: ['The Hush', '#bcd9e6'],
-  thorne: ['Thorne', '#a7bd74'], portrait: ['A portrait', '#cdb98d'], house: ['', '#cdb98d'],
+  thorne: ['Thorne', '#a7bd74'], portrait: ['A portrait', '#cdb98d'], house: ['', '#cdb98d'], onemore: ['', '#cfd8d2'],
 };
 
 export const PHRASES = [
@@ -32,6 +32,11 @@ export const ACTS = [
 // Where each act starts, for the chapter list. Places only: the list is a spoiler already.
 export const PLACES = ['The van and the front gate', 'The foyer', 'The kitchen and the cellar', 'Upstairs, the west wing', 'The glasshouse and the maze', 'The library and the ballroom', 'Behind the great clock', 'The top of the tower'];
 export const ORDINAL = ['Prologue', 'Act One', 'Act Two', 'Act Three', 'Act Four', 'Act Five', 'Act Six', 'The End'];
+
+/** A kept night in one line. act 7 is a spoiler by its name, so it goes by its place. */
+export const nightLine = n => `${n.act > 6 ? PLACES[7] : `${ORDINAL[n.act]}, ${ACTS[n.act][0]}`}. ${n.solo ? 'Alone' : 'With friends'}`;
+/** When it was: Tuesday, 10:45 PM, or a date once that would be unclear. */
+export const nightWhen = at => { const d = new Date(at), far = Date.now() - at > 6 * 864e5; return `${d.toLocaleDateString('en-US', far ? { month: 'long', day: 'numeric' } : { weekday: 'long' })}, ${d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}`; };
 
 export const TIPS = [
   'Push the stick gently to sneak. Sneaking makes no noise at all.',

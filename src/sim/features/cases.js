@@ -39,15 +39,13 @@ export const cases = {
     if (canChoose(api, id)) P(api, pid, out, 'cases', 'choose', where(api, id), 'What do they need?', { icon: 'heart', pri: 7, r: 2.8 });
     if (z.ready && !z.done && id === 'nettle') P(api, pid, out, 'cases', 'watch', 'nu_rocker', 'Take the watch', { icon: 'eye', pri: 7, hold: 99, p: z.p });
     if (z.ready && !z.done && id === 'thorne') { const w = where(api, id); P(api, pid, out, 'cases', 'read', w, 'Read it to him', { icon: 'sheet', pri: 7, hold: 99, r: 3, p: z.p }); if (Object.values(api.state.players).filter(p => p.st === 'ok').length > 1) if (Object.values(api.state.players).some(p => p.hold?.id === 'cases:read')) P(api, pid, out, 'cases', 'light', w, 'Hold a light up for them', { icon: 'flame', pri: 6, hold: 99, r: 3, p: z.p }); }
-    if (z.ready && !z.done && id === 'latch') { const n = api.state.npcs.pip; if (n && !z.hand) P(api, pid, out, 'cases', 'hand', { x: n.x, y: n.y, z: n.z, h: 0.9 }, "Take Pip's hand", { icon: 'hand', pri: 7 }); else if (n && z.ask && !z.took && !z.hand2 && z.hand !== pid) P(api, pid, out, 'cases', 'hand2', { x: n.x, y: n.y, z: n.z, h: 0.9 }, 'Take her other hand', { icon: 'hand', pri: 7 }); }
+    if (z.ready && !z.done && id === 'latch') { const n = api.state.npcs.pip, o = { icon: 'hand', pri: 7, hold: 99, r: 3, p: 1 }; if (n && (!z.hand || z.hand === pid)) P(api, pid, out, 'cases', 'hand', { x: n.x, y: n.y, z: n.z, h: 0.9 }, "Take Pip's hand", o); else if (n && z.ask && (!z.took || z.two === pid) && (!z.hand2 || z.hand2 === pid)) P(api, pid, out, 'cases', 'hand2', { x: n.x, y: n.y, z: n.z, h: 0.9 }, 'Take her other hand', o); }
   },
   use(api, pid, pr) {
     const k = key('cases', pr), id = caseNow(api); if (!k || !id) return; const c = CASE[id], z = Z(api, id), a = api.anchors[c.truth];
     if (k === 'truth' && canTake(api, id)) { z.truth = 1; api.give('truth_' + id); api.toast('truth_' + id); api.sfx('pickup_gold', a.x, a.y + 1, a.z); api.stat(pid, 'solves', 1); find(api, pid, 'note_case_' + id); api.emit({ t: 'note', id: 'note_case_' + id }); c.note.forEach((n, i) => sayLater(api, [0.5 + i * 5, n])); }
     if (k === 'replay' && canReplay(api, id)) { const s = api.anchors[c.spot]; z.replay = 1; api.sfx('gold_replay', s.x, s.y + 1, s.z); api.scene('replay_' + id, REPLAY_S, { id, x: s.x, y: s.y, z: s.z }); }
     if (k === 'choose' && canChoose(api, id)) for (const p of voters(api, id)) api.emit({ t: 'puzzle', k: 'case', open: 1, case: id, to: p });   // everybody standing here decides together
-    if (k === 'hand' && z.ready && !z.done && !z.hand && api.state.npcs.pip) { const n = api.state.npcs.pip; z.hand = pid; api.sfx('small_gasp', n.x, 1, n.z); n.on = pid; z.from ??= { x: n.x, y: n.y, z: n.z }; }
-    if (k === 'hand2' && z.ask && !z.hand2 && z.hand && z.hand !== pid && api.state.npcs.pip) { const n = api.state.npcs.pip; z.hand2 = pid; n.on2 = pid; api.sfx('small_gasp', n.x, 1, n.z); }
   },
   puz(api, pid, a) { // {pick}: one vote each, and you may change your mind
     const id = caseNow(api); if (!id || !canChoose(api, id) || !CASE[id].picks.includes(a?.pick) || !nearP(api, pid, where(api, id), VOTE_R)) return; const z = Z(api, id); z.votes[pid] = a.pick; z.vt ??= api.t; cases.tally(api, id);
@@ -84,14 +82,17 @@ export const cases = {
     const now = caseNow(api), c = now && Z(api, now); if (c && canChoose(api, now)) cases.tally(api, now); if (c?.ready && !c.done) { if (now === 'nettle') cases.watching(api, dt); if (now === 'thorne') cases.reading(api, dt); }
     const L = Z(api, 'latch'), n = S.npcs.pip; if (!L.ready || !n?.case) return;
     if (L.done) { if (S.act > 5) delete S.npcs.pip; return; }
-    if (L.hand && !okP(api, L.hand)) { L.hand = null; n.on = null; n.mode = 'wait'; }     // fell asleep or left: she waits where she is, anyone may take over
+    // Her hand is there for as long as a thumb stays on it, the same way as on the minute hand at the very end. Let go, fall asleep or leave, and she waits where she is; anyone may take over.
+    const on = holding(api, 'cases:hand')[0] ?? null, on2 = holding(api, 'cases:hand2').find(q => q !== on) ?? null;
+    if (on !== (L.hand ?? null)) { L.hand = n.on = on; n.mode = 'wait'; if (on) { L.from ??= { x: n.x, y: n.y, z: n.z }; if (cool(api, 'hand_gasp', 6)) api.sfx('small_gasp', n.x, 1, n.z); } }
+    if (on2 !== (L.hand2 ?? null)) { L.hand2 = n.on2 = on2; if (on2) { L.two = on2; if (cool(api, 'hand_gasp', 6)) api.sfx('small_gasp', n.x, 1, n.z); } }
     if (!L.hand) return; const h = S.players[L.hand], to = where(api, 'latch');
     // It is a big floor. A little way out she stops and wants somebody on her other side, but only if somebody is there, and she does not insist.
-    if (L.hand2 && (!okP(api, L.hand2) || dist(n, S.players[L.hand2]) > 6)) { L.hand2 = null; n.on2 = null; }
     if (!L.ask && L.from && dist(n, L.from) > 2.2 && dist(n, to) > 4.5 && api.present().some(q => q !== L.hand && S.players[q].room === 'ballroom' && dist(S.players[q], n) < 14)) { L.ask = api.t; api.say('case_latch_other', { who: 'pip' }); }
     if (L.ask && !L.took && (L.hand2 || api.t - L.ask > HAND2_S)) L.took = 1; if (L.ask && !L.took) { n.mode = 'wait'; return; }
-    if (dist(n, h) > 1.1) { n.mode = 'walk'; walkTo(api, n, h, 3, dt); } else n.mode = 'wait';
-    if (dist(n, to) < 3.2) { cases.solved(api, 'latch', L.hand); L.hand = L.hand2 = null; n.on = n.on2 = null; n.mode = 'curtsy'; sayLater(api, [0.4, 'case_latch_pip_1'], [6, 'case_latch_pip_2'], [11.5, 'case_latch_pip_3'], [18, 'case_latch_pip_4']); }
+    const gap = Math.hypot(h.x - n.x, h.z - n.z); if (gap > 3.6) { n.mode = 'walk'; walkTo(api, n, h, 3.8, dt); } else if (gap > 0.95) {   // at arm's length, right behind you
+      n.mode = 'walk'; n._p = null; const k = Math.min(gap - 0.8, 3.9 * dt) / gap; n.x += (h.x - n.x) * k; n.z += (h.z - n.z) * k; n.yaw = Math.atan2(n.x - h.x, n.z - h.z); } else n.mode = 'wait';
+    if (dist(n, to) < 3.2) { const led = [L.hand, L.hand2]; cases.solved(api, 'latch', L.hand); for (const q of led) if (q) S.players[q].hold = null; L.hand = L.hand2 = null; n.on = n.on2 = null; n.mode = 'curtsy'; sayLater(api, [0.4, 'case_latch_pip_1'], [6, 'case_latch_pip_2'], [11.5, 'case_latch_pip_3'], [18, 'case_latch_pip_4']); }
   },
   // Taking the watch means watching. Look away from Pip and it starts to slip; something behind you would like you to.
   watching(api, dt) {
@@ -115,7 +116,9 @@ export const cases = {
     if (ph === 'release' && id === 'suet') return [{ go: 'ki_soup', hold: 'soup:eat', secs: 99, who: 'all' }];
     if (ph === 'release' && id === 'nettle') return [{ go: 'nu_rocker', hold: 'cases:watch', secs: 99, look: api.state.npcs.pip ? { x: api.state.npcs.pip.x, z: api.state.npcs.pip.z } : null }];
     if (ph === 'release' && id === 'thorne') return [{ go: at, hold: 'cases:read', secs: 99 }, ...(api.present().length > 1 ? [{ go: at, hold: 'cases:light', secs: 99 }] : [])];
-    if (ph === 'release' && id === 'latch') { const n = api.state.npcs.pip, two = n && z.ask && !z.took && api.present().find(q => q !== z.hand); if (two) return [{ pid: two, go: { x: n.x, y: n.y, z: n.z }, use: 'cases:hand2' }]; return z.hand || !n ? [{ go: at, wait: 1, who: z.hand ? 'all' : undefined }] : [{ go: { x: n.x, y: n.y, z: n.z }, use: 'cases:hand' }]; }
+    if (ph === 'release' && id === 'latch') { const n = api.state.npcs.pip, two = n && z.ask && !z.took && api.present().find(q => q !== z.hand); if (!n) return [{ go: at, wait: 1 }];
+      const by = { x: n.x, y: n.y, z: n.z }, ps = api.present(), one = z.hand ?? ps.reduce((a, q) => dist(api.state.players[q], n) < dist(api.state.players[a], n) ? q : a, ps[0]), other = two || z.hand2, lead = z.ask && !z.took ? undefined : at;   // lead: keep hold, and walk there with her
+      return ps.map(pid => pid === one ? { pid, go: by, hold: 'cases:hand', secs: 99, lead } : pid === other ? { pid, go: by, hold: 'cases:hand2', secs: 99, lead } : { pid, go: at, wait: 1 }); }
     return [{ go: at, wait: 1 }];
   },
 };
@@ -183,5 +186,8 @@ export const guestbook = {
 /** What the guest book may show. Pure over state. Each line is a text id. */
 export function bookPages(state) {
   const act = state.act, met = { suet: act >= 2, nettle: act >= 3, thorne: act >= 4, latch: act >= 5 };
-  return CASE_IDS.filter(id => met[id]).map(id => { const z = state.puz.case[id]; return { id, lines: ['gb_' + id + '_promise', ...(z.replay ? ['gb_' + id + '_wrong'] : []), ...(z.replay && (z.wrong > 1 || z.ready || z.done) ? ['gb_' + id + '_need'] : []), ...(z.lies ?? []).map(k => `gb_${id}_${k}`)], departed: state.flags[CASE[id].rest] ? 1 : 0 }; });
+  const out = CASE_IDS.filter(id => met[id]).map(id => { const z = state.puz.case[id]; return { id, lines: ['gb_' + id + '_promise', ...(z.replay ? ['gb_' + id + '_wrong'] : []), ...(z.replay && (z.wrong > 1 || z.ready || z.done) ? ['gb_' + id + '_need'] : []), ...(z.lies ?? []).map(k => `gb_${id}_${k}`)], departed: state.flags[CASE[id].rest] ? 1 : 0 }; });
+  // The toy signed in too, once somebody has said what it is called. What it needs is plain after the film, and it goes when everybody goes.
+  const f = state.flags; if (f.onemore_named) out.push({ id: 'onemore', lines: ['gb_onemore_promise', ...(f.film_done ? ['gb_onemore_wrong', 'gb_onemore_need'] : [])], departed: f.dawn ? 1 : 0 });
+  return out;
 }

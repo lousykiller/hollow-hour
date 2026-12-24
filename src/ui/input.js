@@ -126,7 +126,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
   function releaseAll() { for (const id of [...ptr.keys()]) drop(id, true); keys.clear(); vx = vy = 0; pinch = null; latch = false; jumpQ = false; }
 
   /** Bind an on-screen round button. press() on touch, release(cancelled, ms) after. */
-  function button(el, { press, release, steer = false }) {
+  function button(el, { press, release, move: drag, steer = false }) {
     el.addEventListener('touchstart', stop, { passive: false }); // no long press, no text selection, no double tap zoom
     el.addEventListener('pointerdown', e => {
       if (!enabled || e.button > 0) return;
@@ -135,11 +135,11 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
       mode(e.pointerType === 'mouse');
       if (el.hasPointerCapture?.(e.pointerId)) el.releasePointerCapture(e.pointerId);
       el.classList.add('down');
-      ptr.set(e.pointerId, { kind: 'btn', touch: e.pointerType === 'touch', steer, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), up: (c, ms) => { el.classList.remove('down'); release?.(c, ms); } });
+      ptr.set(e.pointerId, { kind: 'btn', touch: e.pointerType === 'touch', steer, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now(), drag, up: (c, ms) => { el.classList.remove('down'); release?.(c, ms); } });
       press?.(e);
     });
   }
-  const onMove = e => { const p = ptr.get(e.pointerId); if (p && !(p.kind === 'btn' && !p.steer)) move(e); };
+  const onMove = e => { const p = ptr.get(e.pointerId); if (p?.drag?.(e.clientX, e.clientY)) { p.x = e.clientX; p.y = e.clientY; return; } if (p && !(p.kind === 'btn' && !p.steer)) move(e); };
   const onUp = e => drop(e.pointerId, false), onCancel = e => drop(e.pointerId, true);
   const onMouse = e => { if (locked && enabled) turn(e.movementX, e.movementY, FEEL.lockX, FEEL.lockY); };
   const onLock = () => { locked = document.pointerLockElement === pad; root.classList.toggle('locked', locked); };
