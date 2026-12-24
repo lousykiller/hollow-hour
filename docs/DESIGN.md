@@ -88,7 +88,7 @@ Slam, chairs, balcony crossing, face at the window in lightning, cold-room door,
 Settings: Scares Full or Gentle (no loud stings, no face pops), reduce flashing, volume.
 
 ## Replay
-12 keepsakes with a short memory each; 14 badges; Nightmare mode after finishing; a different spawn for place cards, fuses, dolls and book order each run (seeded).
+12 keepsakes with a short memory each; 14 badges; Nightmare mode after finishing; every game is dealt afresh (see below).
 
 ## Owner additions (Rama, required)
 ### Chases: long, loud, and you can die
@@ -130,3 +130,39 @@ Steps that used to keep one player busy. A missing job makes the step slower, ne
 | Act 6, the blank cylinder | One holds it out, and she only comes nearer while nobody in the room walks. After 25 s she stops minding | 2 s |
 
 Steps that are left alone on purpose: the short walks between rooms, which are the quiet moments, and act 1, where the place cards already split four ways.
+
+## Dealt afresh every game
+
+The host's game deals these from its seed, so a whole party has the same house and the next game has another. `src/sim/features/deal.js` deals, `src/shared/deal.js` words the clues.
+
+| What | How many ways |
+|---|---|
+| Who sat where at supper, with the painting, the plates note, the hints and Mother's chair to match | 24 |
+| Where the four place cards lie | 14 places; every one of the three rooms always has at least one |
+| Which fuse goes where, with the fuse box lid | 6 |
+| Where the fuses, dolls and library books lie | 9, 10 and 9 places |
+| The order of the four books, with the riddle | 24 |
+| Which hour hangs over which gallery clock | 24 |
+| Where the torn music lies | 6 |
+
+Kept the same on purpose: the lullaby (recorded, and the finale plays it), which doll belongs in which room and what each resident needs (they are the story), and the hedge maze (footprints, scares and hiding places are fitted to it).
+
+## Tasks for the hands
+
+Rama, 2026-12-24: yes to turning the long button holds into tasks for the hands. Put your thumb on the button and it becomes the thing itself: turn, pull or swipe. No new buttons, and while a hand is busy the other prompts step aside. `src/shared/hands.js` lists every task and reads the thumb, `src/ui/grip.js` draws it, and `effort(api, pid)` in `features/lib.js` says how well it goes: 1 is a steady pace.
+
+| Where | The hand | What can go a little wrong |
+|---|---|---|
+| Tuning the piano | Turn the tuning key | |
+| Kitchen door, first chase | Twist the key | It sticks once, for about a second, with her behind you. Never twice |
+| The serving hatch | Pull the bell rope | Stop, and he goes back to his rounds |
+| The boiler valve | Turn the wheel, then hold it | |
+| Pip's supper | Dip the spoon | |
+| Nanny's toys | Twist the keys; two on one key are faster | |
+| The lanterns | Strike the match | |
+| The three clocks | Wind them round | |
+| Pip's hand, ballroom | Hold it and walk with her | Let go and she stops and waits. Nobody can run with her. The ending uses the same gesture |
+| The film | Crank in circles; it runs on for a moment by itself. Pull the sheet tight now and then | Too slow and it sags. The wrong way and it runs backwards, never past what has been said |
+
+Rules: one clear thumb motion on the real thing, no score. An easy pace counts as full, and hurrying gives little. Never blocked: a hand that only rests on it works at half pace after 5 seconds. A plain hold does the same at full pace for the keyboard, for bots, and with the setting Simple hands. Left as plain holds on purpose, because keeping still is what they mean: the pendulum, the watch, the light for the doctor, holding out the cylinder, and the last minute.
+

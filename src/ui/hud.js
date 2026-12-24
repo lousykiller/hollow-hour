@@ -6,6 +6,8 @@ import { place } from './place.js';
 import { CHARS, PHRASE, EMOTES, itemName } from './text.js';
 import { ROOMS } from '../shared/mapdata.js';
 import { signOf } from '../shared/foes.js';
+import { handOf, createThumb } from '../shared/hands.js';
+import { createGrip } from './grip.js';
 
 const SLEEP = 20, MAX_PROMPTS = 2, HEAD = 2.05;
 export const SLOT_COLOURS = ['#f0b148', '#7fc6a6', '#ee8d74', '#bfa3ea'];
@@ -57,10 +59,12 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
   const ear = h('div.hh-ear', { 'aria-hidden': true }, icon('ear'), h('i'), h('i'), h('i')), slots = h('div.slots');
   const bag = h('button.hh-bag', { 'aria-label': 'Satchel', onclick: () => act('satchel') }, slots), bar = solid('div.hh-bar', {}, ear, bag);
   const world = h('div.hh-world'), bubblesEl = h('div.hh-bubbles');
+  // A task for the hands: while it is held, the button becomes the thing itself, under the thumb. grip.js draws it, shared/hands.js reads the thumb.
+  const grip = createGrip({ inp, snd });
   // ---- asleep
   const zRing = ring(), zNum = h('b'), zWho = h('p'), zBtn = solid('button.hh-btn.primary', { onclick: () => emit('say', { k: 'help' }) }, icon('chat'), 'Shout for help');
   const asleepEl = h('div.hh-asleep', h('i.lid.top'), h('i.lid.bot'), h('div.box', solid('div.count', {}, zRing, zNum), solid('div.words', {}, h('h2', 'You fell asleep'), zWho), zBtn));
-  const safe = h('i.hh-safe'); el.append(safe, fx, stickHome, stickEl, bubblesEl, world, strip, topL, topR, objective, bar, pad, asleepEl);
+  const safe = h('i.hh-safe'); el.append(safe, fx, stickHome, stickEl, bubblesEl, world, grip.el, strip, topL, topR, objective, bar, pad, asleepEl);
 
   // ---- buttons
   let ctx = null, ctxOff = 0, vaultId = null, breathOn = false;
@@ -86,18 +90,19 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     let q = pills.get(p.id); if (q) return q;
     const r = ring(), label = h('span'), key = h('kbd', 'E'), b = h('button.hh-prompt', { 'data-solid': true }, h('i.disc', r, h('i.pic')), label, key), pin = h('i.hh-pin');
     q = { id: p.id, el: b, ring: r, label, pic: b.querySelector('.pic'), pin, held: false, t: 0, x: null, y: 0, w: 0, hold: 0 };
-    inp.button(b, { press: () => press(q), release: () => letGo(q) });
+    inp.button(b, { steer: true, press: e => press(q, e), release: () => letGo(q), move: (x, y) => grip.move(q, x, y) });
     world.append(pin, b); pills.set(p.id, q); return q;
   }
-  function press(q) {
+  function press(q, e) {
     if (q.held) return;
     if (!q.hold) { emit('use', { id: q.id }); snd('ui_tap'); q.el.classList.remove('hit'); void q.el.offsetWidth; q.el.classList.add('hit'); return; }
-    q.held = true; q.t = 0; emit('hold', { id: q.id, on: true });
+    q.held = true; q.t = 0; const g = handOf(q.id), own = g && e && !S.simpleHands; if (own) grip.take(q, g, e.clientX, e.clientY, createThumb(g.k)); emit('hold', { id: q.id, on: true, ...(own ? { hand: inp.input.hand } : {}) });
   }
-  function letGo(q) { if (!q.held) return; q.held = false; q.t = 0; emit('hold', { id: q.id, on: false }); }
+  function letGo(q) { if (!q.held) return; q.held = false; q.t = 0; grip.drop(q); emit('hold', { id: q.id, on: false }); }
   function drawPrompts(list, view, me, area, solids, dt) {
     const seen = new Set(); let n = 0;
-    for (const p of worth(list)) {
+    const busy = grip.busy; setCls(root, 'gripping', !!busy && !busy.id.startsWith('film:'));   // hands full: nothing else to press
+    for (const p of busy ? list.filter(p => p.id === busy.id) : worth(list)) {
       n++;
       const q = pill(p); seen.add(p.id); q.hold = +p.hold || 0;
       const lab = short(p.label, 26); if (q.lab !== lab) { q.lab = lab; setText(q.label, lab); q.el.setAttribute('aria-label', lab); q.w = 0; }
@@ -118,7 +123,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
       q.el.style.visibility = '';
       const k = q.x === null || view.reduceMotion ? 1 : 1 - Math.exp(-dt * 26); q.x = q.x === null ? at.x : q.x + (at.x - q.x) * k; q.y = k === 1 ? at.y : q.y + (at.y - q.y) * k;
       if (Math.abs(q.x - at.x) + Math.abs(q.y - at.y) < 0.6) { q.x = at.x; q.y = at.y; }
-      setPos(q.el, q.x, q.y);
+      setPos(q.el, q.x, q.y); if (grip.on(q)) { q.el.style.visibility = 'hidden'; setCls(q.pin, 'on', false); solids.push(grip.draw(f, me?.hold, area, dt, S.reduceMotion, root.classList.contains('at-film'))); continue; }
       const far = !off && Math.hypot(at.x + w / 2 - a.x, at.y + q.h / 2 - a.y) > 34 && a.x > area.x && a.x < area.x + area.w && a.y > area.y && a.y < area.y + area.h;
       setCls(q.pin, 'on', far); if (far) setPos(q.pin, a.x, a.y);
       solids.push({ x: at.x, y: at.y, w, h: q.h });

@@ -3,6 +3,7 @@ import tower from './works_tower.js';
 import shop from './works_shop.js';
 import train from './works_train.js';
 import heart from './works_heart.js';
+import { chinafaces } from './one_more.js';
 export default {
-  ...tower, ...shop, ...train, ...heart,
+  ...tower, ...shop, ...train, ...heart, chinafaces,
 };

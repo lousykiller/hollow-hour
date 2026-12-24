@@ -15,7 +15,9 @@ import { createPanels } from './ui/panels/index.js';
 import { memory } from './ui/panels/badges.js';
 import { CHAPTERS, chapterState } from './sim/chapters.js';
 import { ACTS } from './ui/text.js';
-import { createGame, BUILD, line, loadCrash, loadSave, clearSave } from './game.js';
+import { createGame, BUILD, line } from './game.js';
+import { loadNights, loadCrash, endNight } from './nights.js';
+import { canResume, resumeState } from './sim/resume.js';
 import { genRoomCode, normalizeRoomCode } from './net/code.js';
 import { OnlineTransport } from './net/transport.js';
 
@@ -24,7 +26,7 @@ const audio = createAudio(), ui = createUI(document.getElementById('ui'), { audi
 audio.loadVoices();
 const testBrokers = location.hostname === '127.0.0.1' && q.get('brokers')?.split(','); // tests only
 const QUALITY = { auto: 'auto', low: 0, medium: 1, high: 2 };
-const guard = createGuard(); if (guard.light) thrifty();
+const guard = createGuard(undefined, BUILD); if (guard.light) thrifty();
 let render = null, actors = null, cinema = null, panels = null, game = null, ready = false, mode = 'title', last = 0, room = null, solo = false, scene = null, lastAct = null, me = loadMe(), started = false, credits = null, wasChase = 0, lock = null;
 
 function loadMe() { try { const m = JSON.parse(localStorage.getItem('hh.me')); if (m?.char) return m; } catch { /* first visit */ } return { char: ['milo', 'sage', 'dex', 'ivy'][Math.floor(Math.random() * 4)], name: '' }; }
@@ -38,8 +40,8 @@ function build() {
   return building ||= (async () => {
     await new Promise(r => setTimeout(r, 30)); // let the screen paint first
     const { getWorld } = await import('./sim/index.js');
-    guard.busy(true); guard.say('building the house'); render = createRender(canvas, { light: guard.light, quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
-    loadKids({ small: render.quality < 2, none: !!guard.light }); // the four, fetched while the house is being built
+    guard.busy(true); guard.say('building the house'); render = createRender(canvas, { light: guard.light, idle: idle(), quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
+    loadKids({ small: render.quality < 2, none: guard.light > 1 }); // the four, fetched while the house is being built
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'hidden') { lostHidden = true; return; } guard.lost(); again(); });
     canvas.addEventListener('webglcontextrestored', () => { if (lostHidden) again(); });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
@@ -53,8 +55,8 @@ function build() {
 function leave() { mic.stop(); ui.listening(false); game?.leave(); game = null; panels?.close(); actors?.clear?.(); cinema?.close(); cinema?.screen.clear(); mode = 'title'; room = null; started = false; scene = null; lastAct = null; credits = null; ui.block(false); lock?.release?.().catch(() => {}); lock = null; if (location.hash) history.replaceState(null, '', location.pathname + location.search); }
 // Phones allow no sound before a touch, so the first title waits for one (front/index.js), and the music gets going before the heavy building starts.
 async function warm() { await ui.front.touched; for (let i = 0; i < 40 && (i < 5 || audio.stats().unlocked && !audio.score.playing()); i++) await new Promise(r => setTimeout(r, 100)); build().catch(() => {}); }
-function title() { leave(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); const s = loadSave(); audio.music('title'); ui.show('title', { gate: !q.has('q') || q.has('gate'), canContinue: !!s, continueText: s ? `Act ${s.state.act || 0}, ${s.solo ? 'solo' : 'room ' + s.room}` : '' }); }
-const lobbyData = () => ({ code: room, solo, status: game?.session.status, isHost: !!game?.session.isHost, roster: (game?.session.roster || []).map(e => { const p = game.state?.players[e.pid]; return { ...e, char: p?.char || e.char, name: p?.name || e.name, me: e.pid === game.session.pid, host: e.pid === game.state?.host || e.host }; }), char: me.char, busy: !ready, chapter: testing() });
+function title() { leave(); if (location.hash) history.replaceState(null, '', location.pathname + location.search); audio.music('title'); ui.show('title', { gate: !q.has('q') || q.has('gate'), nights: loadNights().filter(canResume).map(s => ({ id: s.id, act: s.state.act, solo: !!s.solo, at: s.at, code: s.room })) }); }
+const lobbyData = () => ({ code: room, solo, status: game?.session.status, isHost: !!game?.session.isHost, roster: (game?.session.roster || []).map(e => { const p = game.state?.players[e.pid]; return { ...e, char: p?.char || e.char, name: p?.name || e.name, me: e.pid === game.session.pid, host: e.id === game.session.hostId }; }), char: me.char, busy: !ready, chapter: testing(), resumed: game?.state?.resumed ? game.state.act : resumed });
 const testing = () => { const c = CHAPTERS.find(c => c.k === (game?.state?.settings?.chapter ?? chapter)); return c ? ACTS[c.act][0] : null; }; // a chapter from the test list, on every phone in the party
 const url = () => location.origin + location.pathname + '#' + room;
 
@@ -69,16 +71,16 @@ function home() { if (!q.has('b')) return title(); leave(); q.delete('b'); const
 
 let lostHidden = false;
 function again() { game?.leave(); location.reload(); } // the picture is gone for good: open the page again, in the same party
-let chapter = null;
-function start({ create = false, code = null, isSolo = false, resume = null, jump = null, from = null, bots = 0 }) {
-  leave(); solo = isSolo; room = isSolo ? null : code || genRoomCode(); mode = 'lobby'; chapter = jump; if (jump && jump !== 'a0') lastAct = -1; if (resume?.char) me.char = resume.char;
+let chapter = null, resumed = null; // the act a kept night goes on in
+function start({ create = false, code = null, isSolo = false, resume = null, jump = null, from = null, bots = 0, again = null }) {
+  leave(); solo = isSolo; room = isSolo ? null : code || genRoomCode(); mode = 'lobby'; chapter = jump; resumed = again; if (jump && jump !== 'a0' || again !== null) lastAct = -1; if (resume?.char) me.char = resume.char;
   history.replaceState(null, '', location.pathname + location.search + (isSolo ? '' : '#' + room));
   if (!code) build().catch(() => {}); // a friend joins first and builds after: a phone busy with the house hears nobody
   const R = { update() {}, shake: a => render?.shake(a), flash: () => render?.flash(), playScare: (k, o) => render?.playScare(k, o), snap: () => { snap = true; } };
   const A = { playScare: (k, e) => actors?.playScare(k, e), event: (e, s) => { actors?.event?.(e, s); render?.world?.event?.(e, s); }, hazards: (s, m) => actors?.hazards?.(s, m), isSoft: k => actors?.isSoft?.(k), ownsSound: k => actors?.ownsSound?.(k) };
   const P = { open: id => panels?.open(id), isOpen: () => panels?.isOpen?.(), event: (e, s) => panels?.event?.(e, s) };
-  const g = game = createGame({ settings: q.has('explore') ? { explore: 1 } : { ...memory(), ...(jump ? { chapter: jump } : {}), ...(bots ? { bots } : {}) }, render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, onBuild: sameBuild, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state || from, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
-  if (isSolo) ui.show('lobby', lobbyData()); else if (create) ui.show('create', { code: room, url: url(), chapter: testing() }); else ui.show('connecting', { code: room });
+  const g = game = createGame({ settings: q.has('explore') ? { explore: 1 } : { ...memory(), ...(jump ? { chapter: jump } : {}), ...(bots ? { bots } : {}) }, render: R, actors: A, ui, panels: P, audio, me: { ...me, key: resume?.pid }, onBuild: sameBuild, room, create: create || isSolo, solo: isSolo, ...(testBrokers && !isSolo ? { transport: new OnlineTransport({ room, brokers: testBrokers, iceServers: [] }) } : {}), resume: resume?.state || from, gives: again !== null, onStatus: s => { if (game === g) status(s); }, onRoster: r => { if (game === g && mode === 'lobby' && ui.screen !== 'join' && !(ui.screen === 'create' && r.filter(e => e.on).length < 2)) ui.show('lobby', lobbyData()); } });
+  if (isSolo) ui.show('lobby', lobbyData()); else if (create) ui.show('create', { code: room, url: url(), chapter: testing(), resumed }); else ui.show('connecting', { code: room });
 }
 
 // The page died while somebody was playing: put them back where they were, not at the menu. In a party the others may still be there, so the room is asked first. A place that kills the page every time is left alone.
@@ -97,7 +99,7 @@ function status(s) {
   else if (s === 'migrating') { if (mode === 'play') ui.show('reconnecting'); }
   else if (s === 'client' || s === 'host') {
     build().catch(() => {});
-    if (was === 'migrating' && mode === 'play') { const h = game?.session.roster.find(e => e.host || e.id === game.state?.hostId); ui.show('hostchanged', h && h.pid !== game.session.pid ? { name: h.name } : {}); }
+    if (was === 'migrating' && mode === 'play') { const h = game?.session.roster.find(e => e.id === game.session.hostId); ui.show('hostchanged', h && h.pid !== game.session.pid ? { name: h.name } : {}); }
     if (mode === 'lobby' && s === 'client') ui.show('lobby', lobbyData());
   }
   was = s;
@@ -106,12 +108,15 @@ function status(s) {
 ui.on('create', () => start({ create: true }));
 ui.on('join', ({ code }) => start({ code: normalizeRoomCode(code) }));
 ui.on('solo', () => start({ isSolo: true }));
-ui.on('continue', () => { const s = loadSave(); if (s) start({ create: true, isSolo: !!s.solo, code: s.room, resume: s }); });
+ui.on('resume', async ({ id }) => {
+  const s = loadNights().find(n => n.id === id); if (!s) return title();
+  try { const from = await resumeState(s, BUILD); if (s.char) me.char = s.char; start({ create: true, isSolo: !!s.solo, code: s.room, from, again: from.act }); } catch (e) { console.error(e); ui.toast('That night would not open again. Start a new game.', 'warn'); }
+});
 ui.on('pick', ({ char, name }) => { me = { char, name }; saveMe(); game?.send({ t: 'char', k: char, name }); setTimeout(() => { if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData()); }, 120); });
 ui.on('chapter', async ({ k, solo, bots = 0 }) => { try { const from = await chapterState(k, memory()); if (from) from.settings.bots = bots; start({ create: true, isSolo: solo, jump: k, from, bots }); } catch (e) { console.error(e); ui.toast('That chapter would not open. Try it once more.', 'warn'); } });
-ui.on('start', () => { if (solo && !chapter) clearSave(); game?.send({ t: 'ready', on: true }); game?.send({ t: 'start' }); game?.session.flush(); });
-ui.on('leave', home); ui.on('title', home); ui.on('again', () => { if (!chapter) clearSave(); home(); }); ui.on('retry', () => { const c = room || normalizeRoomCode(location.hash.slice(1)); c ? start({ code: c }) : title(); });
-ui.on('use', ({ id }) => game?.press(id)); ui.on('hold', ({ id, on }) => on ? game?.press(id) : game?.release(id));
+ui.on('start', () => { game?.send({ t: 'ready', on: true }); game?.send({ t: 'start' }); game?.session.claim(); game?.session.flush(); });
+ui.on('leave', home); ui.on('title', home); ui.on('again', home); ui.on('retry', () => { const c = room || normalizeRoomCode(location.hash.slice(1)); c ? start({ code: c }) : title(); });
+ui.on('use', ({ id }) => game?.press(id)); ui.on('hold', ({ id, on, hand }) => on ? game?.press(id, hand) : game?.release(id));
 ui.on('slam', ({ id }) => game?.press(id)); ui.on('brace', ({ id, on }) => on ? game?.press(id) : game?.release(id)); ui.on('mash', ({ id }) => game?.send({ t: 'mash', id }));
 ui.on('breath', ({ on }) => game?.send({ t: 'breath', on })); ui.on('emote', ({ k }) => game?.send({ t: 'emote', k })); ui.on('say', ({ k }) => game?.send({ t: 'say', k })); ui.on('hint', () => game?.send({ t: 'hint' }));
 const mic = createMic({ gameLevel: () => audio.level?.() ?? -100, onState: s => {
@@ -129,8 +134,10 @@ async function enter() { // the host opened the door
   try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not allowed */ }
 }
 
+// how fast this phone shows pictures when there is nothing to draw: 30 a second in Low Power Mode
+const rests = [], idle = () => rests.length > 20 ? rests.sort((a, b) => a - b)[rests.length >> 1] : 16.7;
 function frame(t) {
-  requestAnimationFrame(frame); const began = performance.now(), dt = Math.min(0.1, (t - last) / 1000 || 0.016); last = t;
+  requestAnimationFrame(frame); const began = performance.now(), dt = Math.min(0.1, (t - last) / 1000 || 0.016); if (!building && last && rests.length < 240 && !document.hidden) rests.push(t - last); last = t;
   let view = null;
   if (game) {
     if (mode === 'lobby' && game.state && !game.state.lobby) enter();
@@ -142,7 +149,7 @@ function frame(t) {
         ui.block(!!panels.isOpen()); panels.update(view); view.focus = panels.focus?.() || null;
         if (s.act !== lastAct) { if (lastAct !== null) ui.show('card', { act: s.act }); lastAct = s.act; }
         if (p.st !== wasSt && !(p.st === 'waking' && actors.wakeHeld?.(view))) { if (p.st === 'waking') { ui.show('wake', { deaths: p.deaths }); audio.sfx('blanket'); } wasSt = p.st; }
-        if ((s.scene?.k === 'credits' || s.step === 'credits') && !credits) { credits = true; if (!s.settings.chapter) clearSave(); ui.show('credits', { minutes: s.t / 60, deaths: Object.values(s.players).reduce((n, q) => n + (q.deaths || 0), 0), keepsakes: s.flags.keepsakes?.length || 0, awards: s.flags.awards || [] }); }
+        if ((s.scene?.k === 'credits' || s.step === 'credits') && !credits) { credits = true; if (!s.settings.chapter) endNight(s); ui.show('credits', { minutes: s.t / 60, deaths: Object.values(s.players).reduce((n, q) => n + (q.deaths || 0), 0), keepsakes: s.flags.keepsakes?.length || 0, awards: s.flags.awards || [] }); }
       }
     }
   }

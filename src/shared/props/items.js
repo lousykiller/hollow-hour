@@ -17,8 +17,8 @@ export default {
   glasshouse({ put }) { put('notebook', -11.6, -33.4, 180, { id: 'it_notebook', y: 0.95 }); },
 };
 
-// The spots each thing may lie at, first one = where it shows when there is no game yet (title screen, dev pages). Mirrors sim/features/items.js.
-const spots = (n, ids) => ids.map(i => n + i), PC = spots('pc_', [1, 2, 3, 4, 5, 6]), CE = spots('ce_fuse_', [1, 2, 3, 4, 5]), LI = spots('li_book_', [1, 2, 3, 4, 5, 6]), DO = ['nu_doll_1', 'nu_doll_2', 'nu_doll_3', 'pr_doll_4', 'pr_doll_5', 'wh_doll_6'];
+// The spots each thing may lie at, first one = where it shows when there is no game yet (title screen, dev pages). Mirrors HIDDEN in sim/features/deal.js.
+const spots = (n, ids) => ids.map(i => n + i), to = n => Array.from({ length: n }, (_, i) => i + 1), PC = spots('pc_', to(14)), CE = spots('ce_fuse_', to(9)), LI = spots('li_book_', to(9)), DO = ['nu_doll_1', 'nu_doll_2', 'nu_doll_3', 'pr_doll_4', 'pr_doll_5', 'wh_doll_6', 'nu_doll_7', 'pr_doll_8', 'pr_doll_9', 'wh_doll_10'];
 export const HIDES = ['fo_armour', 'ar_2', 'ar_3', 'ar_4', 'ar_5'];
 // One copy per room it can turn up in, so each is lit by the lamps of the room it lies in; the copy with the default spot has the plain id.
 const out = [], add = (id, type, at, size, o = {}) => {
@@ -31,7 +31,7 @@ const out = [], add = (id, type, at, size, o = {}) => {
 ['pip', 'nettle', 'odette', 'alistair'].forEach((w, i) => add('it_doll_' + w, 'it_doll', DO, [0.22, 0.34, 0.24], { item: 'doll_' + w, who: w, start: i }));
 ['escapements', 'nurse', 'mornings', '1', '2'].forEach((b, i) => add('it_book_' + b, 'it_book', LI, [0.08, 0.3, 0.22], { item: i > 2 ? 'joke_' + b : 'book_' + b, book: b, start: i }));
 add('it_book_songs', 'it_book', ['od_songbook'], [0.08, 0.3, 0.22], { item: 'book_songs', book: 'songs' });
-add('it_plan', 'it_plan', ['fo_plan'], [0.5, 0.36, 0.06], { item: 'floor_plan' }); add('it_sheet_a', 'it_sheet', ['pa_sheet_a'], [0.22, 0.3, 0.12], { item: 'sheet_a', half: 'a' }); add('it_sheet_b', 'it_sheet', ['di_sheet_b'], [0.22, 0.3, 0.12], { item: 'sheet_b', half: 'b' });
+add('it_plan', 'it_plan', ['fo_plan'], [0.5, 0.36, 0.06], { item: 'floor_plan' }); add('it_sheet_a', 'it_sheet', ['pa_sheet_a', 'pa_sheet_a2', 'pa_sheet_a3'], [0.22, 0.3, 0.12], { item: 'sheet_a', half: 'a' }); add('it_sheet_b', 'it_sheet', ['di_sheet_b', 'di_sheet_b2'], [0.22, 0.3, 0.12], { item: 'sheet_b', half: 'b' });
 add('it_cyl_blank', 'it_cyl', ['ws_blank'], [0.24, 0.2, 0.12], { item: 'cyl_blank' }); add('it_bones', 'it_bones', ['ki_bones'], [0.24, 0.24, 0.2], { item: 'bones' });
 add('it_chalk_yellow', 'it_chalk', ['yellow_1'], [0.16, 0.06, 0.08], { item: 'chalk_yellow', yellow: 1 }); add('it_watering_can', 'it_can', ['gh_can'], [0.3, 0.36, 0.5], { item: 'watering_can' });
 add('it_duck', 'it_duck', ['ki_duck'], [0.2, 0.2, 0.24], { item: 'duck' });
@@ -40,7 +40,7 @@ for (const [k, s] of Object.entries({ welly: [0.16, 0.32, 0.3], fork: [0.12, 0.2
   add('it_k_' + k, k === 'guest' ? 'it_card' : k === 'chalk' ? 'it_chalk' : 'it_' + k, k === 'welly' ? ['k_welly', 'k_welly_in'] : [k === 'honey' ? 'od_honey' : 'k_' + k], s, { item: 'k_' + k, who: 'guest' });
 for (const [h, s] of [['lampshade', [0.6, 0.4, 0.6]], ['colander', [0.62, 0.3, 0.5]], ['stockpot', [0.7, 0.42, 0.54]], ['wig', [0.44, 0.5, 0.44]], ['bucket', [0.36, 0.34, 0.36]]]) add('it_w_' + h, 'w_' + h, ['w_' + h], s, { wear: h });
 for (let i = 1; i <= 14; i++) add('it_dk_' + i, 'it_hidduck', ['dk_' + i, 'bench'], [0.2, 0.24, 0.24], { duck: 'dk_' + i, n: i });
-add('it_giant_duck', 'giantduck', ['fo_giant_duck'], [1.9, 2.3, 2.3], { big: 1 }); add('it_cushion', 'whoopee', ['di_seat_3', 'ba_chair'], [0.4, 0.1, 0.4], { cushion: 1 });
+add('it_giant_duck', 'giantduck', ['fo_giant_duck'], [1.9, 2.3, 2.3], { big: 1 }); add('it_cushion', 'whoopee', ['di_seat_3', 'di_seat_1', 'di_seat_2', 'di_seat_4', 'ba_chair'], [0.4, 0.1, 0.4], { cushion: 1 });
 HIDES.forEach((a, i) => { if (!i) return; add('it_armour_' + i, 'armour', [a], [0.75, 2.0, 0.6], { armour: i }); add('it_disguise_' + i, 'disguise', [a], [1.0, 2.1, 0.8], { armour: i, kind: ['', 'curtain', 'plant', 'coats', 'dancing'][i] }); });
 // What each resident could not let go of. Gone once somebody has taken it.
 for (const [who, at, s] of [['suet', 'ki_tray', [0.5, 0.24, 0.36]], ['nettle', 'nu_rocker', [0.22, 0.06, 0.28]], ['thorne', 'mz_bag', [0.44, 0.34, 0.24]], ['latch', 'ba_list', [0.3, 0.5, 0.04]]]) add('it_truth_' + who, 'truth_' + who, [at], s, { truth: who });

@@ -10,14 +10,10 @@ import { ANCHORS } from './shared/anchors.js';
 import { MACHINE } from './shared/film.js';
 import { SCRIPT, SPEAKERS } from './shared/script.js';
 import * as TEXT from './shared/text/index.js';
+import { keepNight } from './nights.js';
 
-const SAVE = 'hh.save.v1';
 /** Which version of the game this is. Everyone in a party plays the host's version: tools/deploy.sh keeps the last few. */
 export const BUILD = typeof __BUILD__ === 'string' ? __BUILD__ : 'dev';
-export const loadSave = () => { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s?.state?.v === 1 && Date.now() - s.at < 14 * 864e5 ? s : null; } catch { return null; } };
-/** Where a page that died a moment ago was, in a real night or in a chapter opened for testing. */
-export const loadCrash = (ms = 5 * 60e3) => { let best = null; for (const k of [SAVE, SAVE + '-now']) try { const s = JSON.parse(localStorage.getItem(k)); if (s?.state?.v === 1 && !s.state.lobby && Date.now() - s.at < ms && !(best?.at > s.at)) best = s; } catch { /* nothing kept */ } return best; };
-export const clearSave = () => { try { localStorage.removeItem(SAVE); } catch { /* private mode */ } };
 const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 
 /** Looks a line up: story script first, then puzzle text, then the id itself. */
@@ -27,11 +23,12 @@ export function line(id, ev = {}) {
   return { id, v, who, now: ev.now, char: ev.char, name: SPEAKERS[who] ?? '', dur: e?.dur, tag: e?.tag, text: text.replace(/\{(\w+)\}/g, (_, k) => { const v = vars[k]; return typeof v === 'number' ? NUM[v] ?? String(v) : v ?? ''; }), missing: !e };
 }
 
-export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, transport: given, settings = {}, onStatus, onRoster, onBuild }) {
+const leads = id => id === 'cases:hand' || id === 'cases:hand2';   // nobody runs with her
+export function createGame({ render, actors, ui, panels, audio, me, room = null, create = false, solo = false, resume = null, gives = false, transport: given, settings = {}, onStatus, onRoster, onBuild }) {
   let mover = createMover(me.char); const world = getWorld(), interp = createInterp();
   let state = null, tpN = -1, prompts = [], heldId = null, lastHeard = -1, closed = false, fear = 0, saveT = 0, stepAcc = 0, charNow = me.char, hitT = {}, others = {}, voAct = null, stuckT = 0;
   const transport = given !== undefined ? given : solo ? null : new OnlineTransport({ room });
-  const session = createSession({ transport, me, create: create || solo,
+  const session = createSession({ transport, me, create: create || solo, gives,
     createHostSim: s => { const sim = createSim({ seed: (Math.random() * 2 ** 32) >>> 0, state: s || resume, settings: { lobby: 1, ...settings } }); game.sim = withBots(sim); return sim; },
     onState: s => { state = s; if (s.t !== lastHeard) { lastHeard = s.t; interp.pushState(s, performance.now()); } }, onEvent: e => onEvent(e), onRoster, onStatus, build: BUILD, onBuild,
     silence: s => s?.lobby || (s?.stepT ?? 99) < 25 ? 12000 : 4000 }); // phones stall while the house loads: be patient then
@@ -70,8 +67,8 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     if (p.tpN !== tpN) { tpN = p.tpN; mover.teleport({ x: p.x, y: p.y, z: p.z, yaw: p.yaw, n: p.tpN }); inp.yaw = p.yaw; inp.pitch = 0; render.snap?.(); }
     const frozen = p.st !== 'ok' || !!state.scene && !state.scene.free || !!state.lobby || !!panels?.isOpen?.();
     if (p.snag > 0) inp.jump = false;
-    const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { mover.update({ mx: inp.mx, mz: -inp.mz, yaw: inp.yaw, pitch: inp.pitch, jump: inp.jump, sprint: inp.sprint, sneak: inp.sneak, torch: inp.torch }, dt / n, world, state, { frozen, tucked: p.st === 'hidden', carrying: !!p.carry, arena: !!state.boss, slow: p.snag > 0 ? 0 : (state.flags.slow?.[session.pid] ?? 1) * (inp.back ? 0.72 : 1) }); if (mover.jumped) audio.sfx('jump'); if (mover.landed > 3) audio.sfx('land', { vol: Math.min(1, mover.landed / 8) }); inp.jump = false; stuckT = !frozen && !p.snag && mover.ground && Math.hypot(inp.mx, inp.mz) > 0.6 && mover.speed < 0.5 ? stuckT + dt / n : 0; }
-    if (!state.lobby) { const q = mover.pose(); const said = voice.step(dt, micNoise, micOn, state, p, mover, ANCHORS.ws_jars); if (said > q.noise) q.noise = Math.round(said * 100) / 100; if (micOn && !told && p.st === 'hidden') { told = true; ui.toast({ text: 'Real voice is on. When she stops to listen, do not make a sound.', icon: 'ear' }); } if (inp.back) q.yaw = Math.round((q.yaw + Math.PI) * 100) / 100; session.sendPose(q); } // what you look at behind you counts as looked at, and your light goes there
+    const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { mover.update({ mx: inp.mx, mz: -inp.mz, yaw: inp.yaw, pitch: inp.pitch, jump: inp.jump, sprint: inp.sprint && !leads(p.hold?.id), sneak: inp.sneak, torch: inp.torch }, dt / n, world, state, { frozen, tucked: p.st === 'hidden', carrying: !!p.carry, arena: !!state.boss, slow: p.snag > 0 ? 0 : (state.flags.slow?.[session.pid] ?? 1) * (inp.back ? 0.72 : 1) }); if (mover.jumped) audio.sfx('jump'); if (mover.landed > 3) audio.sfx('land', { vol: Math.min(1, mover.landed / 8) }); inp.jump = false; stuckT = !frozen && !p.snag && mover.ground && Math.hypot(inp.mx, inp.mz) > 0.6 && mover.speed < 0.5 ? stuckT + dt / n : 0; }
+    if (!state.lobby) { const q = mover.pose(); const said = voice.step(dt, micNoise, micOn, state, p, mover, ANCHORS.ws_jars); if (said > q.noise) q.noise = Math.round(said * 100) / 100; if (micOn && !told && p.st === 'hidden') { told = true; ui.toast({ text: 'Real voice is on. When she stops to listen, do not make a sound.', icon: 'ear' }); } if (inp.back) q.yaw = Math.round((q.yaw + Math.PI) * 100) / 100; if (Number.isFinite(inp.hand)) q.hand = Math.round(inp.hand * 1000) / 1000; session.sendPose(q); } // what you look at behind you counts as looked at, and your light goes there
     // things only this phone can judge fairly (sweeping hands, steam): foes expose them as pure functions of synced time
     for (const h of actors.hazards?.(state, mover) || []) if (!(hitT[h.k] > now)) { hitT[h.k] = now + 1200; send({ t: 'hit', k: h.k }); }
 
@@ -83,7 +80,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     for (const g of ['players', 'foes', 'npcs']) for (const [id, e] of Object.entries(state[g])) { const s = g === 'players' && id === session.pid ? null : interp.sample(g + ':' + id, now); V[g][id] = s ? { ...e, ...s } : e; }
     V.players[session.pid] = { ...p, x: mover.x, y: mover.y, z: mover.z, yaw: mover.yaw, face: mover.face ?? mover.yaw, pitch: mover.pitch, anim: p.st === 'ok' ? mover.anim : p.anim, speed: mover.speed, torch: p.st === 'ok' && mover.torch ? 1 : 0, stam: mover.stam, batt: mover.batt };
     sounds(V, p, dt);
-    if (session.isHost && (saveT += dt) > 5 && !state.lobby) { saveT = 0; try { localStorage.setItem(state.settings.chapter ? SAVE + '-now' : SAVE, JSON.stringify({ at: Date.now(), room, solo, char: me.char, pid: session.pid, state })); } catch { /* full or private */ } }
+    if (now - saveT > 5000 && !state.lobby && state.act < 8) { saveT = now; keepNight({ room, solo, char: me.char, pid: session.pid, build: BUILD, state }); } // every phone, not only the host's: next time it may be another one that opens the house
     return { stuck: stuckT > 1.6, state: V, me: session.pid, prompts, held: heldId, hostT: state.t, input: inp, fear, isHost: session.isHost, nav: world, roster: session.roster, status: session.status, room,
       sleep: p.st === 'asleep' ? 0.85 : 0, fade: p.st === 'waking' ? 1 : 0, reduceMotion: ui.settings?.reduceMotion, reduceFlash: ui.settings?.reduceFlash, brightness: ui.settings?.brightness, gentle: gentle() };
   }
@@ -110,7 +107,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
 
   const game = {
     session, world, get mover() { return mover; }, send, line, sim: null, get state() { return state; }, get prompts() { return prompts; }, update,
-    press(id) { const q = prompts.find(r => r.id === id); if (!q) return; if (q.panel && panels) panels.open(q.panel); if (q.hold > 0) { heldId = id; send({ t: 'hold', id, on: true }); } else send({ t: 'use', id }); },
+    press(id, hand) { const q = prompts.find(r => r.id === id); if (!q) return; if (q.panel && panels) panels.open(q.panel); if (q.hold > 0) { heldId = id; send({ t: 'hold', id, on: true, ...(Number.isFinite(hand) ? { hand: Math.round(hand * 1000) / 1000 } : {}) }); } else send({ t: 'use', id }); },
     release() { if (heldId) { send({ t: 'hold', id: heldId, on: false }); heldId = null; } },
     leave() { closed = true; presence.clear(); session.leave(); audio.music(null); audio.heartbeat(0); },
   };

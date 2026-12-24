@@ -239,7 +239,7 @@ export function createActors(scene, opts = {}) {
     if (e.kind === 'cleaver') { c.root.position.set(r.x, r.y || 0, r.z); c.root.rotation.y = (r.yaw || 0) + PI / 2; c.u.uLit.value = e.lit; if (r.mode === 'stuck') c.spin.rotation.set(0, 0, -2.3 + 0.12 * Math.sin(e.mt * 60) * Math.exp(-e.mt * 7)); else c.spin.rotation.z = -T * 19; return; }
     if (e.kind === 'topiary') { c.update(d, { x: r.x, y: 0, z: r.z, yaw: r.yaw, grow: e.grow ??= s.flags?.topiary || 0, look: null, seen: true, lit: e.lit, tint: e.tint }); return; }
     if (c.briar) { poseBriar(e, r, d, camera); return; }
-    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, marks[e.pid]?.lit || 0, 1.15 * (e.tell || 0)), tint, speed: e.sp };
+    const y = r.y || 0, yaw = r.face ?? r.yaw ?? 0, tint = e.tint, base = { x: r.x, y, z: r.z, yaw, lit: Math.max(e.lit, mine && !view.shot ? 0.45 : 0 /* the one you play is never a black shape in front of you */, marks[e.pid]?.lit || 0, 1.15 * (e.tell || 0)), tint, speed: e.sp };
 
     if (r.who) { mimic(e, r, s, d, base); return; }
     if (e.group === 'p' || human.has(e.kind)) { // people
@@ -324,7 +324,7 @@ export function createActors(scene, opts = {}) {
   /** for the loading screen: everything the first act can throw, a slice at a time */
   const HEROES = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne', 'heroLocker'];
   async function prewarm({ kinds = [...HUMANS.slice(0, 4), 'hush', 'arm', 'willow', 'roadie'], heroes = true, onProgress } = {}) {
-    await loadKids({ small: render?.quality < 2, none: !!render?.light }); // the sculpted four, or the ones drawn in code if the files do not come
+    await loadKids({ small: render?.quality < 2 || render?.light > 0, none: render?.light > 1 }); // the sculpted four, or the ones drawn in code if the files do not come
     const jobs = [...kinds.map(k => job(k)), ...(heroes ? [...HEROES.map(k => async () => { const h = scares.stage.hero(k), L = [h.group, ...h.extra]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }), async () => { while (scares.warm()); const L = [scares.stage.root, scares.stage.veil]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }] : []), () => { while (lodStep()); }];
     for (let i = 0; i < jobs.length; i++) { try { await jobs[i](); } catch (e) { console.warn('actors: prewarm', e.message); } onProgress?.((i + 1) / jobs.length); await new Promise(r => setTimeout(r, 0)); }
   }

@@ -1,5 +1,5 @@
 // Simulated players for foe tests. They move with the real mover, send real intents, react late and make mistakes.
-import { createSim, getWorld, getPrompts, STEP } from '../../src/sim/index.js'; import { createMover } from '../../src/shared/mover.js'; import { ANCHORS } from '../../src/shared/anchors.js';
+import { createSim, getWorld, getPrompts, STEP } from '../../src/sim/index.js'; import { createMover } from '../../src/shared/mover.js'; import { ANCHORS } from '../../src/shared/anchors.js'; import { handOf } from '../../src/shared/hands.js';
 export { STEP, ANCHORS, getWorld };
 export const W = getWorld();
 const CH = ['milo', 'sage', 'dex', 'ivy'];
@@ -13,7 +13,7 @@ export function rig(n, seed = 1, skill = 0.6, given = null) {
     swap(clean = q => q) { sim = createSim({ state: clean(JSON.parse(JSON.stringify(s))) }); sim.strict = true; s = sim.state; },
     bots, R, ev, log: [], put(at, spread = 0.7) { bots.forEach((b, i) => sim.api.tp(b.pid, at.x + (i % 2 ? spread : 0), at.y, at.z + (i > 1 ? spread : 0), 0)); g.flush(); },
     flush() { g.hear(sim.drain()); }, hear(list) { for (const e of list) { if (!given) { e.at = s.t; ev.push(e); } for (const b of bots) { if (e.to !== b.pid) continue; if (e.t === 'tp') { b.m.teleport(e); b.path = null; } else if (e.t === 'knock') b.m.knock(e); else if (e.t === 'stumble') b.m.stumble = 0.8; } } },
-    intent(b, i) { sim.intent(b.pid, i); }, me: b => s.players[b.pid], prompts: b => getPrompts(s, W, b.pid), dist: (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
+    intent(b, i) { sim.intent(b.pid, g.hands && i.t === 'hold' && i.on && handOf(i.id) ? { ...i, hand: b.mem.hand || 0 } : i); }, me: b => s.players[b.pid], prompts: b => getPrompts(s, W, b.pid), dist: (a, b) => Math.hypot(a.x - b.x, a.z - b.z),
     // walk toward a point along a real path, opening doors on the way. Returns input.
     walk(b, to, o = {}) {
       const p = g.me(b), m = b.m; b.think -= STEP; if (b.think <= 0 || !b.goal || Math.hypot(b.goal.x - to.x, b.goal.z - to.z) > 0.7) { b.path = W.path(m, to, s, { through: id => !s.doors[id].locked || s.doors[id].locked === 'stuck', avoid: o.avoid }); b.think = 0.8; b.goal = { x: to.x, z: to.z }; b.k = 0; }
@@ -25,7 +25,7 @@ export function rig(n, seed = 1, skill = 0.6, given = null) {
     /** every bot thinks and walks one step; the simulation itself is not advanced */
     move(brain) {
       for (const b of bots) { const p = g.me(b); if (!p || p.st === 'away') continue; let inp = p.st === 'ok' ? brain(b, p) || {} : {}; if (b.wait > 0) { b.wait -= STEP; inp = { ...inp, mz: 0, mx: 0 }; } if (inp.yaw === undefined) inp.yaw = b.m.yaw; inp.torch = b.torch;
-        const open = id => !!s.doors[id]?.open; b.m.update(inp, STEP, W, open, { frozen: p.st !== 'ok', carrying: p.carry === 'wren', arena: !!s.boss, slow: p.snag > 0 ? 0 : 1 }); sim.pose(b.pid, b.m.pose()); p.seen = s.t; } },
+        const open = id => !!s.doors[id]?.open; b.m.update(inp, STEP, W, open, { frozen: p.st !== 'ok', carrying: p.carry === 'wren', arena: !!s.boss, slow: p.snag > 0 ? 0 : 1 }); const q = b.m.pose(), h = g.hands && p.hold && handOf(p.hold.id); if (!h) b.mem.h0 = s.t; if (h?.pace) { const M = b.mem; if ((M.ht = (M.ht || 0) - STEP) <= 0) { M.ht = 0.4 + R() * 0.9; M.hs = R() < 0.14 ? 0 : 0.7 + R() * 0.9; } M.hand = (M.hand || 0) + (s.t - (M.h0 ?? s.t) < 0.5 ? 0 : M.hs) * h.pace * STEP; q.hand = M.hand; } sim.pose(b.pid, q); p.seen = s.t; } },
     step(brain) { g.move(brain); sim.step(STEP); g.flush(); },
   };
   return g;

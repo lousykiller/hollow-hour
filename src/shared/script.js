@@ -17,6 +17,7 @@ export const SPEAKERS = {
   latch: 'Mr. Latch', odette: 'Odette', keeper: 'The Keeper',
   gerald: 'Gerald', donna: 'Donna', stranger: 'Somebody', hedge: '', party: 'A friend',
   milo: 'Milo', sage: 'Sage', dex: 'Dex', ivy: 'Ivy', house: '',
+  onemore: '', // the clockwork child. Nobody knows what to call it, so its captions have no name
   song: 'A woman singing', // Odette before the reveal. Her name must not show before act 6.
 };
 
@@ -75,6 +76,7 @@ export const SCRIPT = {
   host_cards: { who: 'voice', text: 'They each had their own chair. The place cards have wandered off. Do find them.' },
   host_cards_mother: { who: 'voice', text: 'Pip knew never to sit in her mother\'s. Her mother was very particular about her space.' }, // when the first card is picked up
   host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once
+  host_guestroom: { who: 'voice', text: 'The guest room. It was made up for a doctor, who never came. Do not get too comfortable.' }, // act 1, once, the first time anybody walks into the guest room awake
   host_piano: { who: 'voice', text: 'I would leave the piano alone, if I were you.' }, // ONLY once somebody has started playing. He hates the song
   host_stuck_cards: { who: 'voice', text: 'The painting in the parlor remembers where everyone sits.' }, // only if the party is stuck at the table, once
   host_cat: { who: 'voice', text: 'That is only Willow. She was there first.' }, // act 4, passing the kitchen shelf on the way to the glasshouse: the middle one of three china cats opens its eyes
@@ -94,6 +96,7 @@ export const SCRIPT = {
   c1_voice_run: { who: 'voice', text: 'Run, children! Not the front door. Never the front door.' },
   c1_safe: { who: 'voice', text: 'Safe in the kitchen. Do keep your voices down. Cook is a light sleeper.' },
 
+  guest_chalk: { who: 'pip', tag: 'chalk', text: 'SHE DOES THE CORNERS PROPERLY' }, // low on the guest room wall, by the smallest bed. It appears after the first time anybody wakes there
   pet_chalk_willow: { who: 'pip', tag: 'chalk', text: 'WILLOW LOOKS AT WALLS. PAPA SAYS NOTHING IS IN THEM.' },
   pet_chalk_roadie: { who: 'pip', tag: 'chalk', text: 'ROADIE IS A WOLF. DO NOT TELL HIM.' },
 
@@ -399,6 +402,8 @@ export const SCRIPT = {
   won_gerald: { who: 'house', tag: 'card', text: 'Forty years in the walls, and he still thinks he can win the bet.' },
   // first_: the first time a small thing turns up, once a night
   first_coats: { who: 'house', tag: 'card', text: 'Coats. All of them small. Nobody ever came back for one.' }, // the early small scare: they fall out of the cupboard
+  first_count: { who: 'house', tag: 'card', text: 'Numbers, all over the wall. Not one of them is a hundred.' }, // act 2 cellar, where the child was standing
+  first_guestroom: { who: 'house', tag: 'card', text: 'Every bed is turned down. Somebody was expecting you.' }, // the first time the party sees the guest room
   first_nightlight: { who: 'house', tag: 'card', text: 'A night-light. If you are caught, you wake up here.' },
   lost_two: { who: 'house', tag: 'card', text: 'Two of you were caught. When two are caught, everybody goes back.' }, // three or four players: why the whole party is back
   first_song: { who: 'house', tag: 'card', text: "A line of a song. It feels like there should be more." },
@@ -473,7 +478,40 @@ export const SCRIPT = {
   tx_wren_4: { who: 'wren', tag: 'note', text: "Dear friend. He is counting you." },
   tx_wren_nophone: { who: 'wren', text: "I haven't got my phone. I dropped it when the door shut." }, // if the player who got a text is near Wren
   a6_odette_phone: { who: 'odette', text: "I believe this is yours. I hope I used it properly." }, // act 7, a quiet moment before the lift arrives, or in the tower
-  // The Understudy: a clockwork copy of whoever has wandered off, or of a friend shut outside the gate.
+  // One More: the clockwork child, still counting to a hundred for Pip's last game. Also the false friend (us_, bark_strings_).
+  // When each line plays is in docs/STORY.md, "One More". It counts from 81 so that players can hear how long is left.
+  om_count_1: { who: 'onemore', tag: 'mutter', text: 'Eighty-one. Eighty-two. Eighty-three. Eighty-four.' },
+  om_count_2: { who: 'onemore', tag: 'mutter', text: 'Eighty-five. Eighty-six. Eighty-seven. Eighty-eight.' },
+  om_count_3: { who: 'onemore', tag: 'mutter', text: 'Eighty-nine. Ninety. Ninety-one. Ninety-two.' },
+  om_count_4: { who: 'onemore', tag: 'mutter', text: 'Ninety-three. Ninety-four. Ninety-five. Ninety-six.' },
+  om_count_5: { who: 'onemore', tag: 'mutter', text: 'Ninety-seven. Ninety-eight. Ninety-nine.' },
+  om_again: { who: 'onemore', tag: 'mutter', text: 'One. Two. Three. Four.' }, // straight after ninety-nine in the cellar, and at the end of One More Minute
+  om_saw: { who: 'party', text: ['There was a kid. Facing the wall. Tell me you saw the kid.', 'Somebody was counting. Did nobody else hear counting?'] }, // act 2 cellar, by whoever saw it, once it has gone
+  om_never: { who: 'party', text: 'Ninety-nine, then one. It never says a hundred.' }, // act 3 on, after the second time anybody hears it finish. An observation, never explained
+  om_clothes: { who: 'party', text: "Those are other kids' clothes. It's wearing a bit of everybody." }, // act 3 on, the first good look at it in a light
+  teach_count: { who: 'wren', text: 'It thinks you\'re playing hide and seek. It stops at ninety-nine. It always stops.' }, // its first count beside somebody hidden, with nothing near enough to hear
+  om_joke: { who: 'party', text: 'I was hidden! I was SO hidden! It just stood there COUNTING!' }, // once, after it has given somebody away and they are safe
+  om_wake: { who: 'party', tag: 'bark', text: ["Who's in the other bed? What's wrong with its hands?", "There's somebody in that bed. It's got its shoes off too."] }, // once: you wake tucked in, and so does it
+  om_faces: { who: 'party', text: ['That\'s MY face. Why is my face on a peg?', 'It\'s got my nose. Give me back my NOSE.'] }, // workshop, once: somebody looks at their own china face (prop ws_faces). Never during the film
+  om_pip_hide: { who: 'pip', text: "Don't tell it where I am. It hasn't finished." }, // act 3 or 4, the first time it is near while Pip is with the party
+  om_voice_rules: { who: 'voice', text: 'It is not allowed to look until it has finished. Pip was very strict about that.' }, // act 5, after somebody has heard it count
+  om_pip_name: { who: 'pip', text: "That's One More. Papa made it, so I'd always have one more to play with." }, // act 5. From here the party list has a name for it
+  om_pip_better: { who: 'pip', text: "I said count to a hundred. I thought I'd be better by then.", dur: 6 }, // act 6, after the film and the replays
+  om_hundred: { who: 'onemore', text: 'One hundred.', dur: 4 }, // 3:08, once the snow has fallen. The first new word it has said since 1926
+  om_ready: { who: 'onemore', text: 'Ready or not.', dur: 3 }, // it takes its hands down and turns round
+  om_found: { who: 'onemore', text: 'Found you.', dur: 4 }, // the rush of years has stopped. It touches her sleeve
+  om_pip_found: { who: 'pip', text: 'You found me! That took AGES.', dur: 4 },
+  om_pip_stop: { who: 'pip', text: 'You can stop counting now.', dur: 5 },
+  a7_odette_onemore: { who: 'odette', text: 'There. I never could get that one to sleep.', dur: 5 }, // its spring has run down, against Pip's shoulder
+  a6_film_count: { who: 'house', tag: 'card', text: 'COUNT TO A HUNDRED', dur: 4 }, // the first card of the film, before FOR PIP
+  ep_onemore: { who: 'pip', tag: 'chalk', text: 'ONE MORE' }, // epilogue, on the back of the GUEST card
+  ge_note_five: { who: 'gerald', tag: 'note', text: "THERE'S FIVE OF YOU. FOUR CAME IN. COUNT AGAIN. G." }, // Gerald's first wall. ONLY with four players, and before Wren is found
+  ge_note_more: { who: 'gerald', tag: 'note', text: "THERE'S ONE MORE OF YOU THAN THERE SHOULD BE. COUNT AGAIN. G." }, // any other time
+  ge_onemore: { who: 'gerald', text: "That kid with the painted face? It walks past my wall every night, counting. I don't count back." }, // in the Den, if anybody has seen it
+  gb_onemore_promise: { who: 'house', tag: 'note', text: 'ONE MORE. "I will count to a hundred, and then come and find you."' },
+  gb_onemore_wrong: { who: 'house', tag: 'note', text: 'Nobody told it the game was over.' }, // after the film
+  gb_onemore_need: { who: 'house', tag: 'note', text: 'It only needs one more number.' }, // after the film
+  // It comes as a copy of whoever has wandered off, or of a friend shut outside the gate.
   us_voice_count: { who: 'voice', text: "How nice. I count one more of you than came in." }, // he never names it and never says it is one of them
   us_voice_toys: { who: 'voice', text: "I made a great many toys for her. Some of them are very good company." },
   bark_strings_milo: { who: 'milo', tag: 'bark', text: "That one has strings. Why does that one have STRINGS?" },
@@ -507,6 +545,7 @@ export const SCRIPT = {
   tube_a2_sneak_parlor: { who: 'voice', text: 'He promised that no child would go hungry here. He has been very thorough.' },
   tube_a2_fuses_foyer: { who: 'voice', text: 'I labelled that fuse box myself. Labels are only dull if you do not read them.' },
   tube_a2_fuses_parlor: { who: 'voice', text: 'Pip was never allowed in the cellar. So of course she knew every inch of it.' },
+  tube_a2_fuses_parlor_2: { who: 'voice', text: 'It is the best hiding place in the house. One could count for a very long time down there.' },
   tube_a3_dolls_westhall: { who: 'voice', text: 'That tube is low on the wall because it was hers. She used to tell it her dreams.' },
   tube_a3_dolls_westhall_2: { who: 'stranger', text: "Don't use these! He listens on these! Hang up. Hang UP." }, // Gerald, from inside the walls. Not if he has been found
   tube_a3_dolls_foyer: { who: 'voice', text: 'The little house upstairs is exact. Everybody in it has one place they would rather be.' },
@@ -526,6 +565,7 @@ export const SCRIPT = {
   tube_a5_night_library: { who: 'voice', text: 'Mr. Latch keeps a guest list. He has never once got to the end of it.' },
   tube_a5_night_library_2: { who: 'voice', text: 'Soon there will be nobody left to look after you but me.' },
   tube_a5_wind_foyer: { who: 'voice', text: 'Listen. Not one tick in the whole house. That is how I like it.' },
+  tube_a5_wind_parlor: { who: 'voice', text: 'Somebody is still counting. I never had the heart to say that the game was over.' }, // One More
   tube_a5_wind_library: { who: 'voice', text: 'The big clock never did a thing by itself. It waits for the others.' },
   tube_a6_clock_foyer: { who: 'voice', text: 'That is my workshop. It is not for guests.' }, // act 6
 
@@ -557,7 +597,7 @@ export const SCRIPT = {
   bark_clock_sage: { who: 'sage', tag: 'bark', text: 'My phone says 3:07. It has said 3:07 for twenty minutes.' },
   // Fair-play clues to the twist. Each plays once, in this order, before act 6.
   bark_clue1_ivy: { who: 'ivy', tag: 'bark', text: "Look at her hands. That's how you reach for a toddler near a road." },
-  bark_clue2_sage: { who: 'sage', tag: 'bark', text: 'Why does the scary one keep dropping us by the front door?' },
+  bark_clue2_sage: { who: 'sage', tag: 'bark', text: 'There are bedrooms upstairs. Why does she always pick the one by the front door?' },
   bark_clue3_milo: { who: 'milo', tag: 'bark', text: "Bad guys don't usually fold your socks." },
   bark_clue4_sage: { who: 'sage', tag: 'bark', text: 'The helpful voice has never once mentioned an exit.' },
   clue_ankle: { who: 'party', tag: 'bark', text: 'She was in FRONT of me. So what had my ankle?' }, // once, after the second Hush catch

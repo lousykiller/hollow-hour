@@ -1,0 +1,32 @@
+// node tests/play/hands.mjs [dist] : the tasks for the hands, done with real touches in the built game: a crank in circles, a match in strokes, and a thumb that only rests.
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { serveDist } from '../../tools/serve.mjs';
+const pw = createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright'), s = await serveDist(process.argv[2] || 'dist'), b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let bad = 0; const ok = (v, n, x = '') => { console.log(v ? 'ok  ' : 'FAIL', n, x); if (!v) bad++; };
+const p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e => ok(false, 'page error', e.stack.slice(0, 300)));
+const run = js => p.evaluate(`(() => { const g = __hh.game, api = g.sim.api, S = g.sim.state, id = g.session.pid, P = S.players[id]; ${js} })()`), cdp = await p.context().newCDPSession(p);
+const touch = (type, x, y) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y, id: 1 }] });
+await p.addInitScript(() => addEventListener('pointerdown', e => { window.__id = e.pointerId; }, true)); await p.goto(s.url + '?q=0&explore'); await p.getByText('Play solo').tap(); await p.locator('.start').tap(); await p.waitForFunction('__hh.mode==="play"');
+await p.waitForFunction('__hh.game.state.scene && !__hh.game.state.scene.data.wait', null, { timeout: 30000 }).then(() => p.evaluate('__hh.game.sim.api.endScene()')).catch(() => {});
+async function at(step, act, prep, anchor, prompt) {
+  await run(`S.scene = null; S.lesson = S.visit = S.chase = null; S.settings.nofoes = 1; S.step = '${step}'; S.act = ${act}; S.stepT = 30; ${prep}; const a = api.anchors['${anchor}'], k = (a.ry || 0) * Math.PI / 180; api.tp(id, a.x - Math.sin(k) * 1.1, a.y || 0, a.z - Math.cos(k) * 1.1, k); P.torch = true;`);
+  await p.waitForFunction(q => __hh.game.prompts.some(r => r.id === q) && !document.querySelector('.carded'), prompt, { timeout: 25000 }).catch(() => {}); return run(`return g.prompts.map(r => r.id)`);
+}
+/** Puts the thumb on the button for a prompt, draws with it for some seconds, and says how far the hold got. */
+async function hand(prompt, name, path, secs) {
+  const box = await p.evaluate(q => { const r = __hh.game.prompts.find(r => r.id === q), el = [...document.querySelectorAll('.hh-prompt')].find(e => r && e.getBoundingClientRect().width && e.textContent.toLowerCase().includes(r.label.toLowerCase())); const c = el?.getBoundingClientRect(); return c && { x: c.x + c.width / 2, y: c.y + c.height / 2 }; }, prompt);
+  if (!box) { ok(false, name + ': no button', JSON.stringify(await run('return g.prompts.map(r => [r.id, r.label])'))); return null; }
+  await touch('touchStart', box.x, box.y); await p.waitForTimeout(300);
+  // the thumb's path is drawn inside the page, sixty points a second, because this machine is too slow to send them one by one
+  await p.evaluate(([x, y, src]) => { const path = eval(src), t0 = performance.now(); let at = 0, id = null; window.__got = []; const down = document.elementFromPoint(x, y); void down;
+    window.__draw = setInterval(() => { const t = (performance.now() - t0) / 1000, g = __hh.game, P = g.sim.state.players[g.session.pid]; for (; at < t; at += 1 / 60) { const [dx, dy] = path(at); dispatchEvent(new PointerEvent('pointermove', { pointerId: window.__id, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: x + dx, clientY: y + dy })); } __got.push(P.hold ? { w: P.hold.w || 0, n: P.hold.n || 0 } : null); }, 16); }, [box.x, box.y, `(${path})`]);
+  await p.waitForTimeout(secs * 500); await p.screenshot({ path: `.shots/hands-${name}.png` }); await p.waitForTimeout(secs * 500); const got = await p.evaluate(() => { clearInterval(window.__draw); return __got; });
+  const seen = await p.evaluate('!document.querySelector(".hh-grip")?.hidden'); await touch('touchEnd'); await p.waitForTimeout(400);
+  return { seen, holds: got.filter(Boolean).length / got.length, best: Math.max(0, ...got.map(g => g?.w || 0)), n: Math.max(0, ...got.map(g => g?.n || 0)), left: await p.evaluate('!document.querySelector(".hh-grip")?.hidden') };
+}
+const circle = t => [Math.cos(t * 6) * 44 - 44, Math.sin(t * 6) * 44], stroke = t => [Math.sin(t * 9) * 40, 0], rest = () => [0, 0];
+const Z = 'S.puz.wind.read = 1; S.puz.wind.left = [0, 0, 0]; S.flags.house_wound = 0', wound = i => run(`return S.puz.wind.left[${i}] > 0`);
+await run("S.step = 'a5_wind'; S.act = 5"); await p.waitForTimeout(6000); // the act's own opening has its say first
+await at('a5_wind', 5, Z, 'wh_wind', 'wind:0'); const c = await hand('wind:0', 'turn', circle, 4); console.log(c); ok(c?.best > 0.5 && await wound(0), 'a thumb going round winds the clock'); ok(c && !c.left, 'and it goes away when the thumb lifts');
+await at('a5_wind', 5, Z, 'di_wind', 'wind:1'); const r = await hand('wind:1', 'rest', rest, 22); console.log(r); ok(await wound(1), 'a thumb that only rests gets there too, slowly');
+await at('a4_lamps', 4, 'S.puz.lamps.lit = [0, 0, 0, 0]', 'mz_lamp_1', 'lamps:0');
+const m = await hand('lamps:0', 'swipe', stroke, 3); console.log(m); ok(m?.seen && m.best > 0.4 && m.n > 0.5, 'strokes light the match');
+await b.close(); s.close(); console.log(bad ? 'hands failed' : 'hands ok'); process.exit(bad ? 1 : 0);

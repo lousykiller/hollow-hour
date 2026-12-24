@@ -1,5 +1,5 @@
 // Lights out: the dollhouse, the music box, the wardrobe fort.
-import { P, key, panel, nearP, shuffle, SONG, flag, holding, is, fling, cool, danger, aloud } from './lib.js';
+import { P, key, panel, nearP, shuffle, SONG, flag, holding, hands, is, fling, cool, danger, aloud } from './lib.js';
 import { ROOMS } from '../../shared/mapdata.js';
 import { KEYS, playSong, songProgress, nextNote } from './act1.js';
 
@@ -92,7 +92,7 @@ export const musicbox = {
   use(api, pid, pr) { const z = api.state.puz.musicbox; if (pr === 'musicbox:play' && z.wound >= 3) { z.open = 1; panel(api, pid, 'musicbox'); } },
   step(api, dt) {
     const z = api.state.puz.musicbox; if (!is(api, 'a3_nettle') || z.ok) return;
-    for (const i in WIND) if (z.prog[i] < 1 && holding(api, 'musicbox:wind' + i).length) { z.prog[i] = Math.min(1, z.prog[i] + dt / WIND_S[Math.min(3, Math.max(0, api.present().length - 1))]); if (z.prog[i] >= 1) { const q = api.anchors[WIND[i]]; api.sfx('wound', q.x, q.y + 1, q.z); } }
+    for (const i in WIND) if (z.prog[i] < 1 && hands(api, 'musicbox:wind' + i)) { z.prog[i] = Math.min(1, z.prog[i] + dt * hands(api, 'musicbox:wind' + i) / WIND_S[Math.min(3, Math.max(0, api.present().length - 1))]); if (z.prog[i] >= 1) { const q = api.anchors[WIND[i]]; api.sfx('wound', q.x, q.y + 1, q.z); } }
     z.wound = z.prog.filter(v => v >= 1).length;
   },
   puz(api, pid, a) { // {k}
