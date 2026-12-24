@@ -3,6 +3,7 @@
 //   Dex   lifts heavy things and throws them, and is worth two people on a door
 //   Milo  sees small bare footprints that lead to the next room (drawn in render/powers.js)
 //   Sage  sees clues glint from further off, and writes one pencil line in the margin of each
+// And what anybody can do: pick up something small and throw it at the Hush, above all while she has hold of a friend.
 // None of it is ever needed: any party, with any of the four missing, can finish everything.
 import { ANCHORS } from './anchors.js';
 import { ROOMS, DOORS } from './mapdata.js';
@@ -11,7 +12,7 @@ import { CHASES } from './foes.js';
 export const POWER = {
   gapR: 1.7, mouth: 0.9,                                        // how close Ivy must be to crawl in, and how far in front of the gap she comes out
   peer: 3.5, count: 7, stand: 1.5,                              // the Hush at a gap: she looks in, she counts, and how far out she kneels: any closer and she is inside the picture
-  lift: 0.7, shove: 1.4, throw: 8.5, up: 3.2, g: 14, loud: 20, stagger: 1.3, stop: 2, stopR: 4, back: 75, // Dex: seconds to lift, metres a second, how far the crash carries, how long it stops a hunter in a chase, when the house has put it back
+  lift: 0.7, shove: 1.4, throw: 8.5, up: 3.2, g: 14, loud: 20, stagger: 1.3, stop: 2, stopR: 4, back: 75, take: 1.3, smallBack: 40, sting: 8, // Dex: seconds to lift, metres a second, how far the crash carries, how long it stops a hunter in a chase, when the house has put it back
   wake: 1.2, wakeAll: 3, brace: 2, solo: 8, shoulder: 1.7,      // Dex wakes a friend, holds a door like two, holds it longer alone, and shoulders a jammed one open this much faster
   glint: 9,                                                     // Sage: metres
 };
@@ -44,9 +45,11 @@ export const flight = (f, t) => { const k = Math.max(0, Math.min(f.T, t)); retur
 
 // ---- Aiming. Everything that can be thrown goes through aimed(), on the host when it is thrown and on the phone while the arc is drawn, so it lands where the ring was.
 //   heavy   Dex's: slow and steep. Looking up throws it further
+//   light   anybody's: faster and flatter
 //   snow    fast and nearly straight: it goes where you look
 export const AIM = {
   heavy: { v: (yaw, pitch) => { const k = POWER.throw * Math.cos(pitch * 0.7); return [-Math.sin(yaw) * k, POWER.up + Math.sin(pitch) * 5, -Math.cos(yaw) * k]; }, y: 1.3, T: 2.5, r: 0.7, low: -0.2, top: 2.4 },
+  light: { v: (yaw, pitch) => { const k = 13 * Math.cos(pitch); return [-Math.sin(yaw) * k, 1.5 + 13 * Math.sin(pitch), -Math.cos(yaw) * k]; }, g: 9, y: 1.35, T: 1.6, r: 0.8, low: -0.2, top: 2.6 },
   snow: { v: (yaw, pitch) => { const k = 16 * Math.cos(pitch); return [-Math.sin(yaw) * k, 1.6 + 16 * Math.sin(pitch), -Math.cos(yaw) * k]; }, g: 9, y: 1.35, T: 1.2, r: 1.2, low: -0.2, top: 3 },
 };
 /** aim as it comes over the network: [yaw, pitch, x, z], or null when it is not one. */
@@ -62,8 +65,16 @@ export function aimed(world, state, k, from, yaw, pitch, foes = {}) {
 }
 /** How far up or down to look so that it passes h metres above your feet, d metres away: the flattest way that gets there. */
 export function pitchTo(k, d, h) { const K = AIM[k]; let best = 0, off = Infinity; for (let p = -1.2; p <= 0.8; p += 0.02) { const v = K.v(0, p), t = d / Math.max(0.1, -v[2]), e = Math.abs(K.y + v[1] * t - (K.g || POWER.g) * t * t / 2 - h); if (e < off - 0.02) { off = e; best = p; } } return best; }
-/** the foe a thing in the air at q touches, or null */
-export const meets = (k, q, foes) => { const K = AIM[k]; for (const id in foes) { const f = foes[id]; if (f.vis !== 0 && f.x !== undefined && Math.hypot(f.x - q[0], f.z - q[2]) < K.r && q[1] - f.y > K.low && q[1] - f.y < K.top) return id; } return null; };
+/** the foe a thing in the air at q touches, or null. She is easier to hit while her hands are full of somebody */
+export const meets = (k, q, foes) => { const K = AIM[k]; for (const id in foes) { const f = foes[id]; if (f.vis !== 0 && f.x !== undefined && Math.hypot(f.x - q[0], f.z - q[2]) < (f.mode === 'hold' ? Math.max(K.r, 1.2) : K.r) && q[1] - f.y > K.low && q[1] - f.y < K.top) return id; } return null; };
+
+// ---- Anybody. Small things that lie about where the Hush walks. One in your hand at a time, and it does not slow you down. The house puts them back.
+export const SMALL = Object.fromEntries([
+  ['sm_foyer_1', 'candlestick', 'foyer', 3.35, 0.3], ['sm_foyer_2', 'ball', 'foyer', -6.7, 0.35], ['sm_parlor_1', 'book', 'parlor', -16, 15.55], ['sm_parlor_2', 'tin', 'parlor', -15.4, 4.45], ['sm_dining_1', 'cup', 'dining', -18.65, -0.8], ['sm_dining_2', 'candlestick', 'dining', -14.65, 3.45],
+  ['sm_west_1', 'boot', 'westhall', -10.7, -2.4], ['sm_west_2', 'book', 'westhall', -10.4, 7.8], ['sm_nursery', 'ball', 'nursery', -20.15, 15.35], ['sm_pip', 'boot', 'piproom', -22.65, -6.75], ['sm_east_1', 'tin', 'easthall', 7.35, 9.9], ['sm_east_2', 'candlestick', 'easthall', 10.7, 3.6],
+  ['sm_library_1', 'book', 'library', 9.7, 4.35], ['sm_library_2', 'book', 'library', 15.7, 12.75], ['sm_gallery_1', 'tin', 'gallery', 7.35, -17], ['sm_gallery_2', 'cup', 'gallery', 7.75, -0.5], ['sm_stair', 'boot', 'servstair', -7.4, -9.25],
+].map(([id, kind, room, x, z]) => [id, { id, kind, room, x, y: ROOMS[room].y, z }]));
+export const SMALL_HOW = 'Somebody in trouble? Throw it at her.';
 
 /** Things too heavy to carry that Dex can shove out of the way for good, for everybody. id is also the flag. A shortcut or a hiding place, never the only way on. */
 export const SHOVE = { pw_block_1: { room: 'odette', x: 12.5, y: ROOMS.odette.y, z: 12.45 } };

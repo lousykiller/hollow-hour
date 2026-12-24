@@ -16,6 +16,7 @@ const HANDS = {
   brace: { L: [-0.2, -0.04, 0.4, 1.5, 1.35], R: [0.2, -0.04, 0.4, 1.5, 1.35] },
   hidden: { L: [-0.32, -0.355, 0.36, 1.1, 0.85], R: [0.33, -0.345, 0.36, 1.1, 0.9] }, // only fingertips, low on the inside of the door: nothing may stand between you and what is out there
   heavy: { L: [-0.2, -0.33, 0.52, -0.1, 0.2], R: [0.2, -0.33, 0.52, -0.1, 0.2] }, // one on each side of it
+  cup: { L: [-0.19, -0.19, 0.42, 0.75, 0.2] }, // something small in the other hand, ready to go
   heave: { L: [-0.17, -0.11, 0.5, 0.35, 0.7], R: [0.17, -0.11, 0.5, 0.35, 0.7] }, // and away it goes
   gasp: { L: [-0.14, -0.13, 0.3, -1.4, 0.7], R: [0.14, -0.13, 0.3, -1.4, 0.7] }, // are these still my hands?
   // being kept: each of them does something else to your hands
@@ -27,7 +28,7 @@ const HANDS = {
   arms: { L: [-0.1, -0.27, 0.3, -0.9, 0.1], R: [0.1, -0.27, 0.3, -0.9, 0.1] },
 };
 // how far each stance closes the fingers: knuckles, middle joints, thumb; and how much they fidget
-const GRIP = { low: [0.4, 0.45, 0.2, 0], run: [1.15, 1.2, 0.5, 0], sneak: [0.12, 0.4, -0.1, 0.05], fear: [-0.12, 0.62, -0.25, 0.1], hold: [0.75, 0.7, 0.4, 0], brace: [-0.28, 0.12, -0.4, 0.02], hidden: [0.2, 0.25, 0.1, 0.03], gasp: [0.05, 0.3, -0.2, 0.3], arms: [0.6, 0.6, 0.3, 0], heavy: [0.3, 0.35, 0.1, 0.01], heave: [-0.15, 0.1, -0.2, 0], torch: [1.12, 1.2, 1.25, 0],
+const GRIP = { low: [0.4, 0.45, 0.2, 0], run: [1.15, 1.2, 0.5, 0], sneak: [0.12, 0.4, -0.1, 0.05], fear: [-0.12, 0.62, -0.25, 0.1], hold: [0.75, 0.7, 0.4, 0], brace: [-0.28, 0.12, -0.4, 0.02], hidden: [0.2, 0.25, 0.1, 0.03], gasp: [0.05, 0.3, -0.2, 0.3], arms: [0.6, 0.6, 0.3, 0], heavy: [0.3, 0.35, 0.1, 0.01], heave: [-0.15, 0.1, -0.2, 0], cup: [0.7, 0.75, 0.6, 0.01], torch: [1.12, 1.2, 1.25, 0],
   taken_hush: [0.12, 0.2, 0, 0], taken_suet: [0.6, 0.6, 0.3, 0.02], taken_nettle: [-0.1, 0.12, -0.2, 0.02], taken_thorne: [-0.15, 0.3, -0.3, 0.1], taken_latch: [0.3, 0.35, 0.1, 0] };
 const TAKEN = ['hush', 'suet', 'nettle', 'thorne', 'latch'];
 const STANCE = { ...Object.fromEntries(TAKEN.map(k => ['taken_' + k, 'taken_' + k])), run: 'run', sneak: 'sneak', scared: 'fear', hold: 'hold', pet: 'hold', brace: 'brace', hidden: 'hidden', wakeGasp: 'gasp', carry: 'arms', heavy: 'heavy', heave: 'heave', dance: 'run', scream: 'fear' };
@@ -68,7 +69,7 @@ export function createEyes() {
     if (last === null) last = 1;
     const F0 = F.clone(), U0 = U.clone(), R0 = R.clone(), scale = c.body.scale.y || 1;
     for (const [S, d] of [['L', -1], ['R', 1]]) {
-      const lit = S === 'R' && o.torch, scared = !lit && !o.by && fear > 0.45 && base === HANDS.low, G = lit ? HANDS.torch.R : scared ? HANDS.fear[S] : base[S], h = at[S] ||= [...HANDS.low[S]];
+      const lit = S === 'R' && o.torch, cup = S === 'L' && o.small && !o.by, scared = !lit && !cup && !o.by && fear > 0.45 && base === HANDS.low, G = cup ? HANDS.cup.L : lit ? HANDS.torch.R : scared ? HANDS.fear[S] : base[S], h = at[S] ||= [...HANDS.low[S]];
       for (let i = 0; i < 5; i++) h[i] += (G[i] - h[i]) * (o.by ? k * 0.35 : k);
       if (o.by === 'nettle' && o.t > 1.5) h[3] = -1.4 + 2.9 * smooth(0, 1, (o.t - 1.5) / 1.4) * (d > 0 ? 1 : 0.92); // turned over for you
       const run = o.anim === 'run' ? 1 : 0, ph = beat + (d > 0 ? Math.PI : 0), sh1 = fear * 0.011 + (o.anim === 'wakeGasp' ? 0.006 : 0), jx = (Math.sin(t * 47 + d) + 0.5 * Math.sin(t * 71 + d * 3)) * sh1 * 0.7, jy = (Math.sin(t * 53 + d * 2) + 0.5 * Math.sin(t * 83)) * sh1 * 0.7; // a fine tremble
@@ -86,7 +87,7 @@ export function createEyes() {
         dir.copy(T).multiplyScalar(Math.sin(TA)).addScaledVector(N, -Math.cos(TA)); up.copy(T).multiplyScalar(Math.cos(TA)).addScaledVector(N, Math.sin(TA));
       } else if (lit) dir.addScaledVector(R0, -0.12 + jx * 6).addScaledVector(U0, 0.05 + jy * 6).normalize();
       aim(h1, null, dir, up);
-      if (B['fi' + S]) { const g = GRIP[lit ? 'torch' : scared ? 'fear' : STANCE[o.anim] || 'low'], fid = g[3] * Math.sin(t * (scared ? 31 : 4) + d); B['fi' + S].rotation.set(0, 0, -d * (g[0] + fid)); B['fj' + S].rotation.set(0, 0, -d * (g[1] - fid * 0.5)); B['tm' + S].rotation.set(lit ? 0 : g[2] * 0.35, lit ? 0.8 * d : 0, -d * g[2]); }
+      if (B['fi' + S]) { const g = GRIP[cup ? 'cup' : lit ? 'torch' : scared ? 'fear' : STANCE[o.anim] || 'low'], fid = g[3] * Math.sin(t * (scared ? 31 : 4) + d); B['fi' + S].rotation.set(0, 0, -d * (g[0] + fid)); B['fj' + S].rotation.set(0, 0, -d * (g[1] - fid * 0.5)); B['tm' + S].rotation.set(lit ? 0 : g[2] * 0.35, lit ? 0.8 * d : 0, -d * g[2]); }
     }
     if (B.torch && B.fiR) B.torch.scale.setScalar(o.torch ? 1 : 0.0001); else if (B.torch) { if (o.torch) { B.torch.position.y -= 0.055; B.torch.scale.setScalar(1.12); } else B.torch.scale.setScalar(0.0001); } // pushed out of the fist, so that you see what you hold
   }

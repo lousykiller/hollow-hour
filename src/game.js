@@ -1,4 +1,5 @@
 // One running game on one phone: takes input, moves you, feeds the host, and hands a smoothed picture to render, sound and UI.
+import { SMALL_HOW } from './shared/powers.js';
 import { createPresence } from './audio/presence.js';
 import { createVoice } from './audio/voice.js';
 import { createSession } from './net/session.js';
@@ -35,7 +36,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     silence: s => s?.lobby || (s?.stepT ?? 99) < 25 ? 12000 : 4000 }); // phones stall while the house loads: be patient then
   const mine = () => state?.players[session.pid];
   const gentle = () => ui.settings?.scares === 'gentle';
-  const voice = createVoice(i => session.sendIntent(i)); let told = false;
+  const voice = createVoice(i => session.sendIntent(i)); let told = false, taught = false;
   const send = i => { if (i.t === 'breath') voice.button(i.on); session.sendIntent(i); };
 
   function onEvent(e) {
@@ -54,6 +55,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
       case 'checkpoint': audio.sfx('hint'); break;
       case 'badge': { const l = line('badge_' + e.k); audio.sfx('badge'); ui.event({ ...e, text: l.missing ? undefined : l.text }); break; }
       case 'locked': break;
+      case 'took': if (!taught) { taught = true; ui.toast({ text: SMALL_HOW, icon: 'throw' }); } break;
       default:
     }
     if (e.t === 'chat' || e.t === 'emote') ui.event?.(e, state); panels?.event?.(e, state); actors.event?.(e, state);
