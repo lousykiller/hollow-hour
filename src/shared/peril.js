@@ -10,6 +10,7 @@ const AFTER = { hush: ['chase', 'reach'], suet: ['chase', 'bash', 'charge'], net
  *  boss fight too, or it would keep switching. Every blow in a fight must therefore be one you can step out of at a walk. */
 export function hunted(s, pid) {
   const p = s?.players?.[pid], c = s?.chase; if (!p || s.lobby || s.scene && !s.scene.free) return false;
+  if (s.boss?.id === 'thorne' && !s.boss.won || s.step === 'a4_sundial') return true; // he hunts people through a maze from beginning to end: that is a chase, whatever it is called
   if (c) return c.ph !== 'armed' && c.ph !== 'safe' && !c.out?.[pid]; if (s.boss) return false;
   return p.freeT > s.t - 4 || Object.values(s.foes || {}).some(f => f.vis !== 0 && f.tgt && f.mode !== 'charge' && AFTER[f.kind]?.includes(f.mode)); // she has seen somebody and comes
 }
