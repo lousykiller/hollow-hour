@@ -111,7 +111,7 @@ ui.on('pick', ({ char, name }) => { me = { char, name }; saveMe(); game?.send({ 
 ui.on('chapter', async ({ k, solo, bots = 0 }) => { try { const from = await chapterState(k, memory()); if (from) from.settings.bots = bots; start({ create: true, isSolo: solo, jump: k, from, bots }); } catch (e) { console.error(e); ui.toast('That chapter would not open. Try it once more.', 'warn'); } });
 ui.on('start', () => { if (solo && !chapter) clearSave(); game?.send({ t: 'ready', on: true }); game?.send({ t: 'start' }); game?.session.flush(); });
 ui.on('leave', home); ui.on('title', home); ui.on('again', () => { if (!chapter) clearSave(); home(); }); ui.on('retry', () => { const c = room || normalizeRoomCode(location.hash.slice(1)); c ? start({ code: c }) : title(); });
-ui.on('use', ({ id }) => game?.press(id)); ui.on('hold', ({ id, on }) => on ? game?.press(id) : game?.release(id));
+ui.on('use', ({ id }) => game?.press(id)); ui.on('hold', ({ id, on, hand }) => on ? game?.press(id, hand) : game?.release(id));
 ui.on('slam', ({ id }) => game?.press(id)); ui.on('brace', ({ id, on }) => on ? game?.press(id) : game?.release(id)); ui.on('mash', ({ id }) => game?.send({ t: 'mash', id }));
 ui.on('breath', ({ on }) => game?.send({ t: 'breath', on })); ui.on('emote', ({ k }) => game?.send({ t: 'emote', k })); ui.on('say', ({ k }) => game?.send({ t: 'say', k })); ui.on('hint', () => game?.send({ t: 'hint' }));
 const mic = createMic({ gameLevel: () => audio.level?.() ?? -100, onState: s => {

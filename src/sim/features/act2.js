@@ -1,20 +1,22 @@
 // Supper: fuses, steam, bells, soup.
-import { P, key, panel, nearP, flag, holding, fling, sayLater, is, cool, linkedN } from './lib.js';
+import { P, key, panel, nearP, flag, holding, hands, effort, fling, sayLater, is, cool, linkedN } from './lib.js';
 import { cases } from './cases.js';
 import { dealt, FIRST } from '../../shared/deal.js';
+import { HANDS } from '../../shared/hands.js';
 
 export const fusesOf = s => dealt(s).fuses;
 const FUSES = FIRST.fuses;   // which slots and metals there are, not which goes where
 export const LATCH = 14; // seconds of steam left after a lone player lets go
 // With friends the steam is gone almost at once, so one of you stays with the boiler while the other goes to the box. After PATIENCE seconds it is kind again.
 const RUSH = 10, PATIENCE = 70;
+export const OPEN_TURNS = HANDS['fuses:valve'].open;
 export const fuses = {
   id: 'fuses',
   init(api) { api.state.puz.fuses = { K: null, G: null, U: null, steam: 0, pops: 0 }; },
   prompts(api, pid, out) {
     if (api.state.flags.power_on) return; const z = api.state.puz.fuses;
     P(api, pid, out, 'fuses', 'box', 'ce_fusebox', 'Open the fuse box', { icon: 'fuse', pri: 2 });
-    P(api, pid, out, 'fuses', 'valve', 'ce_valve', 'Hold the valve', { hold: 99, icon: 'wheel', p: Math.min(1, z.steam / LATCH) });
+    P(api, pid, out, 'fuses', 'valve', 'ce_valve', 'Turn the valve', { hold: 99, icon: 'wheel', p: Math.min(1, z.steam / LATCH) });
     if (z.K && z.G && z.U) P(api, pid, out, 'fuses', 'lever', 'ce_fusebox', 'Throw the lever', { hold: 0.6, icon: 'bolt', pri: 5, h: 1.6 });
   },
   use(api, pid, pr) {
@@ -34,7 +36,7 @@ export const fuses = {
   },
   step(api, dt) {
     if (api.state.flags.power_on) return; const z = api.state.puz.fuses;
-    const on = holding(api, 'fuses:valve');   // the tapping is only for the one at the boiler
+    const on = holding(api, 'fuses:valve').filter(p => (api.state.players[p].hold.n ?? 0) >= OPEN_TURNS);   // it has to be turned open, and then held. The tapping is only for the one at the boiler
     if (on.length) { const v = api.anchors.ce_valve; z.held = (z.held ?? 0) + dt; if (z.held > 2.5 && !z.tap && api.present().length > 1) { z.tap = 1; api.sfx('glass_tap', v.x, v.y + 1.2, v.z, { to: on[0] }); api.say('valve_tap', { to: on[0] }); } if (z.steam <= 0) api.sfx('steam', v.x, v.y + 1, v.z); z.steam = LATCH; }
     else if (z.steam > 0) z.steam = Math.max(0, z.steam - dt * (api.present().length > 1 && api.state.stepT < PATIENCE ? RUSH : 1));
   },
@@ -44,7 +46,7 @@ export const fuses = {
     for (const s in FUSES) if (z[s] && z[s] !== FUSES[s]) out.push({ go: 'ce_fusebox', puz: 'fuses', a: { slot: s, fuse: null } });
     if (out.length) return out;
     if (api.present().length > 1) return [{ go: 'ce_valve', hold: 'fuses:valve', secs: 99 }, ...(z.steam > 0 ? [{ go: 'ce_fusebox', hold: 'fuses:lever', secs: 0.6 }] : [])];
-    return z.steam > 2 ? [{ go: 'ce_fusebox', hold: 'fuses:lever', secs: 0.6 }] : [{ go: 'ce_valve', hold: 'fuses:valve', secs: 1 }];
+    return z.steam > 2 ? [{ go: 'ce_fusebox', hold: 'fuses:lever', secs: 0.6 }] : [{ go: 'ce_valve', hold: 'fuses:valve', secs: 3 }];
   },
 };
 
@@ -59,8 +61,8 @@ export const hatch = {
   prompts(api, pid, out) { const z = api.state.puz.hatch; if (z && is(api, ...PASSING) && !api.state.flags.power_on && api.t > z.off) P(api, pid, out, 'hatch', 'ring', 'di_hatch', 'Ring for the cook', { hold: 99, icon: 'bell', pri: 2, p: z.t / HATCH_S }); },
   step(api, dt) {
     const z = (api.state.puz.hatch ??= { until: 0, t: 0, off: 0 }), q = api.anchors.di_hatch; if (!is(api, ...PASSING)) { z.t = z.until = 0; return; }
-    const on = api.t > z.off && holding(api, 'hatch:ring')[0]; if (!on) { z.t = Math.max(0, z.t - dt); return; }
-    z.t += dt; z.until = api.t + LINGER[api.present().length > 1 ? 1 : 0]; if (cool(api, 'hatch_line', 14)) api.say('a2_suet_bell', { who: 'suet' }); if (cool(api, 'hatch', 1.3)) api.sfx('servant_bell', q.x, q.y + 1.2, q.z);
+    const on = api.t > z.off && holding(api, 'hatch:ring').find(p => effort(api, p) > 0.2); if (!on) { z.t = Math.max(0, z.t - dt); return; }
+    z.t += dt; z.until = api.t + LINGER[api.present().length > 1 ? 1 : 0]; if (cool(api, 'hatch_line', 14)) api.say('a2_suet_bell', { who: 'suet' });
     if (z.t < HATCH_S) return;
     z.t = z.until = 0; z.off = api.t + HATCH_REST; api.sfx('slam', q.x, q.y + 1.2, q.z); api.say(z.fed ? 'hatch_again' : 'hatch_plate', { to: on }); z.fed = 1; api.stat(on, 'gags', 1);
   },
@@ -89,8 +91,8 @@ export const soup = {
   open: api => !!(api.state.flags.suet_calm && api.state.puz.case.suet.ready && !api.state.flags.soup_eaten), // only once the right plate is in front of him
   prompts(api, pid, out) { if (soup.open(api)) P(api, pid, out, 'soup', 'eat', 'ki_soup', "Finish Pip's supper", { hold: 99, icon: 'soup', pri: 5, p: api.state.puz.soup?.p ?? 0 }); },
   step(api, dt) {
-    if (!soup.open(api)) return; const z = (api.state.puz.soup ??= { p: 0, t: 0 }), at = holding(api, 'soup:eat'); if (!at.length) return; const share = at.length / linkedN(api), pid = at[0];
-    z.p = Math.min(1, z.p + dt / SUPPER_S * Math.max(SUPPER_MIN, share)); if (share < 1 && (z.t += dt) > 2 && !z.told) { z.told = 1; api.say('supper_share', { to: pid }); } if (z.p < 1) return;
+    if (!soup.open(api)) return; const z = (api.state.puz.soup ??= { p: 0, t: 0 }), at = holding(api, 'soup:eat'); if (!at.length) return; const share = hands(api, 'soup:eat', 4) / linkedN(api), pid = at[0]; if (!share) return;
+    z.p = Math.min(1, z.p + dt / SUPPER_S * Math.max(SUPPER_MIN * Math.min(1, share * linkedN(api)), share)); if (at.length < linkedN(api) && (z.t += dt) > 2 && !z.told) { z.told = 1; api.say('supper_share', { to: pid }); } if (z.p < 1) return;
     for (const q of at) api.state.players[q].hold = null; flag(api, 'soup_eaten'); flag(api, 'verses', 2); api.give('cyl_1'); api.give('nursery_key'); api.toast('cyl_1'); api.toast('nursery_key'); api.badge('clean_plate'); cases.solved(api, 'suet', pid);
     sayLater(api, [0.3, 'case_suet_read'], [6.5, 'case_suet_pip'], [10.5, 'case_suet_turn']);
   },

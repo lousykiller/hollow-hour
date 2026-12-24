@@ -1,4 +1,4 @@
-// node tests/play/run.mjs [-n players] [-s seed] [-v] [-drop] [-w: choose wrong first in every case] [-t wallSeconds]   : the whole story on foot, with the real monsters.
+// node tests/play/run.mjs [-n players] [-s seed] [-v] [-drop] [-w: choose wrong first in every case] [-simple: hold buttons, no turning or pulling] [-t wallSeconds]   : the whole story on foot, with the real monsters.
 // Average players: real mover, real prompts, late reactions, thinking time. How they think is in crew.js.
 // With no -n it runs 1, 2 and 4 players side by side. Prints minutes per act, naps, wipes, and where a run gets stuck.
 import { fork } from 'node:child_process'; import { fileURLToPath } from 'node:url';
@@ -9,7 +9,7 @@ const CLEAN = q => q;
 const V = A.includes('-v'), WALL = +arg('-t', 55) * 1000;
 
 export function play(n, seed, o = {}) {
-  const g = rig(n, seed, 0.6), t0 = Date.now(), R = g.R; let last = '', stepAt = 0, drops = 0;
+  const g = Object.assign(rig(n, seed, 0.6), { hands: !A.includes('-simple') }), t0 = Date.now(), R = g.R; let last = '', stepAt = 0, drops = 0;
   let s = g.s, dropAt = 60 + R() * 60, back = null;
   for (const id in s.doors) if (s.doors[id].locked) s.doors[id].open = 0; const res = { n, seed, naps: 0, wipes: 0, acts: {}, chases: {} };
   const team = crew(g, { wrong: WRONG }), brain = team.brain;

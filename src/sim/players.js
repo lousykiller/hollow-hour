@@ -44,6 +44,7 @@ export function playersApi(api) {
 /** Host-side pose check. Drops stale and impossible poses. */
 export function applyPose(api, pid, q) {
   const { state, world } = api, p = state.players[pid]; if (!p || !q || typeof q !== 'object') return; p.seen = state.t; if (Number.isFinite(q.rtt)) p.rtt = Math.max(0, Math.min(1000, q.rtt));
+  if (Number.isFinite(q.hand) && Math.abs(q.hand) < 1e6 && p.hand !== undefined) p.hand = q.hand; // the thumb on a hand task: shared/hands.js
   if (p.st === 'hidden') p.noise = Math.max(0, Math.min(14, +q.noise || 0)); // only a real voice makes a sound in a wardrobe
   if (p.st !== 'ok' || (q.n | 0) < p.tpN) return;
   for (const k of ['x', 'y', 'z', 'yaw', 'pitch']) if (!Number.isFinite(q[k])) return;

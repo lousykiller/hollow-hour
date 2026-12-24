@@ -70,6 +70,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
         sl('sensitivity', 'Look speed', 0.3, 2, v => v.toFixed(1) + 'x'),
         sw('reduceFlash', 'Reduce flashing'), sw('reduceMotion', 'Reduce motion', 'Less shake and sway'),
         sw('lefty', 'Left-handed', 'Swaps the stick and the buttons'),
+        sw('simpleHands', 'Simple hands', 'Just hold the button. No turning or pulling'),
         HAS.realVoice && sw('realVoice', 'Real voice', 'The phone listens for how loud you are, on your phone only. Nothing is recorded or sent.'),
         seg('subs', 'Subtitles', [['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]),
         seg('quality', 'Picture', [['auto', 'Auto'], ['low', 'Low'], ['medium', 'Med'], ['high', 'High']], 'Low is cooler and smoother'),
