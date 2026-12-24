@@ -1,0 +1,8 @@
+// node tests/foes/relief.mjs : for twenty seconds after a fight or a chase nothing new begins, however overdue it is, and afterwards the house wakes up again.
+import assert from 'node:assert/strict'; import { rig, STEP } from './bots.js'; import { RELIEF } from '../../src/sim/foes/util.js';
+const OMENS = /^(hush_hum|hush_step|pot_clang|suet_sniff|nettle_creak|ratchet_stop|shears_snip|hedge_rustle|latch_ahem|glass_tap|clock_turn|keeper_windup)$/;
+for (const [step, act] of [['a2_fuses', 2], ['a3_up', 3], ['a4_ice', 4]]) for (const n of [1, 3]) for (const seed of [1, 2]) {
+  const run = quiet => { const g = rig(n, seed), s = g.s; s.step = step; s.act = act; s.flags.hunt1_done = 1; s.stepT = 60; g.put({ x: 0, y: 0, z: 5 }); s.dir = { last: -99, done: {}, soft: 0.1 }; g.step(() => ({})); const h = s.foes.hush; if (h) h._rest = 1; if (g.sim.api._omen) g.sim.api._omen.t = 0.5; if (quiet) s._was = 1; let first = null; const seen = g.ev.length;
+    for (let t = 0; t < 45 && first === null; t += STEP) { for (const p of Object.values(s.players)) p.safe = s.t + 1; g.step(() => ({})); if (s.foes.hush?.vis || s.foes.understudy || s.foes.onemore || g.ev.slice(seen).some(e => e.t === 'scare' || e.t === 'sfx' && OMENS.test(e.k))) first = t; } return first; };
+  const a = run(1), b = run(0); assert.ok(b !== null && b < RELIEF, `${step} ${n}p: without a chase something stirs at once (${b})`); assert.ok(a === null || a >= RELIEF - 0.2, `${step} ${n}p: something began ${a?.toFixed(1)} s after the end`); assert.ok(a !== null, `${step} ${n}p: and then the house wakes up again`); console.log('ok  ', step, n + 'p', 'usual', b.toFixed(1), 'after a chase', a.toFixed(1)); }
+console.log('relief ok');

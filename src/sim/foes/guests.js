@@ -3,7 +3,7 @@
 // Rule: stand still until the music stops. Being asked costs you a spin and a great deal of noise, and noise is what brings her.
 // The first time nobody can be hurt by it (flags.lesson_guests). state.guests = {ph, t, room, m:{pid: 0..1.4}} is only there while they are up.
 import { GUESTS as G } from '../../shared/foes.js';
-import { upright, awake, dist, near, by, spawn, dropAll, setMode, turn, yawTo, knock, clamp, wrap, knows, learn, teach, clear } from './util.js';
+import { upright, awake, dist, near, by, spawn, dropAll, setMode, turn, yawTo, knock, clamp, wrap, knows, learn, teach, clear, relief } from './util.js';
 import { roams, cue } from './hush.js';
 const act = s => +(/^a(\d)/.exec(s.step || '')?.[1] ?? -1);
 const inside = (R, p, pad = 0) => Math.abs(p.y - R.y) < 1.6 && p.x > R.b[0] - pad && p.x < R.b[2] + pad && p.z > R.b[1] - pad && p.z < R.b[3] + pad;
@@ -28,7 +28,7 @@ export default {
     const s = api.state, a = act(s), M = s.guests, B = s.guests_b ||= { cd: G.first * (0.7 + api.rng() * 0.8), was: {}, n: {} };
     if (!M) {
       for (const f of guests(s)) if (f.mode === 'heap' && f.modeT > G.fall && awake(s).every(p => dist(p, f) > 7 || !clear(api, p, f, 1.5, 0.2)) || f.modeT > 60) { dropAll(s, 'guest_'); break; }
-      if (!roams(s) || a < 2 || a > 5 || DONE(s) || s.visit || s.hand) return; B.cd -= dt; const h = s.foes.hush; if (h?.vis || h && h._rest < 14 || guests(s).length) return;
+      if (!roams(s) || a < 2 || a > 5 || DONE(s) || s.visit || s.hand || relief(s)) return; B.cd -= dt; const h = s.foes.hush; if (h?.vis || h && h._rest < 14 || guests(s).length) return;
       const piano = B.cd < G.after - 30 && api.noises.find(n => n.pid && n.r === 9 && inside(G.rooms.parlor, n, 1)); // they will dance to anything that is nearly a tune
       if (B.cd > 0 && !piano) return; const ps = upright(s); for (const room of piano ? ['parlor'] : ['foyer', 'library', 'parlor']) if (ps.some(p => inside(G.rooms[room], p)) && (piano || (B.n[room + a] || 0) < 1) && begin(api, room)) { B.n[room + a] = 1; B.cd = G.after; return; }
       B.cd = Math.max(B.cd, 2); return;

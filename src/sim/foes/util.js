@@ -18,6 +18,8 @@ export const ids = s => Object.keys(s.players);
 export const list = s => ids(s).map(pid => { const p = s.players[pid]; if (p.pid !== pid) p.pid = pid; return p; });
 export const upright = s => list(s).filter(p => p.st === 'ok');
 export const awake = s => list(s).filter(p => p.st === 'ok' || p.st === 'hidden');
+/** AFTER IT, QUIET. For this long after a fight or a chase is over nothing new begins: no footstep, no shape, no Hush. They have earned it, and the next fright is worth more for it. */
+export const RELIEF = 20; export const relief = s => Math.max(0, (s._rel || 0) - s.t);
 export const size = s => clamp(list(s).filter(p => p.st !== 'away').length, 1, 4);
 export const by = (s, arr) => arr[size(s) - 1];
 export const nearest = (f, ps) => { let b = null, bd = 1e9; for (const p of ps) { const d = dist(f, p) + Math.abs(f.y - p.y) * 2.5; if (d < bd) { bd = d; b = p; } } return b; };

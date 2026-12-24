@@ -11,7 +11,7 @@
 // The false friend (understudy.js) is the same child in a borrowed face.
 // flags.onemore_seen: somebody has seen or heard it. flags.onemore_named: Pip has said what it is called. state.fifth: a row in the party list for a second.
 import { MORE as M } from '../../shared/foes.js'; import { SCRIPT } from '../../shared/script.js'; import { ANCHORS } from '../../shared/anchors.js';
-import { list, upright, awake, dist, near, spawn, drop, setMode, turn, yawTo, roomOf, clear, wrap, go, later, inLamp } from './util.js';
+import { list, upright, awake, dist, near, spawn, drop, setMode, turn, yawTo, roomOf, clear, wrap, go, later, inLamp, relief } from './util.js';
 import { cue } from './hush.js'; import { inGap } from '../../shared/powers.js';
 
 const NOT = new Set(['yard', 'odette', 'workshop', 'tower', 'maze', 'den', 'cellar', 'cellarstair', 'kitchen']), QUIET = /boss|chase|rest|carry|give|film|fold|night|letgo|grave|nettle|hunt|latch/, CELL = { spot: 'ce_count_spot', heel: { x: -9.1, y: -5, z: -1.5 } };
@@ -20,7 +20,7 @@ const act = s => +(/^a(\d)/.exec(s.step || '')?.[1] ?? -1), LINES = ['om_count_1
 const sees = (api, q, o, half = 0.9) => Math.abs(o.y - q.y) < 3 && (dist(q, o) < 1.3 || Math.abs(wrap(yawTo(q, o) - q.yaw)) < half) && clear(api, q, o, 1.5, 1.2);
 const watched = (api, o, half) => awake(api.state).some(q => sees(api, q, o, half));
 const busy = s => s.scene || s.boss || s.arm || s.chase || s.visit || s.guests || s.hand;
-const calm = s => act(s) >= 3 && act(s) <= 5 && !busy(s) && !QUIET.test(s.step || '');
+const calm = s => act(s) >= 3 && act(s) <= 5 && !busy(s) && !relief(s) && !QUIET.test(s.step || '');
 const hunting = s => !!(s.foes.hush?.vis && s.foes.hush.tgt);
 const known = s => { s.flags.onemore_seen = 1; };
 const said = (api, k, sec, who) => { const q = api.state.more; if (q.told[k] || !SCRIPT[k]) return false; q.told[k] = 1; later(api, sec, k, who); return true; };
