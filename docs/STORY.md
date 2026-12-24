@@ -163,7 +163,7 @@ The owner's rule: a new idea is introduced by a voice, smaller things by words o
 | Act | Teacher | Ideas |
 |---|---|---|
 | 1 | The host | The map, hiding, the table, staying in the light |
-| 2 | The host, less, and Wren on the walkie | Being quiet. `new_case`: he is stuck, not mean |
+| 2 | The host, less, and Wren on the walkie | Being quiet. `a2_back_key`: why anybody would go back into that kitchen, he has the key to Wren. `a2_still`: he listens for whoever rang. `new_case`: he is stuck, not mean |
 | 3 | Wren, through the wardrobe door | `new_blink`: do not look away |
 | 4 | Pip, and Wren | `new_tracks`: he follows where you have been. Lanterns and hedges (`c5_wren_lamp`, `a4_wren_hedge`) |
 | 5 | Pip | `new_mirror`, `new_goodnight` |
