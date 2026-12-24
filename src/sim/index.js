@@ -35,7 +35,7 @@ export function createSim({ seed = 1, state = null, world = getWorld(), settings
   }
   const start = () => { delete state.lobby;
     if (state.settings.explore) { state.step = 'none'; state.objective = null; for (const id in state.doors) state.doors[id].locked = 0; }
-    for (const p of Object.values(state.players)) api.tp(Object.keys(state.players).find(k => state.players[k] === p), ...['x', 'y', 'z', 'yaw'].map(k => api.cpSpot(p.slot)[k])); api.emit({ t: 'started' }); if (state.settings.chapter && state.act) { state.puz.later = []; QUEST.goto(api, state.step); } else if (!state.settings.explore) api.broadcast({ t: 'start' }); };
+    for (const p of Object.values(state.players)) api.tp(Object.keys(state.players).find(k => state.players[k] === p), ...['x', 'y', 'z', 'yaw'].map(k => api.cpSpot(p.slot)[k])); api.emit({ t: 'started' }); const back = state.resumed; delete state.resumed; if (back === 1) { state.puz.later = []; } else if (back || state.settings.chapter && state.act) { state.puz.later = []; QUEST.goto(api, state.step); } else if (!state.settings.explore) api.broadcast({ t: 'start' }); };
   const sim = {
     state, api, world, errors: [], strict: false,
     addPlayer: (pid, info) => api.addPlayer(pid, info), removePlayer: pid => api.removePlayer(pid),

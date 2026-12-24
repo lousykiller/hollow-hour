@@ -3,7 +3,7 @@ import { h, setText, setCls } from './dom.js';
 import { icon, dial } from './icons.js';
 import { portrait } from './portraits.js';
 import { wax } from './art.js';
-import { NOTICES, ACTS, PLACES, ORDINAL } from './text.js';
+import { NOTICES, ACTS, PLACES, ORDINAL, nightLine, nightWhen } from './text.js';
 import { HAS } from './settings.js';
 import { nameOf } from './hud.js';
 import { full } from './full.js';
@@ -53,7 +53,7 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
       return sheet('The house does not pause', '.pause', h('p', d.solo ? 'It is only you in here, so we did stop the clocks. More than usual.' : 'Your friends are still playing. Find a quiet corner first.'), !d.solo && d.code && h('div.partycode', h('small', 'Party code'), codeTiles(d.code)),
         h('div.stack', btn('Keep playing', closeOver, { cls: 'primary', ico: 'torch' }), !d.solo && btn('Invite friends', () => share(data.code ? data : d), { ico: 'share' }), btn('Settings', () => openOver('settings', { from: 'pause', d }), { ico: 'gear' }), d.solo && chapters.length > 0 && btn('Chapters', () => openOver('chapters', { from: 'pause', d }), { ico: 'book', sub: 'For testing' }), btn('Leave', () => openOver('leave', d), { ico: 'leave' })));
     },
-    leave(d) { return sheet('Leave the house?', '.ask', h('p', d.solo ? 'Your place is saved. The house will remember you.' : 'Your friends can carry on without you. You can come back with the same code.'), h('div.stack', btn('Stay', closeOver, { cls: 'primary' }), btn('Leave', () => { closeOver(); emit('leave'); }, { ico: 'leave' }))); },
+    leave(d) { return sheet('Leave the house?', '.ask', h('p', d.solo ? 'Your place is saved. Resume game, on the first screen, brings you back to the last night-light.' : 'Your friends can carry on without you. Come back tonight with the same code, or another night with Resume game.'), h('div.stack', btn('Stay', closeOver, { cls: 'primary' }), btn('Leave', () => { closeOver(); emit('leave'); }, { ico: 'leave' }))); },
     satchel(d) { const it = d.items || []; return sheet('Satchel', '.satchel', h('p', it.length ? 'Shared by everyone, so nobody can run off with the key.' : 'Empty. Go and find something.'), h('div.items', { 'data-scroll': true }, ...it.map(g => h('div', d.iconOf(g.id), h('span', g.name, g.n > 1 && h('em', ' x' + g.n)))))); },
     settings(d) {
       const S = settings(), seg = (k, label, opts, note) => h('div.set', h('label', label, note && h('small', note)), h('div.seg', { role: 'radiogroup', 'aria-label': label }, ...opts.map(([v, t]) => { const b = h('button', { role: 'radio', onclick: tapped(() => { setSetting(k, v); for (const x of b.parentNode.children) { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); } }) }, t); b.classList.toggle('on', S[k] === v); b.setAttribute('aria-checked', S[k] === v); return b; })));
@@ -87,6 +87,8 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
       touch && h('p.fine', 'No Add to Home Screen there? Open this page in Safari first.'));
     s._back = () => d.from === 'settings' ? openOver('settings', d.d || {}) : closeOver(); return s;
   };
+  V.nights = d => { const s = sheet('Which night?', '.chapters.nights', h('p', 'You wake by the last night-light you reached. Everything you solved stays solved.'),
+    h('div.list', { 'data-scroll': true }, ...d.nights.map(n => h('button.chapter', { onclick: tapped(() => { closeOver(); emit('resume', { id: n.id }); }, 'door_creak') }, icon(n.solo ? 'candle' : 'users'), h('span', h('b', nightLine(n)), h('small', nightWhen(n.at))))))); s._back = closeOver; return s; };
   V.chapters = d => {
     const inGame = !name, who = h('div.seg', { role: 'radiogroup', 'aria-label': 'Who is playing' }), pick = v => { alone = v; [...who.children].forEach((b, i) => { const on = [true, 'bots', false][i] === v; b.classList.toggle('on', on); b.setAttribute('aria-checked', on); }); };
     who.append(...[['Alone', true], ['With bots', 'bots'], ['With friends', false]].map(([t, v]) => h('button', { role: 'radio', onclick: tapped(() => pick(v)) }, t))); pick(alone);

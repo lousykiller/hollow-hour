@@ -42,6 +42,7 @@ const state = () => ({ t: 100, act: 1, objective: { id: 'a1_cards', text: 'Set t
 const only = n => { for (const k of ['b', 'c', 'd'].slice(n)) delete view.state.players[k]; };
 const PR = { card: { id: 'pc_1', x: -0.8, y: 1, z: 4, label: 'Take the card', icon: 'card', hold: 0 }, piano: { id: 'pa_piano', x: 1.5, y: 1.1, z: 3.6, label: 'Play the piano', icon: 'music', hold: 0 }, valve: { pri: 2, id: 'ce_valve', x: 0.3, y: 1.4, z: 3.8, label: 'Hold the valve', icon: 'crank', hold: 4 }, wake: { id: 'wake_b', x: 0.6, y: 0.5, z: 5, label: 'WAKE SAGE', icon: 'wake', hold: 3 } };
 const ITEMS = ['kitchen_key', 'place_card_1', 'place_card_2', 'place_card_3', 'sheet_a', 'sheet_b', 'fuse_1'];
+const NIGHTS = [{ id: '1', act: 3, solo: false, at: 1.7665e12 }, { id: '2', act: 5, solo: true, at: 1.7664e12 }, { id: '3', act: 7, solo: false, at: 1.7663e12 }];
 const ROSTER = [{ pid: 'a', slot: 0, char: 'milo', name: 'Milo', me: true, host: true, on: true }, { pid: 'b', slot: 1, char: 'sage', name: 'Professor Sage', on: true }, { pid: 'c', slot: 2, char: 'milo', name: 'Suspicious Milo', on: true, conn: 'relay' }, { pid: 'd', slot: 3, char: 'ivy', name: 'Ivy', on: true }];
 const LONG = 'I laughed when she went in. I keep hearing it. Also, does anybody else think the wallpaper is looking at us?';
 const settle = () => { step(3.2); };                    // let the objective announcement finish
@@ -49,7 +50,7 @@ const hud = f => () => { ui.show('hud'); view.state.satchel = ITEMS.slice(0, 5);
 const chase = gap => { view.state.objective = { id: 'run', text: 'RUN. The kitchen door!' }; view.state.chase = { id: 'c1', leg: 2, gap }; view.state.players.a.stam = 0.35; view.state.players.a.noise = 14; };
 
 const D = {
-  title_gate: () => ui.show('title', { gate: true }), title: () => ui.show('title'), title_continue: () => ui.show('title', { canContinue: true, continueText: 'Act Three, Lights Out' }),
+  title_gate: () => ui.show('title', { gate: true }), title: () => ui.show('title'), title_resume: () => ui.show('title', { nights: NIGHTS.slice(0, 1) }), title_new: () => { ui.show('title', { nights: NIGHTS }); [...document.querySelectorAll('.menu button')].find(b => /New game/.test(b.textContent)).click(); }, nights: () => { ui.show('title', { nights: NIGHTS }); ui.show('nights', { nights: NIGHTS }); },
   join: () => ui.show('join', { code: 'BR' }), join_busy: () => ui.show('connecting', { code: 'BRKT' }), join_error: () => ui.show('join', { code: 'BRKT', error: 'Nobody answered at BRKT. Check the letters.' }),
   create_wait: () => ui.show('create', {}), create: () => ui.show('create', { code: 'BRKT', url: 'https://example.test/#BRKT' }),
   lobby: () => ui.show('lobby', { code: 'BRKT', isHost: true, char: 'milo', status: 'host', roster: ROSTER.slice(0, 1) }), lobby_full: () => ui.show('lobby', { code: 'BRKT', isHost: true, char: 'milo', status: 'host', roster: ROSTER }),
