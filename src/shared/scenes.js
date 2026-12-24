@@ -56,7 +56,7 @@ function tell(cast) {
     // the clock creaks and never ticks or strikes: the first tick of the night is in a5_wind
     [3.4, 'say', 'host_clock_1'], [4.1, 'music', 'clock', { fade: 0.05, g: 1.4 }], ...TRIES.map((x, i) => [x, 'sfx', 'clock_strain', { at: [0, 7, 0.5], vol: [0.6, 0.8, 1.3][i] }]), [10.6, 'cue', 'clock_lock'], [10.6, 'shake', 0.7],
     [11.7, 'say', 'host_clock_2'], [14.4, 'music', '', { fade: 0.6 }],
-    ...say, ...c.map((k, i) => [S2(laugh + i * 0.22), 'voice', 'title_laugh_' + k, { p: i, vol: n > 1 ? 0.8 : 0.6 }]), [S2(laugh + 1.1), 'voice', 'hush_laugh', { vol: 1.3, wet: 0.2, dur: 2.95, fade: 0.15 }], [S2(laugh + 2.6), 'say', 'hush_laugh', { quiet: 1 }], [S2(rise + 3.3), 'voice', 'hush_laugh', { vol: 1.5, wet: 0.3, from: 2.95 }], [S2(rise + 3.4), 'say', 'hush_laugh', { quiet: 1 }],
+    ...say, ...c.map((k, i) => [S2(laugh + i * 0.22), 'voice', 'title_laugh_' + k, { p: i, vol: n > 1 ? 0.8 : 0.6 }]), [S2(laugh + 1.1), 'voice', 'hush_laugh', { vol: 1.3, wet: 0.2, dur: 2.95, fade: 0.15 }], [S2(laugh + 2.6), 'say', 'hush_laugh', { quiet: 1, tight: 1, secs: 1.4 }], [S2(rise + 3.3), 'voice', 'hush_laugh', { vol: 1.5, wet: 0.3, from: 2.95 }], [S2(rise + 3.4), 'say', 'hush_laugh', { quiet: 1, tight: 1, secs: 2.6 }],
     [who, 'say', n > 1 ? 'title_who' : 'title_alone', { who: c[asks], p: asks, keep: 1, over: 4 }],
     // the lightning stays in the glass, and the thunder does not come: it lands in The Years, at 3:08
     [rise, 'music', 'rise', { fade: 0.05, g: 1.4 }], [bolt, 'cue', 'bolt'], [bolt, 'shake', 0.5], [S2(bolt + 0.55), 'sfx', 'her_rush', { vol: 1.1 }], [S2(bolt + 2.35), 'shake', 0.35], [bolt, 'music', 'frozen', { fade: 0.05, g: 1.4 }],
