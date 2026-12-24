@@ -93,7 +93,7 @@ export default {
     const near1 = CHASE.close * slow * lerpT(of(c, CHASE.away), 1, c.t / CHASE.awayT), work = run.some(p => p.hold) || C.atEnd && s.flags[C.atEnd];
     const pace = (near1 + (CHASE.far - near1) * Math.pow(clamp((c.gap - CHASE.closeGap) / (CHASE.farGap - CHASE.closeGap), 0, 1), CHASE.bend) + clamp((c.gap - CHASE.farGap) * 0.25, 0, CHASE.rush)) * (work && c.gap < CHASE.farGap ? CHASE.savour : 1);
     if (C.foe === 'arms') return front(api, c, C, L, run, pace, dt);
-    if (seek(api, f, c, L, run, hid, pace, dt)) return;
+    if (seek(api, f, c, L, run, hid, pace, dt) || fumble(api, f, c, C, L, run, pace, dt)) return;
     hunt(api, f, c, C, L, run, pace, dt);
   },
   prompts(api, pid, out) {
@@ -162,6 +162,12 @@ function stroke(api, c, f, L, dt) {
 /** how long it has got nowhere at all, and nobody has got away from it either. Somebody stands where it cannot come: in a lamp, behind the furniture, far off the way */
 function standing(c, f, dt) { const o = c.stood; if (!o || Math.hypot(f.x - o.x, f.z - o.z) > 0.6 || Math.abs(f.y - o.y) > 1) c.stood = { x: f.x, y: f.y, z: f.z, t: 0 }; else o.t += dt; return c.stood.t; }
 const STOOD = { off: 2, lamp: 6, last: 9 }; // it leaves the way to come for you; it has had enough of your lamp; it gets you all the same
+// Somebody's hands are on a door that will not open. It has time. It comes up behind them slowly, stops, and tilts its head; and only when it has seen enough does it reach out.
+function fumble(api, f, c, C, L, run, pace, dt) {
+  const s = api.state, end = L.pts[L.pts.length - 1], doors = Object.keys(C.bars || {}).filter(d => s.doors[d].locked === 'stuck').map(d => [d, api.world.doorById[d]]); if (C.endFlag && s.flags[C.atEnd] && !s.flags[C.endFlag]) doors.push(['end', end]);
+  const at = doors.find(([, q]) => run.some(p => near(p, q, 2.8))); if (!at || run.some(p => !near(p, at[1], 6)) || f.mode === 'grab') return false; const M = c.fum ||= {}, left = of(c, CHASE.fumble) - (M[at[0]] || 0), p = run.reduce((a, b) => dist(b, f) < dist(a, f) ? b : a); if (left <= 0 || dist(p, f) > CHASE.arm + 0.4 || Math.abs(p.y - f.y) > 1.5) return false;
+  M[at[0]] = (M[at[0]] || 0) + dt; trail(f, api.t); f.tgt = p.pid; f._rch = null; c.stood = null; c.gap = dist(p, f); c.heat = 1; setMode(f, f.kind === 'suet' ? 'idle' : 'still'); turn(f, yawTo(f, p), 3, dt); return true;
+}
 function hunt(api, f, c, C, L, run, pace, dt) {
   const s = api.state; trail(f, api.t); if (C.foe === 'hush') { const open = run.filter(p => !inLamp(s, p)); if (open.length) run = open; else if (run.some(p => dist(p, f) < 4)) { setMode(f, 'still'); turn(f, yawTo(f, run[0]), 3, dt); if (standing(c, f, dt) > STOOD.lamp) { c.stood = null; c.fool = 6; c.back = Math.max(0, c.h); api.sfx('hush_leave', f.x, f.y, f.z); } return; } } if (f.mode === 'grab') { if (f.modeT < 1.5) return; setMode(f, 'chase'); }
   for (const [i, sec, fx] of C.pause || []) if (!c.pd[i] && c.h >= L.at[i] - 0.5) { c.pd[i] = 1; c.paused = sec; api.emit({ t: 'fx', k: 'crash', x: f.x, y: f.y, z: f.z }); api.sfx(fx, f.x, f.y + 1, f.z); api.shake(0.4); return; }

@@ -27,7 +27,8 @@ export const KEEPER = { breath: 8.5,
   cx: 0, cz: -19, y: 20, r: 9.6, handSpeed: 0.6, handPace: [0.72, 1, 1, 1], handH: 0.6, handW: 0.18, handR: 9.6, inner: 2.2, tell: 1.5, twice: 1.05, slamR: 1.7, slamCd: [3.8, 3.2, 2.8, 2.5], hits: [4, 5, 6, 6],
   face: 1.8, faces: [3, 4, 6, 8], windDown: [7, 6.5, 5, 4], reg: 24, dark: [12, 10, 9, 8], darkT: 0.9, burn: 4.6, reach: [13, 10, 8, 7], reachTell: [1.9, 1.7, 1.5, 1.5], reachR: 1.15, shutEvery: 8, shutT: 3, jetTell: 1, jetR: 1.1, jetEvery: [4.8, 4, 3.4, 3], cone: 0.24,
 };
-export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, deathSlow: [0.78, 0.86, 0.88, 0.88], lose: 2, loseT: 2.5, floor: 3.2, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
+// fumble: seconds, at each door that has to be forced, in which it only stands there and watches from `arm` metres away, by party size: alone you have nobody to look behind you while your hands are full.
+export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, fumble: [7, 3, 0, 0], arm: 2.4, deathSlow: [0.78, 0.86, 0.88, 0.88], lose: 2, loseT: 2.5, floor: 3.2, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
 
 // Rooms the Hush patrols once the first hunt is over, with a flag that must be set for the room to count. She never enters `barred`.
 export const PATROL = [
