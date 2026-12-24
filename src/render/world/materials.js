@@ -86,7 +86,8 @@ vTint = HH_COLOR; vTex = uv;
   vec3 fill = vec3(0.17, 0.12, 0.08) * D * live * w.y * (0.22 + 0.78 * k) * (0.8 + 0.3 * hhN.y) * (0.35 + 0.65 * smoothstep(0.0, 0.12, dot(e1, LM)));
   vSight = vec2(mix(1.0, max(k * max(uSee.z, 0.5), 0.10), D), min(1.0, w.y + w.z) * live);
   // before the power, a pool of moon on one big shape. Part of the room itself, so it shows from the doorway and takes no lamp away from the guiding flame. Hardly any on ceilings.
-  vec3 hero = vec3(0.0); { float hi = uHeroI[ri] * D * live; if (hi > 0.001) { vec3 hd = uHero[ri].xyz - hhW.xyz, hn = normalize(mat3(modelMatrix) * hhN); float hl = max(length(hd), 0.01), hf = 1.0 - min(1.0, hl / uHero[ri].w);
+  vec3 hero = vec3(0.0); if (uHeroI[ri] < 0.0) hero = vec3(0.26, 0.145, 0.05) * -uHeroI[ri] * live * (1.0 - min(1.0, w.z)) * (0.35 + 0.65 * k) * (0.75 + 0.35 * hhN.y); // a freed resident's room: its own low lamplight, strongest near you
+  else { float hi = uHeroI[ri] * D * live; if (hi > 0.001) { vec3 hd = uHero[ri].xyz - hhW.xyz, hn = normalize(mat3(modelMatrix) * hhN); float hl = max(length(hd), 0.01), hf = 1.0 - min(1.0, hl / uHero[ri].w);
     hero = vec3(0.17, 0.50, 1.25) * hi * hf * hf * (0.3 + 0.7 * max(0.0, dot(hn, hd / hl))) * smoothstep(-0.9, -0.3, hn.y); } }
   vBaked = (e0 * w.x * mix(moon, 1.0, warm) + e1 * w.y * pool + fill + l2 * l2 * 4.0 * w.z) * uRoomT[ri] + hero + w.w * vec3(0.30, 0.40, 0.65);
 }
