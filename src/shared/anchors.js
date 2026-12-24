@@ -69,6 +69,7 @@ const list = [
   {id:'ce_fuse_5',room:'cellar',x:-17.9,y:-5,z:-6.4,ry:0,type:'pickup'},
   {id:'ce_fusebox',room:'cellar',x:-14,y:-5,z:7.6,ry:0,type:'puzzle'},
   {id:'ce_valve',room:'cellar',x:-8.4,y:-5,z:2.5,ry:90,type:'hold'},
+  {id:'ce_count_spot',room:'cellar',x:-8.62,y:-5,z:-6.15,ry:270,type:'foe'}, // One More, counting with its face to the wall
   {id:'ce_hide',room:'cellar',x:-21.35,y:-5,z:2.2,ry:270,type:'hide'},
   {id:'va_crate',room:'cellar',x:-15,y:-5,z:-1.5,ry:90,type:'vault'},
   {id:'wh_hush_1',room:'westhall',x:-9.4,y:5,z:13,ry:0,type:'foe'},
