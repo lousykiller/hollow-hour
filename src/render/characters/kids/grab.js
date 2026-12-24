@@ -19,7 +19,7 @@ const M = new THREE.Matrix4(), N = new THREE.Matrix4(), E = new THREE.Euler(), Q
 /** the frame of a bone as the pose has it so far, measured from where they stand */
 function frame(P, names, out) { out.identity(); for (const n of names) { const b = P.rig.by[n], i = P.i(n), t = P.t, o = b.userData.base; Q.setFromEuler(E.set(t[i], t[i + 1], t[i + 2], b.rotation.order)); out.multiply(N.compose(p3.set(o.x + t[i + 3], o.y + t[i + 4], o.z + t[i + 5]), Q, one)); } return out; }
 /** wrist to x, y, z (from where they stand); the elbow points towards (ex, ey, ez). k below 1 leaves the arm partly where it was */
-function reach(P, S, x, y, z, ex = 0, ey = -1, ez = 0.3, k = 1) {
+export function reach(P, S, x, y, z, ex = 0, ey = -1, ez = 0.3, k = 1) {
   const by = P.rig.by, sb = by['sh' + S], eb = by['el' + S].userData.base, hb = by['ha' + S].userData.base, i = P.i('sh' + S), j = P.i('el' + S), T = P.t; frame(P, ['hips', 'spine', 'chest'], M);
   const inv = N.copy(M).invert(); v.set(x, y, z).applyMatrix4(inv); v.x -= sb.userData.base.x + T[i + 3]; v.y -= sb.userData.base.y + T[i + 4]; v.z -= sb.userData.base.z + T[i + 5]; pole.set(ex, ey, ez).transformDirection(inv);
   const a = Math.hypot(eb.y, eb.z), b = Math.hypot(hb.y, hb.z), d = clamp(Math.hypot(v.length()), Math.abs(a - b) + 0.03, (a + b) * 0.985), rest = Math.atan2(-hb.z, -hb.y) - Math.atan2(-eb.z, -eb.y), bend = PI - Math.acos(clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1)), e = bend - rest;
@@ -30,7 +30,7 @@ function reach(P, S, x, y, z, ex = 0, ey = -1, ez = 0.3, k = 1) {
 }
 const ankle = P => { const b = P.rig.by; return b.hips.userData.base.y + b.thL.userData.base.y + b.knL.userData.base.y + b.ftL.userData.base.y; };
 /** a point on a bone (from its own base, in the frame it hangs in), from where they stand */
-const spot = (P, names, x, y, z) => v.set(x, y, z).applyMatrix4(frame(P, names, M));
+export const spot = (P, names, x, y, z) => v.set(x, y, z).applyMatrix4(frame(P, names, M));
 
 // ------------------------------------------------------------------------------------------------ in her hands
 /** G keeps what must run on smoothly: G.ph the rhythm of the fight, G.e and G.s effort and slip, eased */

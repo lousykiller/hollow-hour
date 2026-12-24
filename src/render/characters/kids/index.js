@@ -1,7 +1,7 @@
 // Milo, Sage, Dex and Ivy: the four you can be. Same update() and anchors as every other person in the house, so catches, replays, cutscenes and
 // the menu need to know nothing about how they are made. They look like puppets but move on every frame, smoothly (Rama, after playing it on a phone).
 import * as THREE from 'three';
-import { clamp, smooth, Rig, Builder, Poser, skinned, cached, bodyMaterial, tess } from '../core.js';
+import { clamp, lerp, smooth, Rig, Builder, Poser, skinned, cached, bodyMaterial, tess } from '../core.js';
 import { Character } from '../base.js';
 import { attachHats } from '../hats.js';
 import { KIDS, KID_KINDS } from './look.js';
@@ -10,6 +10,7 @@ import { KidFace } from './face.js';
 import { realKid, loadKid, loadKids, realDefs, realM, realBody, RealFace } from './real.js';
 import { ACTORS, REACH, UPRIGHT, arm, fist, lug, strideOf, legOf, FLOW, SET_OFF, go, leap } from './acting.js';
 import { HELD, grabbed, breakfree, downing, downed, haul, hauled } from './grab.js';
+import { laugh } from './laugh.js';
 import milo from './milo.js';
 import sage from './sage.js';
 import dex from './dex.js';
@@ -62,8 +63,9 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
     const d = dt, ease = per => 1 - Math.exp(-per * d); // the same speed at any frame rate
 
     // ---- the body
-    P.begin(); const t = c.time, frightened = anim === 'scared' || (s.scared && anim === 'idle'), torch = s.torch && TORCH.has(anim); let mood = 0; const hips = P.i('hips');
+    let giggle = null; P.begin(); const t = c.time, frightened = anim === 'scared' || (s.scared && anim === 'idle'), torch = s.torch && TORCH.has(anim); let mood = 0; const hips = P.i('hips');
     if (held) mood = loose ? breakfree(P, kind, c.phase, c.animT, t, s, gv) : anim === 'grabbed' ? grabbed(P, kind, c.animT, t, d, s, G) : anim === 'downing' ? downing(P, kind, c.animT, t) : anim === 'downed' ? downed(P, kind, t, d, s, G) : anim === 'haul' ? haul(P, kind, c.animT, t, d, s, G) : hauled(P, kind, t, d, s, G);
+    else if (anim === 'laugh') giggle = laugh(P, kind, c.animT, t, s.talk || 0, (a, out, e, p) => { arm(P, 'R', a, 0.12, out, e, s.torch ? TA + p - a - e : 0); s.torch ? (fist(P, 'R', 1.12, 1.2, 1.2), P.rot('tmR', -0.42, 0.8, 0)) : fist(P, 'R', 0.5); });
     else if (frightened) A.scared(P, t, s); else if (anim === 'idle') mood = A.idle(P, c.animT + seed, c.animT, s); /* from the moment they stop: nobody pulls up with their arms already folded */ else if (going) A[anim](P, c.phase, t, s, gv); else if (anim === 'jump' || anim === 'fall') leap(P, anim === 'fall', c.animT, foot, kind);
     else { pose(c, P, anim, t, c.animT, s); P.t[hips + 3] *= reach * 0.97; P.t[hips + 4] *= reach; P.t[hips + 5] *= reach * 0.97; for (const S_ of ['L', 'R']) CLAW.has(anim) ? fist(P, S_, 0.12 + 0.12 * Math.sin(t * 9 + (S_ === 'L' ? 1 : 0)), 0.75, -0.1) : fist(P, S_, anim === 'brace' || anim === 'dance' ? 0.9 : anim === 'cold' ? 0.7 : 0.35); if (anim === 'carry' && sp > 0.35) { for (const n of ['hips', 'thL', 'thR', 'knL', 'knR', 'ftL', 'ftR']) { const i = P.i(n); P.t.fill(0, i, i + 6); } go(P, c.phase, 'walk', gv); } const r = REACH[kind][anim]; if (r) { clearArm(P, 'R'); clearHand(P, 'R'); arm(P, 'R', ...r); fist(P, 'R', r[6]); } }
     if (UPRIGHT.has(anim) && !frightened) A.posture(P); if (s.scared && (anim === 'walk' || anim === 'sneak')) { for (const S_ of ['L', 'R']) clearArm(P, S_); A.wary(P, c.phase, t); }
@@ -82,13 +84,13 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
 
     // ---- the face
     const auto = SCREAM.has(anim) && (anim !== 'fall' || c.animT > 0.6) ? 'scream' : frightened ? 'scared' : held ? mood : autoFace[anim] || (s.scared ? 'scared' : mood || 'neutral'), talk = anim === 'wakeGasp' && c.animT > 0.3 && c.animT < 2.2 ? 0.9 : s.talk || 0;
-    const E = face.update(d, auto, talk, ex, ey), e = face.expr, wide = e === 'scared' || e === 'scream', shut = face.blink > 0.05 ? 1 : E.lid + (e === 'asleep' || wide ? 0 : H.lid || 0), snap = ease(face.blink > 0 ? 70 : shut < lid ? 24 : 12);
+    const E = face.update(d, auto, talk, ex, ey), e = face.expr, wide = e === 'scared' || e === 'scream', shut = giggle?.squeeze > 0.05 ? lerp(E.lid, 0.8, giggle.squeeze) : face.blink > 0.05 ? 1 : E.lid + (e === 'asleep' || wide ? 0 : H.lid || 0), snap = ease(face.blink > 0 ? 70 : shut < lid ? 24 : 12);
     lid += (Math.min(1, shut) - lid) * snap; low += ((E.low || 0) - low) * ease(14); iris += (E.iris - iris) * ease(wide ? 18 : 5); for (let i = 0; i < 3; i++) brow[i] += (E.brow[i] - brow[i]) * ease(16);
     const jit = wide ? 0.05 * Math.sin(t * 47) : 0; for (const [s_, k] of [['L', -1], ['R', 1]]) {
       P.rot('eye' + s_, face.ly * 0.42 + jit, -clamp(face.lx, -0.66, 0.66) * 0.5 + k * 0.03, 0); P.scale('iris' + s_, iris); P.rot('lid' + s_, -Math.min(1, lid + (k > 0 ? H.lidUneven || 0 : 0) * (lid < 0.7 ? 1 : 0)) * 1.05, 0, e === 'sad' || wide ? k * -0.12 : e === 'grit' ? k * 0.2 : 0); P.rot('low' + s_, low * 0.42, 0, 0);
       const cock = k < 0 ? E.cock || 0 : 0, inner = brow[0] * 0.75, z = -k * inner + k * brow[1] * 0.5; P.rot('brow' + s_, 0, 0, z + (cock ? 0.1 : 0)); P.mov('brow' + s_, 0, brow[2] + cock + (talk > 0.1 ? 0.004 * face.open : 0), -Math.max(0, brow[2]) * 0.25);
     }
-    if (skin) skin.update(d, e, clamp((lid + 0.3) / 1.3, 0, 1), face.open_ ?? face.open, face.ly, t); suck[0].value = suck[1].value = face.jaw;
+    if (skin) skin.update(d, giggle ? 'laugh' : e, clamp((lid + 0.3) / 1.3, 0, 1), giggle ? giggle.open : face.open_ ?? face.open, face.ly, t); suck[0].value = suck[1].value = face.jaw;
 
     // ---- hair, hood and hems arrive a moment later
     const turn = Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)); lastYaw = c.yaw; sv += (-sway * 60 - sv * 7) * d + turn * 2; sway = clamp(sway + sv * d, -0.4, 0.4);
