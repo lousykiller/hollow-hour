@@ -51,6 +51,7 @@ Humans use `player.anim`, plus these set from `player.st`: held, dragged, asleep
 2. **Fight.** Winning sets `suet_calm`, `nettle_calm`, `thorne_calm` or `latch_pinned`. The resident stands still, harmless, and waits.
 3. **Truth and choice** belong to sim/features/cases.js (`puz.case[id]`). A wrong pick deletes the calm flag: only the last stage is fought again (under 45 s).
 4. **Release** starts when `puz.case[id].done` is set. Foes play it, then set `suet_rest`, `nettle_rest`, `thorne_rest` or `latch_rest`. cases.js speaks the case lines, foes speak the `aN_*_rest_*` lines after them.
+5. **Afterwards they stay** (sim/foes/home.js; tests home.mjs in foes and play). Once their own chapter is over, the cook, Nanny and the butler move from `state.foes` to `state.npcs` with `home: 1` and sit where they came to rest until the tower. They hunt nobody, and nothing that looks for hunters sees them. Players can give them their keepsake the whole time.
 5. **Favour.** Each resident with `done` helps once against the Keeper (`flags.aided`).
 
 ## Chases
