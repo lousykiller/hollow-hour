@@ -30,7 +30,8 @@ export function createGuard(now = () => Date.now(), build = '') {
   const well = () => now() - start > 15 * 60e3 ? 1 : 0; // fifteen minutes without a crash
   const keep = () => ({ build, light: crashed || past || lostAt ? Math.max(0, g.light - (lostAt ? 0 : well())) : 0, at: lostAt || (crashed ? start : was.at || 0), n: n || was.n || 0, died });
   const last = () => trail.length ? ` (${trail.map(([t, k]) => `${k} ${Math.round((now() - t) / 1000)}s`).join(', ')})` : '';
-  const mark = () => { told = now(); write(on && document.visibilityState !== 'hidden' ? { ...keep(), open: now(), doing: `${doing}, ${Math.round((now() - start) / 6e3) / 10} min in${last()}${g.holds ? `, ${g.holds()}` : ''}` } : keep()); };
+  const holds = () => { const h = g.holds?.(); return h ? `, ${h}` : ''; };
+  const mark = () => { told = now(); write(on && document.visibilityState !== 'hidden' ? { ...keep(), open: now(), doing: `${doing}, ${Math.round((now() - start) / 6e3) / 10} min in${last()}${holds()}` } : keep()); };
   mark(); stay(); setInterval(() => { if (on) mark(); }, 5000);
   document.addEventListener('visibilitychange', mark); addEventListener('pagehide', () => { on = false; mark(); });
   return g;

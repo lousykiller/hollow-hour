@@ -68,7 +68,7 @@ function packer() {
   return (a, w, h, ch, made) => { const out = []; if (made) for (let at = 0; ; w = Math.max(1, w >> 1), h = Math.max(1, h >> 1)) { out.push(level(a.subarray(at, at += w * h * ch), w, h, ch)); if (w === 1 && h === 1) return out; } for (;;) { out.push(level(a, w, h, ch)); if (w === 1 && h === 1) return out; [a, w, h] = half(a, w, h, ch, ch === 4); } };
 }
 
-/** Packed pictures are for everybody whose graphics side can hold them (phones can, many computers can not). ?plain in the address keeps the pictures as painted, to compare; tests set HH_PACK. */
+/** Packed pictures are a trial, only with ?pack in the address and only where the graphics side can hold them (phones can, many computers can not). Tests set HH_PACK. */
 const WANTED = () => globalThis.HH_PACK ?? new URLSearchParams(globalThis.location?.search).has('pack');
 export const canPack = renderer => !!(WANTED() && renderer.extensions.get('WEBGL_compressed_texture_etc'));
 /** Puts one packed layer, with its smaller copies, into an array that has room for it. Straight to the graphics side: three.js has no way to fill one layer of a packed array. */
