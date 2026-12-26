@@ -80,7 +80,7 @@ export function layerIn(renderer, to, layer, levels, sizes) {
     Wait for ready first: it finds out whether workers do anything here. Where they do not, the page packs by itself, slower. */
 export function createPacker(workers = 1) {
   const W = [], wait = new Map(); let n = 0, own = null; const stop = () => { for (const w of W.splice(0)) w.terminate(); };
-  const ask = (w, a, ...rest) => new Promise(r => { wait.set(++n, r); w.postMessage([n, a, ...rest]); });
+  const ask = (w, a, ...rest) => new Promise(r => { wait.set(++n, r); w.postMessage([n, a, ...rest], made(rest) ? [a.buffer] : []); }), made = rest => rest[3]; // a picture read back for packing is handed over, not copied
   try { const url = URL.createObjectURL(new Blob([`const pack = (${packer})(); onmessage = ({ data: [id, a, w, h, ch, made] }) => { const L = pack(a, w, h, ch, made); postMessage([id, L], L.map(q => q.buffer)); };`], { type: 'text/javascript' })); for (let i = 0; i < workers; i++) { const w = new Worker(url); w.onmessage = ({ data: [id, L] }) => { wait.get(id)?.(L); wait.delete(id); }; W.push(w); } } catch { stop(); }
   const ready = Promise.race([Promise.all(W.map(w => ask(w, new Uint8Array(64), 4, 4, 4))), new Promise(r => setTimeout(r, 4000, null))]).then(ok => { if (!ok) stop(); });
   return { ready, pack: (a, w, h, ch, made) => W.length ? ask(W[n % W.length], a, w, h, ch, made) : Promise.resolve((own ||= packer())(a, w, h, ch, made)), close: stop };
@@ -89,16 +89,20 @@ export function createPacker(workers = 1) {
 /** Pictures that are finished for the night and wait to be packed (kept() in characters/core.js, image() in kids/real.js). */
 const DONE = [];
 export const finished = t => { if (WANTED()) DONE.push(t); };
-/** createSlimmer(renderer) -> { step() } : once per frame. Takes one waiting picture at a time, reads it back without holding anything up, has the worker pack it and puts the small one in its place. */
+/** createSlimmer(renderer) -> { step() } or null : once per frame. Takes one waiting picture at a time, reads it back a strip per turn through one small buffer (a phone keeps what large ones used), has a worker pack it and puts the small one in its place. */
 export function createSlimmer(renderer) {
-  if (!canPack(renderer)) return null; const gl = renderer.getContext(), packer = createPacker(); let job = null, started = false; packer.ready.then(() => { started = true; }); const stats = { n: 0, saved: 0 };
+  if (!canPack(renderer)) return null; const gl = renderer.getContext(), STRIP = 1 << 21; let job = null, packer = null, pbo = null, fb = null, last = 0; const stats = { n: 0, saved: 0 };
   function begin(t) {
     const P = renderer.properties.get(t), old = P.__webglTexture, { width: w, height: h } = t.image || {}; if (!old || !w || w % 4 || h % 4 || w * h < 65536) return null;
-    const sizes = []; let bytes = 0; for (let x = w, y = h; ; x = Math.max(1, x >> 1), y = Math.max(1, y >> 1)) { sizes.push({ width: x, height: y, at: bytes }); bytes += x * y * 4; if (x === 1 && y === 1) break; }
-    const f = gl.createFramebuffer(), b = gl.createBuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, b); gl.bufferData(gl.PIXEL_PACK_BUFFER, bytes, gl.STREAM_READ); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, f); let ok = true;
-    sizes.forEach((s, i) => { gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, old, i); if (i || gl.checkFramebufferStatus(gl.READ_FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE) { if (ok) gl.readPixels(0, 0, s.width, s.height, gl.RGBA, gl.UNSIGNED_BYTE, s.at); } else ok = false; });
-    renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteFramebuffer(f); if (!ok) { gl.deleteBuffer(b); return null; }
-    const fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); return { t, P, old, w, h, sizes, bytes, b, fence };
+    const sizes = [], strips = []; let bytes = 0; for (let i = 0, x = w, y = h; ; i++, x = Math.max(1, x >> 1), y = Math.max(1, y >> 1)) { sizes.push({ width: x, height: y }); const rows = Math.floor(STRIP / (x * 4)); for (let r = 0; r < y; r += rows) strips.push([i, r, x, Math.min(rows, y - r), bytes + r * x * 4]); bytes += x * y * 4; if (x === 1 && y === 1) break; }
+    return { t, P, old, w, h, sizes, bytes, strips, a: new Uint8Array(bytes), asked: null, fence: null, levels: null };
+  }
+  /** ask for the next strips, as many as fit into the buffer together */
+  function read(q) {
+    if (!pbo) { pbo = gl.createBuffer(); fb = gl.createFramebuffer(); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); gl.bufferData(gl.PIXEL_PACK_BUFFER, STRIP, gl.STREAM_READ); } else gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo);
+    renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, fb); q.asked = []; let at = 0;
+    while (q.strips.length) { const [i, y, w, h, to] = q.strips[0], n = w * h * 4; if (at + n > STRIP) break; q.strips.shift(); gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, q.old, i); gl.readPixels(0, y, w, h, gl.RGBA, gl.UNSIGNED_BYTE, at); q.asked.push([at, to, n]); at += n; }
+    gl.framebufferTexture2D(gl.READ_FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, null, 0); renderer.state.bindFramebuffer(gl.READ_FRAMEBUFFER, null); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); q.fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush();
   }
   function swap({ t, P, old, w, h, sizes, bytes }, levels) {
     if (P.__webglTexture !== old) return; const T = gl.TEXTURE_2D, neu = gl.createTexture(), keep = [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T, gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER], an = renderer.extensions.get('EXT_texture_filter_anisotropic'); if (an) keep.push(an.TEXTURE_MAX_ANISOTROPY_EXT);
@@ -107,9 +111,19 @@ export function createSlimmer(renderer) {
     P.__webglTexture = neu; gl.deleteTexture(old); t.addEventListener('dispose', () => gl.deleteTexture(neu)); stats.n++; stats.saved += bytes * 0.75;
   }
   return { stats, get left() { return DONE.length; }, get busy() { return !!job; }, step() {
-    if (!started) return; if (!job) { if (DONE.length) job = begin(DONE.shift()); return; }
-    if (job.fence) { const s = gl.clientWaitSync(job.fence, 0, 0); if (s === gl.TIMEOUT_EXPIRED) return; const a = new Uint8Array(job.bytes); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, job.b); gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, 0, a); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null); gl.deleteBuffer(job.b); gl.deleteSync(job.fence); job.fence = null; packer.pack(a, job.w, job.h, 4, true).then(L => { if (job) job.levels = L; }); return; }
-    if (job.levels) { swap(job, job.levels); job = null; }
+    const now = performance.now();
+    if (!job) {
+      if (DONE.length) job = begin(DONE.shift()); else if (packer && now - last > 3000) { packer.close(); gl.deleteBuffer(pbo); gl.deleteFramebuffer(fb); packer = pbo = fb = null; } // a worker with nothing to do still costs memory
+      return;
+    }
+    last = now; const q = job;
+    if (q.levels) { swap(q, q.levels); job = null; return; }
+    if (q.fence) {
+      if (gl.clientWaitSync(q.fence, 0, 0) === gl.TIMEOUT_EXPIRED) return; gl.deleteSync(q.fence); q.fence = null;
+      gl.bindBuffer(gl.PIXEL_PACK_BUFFER, pbo); for (const [from, to, n] of q.asked) gl.getBufferSubData(gl.PIXEL_PACK_BUFFER, from, q.a, to, n); gl.bindBuffer(gl.PIXEL_PACK_BUFFER, null);
+      if (!q.strips.length) { packer ||= createPacker(); const p = packer, a = q.a; q.a = null; p.ready.then(() => p.pack(a, q.w, q.h, 4, true)).then(L => { q.levels = L; }); return; }
+    }
+    if (q.strips.length) read(q);
   } };
 }
 export { packer };

@@ -13,7 +13,7 @@ for (const k of KINDS) {
   const res = await p.evaluate(async views => {
     const cv = document.querySelector('canvas'), px = () => { const c = document.createElement('canvas'); c.width = cv.width; c.height = cv.height; const g = c.getContext('2d'); g.drawImage(cv, 0, 0); return [g.getImageData(0, 0, c.width, c.height).data, c.toDataURL()]; }, out = [];
     try { for (const [, js] of views) eval(js); } catch (e) { return { err: e.message }; } // once for the pictures to arrive
-    const before = views.map(([, js]) => { eval(js); return px(); }), s = slimmer(), n = s.left, t0 = performance.now(), had = s.stats.n; let quiet = 0; while (quiet < 6 && performance.now() - t0 < 25000) { s.step(); await new Promise(r => setTimeout(r, 25)); quiet = s.left || s.busy ? 0 : quiet + 1; }
+    const before = views.map(([, js]) => { eval(js); return px(); }), s = slimmer(), n = s.left, t0 = performance.now(), had = s.stats.n; let quiet = 0; while (quiet < 6 && performance.now() - t0 < 40000) { s.step(); await new Promise(r => setTimeout(r, 25)); quiet = s.left || s.busy ? 0 : quiet + 1; }
     renderer.resetState(); views.forEach(([name, js], v) => { eval(js); const [a, A] = before[v], [c, C] = px(); let mx = 0, sum = 0; for (let i = 0; i < a.length; i++) { const d = Math.abs(a[i] - c[i]); sum += d; if (d > mx) mx = d; } out.push({ name, A, C, mx, mean: sum / a.length }); });
     return { out, waiting: n, packed: s.stats.n - had, saved: s.stats.saved / 1048576, gl: renderer.getContext().getError() };
   }, [['whole', view(k, 0.52, 1.15)], ['face', view(k, 0.87, 0.26)]]); if (res.err) { console.log(k, res.err); continue; }
