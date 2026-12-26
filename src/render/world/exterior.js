@@ -272,6 +272,7 @@ export function buildYard(C, r, mapdata) {
   // the moon stands behind the house: roofs, branches and the open snow are silver, the front and its long shadow are ink. A second, thinner light rakes the front from the left, so every sill, quoin and pillar has a bright edge
   C.lamp(0, 0, 0, [0.42, 0.58, 1.0], 0.95, 0, 0, { sun: [-0.42, 0.62, -0.66] });
   C.lamp(0, 0, 0, [0.38, 0.55, 1.0], 1.9, 0, 0, { sun: [-0.85, 0.42, 0.32], zone: [-30, 0.3, -5, 30, 60, 19.7] });
+  C.lamp(0, 0, 0, [0.42, 0.6, 1.0], 1.5, 0, 0, { sun: [-0.85, 0.42, 0.32], zone: [0.8, 0.35, 38, 7.5, 4.5, 46.5] }); // the same light along the van's side, or it is a black block in front of the lit snow
   C.cold('yard');
 }
 

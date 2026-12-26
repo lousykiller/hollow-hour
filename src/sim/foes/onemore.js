@@ -69,7 +69,7 @@ export default {
 
   // ---- the cellar
   cellar0(api, Q) {
-    const s = api.state, a = ANCHORS[CELL.spot], ps = upright(s).filter(p => p.room === 'cellar'); if (!a || busy(s) || s.stepT < M.wait || !ps.length || !api.quiet()) return; const d = Math.min(...ps.map(p => dist(p, a)));
+    const s = api.state, a = ANCHORS[CELL.spot], ps = upright(s).filter(p => p.room === 'cellar'); if (!a || busy(s) || s.foes.suet?._go || s.stepT < M.wait || !ps.length || !api.quiet()) return; const d = Math.min(...ps.map(p => dist(p, a)));
     if (d < 4.5 || d > 15 || watched(api, a, 1.25)) return; Q.cellar = 1; spawn(s, 'onemore', 'onemore', a, 'count', { _as: 'cellar', _t: 0, _st: 0, _off: 0, _i: 0, _next: 0.4 });
   },
   cellar(api, f, Q, dt) {
