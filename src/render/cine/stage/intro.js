@@ -121,7 +121,7 @@ export default function intro(c) {
       hold('dex', radio, T >= A.van && T < A.torch + 0.1 ? [0, -0.02, -0.03] : null); hold('sage', phone, T >= A.van - 0.1 && T < A.radio + 0.25 ? [0, 0, -0.03] : null);
       // light: headlamps from the left of the picture until they die, the phone's glow, the lantern by the door
       if (T >= A.van) c.light(1.0, 1.1, 39.6, 0xffd9a0, T > A.gate ? 5 : 4, 7); if (T >= A.van && T < A.radio + 0.25) { const h = H('sage'); c.light(h[0] + 0.15, h[1] - 0.35, h[2] - 0.4, 0x9fc4ff, 1.4, 2); }
-      if (T < A.tear) c.light(s.pos[0], s.pos[1] + 0.15, s.pos[2], 0xfff2dc, mix(mix(2.2, 0.55, smooth(A.self, A.self + 0.4, T)), 1.4, smooth(A.round, A.round + 0.4, T)), 6);
+      if (T < A.tear) c.light(s.pos[0], s.pos[1] + 0.15, s.pos[2], 0xfff2dc, mix(mix(1.8, 0.55, smooth(A.self, A.self + 0.4, T)), 1.4, smooth(A.round, A.round + 0.4, T)), 6);
     },
     fade: T => again ? 1 - smooth(AGAIN, AGAIN + 0.6, T) : T < A.rec ? 1 : T > A.tear + 0.5 && T < A.van ? 1 : T >= A.van && T < A.van + 1.1 ? 1 - smooth(A.van, A.van + 1.1, T) : 0,
     handover: 1.2,
