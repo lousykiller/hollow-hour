@@ -79,5 +79,6 @@ def soft(P,T,EC,hc,LZ,it=45,nose_=1): # cheeks, jaw and forehead lose their adul
     j=j*(ss(.012,.040,ax/HS) if KID in('dex','ivy') else 1)
     for _ in range(4): j=np.maximum(j,(np.asarray(A@j[:,None])[:,0]/dg[:,0])) if np.ndim(dg)>1 else j # the edge of the jaw stays an edge
     w=w*(1-.92*np.clip(j,0,1))
+    bx=(np.abs(P[:,1]-hc[1]-.012)<.050*HS)&(P[:,2]<EC[2]+.035*HS)&(P[:,2]>EC[2]-.085*HS); xm=ax[bx].max() if bx.any() else 9; w=w*(1-bx*ss(xm-.036*HS,xm-.024*HS,ax)) # ears are all folds: smoothing turns them inside out
     for _ in range(it): P=P+(np.asarray(A@P)/dg-P)*.55*w[:,None]
     return P

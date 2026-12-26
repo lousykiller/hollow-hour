@@ -10,7 +10,7 @@ for v in B.data.vertices:
     if any(q.group==gi['body'] for q in v.groups): body[v.index]=True
 NECK=J['neck_01'][2]+.012; wr=J['hand_l']; el=J['lowerarm_l']; ax=(wr-el)/np.linalg.norm(wr-el); cut=wr-ax*.005
 sgn=np.where(P0[:,0]>0,1,-1); side=np.c_[sgn,np.ones(n),np.ones(n)]; dw=((P0-cut*side)*(ax*side)).sum(1)
-hk=body&(P0[:,2]>NECK-.085-.05*(P0[:,1]<-.01))&(np.abs(P0[:,0])<.12); handk=body&(np.abs(P0[:,0])>.25)&(dw>dict(ivy=.006,milo=-.006,sage=-.02,dex=-.035)[KID])
+hk0=body&(P0[:,2]>NECK-.085-.05*(P0[:,1]<-.01))&(np.abs(P0[:,0])<.12); hk=body&(P0[:,2]>NECK-.085-.05*(P0[:,1]<-.01))&(np.abs(P0[:,0])<np.where(P0[:,2]>NECK+.035,.20,.12)); handk=body&(np.abs(P0[:,0])>.25)&(dw>dict(ivy=.006,milo=-.006,sage=-.02,dex=-.035)[KID])
 Tb=T0[body[T0].all(1)]
 # ---- morphs, on the full body first
 ex={'blinkL':['eyeBlinkLeft'],'blinkR':['eyeBlinkRight'],'wide':['eyeWideLeft','eyeWideRight'],'squint':['eyeSquintLeft','eyeSquintRight','cheekSquintLeft','cheekSquintRight'],'browIn':['browInnerUp'],'browUpL':['browOuterUpLeft'],'browUpR':['browOuterUpRight'],'browDown':['browDownLeft','browDownRight'],'jaw':['jawOpen'],'smileL':['mouthSmileLeft'],'smileR':['mouthSmileRight'],'frown':['mouthFrownLeft','mouthFrownRight'],'stretch':['mouthStretchLeft','mouthStretchRight'],'funnel':['mouthFunnel'],'pucker':['mouthPucker'],'upper':['mouthUpperUpLeft','mouthUpperUpRight'],'lower':['mouthLowerDownLeft','mouthLowerDownRight'],'sneer':['noseSneerLeft','noseSneerRight'],'press':['mouthPressLeft','mouthPressRight'],'bite':['mouthRollLower']}
@@ -18,7 +18,7 @@ M0={k:sum(target(x,n) for x in v) for k,v in ex.items()}
 if C.get('toon'): # a big eye needs a big blink
     import pickle; from warp import warp; q=pickle.load(open(W+KID+'toon.pkl','rb')); w0=warp(q['cur'],q['A']); print('toon check',n,len(w0),np.abs((P0-w0)-(P0-w0).mean(0)).max()); M0={k:warp(q['cur']+D,q['A'])-w0 for k,D in M0.items()}
 if C.get('toon'): # and the face from the picture
-    import like; _e=evalmesh(bpy.data.objects['W_eyes'],'eyes0'); _V=np.array([v.co for v in _e.data.vertices]); _V=_V[_V[:,0]>0]; bpy.data.objects.remove(_e); EC0=(_V.min(0)+_V.max(0))/2; ER0=(_V[:,2].max()-_V[:,2].min())/2; hc0=P0[hk&(P0[:,2]>P0[body][:,2].max()-.169*HS)].mean(0)
+    import like; _e=evalmesh(bpy.data.objects['W_eyes'],'eyes0'); _V=np.array([v.co for v in _e.data.vertices]); _V=_V[_V[:,0]>0]; bpy.data.objects.remove(_e); EC0=(_V.min(0)+_V.max(0))/2; ER0=(_V[:,2].max()-_V[:,2].min())/2; hc0=P0[hk0&(P0[:,2]>P0[body][:,2].max()-.169*HS)].mean(0)
     P1=like.soft(P0,Tb,EC0,hc0,EC0[2]-.063*HS); LK=like.Like(P1,T0,body,M0,EC0,ER0,hc0); M0={k:LK.moves(P1,D) for k,D in M0.items()}; P0=like.soft(LK(P1),Tb,LK.EC2,hc0,LK.t[13][1],9,0); print('face moved (mm)',np.abs(P0-P1)[body].max()*1000)
 else: LK=None
 def fitted(o,f): # a worn piece moves with the skin points it was fitted to
@@ -37,7 +37,9 @@ sk=[f for f in glob.glob(P+'*/skins/'+C['skin']+'/*') if f.lower().endswith(('.p
 def add(sheet,name,P_,U_,T_,L_,W_,t,scale,surf,morph=None,col=(1,1,1)):
     keep=np.unique(T_); mp=-np.ones(len(P_),int); mp[keep]=np.arange(len(keep)); parts.append(dict(sheet=sheet,name=name,P=P_[keep],U=U_,T=mp[T_],L=L_,W=W_[keep],tex=t,scale=scale,surf=surf,col=np.tile(np.array(col,float),(len(keep),1)),morph={k:D[keep] for k,D in morph.items()} if morph else None))
 # head: the face stays as it was sculpted, the back of the skull is thinned out
-Hz=P0[body][:,2].max(); hc=P0[hk&(P0[:,2]>Hz-.169*HS)].mean(0); print('Hz',Hz); face=np.clip((-(P0[:,1]-hc[1])+(.012 if LK else -.005))/.03,0,1)*np.clip((Hz-.045-P0[:,2])/.02,0,1)*np.clip((P0[:,2]-(NECK+.03))/.02,0,1)
+Hz=P0[body][:,2].max(); hc=P0[hk0&(P0[:,2]>Hz-.169*HS)].mean(0); print('Hz',Hz); face=np.clip((-(P0[:,1]-hc[1])+(.012 if LK else -.005))/.03,0,1)*np.clip((Hz-.045-P0[:,2])/.02,0,1)*np.clip((P0[:,2]-(NECK+.03))/.02,0,1)
+if KID in('dex','milo'): # their ears show: thinned like the rest they come out torn
+    _x=np.abs(P0[hk][:,0]).max(); ear=(np.abs(P0[:,0])>_x-.027*HS)&(np.abs(P0[:,1]-hc[1]-.012)<.045*HS)&(P0[:,2]<Hz-.075*HS)&(P0[:,2]>NECK+.03); print('ear points',ear.sum()); face=np.maximum(face,ear)
 Tm,Lm=T0[hk[T0].all(1)],L0[hk[T0].all(1)]; Ph,Uh,Th,Lh=decimate(P0,Tm,U0,Lm,.80 if LK else .62,face); print('head tris',len(Tm),len(Th))
 ti,bc=closest(P0,Tb,Ph); up=lambda A:np.einsum('ij,ijk->ik',bc,A[Tb[ti]])
 add('skin','head',Ph,Uh,Th,Lh,up(W0),skinT,1.0,(0,.52,0,1),{k:up(D) for k,D in M0.items()})
