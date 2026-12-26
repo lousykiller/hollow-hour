@@ -41,8 +41,8 @@ function build() {
     await new Promise(r => setTimeout(r, 30)); // let the screen paint first
     const { getWorld } = await import('./sim/index.js');
     guard.busy(true); guard.say('building the house'); render = createRender(canvas, { light: guard.light, idle: idle(), quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
-    loadKids({ small: render.quality < 2, none: guard.light > 1 }); loadHush({ small: render.quality < 2, none: guard.light > 1 || q.get('hush') === 'old' }); loadSuet({ small: render.quality < 2, none: guard.light > 1 || q.get('suet') === 'old' }); // the four, the Hush's clothes and the cook's, fetched while the house is being built. ?hush=old, ?suet=old: their earlier look, to compare
-    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'hidden') { lostHidden = true; return; } guard.lost(); again(); });
+    loadKids({ small: render.quality < 2, none: guard.light > 2 }); loadHush({ small: render.quality < 2, none: guard.light > 2 || q.get('hush') === 'old' }); loadSuet({ small: render.quality < 2, none: guard.light > 2 || q.get('suet') === 'old' }); // the four, the Hush's clothes and the cook's, fetched while the house is being built. ?hush=old, ?suet=old: their earlier look, to compare
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'hidden') { lostHidden = true; return; } if (performance.now() - backAt > 10000) guard.lost(); again(); }); // phones take the picture from a page that is away, and often only say so once it is back: that is no crash
     canvas.addEventListener('webglcontextrestored', () => { if (lostHidden) again(); });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
     boot.house = performance.now(); guard.say('pictures and light'); await render.ready; boot.light = performance.now(); walls(); guard.say('first drawing'); await render.warm(); boot.shaders = performance.now(); guard.say('building the people');
@@ -72,7 +72,7 @@ function sameBuild(b) {
 }
 function home() { if (!q.has('b')) return title(); leave(); q.delete('b'); const rest = q.toString(); location.replace(location.pathname + (rest ? '?' + rest : '')); } // back to the newest version
 
-let lostHidden = false;
+let lostHidden = false, backAt = -1e5; document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') backAt = performance.now(); });
 function again() { game?.leave(); location.reload(); } // the picture is gone for good: open the page again, in the same party
 let chapter = null, resumed = null; // the act a kept night goes on in
 function start({ create = false, code = null, isSolo = false, resume = null, jump = null, from = null, bots = 0, again = null }) {

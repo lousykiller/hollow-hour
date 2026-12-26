@@ -19,8 +19,8 @@ const haulPair = (s, me) => { const q = s.chase && me.st === 'ok' && me.hold?.id
 export function createRender(canvas, opts = {}) {
   let auto = opts.quality === undefined || opts.quality === 'auto';
   const mobile = /Mobi|Android|iPhone|iPad/.test(navigator.userAgent), weak = (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
-  // light (guard.js): 1 = small surface pictures, the same drawing; 2 = simple drawing too
-  const light = opts.light || 0; let tier = light > 1 ? 0 : auto ? (weak ? 0 : mobile ? 1 : 2) : +opts.quality;
+  // light (guard.js): 1 = small surface pictures, the same drawing; 2 = a little less sharp too; 3 = simple drawing
+  const light = opts.light || 0; let tier = light > 2 ? 0 : auto ? (weak ? 0 : mobile ? 1 : 2) : +opts.quality;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.info.autoReset = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x02030a);
@@ -38,7 +38,7 @@ export function createRender(canvas, opts = {}) {
   function resize() {
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     const dpr = window.devicePixelRatio || 1;
-    const pr = sharpness(tier, scale, dpr); stale = false;
+    const pr = sharpness(tier, scale, dpr) * (light === 2 ? 0.86 : 1); stale = false;
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     post.setSize(Math.round(w * pr), Math.round(h * pr), tier);
