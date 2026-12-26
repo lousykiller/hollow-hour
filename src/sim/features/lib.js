@@ -35,7 +35,6 @@ export function shuffle(api, list) { const a = [...list]; for (let i = a.length 
 export const linkedN = api => Math.max(1, crewOf(api.state).length);
 /** Somebody other than `not` whose thumb is on this button. */
 export const holder = (api, id, not) => Object.entries(api.state.players).find(([q, p]) => q !== not && p.hold?.id === id)?.[0];
-export const spawnItem = (api, item, anchor) => { api.state.puz.items[item] = anchor; };
 export const foe = (api, k) => api.state.foes[k];
 export const foeNear = (api, k, a, r) => { const f = foe(api, k), q = pos(api, a); return !!f && f.vis !== 0 && dist(f, q) <= r; };
 export const gag = (api, k, pid) => { const p = api.state.players[pid] ?? { x: 0, y: 0, z: 0 }; api.state.flags.gag = { k, pid, x: p.x, y: p.y, z: p.z, t: api.t }; api.stat(pid, 'gags', 1); };

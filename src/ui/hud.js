@@ -40,7 +40,7 @@ function proj(view, x, y, z) {
 // One button in the world at a time. A second only when it matters too, and is about something else.
 export const worth = list => list.filter((p, i) => !i || p.pri >= 2 && p.id.split(':')[0] !== list[0].id.split(':')[0]).slice(0, MAX_PROMPTS);
 
-export function createHud({ root, settings, emit, inp, audio, act }) {
+export function createHud({ root, settings, emit, inp, audio, act, radius }) {
   const S = settings, el = h('div.hh-hud');
   const solid = (sel, p, ...k) => h(sel, { 'data-solid': true, ...p }, ...k);
   const snd = (k, o) => audio?.sfx?.(k, o);
@@ -296,7 +296,7 @@ export function createHud({ root, settings, emit, inp, audio, act }) {
     if (el._st !== st) { el._st = st; dirty = 0; }
 
     // controls
-    const i = inp.input, s = inp.stick, r = root.clientHeight < 360 ? 50 : 54;
+    const i = inp.input, s = inp.stick, r = radius();
     setCls(stickEl, 'on', s.on);
     if (s.on) { setPos(stickEl, s.x, s.y); const l = Math.hypot(s.dx, s.dy), k = l > r ? r / l : 1; setPos(knob, s.dx * k, s.dy * k); } else { stickEl._p = null; stickEl.style.transform = ''; setPos(knob, 0, 0); }
     setCls(stickEl, 'sneak', i.sneak); setCls(torchB, 'lit', i.torch); setCls(sprintB, 'lit', i.sprint || inp.latched || inp.soft);

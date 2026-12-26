@@ -644,5 +644,7 @@ export function thriftyShadow(m, r) {
     (low > tall || flat || Math.max(e(a, b), e(b, c), e(a, c)) < tiny ? rest : cast).push(ix[i], ix[i + 1], ix[i + 2]);
   }
   ix.set(cast); ix.set(rest, cast.length); if (!cast.length) { m.castShadow = false; return; }
-  m.onBeforeShadow = () => g.setDrawRange(0, cast.length); m.onAfterShadow = () => g.setDrawRange(0, Infinity);
+  shadowRange(m, g, cast.length);
 }
+// Its own function on purpose: a small function made inside thriftyShadow would keep every point and index of the room in memory for as long as the house stands.
+function shadowRange(m, g, n) { m.onBeforeShadow = () => g.setDrawRange(0, n); m.onAfterShadow = () => g.setDrawRange(0, Infinity); }

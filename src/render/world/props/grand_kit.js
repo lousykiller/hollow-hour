@@ -2,7 +2,7 @@
 import { write, specks } from '../paint.js';
 export { write, specks };
 export const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t, smooth = t => { t = clamp(t); return t * t * (3 - 2 * t); };
-export const WARMTH = [1, 0.6, 0.28], GOLD = [1.15, 0.92, 0.6], DARKWOOD = [0.62, 0.45, 0.36];
+export const GOLD = [1.15, 0.92, 0.6], DARKWOOD = [0.62, 0.45, 0.36];
 /** Book cloth in warm colours: reds, ochres, greens, plum, a little navy and cream. */
 export const BOOKS = [[0.34, 0.045, 0.035], [0.42, 0.13, 0.035], [0.5, 0.25, 0.06], [0.3, 0.09, 0.04], [0.2, 0.1, 0.05], [0.05, 0.17, 0.09], [0.24, 0.03, 0.12], [0.6, 0.48, 0.3], [0.07, 0.09, 0.22], [0.45, 0.07, 0.05]];
 
@@ -33,15 +33,6 @@ export function frame(B, mat, cx, cy, z, w, h, fw, t, o = {}) {
 export function book(B, x, y, z, w, h, d, color, gilt = true) {
   B.box('leather', x, y, z, x + w, y + h, z + d, { color, cell: 9, skip: 'yZ' });
   if (gilt && w > 0.03) for (const k of [0.16, 0.8]) B.quad('brass', [x + w - 0.002, y + h * k, z - 0.002], [-w + 0.004, 0, 0], [0, 0.012, 0], { cell: 9, color: [1.2, 0.95, 0.6] });
-}
-/** A shelf row of books from x0 to x1 at height y; skips gaps, leans the odd one. */
-export function bookRow(B, P, x0, x1, y, h, d, z, o = {}) {
-  const pal = o.pal || BOOKS; let x = x0, last = null;
-  while (x < x1 - 0.03) {
-    if (P.rnd() < (o.gap ?? 0.05)) { x += P.rnd(0.04, 0.12); continue; }
-    const w = Math.min(P.rnd(0.032, 0.075), x1 - x), k = h * P.rnd(0.68, 0.96), c = P.rnd() < 0.35 && last ? last : P.pick(pal), s = P.rnd(0.8, 1.25), col = c.map(q => q * s); last = c;
-    if (P.rnd() < (o.lean ?? 0.05)) B.at({ x: x + 0.05, y, z, rz: P.rnd(7, 13) }, () => book(B, 0, 0, P.rnd(0, 0.02), w, k * 0.95, d, col)), x += w + 0.055; else { book(B, x, y, z + P.rnd(0, 0.03), w - 0.003, k, d, col, P.rnd() < 0.5); x += w; }
-  }
 }
 /** Books lying in a pile. Returns the height of the top. */
 export function pile(B, P, x, y, z, n, s = 1, o = {}) {

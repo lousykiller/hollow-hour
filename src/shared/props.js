@@ -57,4 +57,3 @@ function boxes(p) {
 }
 const R3 = v => Math.round(v * 1000) / 1000;
 export const COLLIDERS = FURNITURE.filter(p => p.solid).flatMap(p => boxes(p).map(b => ({ b: b.map(R3), room: p.room, id: p.id, type: p.type, low: p.low, see: p.see, ...(p.flag ? { flag: p.flag } : {}), ...(p.on ? { on: p.on } : {}) })));
-export const PROP = Object.fromEntries(FURNITURE.map(p => [p.id, p]));
