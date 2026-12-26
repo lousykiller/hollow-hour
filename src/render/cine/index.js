@@ -54,7 +54,7 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
 
   /** Put one actor where the clock says, and move them on by dt. */
   function pose(s, id, T, dt) {
-    const { ch, a } = s.actors[id], act = a.acts ? stepAt(a.acts, T)[1] : {}, p = pathAt(a.path, T), h = s.heads[id] ||= [0, 1.45, 0];
+    const { ch, a } = s.actors[id], act = a.acts ? stepAt(a.acts, T)[1] : {}, p = pathAt(a.path, T), h = s.heads[id] ||= [0, 1.45, 0]; if (a.yaw) p.yaw = a.yaw(T);
     const seen = (a.from ?? 0) <= T && T < (a.to ?? 1e9) && !act.gone; ch.root.visible = seen;
     const y = act.y ?? a.y ?? climb(s, id, p, Math.max(0, getWorld().groundAt(p.x, 1, p.z)) || 0, dt), look = typeof act.look === 'string' ? s.heads[act.look] : act.look;
     const anim = act.anim || (p.speed > 3 ? 'run' : p.speed > 0.15 ? 'walk' : 'idle');
