@@ -176,7 +176,7 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     // gold motes rise around a memory
     if (memSpot) { dyn.hint(memSpot.x, memSpot.y + 1.6, memSpot.z, 0xffc267, 6, 7); if (Math.random() < dt * 14) fx.emit(memSpot.x + (Math.random() - 0.5) * 4, memSpot.y + Math.random() * 1.2, memSpot.z + (Math.random() - 0.5) * 4, { vy: 0.35, life: 2.6, size: 0.05, grow: -0.005, alpha: 0.8, color: [1.6, 1.1, 0.4] }); }
     // props
-    const S = { state, puz: state.puz || {}, flags: state.flags || {}, items: state.puz?.items || {}, t: time, dt, snap, players, me, pid: view.me, here, reduceFlash: !!view.reduceFlash, cine: !!view.cine, menu: !!view.menu, light: ctx.lightState, glow: ctx.glow, hint: ctx.pointHint, emit: fx.emit, shared };
+    const S = { state, puz: state.puz || {}, flags: state.flags || {}, items: state.puz?.items || {}, t: time, dt, snap, players, me, pid: view.me, here, reduceFlash: !!view.reduceFlash, cine: !!view.cine, menu: !!view.menu, lanterns: view.lanterns, sfx: (k, x, y, z, more) => world.onSfx?.(k, { x, y, z, ...more }), light: ctx.lightState, glow: ctx.glow, hint: ctx.pointHint, emit: fx.emit, shared };
     // Not while you watch: S.sees(x, y, z, r) is true when this player could be looking at that spot. Things change only while it is false (P.unseen in props/index.js).
     S.sees = (x, y, z, r) => openings.get(u0.room)?.intersectsSphere(_eye.set(_v3.set(x, y, z), r)) ?? frustum.intersectsSphere(_eye.set(_v3.set(x, y, z), r));
     for (const u of mansion.updaters) if (visible.has(u.room)) { u0 = u; S.fresh = !lastVisible.has(u.room); S.shift = state.shift?.[u.room] || 0; S.dist = Math.hypot(me.x - u.x, me.y - u.y, me.z - u.z); S.near = m => { for (const p of Object.values(players)) if (Math.hypot(p.x - u.x, p.z - u.z) < m && Math.abs(p.y - u.y) < 3) return p; return null; }; u.fn(S); }
@@ -217,7 +217,8 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), fine: +paint.fine.used.toFixed(2), filled: +paint.filled.toFixed(2) };
   })();
 
-  return {
+  const world = {
+    onSfx: null, // (k, {x, y, z, vol, rate}) => play it: props that make a sound of their own (S.sfx)
     group, ready, matlib, paint, mansion, sight, fx, past, makeLit, solids, doors: mansion.doors, tick, update, roomAt,
     onProgress(fn) { progress.push(fn); },
     get visible() { return visible; },
@@ -234,4 +235,5 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     },
     dispose() { textures.dispose(); paint.dispose(); paint.fine.dispose(); matlib.dispose(); scene.remove(group); },
   };
+  return world;
 }

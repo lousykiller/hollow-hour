@@ -19,7 +19,7 @@ export function createStorm(scene, uWind) {
   const N = 2100, R = rand(7), seed = Float32Array.from({ length: N * 4 }, R), uVel = { value: new THREE.Vector2() }, uPx = { value: new THREE.Vector2(800, 400) };
   const mesh = new THREE.Mesh(quads(N, seed), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide,
     uniforms: { uTime: shared.uTime, uWind, uVel, uPx, uStill: { value: new THREE.Vector3(...STILL) } },
-    vertexShader: `attribute vec4 seed; uniform float uTime; uniform vec2 uWind, uVel, uPx; uniform vec3 uStill; varying vec3 vQ; varying float vA;
+    vertexShader: `attribute vec4 seed; uniform float uTime; uniform vec2 uWind, uVel, uPx; uniform vec3 uStill; varying vec3 vQ; varying float vA, vB;
       void main(){ bool far = seed.w > 0.62; vec3 box = far ? vec3(46.0, 20.0, 46.0) : vec3(17.0, 9.0, 17.0);
         float fall = (far ? 3.4 : 2.6) + seed.x * 1.6, kx = 0.8 + seed.y * 0.5; vec3 p = seed.xyz * box, fwd = -vec3(viewMatrix[0][2], viewMatrix[1][2], viewMatrix[2][2]), mid = cameraPosition + fwd * box.x * 0.32; mid.y = cameraPosition.y + box.y * 0.22;
         p += vec3(uWind.x * kx + sin(uTime * 1.3 + seed.z * 60.0) * 0.35, -uTime * fall, uWind.y + cos(uTime * 1.1 + seed.y * 40.0) * 0.3);
@@ -27,14 +27,14 @@ export function createStorm(scene, uWind) {
         vec3 v = vec3(uVel.x * kx + cos(uTime * 1.3 + seed.z * 60.0) * 0.45, -fall, uVel.y - sin(uTime * 1.1 + seed.y * 40.0) * 0.33);
         bool roof = (p.z < 19.3 && p.z > 2.0 && abs(p.x) < 22.0 && p.y < 11.0 - 5.0 * step(16.2, p.z) * step(6.0, abs(p.x))) || (p.z < 19.4 && abs(p.x) < 4.4 && p.y < 5.2) || (p.z > -34.2 && p.z < -19.8 && p.x > -23.2 && p.x < -9.3 && p.y < 7.0);
         float ring = p.z > 0.0 ? smoothstep(uStill.z, uStill.z + 2.0, distance(p.xz, uStill.xy)) : 1.0;
-        vec4 a = projectionMatrix * viewMatrix * vec4(p, 1.0), b = projectionMatrix * viewMatrix * vec4(p - v * 0.045 * ring, 1.0);
-        vQ = vec3(0.0); vA = 0.0; if (roof || ring < 0.02 || a.w < 0.5 || b.w < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        vec4 a = projectionMatrix * viewMatrix * vec4(p, 1.0), b = projectionMatrix * viewMatrix * vec4(p - v * (seed.z < 0.035 ? 0.012 : 0.026) * ring, 1.0);
+        vQ = vec3(0.0); vA = vB = 0.0; if (roof || ring < 0.02 || a.w < 0.5 || b.w < 0.5) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         vec2 sa = a.xy / a.w * uPx, sb = b.xy / b.w * uPx, d = sb - sa; float len = length(d); d = len > 0.01 ? d / len : vec2(0.0, 1.0);
-        float r0 = (0.008 + seed.z * 0.012) * (far ? 1.7 : 1.0) * projectionMatrix[1][1] * uPx.y / a.w, r = clamp(r0, 0.8, 9.0); // never thinner than a pen can draw
+        bool blur = seed.z < 0.035 && !far; float r0 = (blur ? 0.030 : 0.0055 + pow(seed.y, 3.0) * 0.011) * (far ? 1.9 : 1.0) * projectionMatrix[1][1] * uPx.y / a.w, r = clamp(r0, 0.75 * uPx.y / 195.0, blur ? uPx.y * 0.065 : uPx.y * 0.012); // never thinner than a pen can draw. A few are so close they are only a soft round blur
         vec2 at = mix(sa - d * r, sb + d * r, position.y) + vec2(-d.y, d.x) * position.x * r;
-        vQ = vec3(position.x, mix(-1.0, len / r + 1.0, position.y), len / r); vA = ring * min(1.0, r0 / r + 0.25) * smoothstep(0.5, 1.6, a.w) * (0.6 + 0.4 * seed.y);
+        vQ = vec3(position.x, mix(-1.0, len / r + 1.0, position.y), len / r); vA = ring * min(1.0, r0 / r + 0.25) * smoothstep(0.5, 1.6, a.w) * (blur ? 0.16 : 0.62 + 0.38 * seed.y); vB = blur ? 1.0 : 0.0;
         gl_Position = vec4(at / uPx * a.w, a.z, a.w); }`,
-    fragmentShader: `varying vec3 vQ; varying float vA; void main(){ float y = vQ.y - clamp(vQ.y, 0.0, vQ.z), d = length(vec2(vQ.x, y)), a = smoothstep(1.0, 0.45, d) * vA * (1.0 - 0.75 * clamp(vQ.y / (vQ.z + 1.0), 0.0, 1.0)); if (a < 0.01) discard; gl_FragColor = vec4(0.62, 0.74, 1.0, a); }` }));
+    fragmentShader: `varying vec3 vQ; varying float vA, vB; void main(){ float y = vQ.y - clamp(vQ.y, 0.0, vQ.z), d = length(vec2(vQ.x, y)), a = smoothstep(1.0, mix(0.45, 0.80, vB), d) * vA * (1.0 - 0.75 * clamp(vQ.y / (vQ.z + 1.0), 0.0, 1.0)); if (a < 0.01) discard; gl_FragColor = vec4(0.74, 0.84, 1.0, a); }` }));
   mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.name = 'storm'; scene.add(mesh);
   return { mesh, update(outdoor, quality, viewW, viewH, vx, vz, calm) { mesh.visible = outdoor; if (!outdoor) return; uVel.value.set(vx, vz); uPx.value.set(viewW / 2, viewH / 2); mesh.geometry.instanceCount = Math.round((quality > 1 ? N : quality > 0 ? 1600 : 1100) * (1 - 0.65 * calm)); } };
 }

@@ -64,7 +64,7 @@ function shade(R, px, py, pz, nx, ny, nz, probe) {
   for (let i = 0; i < R.lamps.length; i++) {
     const l = R.lamps[i]; let k, dx, dy, dz, dist;
     if (l.sun) {
-      [dx, dy, dz] = l.sun; const nd = probe ? 0.7 : nx * dx + ny * dy + nz * dz; if (nd <= 0) continue;
+      [dx, dy, dz] = l.sun; const nd = probe ? 0.7 : nx * dx + ny * dy + nz * dz; if (nd <= 0) continue; const q = l.zone; if (q && (px < q[0] || py < q[1] || pz < q[2] || px > q[3] || py > q[4] || pz > q[5])) continue; // a sun for one part of the room only
       if (hit(o, dx, dy, dz, 60, s)) continue; k = l.i * nd;
     } else {
       dx = l.x - px; dy = l.y - py; dz = l.z - pz; const d2 = dx * dx + dy * dy + dz * dz; if (d2 >= l.r * l.r) continue;
