@@ -57,8 +57,8 @@ export default function intro(c) {
     else path.push([start, ...r], [start + 0.55, mix(r[0], lane, 0.35), r[1] - 0.6], [A.gate - 0.5 + q * 0.08, lane, LINE + 0.1], [A.gate + 0.1, lane, LINE, 0], [A.gate + 0.7, lane, LINE, i % 2 ? 176 : -176], [A.turn + 0.5 + q * 0.28, lane, LINE, i % 2 ? 176 : -176], [A.turn + 1.45 + q * 0.28, lane, LINE, 0], [HOME, lane, LINE, 0], [HOME, home(p), START.z, 0], [END, home(p), START.z, 0]);
     const acts = [], look = (t, v, o = {}) => acts.push([t, { look: v, beam: 0, ...o }]), F = (face, anim) => ({ face, anim });
     // her film
-    look(0, 'lens', F('smile', k === 'dex' ? 'point' : undefined));
-    if (k === 'dex') { look(A.self - 0.2, 'lens', F('smile')); look(A.walk + 0.9, 'lens', F('smile', 'come')); }
+    look(0, 'lens', F('smile')); // Dex has his arms folded: a hand stretched out at the lens would hide his mouth
+    if (k === 'dex') { look(A.walk + 0.9, 'lens', F('smile', 'come')); }
     if (k === 'milo') { look(1.6, 'dex', F('smile')); look(2.7, 'lens', F('smile')); look(A.walk + 0.35, 'lens', F('smile', 'scream')); look(A.walk + 2.2, 'lens', F('smile', 'laugh')); }
     if (k === 'ivy') look(A.walk - 0.1, 'lens', F('smile', 'wave'));
     // the house goes dark in front of them
