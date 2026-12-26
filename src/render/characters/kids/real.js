@@ -9,9 +9,9 @@ import { finished } from '../../world/pack.js';
 export const SCULPTED = ['milo', 'sage', 'dex', 'ivy']; // who has a file in public/models
 const GOT = {}, WAIT = {}, TEX = {}; let all = null;
 const base = () => globalThis.HH_MODELS || (typeof __MODELS__ === 'undefined' ? 'models/' : __MODELS__), get = f => fetch(base() + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
-/** one picture, never larger than `max`; the phone's own copy is let go as soon as the graphics side has it */
+/** one picture, never larger than `max`; the phone's own copy is let go as soon as the graphics side has it. Sheets for the jump scares (-close, -face) are never packed: nothing else is seen that near */
 export const image = (name, srgb, max) => (TEX[name] ||= get(name).then(r => r.blob()).then(async b => { const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, m = await createImageBitmap(b, o); if (m.width <= max) return m; const s = await createImageBitmap(m, { ...o, resizeWidth: max, resizeHeight: max, resizeQuality: 'high' }); m.close(); return s; })
-  .then(b => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { t.image = { width: b.width, height: b.height }; b.close(); t.onUpdate = null; if (srgb) finished(t); }; return t; }));
+  .then(b => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { t.image = { width: b.width, height: b.height }; b.close(); t.onUpdate = null; if (srgb && !/-(close|face)\./.test(name)) finished(t); }; return t; }));
 const fetchKid = (kind, size = 1024) => (WAIT[kind] ||= Promise.all([get(kind + '.kid').then(r => r.arrayBuffer()), image(kind + '-skin.webp', 1, size), image(kind + '-cloth.webp', 1, size), image(kind + '-clothn.webp', 0, size / 2)]).then(([buf, skin, cloth, clothn]) => ({ ...parse(buf), tex: { skin, cloth, clothn } })));
 /** one kid, for the viewers in dev/ */
 export const loadKid = kind => (SCULPTED.includes(kind) ? fetchKid(kind).then(k => { GOT[kind] = k; return true; }) : Promise.resolve(false)).catch(e => { console.warn('kid', kind, e?.message); return false; });
