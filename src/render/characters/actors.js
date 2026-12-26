@@ -198,7 +198,7 @@ export function createActors(scene, opts = {}) {
     const add = (key, kind, r, group, id, room) => { const e = get(key, kind, r); if (!e) return; e.seen = 1; e.r = r; e.group = group; e.pid = id; e.room = room; list.push(e); };
     const roomOf = r => r.room ?? roomAt(r.x, (r.y || 0) + 0.3, r.z);
     for (const [id, p] of Object.entries(s.players || {})) if (p.st !== 'away' && p.x !== undefined) add('p:' + id, p.char || 'milo', p, 'p', id, roomOf(p));
-    for (const [id, n] of Object.entries(s.npcs || {})) if (n && n.x !== undefined && n.vis !== 0 && n.vis !== false && id !== 'biscuit') add('n:' + id, n.kind || id, n, 'n', id, roomOf(n));
+    for (const [id, n] of Object.entries(s.npcs || {})) if (n && n.x !== undefined && n.vis !== 0 && n.vis !== false && id !== 'biscuit') add((n.home ? 'f:' : 'n:') + id, n.kind || id, n, n.home ? 'f' : 'n', id, roomOf(n)); // home: a resident at rest (sim/foes/home.js), the same body they had as a foe
     else if (n?.on && s.players?.[n.on]) add('n:' + id, n.kind || id, { ...n, ...pick(s.players[n.on]) }, 'n', id, roomOf(s.players[n.on]));
     for (const [id, f] of Object.entries(s.foes || {})) if (f && f.vis !== 0 && f.vis !== false && f.x !== undefined && f.kind !== 'arms' && (!f.only || f.only.includes(pid0))) add('f:' + id, f.who && f.mode !== 'hoist' ? s.players[f.who]?.char || f.char || 'milo' : f.who ? 'onemore' : f.kind || id, f, 'f', id, roomOf(f)); // seen through, the borrowed face goes first
     topiary(s, add); for (const [id, e] of live) if (!e.seen) gone(id);
