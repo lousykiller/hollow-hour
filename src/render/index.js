@@ -10,6 +10,7 @@ import { createPost } from './post.js';
 import { createRig } from './camera.js';
 import { createPowers } from './powers.js';
 import { createPace, sharpness } from './pace.js';
+import { createSlimmer } from './world/pack.js';
 
 export { makeLit, shared, LAMPS, CLOCK_SOCKETS };
 
@@ -18,8 +19,8 @@ const haulPair = (s, me) => { const q = s.chase && me.st === 'ok' && me.hold?.id
 export function createRender(canvas, opts = {}) {
   let auto = opts.quality === undefined || opts.quality === 'auto';
   const mobile = /Mobi|Android|iPhone|iPad/.test(navigator.userAgent), weak = (navigator.deviceMemory || 4) <= 2 || (navigator.hardwareConcurrency || 4) <= 2;
-  // light (guard.js): 1 = small surface pictures, the same drawing; 2 = simple drawing too
-  const light = opts.light || 0; let tier = light > 1 ? 0 : auto ? (weak ? 0 : mobile ? 1 : 2) : +opts.quality;
+  // light (guard.js): 1 = small surface pictures, the same drawing; 2 = a little less sharp too; 3 = simple drawing
+  const light = opts.light || 0; let tier = light > 2 ? 0 : auto ? (weak ? 0 : mobile ? 1 : 2) : +opts.quality;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false });
   renderer.info.autoReset = false; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(); scene.background = new THREE.Color(0x02030a);
@@ -29,6 +30,7 @@ export function createRender(canvas, opts = {}) {
   const post = createPost(renderer);
   const rig = createRig(mapdata, { solids: world.solids, doors: world.doors });
 
+  const slim = createSlimmer(renderer); // null where such pictures are not possible
   const extras = [], hooks = [];
   const powers = createPowers({ scene, rig, fx, renderer }); hooks.push((view, dt, ctx) => powers.update(view, dt, ctx));
   const pace = createPace({ tier, top: mobile ? tier : 2, idle: opts.idle }); let scale = 1, stale = false, due = false, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
@@ -36,7 +38,7 @@ export function createRender(canvas, opts = {}) {
   function resize() {
     const w = canvas.clientWidth || window.innerWidth, h = canvas.clientHeight || window.innerHeight;
     const dpr = window.devicePixelRatio || 1;
-    const pr = sharpness(tier, scale, dpr); stale = false;
+    const pr = sharpness(tier, scale, dpr) * (light === 2 ? 0.86 : 1); stale = false;
     renderer.setPixelRatio(pr); renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     post.setSize(Math.round(w * pr), Math.round(h * pr), tier);
@@ -65,7 +67,7 @@ export function createRender(canvas, opts = {}) {
     post.uniforms.uFade.value = view.fade || 0; post.glow = view.glow ?? 1; post.uniforms.uExposure.value = (view.exposure ?? 1.35) * (view.menu ? 1 : 0.7 + 0.6 * (view.brightness ?? 0.5));
 
     renderer.info.reset();
-    post.render(scene, camera);
+    post.render(scene, camera); slim?.step();
     info = { draws: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     firstFrame = false;
     if (auto && !view.snap && !document.hidden && !due && pace.step(dt)) due = true;
@@ -100,7 +102,7 @@ export function createRender(canvas, opts = {}) {
       rig.shake(0.7 * strength); flashFear = Math.max(flashFear, 0.9 * strength);
       if (k === 'window' || k === 'lightning' || k === 'face') world.lightning();
     },
-    get quality() { return tier; }, light,
+    get quality() { return tier; }, light, slim,
     setQuality(q) { auto = false; tier = q; scale = 1; stale = true; },
     stats() {
       return { draws: info.draws, triangles: info.triangles, memory: { ...world.stats(), targetMB: +(post.bytes() / 1048576).toFixed(1), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }, tier, visible: [...world.visible] };
