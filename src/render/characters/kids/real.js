@@ -6,7 +6,7 @@ import { clamp, hookMaterial } from '../core.js';
 import { letGo } from '../../world/chunks.js';
 import { finished } from '../../world/pack.js';
 
-export const SCULPTED = ['milo', 'sage', 'dex', 'ivy']; // who has a file in public/models
+export const SCULPTED = ['milo', 'sage', 'dex', 'ivy', 'wren']; // who has a file in public/models
 const GOT = {}, WAIT = {}, TEX = {}; let all = null;
 const base = () => globalThis.HH_MODELS || (typeof __MODELS__ === 'undefined' ? 'models/' : __MODELS__), get = f => fetch(base() + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
 /** one picture, never larger than `max`; the phone's own copy is let go as soon as the graphics side has it. Sheets for the jump scares (-close, -face) are never packed: nothing else is seen that near */
@@ -81,8 +81,9 @@ const OWN = {
   milo: { neutral: { smileL: 0.52, smileR: 0.5 }, laugh: { ...FACE.laugh, smileL: 1, smileR: 0.95, stretch: 0.45, squint: 0.35, browIn: 1.4, browUpL: 0.7, browUpR: 0.7 }, scared: { ...FACE.scared, smileL: 0.55, smileR: 0.45, stretch: 0.7, upper: 0.35 } }, // the laugh he can't stop
   sage: { neutral: { browUpR: 0.06 }, laugh: { ...FACE.laugh, smileL: 0.6, smileR: 0.7, upper: 0.3, browUpL: 0.5, browUpR: 0.5, stretch: 0.05 }, scared: { ...FACE.scared, press: 0.35, jaw: 0.05, stretch: 0.3 } },
   ivy: { neutral: { browUpL: 0.1, browUpR: 0.1, smileL: 0.38, smileR: 0.38 }, talk: { browIn: 0.7 }, tired: { browIn: 0.8, frown: 0.2 }, smile: { smileL: 0.5, smileR: 0.6, browIn: 0.7, squint: 0.2 }, laugh: { ...FACE.laugh, smileL: 0.5, smileR: 0.6, browIn: 1.2, squint: 0.5, upper: 0.2 }, scared: { ...FACE.scared, jaw: 0.08, lower: 0.15, stretch: 0.2, browIn: 1.7 } },
+  wren: { neutral: { smileL: 0.3, smileR: 0.34 }, talk: { smileL: 0.42, smileR: 0.5, browUpL: 0.15, browUpR: 0.15 }, smile: { smileL: 0.8, smileR: 0.85, squint: 0.2, upper: 0.2, browUpL: 0.2, browUpR: 0.2 } },
 };
-const LIDS = { milo: 0.14, dex: 0.13, sage: 0.13, ivy: 0.06 }; // how heavy the lids are when nothing is wrong
+const LIDS = { milo: 0.14, dex: 0.13, sage: 0.13, ivy: 0.06, wren: 0.05 }; // how heavy the lids are when nothing is wrong
 export class RealFace {
   constructor(kind, meshes) { this.lids = LIDS[kind] || 0; this.set = Object.fromEntries(Object.keys(FACE).map(k => [k, OWN[kind]?.[k] || FACE[k]])); this.m = [meshes.skin, meshes.brow || meshes.hair]; this.w = {}; for (const k in meshes.skin.userData.at) this.w[k] = 0; }
   /** e = expression, lid = 0 open to 1 shut, open = how far the voice opens the mouth, ey = looking up or down */

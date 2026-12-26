@@ -26,4 +26,6 @@ export const KIDS = {
     skin: '#dcb08e', hair: '#34304c', eye: '#3b2733', blush: '#c0605a', under: '#a0765a', line: '#17121a', lip: '#8a3a44', top: '#6a45a8', pants: '#24222c', shoe: '#1f1c24', stripe: '#b9a9d8', teal: '#3f8f8a', rim: '#b08cff', hat: 0.98, hatY: 0.02,
   },
 };
+/** Wren is no player, but she is one of them: the same kind of real child, from her own file (tools/kids/four/wren.py). Without it she is drawn in code, see humans.js */
+export const WREN = { M: {}, H: { lid: 0.02 }, skin: '#d9a487', hair: '#a8501f', top: '#e0ac1c', rim: '#ffcf70', hat: 1.12, hatY: 0.04 };
 export const KID_KINDS = Object.keys(KIDS);

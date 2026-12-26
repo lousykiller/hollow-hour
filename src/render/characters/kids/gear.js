@@ -60,5 +60,5 @@ function collar(b, K, R) {
   for (let i = 0; i <= N; i++) { const a = (i / N - 0.5) * 2 * 2.50, k = Math.abs(a), f = smooth(1.3, 2.5, k), cx = Math.sin(a), cz = Math.cos(a); P.push(prof.map(([d, h]) => { const r = 0.090 + d - 0.55 * Math.max(0, h) * Math.max(0, cz + 0.2); return [cx * r * (1.30 - 0.10 * f), y0 + 0.012 + h * (1 - 0.25 * f) + 0.008 * cz - 0.050 * f, z0 + 0.004 + cz * r * (1 + 0.42 * f)]; })); }
   for (const [r0, r1, color] of [[0, 5, red], [5, 6, cream], [6, 7, red], [7, 8, cream], [8, 9, red]]) b.add(grid(N, r1 - r0, (u, v) => P[Math.round(u * N)][r0 + Math.round(v * (r1 - r0))], { closed: false }), { bone: 'chest', color, tile: 'wool', rough: 0.9, paint: (x, y, z, c) => c.multiplyScalar(0.9 + 0.12 * Math.sin(Math.atan2(x, z - z0) * 90)) });
 }
-const OWN = { milo, sage, ivy, dex: (b, K, R) => { collar(b, K, R); dex(b, K, R); } };
+const OWN = { milo, sage, ivy, wren: () => {}, dex: (b, K, R) => { collar(b, K, R); dex(b, K, R); } };
 export function gear(b, K, R) { OWN[K.kind](b, K, R); if (K.kind !== 'dex') flashlight(b, K); }

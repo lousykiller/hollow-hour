@@ -50,7 +50,7 @@ export const EXPR = {
 
 export class KidFace {
   constructor(K, geo) {
-    this.K = K; this.set = EXPR[K.kind]; this.canvas = makeCanvas(256, 256); this.g = this.canvas.getContext('2d'); this.box = geo.userData.box;
+    this.K = K; this.set = EXPR[K.kind] || EXPR.sage; this.canvas = makeCanvas(256, 256); this.g = this.canvas.getContext('2d'); this.box = geo.userData.box;
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
     this.material = decalMaterial(this.tex, { rough: 0.7, suck: true }); this.mesh = new THREE.Mesh(geo, this.material); this.mesh.renderOrder = 3;
     this.forced = null; this.key = ''; this.expr = 'neutral'; this.open = 0; this.jaw = 0; this.blink = 0; this.lx = this.ly = this.wx = this.wy = 0; this.n = 0; this.next = 1.4; this.wander = 0.6; this.t = 0; this.ph = 0;

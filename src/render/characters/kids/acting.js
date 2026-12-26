@@ -168,10 +168,20 @@ export function lug(P, t, ph, going, u = 0) {
   P.rot('spine', 0.17 - 0.42 * dip - 0.3 * up * end); P.rot('chest', 0.08, going ? sin(ph) * 0.1 : 0, going ? sin(ph) * 0.05 : 0); P.rot('head', -0.12 + 0.2 * dip, 0, 0); P.mov('hips', 0, -0.035 - 0.07 * dip, 0.03);
   if (!going) { leg(P, 'L', 0.24 + 0.3 * dip, -0.36 - 0.5 * dip, 0.12 + 0.2 * dip, 0.1); leg(P, 'R', 0.1 + 0.3 * dip, -0.36 - 0.5 * dip, 0.26 + 0.2 * dip, 0.1); }
 }
-export const ACTORS = { milo: MILO, sage: SAGE, dex: DEX, ivy: IVY };
+const WREN = { ...SAGE,
+  posture(P) { P.rot('chest', 0.02); P.rot('head', -0.02, 0, 0.03); },
+  idle(P, t) { // up on her toes and down again, hands never quite still: she is the one who would go in first
+    const br = sin(t * 1.8), w = sin(t * 0.7), up = pulse(t, 9, 4, 6, 0.4); P.mov('chest', 0, br * 0.003, 0); P.rot('chest', br * 0.02, w * 0.05, 0); P.mov('hips', w * 0.014, 0.018 * up, 0); P.rot('hips', 0, 0, -w * 0.03); P.rot('spine', 0, 0, w * 0.04);
+    leg(P, 'L', 0.03, -0.06, 0.03 - 0.3 * up, 0.02); leg(P, 'R', 0.03, -0.06, 0.03 - 0.3 * up, 0.02);
+    for (const [S, k] of [['L', 1], ['R', -1]]) { arm(P, S, 0.06 + 0.05 * sin(t * 0.9 + k), 0.12, 0.06, 0.34 + 0.05 * br); fist(P, S, 0.35, 0.5, 0.3); }
+    P.rot('head', 0, sin(t * 0.5) * 0.14, 0.05 * w); return 0;
+  },
+  flinch(P, k) { P.rot('spine', 0.16 * k); P.rot('head', 0.14 * k, 0, 0.1 * k); shrug(P, 0.05 * k); P.mov('hips', 0, 0.02 * k, 0.05 * k); for (const S of ['L', 'R']) arm(P, S, 0.3 * k, 0, 0.35 * k, 0.5 * k); },
+};
+export const ACTORS = { milo: MILO, sage: SAGE, dex: DEX, ivy: IVY, wren: WREN };
 // the shared poses put a hand near a face; these four have four different faces to reach. [shoulder x y out, elbow, wrist, side, how closed the hand is]
 export const REACH = {
   milo: { radio: [0.7, 0.19, -0.14, 2.15, 0.25, -0.17, 0.95], phone: [0.41, 0.11, -0.15, 1.16, 0.48, -0.58, 0.8] }, sage: { radio: [0.52, 0.27, -0.15, 2.32, 0.27, -0.11, 0.95], phone: [0.11, 0.16, -0.16, 1.28, 0.61, -0.66, 0.8] },
-  dex: { radio: [0.64, 0.87, -0.15, 1.95, 0.09, 0.5, 0.95], phone: [0.17, 0.78, -0.16, 0.7, 0.88, -0.42, 0.8] }, ivy: { radio: [0.25, 0.54, -0.15, 2.3, 0.26, -0.02, 0.95], phone: [0.01, 0.48, -0.15, 0.94, 1, -0.7, 0.8] },
+  wren: {}, dex: { radio: [0.64, 0.87, -0.15, 1.95, 0.09, 0.5, 0.95], phone: [0.17, 0.78, -0.16, 0.7, 0.88, -0.42, 0.8] }, ivy: { radio: [0.25, 0.54, -0.15, 2.3, 0.26, -0.02, 0.95], phone: [0.01, 0.48, -0.15, 0.94, 1, -0.7, 0.8] },
 };
 export const UPRIGHT = new Set(['idle', 'walk', 'run', 'scared', 'interact', 'hold', 'wave', 'point', 'come', 'radio', 'phone', 'cold', 'dance', 'sneak']); // their posture shows in these
