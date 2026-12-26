@@ -69,7 +69,7 @@ function packer() {
 }
 
 /** Packed pictures are for everybody whose graphics side can hold them (phones can, many computers can not). ?plain in the address keeps the pictures as painted, to compare; tests set HH_PACK. */
-const WANTED = () => globalThis.HH_PACK ?? !new URLSearchParams(globalThis.location?.search).has('plain');
+const WANTED = () => globalThis.HH_PACK ?? new URLSearchParams(globalThis.location?.search).has('pack');
 export const canPack = renderer => !!(WANTED() && renderer.extensions.get('WEBGL_compressed_texture_etc'));
 /** Puts one packed layer, with its smaller copies, into an array that has room for it. Straight to the graphics side: three.js has no way to fill one layer of a packed array. */
 export function layerIn(renderer, to, layer, levels, sizes) {

@@ -89,7 +89,7 @@ function start({ create = false, code = null, isSolo = false, resume = null, jum
 // The page died while somebody was playing: put them back where they were, not at the menu. In a party the others may still be there, so the room is asked first. A place that kills the page every time is left alone.
 let carried = false;
 function carryOn(code = null) {
-  const s = guard.crashed && guard.n < 4 && !carried && loadCrash(); if (!s || code && s.room !== code) return false;
+  const s = guard.left && guard.n < 4 && !carried && loadCrash(); if (!s || code && s.room !== code) return false;
   carried = true; start({ create: true, isSolo: !!s.solo, code: s.room, resume: s, jump: s.state.settings?.chapter || null }); setTimeout(() => ui.toast('This phone had to close the game. You are back where you were.', 'candle'), 1500); return true;
 }
 let was = null, snap = false, caught = false;
@@ -163,10 +163,11 @@ function frame(t) {
   if (render && ready && !view) { view = ui.front.view(dt); if (view?.flash) render.flash(); menu = !!view; } else if (menu) { menu = false; actors.clear?.(); }
   if (render && ready && view) { const v = view.menu ? view : cinema.update(view, dt); actors.update(v, dt, render.camera, render.visibleRooms); v.fade = Math.max(v.fade || 0, actors.blackout || 0); render.update(v, dt); const b = !!actors.busy; if (b !== caught) ui.caught(caught = b); } // a cutscene swaps in its own cast and camera
   if (ready) { const s = mode === 'play' && game?.state; guard.say(s ? `${s.step}${s.chase ? ' chase' : ''}${s.boss ? ' boss' : ''}${s.scene ? ' scene ' + s.scene.k : ''} in ${s.players[game.session.pid]?.room || '?'}` : mode); }
-  ui.update(view && !view.menu ? view : {}, dt); report.frame((t - lastPic) / 1000, performance.now() - began); lastPic = t;
+  ui.update(view && !view.menu ? view : {}, dt); pic += (Math.min(1000, t - lastPic) - pic) * 0.05; report.frame((t - lastPic) / 1000, performance.now() - began); lastPic = t;
 }
 // Nothing about speed is ever drawn over the game. The numbers wait in Settings, behind "Copy phone report".
-const report = createReport(() => ready ? render : null, boot, guard); let lastPic = 0; ui.setReport(report.text);
+guard.holds = () => { if (!render || !ready) return ''; const m = render.renderer.info, q = render.stats(); return `held ${m.memory.textures} pictures ${m.memory.geometries} shapes ${m.programs.length} programs ${Math.round(audio.held() / 1e6)} MB sound, ${q.draws} draws${render.slim ? ', packed' : ''}, ${pic.toFixed(0)} ms a picture`; };
+const report = createReport(() => ready ? render : null, boot, guard); let lastPic = 0, pic = 16; ui.setReport(report.text);
 let wasSt = 'ok', menu = false, wide = 0, tall = 0;
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && mode === 'play') { audio.unlock?.(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
 // snagged by a hedge: any tap tears at it

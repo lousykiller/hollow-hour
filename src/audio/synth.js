@@ -128,6 +128,8 @@ function take(key) {
   try { const a = new AudioBuffer({ length: e[2], sampleRate: SR / (e[3] || 1), numberOfChannels: 1 }); unpack(b, e[1], e[2], a.getChannelData(0)); cache.set(key, a); return a; } catch { return undefined; }
 }
 export const cached = key => cache.get(key) || take(key);
+/** bytes of unpacked sounds kept */
+export const held = () => { let n = 0; for (const b of cache.values()) n += b.length * b.numberOfChannels * 4; return n; };
 export const release = key => cache.delete(key); // one-off renders (speech) are not kept
 // Render `build(toolkit)` into a buffer. Jobs run one at a time, each yielding to the page first.
 export function render(key, dur, level, build, { loop = false, urgent = false } = {}) {
