@@ -10,13 +10,14 @@ const PI = Math.PI, TAU = PI * 2;
 const PIC = {}; let all = null;
 /** the three pictures, or none at all: decided once, before anybody has seen her */
 export const loadHush = ({ small = false, none = false, wait = 25000 } = {}) => (all ||= none ? Promise.resolve(false) : Promise.race([Promise.all([image('hush-sheet.webp', 1, small ? 512 : 1024), image('hush-folds.webp', 0, small ? 256 : 512), image('hush-face.webp', 1, 512)]), new Promise((_, no) => setTimeout(() => no(new Error('too slow')), wait))])
-  .then(([map, nor, face]) => { Object.assign(PIC, { map, nor, face }); return true; }, e => { console.warn('hush: drawn in code tonight,', e?.message); return false; }));
+  .then(async ([map, nor, face]) => { const skin = await createImageBitmap(face.image).catch(() => null); Object.assign(PIC, { map, nor, face, skin }); return true; }, e => { console.warn('hush: drawn in code tonight,', e?.message); return false; }));
 export const hushPics = () => (PIC.map && !globalThis.OLDHUSH ? PIC : null); // OLDHUSH: the viewers' side by side
 /** the friends' own recipe for light and ink, so she and whoever she is holding belong in one picture */
 export const clothMaterial = o => hookMaterial(new THREE.MeshStandardMaterial({ map: PIC.map, normalMap: PIC.nor, normalScale: new THREE.Vector2(0.8, 0.8), color: new THREE.Color(1.22, 1.27, 1.38), vertexColors: true, metalness: 0, side: THREE.DoubleSide, alphaTest: 0.45, emissive: 0x9db4ea, emissiveMap: PIC.map, emissiveIntensity: 0.09 }), { real: 1, lined: 1, flow: true, wave: 0.03, ...o });
 
 export const WOODC = '#e4e8f4', tri = x => { x = Math.abs(x) % 2; return x > 1 ? 2 - x : x; };
-const at = (n, u, v) => { const [x, y, w, h] = BOX[n]; return [(x + 2 + clamp(u, 0, 1) * (w - 4)) / 1024, (y + 2 + clamp(v, 0, 1) * (h - 4)) / 1024]; };
+/** a point on one piece of the sheet, 0..1 across and down it */
+export const at = (n, u, v) => { const [x, y, w, h] = BOX[n]; return [(x + 2 + clamp(u, 0, 1) * (w - 4)) / 1024, (y + 2 + clamp(v, 0, 1) * (h - 4)) / 1024]; };
 // lay a piece of the sheet round a turned or bent part
 export function tile(g, n, ru = 1, rv = 1, v0 = 0) { const U = g.attributes.uv; let a = 1e9, b = -1e9, c = 1e9, d = -1e9; for (let i = 0; i < U.count; i++) { a = Math.min(a, U.getX(i)); b = Math.max(b, U.getX(i)); c = Math.min(c, U.getY(i)); d = Math.max(d, U.getY(i)); }
   const long = Math.min(1, (d - c) / 5); for (let i = 0; i < U.count; i++) U.setXY(i, ...at(n, tri((U.getX(i) - a) / (b - a || 1) * 2 * ru), tri(v0 + (U.getY(i) - c) / (d - c || 1) * long * rv))); return g; }

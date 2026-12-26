@@ -3,6 +3,7 @@
 // Heroes are modelled facing +Z (toward the lens), face half-height = 1 unit.
 import { INK_GLSL, INK_UNIFORMS } from '../style.js';
 import * as THREE from 'three';
+import { hushPics } from '../characters/hush_cloth.js';
 import { V, clamp, lerp, smooth, seeded, surface, blob, tube, torus, sphere, gear, makeCanvas, kept } from '../characters/core.js';
 
 export { THREE, V, clamp, lerp, smooth, seeded, surface, blob, tube, torus, sphere, gear, makeCanvas, kept };
@@ -31,7 +32,7 @@ void main(){
 const FS = /* glsl */`
 ${INK_GLSL}
 uniform float uInkAmt; varying vec3 vNO;
-uniform vec3 uP0, uC0, uP1, uC1, uAmb, uRimC, uGlow; uniform float uGain, uFlat, uFar, uT, uAlpha, uEmit, uBump; uniform sampler2D uMap; uniform float uHas;
+uniform vec3 uP0, uC0, uP1, uC1, uAmb, uRimC, uGlow; uniform float uGain, uFlat, uFar, uT, uAlpha, uEmit, uBump; uniform sampler2D uMap; uniform float uHas, uCut;
 varying vec3 vN; varying vec3 vV; varying vec3 vP; varying vec4 vMt; varying vec3 vC; varying vec2 vU;
 float h1(vec3 p){ p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
 vec4 nd(vec3 x){ // value noise with its gradient (xyz) so bumps need no screen derivatives
@@ -45,7 +46,7 @@ float smooth_(float x){ return smoothstep(-0.6, 0.8, x); }
 void main(){
   if (vMt.x < -0.5) { gl_FragColor = vec4(vC, uAlpha); return; } // emit -1: a hole, no light finds it
   vec3 n = normalize(gl_FrontFacing ? vN : -vN), alb = vC, gr = vec3(0.0); float rough = vMt.y, metal = vMt.z, k = vMt.w, a = uAlpha;
-  if (uHas > 0.5 && vU.x > -0.5) { vec4 m = texture2D(uMap, vU); alb *= m.rgb; }
+  if (uHas > 0.5 && vU.x > -0.5) { vec4 m = texture2D(uMap, vU); if (m.a < uCut) discard; alb *= m.rgb; }
   if (k < 0.5) {}
   else if (k < 1.5) { vec4 f = nd(vP * 38.0), g = nd(vP * 11.0), q = nd(vP * 5.5 + 3.1); gr = f.xyz * 0.20 + g.xyz * 0.24; float ve = smoothstep(0.05, 0.0, abs(q.w - 0.5)); alb *= 0.80 + 0.28 * g.w; alb = mix(alb, alb * vec3(0.62, 0.52, 0.80), ve * 0.4); rough += 0.2 * f.w; }
   else if (k < 2.5) { vec4 q = nd(vP * 9.0), w = nd(vP * 21.0); float c = abs(q.w - 0.5) + 0.35 * abs(w.w - 0.5), cr = smoothstep(0.022, 0.0, c); gr = cr * sign(q.w - 0.5) * q.xyz * 0.25; alb *= 1.0 - cr * 0.55; alb *= 0.90 + 0.12 * w.w; }
@@ -65,11 +66,11 @@ void main(){
   spec *= k < 0.5 ? 1.0 : metal > 0.5 ? 0.6 : 0.3; // only glass and wet things shine
   vec3 c = alb * lit * (1.0 - metal * 0.45) + spec * mix(vec3(1.0), alb * 2.4, metal);
   if (metal > 0.05) { vec3 r = reflect(-v, n); float e = smoothstep(-0.2, 0.9, r.y) * 0.5 + pow(max(0.0, sin(r.x * 4.0 + 1.0) * sin(r.y * 5.0)), 3.0); c += alb * e * metal * (uC0 * 0.10 + uC1 * 0.10 + uAmb); }
-  c += uRimC * pow(1.0 - ndv, 3.2) * (0.35 + 0.65 * smooth_(n.y)) * (1.0 - 0.5 * metal);
+  c += uRimC * (uCut > 0.0 ? 0.5 : 1.0) * pow(1.0 - ndv, 3.2) * (0.35 + 0.65 * smooth_(n.y)) * (1.0 - 0.5 * metal);
   c += alb * uFlat;
   c *= uGain * exp(-max(0.0, -vV.z - 0.55) * uFar);
   c = mix(c, hhInk(c, alb, vP * 0.6, normalize(vNO), ndv, 0.0), uInkAmt * (1.0 - smoothstep(0.3, 1.0, vMt.x)));
-  if (uHas > 0.5) c *= mix(0.16, 1.0, smoothstep(0.03, 0.4, vC.r)); // painted-out hollows stay hollow
+  if (uHas > 0.5 && uCut == 0.0) c *= mix(0.16, 1.0, smoothstep(0.03, 0.4, vC.r)); // painted-out hollows stay hollow
   c += mix(vC, alb, uHas) * vMt.x * uEmit + uGlow;
   gl_FragColor = vec4(c, a);
 }`;
@@ -78,7 +79,7 @@ export function heroMaterial(o = {}) {
   if (!blank) { blank = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); blank.needsUpdate = true; }
   const m = new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, vertexColors: true, side: THREE.DoubleSide,
     transparent: !!o.transparent, depthWrite: o.depthWrite ?? !o.transparent, blending: o.additive ? THREE.AdditiveBlending : THREE.NormalBlending,
-    uniforms: { ...rig, ...INK_UNIFORMS, uInkAmt: { value: o.ink ?? 0.6 }, uM: { value: 0 }, uWob: { value: 0 }, uAlpha: { value: o.alpha ?? 1 }, uEmit: { value: 1 }, uBump: { value: o.bump ?? 1 }, uGlow: { value: new THREE.Color(0) }, uMap: { value: o.map || blank }, uHas: { value: o.map ? 1 : 0 } } });
+    uniforms: { ...rig, ...INK_UNIFORMS, uInkAmt: { value: o.ink ?? 0.6 }, uM: { value: 0 }, uWob: { value: 0 }, uAlpha: { value: o.alpha ?? 1 }, uEmit: { value: 1 }, uBump: { value: o.bump ?? 1 }, uGlow: { value: new THREE.Color(0) }, uMap: { value: o.map || blank }, uHas: { value: o.map ? 1 : 0 }, uCut: { value: o.cut ?? 0 } } });
   return m;
 }
 
@@ -183,6 +184,7 @@ export function teeth(n, at, { len = 0.14, r = 0.045, dir = 1, jag = 0.4, seed =
 // Right hand, wrist at the origin, fingers along +Y, palm toward +Z, thumb toward -X (as you see a right palm: mirror with scale.x = -1).
 const HAND = {
   bone:  { palm: [0.17, 0.26, 0.07], len: [0.30, 0.24, 0.22], r: 0.040, joint: 1.28, tip: 0.16, color: '#c6bfae', k: K.skin, rough: 0.6, nail: '#3a3238', arm: [0.085, 0.075], sp: 0.105, splay: 0.17 },
+  wood:  { palm: [0.15, 0.25, 0.062], len: [0.33, 0.26, 0.34], r: 0.040, joint: 1.0, tip: 0.05, color: '#cdb78f', k: K.china, rough: 0.6, ball: '#a88c62', arm: [0.075, 0.07], sp: 0.1, splay: 0.17 },
   china: { palm: [0.16, 0.21, 0.07], len: [0.21, 0.17, 0.14], r: 0.040, joint: 1.0, tip: 0.55, color: '#efe6df', k: K.china, rough: 0.12, ball: '#b9aaa2', arm: [0.075, 0.085], sp: 0.092, splay: 0.2 },
   glove: { palm: [0.2, 0.25, 0.1], len: [0.24, 0.19, 0.16], r: 0.056, joint: 1.1, tip: 0.5, color: '#ebe6ee', k: K.glove, rough: 0.8, arm: [0.12, 0.15], sp: 0.115, splay: 0.2, cuff: '#0e0a18' },
   cook:  { palm: [0.3, 0.3, 0.15], len: [0.23, 0.18, 0.15], r: 0.094, joint: 1.12, tip: 0.75, color: '#c08468', k: K.skin, rough: 0.55, nail: '#6a4a34', arm: [0.2, 0.26], sp: 0.165, splay: 0.12 },
@@ -230,3 +232,5 @@ export function hand(style, side = 1, opts) {
   const geo = once('hand:' + style + (opts?.arm ?? '') + (opts?.skin ?? ''), () => { const q = merge(handParts(style, opts)); q.translate(0, -HAND[style].palm[1] * 1.45, 0); return q; }), m = new THREE.Mesh(geo, heroMaterial()), g = new THREE.Group();
   m.frustumCulled = false; m.renderOrder = 1001; m.scale.x = side; g.add(m); g.curl = v => { m.material.uniforms.uM.value = clamp(v, 0, 1); }; g.mat = m.material; g.mesh = m; return g;
 }
+/** The Hush's own hand: jointed wood like the rest of her when her pictures are in, bone when she is drawn in code. */
+export const herHand = (side, opts) => hand(hushPics() ? 'wood' : 'bone', side, opts);

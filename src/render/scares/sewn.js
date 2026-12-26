@@ -2,7 +2,8 @@
 // A cracked, hand-painted mask, sockets cut deep round two glass eyes, black yarn hair, and no mouth: seven small neat
 // cross-stitches where it was. She is not biting. She is trying to say something, and the thread is all that stops her.
 // Sculpted in metres from the centre of the head, then scaled so half her face is 1 unit. Same landmarks as hush.js.
-import { THREE, V, clamp, lerp, smooth, seeded, surface, blob, tube, TAU, PI, K, heroMesh, hand, once, makeCanvas, kept } from './kit.js';
+import { at as onSheet, hushPics, tri } from '../characters/hush_cloth.js';
+import { THREE, V, clamp, lerp, smooth, seeded, surface, blob, tube, TAU, PI, K, heroMesh, herHand, once, makeCanvas, kept } from './kit.js';
 
 const M = 1 / 0.226, RX = 0.15, RY = 0.226, RZ = 0.158, EX = 0.061, EYY = 0.016, MY = -0.128, GAP = 0.017, NS = 7, L0 = 0.0125, W0 = 0.0064, SX = i => -0.051 + i * GAP;
 const gs = (x, w) => Math.exp(-(x / w) * (x / w));
@@ -34,23 +35,26 @@ function strain(p, m) {
 }
 const sc = p => [p[0] * M, p[1] * M, p[2] * M];
 
-function faceMap() {
+// skin: the face painted from her picture (hush_cloth.js). It has its own shading, cheeks, brows and tears, so only the sharp things are drawn over it
+function faceMap(skin) {
   const W = 768, H = 1056, q = W / 512, c = makeCanvas(W, H), g = c.getContext('2d'), R = seeded(1926), S = W / 0.36, sy = H / 0.5;
   const X = x => (x / 0.36 + 0.5) * W, Y = y => (0.5 - y / 0.5) * H; g.lineCap = g.lineJoin = 'round';
-  g.fillStyle = '#cfccc2'; g.fillRect(0, 0, W, H);
-  for (let i = 0; i < 700; i++) { const x = (R() - 0.5) * 0.36, y = (R() - 0.5) * 0.5, v = R(); g.strokeStyle = v < 0.45 ? `rgba(230,224,208,${0.05 + R() * 0.13})` : v < 0.8 ? `rgba(168,162,150,${0.03 + R() * 0.08})` : `rgba(120,104,92,${0.03 + R() * 0.07})`; g.lineWidth = (2 + R() * 13) * q; g.beginPath(); g.moveTo(X(x), Y(y)); g.quadraticCurveTo(X(x * 1.12), Y(y - 0.02), X(x + (R() - 0.5) * 0.01), Y(y - 0.025 - R() * 0.05)); g.stroke(); }
+  g.fillStyle = '#cfccc2'; g.fillRect(0, 0, W, H); if (skin) { g.save(); g.translate(W, H); g.scale(-1, -1); g.imageSmoothingQuality = 'high'; g.drawImage(skin, 0, 0, W, H); g.restore(); skin.close(); } // stored upside down, and she faces the other way here
+  if (!skin) for (let i = 0; i < 700; i++) { const x = (R() - 0.5) * 0.36, y = (R() - 0.5) * 0.5, v = R(); g.strokeStyle = v < 0.45 ? `rgba(230,224,208,${0.05 + R() * 0.13})` : v < 0.8 ? `rgba(168,162,150,${0.03 + R() * 0.08})` : `rgba(120,104,92,${0.03 + R() * 0.07})`; g.lineWidth = (2 + R() * 13) * q; g.beginPath(); g.moveTo(X(x), Y(y)); g.quadraticCurveTo(X(x * 1.12), Y(y - 0.02), X(x + (R() - 0.5) * 0.01), Y(y - 0.025 - R() * 0.05)); g.stroke(); }
   const wash = (x, y, rx, ry, rgb, a, hard = 0) => { g.save(); g.translate(X(x), Y(y)); g.scale(rx * S, ry * sy); const k = g.createRadialGradient(0, 0, hard, 0, 0, 1); k.addColorStop(0, `rgba(${rgb},${a})`); k.addColorStop(1, `rgba(${rgb},0)`); g.fillStyle = k; g.fillRect(-1, -1, 2, 2); g.restore(); };
+  if (skin) for (const d of [-1, 1]) wash(d * 0.064, 0.013, 0.06, 0.05, '9,8,16', 1, 0.7); // the sockets go right to the edge: she has glass eyes of her own here
   const line = (pts, w, style) => { g.strokeStyle = style; for (let i = 1; i < pts.length; i++) { g.lineWidth = w * q * (pts[i][2] ?? 1); g.beginPath(); g.moveTo(X(pts[i - 1][0]), Y(pts[i - 1][1])); g.lineTo(X(pts[i][0]), Y(pts[i][1])); g.stroke(); } };
-  for (const d of [-1, 1]) {
+  if (!skin) for (const d of [-1, 1]) {
     wash(d * 0.09, -0.045, 0.036, 0.026, '152,70,76', 0.66); wash(d * 0.088, -0.112, 0.04, 0.07, '112,102,96', 0.34); wash(d * 0.145, 0.05, 0.045, 0.2, '70,64,66', 0.45);
     wash(d * EX, EYY, 0.078, 0.066, '40,36,52', 0.85); wash(d * 0.062, 0.012, 0.056, 0.048, '7,7,15', 1, 0.68);
     for (let i = 0; i < 46; i++) { const a = R() * TAU, r = 0.9 + R() * 0.4; g.strokeStyle = `rgba(14,15,30,${0.2 + R() * 0.5})`; g.lineWidth = (1 + R() * 3.4) * q; const x = d * EX + Math.cos(a) * 0.045 * r, y = 0.014 + Math.sin(a) * 0.037 * r; g.beginPath(); g.moveTo(X(x), Y(y)); g.lineTo(X(x + Math.cos(a) * 0.016 * R()), Y(y + Math.sin(a) * 0.014 * R() - 0.004)); g.stroke(); }
     line(Array.from({ length: 32 }, (_, i) => { const t = i / 31; return [d * (0.023 + t * 0.078), 0.101 - 0.023 * t - 0.028 * t * t, (0.35 + 0.65 * Math.sin(PI * Math.pow(t, 0.55))) * (i % 9 === 6 ? 0.35 : 1)]; }), 4.6, 'rgba(26,24,38,0.88)');
     wash(d * 0.0165, -0.063, 0.008, 0.006, '44,38,52', 0.8, 0.25);
   }
-  wash(0, -0.075, 0.026, 0.011, '90,80,80', 0.45); wash(0, 0.225, 0.2, 0.06, '60,54,58', 0.5);
+  if (!skin) wash(0, -0.075, 0.026, 0.011, '90,80,80', 0.45); if (!skin) wash(0, 0.225, 0.2, 0.06, '60,54,58', 0.5);
   const tear = (x, y, len, w) => { const p = []; let u = x; for (let i = 0; i <= 20; i++) { u += (R() - 0.5) * 0.0014 + x * 0.004; p.push([u, y - len * i / 20, 1 - 0.55 * i / 20]); } line(p, w, 'rgba(18,19,36,0.86)'); wash(p[20][0], y - len, w * 0.0009, w * 0.0014, '14,15,30', 1, 0.6); };
-  tear(-0.052, -0.02, 0.125, 4.2); tear(-0.076, -0.018, 0.05, 3); tear(0.05, -0.02, 0.075, 3.8); tear(0.068, -0.02, 0.16, 4.4);
+  if (!skin) { tear(-0.052, -0.02, 0.125, 4.2); tear(-0.076, -0.018, 0.05, 3); tear(0.05, -0.02, 0.075, 3.8); tear(0.068, -0.02, 0.16, 4.4); }
+  else for (const [x, u, y, w] of [[0.0787, 0.072, -0.18, 4.2], [0.0585, 0.0563, -0.09, 3.6], [-0.0464, -0.0531, -0.114, 3.8], [-0.0743, -0.0891, -0.0545, 3]]) { line(Array.from({ length: 15 }, (_, i) => { const t = i / 14; return [lerp(x, u, t) + 0.0008 * Math.sin(i * 2.3), lerp(-0.018, y, t), 1 - 0.5 * t]; }), w, 'rgba(18,17,30,0.8)'); wash(u, y, w * 0.0009, w * 0.0014, '14,15,30', 1, 0.6); } // the picture's own tears, sharp again
   const seam = []; for (let i = 0; i <= 40; i++) seam.push([0.0025 + Math.sin(i * 1.7) * 0.0007, 0.24 - i * 0.0115]); g.save(); g.translate(3, 0); line(seam, 2, 'rgba(240,236,224,0.5)'); g.restore(); line(seam, 1.8, 'rgba(50,46,60,0.62)');
   for (let i = 0; i < 130; i++) { let x = (R() - 0.5) * 0.3, y = (R() - 0.5) * 0.44, a = R() * TAU; const p = [[x, y]]; for (let k = 0; k < 7; k++) { a += (R() - 0.5) * 1.5; x += Math.cos(a) * 0.006; y += Math.sin(a) * 0.006; p.push([x, y]); } line(p, 0.8, 'rgba(90,80,80,0.2)'); }
   const crack = (x, y, a, n, w, bend = 0) => { const p = [[x, y, 1]]; for (let k = 0; k < n; k++) { a += (R() - 0.5) * 0.95 + bend; const l = 0.006 + R() * 0.007; x += Math.cos(a) * l; y += Math.sin(a) * l; p.push([x, y, 1 - k / n * 0.8]); if (w > 1.6 && R() < 0.36) crack(x, y, a + (R() < 0.5 ? 1 : -1), 4, w * 0.45); } g.save(); g.translate(2, 2.4); line(p, w, 'rgba(240,236,224,0.7)'); g.restore(); line(p, w, 'rgba(12,10,20,0.97)'); };
@@ -69,23 +73,51 @@ function yarn(pts, r, ply = 4.6, seg = 40) {
   return surface(9, seg, (u, v) => { const j = Math.round(v * seg); if (j !== last) { last = j; T.copy(P[Math.min(seg, j + 1)]).sub(P[Math.max(0, j - 1)]).normalize(); N.copy(n0).addScaledVector(T, -n0.dot(T)).normalize(); n0.copy(N); B.crossVectors(T, N); }
     const a = u * TAU, k = r * (1 + 0.27 * Math.cos(3 * (a + v * len * ply))) * (v > 0.9 ? Math.max(0.05, (1 - v) / 0.1) : 1) * (v < 0.05 ? 0.5 + v * 10 : 1); return [P[j].x + (N.x * Math.cos(a) + B.x * Math.sin(a)) * k, P[j].y + (N.y * Math.cos(a) + B.y * Math.sin(a)) * k, P[j].z + (N.z * Math.cos(a) + B.z * Math.sin(a)) * k]; });
 }
-function hairParts() {
+// a flat lock of many strands from the sheet, lying round the head
+function lockOf(pts, w, seg = 30) {
+  const cv = new THREE.CatmullRomCurve3(pts.map(p => V(...p))), P = cv.getSpacedPoints(seg), T = V(), N = V(), B = V(); let last = -1;
+  const g = surface(8, seg, (u, v) => { const j = Math.round(v * seg); if (j !== last) { last = j; T.copy(P[Math.min(seg, j + 1)]).sub(P[Math.max(0, j - 1)]).normalize(); N.set(P[j].x, P[j].y > 0 ? P[j].y * 0.7 : 0, P[j].z + 0.1).addScaledVector(T, -N.dot(T)).normalize(); B.crossVectors(T, N); }
+    const a = u * TAU, k = w * (v < 0.1 ? 0.55 + 4.5 * v : 1) * (1 + 0.1 * Math.sin(v * 13 + w * 90)) * (v > 0.8 ? lerp(1, 0.35, (v - 0.8) / 0.2) : 1); return [P[j].x + B.x * Math.cos(a) * k + N.x * Math.sin(a) * k * 0.34, P[j].y + B.y * Math.cos(a) * k + N.y * Math.sin(a) * k * 0.34, P[j].z + B.z * Math.cos(a) * k + N.z * Math.sin(a) * k * 0.34]; });
+  return onto(g, 'hair', (u, v) => [tri(u * 4 + 0.12), v]);
+}
+// lays a piece of her sheet on a surface
+const onto = (g, n, f) => { const U = g.attributes.uv; for (let i = 0; i < U.count; i++) U.setXY(i, ...onSheet(n, ...f(U.getX(i), U.getY(i)))); return g; }, bright = k => (x, y, z, c) => c.multiplyScalar(k);
+function hairParts(pics) {
   const R = seeded(11), out = [];
   const rope = (k, x0, z0, dx, dz, r, len, col) => { const w = [R() * 6, R() * 6], g = m => { const up = m; // m 1: she is upside down and it all falls the other way
       const crown = up ? [[k * 0.02, 0.05, -0.15], [k * (0.03 + x0 * 0.3), 0.17, -0.12 + z0 * 0.3]] : [[k * 0.006, 0.222, -0.03 + z0 * 0.2], [k * (0.05 + x0 * 0.45), 0.205 - x0 * 0.12, 0.075 + z0 * 0.5]];
       const pts = crown; if (!up) pts.push([k * (0.098 + x0 * 0.55), 0.13, 0.088 + z0 * 0.8]);
       for (let i = 0; i < 6; i++) { const t = i / 5; pts.push([k * (up ? 0.04 + x0 * 1.9 + dx * (0.4 + 1.6 * t) : 0.134 + x0 * 0.5 + dx * (0.35 + t)) + 0.012 * Math.sin(i * 2.1 + w[0]), up ? 0.24 + len * (0.12 + 0.88 * t) : 0.03 - len * t, (up ? -0.08 : 0.055 - 0.03 * t) + z0 * 0.8 + dz * t + 0.014 * Math.sin(i * 1.7 + w[1])]); }
-      return pts.map(sc); };
+      if (pics) for (const p of pts) p[0] += k * 0.016 * smooth(0.2, 0.1, p[1]) * (up ? 0 : 1); return pts.map(sc); };
+    if (pics) { const j = out.length; out.push({ g: m => lockOf(g(m === 0.5 ? 0 : m), r * M * 2.2), color: '#ffffff', paint: bright([1.25, 0.8, 1][j % 3]), map: 1, k: K.hair, rough: 0.75 }); return; }
     out.push({ g: m => yarn(g(m === 0.5 ? 0 : m), r * M), color: col, k: K.cloth, rough: 0.9 }); };
   for (const k of [-1, 1]) for (let i = 0; i < 9; i++) rope(k, [0, 0.012, 0.03, 0.05, 0.0, 0.03, 0.06, 0.08, 0.05][i], [0.02, 0.045, 0.02, 0, -0.03, -0.04, -0.03, -0.06, -0.09][i], [0.0, 0.03, 0.055, 0.08, 0.02, 0.05, 0.09, 0.12, 0.06][i] * (0.8 + R() * 0.4), (R() - 0.6) * 0.08, 0.0145 + R() * 0.005, 0.75 + R() * 0.5, R() < 0.3 ? '#232842' : '#0f111c');
   for (const [k, a] of [[-1, 0.045], [1, 0.03]]) out.push({ g: m => { const s = m > 0.5 ? 1 : -1; return tube([[k * 0.03, 0.215, 0.05], [k * (a + 0.03), 0.17, 0.115], [k * (a + 0.05), 0.1 + s * 0.03, 0.15], [k * (a + 0.062), 0.05 + s * 0.17, 0.165], [k * (a + 0.05), 0.02 + s * 0.3, 0.17]].map(sc), 0.0022 * M, { seg: 16, sides: 4 }); }, color: '#15182a', k: K.cloth, rough: 0.9 }); // two threads that came loose
+  if (pics) out.push({ g: m => onto(surface(12, 18, (u, v) => { const s = (u - 0.5) * 2, d = v * 1.5, up = m > 0.5 ? 1 : -1; return sc([s * (0.15 + 0.12 * smooth(0, 0.4, v)), 0.19 + up * d * 0.75 * (up > 0 ? 0.8 : 1), -0.2 - 0.03 * v + 0.02 * Math.sin(s * 5 + d * 3) - s * s * -0.03]); }, { closed: false }), 'veil', (u, v) => [u, v]), color: '#ffffff', paint: bright(0.5), map: 1, k: K.smooth, rough: 0.95 }); // the gauze behind her
+  return out;
+}
+
+// everything behind and below the face: scalp, reels and beads, the linen collar, the shoulders of the jacket
+function neckAndCollar() {
+  const dim = k => (x, y, z, c) => c.multiplyScalar(k * lerp(0.1, 1, smooth(-0.82 * M, -0.62 * M, y))); // lower down she goes back into the dark
+  const M1 = { color: '#ffffff', map: 1, k: K.smooth }, round = (r, y0, y1, prof, n = 20, m = 8) => surface(n, m, (u, v) => { const a = u * TAU, q = prof(v); return sc([Math.sin(a) * r * q, lerp(y0, y1, v), -0.03 + Math.cos(a) * r * q]); }, { closed: false }), out = [
+    { ...M1, k: K.hair, rough: 0.8, paint: bright(1.2), g: onto(surface(26, 18, (u, v) => { const p = headPoint(1.3 + u * (TAU - 2.6), lerp(-0.2, 0.2255, v), 0); return sc([p[0] * 1.06, p[1] * 1.05, p[2] * 1.08 - 0.004]); }, { closed: false }), 'crown', (u, v) => [0.12 + 0.76 * tri(u * 6), 0.9 - 0.8 * v]) },
+    { g: blob(0.12 * M, 0.2 * M, 0.09 * M, { w: 18, h: 12 }), color: '#020204', k: K.smooth, rough: 1 }];
+  for (let i = 0; i < 4; i++) { const y = -0.235 - i * 0.082, w = v => 0.7 + 0.35 * Math.sin(v * PI) ** 0.6;
+    for (const d of [0, 0.018]) out.push({ ...M1, rough: 0.5, paint: bright(0.95), g: onto(round(0.047, y - d, y - d - 0.016, w), 'wood', (u, v) => [tri(u * 2 + i * 0.3), 0.2 + 0.1 * v]) });
+    out.push({ ...M1, rough: 0.2, paint: bright(1.3), g: onto(round(0.043, y - 0.034, y - 0.082, v => 0.72 + 0.28 * Math.sin(v * PI)), i % 2 ? 'bead2' : 'bead1', (u, v) => [0.5 + 0.5 * Math.sin(u * TAU), v]) }); }
+  out.push({ ...M1, rough: 0.95, g: onto(surface(30, 5, (u, v) => { const a = lerp(0.45, TAU - 0.45, u), f = Math.max(0, Math.cos(a)) ** 3, r = lerp(0.066, 0.1 + 0.05 * f, v); return sc([Math.sin(a) * r * (1 + 0.25 * f * v), -0.6 + v * (0.085 + 0.045 * smooth(-0.2, 0.7, Math.cos(a))), -0.03 + Math.cos(a) * r]); }, { closed: false }), 'linen', (u, v) => [0.58 + 0.38 * tri(u * 4), 0.95 - 0.3 * v]) });
+  const sh = (a, v, o = 0) => { const sx = Math.sin(a), r = lerp(0.06, 0.3, Math.pow(v, 0.6)) + o; return sc([sx * r * 1.15, -0.57 - 0.05 * v - 0.36 * v * (1 - 0.35 * Math.abs(sx)) + o, -0.05 + Math.cos(a) * r * 0.75]); };
+  out.push({ ...M1, rough: 0.95, paint: dim(1), g: onto(surface(16, 8, (u, v) => sh((u - 0.5) * 1.5, v), { closed: false }), 'linen', (u, v) => [0.484 + (u - 0.5) * 0.95, 0.06 + 0.6 * v]) });
+  out.push({ ...M1, rough: 0.95, paint: dim(1.25), g: onto(surface(40, 8, (u, v) => sh(lerp(0.5 + 0.12 * v, TAU - 0.5 - 0.12 * v, u), v, 0.012), { closed: false }), 'jacket', (u, v) => [u < 0.125 || u > 0.875 ? tri(u * 8) : 0.25 + 0.7 * tri(u * 8), 0.05 + 0.8 * v]) });
   return out;
 }
 
 export function heroHush() {
+  const pics = hushPics(), cloth = pics && { map: pics.map, cut: 0.45, ink: 0.35 };
   const nu = 104, nv = 112, A = cdf(nu, -1.9, 1.9, a => 1 + 1.9 * gs(a, 0.55)), Y = cdf(nv, -0.2255, 0.219, y => 1 + 1.6 * gs(y - 0.012, 0.055) + 2.2 * gs(y - MY, 0.024));
   const faceG = m => { const g = surface(nu, nv, (u, v) => sc(strain(headPoint(A[Math.round(u * nu)], Y[Math.round(v * nv)]), m)), { closed: false }); const U = g.attributes.uv; for (let j = 0, i = 0; j <= nv; j++) for (let q = 0; q <= nu; q++, i++) { const p = headPoint(A[q], Y[j]); U.setXY(i, p[0] / 0.36 + 0.5, p[1] / 0.5 + 0.5); } return g; };
-  const face = heroMesh([{ g: faceG, color: '#ffffff', k: K.china, rough: 0.55, map: 1, paint: (x, y, z, c) => c.multiplyScalar(lerp(0.12, 1, smooth(0.14, 0.6, z)) * lerp(0.03, 1, smooth(0.86, 1.4, eyeD(x / M, y / M)))) }], { map: once('msewn', faceMap), bump: 0.6 });
+  const face = heroMesh([{ g: faceG, color: '#ffffff', k: K.china, rough: 0.55, map: 1, paint: (x, y, z, c) => c.multiplyScalar(lerp(0.12, 1, smooth(0.14, 0.6, z)) * lerp(0.03, 1, smooth(0.86, 1.4, eyeD(x / M, y / M)))) }], { map: once('msewn' + !!pics?.skin, () => faceMap(pics?.skin)), bump: 0.6 });
 
   // what is behind the seam: nothing. A torn edge of old paper, and then black
   const mouth = (grow, dz, col) => ({ g: m => surface(44, 4, (u, v) => { const x = lerp(-HALF, HALF, u) * (0.97 + grow * 3), i = Math.round(u * 44), hh = lens(x), J = t => 0.5 + 0.5 * Math.sin(i * 1.9 + t) * Math.sin(i * 0.83 + t * 2), a = strain([x, MY + 0.0062, faceZ(x, MY + 0.006)], m), b = strain([x, MY - 0.0122, faceZ(x, MY - 0.012)], m), up = a[1] - (0.0036 - 0.0016 * J(1)) * (1 - 0.6 * m) + grow, lo = b[1] + 0.0080 - 0.0014 * J(4) * (1 - m) - 0.0016 * J(2) * m - grow, mid = (a[1] + b[1]) / 2 + 0.003;
@@ -106,13 +138,13 @@ export function heroHush() {
   const lids = heroMesh([-1, 1].flatMap(d => [{ g: m => surface(22, 7, (u, v) => { const a = lerp(-1.6, 1.6, u), lo = lerp(1.02, -0.5, m), e = lerp(1.5, lo + 0.1 * Math.cos(a), v), r = 0.0366; return sc([d * EX + Math.sin(a) * Math.cos(e) * r * 1.14, EYY + Math.sin(e) * r - 0.004 * Math.sin(a) * d * v, 0.094 + Math.cos(a) * Math.cos(e) * r]); }, { closed: false }), color: '#7a7480', k: K.china, rough: 0.5 },
     { g: m => tube(Array.from({ length: 9 }, (_, i) => { const a = lerp(-1.5, 1.5, i / 8), e = lerp(1.02, -0.5, m) + 0.1 * Math.cos(a), r = 0.0374; return sc([d * EX + Math.sin(a) * Math.cos(e) * r * 1.14, EYY + Math.sin(e) * r - 0.004 * Math.sin(a) * d, 0.094 + Math.cos(a) * Math.cos(e) * r]); }), 0.0026 * M, { seg: 18, sides: 5 }), color: '#0c0b14', k: K.cloth, rough: 0.8 }]), {});
 
-  const hair = heroMesh(hairParts(), {}), R = seeded(3);
-  const back = heroMesh([{ g: surface(26, 18, (u, v) => { const p = headPoint(1.3 + u * (TAU - 2.6), lerp(-0.2, 0.2255, v), 0); return sc([p[0] * 1.06, p[1] * 1.05, p[2] * 1.08 - 0.004]); }, { closed: false }), color: '#0b0c15', k: K.hair, rough: 0.8 },
+  const hair = heroMesh(hairParts(pics), cloth || {}), R = seeded(3);
+  const back = pics ? heroMesh(neckAndCollar(), cloth) : heroMesh([{ g: surface(26, 18, (u, v) => { const p = headPoint(1.3 + u * (TAU - 2.6), lerp(-0.2, 0.2255, v), 0); return sc([p[0] * 1.06, p[1] * 1.05, p[2] * 1.08 - 0.004]); }, { closed: false }), color: '#0b0c15', k: K.hair, rough: 0.8 },
     { g: blob(0.12 * M, 0.2 * M, 0.09 * M, { w: 18, h: 12 }), color: '#020204', k: K.smooth, rough: 1, p: [0, 0, 0] },
     ...Array.from({ length: 5 }, (_, i) => i).flatMap(i => { const y = -0.235 - i * 0.07, r = 0.042, ring = [[0, 1], [0.16, 1.02], [0.26, 0.7], [0.74, 0.7], [0.84, 1.02], [1, 1]]; return [{ g: surface(18, 5, (u, v) => { const q = ring[Math.round(v * 5)], a = u * TAU; return sc([Math.sin(a) * r * q[1], y - q[0] * 0.062, -0.03 + Math.cos(a) * r * q[1]]); }), color: '#8d8272', k: K.bark, rough: 0.6 }, { g: surface(18, 8, (u, v) => { const a = u * TAU, q = 0.86 + 0.1 * Math.sin(v * PI); return sc([Math.sin(a) * r * q, y - 0.018 - v * 0.026, -0.03 + Math.cos(a) * r * q]); }), color: '#171927', k: K.cloth, rough: 0.9 }]; }),
     { g: surface(44, 8, (u, v) => { const a = u * TAU, sx = Math.sin(a), pt = v * v * 0.13 * Math.abs(Math.sin(a * 3.5 + 0.3)), r = lerp(0.055, 0.3, Math.pow(v, 0.6)) * (1 + 0.04 * Math.sin(a * 13) * v); return sc([sx * r * 1.15, -0.55 - 0.05 * v - 0.36 * v * (1 - 0.35 * Math.abs(sx)) - pt, -0.05 + Math.cos(a) * r * 0.75]); }), color: '#2a3046', k: K.cloth, rough: 0.95, paint: (x, y, z, c) => c.multiplyScalar(0.7 + 0.5 * R()) }], {});
 
-  const hl = hand('bone', -1), hr = hand('bone', 1), rib = [hl, hr].map(h => { h.scale.setScalar(1.25); const q = heroMesh([{ g: new THREE.TorusGeometry(0.105, 0.026, 7, 22).rotateX(PI / 2), color: '#a8323c', k: K.cloth, rough: 0.9 }, { g: tube([[0.02, 0, 0.1], [0.12, 0.05, 0.14], [0.16, -0.02, 0.13], [0.04, -0.01, 0.12]], 0.016, { seg: 12, sides: 5, flat: 2.4 }), color: '#a8323c', k: K.cloth, rough: 0.9 }, { g: tube([[0.02, 0, 0.1], [0.07, -0.12, 0.13], [0.03, -0.26, 0.12]], 0.015, { seg: 9, sides: 5, flat: 2.4 }), color: '#8c2832', k: K.cloth, rough: 0.9 }], {}); q.position.y = -0.56; h.add(q); return q; });
+  const hl = herHand(-1), hr = herHand(1), rib = [hl, hr].map(h => { h.scale.setScalar(1.25); const q = heroMesh([{ g: new THREE.TorusGeometry(0.105, 0.026, 7, 22).rotateX(PI / 2), color: '#a8323c', k: K.cloth, rough: 0.9 }, { g: tube([[0.02, 0, 0.1], [0.12, 0.05, 0.14], [0.16, -0.02, 0.13], [0.04, -0.01, 0.12]], 0.016, { seg: 12, sides: 5, flat: 2.4 }), color: '#a8323c', k: K.cloth, rough: 0.9 }, { g: tube([[0.02, 0, 0.1], [0.07, -0.12, 0.13], [0.03, -0.26, 0.12]], 0.015, { seg: 9, sides: 5, flat: 2.4 }), color: '#8c2832', k: K.cloth, rough: 0.9 }], {}); q.position.y = -0.56; h.add(q); return q; });
   const grp = new THREE.Group(); grp.add(face, gaps, sew, cut, tail, ...eyes, lids, hair, back);
   /** open 0..1 how hard she pulls; snap 0..7 stitches gone (the fraction is the loose ends still flying); lids 0 wide, 1 shut; look [x, y]; fall: hair the other way up; ribbon 'l' | 'r' | null: the wrist that wears it */
   return { group: grp, extra: [hl, hr], hl, hr, hw: 0.68, hh: 1, stitches: NS, set({ open = 0, snap, eye = 1, calm = false, lids: ld, look = [0, 0], fall = false, ribbon = 'l' } = {}) {
