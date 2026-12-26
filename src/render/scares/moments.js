@@ -1,7 +1,7 @@
 // Everything that is not a catch. CAM: what happens to your own eyes. WORLD: what stands in the room for a moment.
 // A scare may have both. CAM frames are pure functions of t; WORLD moments are stepped.
 import { longGlove } from './latch_hero.js';
-import { THREE, clamp, lerp, smooth, PI, TAU, K, V, hand, rig, ownRig, heroMesh, surface, blob, torus, tube, once, makeCanvas, seeded, paintMap, soft } from './kit.js';
+import { herHand, THREE, clamp, lerp, smooth, PI, TAU, K, V, hand, rig, ownRig, heroMesh, surface, blob, torus, tube, once, makeCanvas, seeded, paintMap, soft } from './kit.js';
 import { key, pulse, U } from './stage.js';
 import { ROOMS, DOORS } from '../../shared/mapdata.js';
 import { ANCHORS } from '../../shared/anchors.js';
@@ -90,7 +90,7 @@ export const CAM = {
   } },
   // On the servant stair, from behind, over your shoulder. One finger at a time.
   hand_shoulder: { dur: 2.7, keep: true, pri: 2, soft: true, sfx: [[0.1, 'scare_hand_creep'], [1.45, 'scare_hand_grip'], [2.05, 'scare_hand_gone']], frame(t, s) {
-    s.lens(s.camera); const p = s.aspect < 1, h = s.extra('shoulder', () => hand('bone', 1)), gone = key(t, [2.0, 0], [2.2, 1, 'i']), tap = Math.max(0, Math.sin((t - 0.95) * 11)) * (t > 0.95 && t < 1.4 ? 1 : 0);
+    s.lens(s.camera); const p = s.aspect < 1, h = s.extra('shoulder', () => herHand(1)), gone = key(t, [2.0, 0], [2.2, 1, 'i']), tap = Math.max(0, Math.sin((t - 0.95) * 11)) * (t > 0.95 && t < 1.4 ? 1 : 0);
     s.view.fov = key(t, [0, 0], [1.3, -5], [1.46, -9, 'o'], [2.05, -9], [2.3, 0, 'o']); s.shake([[1.46, 0.35, 0.3, 1], [2.05, 0.7, 0.8, 0.4]]);
     if (s.third) { s.edge(key(t, [0, 0], [1.2, 0.35], [2.1, 0.35], [2.6, 0]), [0, 0, 0.01]); return; } // seen from behind yourself, the hand is in the room: WORLD.hand_shoulder
     if (t < 2.3) s.prop(h, { x: key(t, [0, p ? 1.75 : 1.45], [0.95, p ? 0.72 : 0.74]) + gone * 0.9, y: key(t, [0, -1.35], [0.95, -0.72], [1.4, -0.76], [1.5, -0.86, 'o']) - gone * 0.7, z: 0.34, roll: 0.95 - 0.12 * smooth(0, 1, t) - gone * 0.8, yaw: 2.75, pitch: 0.65, curl: key(t, [0, 0.02], [0.8, 0.1], [1.4, 0.16], [1.5, 0.42, 'o'], [2.0, 0.44], [2.15, 0.1]) + tap * 0.07, s: p ? 0.62 : 0.82 });
@@ -144,7 +144,7 @@ export const CAM = {
   } },
   // You fit in here and she does not. The fingers come round the edge, then in, feeling for you, and the longest one stops just short of your nose. She could push. She does not.
   nook_hand: { dur: 3.7, pri: 2, soft: true, sfx: [[0.25, 'scare_glass_fingers'], [1.0, 'scare_cloth_pass'], [2.75, 'scare_hair_up']], frame(t, s) {
-    if (s.third) return; s.lens(s.camera); const p = s.aspect < 1, h = s.extra('nookhand', () => { const q = hand('bone', 1); q.add(sleeve()); return q; }), out = smooth(2.75, 3.1, t), a = smooth(0.1, 0.6, t) * smooth(3.5, 3.15, t), b = smooth(0.95, 2.0, t) * (1 - out), f = Math.sin(t * 5.2) * 0.5 + Math.sin(t * 8.3) * 0.3, feel = b * (1 - out);
+    if (s.third) return; s.lens(s.camera); const p = s.aspect < 1, h = s.extra('nookhand', () => { const q = herHand(1); q.add(sleeve()); return q; }), out = smooth(2.75, 3.1, t), a = smooth(0.1, 0.6, t) * smooth(3.5, 3.15, t), b = smooth(0.95, 2.0, t) * (1 - out), f = Math.sin(t * 5.2) * 0.5 + Math.sin(t * 8.3) * 0.3, feel = b * (1 - out);
     s.prop(h, { x: lerp(lerp(1.5, p ? 0.62 : 0.8, a), 0.06, b) + 0.05 * f * (1 - b), y: lerp(lerp(0.5, 0.3, a), -0.02, b) + 0.02 * f, z: lerp(0.85, 0.4, b), roll: lerp(1.35, 0.42, b) + 0.05 * f, pitch: lerp(0.1, 1.12, b) + 0.03 * Math.sin(t * 3.1), yaw: lerp(0.4, 0, b), curl: clamp(lerp(0.5, 0.1, b) + 0.1 * f * feel, 0, 1), s: p ? 0.8 : 1 });
     s.light({ p0: [0.25, 0.45, -0.15], c0: [1.5, 1.7, 2.5], p1: [-0.4, -0.2, -0.05], c1: [0.35, 0.3, 0.3], amb: [0.05, 0.06, 0.1], rim: [0.5, 0.65, 1.2], gain: 1, far: 0.7 });
     s.view.z = 0.05 * b * (1 - out); s.view.fov = key(t, [0, 0], [2, -7], [2.75, -7], [3.4, 0]); s.view.pitch = 0.03 * b * (1 - out); s.room(key(t, [0, 1], [0.8, 0.55], [2.8, 0.5], [3.6, 1])); s.edge(key(t, [0, 0], [1.8, 0.75], [2.8, 0.7], [3.6, 0]), [0, 0, 0.01]); s.shake([[1.9, 0.22, 0.9, 0.15, 0.4]]);
@@ -316,14 +316,14 @@ export const WORLD = {
     const ax = d.axis === 'x', across = ax ? W.eye.z - d.z : W.eye.x - d.x, N = ax ? V(0, 0, Math.sign(across) || 1) : V(Math.sign(across) || 1, 0, 0);
     const e = o.edge || (ax ? Math.sign(W.eye.x - d.x) : Math.sign(W.eye.z - d.z)) || 1, E = (ax ? V(d.x, 0, d.z) : V(d.x, 0, d.z)).add((ax ? V(1, 0, 0) : V(0, 0, 1)).multiplyScalar(e * d.w / 2)), A = (ax ? V(1, 0, 0) : V(0, 0, 1)).multiplyScalar(-e);
     const g = [], X = A.clone().cross(N.clone().negate()), M = new THREE.Matrix4().makeBasis(X, A, N.clone().negate()); let R;
-    [[1.95, 0.06, 1], [1.38, -0.1, 0.94]].forEach(([y, roll, s], i) => { const h = hand('bone', i ? -1 : 1, { arm: 0 }); if (i) h.mesh.scale.x = -1; const q = new THREE.Group(); q.add(h); q.quaternion.setFromRotationMatrix(M); q.position.copy(E).addScaledVector(N, 0.1); q.position.y = d.y + y; h.scale.setScalar(U * s * 1.75); h.rotation.z = roll + (i ? 0.05 : -0.12); W.scene.add(q); g.push([h, q]); });
+    [[1.95, 0.06, 1], [1.38, -0.1, 0.94]].forEach(([y, roll, s], i) => { const h = herHand(i ? -1 : 1, { arm: 0 }); if (i) h.mesh.scale.x = -1; const q = new THREE.Group(); q.add(h); q.quaternion.setFromRotationMatrix(M); q.position.copy(E).addScaledVector(N, 0.1); q.position.y = d.y + y; h.scale.setScalar(U * s * 1.75); h.rotation.z = roll + (i ? 0.05 : -0.12); W.scene.add(q); g.push([h, q]); });
     const all = new THREE.Group(); g.forEach(([, q]) => all.add(q)); W.scene.add(all); R = ownRig(all);
     return { update(t, dt, cam) { g.forEach(([h], i) => { const t0 = t - i * 0.22, out = key(t0, [0, -0.62], [0.3, 0, 'o'], [2.1 + i * 0.2, 0], [2.75 + i * 0.2, -0.66, 'i']); h.position.y = out; h.children[0].material.uniforms.uM.value = clamp(key(t0, [0, 0], [0.28, 0.0], [0.42, 0.15, 'b'], [1.0, 0.1], [1.15, 0.19, 'b'], [2.0, 0.16], [2.3, 0]) + 0.012 * Math.sin(t * 9 + i), 0, 1); });
       lit(R, cam, E.clone().setY(d.y + 1.7), N.clone().multiplyScalar(0.45).addScaledVector(A, 0.35), [1.9, 1.75, 1.8], [0.5, 0.65, 1.3]); return t < 3.3; }, dispose() { W.scene.remove(all); } };
   },
   // From behind your own back you see it before you feel it: a long arm out of the dark, and a hand laid on your shoulder. Lightly. Checking.
   hand_shoulder(W) {
-    const m0 = W.meNow(); if (!m0 || Math.hypot(W.eye.x - m0.x, W.eye.z - m0.z) < 0.9) return null; const h = hand('bone', 1, { arm: 7 }), g = new THREE.Group(), R0 = V(), F = V(), D = V(), Z = V(), X = V(), M = new THREE.Matrix4(); g.add(h); h.scale.setScalar(U * 1.6); h.add(sleeve()); W.scene.add(g); const R = ownRig(g);
+    const m0 = W.meNow(); if (!m0 || Math.hypot(W.eye.x - m0.x, W.eye.z - m0.z) < 0.9) return null; const h = herHand(1, { arm: 7 }), g = new THREE.Group(), R0 = V(), F = V(), D = V(), Z = V(), X = V(), M = new THREE.Matrix4(); g.add(h); h.scale.setScalar(U * 1.6); h.add(sleeve()); W.scene.add(g); const R = ownRig(g);
     return { update(t, dt, cam) { const m = W.meNow() || m0; cam.getWorldDirection(F); F.y = 0; F.normalize(); R0.set(-F.z, 0, F.x); const reach = key(t, [0.1, 1], [0.5, 0.4, 'o'], [0.95, 0.36], [1.35, 0.12, 's'], [1.45, 0, 'o'], [2.0, 0], [2.3, 1.15, 'i']), tap = t > 1.45 && t < 2 ? 0.012 * Math.sin(t * 30) * Math.exp(-(t - 1.45) * 5) : 0;
       D.copy(R0).multiplyScalar(-0.62).addScaledVector(F, 0.8); D.y = -0.05; // from beside you, where you were not looking
       D.normalize(); Z.set(0, -0.62, 0).addScaledVector(F, 0.78); Z.addScaledVector(D, -Z.dot(D)).normalize(); X.crossVectors(D, Z); g.quaternion.setFromRotationMatrix(M.makeBasis(X, D, Z)); g.position.set(m.x, (m.y || 0) + (m.sneak ? 0.82 : 1.12) + tap, m.z).addScaledVector(R0, 0.15).addScaledVector(F, -0.15).addScaledVector(D, -reach * 1.5);
