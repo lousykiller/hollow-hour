@@ -84,7 +84,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
       // clouds: about once a minute the moon goes behind one for some seconds
       const c = Math.sin(t * 0.105 + 1) * 0.7 + Math.sin(t * 0.043 + 4) * 0.5, wantC = 1 - 0.7 * ease(clamp((c - 0.55) * 2.6)); cloud = snap ? 1 : cloud + (wantC - cloud) * Math.min(1, dt * 0.8);
       const eye = view.shot ? camera.position : null; shared.uEye.value.set(eye ? eye.x : me.x, eye ? eye.y : me.y + 1.5, eye ? eye.z : me.z);
-      shared.uSee.value.set(cur.near, cur.far, cur.level, cloud); shared.uPatch.value = mix(0.5, gentle ? 0.95 : 0.75 + 0.2 * Math.max(0, lift), cur.out); // indoors a shaft from a window stays bright on the floor; out in the blizzard there is no moonlit snow beyond your own eyes
+      shared.uSee.value.set(cur.near, cur.far, cur.level, cloud); shared.uPatch.value = mix(0.5, gentle ? 0.95 : 0.75 + 0.2 * Math.max(0, lift), cur.out); // indoors a shaft from a window stays bright on the floor; outside, sills, roofs and pines catch the moon at a distance too
 
       // how much of the dark each room takes
       const all = view.dark ?? (view.menu ? 0 : view.cine || view.shot ? 0.4 : 1); dark = snap ? all : dark + (all - dark) * Math.min(1, dt * 3);
