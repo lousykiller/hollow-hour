@@ -30,10 +30,15 @@ function crowGeometry(n) {
   g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(PERCH.flat()), 4)); const R = rng(5); g.setAttribute('seed', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 2 }, () => R()), 2)); g.instanceCount = n; return g;
 }
 const crowMaterial = u => new THREE.ShaderMaterial({ uniforms: { uT: shared.uTime, uGo: u, uFlash: shared.uFlash }, side: THREE.DoubleSide,
-  vertexShader: `attribute float aP; attribute vec4 at; attribute vec2 seed; uniform float uT; uniform vec2 uGo; varying vec3 vC; varying vec3 vW;
+  vertexShader: `const vec4 RING = vec4(-3.2, 24.5, 8.5, 8.0); attribute float aP; attribute vec4 at; attribute vec2 seed; uniform float uT; uniform vec2 uGo; varying vec3 vC; varying vec3 vW;
     mat2 r2(float a){ float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+    vec3 way(float t, float a0, bool over){ // where a bird is, t seconds after it went up
+      float sp = 5.5 + 2.0 * seed.y, k = smoothstep(0.4, 2.6, t); vec2 dir = vec2(-sin(a0), -cos(a0)), away = over ? normalize(vec2((seed.x - 0.5) * 0.7, 1.0)) : normalize(vec2(-0.42 + (seed.x - 0.5) * 0.9, -0.9)); if (over) dir = away;
+      vec2 f = dir * sp * (1.0 - exp(-t * 0.9)) + away * sp * 1.5 * max(0.0, t - 0.7) * k; vec3 q = at.xyz + vec3(f.x, (over ? 1.1 : 2.9) * t * exp(-t * 0.10) + 0.25 * sin(t * 2.0 + seed.y * 6.0) * smoothstep(0.0, 0.18, t), f.y);
+      if (at.w > 0.5) return q; float r = RING.w + 5.0 * seed.y + 0.8 * sin(t * 0.31 + seed.x * 9.0), a = 4.9 + seed.x * 2.2 - t * (0.62 - 0.03 * r);
+      return mix(q, RING.xyz + vec3(cos(a) * r, 5.0 * (seed.x - 0.5) + 0.9 * sin(t * 0.7 + seed.y * 12.0), sin(a) * r), smoothstep(0.8, 4.8, t)); }
     void main(){ float go = at.w < 0.5 ? uGo.x : uGo.y, t = max(0.0, go - seed.x * 0.9), air = smoothstep(0.0, 0.18, t); vec3 p = position;
-      if (t > 11.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+      if (at.w > 0.5 && t > 11.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
       vec3 perch = at.xyz; vec2 toEye = cameraPosition.xz - perch.xz; float home = seed.y * 6.2832, look = atan(-toEye.x, -toEye.y), turn = clamp(mod(look - home + 3.14159, 6.28318) - 3.14159, -1.5, 1.5);
       float bob = step(0.93, fract(uT * 0.13 + seed.x * 7.0)) * sin(uT * 14.0) * 0.12 * (1.0 - air);
       if (aP > 2.5) { p.z += 0.13; p.xz = r2(turn * (1.0 - air)) * p.xz; p.z -= 0.13; p.y += bob * 0.2; if (aP > 3.5) p *= 1.0; } // the head follows you
@@ -42,12 +47,12 @@ const crowMaterial = u => new THREE.ShaderMaterial({ uniforms: { uT: shared.uTim
         vec3 f = vec3(s * (0.04 + min(x, 0.26) * cos(a) + max(0.0, x - 0.26) * cos(b)), 0.2 + min(x, 0.26) * sin(a) + max(0.0, x - 0.26) * sin(b), p.z);
         vec3 rest = vec3(s * (0.075 + 0.02 * sin(p.z * 9.0)), 0.20 - x * 0.12 - max(0.0, p.z) * 0.3, 0.02 + p.z * 0.5 + x * 0.5); p = mix(rest, f, air); }
       p *= 1.15; p.y -= 0.10;
-      // up in a clap of wings, round once, and away over the roofs toward the moon
-      float a0 = home, w = (seed.x - 0.5) * 1.1, sp = 5.5 + 2.0 * seed.y; vec2 dir = vec2(-sin(a0), -cos(a0)); bool over = at.w > 0.5 && seed.y < 0.55; vec2 away = over ? normalize(vec2((seed.x - 0.5) * 0.7, 1.0)) : normalize(vec2(-0.42 + (seed.x - 0.5) * 0.9, -0.9)); if (over) { dir = away; a0 = atan(-dir.x, -dir.y); } // half of those on the drive come low over your heads
-      float k = smoothstep(0.4, 2.6, t); vec2 trav = dir * sp * (1.0 - exp(-t * 0.9)) + away * sp * 1.5 * max(0.0, t - 0.7) * k; float up = (over ? 1.1 : 2.9) * t * exp(-t * 0.10) + 0.25 * sin(t * 2.0 + seed.y * 6.0) * air;
-      vec2 v = mix(dir, away, k); float face = mix(home, atan(-v.x, -v.y), air), pitch = 0.55 * air * exp(-t * 0.35), roll = w * air * sin(t * 1.4 + seed.y * 5.0);
+      // up in a clap of wings and away over the roofs. The ones from the gate stay: they make for the tower and circle it, across the moon, for as long as you are outside
+      bool over = at.w > 0.5 && seed.y < 0.55; float w = (seed.x - 0.5) * 1.1; // half of those on the drive come low over your heads
+      vec3 now = way(t, home, over), v = way(t + 0.05, home, over) - now; float ring = at.w < 0.5 ? smoothstep(1.2, 4.2, t) : 0.0;
+      float face = mix(home, atan(-v.x, -v.z), air), pitch = 0.55 * air * exp(-t * 0.35), roll = mix(w * air * sin(t * 1.4 + seed.y * 5.0), 0.45 + 0.2 * sin(t * 0.9 + seed.y * 6.0), ring); p *= 1.0 + ring;
       p.xy = r2(roll) * p.xy; p.yz = r2(pitch) * p.yz; p.xz = r2(-face) * p.xz;
-      vec3 q = perch + p + vec3(trav.x, up, trav.y) * step(0.0001, t); vW = q; vC = aP > 3.5 ? vec3(0.9, 0.95, 1.1) : vec3(0.004, 0.005, 0.010) + vec3(0.006, 0.010, 0.022) * max(0.0, position.y * 3.0 - 0.35); if (aP < 3.5) vC += air * (vec3(0.028, 0.046, 0.095) * (aP > 0.5 && aP < 2.5 ? 1.5 : 0.7) + vec3(0.10, 0.045, 0.012) * smoothstep(5.0, 1.0, distance(q.xz, vec2(0.0, 23.0)) * 0.5 + max(0.0, q.y - 3.0))); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0); }`,
+      vec3 q = p + (t > 0.0 ? now : perch); vW = q; vC = aP > 3.5 ? vec3(0.9, 0.95, 1.1) : vec3(0.004, 0.005, 0.010) + vec3(0.006, 0.010, 0.022) * max(0.0, position.y * 3.0 - 0.35); if (aP < 3.5) vC += air * (1.0 - 0.9 * smoothstep(0.2, 0.7, ring)) * (vec3(0.028, 0.046, 0.095) * (aP > 0.5 && aP < 2.5 ? 1.5 : 0.7) + vec3(0.10, 0.045, 0.012) * smoothstep(5.0, 1.0, distance(q.xz, vec2(0.0, 23.0)) * 0.5 + max(0.0, q.y - 3.0))); gl_Position = projectionMatrix * viewMatrix * vec4(q, 1.0); }`,
   fragmentShader: `uniform float uFlash; varying vec3 vC; varying vec3 vW; void main(){ vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); float rim = max(0.0, dot(n, normalize(vec3(-0.42, 0.62, -0.66)))); gl_FragColor = vec4(vC + vec3(0.030, 0.052, 0.105) * rim * rim * rim + uFlash * 0.05, 1.0); }` });
 
 /** Light lying on the snow round every lantern: one drawn thing. aL.w = which lantern. */
@@ -96,7 +101,7 @@ export default {
     const go = new THREE.Vector2(0, 0), m = new THREE.Mesh(crowGeometry(PERCH.length), crowMaterial({ value: go })); m.frustumCulled = false; P.stage(m);
     P.update(S => {
       const past = S.flags.morning || !/^a0_/.test(S.state.step || 'a0_') && !S.cine && !S.menu; let z = 99; for (const p of Object.values(S.players)) if (p.st !== 'away') z = Math.min(z, p.z);
-      const a = S.flags.gate_shut, b = !S.cine && !S.menu && z < 27.6; m.visible = !past && (go.x < 13 || go.y < 13);
+      const a = S.flags.gate_shut, b = !S.cine && !S.menu && z < 27.6; m.visible = !past;
       if (S.snap) { go.x = a ? 99 : 0; go.y = b ? 99 : 0; } else { if (m.visible && a && !go.x) S.sfx('crows_up', 0, 4.5, 36, { vol: 0.55 }); if (m.visible && b && !go.y) S.sfx('crows_up', 0, 4.5, 20); go.x = a ? go.x + S.dt : 0; go.y = b || go.y ? go.y + S.dt : 0; }
     });
   },
