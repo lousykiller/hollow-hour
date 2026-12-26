@@ -153,7 +153,7 @@ const DEX = {
   walk(P, ph, t, st, v) { // a big easy walk: heel first, hips rolling under him, chest coming round against them, arms hanging and swinging because the shoulders do
     const [s, o, j, a] = go(P, ph, 'walk', v, { gait: STRUT }), q = smooth(1.2, 3, v), m = 1 + 0.07 * sin(t * 0.83) + 0.05 * sin(t * 1.9 + 1), look = glance(t, 0.3, [0, 0.5, 0, -0.7, 0.2]) * (1 - j); // no two steps quite the same
     ride(P, s, o, lerp(lerp(0.15, 0.2, q), 0.17, j) * m, lerp(lerp(0.05, 0.13, q), 0.2, j), 0.03); supple(P, s, a, lerp(1.1, 1.3, j), 0.075); P.rot('neck', 0, look * 0.12, 0); P.rot('head', -0.02, look * 0.2, look * 0.03);
-    for (const [S, d] of [['L', 1], ['R', -1]]) { loose(P, S, ph, lerp(lerp(0.36, 0.56, q), 0.5, j) * m * (1 + d * 0.06), lerp(lerp(0.22, 0.4, q), 0.95, j), 0.1, lerp(0.16, 0.24, j), 0.02, lerp(0.2, 0.26, q), 0.05); fist(P, S, lerp(0.42, 0.7, j), lerp(0.6, 0.85, j), 0.4); }
+    for (const [S, d] of [['L', 1], ['R', -1]]) { loose(P, S, ph, lerp(lerp(0.36, 0.56, q), 0.5, j) * m * (1 + d * 0.06), lerp(lerp(0.22, 0.4, q), 0.95, j), 0.1, lerp(0.16, 0.24, j), 0.02, lerp(0.2, 0.26, q), 0.05); fist(P, S, lerp(0.42, 0.85, j), lerp(0.6, 1, j), lerp(0.4, 1, j)); }
   },
   sneak(P, ph, t, st, v, f = 0) { const [, , , T] = stalk(P, ph, t, v, f, { tip: 0.4, lean: 0.16, curl: 0.5, twist: 0.15, soft: 0.7, dip: 0.05, w: 0.03, drop: 0.025, sway: 0.008, roll: 0.01, spots: [0, 0.8, 0, -1, -0.3] });
     for (const S of ['L', 'R']) { loose(P, S, ph, 0.3, 0.8 + 0.25 * f, 0.2, 0.15, T - 0.14, 0.22); fist(P, S, 0.5 + 0.3 * f, 0.6 + 0.3 * f, 0.4); } }, // a lineman who has been told to be quiet: flat back, low hips, all that weight put down slowly
