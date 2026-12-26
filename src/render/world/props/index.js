@@ -39,7 +39,7 @@ export function buildProps(C, list, { parts, paint, only }) {
     let node = null; const keep = AWAKE.has(f.type) || !!f.o.awake; // node: the part being drawn, if any
     const wp = (x, y, z) => P.B.world(x, y, z);
     const P = {
-      B: main, id: f.id, type: f.type, room: f.room, w: f.w, h: f.h, d: f.d, o: f.o, pos: [f.x, f.y, f.z], ry: f.ry, paint: paint.add, repaint: paint.redo, parts: {}, sockets: {},
+      B: main, id: f.id, type: f.type, room: f.room, w: f.w, h: f.h, d: f.d, o: f.o, pos: [f.x, f.y, f.z], ry: f.ry, paint: paint.add, fine: paint.fine.add, repaint: paint.redo, parts: {}, sockets: {},
       rnd: (a = 0, b = 1) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; },
       pick: a => a[Math.floor(P.rnd() * a.length) % a.length],
       lamp(x, y, z, c, i, r, ch = 0, o = {}) { if (node) return; const [X, Y, Z] = wp(x, y, z); C.lamp(X, Y, Z, c, i, r, ch, keep ? { ...o, keep } : o); },

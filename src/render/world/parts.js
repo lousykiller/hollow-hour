@@ -16,7 +16,7 @@ export function createParts(matlib) {
     finish(group) {
       for (const [mat, list] of byMat) {
         const nv = list.reduce((a, s) => a + s.geometry.attributes.position.count, 0), ni = list.reduce((a, s) => a + s.geometry.index.count, 0);
-        const b = new THREE.BatchedMesh(list.length, nv, ni, matlib.get(mat, true)); b.name = 'parts:' + mat; b.frustumCulled = false; b.sortObjects = false; b.receiveShadow = true; b.castShadow = mat === 'solid' || mat === 'gloss'; if (mat === 'glass') b.renderOrder = 4; if (mat === 'decal') b.renderOrder = 1;
+        const b = new THREE.BatchedMesh(list.length, nv, ni, matlib.get(mat, true)); b.name = 'parts:' + mat; b.frustumCulled = false; b.sortObjects = false; b.receiveShadow = true; b.castShadow = mat === 'solid' || mat === 'gloss'; if (mat === 'glass') b.renderOrder = 4; if (mat === 'decal' || mat === 'fineDecal') b.renderOrder = 1;
         for (const s of list) { s.mesh = b; s.id = b.addInstance(b.addGeometry(s.geometry)); b.setVisibleAt(s.id, false); b.setColorAt(s.id, _w.setRGB(1, 1, 1)); s.geometry.dispose(); s.geometry = null; }
         meshes.push(b); group.add(b);
       }

@@ -599,7 +599,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const CAST = new Set(['foyer', 'tower', 'yard', 'maze', 'glasshouse']); // rooms whose own structure is worth a flashlight shadow; elsewhere only furniture casts
   const addMesh = (room, name, geometry, prop) => {
     const m = new THREE.Mesh(geometry, matlib.get(name)); m.matrixAutoUpdate = false; m.userData = { room, mat: name }; m.name = room + ':' + name + (prop ? ':props' : '');
-    m.receiveShadow = !UNLIT.has(name); m.castShadow = name === 'solid' && (prop || CAST.has(room)); m.renderOrder = { shaft: 6, mirror: 2, decal: 1, glass: 4 }[name] || 0;
+    m.receiveShadow = !UNLIT.has(name); m.castShadow = name === 'solid' && (prop || CAST.has(room)); m.renderOrder = { shaft: 6, mirror: 2, decal: 1, fineDecal: 1, glass: 4 }[name] || 0;
     out.rooms[room].add(m); out.meshes.push(m); return m;
   };
   for (const g of B.geometries()) addMesh(g.room, g.mat, g.geometry);
