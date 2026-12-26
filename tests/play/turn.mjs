@@ -18,7 +18,7 @@ const look = () => p.evaluate(() => {
 for (const [w, h, l, t, r, bt] of TURNS) {
   await p.setViewportSize({ width: w, height: h }); await p.waitForTimeout(250);
   await p.evaluate(v => { const e = document.querySelector('.hh').style; ['--sl', '--st', '--sr', '--sb'].forEach((k, i) => e.setProperty(k, v[i] + 'px')); }, [l, t, r, bt]); // the notch arrives late, as it does on a phone
-  for (const [when, wait] of [['at once', 350], ['later', 2500]]) { await p.waitForTimeout(wait); const o = await look(); bad += o.length; console.log(o.length ? 'FAIL' : 'ok  ', `${w}x${h}`, when, o.join('; ')); }
+  for (const [when, wait] of [['at once', 350], ['later', 2500]]) { await p.waitForTimeout(wait); await p.evaluate(async () => { for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame); }); /* a machine that draws slowly gets three pictures too */ const o = await look(); bad += o.length; console.log(o.length ? 'FAIL' : 'ok  ', `${w}x${h}`, when, o.join('; ')); }
   for (const i of [3, 2, 1, 0]) { await p.evaluate(i => document.querySelectorAll('.line .char')[i].click(), i); await p.waitForTimeout(350); const o = await p.evaluate(() => { const b = q => document.querySelector(q).getBoundingClientRect(), a = b('.poster'); return [...document.querySelectorAll('.fr-lobby header>*')].map(e => e.getBoundingClientRect()).some(q => q.width && q.right > a.left && q.bottom > a.top + 6); }); if (o) { bad++; console.log('FAIL', `${w}x${h}`, 'poster', i, 'is under the buttons'); } }
   await p.screenshot({ path: `.shots/turn-${w}x${h}.png` });
 }
