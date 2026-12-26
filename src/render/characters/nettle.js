@@ -7,6 +7,7 @@ import { V, clamp, lerp, smooth, seeded, surface, loft, blob, tube, Rig, Builder
   bodyMaterial, hookMaterial, makeCanvas, kept } from './core.js';
 import { Character, ease, wob, twitch } from './base.js';
 import { attachHats } from './hats.js';
+import { nettlePics, nettleMaterial, chart, stuff } from './nettle_cloth.js';
 
 const PI = Math.PI, TAU = PI * 2;
 const col = (h) => new THREE.Color(h);
@@ -197,11 +198,12 @@ const bandAt = (u, v) => { const a = lerp(-2.0, 2.0, u), p = headPoint(a, lerp(0
 const HEM = Array.from({ length: 22 }, (_, i) => i < 9 ? [i / 9, 0] : i < 13 ? [1, (i - 9) / 4] : [1 - (i - 13) / 8, 1]); // round the edge of a wing
 function cap(b, N) {
   const put = (g, bone, uv) => { const q = g.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, ...cloth(...uv(q.getX(i), q.getY(i)))); b.add(g, { bone, color: '#ffffff' }); }, up = p => [p[0], p[1] + HC, p[2]];
-  put(surface(N(22), 2, (u, v) => up(bandAt(u, v)), { closed: false }), 'cap', (u, v) => [u * 0.9, v * 0.24]);
-  put(surface(N(18), N(4), (u, v) => up(crownAt(u * TAU, v)), {}), 'cap', (u, v) => [0.55 + 0.35 * Math.abs(u * 2 - 1), 0.55 + v * 0.3]);
+  const bake = globalThis.BAKE; // while the linen is laid on, only one wing stands model
+  put(surface(N(22), 2, (u, v) => up(bandAt(u, v)), { closed: false }), 'cap', (u, v) => bake ? [0, 0] : [u * 0.9, v * 0.24]);
+  put(surface(N(18), N(4), (u, v) => up(crownAt(u * TAU, v)), {}), 'cap', (u, v) => bake ? [0, 0] : [0.55 + 0.35 * Math.abs(u * 2 - 1), 0.55 + v * 0.3]);
   for (const [S, k] of [['L', -1], ['R', 1]]) {
-    put(surface(N(11), N(9), (u, v) => { const p = wingAt(k > 0 ? u : 1 - u, v); return up([p[0] * k, p[1], p[2]]); }, { closed: false }), 'wg' + S, (u, v) => [k > 0 ? u : 1 - u, v]);
-    put(pipe(HEM.map(([u, v]) => { const p = wingAt(u, v); return up([p[0] * k, p[1], p[2]]); }), 0.0052, { seg: N(22), sides: 3 }), 'wg' + S, (u, v) => [0.1 + (v % 1) * 0.8, 0.02 + u * 0.01]);
+    put(surface(N(11), N(9), (u, v) => { const p = wingAt(k > 0 ? u : 1 - u, v); return up([p[0] * k, p[1], p[2]]); }, { closed: false }), 'wg' + S, (u, v) => bake && k < 0 ? [0, 0] : [k > 0 ? u : 1 - u, v]);
+    put(pipe(HEM.map(([u, v]) => { const p = wingAt(u, v); return up([p[0] * k, p[1], p[2]]); }), 0.0052, { seg: N(22), sides: 3 }), 'wg' + S, (u, v) => bake ? [0, 0] : [0.1 + (v % 1) * 0.8, 0.02 + u * 0.01]);
   }
 }
 function ball(b, bone, x, y, z, r, spr, n, m, reach, dir = 1) { // a half sphere of glass, painted from the middle outwards
@@ -225,29 +227,38 @@ function folded(b, quads, o) { // starched paper: every panel flat, every crease
 }
 const ring = (y, out, r, seg) => { const p = []; for (let i = 0; i < 16; i++) p.push(onBell(i / 16 * TAU, y, out)); return pipe(p, r, { seg, sides: 4, loop: true }); };
 
-function nettleGeo(D) {
-  const b = new Builder(NET_RIG), N = (n, m = 3) => Math.max(m, Math.round(n * D)), china = { color: CHINA, tile: 'glaze', rough: 0.22 };
+function nettleGeo(D, pics) { // pics: her dress, her linen, her china and her hair come from the painted sheet (nettle_cloth.js), in a builder of their own
+  const b = new Builder(NET_RIG), q = pics ? new Builder(NET_RIG) : null, once = k => !(globalThis.BAKE && k < 0); // while the pictures are laid on, only one arm stands model
+  const say = (g, o) => q.add(g, { rough: 0.9, ...o, color: o.tint || '#ffffff', tile: 'plain', paint: o.shade || null });
+  const lay = (n, nu, nv, fn, o, flip = true, mirror = false) => q ? say(chart(surface(nu, nv, fn, { closed: false, flip }), n, mirror), o) : sheet(b, nu, nv, fn, o, flip); // a sheet with a place of its own
+  const wear = (n, g, o, mirror = false) => q ? say(chart(g, n, mirror), o) : b.add(g, o), cut = (n, g, o, ru = 0.5, rv = 1) => q ? say(stuff(g, n, ru, rv, hash(o.bone?.length || 1, ru, rv)), o) : b.add(g, o); // a part of its own; a part cut from a length
+  const N = (n, m = 3) => Math.max(m, Math.round(n * D)), china = { color: CHINA, tile: 'glaze', rough: 0.22 };
   const worn = (k = 0.3) => (x, y, z, c) => c.multiplyScalar(1 - k + 2 * k * noise(x * 34, y * 22, z * 34) * 0.9);
 
   // ---- the bell
-  sheet(b, N(34), N(10), (u, v) => { const a = u * TAU, i = v * (BELL.length - 1), j = Math.min(BELL.length - 2, i | 0), y = lerp(BELL[j][0], BELL[j + 1][0], i - j), r = 1 - 0.022 * Math.pow(Math.abs(Math.sin(a * 5)), 6) * smooth(1.05, 0.9, y); const p = onBell(a, y); return [p[0] * r, y, p[2] * r]; },
+  lay('bell', N(34), N(10), (u, v) => { const a = u * TAU, i = v * (BELL.length - 1), j = Math.min(BELL.length - 2, i | 0), y = lerp(BELL[j][0], BELL[j + 1][0], i - j), r = 1 - 0.022 * Math.pow(Math.abs(Math.sin(a * 5)), 6) * smooth(1.05, 0.9, y); const p = onBell(a, y); return [p[0] * r, y, p[2] * r]; },
     { color: NAVY, bone: 'sk', uvs: [26, 12], morph: pool(0), paint: (x, y, z, c) => { c.multiplyScalar(0.72 + 0.5 * noise(x * 9, y * 5, z * 9)); } });
   sheet(b, N(22), N(4), (u, v) => { const y = lerp(0.95, 0.128, v); return onBell(u * TAU, y, -0.034); }, { color: OX, bone: 'sk', uvs: [16, 8], morph: pool(-0.16), paint: (x, y, z, c) => c.multiplyScalar(0.12 + 0.95 * smooth(0.75, 0.14, y)) }, false); // lined with the one good piece of silk she owned
-  b.add(ring(0.128, -0.002, 0.0135, N(28)), { color: LINEN, tile: 'rib', bone: 'sk', morph: pool(0.004), paint: worn(0.2) }); b.add(ring(0.235, 0.004, 0.006, N(20)), { color: '#8d8f9b', bone: 'sk', morph: pool(0.004) }); b.add(ring(1.022, 0.003, 0.0065, N(16)), { color: '#8d8f9b', bone: 'sk', morph: pool(0.004) });
+  b.add(ring(0.128, -0.002, 0.0135, N(28)), { color: q ? '#767a86' : LINEN, tile: q ? 'brushed' : 'rib', bone: 'sk', morph: pool(0.004), paint: worn(0.2), ...(q ? { metal: 0.7, rough: 0.4 } : null) }); b.add(ring(0.235, 0.004, 0.006, N(20)), { color: '#8d8f9b', bone: 'sk', morph: pool(0.004) }); b.add(ring(1.022, 0.003, 0.0065, N(16)), { color: '#8d8f9b', bone: 'sk', morph: pool(0.004) });
   // the apron: two starched panels, held apart by the buttons
-  for (const k of [-1, 1]) sheet(b, N(9), N(10), (u, v) => { const y = lerp(1.072, 0.315, v), w = lerp(0.52, 1.12, smooth(0, 0.35, v)), q = 0.034 / bellR(y); return onBell(k * lerp(q, w, u), y + 0.07 * Math.pow(smooth(0.55, 1, u), 2) * smooth(0.8, 1, v), 0.012 + 0.006 * Math.sin(u * 9) * v); },
+  for (const k of [-1, 1]) lay(k < 0 ? 'apL' : 'apR', N(9), N(10), (u, v) => { const y = lerp(1.072, 0.315, v), w = lerp(0.52, 1.12, smooth(0, 0.35, v)), q = 0.034 / bellR(y); return onBell(k * lerp(q, w, u), y + 0.07 * Math.pow(smooth(0.55, 1, u), 2) * smooth(0.8, 1, v), 0.012 + 0.006 * Math.sin(u * 9) * v); },
     { color: LINEN, bone: 'sk', uvs: [5, 8], morph: pool(0.02), paint: (x, y, z, c) => { c.multiplyScalar(0.78 + 0.32 * noise(x * 12, y * 7, k)); c.lerp(col('#6f6a70'), 0.5 * smooth(0.55, 0.3, y + 0.1 * noise(x * 20, y * 6, 3))); } }, k < 0);
 
   // ---- bodice, belt, apron bib, straps, and the bow behind
-  b.add(loft(TORSO.map(([y, rx, rz]) => ({ y, rx, rz })), { seg: N(20), sub: D > 0.8 ? 2 : 1, capA: false }), { color: NAVY, tile: 'weave', rough: 0.95, skin: bodySkin, paint: worn(0.22) });
+  wear('bodice', loft(TORSO.map(([y, rx, rz]) => ({ y, rx, rz })), { seg: N(20), sub: D > 0.8 ? 2 : 1, capA: false }), { color: NAVY, tile: 'weave', rough: 0.95, skin: bodySkin, paint: worn(0.22) });
   const onT = (a, y, out) => { const [rx, rz] = torso(y); return [Math.sin(a) * (rx + out), y, -Math.cos(a) * (rz + out)]; };
-  b.add(loft([{ y: 1.082, rx: 0.108, rz: 0.098 }, { y: 1.13, rx: 0.1, rz: 0.09 }], { seg: N(18), capA: false, capB: false }), { color: LINEN, tile: 'rib', skin: bodySkin, paint: worn(0.18) });
+  wear('belt', loft([{ y: 1.082, rx: 0.108, rz: 0.098 }, { y: 1.13, rx: 0.1, rz: 0.09 }], { seg: N(18), capA: false, capB: false }), { color: LINEN, tile: 'rib', skin: bodySkin, paint: worn(0.18) });
   for (const k of [-1, 1]) {
-    sheet(b, 3, N(7), (u, v) => { const y = lerp(1.12, 1.385, v); return onT(k * lerp(0.32, lerp(0.75, 1.02, v), u), y, 0.008); }, { color: LINEN, skin: bodySkin, uvs: [2, 4], paint: worn(0.18) }, k > 0);
-    b.add(pipe([onT(k * 0.95, 1.36, 0.01), onT(k * 1.15, 1.425, 0.014), [k * 0.085, 1.44, 0.05], onT(PI - k * 0.35, 1.36, 0.012), onT(PI + k * 0.2, 1.24, 0.012), onT(PI + k * 0.62, 1.12, 0.012)], 0.0075, { seg: N(10), sides: 4, flat: 1, normal: [0, 0.3, 1] }), { color: LINEN, skin: bodySkin });
+    lay(k < 0 ? 'bibL' : 'bibR', 3, N(7), (u, v) => { const y = lerp(1.12, 1.385, v); return onT(k * lerp(0.32, lerp(0.75, 1.02, v), u), y, 0.008); }, { color: LINEN, skin: bodySkin, uvs: [2, 4], paint: worn(0.18) }, k > 0);
+    cut('linen', pipe([onT(k * 0.95, 1.36, 0.01), onT(k * 1.15, 1.425, 0.014), [k * 0.085, 1.44, 0.05], onT(PI - k * 0.35, 1.36, 0.012), onT(PI + k * 0.2, 1.24, 0.012), onT(PI + k * 0.62, 1.12, 0.012)], 0.0075, { seg: N(10), sides: 4, flat: 1, normal: [0, 0.3, 1] }), { color: LINEN, skin: bodySkin });
+    if (q) { // the bow, tied: a loop on each side with air in it, and a long tail that lies down the bell
+      cut('linen', surface(N(8, 6), N(8, 6), (u, v) => { const a = v * TAU, e = Math.sin(Math.min(1, u * 1.12) * PI * 0.5), h = lerp(0.016, 0.062, e) * (1 + 0.1 * Math.sin(u * 9 + k)); return [k * (0.012 + u * 0.165) - k * 0.02 * Math.abs(Math.sin(a)) * e, 1.112 + u * 0.028 * Math.sin(u * 2.4) + Math.sin(a) * h, 0.118 + 0.030 * Math.sin(u * PI) + Math.cos(a) * lerp(0.012, 0.024, e) * (1 - 0.7 * u)]; }, {}), { bone: 'spine' }, 0.5, 0.8);
+      for (const o of [0.004]) cut('linen', surface(N(3), N(10), (u, v) => { const y = lerp(1.105, 0.66 + 0.035 * u * k, v), w = lerp(0.014, 0.043, smooth(0, 0.7, v)), x = k * lerp(0.012, 0.085, Math.pow(v, 0.8)) + (u - 0.5) * 2 * w, z = lerp(0.128, bellR(y) * 0.94 + 0.018, smooth(0, 0.22, v)) - x * x * 1.2 + 0.008 * Math.sin(v * 8 + u * 2 + k); return [x, y, z + o]; }, { closed: false, flip: false }), { bone: 'sk', morph: pool(0.02) }, 0.5, 1);
+    } else {
     folded(b, [[[0, 1.10, 0.10], [k * 0.10, 1.18, 0.15], [k * 0.21, 1.15, 0.135], [k * 0.17, 1.07, 0.15]], [[0, 1.10, 0.10], [k * 0.17, 1.07, 0.15], [k * 0.12, 1.03, 0.17]]], { bone: 'spine' });
-    folded(b, [[[k * 0.01, 1.09, 0.115], [k * 0.07, 0.94, 0.27], [k * 0.13, 0.66, 0.315], [k * 0.05, 0.70, 0.325]], [[k * 0.01, 1.09, 0.115], [k * 0.05, 0.70, 0.325], [k * 0.02, 0.90, 0.275]]], { bone: 'sk', morph: pool(0.02) });
+    folded(b, [[[k * 0.01, 1.09, 0.115], [k * 0.07, 0.94, 0.27], [k * 0.13, 0.66, 0.315], [k * 0.05, 0.70, 0.325]], [[k * 0.01, 1.09, 0.115], [k * 0.05, 0.70, 0.325], [k * 0.02, 0.90, 0.275]]], { bone: 'sk', morph: pool(0.02) }); }
   }
+  if (q) cut('linen', blob(0.02, 0.026, 0.02, { w: 7, h: 5 }), { bone: 'spine', p: [0, 1.112, 0.13] }, 0.4, 0.5);
   // every button sits in a worn buttonhole
   BTN.forEach(([y, bone, r], i) => b.add(new THREE.TorusGeometry(r * 1.03, r * 0.19, 3, N(11, 7)), { bone, color: i % 2 ? '#4d4a56' : '#7d7466', metal: 0.5, rough: 0.45, p: [0, y, btnZ(i) + 0.007], r: [y > 1.09 ? 0 : 0.1, 0, 0] }));
   // the watch: a scrap of ribbon, a tin case, stopped
@@ -255,21 +266,21 @@ function nettleGeo(D) {
   folded(b, [[[-0.104, 1.36, -0.116], [-0.08, 1.36, -0.116], [-0.084, 1.318, -0.12], [-0.1, 1.318, -0.12]]], { bone: 'wt', color: OX }); b.add(blob(0.037, 0.037, 0.009, { w: N(14, 8), h: 4 }), { bone: 'wt', color: '#9aa0ae', tile: 'brushed', metal: 0.8, rough: 0.3, p: [-0.092, 1.288, -0.118] });
 
   // ---- collar: a starched trap for the neck, higher behind the ears
-  for (const [r0, r1, h, t] of [[0.058, 0.135, 0.15, 0], [0.056, 0.10, 0.10, 0.02]]) sheet(b, N(20), 3, (u, v) => { const a = lerp(0.42 + t * 6, TAU - 0.42 - t * 6, u), up = 0.45 + 0.55 * (1 - Math.cos(a)) / 2, r = lerp(r0, r1, Math.pow(v, 1.5)) * (1 + 0.05 * Math.sin(a * 12) * v); return [Math.sin(a) * r, 1.45 + v * h * up, 0.008 - Math.cos(a) * r * 0.92]; }, { color: LINEN, bone: 'chest', uvs: [8, 1], paint: worn(0.12) });
+  for (const [r0, r1, h, t] of [[0.058, 0.135, 0.15, 0], [0.056, 0.10, 0.10, 0.02]]) lay(t ? 'linen' : 'collar', N(20), 3, (u, v) => { const a = lerp(0.42 + t * 6, TAU - 0.42 - t * 6, u), up = 0.45 + 0.55 * (1 - Math.cos(a)) / 2, r = lerp(r0, r1, Math.pow(v, 1.5)) * (1 + 0.05 * Math.sin(a * 12) * v); return [Math.sin(a) * r, 1.45 + v * h * up, 0.008 - Math.cos(a) * r * 0.92]; }, { color: LINEN, bone: 'chest', uvs: [8, 1], paint: worn(0.12) });
 
   // ---- neck: three china beads on a cord
-  for (const [y, bone, r] of [[1.495, 'neck', 0.034], [1.576, 'nk2', 0.031], [1.652, 'head', 0.034]]) b.add(blob(r, 0.034, r, { w: N(10, 7), h: N(6, 4) }), { ...china, bone, p: [0, y, 0.01], paint: worn(0.12) });
+  for (const [y, bone, r] of [[1.495, 'neck', 0.034], [1.576, 'nk2', 0.031], [1.652, 'head', 0.034]]) wear('china', blob(r, 0.034, r, { w: N(10, 7), h: N(6, 4) }), { ...china, bone, p: [0, y, 0.01], paint: worn(0.12) });
   b.add(pipe([[0, 1.46, 0.01], [0, 1.56, 0.01]], 0.011, { seg: 1, sides: 5 }), { bone: 'neck', color: DARK }); b.add(pipe([[0, 1.56, 0.01], [0, 1.65, 0.01]], 0.011, { seg: 1, sides: 5 }), { bone: 'nk2', color: DARK });
 
   // ---- the back of the head, its painted hair and a tight bun; the inside of the face; and what is in there
-  b.add(surface(N(14), N(7), (u, v) => hind(u, lerp(nape(1.62 + u * (TAU - 3.24)), 0.2, v), 1.012 + 0.02 * smooth(0, 0.12, v)), { closed: false, uvScale: [6, 5] }), { bone: 'head', color: '#1a1e36', tile: 'hair', rough: 0.35 });
-  b.add(blob(0.062, 0.056, 0.05, { w: N(12, 7), h: N(7, 5), deform: ([x, y, z]) => { const s = 1 + 0.07 * Math.sin(Math.atan2(y, x) * 2 + Math.hypot(x, y) * 160); return [x * s, y * s, z]; } }), { bone: 'head', color: '#1a1e36', tile: 'hair', rough: 0.35, p: [0, HC - 0.06, 0.178] });
+  wear('hair', surface(N(14), N(7), (u, v) => hind(u, lerp(nape(1.62 + u * (TAU - 3.24)), 0.2, v), 1.012 + 0.02 * smooth(0, 0.12, v)), { closed: false, uvScale: [6, 5] }), { bone: 'head', color: '#1a1e36', tile: 'hair', rough: 0.35 });
+  wear('bun', blob(0.062, 0.056, 0.05, { w: N(12, 7), h: N(7, 5), deform: ([x, y, z]) => { const s = 1 + 0.07 * Math.sin(Math.atan2(y, x) * 2 + Math.hypot(x, y) * 160); return [x * s, y * s, z]; } }), { bone: 'head', color: '#1a1e36', tile: 'hair', rough: 0.35, p: [0, HC - 0.06, 0.178] });
   b.add(blob(CORE[0], CORE[1], CORE[2], { w: N(12, 9), h: N(8, 6) }), { bone: 'head', color: '#040409', rough: 1, p: [0, HC, CORE[3] + HZ] });
   for (const [S, k] of [['L', -1], ['R', 1]]) {
     const n = N(22, 12), yy = v => lerp(-0.1985, 0.188, v), inn = (a, y) => { const p = headPoint(a, y, 0); return [p[0] * 0.94, y * 0.985 + HC, p[2] * 0.93 + HZ]; };
     sheet(b, 1, n, (u, v) => { const y = yy(v), a = edgeA(y, k), p = headPoint(a, y); return u < 0.5 ? [p[0], y + HC, p[2] + HZ] : inn(a + k * 0.015, y); }, { bone: 'hd' + S, color: BISQUE, tile: 'plain' }, k > 0); // the thickness of the china, unglazed
     sheet(b, N(6, 4), N(12, 7), (u, v) => { const y = yy(v); return inn(lerp(edgeA(y, k) + k * 0.015, k * 1.7, u), y); }, { bone: 'hd' + S, color: '#5a4a4c', tile: 'plain', paint: worn(0.3) }, k > 0);
-    b.add(pipe([[k * 0.112, HC + 0.13, -0.055], [k * 0.157, HC + 0.062, -0.024], [k * 0.163, HC - 0.010, 0.008], [k * 0.148, HC - 0.068, 0.040], [k * 0.112, HC - 0.098, 0.088]], [0.012, 0.026, 0.031, 0.024, 0.005], { seg: N(9, 5), sides: N(6, 4), flat: 1.55, normal: [0.2 * k, 0, 1] }), { bone: 'hd' + S, color: '#1a1e36', tile: 'hair', rough: 0.35 }); // hair looped over the ears: she hears well enough
+    cut('roll', pipe([[k * 0.112, HC + 0.13, -0.055], [k * 0.157, HC + 0.062, -0.024], [k * 0.163, HC - 0.010, 0.008], [k * 0.148, HC - 0.068, 0.040], [k * 0.112, HC - 0.098, 0.088]], [0.012, 0.026, 0.031, 0.024, 0.005], { seg: N(9, 5), sides: N(6, 4), flat: 1.55, normal: [0.2 * k, 0, 1] }), { bone: 'hd' + S, color: '#1a1e36', tile: 'hair', rough: 0.35 }); // hair looped over the ears: she hears well enough
     // dress pins. Four above, two below, each through the edge of the lid
     const c = [k * EY[0], HC + EY[1], EY[2] + HZ], pin = (az, el, len, lift, red) => { const s = Math.sign(el), r = ER * 1.13, p = [c[0] + Math.sin(az) * Math.cos(el) * r, c[1] + Math.sin(el) * r, c[2] - Math.cos(az) * Math.cos(el) * r], q = [p[0] + Math.sin(az) * len * 0.75, p[1] + s * len, p[2] - lift];
       b.add(pipe([p, q], [0.0011, 0.0017], { seg: 1, sides: 3 }), { bone: 'pn' + S, color: '#c9ced8', metal: 0.8, rough: 0.25, emit: 0.15 }); b.add(blob(0.0056, 0.0056, 0.0056, { w: 5, h: 3 }), { bone: 'pn' + S, color: red ? '#a02a34' : '#f0ece2', rough: 0.2, emit: 0.12, p: q }); };
@@ -277,7 +288,7 @@ function nettleGeo(D) {
   }
 
   // ---- the key: iron, much too big, made for a clock or a gate
-  { const z = 0.29, o = { bone: 'key', color: IRON, tile: 'brushed', metal: 0.75, rough: 0.42, paint: worn(0.35) };
+  { const z = 0.29, o = { bone: 'key', color: q ? '#55565c' : IRON, tile: 'brushed', metal: 0.75, rough: 0.42, paint: worn(0.35) };
     b.add(loft([{ y: 0, rx: 0.046 }, { y: 0.012, rx: 0.046 }, { y: 0.02, rx: 0.03 }], { seg: N(10, 7), capA: false }), { ...o, bone: 'chest', color: '#4a4c58', r: [PI / 2, 0, 0], p: [0, 1.27, 0.088] });
     b.add(pipe([[0, 1.27, 0.09], [0, 1.27, 0.15], [0, 1.27, 0.16], [0, 1.27, 0.23], [0, 1.27, 0.25]], [0.014, 0.014, 0.022, 0.014, 0.024], { ts: [0, 0.35, 0.45, 0.55, 0.85, 1], sides: N(7, 5) }), o);
     for (const k of [-1, 1]) { const p = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, q = 1 + 0.18 * Math.cos(a); p.push([k * (0.118 + Math.cos(a) * 0.098), 1.27 + Math.sin(a) * 0.085 * q, z + 0.006 * Math.sin(a * 2)]); } b.add(pipe(p, 0.0175, { seg: N(16, 10), sides: N(5, 4), loop: true, flat: 1.0 }), o); }
@@ -286,29 +297,29 @@ function nettleGeo(D) {
   // ---- arms: a gathered sleeve, a cuff, then long thin china strung on cord
   const g0 = worn(0.13);
   for (const [S, k] of [['L', -1], ['R', 1]]) {
-    const ax = y => k * (y > EL[1] ? lerp(EL[0], SH[0], (y - EL[1]) / (SH[1] - EL[1])) : lerp(WR[0], EL[0], (y - WR[1]) / (EL[1] - WR[1]))), R = (l, o, seg = N(9, 6)) => b.add(loft(l.map(([y, r, q]) => ({ y, x: ax(y), rx: r, rz: q ?? r })), { seg, capA: o.capA ?? false, capB: o.capB ?? false, fold: o.fold }), o);
-    R([[1.455, 0.03], [1.448, 0.062], [1.41, 0.082], [1.36, 0.080], [1.30, 0.058], [1.265, 0.04]], { bone: 'sh' + S, color: NAVY, tile: 'weave', rough: 0.95, capB: true, paint: worn(0.25), fold: (a, y) => 1 + 0.07 * Math.sin(a * 7) }, N(18, 10));
-    R([[1.272, 0.044], [1.262, 0.05], [1.222, 0.047], [1.215, 0.036]], { bone: 'sh' + S, color: LINEN, tile: 'rib', rough: 0.9, paint: worn(0.12) }, N(11, 7));
-    R([[1.235, 0.026], [1.14, 0.030], [1.03, 0.0245], [1.0, 0.0265], [0.992, 0.025], [0.985, 0.012]], { ...china, bone: 'sh' + S, paint: g0 });
-    b.add(blob(0.021, 0.021, 0.021, { w: N(8, 5), h: N(5, 4) }), { ...china, bone: 'el' + S, p: [k * EL[0], EL[1], 0] });
+    const ax = y => k * (y > EL[1] ? lerp(EL[0], SH[0], (y - EL[1]) / (SH[1] - EL[1])) : lerp(WR[0], EL[0], (y - WR[1]) / (EL[1] - WR[1]))), R = (l, o, seg = N(9, 6)) => (o.n && !once(k)) ? 0 : (o.n ? (g, o) => wear(o.n, g, o, k < 0) : (g, o) => b.add(g, o))(loft(l.map(([y, r, q]) => ({ y, x: ax(y), rx: r, rz: q ?? r })), { seg, capA: o.capA ?? false, capB: o.capB ?? false, fold: o.fold }), o);
+    R([[1.455, 0.03], [1.448, 0.062], [1.41, 0.082], [1.36, 0.080], [1.30, 0.058], [1.265, 0.04]], { n: 'puff', bone: 'sh' + S, color: NAVY, tile: 'weave', rough: 0.95, capB: !q, paint: worn(0.25), fold: (a, y) => 1 + 0.07 * Math.sin(a * 7) }, N(18, 10));
+    R([[1.272, 0.044], [1.262, 0.05], [1.222, 0.047], [1.215, 0.036]], { n: 'cuff', bone: 'sh' + S, color: LINEN, tile: 'rib', rough: 0.9, paint: worn(0.12) }, N(11, 7));
+    R([[1.235, 0.026], [1.14, 0.030], [1.03, 0.0245], [1.0, 0.0265], [0.992, 0.025], [0.985, 0.012]], { ...china, n: 'upper', bone: 'sh' + S, paint: g0 });
+    cut('china', blob(0.021, 0.021, 0.021, { w: N(8, 5), h: N(5, 4) }), { ...china, bone: 'el' + S, p: [k * EL[0], EL[1], 0] });
     for (const d of [-1, 1]) b.add(pipe([[k * EL[0] + d * 0.009, 0.99, 0], [k * EL[0] + d * 0.015, EL[1], 0.012], [k * EL[0] + d * 0.008, 0.92, 0]], 0.0042, { seg: N(3, 2), sides: 3 }), { bone: 'el' + S, color: OX }); // red cord, doubled
-    R([[0.927, 0.012], [0.922, 0.025], [0.912, 0.0265], [0.84, 0.027], [0.70, 0.0205], [0.60, 0.0165], [0.572, 0.0175], [0.562, 0.008]], { ...china, bone: 'el' + S, paint: g0 });
-    b.add(blob(0.0155, 0.0155, 0.0155, { w: N(7, 5), h: 4 }), { ...china, bone: 'ha' + S, p: [k * WR[0], WR[1], 0] });
+    R([[0.927, 0.012], [0.922, 0.025], [0.912, 0.0265], [0.84, 0.027], [0.70, 0.0205], [0.60, 0.0165], [0.572, 0.0175], [0.562, 0.008]], { ...china, n: 'lower', bone: 'el' + S, paint: g0 });
+    cut('china', blob(0.0155, 0.0155, 0.0155, { w: N(7, 5), h: 4 }), { ...china, bone: 'ha' + S, p: [k * WR[0], WR[1], 0] });
     // hands made for buttoning other people's cuffs
-    b.add(loft([[0.518, 0.0115, 0.014], [0.495, 0.0145, 0.026], [0.465, 0.0135, 0.036], [0.444, 0.009, 0.034]].map(([y, rx, rz]) => ({ y, x: k * HX, rx, rz })), { seg: N(9, 6) }), { ...china, bone: 'ha' + S, paint: g0 });
-    const tip = (x, y, z, c) => { g0(x, y, z, c); if (y < FE + 0.022) c.lerp(col('#9c5a58'), 0.35); }, fin = (z, sp, sh, r, a, m) => { const z1 = z + sp, z2 = z1 + sp * 0.8;
-      b.add(pipe([[k * HX, KN + 0.004, z], [k * (HX - 0.001), lerp(KN, FM, 0.55), lerp(z, z1, 0.55)], [k * HX, FM + 0.004, z1]], [r * 0.95, r * 1.1, r * 0.86], { seg: 3, sides: D > 0.6 ? 5 : 4 }), { ...china, bone: a, paint: tip });
-      b.add(pipe([[k * HX, FM + 0.003, z1], [k * (HX - 0.001), lerp(FM, FE, 0.5) + sh * 0.5, lerp(z1, z2, 0.5)], [k * (HX - 0.007), FE + sh, z2]], [r * 0.98, r * 0.9, r * 0.78, r * 0.2], { ts: [0, 0.4, 0.88, 1], sides: D > 0.6 ? 5 : 4 }), { ...china, bone: m, paint: tip });
+    cut('hand', loft([[0.518, 0.0115, 0.014], [0.495, 0.0145, 0.026], [0.465, 0.0135, 0.036], [0.444, 0.009, 0.034]].map(([y, rx, rz]) => ({ y, x: k * HX, rx, rz })), { seg: N(9, 6) }), { ...china, bone: 'ha' + S, paint: g0 });
+    const tip = (x, y, z, c) => { if (!q) g0(x, y, z, c); if (y < FE + 0.022) c.lerp(col('#9c5a58'), 0.35); }, fin = (z, sp, sh, r, a, m) => { const z1 = z + sp, z2 = z1 + sp * 0.8;
+      cut('hand', pipe([[k * HX, KN + 0.004, z], [k * (HX - 0.001), lerp(KN, FM, 0.55), lerp(z, z1, 0.55)], [k * HX, FM + 0.004, z1]], [r * 0.95, r * 1.1, r * 0.86], { seg: 3, sides: D > 0.6 ? 5 : 4 }), { ...china, bone: a, paint: tip, shade: tip });
+      cut('hand', pipe([[k * HX, FM + 0.003, z1], [k * (HX - 0.001), lerp(FM, FE, 0.5) + sh * 0.5, lerp(z1, z2, 0.5)], [k * (HX - 0.007), FE + sh, z2]], [r * 0.98, r * 0.9, r * 0.78, r * 0.2], { ts: [0, 0.4, 0.88, 1], sides: D > 0.6 ? 5 : 4 }), { ...china, bone: m, paint: tip, shade: tip });
       b.add(pipe([[k * HX, FM + 0.0065, z1], [k * HX, FM - 0.001, z1]], r * 1.02, { seg: 1, sides: 4 }), { bone: m, color: '#5d4a50' }); };
     fin(-0.026, -0.006, 0, 0.0092, 'ix' + S, 'im' + S); [[-0.007, 0.001, -0.012], [0.012, 0.007, 0.004], [0.030, 0.014, 0.03]].forEach(([z, sp, sh]) => fin(z, sp, sh, 0.0088, 'fi' + S, 'fm' + S));
-    b.add(pipe([[k * HX, WR[1] - 0.03, -0.018], [k * (HX - 0.008), WR[1] - 0.07, -0.048], [k * (HX - 0.013), WR[1] - 0.115, -0.060], [k * (HX - 0.015), WR[1] - 0.148, -0.062]], [0.0095, 0.0105, 0.0085, 0.001], { seg: 4, sides: D > 0.6 ? 5 : 4 }), { ...china, bone: 'th' + S, paint: tip });
+    cut('hand', pipe([[k * HX, WR[1] - 0.03, -0.018], [k * (HX - 0.008), WR[1] - 0.07, -0.048], [k * (HX - 0.013), WR[1] - 0.115, -0.060], [k * (HX - 0.015), WR[1] - 0.148, -0.062]], [0.0095, 0.0105, 0.0085, 0.001], { seg: 4, sides: D > 0.6 ? 5 : 4 }), { ...china, bone: 'th' + S, paint: tip, shade: tip });
     // ---- legs, and small black boots: the clapper of the bell
-    const lx = y => k * lerp(AN[0], HP[0], (y - AN[1]) / (HP[1] - AN[1])), Lg = (l, o) => b.add(loft(l.map(([y, r]) => ({ y, x: lx(y), rx: r })), { seg: N(8, 5), capA: false, capB: false }), o);
-    Lg([[0.98, 0.04], [0.8, 0.042], [0.62, 0.029], [0.585, 0.034], [0.572, 0.012]], { ...china, bone: 'tg' + S, paint: g0 }); b.add(blob(0.022, 0.022, 0.022, { w: 6, h: 4 }), { ...china, bone: 'kn' + S, p: [k * KE[0], KE[1], 0] });
+    const lx = y => k * lerp(AN[0], HP[0], (y - AN[1]) / (HP[1] - AN[1])), Lg = (l, o) => (o.color === CHINA ? (g, o) => cut('upper', g, o, 1, 1) : (g, o) => b.add(g, o))(loft(l.map(([y, r]) => ({ y, x: lx(y), rx: r })), { seg: N(8, 5), capA: false, capB: false }), o);
+    Lg([[0.98, 0.04], [0.8, 0.042], [0.62, 0.029], [0.585, 0.034], [0.572, 0.012]], { ...china, bone: 'tg' + S, paint: g0 }); cut('china', blob(0.022, 0.022, 0.022, { w: 6, h: 4 }), { ...china, bone: 'kn' + S, p: [k * KE[0], KE[1], 0] });
     Lg([[0.52, 0.012], [0.508, 0.032], [0.42, 0.034], [0.24, 0.02], [0.18, 0.02]], { ...china, bone: 'kn' + S, paint: g0 }); Lg([[0.235, 0.028], [0.225, 0.031], [0.12, 0.028]], { bone: 'kn' + S, color: '#14141f', tile: 'leather', rough: 0.35 });
     b.add(blob(0.036, 0.032, 0.088, { w: N(10, 7), h: N(6, 4), deform: ([x, y, z]) => [x * (1 - 0.3 * smooth(0, -0.088, z)), y * (z < -0.02 ? 0.8 : 1.1), z] }), { bone: 'ft' + S, color: '#14141f', tile: 'leather', rough: 0.35, p: [k * AN[0], 0.045, -0.035] }); b.add(pipe([[k * AN[0], 0.05, 0.026], [k * AN[0], 0.0, 0.024]], [0.02, 0.014], { seg: 1, sides: 5 }), { bone: 'ft' + S, color: '#14141f' });
   }
-  return b.build();
+  return [b.build(), q && q.build()];
 }
 
 // ------------------------------------------------------------ scratch space: nothing is allocated while she moves
@@ -325,8 +336,9 @@ export function createNettle({ quality = 2 } = {}) {
   const c = new Character(2.12), D = [0.5, 0.78, 1][clamp(quality | 0, 0, 2)]; c.kind = 'nettle';
   const rig = new Rig(NET_RIG), B = rig.by, bones = rig.bones, ix = rig.index, P = new Poser(rig, 14);
   const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, suck: true, rim: 0x9fb4e6, rimAmt: 0.24 }));
-  const mesh = skinned(cached('nettle:' + D, () => nettleGeo(D)), rig, mat); c.body.add(mesh);
-  const fm = c.use(hookMaterial(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, map: faceMap(), emissive: 0xfff4e6, emissiveMap: faceMap(), emissiveIntensity: 0.17, roughness: 0.5, metalness: 0 }), { softSkin: 0.7, softAll: 1, rim: 0x9fb4e6, rimAmt: 0.03 }));
+  const pics = nettlePics(), [plain, dress] = cached((pics ? 'nettlepic:' : 'nettle:') + D, () => nettleGeo(D, pics)), mesh = skinned(plain, rig, mat); c.body.add(mesh);
+  const cm = pics && c.use(nettleMaterial({ rim: 0x9fb4e6, rimAmt: 0.2 })); if (pics) { const m = skinnedShare(dress, mesh, cm); m.castShadow = true; c.body.add(m); }
+  const skin = pics?.face || faceMap(), fm = c.use(hookMaterial(new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, vertexColors: !!pics, map: skin, emissive: 0xfff4e6, emissiveMap: skin, emissiveIntensity: 0.17, roughness: 0.5, metalness: 0 }), { softSkin: 0.7, softAll: 1, rim: 0x9fb4e6, rimAmt: 0.03, ...(pics ? { real: 1 } : null) }));
   const face = skinnedShare(cached('nettleface:' + D, () => faceGeo(D)), mesh, fm); face.castShadow = true; c.body.add(face);
   const hb = B.head, dy = HC - rig.rest.head.y, dz = HZ - rig.rest.head.z;
   c.anchor('head', hb, 0, dy, dz); c.anchor('face', hb, 0, dy, dz - 0.21); c.anchor('eyes', hb, 0, dy + EY[1], dz - 0.15); c.anchor('handL', B.haL, 0, -0.1, 0); c.anchor('handR', B.haR, 0, -0.1, 0); c.anchor('chest', B.chest, 0, 0.1, -0.1); c.anchor('key', B.key, 0, 0, 0.17); c.anchor('watch', B.wt, 0, -0.07, -0.02);
@@ -433,7 +445,7 @@ export function createNettle({ quality = 2 } = {}) {
   function skirt() {
     _q.setFromRotationMatrix(M[ix.hips]).invert(); const yaw = _e.setFromRotationMatrix(M[ix.hips], 'YXZ').y, w = 1 + (1 - squash) * 0.36;
     B.sk.scale.set(w, squash, w); B.sk.quaternion.copy(_q).multiply(_q2.setFromEuler(_e.set(swx, yaw, swz, 'YXZ'))); const flat = smooth(0.4, REST.sq + 0.01, squash);
-    mat.userData.u.uSuck.value = smooth(0.4, REST.sq + 0.01, squash); for (let i = 3; i < BTN.length; i++) { const o = B['b' + i], q = i - 3; o.scale.set(1 / w, lerp(1 / squash, 1 / w, flat), lerp(1 / w, 1 / squash, flat)); o.position.set(0, lerp(BTN[i][0] - 1.08, LAID[q][1], flat), lerp(btnZ(i), -LAID[q][0], flat)); o.rotation.x = lerp(o.rotation.x, PI / 2 * Math.cos(turned * PI), flat); }
+    mat.userData.u.uSuck.value = smooth(0.4, REST.sq + 0.01, squash); if (cm) cm.userData.u.uSuck.value = mat.userData.u.uSuck.value; for (let i = 3; i < BTN.length; i++) { const o = B['b' + i], q = i - 3; o.scale.set(1 / w, lerp(1 / squash, 1 / w, flat), lerp(1 / w, 1 / squash, flat)); o.position.set(0, lerp(BTN[i][0] - 1.08, LAID[q][1], flat), lerp(btnZ(i), -LAID[q][0], flat)); o.rotation.x = lerp(o.rotation.x, PI / 2 * Math.cos(turned * PI), flat); }
   }
   function settle(h) { // the bell swings
     svx += ((tipX - swx) * 90 - svx * 6) * h; svz += ((tipZ - swz) * 90 - svz * 6) * h; swx = clamp(swx + svx * h, -0.4, 0.45); swz = clamp(swz + svz * h, -0.35, 0.35); skirt(); B.wt.rotation.set(-swx * 0.5, 0, -swz * 0.9);
@@ -450,7 +462,7 @@ export function createNettle({ quality = 2 } = {}) {
     } else {
       lastMode = mode; act(mode, c.time, c.animT, s, first ? POSE : dt); if (first) { swx = tipX; swz = tipZ; skirt(); first = false; } else settle(dt); force = false;
     }
-    c.light(s, dt); mat.userData.u.uTime.value = fm.userData.u.uTime.value = 0; // nothing in her shader may tremble either
+    c.light(s, dt); mat.userData.u.uTime.value = fm.userData.u.uTime.value = 0; if (cm) cm.userData.u.uTime.value = 0; // nothing in her shader may tremble either
   };
   c.rig = rig; c.poser = P; return c;
 }

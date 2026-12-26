@@ -3,11 +3,12 @@
 // no head: rows of eyes, each looking for you somewhere else, until all of them find you in the same instant.
 // Built in her own frame (metres from the middle of the head, facing -Z), then turned to the lens and scaled so half her face is 1 unit.
 import { HEAD } from '../characters/nettle.js';
+import { nettlePics } from '../characters/nettle_cloth.js';
 import { THREE, V, clamp, lerp, smooth, seeded, surface, blob, tube, torus, sphere, TAU, PI, K, heroMesh, hand, once } from './kit.js';
 
 const { HC, RX, HZ, EY, ER, HINGE, ROWS, CORE, TW, coreZ, headPoint, edgeA, cdf, girth, taperX, nape, hind, hash, noise, sprUV, cloth, faceMap, wingAt, crownAt, bandAt, HEM } = HEAD;
 const M = 1 / 0.202, gs = (x, w) => Math.exp(-(x / w) * (x / w)), sc = p => [-p[0] * M, p[1] * M, -p[2] * M], lens = V(0, 0, 2.0); // where the camera is, more or less
-const FINE = 1.75, sheet = () => faceMap(FINE), Y0 = -0.1985, Y1 = 0.188;
+const FINE = 1.75, sheet = () => nettlePics()?.face || faceMap(FINE), Y0 = -0.1985, Y1 = 0.188;
 const uvs = (g, f) => { const q = g.attributes.uv; for (let i = 0; i < q.count; i++) q.setXY(i, ...f(q.getX(i), q.getY(i))); return g; };
 const plane = (x, y) => [(x / 0.36 + 0.5) * 512 / TW, y / 0.5 + 0.5];
 

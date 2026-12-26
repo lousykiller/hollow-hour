@@ -22,7 +22,7 @@ export class Face {
   // style: eye (iris colour), brow, lip, size, spacing, lashes, freckles, blush, old, porcelain, cracks, eyeY, noMouth
   constructor(style, patchGeo, matOpts) {
     this.style = { eye: '#4a2c17', brow: '#2b1b12', lip: '#8d3f3a', size: 1, spacing: 49, eyeY: 118, mouthY: 190, blush: 0.28, ...style };
-    this.canvas = makeCanvas(256, 256); this.g = this.canvas.getContext('2d');
+    const k = style.res || 1; this.canvas = makeCanvas(256 * k, 256 * k); this.g = this.canvas.getContext('2d'); if (k > 1) this.g.scale(k, k);
     this.tex = new THREE.CanvasTexture(this.canvas); this.tex.colorSpace = THREE.SRGBColorSpace; this.tex.anisotropy = 4;
     this.material = decalMaterial(this.tex, matOpts);
     this.mesh = new THREE.Mesh(patchGeo, this.material); this.mesh.renderOrder = 3;
