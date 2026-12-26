@@ -26,7 +26,7 @@ const BENDS = { westhall: 0.09, easthall: 0.1, gallery: 0.09, foyer: 0.06, yard:
 /** opts: { renderer, scene, quality 0|1|2, map, syncBake, only:[rooms] (dev) } */
 export function createWorldView({ renderer, scene, quality = 2, small = false, map, syncBake = false, only = null }) {
   const { ROOMS, DOORS } = map, aniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const textures = createTextures({ renderer, scale: small || quality === 0 ? 0.5 : 1, anisotropy: aniso }), paint = createPaint({ size: small || quality === 0 ? 1024 : 2048, anisotropy: aniso });
+  const textures = createTextures({ renderer, scale: small || quality === 0 ? 0.5 : 1, anisotropy: aniso }), paint = createPaint({ size: small || quality === 0 ? 1024 : 2048, anisotropy: aniso }); paint.fine = createPaint({ size: small || quality === 0 ? 1024 : 2048, anisotropy: aniso, wide: 1024, tall: 1280 });
   const matlib = createMatLib(textures, { lambert: quality === 0, paint });
   const group = new THREE.Group(); group.name = 'world'; scene.add(group);
   const mansion = buildMansion(map, matlib, paint, { only }); group.add(mansion.group);
@@ -210,9 +210,9 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     const drop = a => { if (a && !a.isInstancedBufferAttribute && a.usage === THREE.StaticDrawUsage) a.onUpload(function () { this.array = new this.array.constructor(0); }); };
     for (const list of Object.values(pieces)) for (const m of list) { for (const a of Object.values(m.geometry.attributes)) drop(a); if (m.geometry.index?.array) drop(m.geometry.index); }
     group.traverse(m => { if (m.isBatchedMesh && m.name.startsWith('parts:')) { for (const a of Object.values(m.geometry.attributes)) drop(a); drop(m.geometry.index); } });
-    paint.seal(renderer);
+    paint.seal(renderer); paint.fine.seal(renderer);
     say(1, 'ready');
-    return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), filled: +paint.filled.toFixed(2) };
+    return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), fine: +paint.fine.used.toFixed(2), filled: +paint.filled.toFixed(2) };
   })();
 
   return {
@@ -226,10 +226,10 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     lightning() { roomLights.bolt(); },
     dawn: id => shared.uRoomW.value[mansion.index[id] ?? 0].z,
     stats() {
-      const tex = paint.texture.image.width * paint.texture.image.height * 4 * 1.33 + textures.bytes();
+      const px = q => q.texture.image.width * q.texture.image.height * 4 * 1.33, tex = px(paint) + px(paint.fine) + textures.bytes();
       let geo = 0; const had = new Set(); group.traverse(q => { const g = q.geometry; if (g) for (const a of [...Object.values(g.attributes), g.index]) if (a && !had.has(a)) { had.add(a); geo += a.array.byteLength; } });
       return { textureMB: +(tex / 1048576).toFixed(1), geometryMB: +(geo / 1048576).toFixed(1), ...mansion.parts.count(), missing: mansion.missing.length };
     },
-    dispose() { textures.dispose(); paint.dispose(); matlib.dispose(); scene.remove(group); },
+    dispose() { textures.dispose(); paint.dispose(); paint.fine.dispose(); matlib.dispose(); scene.remove(group); },
   };
 }

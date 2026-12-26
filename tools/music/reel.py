@@ -9,11 +9,11 @@ def onsets(x, lo=None): m = x.mean(1).astype('f4'); return librosa.onset.onset_s
 def tempo(o, bpm): # by how well the onsets line up with themselves many beats later
     o = o - o.mean(); n = len(o); f = np.fft.rfft(o, 2 * n); ac = np.fft.irfft(f * np.conj(f))[:n]; ac /= np.arange(n, 0, -1); best = max((sum(np.interp(b * 60 / T * SR / H, np.arange(n), ac) for b in (4, 8, 16, 24, 32)), T) for T in np.arange(bpm * .96, bpm * 1.04, .02)); return best[1]
 def cuts(x, k): # where the sections start: one tempo and one downbeat for the whole take, then a small nudge for each section
-    bpm, beats, *_ = st.S[k]; o = onsets(x) / (onsets(x).std() + 1e-9) + onsets(x, 180) / (onsets(x, 180).std() + 1e-9); T = tempo(o[int(6 * SR / H):int(36 * SR / H)], bpm); per = 60 / T; tt = np.arange(len(o)) * H / SR
-    comb = lambda a, step=1, n=beats: np.mean([np.interp(a + b * per + np.array([-.012, 0, .012]), tt, o).max() for b in range(0, n, step)]); N = 5 * beats
-    ph = max(np.arange(0, per, .004), key=lambda a: comb(a, 1, N)); ph = max([ph + j * per for j in range(4)], key=lambda a: comb(a, 4, N)); ph -= 4 * per * (ph > 2.5 * per); at = []
-    for i in range(5):
-        a = ph + i * beats * per; a += 4 * per * (a < 0); at.append(max(a + np.arange(-.04, .041, .004), key=lambda q: comb(max(0, q)) if q >= 0 else -9))
+    bpm, beats, _, sec, *_ = st.S[k]; many = len(sec); o = onsets(x) / (onsets(x).std() + 1e-9) + onsets(x, 180) / (onsets(x, 180).std() + 1e-9); T = tempo(o[int(6 * SR / H):int(36 * SR / H)], bpm); per = 60 / T; tt = np.arange(len(o)) * H / SR
+    comb = lambda a, step=1, n=beats: np.mean([np.interp(a + b * per + np.array([-.012, 0, .012]), tt, o).max() for b in range(0, n, step)]); N = many * beats
+    ph = max(np.arange(0, per, .004), key=lambda a: comb(a, 1, N)); bar = 3 if beats % 4 else 4; ph = max([ph + j * per for j in range(bar)], key=lambda a: comb(a, bar, N)); ph -= bar * per * (ph > 2.5 * per); at = []
+    for i in range(many):
+        a = ph + i * beats * per; a += bar * per * (a < 0); at.append(max(a + np.arange(-.04, .041, .004), key=lambda q: comb(max(0, q)) if q >= 0 else -9))
     return at, per * beats
 def resize(x, n): p = np.linspace(0, len(x) - 1, n); return np.stack([np.interp(p, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1)
 _n = {}

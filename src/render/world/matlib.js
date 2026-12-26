@@ -23,6 +23,10 @@ export function createMatLib(textures, { lambert = false, paint = null } = {}) {
       case 'glowPaint': return glowPaintMaterial(paint.texture);
       case 'paint': return makeLit(std({ map: paint.texture, alphaTest: 0.5 }, 0.75), { baked: !dynamic, packed: true, sheen: 0.15 });
       case 'decal': return makeLit(std({ map: paint.texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 0.9), { baked: !dynamic, packed: true, sheen: 0 });
+      // the same three, from the fine sheet
+      case 'fine': return makeLit(std({ map: paint.fine.texture, alphaTest: 0.5 }, 0.6), { baked: !dynamic, packed: true, sheen: 0.3 });
+      case 'fineDecal': return makeLit(std({ map: paint.fine.texture, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }, 0.9), { baked: !dynamic, packed: true, sheen: 0 });
+      case 'fineGlow': return glowPaintMaterial(paint.fine.texture);
       case 'glass': return makeLit(std({ transparent: true, opacity: 0.26, depthWrite: false }, 0.08), { baked: !dynamic, packed: true, sheen: 2.2, rim: 0.5 });
       case 'window': return windowMaterial();
       case 'shaft': return shaftMaterial();

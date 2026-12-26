@@ -77,8 +77,8 @@ def bleed(img,m,n=10): # grow colours past island edges so mip maps stay clean
         k=(~m)&(c>0); img[k]=s[k]/c[k][:,None]; m|=k
     if (~m).any(): img[~m]=img[m].mean(0)
     return img
-def pack(parts,W,H,gap=5): # parts: (key,w,h) in pixels; best short side, biggest first. Returns None when it does not fit
-    free=[(gap,gap,W-gap,H-gap)]; pos={}
+def pack(parts,W,H,gap=5,free=None): # parts: (key,w,h) in pixels; best short side, biggest first. Returns None when it does not fit
+    free=list(free or [(gap,gap,W-gap,H-gap)]); pos={}
     for k,w,h in sorted(parts,key=lambda p:-max(p[1],p[2])*100-min(p[1],p[2])):
         w+=gap; h+=gap; best=None
         for f in free:

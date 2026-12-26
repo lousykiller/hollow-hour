@@ -21,6 +21,8 @@ Materials: `wood panel oak bark` · `brass copper iron` · `velvet linen leather
 ## Pictures and writing
 `P.paint(key, w, h, (g, w, h) => {...})` draws on the one shared 2048 sheet and returns a rect for `card`/`flatCard`. Budget: about 256x320 for a hero portrait, 128 for small things; reuse keys for copies. `import { write, specks } from '../paint.js'` gives stroke handwriting in `ink`, `chalk` or `crayon`. Never use system fonts for in-world handwriting. Words players read live in `src/shared/text/world.js` under your zone's key.
 
+`P.fine(key, w, h, draw)` draws on a second, small sheet (1024x1280, full now) that belongs to the great clock, the one thing the opening film goes right up to. Its materials are `fine` (lit), `fineDecal` (lit, see-through) and `fineGlow` (its own light). Another hero close-up means growing that sheet: about 1 MB for every 200 rows.
+
 ## Light
 `P.candle(x,y,z)`, `P.lamp(x,y,z,[r,g,b],strength,reach,channel)` (0 follows candles and moon, 1 electric), `P.flame`, `P.halo`. Lamps are baked, cost nothing per frame, and must stay where they are. Use few and mean it: every view wants cold moonlight plus one warm place to look. All `fixtures.js` functions accept `P` in place of `C`.
 

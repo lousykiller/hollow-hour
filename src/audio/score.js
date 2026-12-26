@@ -133,15 +133,15 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
     const q = n.seq, ac = ctx(); if (!q || n.leaving) return; const [, a, z, , count] = index.tracks[n.k], len = (Math.min(z, q.b.from + q.b.duration) - a) / count;
     while (q.at < ac.currentTime + 1.2) {
       if (q.at < ac.currentTime) q.at = ac.currentTime + 0.03; // the phone was away for a while
-      q.i = n.k === 'hunt' ? rise(q, count) : next(q, count); const rate = 2 ** (q.key / 12), src = ac.createBufferSource(), g = ac.createGain(), d = len / rate, t = q.at; src.buffer = q.b; src.playbackRate.value = rate; src.connect(g); g.connect(n.lp);
+      q.i = n.k === 'hunt' ? rise(q, count) : next(q, count, n.k); const rate = 2 ** (q.key / 12), src = ac.createBufferSource(), g = ac.createGain(), d = len / rate, t = q.at; src.buffer = q.b; src.playbackRate.value = rate; src.connect(g); g.connect(n.lp);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.006); g.gain.setValueAtTime(1, t + d - 0.004); g.gain.linearRampToValueAtTime(0, t + d + 0.012); src.start(t, a - q.b.from + q.i * len); src.stop(t + d + 0.02);
       n.src = n.src.filter(x => x.till > ac.currentTime); src.till = t + d + 0.02; n.src.push(src); q.at = t + d; dealt.push(q.i); if (dealt.length > 40) dealt.shift();
     }
   }
-  function next(q, count) {
+  function next(q, count, k) {
     const last = q.i, before = q.was; q.was = last; q.run++;
     const pick = l => { l = l.filter(i => i !== last && (i !== before || rand() < 0.5)); return l.length ? l[Math.floor(rand() * l.length)] : before; };
-    if (count < 4) { if (q.run % 3 === 0 && q.key < 2) q.key++; else if (q.key === 2 && q.run % 3 === 0) q.key = 0; return last < 0 ? 0 : pick([...Array(count).keys()]); } // a fight: its passes, shuffled
+    if (!k.startsWith('chase') && k !== 'hunt-strike') { if (q.run % 3 === 0 && q.key < 2) q.key++; else if (q.key === 2 && q.run % 3 === 0) q.key = 0; return last < 0 ? 0 : pick([...Array(count).keys()]); } // a fight: its passes, shuffled
     if (last < 0) return close > 0.6 ? 1 : 0;
     if (last === 2) { q.key = 0; q.run = 1; return close > 0.4 ? 3 : pick([0, 1]); } // out of the quiet
     if (q.run > (close < 0.4 ? 3 : close < 0.75 ? 4 : 6) + Math.floor(rand() * 3)) return 2; // everything drops away but a heartbeat

@@ -18,4 +18,4 @@ const GLOW = { glowB: 0, glowE: 1, glowA: 2, glowW: 3, glowN: 4 };
 export const groupOf = m => m in DEF ? (DEF[m][4]?.gloss ? 'gloss' : 'solid') : m in GLOW ? 'glow' : m;
 export const idOf = m => MAT_ID[m] ?? GLOW[m] ?? 0;
 export const bothSides = m => !!DEF[m]?.[4]?.both;
-export const UNLIT = new Set(['glow', 'window', 'shaft', 'mirror', 'glowPaint']);
+export const UNLIT = new Set(['glow', 'window', 'shaft', 'mirror', 'glowPaint', 'fineGlow']);
