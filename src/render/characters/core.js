@@ -197,7 +197,7 @@ const spow = (v, p) => Math.sign(v) * Math.pow(Math.abs(v), p);
 let TESS = 1; const seg_ = (n, min) => TESS === 1 ? n : Math.min(n, Math.max(min, Math.round(n * TESS)));
 export const tess = (k, fn) => { const was = TESS; TESS = k; try { return fn(); } finally { TESS = was; } }, fine = fn => tess(Math.max(TESS, 0.8), fn); // fine: this part keeps its shape at any distance
 export const surface = (nu, nv, fn, o) => grid(seg_(nu, 6), seg_(nv, 2), fn, o);
-function grid(nu, nv, fn, { closed = true, flip = false, uvScale = [1, 1] } = {}) {
+export function grid(nu, nv, fn, { closed = true, flip = false, uvScale = [1, 1] } = {}) {
   const pos = [], uv = [], idx = [];
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) {
     const p = fn(i / nu, j / nv); pos.push(p[0], p[1], p[2]); uv.push(i / nu * uvScale[0], j / nv * uvScale[1]);

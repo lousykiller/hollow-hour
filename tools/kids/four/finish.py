@@ -60,90 +60,115 @@ def solid(Pv,Tv,col,bone): # the dark inside of a lot of hair
 def wv(a,k,b='hairA'): v=np.zeros(len(BONES)); v[ix['head']]=1-k; v[ix[b]]=k; return v
 def scalp(th,shrink=1,edge=-.004): # the skull above the hairline, pushed out to a thickness that dies at the edge
     k=np.array([p[2]>Hz-line(az(p))+edge for p in Hp]); T_=Ht[k[Ht].all(1)]; Pv,Tv,_=compact(Hp,T_); e=np.array([np.clip((p[2]-(Hz-line(az(p))))/.035,0,1) for p in Pv]); d=Pv-C0; d/=np.linalg.norm(d,axis=1,keepdims=True); return Pv+d*(th(Pv,d)*np.sqrt(e))[:,None]*shrink,Tv
-if KID=='dex': # a great red quiff in a few sculpted locks, short and close at the sides
-    red=lin('#8e3a16')**2.2; red2=lin('#cf6a28')**2.2; pick=lambda:red+(red2-red)*rng.random(); front=lambda q:np.clip((C0[1]+.02*HS-q[1])/(.10*HS),0,1); bn=lambda t:('head','hairA',min(1,t*1.1)*.7)
-    Pv,Tv=scalp(lambda Pv,d:.004+.004*np.clip((Pv[:,2]-(Hz-.075*HS))/.05,0,1),1,.006); solid(Pv,Tv,red*.36,wv(0,.0))
-    def side0(q,n): return n*.15+Y*.9-UP*.45
-    def sidef(p,d,t,n): return Y*(.8 if p[1]<C0[1]+.05*HS else .12)-UP*.7-n*.10
-    for ly in range(2):
-        for q in roots([135,70][ly],Z(lambda q:(not istop(q) or q[1]>C0[1]+.05*HS) and not (1.05<abs(az(q))<1.9 and q[2]<Hz-.088*HS) and q[2]>Hz-line(az(q))+.004+.012*ly,.0115+.002*ly)): lock(q,rng.uniform(.036,.050)*HS*(1.5 if q[2]>Hz-.09*HS else .78),rng.uniform(.018,.024)*HS*(1.35 if q[2]>Hz-.09*HS else 1),.0065*HS,3,side0,sidef,.0065+.004*ly,pick(),rng.uniform(.70,.95),sides=3,flat=1)
-    for q in roots(44,Z(lambda q:.7<abs(az(q))<2.4 and Hz-.095*HS<q[2]<Hz-.022*HS and abs(q[0])>.040*HS,.012)): lock(q,rng.uniform(.060,.080)*HS,rng.uniform(.024,.034)*HS,.008*HS,4,side0,sidef,.013,pick(),rng.uniform(.66,.9),sides=3,flat=1) # the brushed back band under the quiff
-    rng=np.random.default_rng(int(os.environ.get('QSEED','4'))) # the quiff has a seed of its own, so nothing else can change his hair
-    def top0(q,n): f=front(q); return n*(.8+.5*f)+Y*(.55-1.05*f)-X_*.18*f
-    def topf(p,d,t,n): return Y*(1.15 if t>.20 else .1)+UP*(.95-2.0*t)+X_*(.70*(t>.15)+.10*np.sign(p[0]))
-    R=[]
-    for iy in range(7):
-        for ixx in range(6 if iy%2 else 5): # rows from the brow to the crown
-            x=((ixx+.5)/(6 if iy%2 else 5)-.5)*2*.062*HS; y=C0[1]+(-.088+.024*iy)*HS; h_=tree.ray_cast(Vector((x,y,Hz+.1)),Vector((0,0,-1)))
-            if h_[0] is None: continue
-            q=np.array(h_[0]); 
-            if q[2]<Hz-line(az(q))+.010*HS: continue
-            R.append((iy,q))
-    for i,a in enumerate(np.linspace(-1.02,1.02,10)): # the front row springs from the hairline itself
-        z=Hz-line(a)+.003; h_=tree.ray_cast(Vector((np.sin(a)*.3,C0[1]-np.cos(a)*.3,z)),Vector((-np.sin(a),np.cos(a),0)))
-        if h_[0] is not None: R.append((-1,np.array(h_[0])))
-    for iy,q in sorted(R,key=lambda a:-a[0]):
-        for j_ in range(2): # each root carries a broad lock and a narrower one riding on it, never quite the same way
-            f=front(q); tw=rng.normal(0,.16); fd=lambda p,d,t,n,tw=tw:topf(p,d,t,n)+X_*tw+Y*abs(tw)*.4; k_=.78 if j_ else 1; lock(q+rng.normal(0,.004,3)*[1,1,0],(.078+.112*f**1.1)*HS*rng.uniform(.84,1.10),rng.uniform(.042,.056)*HS*(.55 if j_ else 1),(.0075+.003*f)*HS,7,top0,fd,.012+.014*f+.007*j_,red*.45+red2*.55+(red2-red)*rng.uniform(-.18,.25),rng.uniform(.88,1.06)*(1.0 if j_ else .86),bn,sides=5 if not j_ else 3,flat=j_)
-    for q in roots(24,Z(lambda q:istop(q),.004)): f=front(q); card(q,(.065+.085*f)*HS,rng.uniform(.008,.013),6,top0,topf,.024+.012*f,pick(),rng.uniform(.8,1.1),bn) # a few loose hairs
-    for q in roots(70,Z(lambda q:abs(q[2]-(Hz-line(az(q))))<.010 and abs(az(q))>2,.004)): card(q,.020*HS,.010,2,side0 if not istop(q) else top0,sidef,.003,pick(),.7)
-elif KID=='milo': # a storm of fat curls, blown one way
-    c1,c2=lin('#3f2616')**2.2,lin('#85572f')**2.2; wind=np.array([-.55,.25,.1]); bn=lambda t:('head','hairA',min(1,t)*.6); pick=lambda k=1:c1+(c2-c1)*np.clip(rng.normal(.5,.2),0,1)*k
-    Pv,Tv=scalp(lambda Pv,d:.006+.012*np.clip((Pv[:,2]-(Hz-.13*HS))/.10,0,1),1,.004); solid(Pv,Tv,c1*.5,wv(0,.0)); rng=np.random.default_rng(int(os.environ.get('QSEED','1')))
-    def d0(q,n): return n*.9+UP*.25+rng.normal(0,.30,3)
-    def fl(p,d,t,n): return d*.45+n*(.55-1.1*t)+wind*(.4+t)-UP*(.45*t)
-    for q in roots(95,Z(lambda q:q[2]<Hz-.07*HS and not (1.05<abs(az(q))<1.9 and q[2]<Hz-.115*HS),.0125)): lock(q,rng.uniform(.040,.055)*HS,rng.uniform(.018,.024)*HS,.011*HS,4,lambda q,n:n*.5+wind*.6-UP*.4,lambda p,d,t,n:d*.4-UP*.5+wind-n*.1,.008,pick(.8),rng.uniform(.62,.86),bn,sides=3,flat=1,curl=.004*HS,turns=2)
-    for ly in range(2):
-        for q in roots([82,70][ly],Z(lambda q:q[2]>Hz-line(az(q))+.008 and q[2]>Hz-.115*HS,[.016,.019][ly])): h=np.clip((q[2]-(Hz-.14*HS))/(.12*HS),0,1); lock(q,(.056+.044*h)*HS*rng.uniform(.85,1.2),rng.uniform(.022,.029)*HS,rng.uniform(.018,.023)*HS,9,d0,fl,.010+.016*ly*h,pick(),rng.uniform(.80,1.1)*(.84+.16*ly),bn,sides=4,curl=rng.uniform(.013,.018)*HS,turns=4.3,blunt=1)
-    for q in roots(26,Z(lambda q:q[2]>Hz-line(az(q))+.012,.006)): card(q,.085*HS*rng.uniform(.8,1.2),.012*HS,7,d0,fl,.022,pick(),rng.uniform(.7,1.1),bn,None,.010*HS)
-elif KID=='sage': # a cloud of small curls, tied back from her face with a green scarf
-    c1,c2=lin('#38231c')**2.2,lin('#8f6049')**2.2; pick=lambda:c1+(c2-c1)*np.clip(rng.normal(.45,.22),0,1)
-    def th(Pv,d): a=np.arctan2(d[:,2],-d[:,1]); back=np.clip((a-1.0)/.55,0,1); back=back*back*(3-2*back); return HS*(.010+.080*back*(1-.35*np.clip(-d[:,2],0,1))+.004*np.sin(d[:,0]*17+3)*back+.004*np.sin(d[:,2]*19)*back)
-    Pv,Tv=scalp(th); solid(Pv-(Pv-C0)*.065,Tv,c1*1.0,wv(0,.35)); N_=vnormals(Pv,Tv); a_=np.linalg.norm(np.cross(Pv[Tv[:,1]]-Pv[Tv[:,0]],Pv[Tv[:,2]]-Pv[Tv[:,0]]),axis=1); Pts=[]
-    for i in rng.choice(len(Tv),4000,p=a_/a_.sum()):
-        b=rng.dirichlet((1,1,1)); p=b@Pv[Tv[i]]
-        if all(np.linalg.norm(p-o)>.0176*HS for o in Pts): Pts.append(p)
-    print('curls',len(Pts))
-    for p in Pts: # each a plump little comma of hair
-        out=p-C0; h=np.linalg.norm(out); out/=h; big=np.clip((h/HS-.10)/.05,.45,1); u=np.cross(out,rng.normal(size=3)); u/=np.linalg.norm(u); v=np.cross(out,u); R=.0168*HS*big*rng.uniform(.85,1.2); r=.0132*HS*big; seg,sd=4,3; L=rng.uniform(3.6,4.8); c_=pick(); tn=rng.uniform(.8,1.12); o=len(HP); CARD.append(-len(HT)-1); LOCK[len(CARD)-1]=(o,seg,sd,0)
-        for g in range(seg+1):
-            t=g/seg; a=t*L; cc=p+(u*np.cos(a)+v*np.sin(a))*R+out*(.008+.007*t)*HS; tg=-u*np.sin(a)+v*np.cos(a); s1=np.cross(tg,out); pr=np.interp(t,[0,.2,.7,1],[.55,1,.85,.2])
-            for k in range(sd+1): b=2*np.pi*k/sd; m=s1*np.sin(b)+out*-np.cos(b); HP.append(cc+m*r*pr); nn=m*.75+out*.5; HN.append(nn/np.linalg.norm(nn)); HU.append(((2+.04+.46*(np.sin(b)+1))/4,1-(.05+t*.5))); HW.append(wv(0,.35+.25*big)); HC_.append(c_*tn*(.45+.55*np.clip(.5-np.cos(b)*.6,0,1)))
-        for g in range(seg):
-            for k in range(sd): a=o+g*(sd+1)+k; b=a+sd+1; HT.extend([(a,a+1,b),(a+1,b+1,b)])
-    for q in roots(64,Z(lambda q:q[1]<C0[1]-.015*HS,.0115)): lock(q,rng.uniform(.045,.060)*HS,.017*HS,.007*HS,3,lambda q,n:Y+UP*.6+n*.1,lambda p,d,t,n:Y*.9+UP*.2-n*.2,.005,pick(),rng.uniform(.7,.95),sides=3,flat=1) # combed back under it
-else: # ivy: heavy, straight, black, over one eye
-    c1,c2=lin('#1b1826')**2.2,lin('#4c4668')**2.2; pick=lambda:c1+(c2-c1)*np.clip(rng.normal(.45,.2),0,1); cutz=EC[2]-.088*HS; brow=EC[2]+.018*HS; tall=lambda t:('head','hairB',.55*max(0,t-.35)/.65)
-    Pv,Tv=scalp(lambda Pv,d:.006*np.ones(len(Pv)),1,.003); solid(Pv,Tv,c1*.5,wv(0,.0)); rng=np.random.default_rng(int(os.environ.get('QSEED','1')))
-    def dn(q,n): o=q-(C0+np.array([0,.005,.09*HS])); o[2]=0; o/=max(np.linalg.norm(o),1e-6); return o*.8+n*.30-UP*.25
-    def fall(p,d,t,n):
-        a=np.clip((Hz-.075*HS-p[2])/(.05*HS),0,1); o=p-C0; o[2]=0; o/=np.linalg.norm(o); q=d-n*(d@n)*.6; return q*(1-a)*.8-UP*(.55+.9*a)+o*.10*(1-a)-o*.13*a
-    side=lambda q:abs(az(q))>.95
-    for ly in range(3):
-        for q in roots([46,42,30][ly],Z(lambda q:side(q) and q[2]>Hz-[.15,.10,.060][ly]*HS,[.017,.019,.021][ly])): z1=cutz+rng.normal(0,.004)-.012*np.cos(az(q)); lock(q,(q[2]-z1)*1.20+.02,rng.uniform(.034,.046)*HS,.009*HS,7,dn,fall,.008+.008*ly,pick(),rng.uniform(.82,1.08)*(.74+.13*ly),tall,sides=3,flat=1,stop=z1,blunt=1)
-    for ly in range(2): # the fringe: brow length on her right, past the eye on her left
-        for q in roots([20,17][ly],Z(lambda q:abs(az(q))<1.0 and q[1]<C0[1]+.02 and q[2]>Hz-.07*HS,.0125)): k=np.clip((q[0]+.012)/.05,0,1); z1=brow*(1-k)+(EC[2]-.014*HS)*k+rng.normal(0,.003); lock(q,(q[2]-z1)*1.16+.012,rng.uniform(.026,.034)*HS,.008*HS,6,lambda q,n:-Y*.8+n*.45+X_*.35*(q[0]>-.02),lambda p,d,t,n:(d-n*(d@n)*.5)*.6-UP*(.5+.9*t)-Y*.45*(1-t)+X_*.16*(1-t)*(p[0]>-.02),.010+.007*ly,pick(),rng.uniform(.85,1.1)*(.82+.14*ly),lambda t:('head','hairB',.25*t),sides=3,flat=1,stop=z1,blunt=.5)
-    for q in roots(40,Z(lambda q:side(q) and q[2]>Hz-.12*HS,.006)): z1=cutz+rng.normal(-.004,.006); card(q,(q[2]-z1)*1.2+.02,.010*HS,7,dn,fall,.024,pick(),rng.uniform(.8,1.1),tall,None,0,z1) # loose hairs
-    bc=np.array([0,C0[1]+.045*HS,Hz+.024*HS]); R=.040*HS; na,nb_=12,8; Bp=[bc+R*.90*np.array([np.sin(v)*np.cos(u),np.sin(v)*np.sin(u),np.cos(v)*.9]) for v in np.linspace(.05,np.pi-.05,nb_) for u in np.linspace(0,2*np.pi,na,endpoint=False)]; Bt=[t for i in range(nb_-1) for k in range(na) for t in((i*na+k,(i+1)*na+k,i*na+(k+1)%na),(i*na+(k+1)%na,(i+1)*na+k,(i+1)*na+(k+1)%na))]; solid(np.array(Bp),np.array(Bt),c1*.6,wv(0,.3))
-    for i in range(26): # the knot: fat straps wound round it
-        ax_=rng.normal(size=3)*[.7,.7,1]; ax_/=np.linalg.norm(ax_); u=np.cross(ax_,rng.normal(size=3)); u/=np.linalg.norm(u); v=np.cross(ax_,u); L=rng.uniform(1.6,2.6); w=rng.uniform(.018,.026)*HS; h=rng.uniform(-.5,.5); cc=pick()*rng.uniform(.8,1.1); seg,sd=7,3; o=len(HP); CARD.append(-len(HT)-1); LOCK[len(CARD)-1]=(o,seg,sd,1)
-        for g in range(seg+1):
-            t=g/seg; a=t*L; ct=(u*np.cos(a)+v*np.sin(a))*np.sqrt(1-h*h)+ax_*h; pr=np.interp(t,[0,.2,.8,1],[.25,1,1,.25]); r_=R*(.94+.05*(i%3)/2)
-            for k in range(sd+1): b=np.pi/2+np.pi*k/sd; x_,y_=np.sin(b),-np.cos(b); HP.append(bc+ct*(r_+y_*.007*HS*pr)+ax_*x_*w/2*pr); nn=ct*(.4+y_)+ax_*x_*.8; HN.append(nn/np.linalg.norm(nn)); HU.append(((2+.04+.46*(x_+1))/4,1-(.05+t*.7))); HW.append(wv(0,.3)); HC_.append(cc*(.55+.45*y_))
-        for g in range(seg):
-            for k in range(sd): a=o+g*(sd+1)+k; b=a+sd+1; HT.extend([(a,a+1,b),(a+1,b+1,b)])
+HB=json.load(open(W+KID+'-hairbox.json')); HULL=json.load(open(W+KID+'-hull.json')); UB=lambda x,y:((512+x)/1024,1-(424+y)/1024); OPQ=UB(507,551)
+_a=np.arange(-90,271,5); _g=lambda v,deg:np.interp((np.asarray(deg)+90)%360-90,_a,HULL[v]); from scipy.ndimage import median_filter as mf1
+def _side(f,lo): # radius against height angle; below `lo` degrees the picture shows face or cloth there, so the last good number holds
+    e=np.arange(-90,91,5.); v=np.array([f(x) for x in e]); v=mf1(v,3); v[e<lo]=v[e>=lo][0]; return e,v
+E_=dict(milo=(-35,15,-40),sage=(-10,45,-25),dex=(0,25,-35),ivy=(-40,10,-40))[KID] # sides, front, back
+RX=_side(lambda e:np.median([_g('front',e),_g('front',180-e),_g('back',e),_g('back',180-e)]),E_[0]); RF=_side(lambda e:np.median([_g('left',180-e),_g('right',e)]),E_[1]); RB=_side(lambda e:np.median([_g('left',e),_g('right',180-e)]),E_[2])
+def hull(d): # how far out the hair goes in this direction, from the pictures
+    e=np.degrees(np.arcsin(np.clip(d[2],-1,1))); h=d[0]**2+d[1]**2+1e-9; wx=d[0]**2/h; return wx*np.interp(e,*RX)+(1-wx)*np.interp(e,*(RF if d[1]<0 else RB))
+unit=lambda v:v/max(np.linalg.norm(v),1e-9)
+def _rs(d): h_=tree.ray_cast(Vector(C0+d*.5),Vector(-d)); return np.linalg.norm(np.array(h_[0])-C0) if h_[0] is not None else .1
+def rskull(d): # an ear is not part of the skull
+    r=_rs(d); h=np.hypot(d[0],d[1]); return min(r,1.03*_rs(unit(np.array([d[0]/h*.94,d[1]/h*.94,.34])))) if d[2]<.30 and h>.3 and 1.1<abs(np.arctan2(d[0],-d[1]))<2.4 else r
+def pts(P): v=np.array(P)-C0; r=np.linalg.norm(v,axis=1); return v/r[:,None],r
+def bez(a,b,c,n): t=np.linspace(0,1,n+1)[:,None]; return (1-t)**2*a+2*t*(1-t)*b+t*t*c
+if KID=='ivy': # the knot on top is not the shape of her head
+    _t=rskull(np.array([0,0,1.]))+.030*HS; _w=lambda R_:(R_[0],np.where(R_[0]>38,R_[1][list(R_[0]).index(35)]+(_t-R_[1][list(R_[0]).index(35)])*np.clip((R_[0]-35)/45,0,1)**.8,R_[1])); RX,RF,RB=_w(RX),_w(RF),_w(RB)
+if KID=='dex': hull=lambda d:rskull(d)+HS*(.017+.013*np.clip(d[1]+.2,0,1)+.022*np.clip(d[2]-.2,0,1))
+print('hull',[round(float(hull(np.array(v,float)/np.linalg.norm(v))),3) for v in((0,0,1),(1,0,0),(0,1,0),(0,-1,1),(1,0,1))])
+def strip(D,Rd,w,box,col,bone,roll=0.,nmix=.5,bow=.0,flip=None): # a card along a path given as directions from the middle of the skull and distances out
+    o=len(HP); n=len(D); CARD.append(len(HT)); x,y,bw,bh=HB[box]; P_=C0+D*Rd[:,None]; tg=np.gradient(P_,axis=0); flip=rng.random()<.5 if flip is None else flip; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P_,axis=0),axis=1))]; L/=L[-1]
+    for i in range(n):
+        t=L[i]; d=unit(tg[i]); out=D[i]; sd=unit(np.cross(d,out)); up=unit(np.cross(sd,d)); up=up if up@out>0 else -up; r=roll if np.isscalar(roll) else roll[i]; sd=sd*np.cos(r)+up*np.sin(r); nn=unit(up*nmix+out*(1-nmix)); ww=w if np.isscalar(w) else w[i]
+        for s in(-1,1):
+            HP.append(P_[i]+sd*s*ww/2-up*bow*ww); HU.append(UB(x+bw*(.5+.5*s*(-1 if flip else 1)),y+bh*t)); HN.append(unit(nn+sd*s*.35)); b0,b1,k=bone(t); v=np.zeros(len(BONES)); v[ix[b0]]=1-k; v[ix[b1]]+=k; HW.append(v); HC_.append(np.array(col)*np.ones(3)*(.62+.38*min(1,t*2.2)))
+        if i<n-1: a=o+i*2; HT.extend([(a,a+1,a+2),(a+1,a+3,a+2)])
+def slerp(a,b,t): w=np.arccos(np.clip(a@b,-1,1)); return a if w<1e-5 else unit((np.sin((1-t)*w)*a+np.sin(t*w)*b)/np.sin(w))
+def grow(d0,g,ln,seg,layer,ease=.6,r0=None,sag=0.): # from the skull at d0 out to its layer, drifting along g for ln metres
+    D=[]; Rd=[]; d=unit(d0); r=rskull(d)-.004 if r0 is None else r0
+    for i in range(seg+1):
+        t=i/seg; H_=hull(d); rs=max(rskull(d)-.002,0) if i else r; D.append(d); Rd.append(max(rs+(H_*layer-rs)*min(1,t**ease),rs+.004 if i else 0)); g_=(g(t,d) if callable(g) else g)-UP*sag*t; g_=g_-d*(g_@d); d=unit(d+g_*ln/seg/max(Rd[-1],.05))
+    return np.array(D),np.array(Rd)
+def shell(k,cond,col,bone,smooth_=0,tex=None): # the dark inside: the skull pushed out under all that hair
+    kp=np.array([p[2]>Hz-line(az(p))+.002 and cond(unit(p-C0)) for p in Hp]); T_=Ht[kp[Ht].all(1)]; Pv,Tv,_=compact(Hp,T_); q=np.array([np.clip((p[2]-(Hz-line(az(p))))/(.045*HS),0,1) for p in Pv]); d=Pv-C0; l=np.linalg.norm(d,axis=1); d/=l[:,None]; h=np.array([hull(x) for x in d]); r=np.maximum(l+.003,l+(h*k-l)*q**.7); solid(C0+d*r[:,None],Tv,col,bone)
+    if tex: # strands on it too, running the way they grow
+        x,y,bw,bh=HB[tex]; tw=lambda a:np.abs((a%2)-1); u=tw(np.arctan2(d[:,0],-d[:,1])*2.6); v=tw(np.arccos(np.clip(d[:,2],-1,1))*.9); HU[-len(d):]=[UB(x+bw*(.30+.40*a),y+bh*(.06+.50*b)) for a,b in zip(u,v)]
+def scatter(n,ok,gap): # directions spread over the head
+    out=[]; tr=0
+    while len(out)<n and tr<n*400:
+        tr+=1; d=unit(rng.normal(size=3)); 
+        if ok(d) and all(d@o<np.cos(gap) for o in out): out.append(d)
+    print('  spread',len(out),'of',n); return out
+hz=lambda d:(C0+d*rskull(d))[2]-(Hz-line(az(C0+d))) # metres above the hairline
+aa=lambda d:abs(np.arctan2(d[0],-d[1])); rng=np.random.default_rng(int(os.environ.get('QSEED','2')))
+if KID=='milo': # springy ringlets of every size, falling where they like
+    clear=lambda d:(aa(d)<.95 and d[2]<.36) or (aa(d)<1.98 and d[2]<-.10) or (aa(d)<2.15 and d[2]<-.42)
+    bn=lambda t:('head','hairA',min(1,t)*.6); shell(.74,lambda d:not clear(d) and (aa(d)>1.9 or hz(d)>.012),(.16,.13,.12),wv(0,.15))
+    ok=lambda d:hz(d)>.004 and not (.95<aa(d)<1.75 and hz(d)<.022*HS)
+    for ly,(n,gap,layer,w,ln,bx) in enumerate([(110,.18,.84,.070,.10,('s0','s1','s2','r1')),(120,.175,.98,.066,.13,('r0','r0','r1','r2','s0','s1','s2')),(105,.185,1.08,.058,.12,('r0','r1','r2','r3','s1'))]):
+        for d in scatter(n,ok,gap):
+            a=rng.random()*6.28; e1=unit(np.cross(d,UP+.01)); e2=np.cross(d,e1); g=e1*np.cos(a)+e2*np.sin(a)-UP*.75+np.array([.2,0,0])
+            if aa(d)<.8 and d[2]<.75: g=np.array([rng.normal(0,.7)+.2,-.5,-.15 if rng.random()<.5 else .3])
+            b=str(rng.choice(bx)); sw=b[0]=='s'; k_=dict(r0=1.15,r1=1.05,r2=.9,r3=.75).get(b,1.55); D,Rd=grow(d,g,ln*rng.uniform(.8,1.2)*(.75 if sw else 1),5 if not sw else 2,layer*rng.uniform(.95,1.05),.5)
+            for q in(UP*.6+np.array([rng.normal(0,.8),.3,0]),Y+UP*.3): 
+                if any(clear(x) for x in D): D,Rd=grow(d,q,ln*.8,4,layer,.5)
+            if any(clear(x) or (aa(x)<2.35 and x[2]<-.50) for x in D): continue
+            strip(D,Rd,w*rng.uniform(.9,1.2)*k_,b,rng.uniform(.80,1.2)*[.50,.82,1.12][ly],bn,rng.uniform(-.6,.6) if not sw else rng.uniform(-.25,.25),bow=.06 if sw else 0)
+    for d in scatter(26,lambda d:ok(d) and d[2]>-.35 and not (aa(d)<.9 and d[2]<.6),.25): a=rng.random()*6.28; e1=unit(np.cross(d,UP+.01)); e2=np.cross(d,e1); D,Rd=grow(d,(e1*np.cos(a)+e2*np.sin(a))-UP*.4,.085,5,1.17*rng.uniform(.96,1.04),.8,r0=hull(d)*.85); (None if any(clear(x) for x in D) else strip(D,Rd,rng.uniform(.024,.034),str(rng.choice(['r5','r4','r3'])),rng.uniform(.9,1.2),bn,rng.uniform(-.5,.5))) # the ones that spring out
+    for x0,x1,z1,rr,w_ in((.012,-.006,.040,.0085,.010),(.060,.056,.050,.007,.009),(-.048,-.058,.054,.0075,.009)): # three that fall on his forehead, each a loose spring
+        k=HS/1.3; a0=np.array([x0*k,EC[1]-.018*k,Hz-.052*k]); a1=np.array([x1*k,EC[1]-.030*k,EC[2]+z1*k]); t=np.linspace(0,1,19); ph=t*4.6*np.pi; g_=np.minimum(1,t*4)*rr*k; P_=a0+(a1-a0)*t[:,None]+np.c_[np.cos(ph)*g_,-np.abs(np.sin(ph*.5))*0+np.sin(ph)*g_*.7,np.sin(ph)*g_*.35]; D,Rd=pts(P_); Rd=np.array([max(r,rskull(d)+.006) for d,r in zip(D,Rd)]); strip(D,Rd,w_*k*np.interp(t,[0,.7,1],[1.1,1,.45]),'solid',1.0,bn,0,nmix=.7)
+elif KID=='sage': # a cloud of small tight coils, let go behind her scarf
+    a_=lambda d:np.arctan2(d[2],-d[1]); ok=lambda d:a_(d)>1.16 or a_(d)<-2.6; bn=lambda t:('head','hairA',.35+.25*t); shell(.80,lambda d:a_(d)>1.10 or a_(d)<-2.55,(.20,.17,.16),wv(0,.35))
+    for ly,(n,gap,layer,w,ln,bx) in enumerate([(120,.17,.90,.075,.085,('s0','s1','s2')),(150,.155,.97,.060,.085,('r0','r1','r2','r3','s1','s2')),(130,.17,1.02,.050,.075,('r1','r2','r3','r4','s0'))]):
+        for d in scatter(n,ok,gap):
+            a=rng.random()*6.28; e1=unit(np.cross(d,UP+.01)); e2=np.cross(d,e1); g=(e1*np.cos(a)+e2*np.sin(a))*.8-UP*.75; b=str(rng.choice(bx)); sw=b[0]=='s'; D,Rd=grow(d,g,ln*rng.uniform(.8,1.2)*(.8 if sw else 1),2 if sw else 3,layer*rng.uniform(.96,1.04),.6,r0=hull(d)*(.80 if not sw else .86))
+            if not all(ok(x) for x in D[1:]): D,Rd=grow(d,Y+UP*.4,ln*.7,2,layer,.6,r0=hull(d)*.86)
+            strip(D,Rd,w*rng.uniform(.9,1.2)*(1.1 if sw else 1),b,rng.uniform(.78,1.15)*[.55,.85,1.12][ly],bn,rng.uniform(-.5,.5))
+    for d in scatter(60,lambda d:hz(d)>.001 and a_(d)<1.2 and a_(d)>.2 and hz(d)<.030*HS,.11): D,Rd=grow(d,Y+UP*.6,.055,2,0,1); strip(D,Rd+.004,.030,str(rng.choice(['r0','r2','r3'])),rng.uniform(.6,.85),lambda t:('head','hairA',0),0) # combed back under it
+elif KID=='dex': # swept up and over, with the light in it
+    bn=lambda t:('head','hairA',min(1,t*1.1)*.7); b0=lambda t:('head','hairA',.1*t); shell(.955,lambda d:1,(.74,.65,.60),wv(0,.0)); near=lambda d:.85<aa(d)<1.95; topz=lambda d:d[2]>.46 and d[1]<.66 and abs(d[0])<.66
+    for ly,(n,gap,lift) in enumerate([(250,.09,.985),(230,.095,1.04)]): # short and brushed back at the sides, down at the back
+        for d in scatter(n,lambda d:hz(d)>.004+.010*ly+.014*(d[1]>.3) and not (d[2]>.66 and d[1]<.35 and abs(d[0])<.6) and not (1.2<aa(d)<1.85 and hz(d)<.024*HS),gap): f=np.clip((d[1]+.1)/.6,0,1); D,Rd=grow(d,lambda t,q:Y*(1.0-f)-UP*((.35+1.0*f) if not (near(q) and q[2]<.35) else -.05)+X_*.12*rng.normal(),rng.uniform(.042,.058)*(1+.5*(d[2]>.2)-.25*(hz(d)<.03)),3,lift*rng.uniform(.985,1.02),.7,r0=hull(d)*.94); (strip if not any(1.15<aa(x)<1.88 and hz(x)<.014*HS for x in D) else (lambda *a,**k:None))(D,Rd,rng.uniform(.028,.040),str(rng.choice(['s0','s1','s2','s3'])),rng.uniform(.75,1.05)*(.74+.22*ly),b0,rng.uniform(-.2,.2),bow=.03)
+    for d in scatter(70,lambda d:.002<hz(d)<.035*HS and aa(d)<1.15,.10): D,Rd=grow(d,UP*1.+Y*.5+X_*.45,rng.uniform(.05,.07),4,1.02,.5,r0=rskull(d)-.002); strip(D,Rd,rng.uniform(.030,.042),str(rng.choice(['s0','s1','s2','s3'])),rng.uniform(.80,1.),b0,rng.uniform(-.2,.2),bow=.04) # combed up from the hairline
+    top=scatter(150,lambda d:hz(d)>.002 and topz(d),.10)
+    for d in sorted(top,key=lambda d:-d[1]): # the quiff: up off the forehead, over to his left and back, ends flying
+        q=C0+d*(rskull(d)-.002); f=np.clip((.40-d[1])/.95,0,1); k=HS/1.3
+        for ly in range(2 if rng.random()<.75 else 1):
+            h=(.034+.066*f)*k*rng.uniform(.80,1.08)*(1 if ly==0 else 1.12); dx=(.050+.030*f+.018*ly)*k*rng.uniform(.6,1.25); dy=(.052-.012*f)*k*rng.uniform(.7,1.3); lf=np.clip(-d[0]/.5,0,1); dx*=1-.45*lf; a=q+np.array([-.012*k*f-.022*k*lf+dx*.05,-(.030*f-.006)*k,h*1.25]); e=q+np.array([dx,dy,h*(.80+.18*rng.normal())]); w=(.050 if ly==0 else .036)*k*rng.uniform(.85,1.2); D,Rd=pts(bez(q,a,e,6)); strip(D,Rd,w*np.interp(np.linspace(0,1,7),[0,.4,1],[.75,1,.9]),str(rng.choice(['r0','r1','r2','r3'] if ly==0 else ['r1','r3','r4','r2'])),rng.uniform(.80,1.12)*(.84+.16*ly),bn,rng.uniform(-.45,.45),nmix=.6,bow=.08)
+else: # straight and heavy, cut in one line, with both eyes clear
+    tall=lambda t:('head','hairB',.55*max(0,t-.35)/.65); cutz=C0[2]+min(_g('front',v)*np.sin(np.radians(v)) for v in(-50,-45,-40)); shell(.90,lambda d:1,(.42,.42,.46),wv(0,.0)); print('cut',cutz,EC[2])
+    crown=unit(np.array([0,.30,1.])); 
+    def fall(ph,layer,z1,seg=9,s0=0.,spread=1.): # from the crown, over the round of the head and down
+        out=np.array([np.sin(ph),-np.cos(ph),0.]); D=[]; Rd=[]; hi_e=1.25; 
+        for t in np.linspace(s0,1,220): e=hi_e-t*(hi_e+1.05); d=slerp(crown,unit(out*np.cos(e)+UP*np.sin(e)),min(1,t*3.2+.05)) ; r=max(hull(d)*layer,rskull(d)+.004) if e>-.9 else hull(d)*layer; D.append(d); Rd.append(r); 
+        D=np.array(D); Rd=np.array(Rd); z=(C0+D*Rd[:,None])[:,2]; k=np.argmax(z<z1) or len(z)-1; P_=(C0+D*Rd[:,None])[:k+1]; L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P_,axis=0),axis=1))]; q=np.stack([np.interp(np.linspace(0,L[-1],seg+1),L,P_[:,c]) for c in range(3)],-1); q[-2:,2]=np.minimum(q[-2:,2],q[-3,2]); v=q-C0; r=np.linalg.norm(v,axis=1); return v/r[:,None],r
+    for ly,(n,layer,w,bx) in enumerate([(24,.88,.075,('r0','r1')),(27,.94,.066,('r0','r1','r2')),(28,.99,.056,('r0','r1','r2')),(14,1.004,.030,('r3',))]):
+        for i in range(n):
+            ph=(i+.5+rng.normal(0,.2))/n*2*np.pi; a=abs((ph+np.pi)%(2*np.pi)-np.pi)
+            short=a<.83+.02*ly and np.sin(ph)>0 and a>.50 and ly>0 # her left temple, above the eye: closes the gap between fringe and side
+            if a<.83+.02*ly and not short: continue
+            D,Rd=fall(ph,layer*rng.uniform(.985,1.012),(EC[2]+.030+.05*(.83-a)) if short else cutz+rng.normal(0,.004)-.004*np.cos(a)); strip(D,Rd,w*np.interp(np.linspace(0,1,len(D)),[0,.3,1],[.45,.9,1.12]),str(rng.choice(bx)),rng.uniform(.82,1.1)*(.80+.07*ly),tall,rng.normal(0,.10),bow=.02)
+    F0,F1=HS/1.36,EC[2]
+    for ly,(n,lift,w) in enumerate([(10,.008,.050),(11,.015,.044),(8,.021,.028)]): # the fringe: parted high on her right, swept across to her left, ending over the brow and past the outside of the eye
+        for i in range(n):
+            s=np.clip((i+.5+rng.normal(0,.25))/n,0,1); a0=np.array([(-.034+.012*s)*F0,C0[1]-(.070-.035*s)*F0,Hz-.004]); xe=(-.044+.158*s)*F0; ze=F1+np.interp(s,[0,.12,.3,.6,.8,1],[.058,.040,.030,.024,.012,-.030])*F0; ye=np.interp(abs(xe)/F0,[0,.05,.085,.115],[EC[1]-.040*F0,EC[1]-.032*F0,EC[1]+.004*F0,EC[1]+.050*F0]); e=np.array([xe,ye,ze]); m=np.array([(-.034+.075*s**1.2)*F0,EC[1]-(.050-.02*s)*F0,F1+(.090+.030*s)*F0]); D,Rd=pts(bez(a0,m,e,8)); Rd=np.array([max(r,rskull(d)+lift) for d,r in zip(D,Rd)])+lift*.5; strip(D,Rd,w*np.interp(np.linspace(0,1,9),[0,.5,1],[.55,1,.75]),str(rng.choice(['r0','r1','r2'] if ly<2 else ['r3'])),rng.uniform(.85,1.1)*(.80+.10*ly),lambda t:('head','hairB',.25*t),rng.normal(0,.08),bow=.02)
+    bc=np.array([0,C0[1]+.045*HS,Hz+.030*HS]); R=.044*HS; na,nb_=12,8; Bp=[bc+R*.86*np.array([np.sin(v)*np.cos(u),np.sin(v)*np.sin(u),np.cos(v)*.9]) for v in np.linspace(.05,np.pi-.05,nb_) for u in np.linspace(0,2*np.pi,na,endpoint=False)]; Bt=[t for i in range(nb_-1) for k in range(na) for t in((i*na+k,(i+1)*na+k,i*na+(k+1)%na),(i*na+(k+1)%na,(i+1)*na+k,(i+1)*na+(k+1)%na))]; solid(np.array(Bp),np.array(Bt),(.4,.4,.44),wv(0,.3)); C1=C0
+    for i in range(34): # the knot: hanks wound round it, and a few ends that got away
+        ax_=unit(rng.normal(size=3)*[.7,.7,1]); u=unit(np.cross(ax_,rng.normal(size=3))); v=np.cross(ax_,u); L_=rng.uniform(1.6,2.8); h=rng.uniform(-.45,.45); D=np.array([unit((u*np.cos(a)+v*np.sin(a))*np.sqrt(1-h*h)+ax_*h) for a in np.linspace(0,L_,7)]); C0=bc; loose=i>27; strip(D,R*np.linspace(.96,1.30,7) if loose else np.full(7,R*(.93+.09*(i%3)/2))*np.array([.88,1,1.02,1.03,1.02,1,.88]),.010 if loose else rng.uniform(.026,.036)*HS/1.3,'r3' if loose else str(rng.choice(['r0','r1'])),rng.uniform(.85,1.15),lambda t:('head','hairA',.3),0,bow=.03); C0=C1
 HP,HN,HU,HW,HC_=map(np.array,(HP,HN,HU,HW,HC_)); HT=np.array(HT); print('hair tris',len(HT),time.time()-t0)
 # brows and lashes share the strand sheet
 fr_parts=[]
-BOX=json.load(open(W+'sheet.json')); BC=dict(dex='#5a2e18',milo='#2c1a10',sage='#1d1210',ivy='#17141c')[KID]
-for (o,box,col,sc) in(('brow',BOX[KID],lin(BC)**2.2,1),('lash',BOX['lash'],np.array([.03,.016,.010]),1)):
+for (o,box,col,sc) in(('lash',HB['lash'],np.ones(3),1),):
     F=fr[o]; P_,U_,T_,L_=F['a']; lo_,hi_=U_[L_].reshape(-1,2).min(0),U_[L_].reshape(-1,2).max(0)
+    if LK and o=='brow': continue # painted on, from the picture
     if Tn and o=='brow': # bolder brows
         P_=P_.copy()
         for sg_ in(-1,1): k=P_[:,0]*sg_>0; c_=P_[k].mean(0); P_[k]=c_+(P_[k]-c_)*np.array([1.04,1,Tn.get('brow',1)])+np.array([0,-.0015,.002])
     if Tn and o=='lash': P_=np.array([(lambda l:l+(p-l)*Tn.get('lash',.7))(np.array(tree.find_nearest(Vector(p))[0])) for p in P_])
     if Tn and o=='lash': k=(P_[T_][:,:,2].mean(1)>EC[2]-.004); T_,L_=T_[k],L_[k] # lashes on the upper lid only
-    v,u,t=split(P_,U_,T_,L_); u=(u-lo_)/(hi_-lo_); u=np.stack([(box[0]+u[:,0]*(box[2]-box[0]))/1024,1-(box[1]+(1-u[:,1])*(box[3]-box[1]))/1024],-1); fr_parts.append((P_[v],u,t,{k:D[v] for k,D in F['m'].items()},np.tile(col,(len(v),1)),sc))
+    v,u,t=split(P_,U_,T_,L_); u=(u-lo_)/(hi_-lo_); u=np.stack([(512+box[0]+u[:,0]*(box[2]-box[0]))/1024,1-(424+box[1]+(1-u[:,1])*(box[3]-box[1]))/1024],-1); fr_parts.append((P_[v],u,t,{k:D[v] for k,D in F['m'].items()},np.tile(col,(len(v),1)),sc))
 # ---------------------------------------------------------------- everything into the game's axes
 O=Out(); PART={};  c3=lambda A:A@C3.T
 solids=[(p['P'],p['T']) for p in parts if p['name'] not in('eye','teeth','hand','mouth')]; solids.append((HP,HT[rng.random(len(HT))<.5]))
@@ -152,7 +177,7 @@ def rows(sheet):
     for p in parts:
         if (p['name'] if p['name']=='hand' else p['sheet'])!=sheet: continue # hands on their own: they have no muscles in the face
         px=p['V'].reshape(-1,2)/S; UV=np.c_[px[:,0],px[:,1]]; tri=np.arange(len(p['T'])*3).reshape(-1,3); N=vnormals(p['P'],p['T'])
-        ao=occlusion(p['P'],N,solids if p['name']!='legs' else [(q['P'],q['T']) for q in parts if q['name'] in('legs','shoes')]) if p['name'] not in('eye','teeth','mouth') else np.full(len(p['P']),.8 if p['name']=='eye' else .69); ao=np.clip(ao*1.45,0,1)**1.2
+        ao=occlusion(p['P'],N,(solids[:-1] if p['name']=='head' and LK else solids) if p['name']!='legs' else [(q['P'],q['T']) for q in parts if q['name'] in('legs','shoes')]) if p['name'] not in('eye','teeth','mouth') else np.full(len(p['P']),.8 if p['name']=='eye' else .69); ao=np.clip(ao*1.45,0,1)**1.2; ao=1-(1-ao)*np.clip(1-.75*np.clip((hc[1]-.03*HS-p['P'][:,1])/(.03*HS),0,1)*(p['P'][:,2]>EC[2]-.11*HS),0,1) if LK and p['name']=='head' else ao # the picture has painted the light on the face already
         v,u,t=split(p['P'],UV,p['T'],tri); PART.setdefault(sheet,[]).append((p['name'],p['P'][v],u,t,o)); A['P'].append(p['P'][v]); A['N'].append(N[v]); A['U'].append(u); A['T'].append(t+o); A['W'].append(p['W'][v]); A['col'].append(np.repeat(ao[v][:,None],3,1)*p['col'][v]); s=p['surf']; A['surf'].append(np.tile([s[0],s[1],s[2],s[3]/4],(len(v),1))); o+=len(v)
         for k in M: M[k].append(p['morph'][k][v] if p['morph'] else np.zeros((len(v),3)))
         print(sheet,p['name'],len(v),len(t))
@@ -240,5 +265,5 @@ for dz in(-.05,-.03,-.01,.01): q=hp_[(np.abs(hp_[:,2]-NECK-dz)<.012)]; NC.append
 O.h['marks']['throat']=NC; print('throat',NC)
 O.save(W+KID+'.kid')
 import shutil; D=os.environ.get('KIDS_OUT',W+'out')+'/'; os.makedirs(D,exist_ok=True); shutil.copy(W+KID+'.kid',D+KID+'.kid')
-for a in('skin','cloth','clothn'): Image.open(W+f'{KID}-{a}.png').save(D+f'{KID}-{a}.webp',quality=86 if a!='clothn' else 88,method=6)
+for a in('skin','cloth','clothn'): Image.open(W+f'{KID}-{a}.png').save(D+f'{KID}-{a}.webp',quality=86 if a!='clothn' else 88,method=6,exact=True)
 print('files',{f:os.path.getsize(D+f) for f in os.listdir(D) if f.startswith(KID)},time.time()-t0)
