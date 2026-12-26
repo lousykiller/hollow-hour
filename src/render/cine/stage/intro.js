@@ -72,7 +72,7 @@ export default function intro(c) {
     // the slam
     look(A.slam + 0.06 + i * 0.05, k === 'ivy' ? 'window' : 'door', F('scared', k === 'dex' ? 'radio' : undefined));
     if (k === 'ivy') { look(A.ivy - 0.2, 'window', F('scared', 'point')); look(A.gone, 'window', F('scared')); }
-    if (k !== 'dex') look(A.sister - 0.1 + i * 0.12, 'dex', F('scared')); else { look(A.gone, 'window', F('scared', 'radio')); look(A.sister - 0.15, 'up', F('scared', 'radio')); look(A.sister + 1.0, 'up', F('scared', 'radio')); look(A.going - 0.25, 'door', F('neutral', 'radio')); }
+    if (k !== 'dex') look(A.sister - 0.1 + i * 0.12, 'dex', F('scared')); else { look(A.gone, 'window', F('scared', 'radio')); look(A.sister - 0.15, 'up', F('scared', 'radio')); look(A.sister + 1.0, 'up', F('scared', 'radio')); look(A.going - 0.25, 'door', F('sad', 'radio')); }
     if (out) { look(A.torch, 'door', F('scared', k === 'dex' ? undefined : 'cold')); look(A.gate - 0.3 + late, 'cam', F('scared', 'interact')); look(A.gate + 0.5, 'cam', F('scared', k === c.out[0] ? 'scream' : 'scared')); look(A.gate + 2.2 + late, 'cam', F(k === c.out[0] ? 'brave' : 'scared', k === 'dex' ? 'interact' : 'wave')); } // hands on the bars
     else { look(A.torch + slotOf(k) * 0.32, 'door', { face: k === 'dex' ? 'grit' : 'scared', torch: 1 }); look(A.gate + 0.06 + q * 0.05, 'gate', { face: 'scared', torch: 1 }); look(A.turn + 0.45 + q * 0.28, 'up', { face: 'scared', torch: 1, beam: 1 }); }
     cast[k] = { path, acts: acts.sort((a, b) => a[0] - b[0]), variant: p?.variant || 0, wear: p?.wear };
