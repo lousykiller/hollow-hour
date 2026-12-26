@@ -4,7 +4,7 @@ import { THREE } from './kit.js';
 import { flight } from '../../shared/powers.js';
 import { Builder, loft, blob, bodyMaterial, cached } from '../characters/core.js';
 
-const CHINA = ['#e9e4d6', '#cfd8e6', '#6f8fbf', '#d8c9a4'], GLASS = ['#fff3c4', '#f3c25a', '#cfe4f2'], EMBER = ['#ffb347', '#ff6a2a', '#ffd98a'], TIN = ['#8f959c', '#5d636b', '#c9b48a'], WOOD = ['#5a3d26', '#7b5535', '#3a281a'], ICE = ['#dcecf7', '#a9c8de', '#f4fbff'], BRASS = ['#b98a3c', '#8a6428', '#e3bd6a'], STAR = ['#ffd45e', '#fff0b0', '#f3a93a'];
+const BOTTLE = ['#4d8060', '#2f5a41', '#e8dcb8'], CHINA = ['#e9e4d6', '#cfd8e6', '#6f8fbf', '#d8c9a4'], GLASS = ['#fff3c4', '#f3c25a', '#cfe4f2'], EMBER = ['#ffb347', '#ff6a2a', '#ffd98a'], TIN = ['#8f959c', '#5d636b', '#c9b48a'], WOOD = ['#5a3d26', '#7b5535', '#3a281a'], ICE = ['#dcecf7', '#a9c8de', '#f4fbff'], BRASS = ['#b98a3c', '#8a6428', '#e3bd6a'], STAR = ['#ffd45e', '#fff0b0', '#f3a93a'];
 const DUST = [0.55, 0.5, 0.44], SNOW = [0.92, 0.95, 1], FROST = [0.75, 0.86, 0.95], SMOKE = [0.3, 0.28, 0.27], WARM = [1, 0.72, 0.34];
 const clamp01 = v => v < 0 ? 0 : v > 1 ? 1 : v;
 
@@ -25,6 +25,7 @@ export function createBlows({ puffs, bits, scene }) {
       else if (e.what === 'stove') { fly(o, 34, EMBER, 0.04, 2.8, 4.2, { lit: 2.4, g: 5, life: 1.9 }); fly(o, 10, TIN, 0.09, 2.6, 3); cloud(o, 12, SMOKE, 0.9, 0.9, 1.5, 1.3, 0.6); cloud(o, 4, WARM, 0.5, 0.8, 0.35, 0.8, 0.7); }
       else if (e.what === 'cold') { fly(o, 26, ICE, 0.07, 3, 3, { life: 2 }); fly(o, 8, WOOD, 0.11, 2.6, 2.6); cloud(o, 14, FROST, 1.5, 1, 1.7, 0.35, 0.55); }
       else { fly(o, 14, TIN, 0.08, 2.4, 2.8); cloud(o, 7, DUST, 0.9, 0.6, 0.8); } },
+    clutter(e) { const o = { x: e.x, y: e.y, z: e.z, floor: e.y - 0.4 }; if (e.what === 'pans') fly(o, 6, TIN, 0.05, 2, 2.2); else fly(o, 26, e.what === 'jars' ? CHINA : BOTTLE, 0.05, 2.2, 2.4, { life: 2 }); cloud(o, 5, DUST, 0.8, 0.45, 0.7, 0.3); }, // a stack in the cellar
     lens_burst(e) { const o = { x: e.x, y: e.y, z: e.z, floor: e.y - 1.8 }; fly(o, 34, GLASS, 0.055, 3, 2.6, { lit: 1.8, life: 1.8 }); cloud(o, 6, WARM, 0.7, 0.9, 0.4, 0.4, 0.8); },
     slam_ring(e) { const o = { x: e.x, y: e.y + 0.1, z: e.z, floor: e.y }; fly(o, 22, WOOD, 0.09, 3.2, 3.6); cloud(o, 16, DUST, 2, 0.8, 0.9, 0.3); },
     cleaver_stick(e) { fly({ ...e, floor: e.y - 1.5 }, 10, WOOD, 0.045, 1.6, 1.6, { r: 0.05, h: 0.1 }); },

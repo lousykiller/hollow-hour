@@ -1,7 +1,8 @@
 // COOK SUET. Blind; he only hears. Sneak past him in act 2, then fight him with his own bells: hot, plated, put away.
-import { SUET, BELL_TARGET, LAMPS } from '../../shared/foes.js'; import { SCENES } from '../../shared/scenes.js';
+import { SUET, BELL_TARGET, LAMPS, CLUTTER } from '../../shared/foes.js'; import { SCENES } from '../../shared/scenes.js';
 import { ordersOf } from '../../shared/deal.js';
 import { pulled } from './pull.js'; import { scatter, treadOn } from './mess.js';
+import { clutter, below, hurry, enough, straight, LOW } from './cellar.js';
 import { listenAt, breathing, stopEar } from './listen.js';
 import { caseOf, released, release, list, upright, awake, near, dist, clamp, clear, spawn, drop, dropAll, setMode, go, stepTo, tryReach, trail, caught, blow, by, yawTo, turn, wrap, suspect, heardYou, cast, gagged, later, canCatch, knows, learn, teach } from './util.js';
 
@@ -14,7 +15,7 @@ const lamps = (api, worse = 0) => { const s = api.state, F = s.flags; if (!F.pow
 export default {
   id: 'suet',
   step(api, dt) {
-    const s = api.state, st = s.step, boss = st === 'a2_boss' || st === 'a2_soup', stealth = st === 'a2_sneak' || st === 'a2_fuses' || st === 'a2_valve'; let f = s.foes.suet;
+    const s = api.state, st = s.step, boss = st === 'a2_boss' || st === 'a2_soup', stealth = st === 'a2_sneak' || st === 'a2_fuses' || st === 'a2_valve'; let f = s.foes.suet; clutter(api);
     if (!boss && !stealth) { if (f && f._k) drop(s, 'suet'); dropAll(s, 'cleaver_'); if (s.boss?.id === 'suet') s.boss = null; if (s.mess) delete s.mess; return; }
     if (boss) treadOn(api);
     if (!f || !f._k) { const was = boss && f; /* he has just lost you in the main hall: he goes all the way back to his stove on foot, and you hear him go */ f = spawn(s, 'suet', 'suet', was ? { x: f.x, y: f.y, z: f.z, ry: f.yaw * 180 / Math.PI } : api.anchors.ki_suet, 'idle', { _k: 1, tell: 0, _pat: 0, _quiet: 4 }); }
@@ -34,7 +35,7 @@ export default {
     if (boss && calm && !(f.mode === 'stunned' && f.modeT < f._stun)) { if (s.boss?.id === 'suet') { s.boss = null; dropAll(s, 'cleaver_'); } if (released(s, 'suet', s.flags.soup_eaten)) { if (f.mode !== 'unmasked') setMode(f, 'unmasked'); if (release(api, f, dt, caseOf(s, 'suet') ? [[17, 'a2_suet_rest_1', 'suet'], [21.5, 'a2_suet_rest_2', 'suet']] : [[0, 'a2_suet_rest_1', 'suet'], [4.5, 'a2_suet_rest_2', 'suet']], caseOf(s, 'suet') ? 24 : 0)) s.flags.suet_rest = 1; return; } const t = api.anchors.ki_soup, q = { x: t.x - 1.6, y: 0, z: t.z - 1.2 }; if (f.mode !== 'sit') { if (go(api, f, q, 1.3, dt) !== 'there') setMode(f, 'walk'); else { f.yaw = yawTo(f, t); setMode(f, 'sit'); if (!f._said && !s.flags.over_suet) { f._said = 1; api.say('a2_suet_sit_1', { who: 'suet' }); later(api, 2.5, 'a2_suet_sit_2', 'suet'); } } } return; }
     if (!knows(s, 'suet')) { if (boss) learn(s, 'suet'); else return this.lesson(api, f, dt); }
     if (s.boss?.won) { setMode(f, 'stunned'); s.boss.t += dt; this.cleavers(api, dt); if (f.modeT > 1 && pulled(api, f, dt)) s.flags.suet_calm = 1; return; } // three times shut in: he sits there, and they take the strings off him
-    if (s.boss) s.boss.t += dt; trail(f, api.t); if (f.seat) return this.meal(api, f, dt); this.cleavers(api, dt); const ps = upright(s).filter(HERE);
+    if (s.boss) s.boss.t += dt; trail(f, api.t); if (f.seat) return this.meal(api, f, dt); this.cleavers(api, dt); const here = f.low ? LOW : HERE, ps = upright(s).filter(here);
     if (f.mode === 'grab') { if (f.modeT > 1.6) { setMode(f, 'idle'); f._quiet = 3; } return; }
     if (f.mode === 'stunned') { if (f.modeT > f._stun) { if (f._puff) { f._puff = 0; api.music('suet'); api.sfx('suet_roar', f.x, 2, f.z); api.shake(0.4); } if (f._out2) { f._out2 = 0; api.sfx('door_burst', f.x, 1.2, f.z); api.sfx('suet_roar', f.x, 2, f.z); api.shake(0.8); api.emit({ t: 'fx', k: 'crash', x: f.x, y: 1, z: f.z, what: 'cold' }); lamps(api, 1); scatter(api, 'cold', { ...f, dx: 0, dz: -1 }); } /* put away, and for a moment it is over. The door does not hold him the first time */ setMode(f, 'shrug'); if (f._warm) { f._warm = 0; } } return; }
     if (f.mode === 'shrug') { if (f.modeT > (f._fury > 0 ? 0.9 : 1.6)) setMode(f, 'idle'); return; }
@@ -49,15 +50,16 @@ export default {
     // The kitchen shows them once what it is good for: a bell rings by itself, he runs at it, and it hurts. It is the wrong one, and nobody is caught by it. Again if they get nowhere.
     if (boss && s.boss && b && ps.length && !f._ring && !(f._fury > 0) && (b.n && s.boss.t < 1 ? (f._idle = 0) : (f._idle = (f._idle ?? 37.5) + dt) > 40) && api.quiet()) { f._idle = 0; f._demo = 1; const k = s.boss.need === 'cold' ? 'dresser' : 'cold', q = api.anchors[{ dresser: 'ki_bell_2', cold: 'ki_bell_3' }[k]]; b.last = k; b.n++; b.t = api.t; b.by = null; f._bell = b.n; f._ring = { k, t: 1.6 }; api.sfx('bell', q.x, q.y + 2, q.z); s.flags.suet_shown = s.flags.suet_shown || api.t; }
     if (f._ring) { f._ring.t -= dt; const stir = !f._demo && this.stirs(api, f._ring, ps, dt); if (stir) { heardYou(api, 'suet', stir.pid); const first = !s.flags.suet_stir; s.flags.suet_stir = 1; f._ring = null; f._demo = first ? 1 : 0; /* the first time it only knocks them over, and they get up by themselves */ if (!first) api.say('a2_suet_hears', { who: 'suet' }); return charge(api, f, stir, 'noise'); } const t = api.anchors[BELL_TARGET[f._ring.k]]; turn(f, yawTo(f, t), 5, dt); setMode(f, 'listen'); if (f._ring.t <= 0) { const k = f._ring.k; f._ring = null; charge(api, f, t, f._demo ? 'show' : k); } return; }
-    const got = tryReach(api, f, ps.filter(p => !p.sneak || dist(p, f) < 0.8), SUET.reach, 0.5, dt); if (got) return this.take(api, f, got); if (f._rch) { setMode(f, 'listen'); return; }
+    const got = tryReach(api, f, ps.filter(p => f.low && p.anim !== 'walk' && p.anim !== 'run' ? dist(p, f) < CLUTTER.touch : !p.sneak || dist(p, f) < 0.8), SUET.reach, 0.5, dt); if (got) return this.take(api, f, got); if (f._rch) { setMode(f, 'listen'); return; }
     f._quiet = Math.max(0, f._quiet - dt); f._cd = Math.max(0, (f._cd ?? 4) - dt);
     // somebody is knocking on the hatch: he goes to it, and only a real racket takes him away
     const knock = stealth && (s.puz.hatch?.until ?? 0) > api.t, { heard: n, notice } = f._quiet ? {} : suspect(api, f, dt, { keep: SUET.wary }); /* a little longer than a moment, unless it is loud (shared/hearing.js) */
-    if (n) { f._quiet = 1.2; f._n = (f._n || 0) + 1; const d = dist(f, n); if (d > 4 && !f._cd && boss) { f._aim = { x: n.x, y: n.y, z: n.z }; f.yaw = yawTo(f, n); setMode(f, 'throw'); api.sfx('suet_grunt', f.x, 2, f.z); return; } api.say('a2_suet_hears', { who: 'suet' }); return charge(api, f, n, 'noise'); }
-    if (notice && !knock && !(f._cock > 6)) { f._cock = (f._cock || 0) + dt; if (f.mode !== 'listen') { setMode(f, 'listen'); api.sfx('suet_sniff', f.x, 2, f.z); } turn(f, yawTo(f, notice), 3, dt); return; } if (!notice) f._cock = 0; // he has stopped, and his head has come round
-    if (knock) { const q = SUET.hatch; if (dist(f, q) > 0.4) { go(api, f, q, SUET.walk * 1.7, dt); setMode(f, 'walk'); } else { turn(f, Math.PI, 5, dt); setMode(f, 'listen'); } f._lis = by(s, SUET.listen); return; }
+    if (n) { f._quiet = 1.2; f._n = (f._n || 0) + 1; const d = dist(f, n); if (d > 4 && !f._cd && boss) { f._aim = { x: n.x, y: n.y, z: n.z }; f.yaw = yawTo(f, n); setMode(f, 'throw'); api.sfx('suet_grunt', f.x, 2, f.z); return; } api.say('a2_suet_hears', { who: 'suet' }); if (f.y < -0.4 && !straight(api, f, n)) { hurry(f, n); return; } return charge(api, f, n, 'noise'); }
+    if (notice && !knock && !(f._cock > 6)) { f._cock = (f._cock || 0) + dt; if (f.low) f._spot = { x: notice.x, y: notice.y, z: notice.z }; if (f.mode !== 'listen') { setMode(f, 'listen'); api.sfx('suet_sniff', f.x, 2, f.z); } turn(f, yawTo(f, notice), 3, dt); return; } if (!notice) f._cock = 0; // he has stopped, and his head has come round
+    if (knock) { const q = SUET.hatch; if (dist(f, q) > 0.4) { go(api, f, q, SUET.walk * 1.7, dt); setMode(f, 'walk'); if (f.y > -0.5) f.low = 0; f._go = null; } else { turn(f, Math.PI, 5, dt); setMode(f, 'listen'); } f._lis = by(s, SUET.listen); return; }
     // he cannot see a cupboard door, and he can hear what breathes behind it
-    const br = !boss && breathing(api, f); if (br && HERE(br)) { const r = listenAt(api, f, br, dt); if (r === 'taken') return this.take(api, f, br); if (r === 'fooled') { f._quiet = 1; f._lis = by(s, SUET.listen); f._pat = (f._pat + 2) % 4; } return; } if (f.ear) stopEar(f);
+    const br = !boss && breathing(api, f); if (br && here(br)) { const r = listenAt(api, f, br, dt); if (r === 'taken') return this.take(api, f, br); if (r === 'fooled') { f._quiet = 1; f._lis = by(s, SUET.listen); f._pat = (f._pat + 2) % 4; } return; } if (f.ear) stopEar(f);
+    if (stealth && below(api, f, dt)) return; // something fell in the cellar (cellar.js)
     // walk his rounds, stopping to listen
     f._lis = (f._lis ?? by(s, SUET.listen)) - dt; if (f._lis < 0) { if (f.mode !== 'listen' && api.rng() < 0.4) api.say('a2_suet_mutter', { who: 'suet' }); setMode(f, 'listen'); if (f._lis < -SUET.listenT) f._lis = by(s, SUET.listen); return; }
     const q = api.anchors[PAT[f._pat]], r = go(api, f, q, SUET.walk, dt); setMode(f, 'walk'); if (r !== 'go') f._pat = (f._pat + (r === 'stuck' ? 2 : 1)) % 4;
@@ -80,11 +82,11 @@ export default {
   // The first guest he finds is not hurt. He sits them down in a bib, sets out an empty bowl, and stands behind the chair, listening.
   // While he listens to one spoon, everyone else can walk straight past him. Stop eating, or get up, and he takes you.
   take(api, f, p) {
-    const s = api.state; if (s.flags.suet_met || s.boss || p.st !== 'ok') return caught(api, f, p, 'suet'); s.flags.suet_met = 1; const c = SUET.seat;
+    const s = api.state; enough(f); if (s.flags.suet_met || s.boss || p.st !== 'ok') return caught(api, f, p, 'suet'); s.flags.suet_met = 1; const c = SUET.seat;
     Object.assign(f, { seat: p.pid, _st: 0, _bad: 0, _warn: 0, _rch: null, _tell: 0, tell: 0 }); setMode(f, 'listen'); api.tp(p.pid, c.x, c.y, c.z, yawTo(c, api.anchors.ki_soup)); api.emit({ t: 'scare', k: 'suet_seat', to: p.pid, x: f.x, y: f.y, z: f.z }); api.say('case_suet_sit', { who: 'suet' }); api.sfx('bib', c.x, 1, c.z);
   },
   meal(api, f, dt) {
-    const s = api.state, p = s.players[f.seat], b = s.puz.bowl; f._st += dt; const back = SUET.behind; if (dist(f, back) > 0.3) { if (f._st > 1) go(api, f, back, 2.2, dt); setMode(f, 'walk'); } else { setMode(f, 'listen'); turn(f, yawTo(f, SUET.seat), 4, dt); }
+    const s = api.state, p = s.players[f.seat], b = s.puz.bowl; if (f.low) { /* he found them in the cellar: they sit upstairs with the bib on, and hear him come up after them. Supper begins when he is there; get up before that, and he only finds an empty chair */ f._go = null; f.low = f.y < -0.5 ? 1 : 0; f._st = 0; f._bad = 0; if (!p || p.st !== 'ok' || f.modeT > 1.5 && dist(p, SUET.seat) > 1.6) { f.seat = null; return; } go(api, f, SUET.behind, 3.2, dt); setMode(f, 'walk'); return; } f._st += dt; const back = SUET.behind; if (dist(f, back) > 0.3) { if (f._st > 1) go(api, f, back, 2.2, dt); setMode(f, 'walk'); } else { setMode(f, 'listen'); turn(f, yawTo(f, SUET.seat), 4, dt); }
     const stop = quiet => { f.seat = null; f.tell = 0; f._quiet = quiet; f._lis = -0.1; };
     if (!p || p.st !== 'ok') return stop(3); const solo = list(s).filter(q => q.st !== 'away').length < 2, good = dist(p, SUET.seat) < 1.2 && (f._st < 6 || !b || b.pid === f.seat && !!b.ok); f._bad = good ? Math.max(0, f._bad - dt * 2) : f._bad + dt; f.tell = clamp(f._bad / 3, 0, 1);
     if (f._bad > 1.5 && !f._warn) { f._warn = 1; api.say('case_suet_listen', { who: 'suet' }); api.sfx('suet_sniff', f.x, 2, f.z); } if (f._bad < 0.2) f._warn = 0;
@@ -94,7 +96,7 @@ export default {
   },
   run(api, f, ps, dt) {
     const s = api.state, B = s.boss, step = (f._v || SUET.charge) * dt; f.x += f.dx * step; f.z += f.dz * step; f._run += step;
-    for (const p of ps) { const ax = p.x - f.x, az = p.z - f.z, al = ax * f.dx + az * f.dz, off = Math.abs(ax * f.dz - az * f.dx); if (canCatch(api, p) && al > -0.3 && al < 0.9 && off < SUET.lane + 0.25 && p.y < 1) { if (!f._demo) return this.take(api, f, p); blow(api, p, f, 'suet', 6, 2); } }
+    for (const p of ps) { const ax = p.x - f.x, az = p.z - f.z, al = ax * f.dx + az * f.dz, off = Math.abs(ax * f.dz - az * f.dx); if (canCatch(api, p) && al > -0.3 && al < 0.9 && off < SUET.lane + 0.25 && p.y - f.y < 1) { if (!f._demo) return this.take(api, f, p); blow(api, p, f, 'suet', 6, 2); } }
     if (s.foes.suet !== f) return; if (f._run < f._len && dist(f, f._to2) > 0.7) return;
     if (f._why === 'noise') f._demo = 0; const target = f._why === 'show' || BELL_TARGET[f._why]; /* 'show': the bell that rang by itself, right or wrong for nobody */ if (!target) { if (f._run >= f._len - 0.3) { api.sfx('suet_thud', f.x, 1, f.z); api.shake(0.3); f._stun = f._why === 'fury' ? 0.7 : 1.2; setMode(f, 'stunned'); } else { setMode(f, 'listen'); f._quiet = 0.4; f._lis = -0.1; } return; }
     const what = f._why === 'show' ? s.puz.bells?.last : f._why; api.emit({ t: 'fx', k: 'crash', x: f.x, y: 1, z: f.z, what }); scatter(api, what, f); if (f._why !== 'show') lamps(api, 1); api.shake(0.7); api.noise(f.x, 0, f.z, 0.1);
