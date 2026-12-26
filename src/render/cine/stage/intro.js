@@ -80,7 +80,7 @@ export default function intro(c) {
   S.forEach((p, i) => { if (runners.indexOf(p.char) === i) return; const x = 2.2 + i * 0.5, lane = home(p); cast['twin' + i] = { kind: p.char, variant: p.variant, wear: p.wear, path: [[0, x, 39.3, 10], [A.go + 0.5, x, 39.3, 10], [A.gate - 0.3, lane, LINE], [A.gate + 0.1, lane, LINE, 0], [A.gate + 0.7, lane, LINE, 180], [A.turn + 0.6, lane, LINE, 180], [A.turn + 1.6, lane, LINE, 0], [HOME, lane, LINE, 0], [HOME + 1.5, lane, START.z, 0]], acts: [[0, { look: 'up' }], [A.torch + i * 0.32, { look: 'door', face: 'scared', torch: 1 }]] }; });
   // half a second of somebody in the hall, just before the picture tears
   cast.tall = { kind: 'hush', from: A.tall, to: A.tear, path: [[0, 0.1, 12.2, 180]], acts: [[0, { mode: 'still', lit: 0.5, look: 'lens' }]] };
-  cast.wren = { from: A.self - 0.1, to: A.round + SPIN * 0.6, path: WREN, yaw: spun, acts: [[0, { look: 'lens', face: 'talk' }], [A.walk - 0.35, { look: 'lens', face: 'smile' }]] };
+  cast.wren = { from: A.self - 0.1, to: A.round + SPIN * 0.6, path: WREN, yaw: spun, acts: [[0, { look: 'lens', face: 'talk', anim: 'selfie' }], [A.walk - 0.35, { look: 'lens', face: 'smile', anim: 'selfie' }]] }; // selfie: an arm out to the lens
 
   const H = id => c.head(id);
   // the reveal: up from behind the van to over their heads, while the house goes out
