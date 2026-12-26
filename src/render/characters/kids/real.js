@@ -6,7 +6,7 @@ import { clamp, hookMaterial } from '../core.js';
 
 export const SCULPTED = ['milo', 'sage', 'dex', 'ivy']; // who has a file in public/models
 const GOT = {}, WAIT = {}, TEX = {}; let all = null;
-const base = () => globalThis.HH_MODELS || 'models/', v = () => (typeof __BUILD__ === 'undefined' ? '' : '?v=' + __BUILD__), get = f => fetch(base() + f + v()).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
+const base = () => globalThis.HH_MODELS || (typeof __MODELS__ === 'undefined' ? 'models/' : __MODELS__), get = f => fetch(base() + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r; });
 /** one picture, never larger than `max`; the phone's own copy is let go as soon as the graphics side has it */
 const image = (name, srgb, max) => (TEX[name] ||= get(name).then(r => r.blob()).then(async b => { const o = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }, m = await createImageBitmap(b, o); if (m.width <= max) return m; const s = await createImageBitmap(m, { ...o, resizeWidth: max, resizeHeight: max, resizeQuality: 'high' }); m.close(); return s; })
   .then(b => { const t = new THREE.Texture(b); t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true; t.onUpdate = () => { b.close(); t.onUpdate = null; }; return t; }));
