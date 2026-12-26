@@ -48,8 +48,11 @@ export default function dex(b, K, S, q) {
 /** what the real Dex carries: the light, the walkie on his chest, Wren's bracelet */
 export function gear(b, K, R) {
   const { M } = K, W = (color, o) => ({ bone: 'chest', color, tile: 'rubber', rough: 0.5, ...o }), x = 0.098, y = M.chest + 0.075, z = R?.H.marks.clip ? R.H.marks.clip[2] - 0.012 : -0.158;
-  b.add(blob(0.026, 0.048, 0.015, { e1: 6, e2: 6, w: 12, h: 8 }), W('#1d1f23', { p: [x, y, z], r: [0.12, -0.4, 0.05] })); b.add(tube([[x + 0.016, y + 0.04, z + 0.006], [x + 0.02, y + 0.09, z + 0.012], [x + 0.026, y + 0.15, z + 0.022]], [0.006, 0.0048, 0.0036], { seg: 6, sides: 6 }), W('#17181b'));
-  b.add(blob(0.01, 0.003, 0.003, { e1: 4, e2: 4, w: 6, h: 4 }), W('#d9ae22', { emit: 0.25, p: [x - 0.006, y + 0.03, z - 0.014] }));
-  const c = -M.haX, h = M.haY + 0.004; for (let i = 0; i < 14; i++) { const a = i / 14 * TAU; b.add(blob(0.0066, 0.005, 0.0066, { w: 5, h: 4 }), { bone: 'haL', color: i % 3 ? '#e0b428' : '#f2e6c0', tile: 'wool', p: [c + Math.cos(a) * 0.026, h, M.haZ + Math.sin(a) * 0.031] }); }
+  const own = R?.H.marks.own; // a model that wears its own collar and walkie says so, with the size of its wrist: across, along, half width, half depth, down, bead size, beads
+  if (!own) {
+    b.add(blob(0.026, 0.048, 0.015, { e1: 6, e2: 6, w: 12, h: 8 }), W('#1d1f23', { p: [x, y, z], r: [0.12, -0.4, 0.05] })); b.add(tube([[x + 0.016, y + 0.04, z + 0.006], [x + 0.02, y + 0.09, z + 0.012], [x + 0.026, y + 0.15, z + 0.022]], [0.006, 0.0048, 0.0036], { seg: 6, sides: 6 }), W('#17181b'));
+    b.add(blob(0.01, 0.003, 0.003, { e1: 4, e2: 4, w: 6, h: 4 }), W('#d9ae22', { emit: 0.25, p: [x - 0.006, y + 0.03, z - 0.014] }));
+  }
+  const [dx, dz, rx, rz, dy, k, n] = own || [0, 0, 0.026, 0.031, 0.004, 1, 14], c = -M.haX + dx, h = M.haY + dy; for (let i = 0; i < n; i++) { const a = i / n * TAU; b.add(blob(0.0066 * k, 0.005 * k, 0.0066 * k, { w: 5, h: 4 }), { bone: 'haL', color: i % 3 ? '#e0b428' : '#f2e6c0', tile: 'wool', p: [c + Math.cos(a) * rx, h, M.haZ + dz + Math.sin(a) * rz] }); }
   flashlight(b, K);
 }
