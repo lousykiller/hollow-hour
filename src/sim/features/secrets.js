@@ -49,7 +49,7 @@ const seen = (api, k) => api.state.npcs[k] && api.state.npcs[k].vis !== 0 ? api.
 export const KIND = {
   wren: { item: 'k_welly', at: api => (api.state.flags.wren_found ? seen(api, 'wren') : null), label: 'Give Wren her boot' },
   suet: { item: 'k_spoon', at: api => (api.state.flags.suet_rest ? 'ki_soup' : null), label: 'Give Mr. Suet his spoon' },
-  nettle: { item: 'k_eye', at: api => (api.state.flags.nettle_rest ? api.state.foes.nettle ?? 'nu_nettle' : null), label: 'Give Nanny her eye' },
+  nettle: { item: 'k_eye', at: api => (api.state.flags.nettle_rest ? api.state.npcs.nettle ?? api.state.foes.nettle ?? 'nu_nettle' : null), label: 'Give Nanny her eye' },
   pip: { item: 'chalk_yellow', at: api => (api.state.flags.wren_found ? 'pr_chalk' : null), label: 'Leave the yellow chalk for Pip' },
   latch: { item: 'k_glove', at: api => (api.state.flags.latch_rest ? 'ba_door' : null), label: 'Give Mr. Latch his glove' },
   odette: { item: 'k_honey', at: api => (is(api, 'a6_fold') || act(api) === 7 ? seen(api, 'odette') ?? 'to_hush' : null), label: 'Give her the honey' },
