@@ -4,7 +4,7 @@ from cast import *; from ex import *
 from scipy.spatial import cKDTree
 from scipy.ndimage import gaussian_filter as gauss, binary_erosion, map_coordinates
 import pickle, time, sys; t0=time.time(); d_=pickle.load(open(W+KID+'.pkl','rb')); globals().update({k:v for k,v in d_.items() if k!='parts'}); parts=pickle.load(open(W+KID+'parts.pkl','rb')); fr=pickle.load(open(W+KID+'fr.pkl','rb')); prof=pickle.load(open(W+KID+'prof.pkl','rb'))
-PIC=os.environ.get('KIDS_PICS','/tmp/w/pics')+'/wren/'; rng=np.random.default_rng(5); S=1024; ix={b:i for i,b in enumerate(BONES)}; NB=len(BONES)
+PIC=os.environ.get('KIDS_PICS','/tmp/w/pics')+'/wren/'; rng=np.random.default_rng(5); S=1024; BONES=list(BONES)+[b+s for b in('pa','pb','pc') for s in 'LR']; ix={b:i for i,b in enumerate(BONES)}; NB=len(BONES) # pa pb pc: the three joints of each plait, moved by kids/plaits.js
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 # ---- picture space: X to her left from the middle, Y from front to back, V down. All in pixels of the 1536 pictures
 CX,CY=771,757; q=LK['q']; px=lambda p:np.stack([(p[...,0]-q[2])/q[0]-CX,(p[...,1]+prof['sh'])/q[0]-CY,(-p[...,2]-q[3])/q[0]],-1)
@@ -215,6 +215,9 @@ A={k:np.concatenate(v) for k,v in A.items()}; O.mesh('hand',A['P'],A['N'],A['U']
 HB=json.load(open(W+KID+'-hairbox.json')); Tn=C['toon']; F=fr['lash']; P_,U_,T_,L_=F['a']; lo_,hi_=U_[L_].reshape(-1,2).min(0),U_[L_].reshape(-1,2).max(0); tree=BVHTree.FromPolygons([Vector(p) for p in Pbody],[tuple(t) for t in Tb]); P_=np.array([(lambda l:l+(p-l)*Tn['lash'])(np.array(tree.find_nearest(Vector(p))[0])) for p in P_]); k=P_[T_][:,:,2].mean(1)>EC[2]-.004; T_,L_=T_[k],L_[k]
 v,u,t=split(P_,U_,T_,L_); u=(u-lo_)/(hi_-lo_); b=HB['lash']; u=np.stack([(512+b[0]+u[:,0]*(b[2]-b[0]))/1024,(424+b[1]+(1-u[:,1])*(b[3]-b[1]))/1024],-1); PL=world(eyes(px(P_[v]+np.array([0,-.0006,0]))),1); qn=P_[v]-hc; qn[:,2]*=.3; qn/=np.linalg.norm(qn,axis=1,keepdims=True)
 O.mesh('brow',c3(PL),c3(qn),u,t,one('head',len(v)),np.ones((len(v),3)),np.tile([0,.7,0,1.],(len(v),1)),{k:c3(D[v]*Rf) for k,D in F['m'].items()})
+for s_ in 'LR':
+    for b_,p_ in zip(('pa','pb','pc'),PL_J[s_]): rest[b_+s_]=C3@world(np.array(p_,float),1)
+O.h['plait']={s_:[round(float(v),5) for v in C3@world(np.array(PL_J[s_][3],float),1)] for s_ in 'LR'}
 O.h['bones']=[[b,rest[b].round(5).tolist(),rest[b].round(5).tolist(),np.eye(3).reshape(-1).tolist()] for b in BONES]
 top=float(world(np.array([0,0,44.]),1)[2]); fz=lambda v:round(float(g(0,0,v)[1]),4); th_=[[0,round(float(rest['neck'][1]-rest['chest'][1]+d),4),.0,.06,.06] for d in(-.05,-.03,-.01,.01)]
 O.h['marks']=dict(top=round(top-.02,4),eye=[round(float(v),4) for v in rest['eyeR']],eyeR=round(float(ER*Rf*(1-EYE)),4),height=round(top,4),front=round(float(world(np.array([0,-155.,300]),1)[1]),4),ear=[round(float(v),4) for v in hd(-143,-30,280)],neckY=fz(440),clip=[.08,fz(640),round(float(-world(np.array([0,113.,640]))[1]),4)],neckZ=0,hem=fz(1016),bun=round(top,4),throat=th_)

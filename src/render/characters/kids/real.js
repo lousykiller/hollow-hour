@@ -47,7 +47,7 @@ function shade(P, I) { // smooth normals, welded where the picture is cut
   const N = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const j = id[i] * 3, l = Math.hypot(S[j], S[j + 1], S[j + 2]) || 1; N[i * 3] = S[j] / l; N[i * 3 + 1] = S[j + 1] / l; N[i * 3 + 2] = S[j + 2] / l; } return N;
 }
 
-const ORDER = { hips: 'YXZ', head: 'YXZ', eyeL: 'YXZ', eyeR: 'YXZ' }, UP = { hips: 'root', spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck', hairA: 'head', hairB: 'hairA', sh: 'chest', el: 'sh', ha: 'el', fi: 'ha', fj: 'fi', tm: 'ha', th: 'hips', kn: 'th', ft: 'kn', eye: 'head' };
+const ORDER = { hips: 'YXZ', head: 'YXZ', eyeL: 'YXZ', eyeR: 'YXZ' }, UP = { hips: 'root', spine: 'hips', chest: 'spine', neck: 'chest', head: 'neck', hairA: 'head', hairB: 'hairA', sh: 'chest', el: 'sh', ha: 'el', fi: 'ha', fj: 'fi', tm: 'ha', th: 'hips', kn: 'th', ft: 'kn', eye: 'head', pa: 'head', pb: 'pa', pc: 'pb' };
 /** the skeleton as rows for Rig and Builder: [name, parent, x, y, z, order]; joints are where they hang when he stands still */
 export function realDefs(R, kind, g = 1) {
   const D = R.H.bones.map(([n, p]) => { const s = /[LR]$/.test(n) ? n.slice(-1) : '', b = s ? n.slice(0, -1) : n; return [n, n === 'root' ? null : UP[b] + (s && !['hips', 'chest', 'head'].includes(UP[b]) ? s : ''), ...p, ORDER[n] || (['sh', 'el', 'ha', 'th'].includes(b) ? 'ZXY' : undefined)]; });

@@ -24,3 +24,5 @@ Her pictures (1536 x 1536: front, left, right, back) are in `/mnt/project-files/
 
 Lessons: the face finder makes a round child's jaw too narrow, so `cheeks()` pushes it out to the outline in the picture. Shaded skin and red hair are the same colour, so the tips of the fringe are read by eye (`TIPS`). What no picture shows gets the broad colour of what is near plus the grain of the cloth, never a stretched edge.
 `node tools/kids/turn.mjs out.png '[{"a":0.8,"d":3.4,"anim":"walk","speed":1.6}]'` shows her (or `"who":["wren","ivy"]`) from any side.
+
+Her plaits hang and swing by themselves: three joints each (`pa pb pc` + `L`/`R`, placed by `wrenhair.py`), moved by `src/render/characters/kids/plaits.js` (weight, the coat, the head and the floor; while she is upright they never stand out sideways). Test: `node tests/shared/plaits.mjs`.

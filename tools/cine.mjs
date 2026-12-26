@@ -32,7 +32,7 @@ async function film() { // several pages draw a stretch each; the sound is rende
   }));
     writeFileSync(tmp + '/a.wav', Buffer.from(await p.evaluate(([k, x]) => window.sound(k, x), [scene, o]), 'base64'));
   if (opt.sound) { copyFileSync(tmp + '/a.wav', out); rmSync(tmp, { recursive: true }); console.log(out); process.exit(0); }
-  execSync(`ffmpeg -y -loglevel error -framerate ${fps} -i ${tmp}/%05d.jpg -ss ${opt.from} -i ${tmp}/a.wav -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium -c:a aac -b:a 160k -shortest -movflags +faststart ${JSON.stringify(out)}`); rmSync(tmp, { recursive: true });
+  execSync(`ffmpeg -y -loglevel error -framerate ${fps} -i ${tmp}/%05d.jpg -ss ${opt.from} -i ${tmp}/a.wav -vf "crop=trunc(iw/2)*2:trunc(ih/2)*2" -c:v libx264 -pix_fmt yuv420p -crf 20 -preset medium -c:a aac -b:a 160k -shortest -movflags +faststart ${JSON.stringify(out)}`); rmSync(tmp, { recursive: true });
   await b.close(); console.log(`${out}: ${n} pictures, ${errs} errors`); process.exit(errs ? 1 : 0);
 }
 async function ready(p) {

@@ -7,7 +7,7 @@ import { attachHats } from '../hats.js';
 import { KIDS, KID_KINDS, WREN } from './look.js';
 import { AX, TA, defs, sculpt, mouthPatch } from './bench.js';
 import { KidFace } from './face.js';
-import { realKid, loadKid, loadKids, realDefs, realM, realBody, RealFace } from './real.js';
+import { createPlaits } from './plaits.js'; import { realKid, loadKid, loadKids, realDefs, realM, realBody, RealFace } from './real.js';
 import { ACTORS, REACH, UPRIGHT, arm, fist, lug, strideOf, legOf, FLOW, SET_OFF, go, leap, stand } from './acting.js';
 import { HELD, grabbed, breakfree, ram, downing, downed, haul, hauled } from './grab.js';
 import { laugh } from './laugh.js';
@@ -104,6 +104,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
     air += ((going || held || (anim === 'carry' && sp > 0.35) || AIRY.has(anim) ? 1 : 0) - air) * ease(14);
     { stood += ((OFF.has(anim) ? 0 : 1) - stood) * ease(14); if (!R) stood = air * (OFF.has(anim) ? 0 : 1); if (feet) { adj *= Math.exp(-9 * d); B.hips.position.y += adj; P.out[hips + 4] += adj; AT.vx = d > 0 ? (c.root.position.x - AT.x) / d : 0; AT.vz = d > 0 ? (c.root.position.z - AT.z) / d : 0; AT.x = c.root.position.x; AT.y = c.root.position.y; AT.z = c.root.position.z; AT.yaw = c.yaw; mid += (stand(P, STAND, d, AT, A.stand, !still) - mid) * ease(5); STAND.ahead = STAND.L.fore - STAND.R.fore; } else if (stood > 0.01) { const g = -soles(B, M.ank, FLOW.slope); B.hips.position.y += adj = clamp(g, -0.14 * (1 - air), 0.3) * stood; } still = feet; if (!feet) { mid *= Math.exp(-8 * d); AT.x = c.root.position.x; AT.z = c.root.position.z; } }
   };
+  if (R?.H.plait) { const plaits = createPlaits(rig, R.H.plait), up = c.update; c.update = (d, s) => { up(d, s); plaits(Math.min(d, 0.1), c.root.getWorldPosition(v1).y); }; }
   if (body) { const top = [body.meshes.skin, body.meshes.hair, body.meshes.brow].filter(Boolean), up = c.update; c.throat = R.H.marks.throat[1]; c.headless = () => { for (const m of top) m.visible = false; }; c.update = (d, s) => { for (const m of top) m.visible = true; up(d, s); }; } // through their own eyes there is no head and no neck; every update puts them back
   c.heave = () => { heaveT = 0; }; c.update(0, {}); return c;
 }

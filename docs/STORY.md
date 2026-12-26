@@ -221,7 +221,9 @@ Hush now, moon, you've had your say. / Hush now, star, be on your way. / Little 
 Notes: moon, star, bird, star, door. Lines are earned one at a time: piano, Suet, Nettle, Latch, Odette. The last is the one Alistair cut.
 
 ## The intro
-The dare as Wren's phone video, the walkie going wrong at the van, then the run for the house. The iron gate swings shut behind them. Friends nobody is playing are shut outside the bars and shout that they will keep the lights on. They run for it too, and it shuts in their faces; when nobody plays Dex, Dex is the one who shouts through the bars, and who answers in the morning ("Said we would."). In the epilogue the headlights are still burning. It is the one promise in the story that is simply kept.
+Five long shots, and each one builds to something, the way the clock does inside (the owner's ask, 2026-12-26: it felt choppy, and it is where players decide whether they are excited). (1) Wren's phone, in one take: the dare, herself with the lit house behind her, off she goes, the open door, somebody in the hall. (2) Now: the headlamps die and the house goes dark in front of them, one row of windows after another, until there is one. (3) Along their faces while she talks on the walkie. There is music in there, and it is kind of pretty. Dex finds it funny; Ivy is looking at something else. The door slams. (4) From behind their backs in on the last lit window, and the shape in it. (5) Dex, and then in through the gate, which shuts behind them, and round to the house and its name, without a cut, into the players' hands. All its times are in OPEN, `src/shared/scenes.js`.
+
+The iron gate swings shut behind them. Friends nobody is playing are shut outside the bars and shout that they will keep the lights on. They run for it too, and it shuts in their faces; when nobody plays Dex, Dex is the one who shouts through the bars, and who answers in the morning ("Said we would."). In the epilogue the headlights are still burning. It is the one promise in the story that is simply kept.
 
 ## The acts
 | Act | Place | What changes in the story |
