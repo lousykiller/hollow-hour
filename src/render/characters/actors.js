@@ -9,7 +9,7 @@ import { createPuffs, createBits } from '../scares/fx.js';
 import { createBlows } from '../scares/blows.js'; import { createMess } from '../scares/mess.js';
 import { levels, lodStep, simplify, shadowBefore, shadowAfter } from '../scares/lod.js';
 import { createEyes } from './eyes.js';
-import { loadKids } from './kids/index.js';
+import { loadKids } from './kids/index.js'; import { loadHush } from './hush_cloth.js';
 import { shared } from '../world/materials.js';
 import { createStrings, HUNG } from './strings.js';
 import { hand, ownRig } from '../scares/kit.js';
@@ -365,7 +365,7 @@ export function createActors(scene, opts = {}) {
   /** for the loading screen: everything the first act can throw, a slice at a time */
   const HEROES = ['heroHush', 'heroGear', 'heroSuet', 'heroNettle', 'heroKeeper', 'heroLatch', 'heroThorne', 'heroLocker'];
   async function prewarm({ kinds = [...HUMANS.slice(0, 4), 'hush', 'arm', 'willow', 'roadie'], heroes = true, onProgress } = {}) {
-    await loadKids({ small: render?.quality < 2 || render?.light > 0, none: render?.light > 1 }); // the sculpted four, or the ones drawn in code if the files do not come
+    { const o = { small: render?.quality < 2 || render?.light > 0, none: render?.light > 1 }; await Promise.all([loadKids(o), loadHush(o)]); } // the sculpted four, or the ones drawn in code if the files do not come
     const jobs = [...kinds.map(k => job(k)), ...(heroes ? [...HEROES.map(k => async () => { const h = scares.stage.hero(k), L = [h.group, ...h.extra]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }), async () => { while (scares.warm()); const L = [scares.stage.root, scares.stage.veil]; await compile(...L); for (const x of L) upload(x); scares.stage.off(); }] : []), () => { while (lodStep()); }];
     for (let i = 0; i < jobs.length; i++) { try { await jobs[i](); } catch (e) { console.warn('actors: prewarm', e.message); } onProgress?.((i + 1) / jobs.length); await new Promise(r => setTimeout(r, 0)); }
   }
