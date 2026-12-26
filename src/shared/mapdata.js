@@ -90,10 +90,6 @@ export const NIGHTLIGHTS = [
   { id: 'n_tower',   room: 'tower',    x: 0,     y: 20, z: -9.2, r: 2.0 },
 ];
 
-// Lifts move the party between places as a scene plus teleport.
-export const LIFTS = [{ id: 'ss_lift', from: 'servstair', to: 'tower', b: [-9.3, -22, -7.2, -20] },
-  { id: 'ki_dumb', from: 'kitchen', to: 'den', b: [-19, -10.8, -18.2, -9.6] }];
-
 // The hedge maze: 13 x 13 cells of 3 m, fixed layout (never seeded: players may learn it), with loops so nobody is trapped.
 // Hedges are centre lines [x0,z0,x1,z1], 0.7 m thick, 2.7 m tall, solid.
 export const MAZE = (() => {

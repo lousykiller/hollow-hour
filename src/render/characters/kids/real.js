@@ -3,6 +3,7 @@
 // so everything they do (acting.js, catches, scenes) works on either. Real kids in a puppet house: they are the only ones who walked in from outside.
 import * as THREE from 'three';
 import { clamp, hookMaterial } from '../core.js';
+import { letGo } from '../../world/chunks.js';
 
 export const SCULPTED = ['milo', 'sage', 'dex', 'ivy']; // who has a file in public/models
 const GOT = {}, WAIT = {}, TEX = {}; let all = null;
@@ -35,7 +36,7 @@ function parse(buf) {
       const L = [I, ...m.lod.map(l => take(Uint16Array, l))], all = new Uint16Array(L.reduce((a, l) => a + l.length, 0)), R = []; let q = 0; for (const l of L) { all.set(l, q); R.push([q, l.length]); q += l.length; } g.setIndex(new THREE.BufferAttribute(all, 1)); g.userData.ranges = R; g.userData.tail = R[2]; g.setDrawRange(...R[0]);
     }
     g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.8, 0), 1.7); geo[name] = g; // wherever they sit or lie: hair must not vanish because a head has left the place it stands at
-    if (name !== 'skin' && name !== 'cloth') for (const a of [...Object.values(g.attributes), g.index]) a.onUpload(function () { this.array = new this.array.constructor(0); }); // the graphics side has them now. Skin and clothes stay: gear.js measures them, and briars grow on them (scares/taken.js)
+    if (name !== 'skin' && name !== 'cloth') for (const a of [...Object.values(g.attributes), g.index]) a.onUpload(letGo); // the graphics side has them now. Skin and clothes stay: gear.js measures them, and briars grow on them (scares/taken.js)
   }
   return { H, geo };
 }
@@ -59,8 +60,9 @@ export function realM(R) { const p = {}; for (const [n, q] of R.H.bones) p[n] = 
 export function realBody(R, rig, { rim }) {
   const inv = R.H.bones.map(([, , p, r]) => new THREE.Matrix4().set(r[0], r[1], r[2], p[0], r[3], r[4], r[5], p[1], r[6], r[7], r[8], p[2], 0, 0, 0, 1).invert()), bones = rig.bones.slice(0, inv.length), sk = new THREE.Skeleton(bones, inv);
   const o = { real: 1, rim, rimAmt: 0.28 }, std = (p, h) => hookMaterial(new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0, ...p }), { ...o, ...h });
-  const mats = { skin: std({ map: R.tex.skin }, { softSkin: 1, rimAmt: 0.16 }), cloth: std({ map: R.tex.cloth, normalMap: R.tex.clothn, side: THREE.DoubleSide }, { lined: 1 }), hair: std({ map: R.tex.skin, alphaTest: 0.32, side: THREE.DoubleSide, color: new THREE.Color(1.15, 1.15, 1.15) }, { hair: 1, rimAmt: 0.2 }) };
-  const meshes = {}; for (const [k, g] of Object.entries(R.geo)) { const m = new THREE.SkinnedMesh(g, mats[k] || (k === 'hand' ? mats.skin : mats.hair)); m.bind(sk, new THREE.Matrix4()); m.boundingSphere = g.boundingSphere.clone(); m.name = k; m.castShadow = k !== 'brow'; if (g.morphAttributes.position) { m.morphTargetInfluences = g.userData.names.map(() => 0); m.userData.at = Object.fromEntries(g.userData.names.map((n, i) => [n, i])); } if (g.morphAttributes.position) m.onAfterRender = () => { for (const L of Object.values(g.morphAttributes)) for (const a of L) a.array = null; m.onAfterRender = () => {}; }; if (g.userData.ranges) m.onBeforeRender = () => g.setDrawRange(...g.userData.ranges[m.userData.lvl || 0]); meshes[k] = m; }
+  const skin = () => std({ map: R.tex.skin }, { softSkin: 1, rimAmt: 0.16 }), hair = () => std({ map: R.tex.skin, alphaTest: 0.32, side: THREE.DoubleSide, color: new THREE.Color(1.15, 1.15, 1.15) }, { hair: 1, rimAmt: 0.2 });
+  const mats = { skin: skin(), cloth: std({ map: R.tex.cloth, normalMap: R.tex.clothn, side: THREE.DoubleSide }, { lined: 1 }), hair: hair(), hand: skin(), brow: hair() }; // hands and brows have their own: one material on a face that moves its muscles and on a thing that does not makes three.js look its shader up again for every picture
+  const meshes = {}; for (const [k, g] of Object.entries(R.geo)) { const m = new THREE.SkinnedMesh(g, mats[k] || mats.hair); m.bind(sk, new THREE.Matrix4()); m.boundingSphere = g.boundingSphere.clone(); m.name = k; m.castShadow = k !== 'brow'; if (g.morphAttributes.position) { m.morphTargetInfluences = g.userData.names.map(() => 0); m.userData.at = Object.fromEntries(g.userData.names.map((n, i) => [n, i])); } if (g.morphAttributes.position) m.onAfterRender = () => { for (const L of Object.values(g.morphAttributes)) for (const a of L) a.array = null; m.onAfterRender = () => {}; }; if (g.userData.ranges) m.onBeforeRender = () => g.setDrawRange(...g.userData.ranges[m.userData.lvl || 0]); meshes[k] = m; }
   return { mats, meshes };
 }
 

@@ -30,8 +30,9 @@ export function createUI(host, { audio = null, chapters = [] } = {}) {
   const settings = () => S, emit = bus.emit;
   const sfx = (k, o) => audio?.sfx?.(k, o);
 
-  const inp = createInput({ pad, root, opts: settings, onKey, onMode: k => { root.classList.toggle('kbm', k); hud.relayout(); }, radius: () => root.clientHeight < 360 ? 50 : 54 });
-  const hud = createHud({ root, settings, emit, inp, audio, act }); root.append(hud.el);
+  let high = root.clientHeight || innerHeight; new ResizeObserver(() => { high = root.clientHeight || high; }).observe(root); const radius = () => high < 360 ? 50 : 54; // remembered: asking the page for its size in the middle of drawing makes the phone lay everything out again
+  const inp = createInput({ pad, root, opts: settings, onKey, onMode: k => { root.classList.toggle('kbm', k); hud.relayout(); }, radius });
+  const hud = createHud({ root, settings, emit, inp, audio, act, radius }); root.append(hud.el);
   const talk = createTalk({ root, audio, emit, settings, hud });
   let report = null;
   const screens = createScreens({ root, emit, act, audio, settings, setSetting, toast: talk.toast, chapters, fit: () => resize(), report: () => report?.() || '' });

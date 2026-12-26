@@ -53,7 +53,7 @@ export function createAudio(opts = {}) {
     const bus = (v, to = G.master) => { const g = ac.createGain(); g.gain.value = v; g.connect(to); return g; };
     G.hush = bus(1); G.scare = bus(vol.master, G.clip); // scares skip the compressor, everything else can be silenced
     G.sfx = bus(1, G.hush); G.duck = bus(1, G.hush); G.music = bus(vol.music, G.duck); G.amb = bus(1, G.duck); G.voice = bus(1, G.hush);
-    const verb = seconds => { const inp = ac.createGain(), cv = ac.createConvolver(); const fill = () => { cv.buffer = impulse(seconds); }; if (offline) fill(); else setTimeout(fill, seconds > 1 ? 30 : 0); inp.connect(cv); const ret = ac.createGain(); ret.gain.value = 0.55; cv.connect(ret); ret.connect(G.hush); return inp; };
+    const verb = seconds => { const inp = ac.createGain(), cv = ac.createConvolver(); const fill = () => { cv.buffer = impulse(seconds); if (seconds > 1) G.ir = null; }; /* the long one is made last */ if (offline) fill(); else setTimeout(fill, seconds > 1 ? 30 : 0); inp.connect(cv); const ret = ac.createGain(); ret.gain.value = 0.55; cv.connect(ret); ret.connect(G.hush); return inp; };
     G.small = verb(0.8); G.large = verb(2.8);
     G.room = 'small';
     G.noise = noiseBuffer(ac);

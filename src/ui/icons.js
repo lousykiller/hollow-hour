@@ -82,7 +82,6 @@ export function icon(name, cls = '') {
   const f = dots.map(s => { const n = s.slice(1).split(' '); return s[0] === 'c' ? `<circle cx="${n[0]}" cy="${n[1]}" r="${n[2]}"/>` : `<ellipse cx="${n[0]}" cy="${n[1]}" rx="${n[2]}" ry="${n[3]}"/>`; }).join('');
   return svg(`<svg class="ico ${cls}" viewBox="0 0 24 24" aria-hidden="true">${d ? `<path d="${d}"/>` : ''}${f ? `<g class="fill">${f}</g>` : ''}</svg>`);
 }
-export const ICONS = Object.keys(I);
 
 // A satchel item or prompt id we have never seen still gets a sensible picture.
 const GUESS = [['key', /key/], ['card', /card|place|slip|order/], ['sheet', /sheet|page|note|diary|photo|letter|songbook/], ['fuse', /fuse/], ['doll', /doll/], ['cylinder', /cyl|blank|record/], ['book', /book|escap|songs|nurse|morning/], ['soup', /soup|bowl|honey|jar|plate/], ['candle', /candle|light/], ['music', /fork|music|piano/], ['bell', /bell/], ['lantern', /lantern/], ['paw', /tag|dog/], ['wake', /watch|clock/]];

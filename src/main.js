@@ -94,7 +94,7 @@ function carryOn(code = null) {
 }
 let was = null, snap = false, caught = false;
 const v3 = new Vector3();
-function project(x, y, z) { const c = render.camera; v3.set(x, y, z).applyMatrix4(c.matrixWorldInverse); const behind = v3.z > -0.05; v3.applyMatrix4(c.projectionMatrix); return { x: (v3.x + 1) / 2 * canvas.clientWidth, y: (1 - v3.y) / 2 * canvas.clientHeight, behind }; }
+function project(x, y, z) { const c = render.camera; v3.set(x, y, z).applyMatrix4(c.matrixWorldInverse); const behind = v3.z > -0.05; v3.applyMatrix4(c.projectionMatrix); return { x: (v3.x + 1) / 2 * (wide || canvas.clientWidth), y: (1 - v3.y) / 2 * (tall || canvas.clientHeight), behind }; }
 function status(s) {
   if (s === 'noroom' && carryOn(room)) return;
   if (s === 'noroom') { ui.show('noroom', { code: room }); game?.leave(); game = null; mode = 'title'; }

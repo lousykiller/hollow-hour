@@ -30,3 +30,6 @@ export function narrow(frustum, viewProjection, r) {
   const e = viewProjection.elements, row = i => [e[i], e[i + 4], e[i + 8], e[i + 12]], x = row(0), y = row(1), z = row(2), w = row(3), set = (i, a, s, k) => frustum.planes[i].setComponents(s * a[0] + k * w[0], s * a[1] + k * w[1], s * a[2] + k * w[2], s * a[3] + k * w[3]).normalize();
   set(0, x, 1, -r[0]); set(1, x, -1, r[2]); set(2, y, 1, -r[1]); set(3, y, -1, r[3]); set(4, z, 1, 1); set(5, z, -1, 1); return frustum;
 }
+
+/** For attribute.onUpload: the graphics side has it now, so our copy goes. One function for everybody: one made on the spot would hold on to whatever was in reach where it was made. */
+export function letGo() { this.array = new this.array.constructor(0); }

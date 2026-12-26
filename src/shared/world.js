@@ -113,9 +113,10 @@ export function buildWorld(map = MAP, COLLIDERS = []) {
 
   function slab(s, ox, oy, oz, dx, dy, dz) {
     let t0 = 0, t1 = 1;
-    for (const [o, d, a, b] of [[ox, dx, s.x0, s.x1], [oy, dy, s.y0, s.y1], [oz, dz, s.z0, s.z1]]) {
+    for (let k = 0; k < 3; k++) { // x, y, z in turn, with no lists made: this runs thousands of times a second
+      const o = k ? k > 1 ? oz : oy : ox, d = k ? k > 1 ? dz : dy : dx, a = k ? k > 1 ? s.z0 : s.y0 : s.x0, b = k ? k > 1 ? s.z1 : s.y1 : s.x1;
       if (Math.abs(d) < 1e-9) { if (o < a || o > b) return 2; continue; }
-      let p = (a - o) / d, q = (b - o) / d; if (p > q) { const k = p; p = q; q = k; } if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) return 2;
+      let p = (a - o) / d, q = (b - o) / d; if (p > q) { const w = p; p = q; q = w; } if (p > t0) t0 = p; if (q < t1) t1 = q; if (t0 > t1) return 2;
     }
     return t0;
   }

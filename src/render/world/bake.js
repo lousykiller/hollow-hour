@@ -146,7 +146,7 @@ async function bakeProbes(rooms, mapdata, tick) {
     for (const [c, s] of add) { for (let t = 0; t < 3; t++) d[t].copyWithin(c * 4, s * 4, s * 4 + 4); filled[c] = 1; }
   }
   ['uProbe0', 'uProbe1', 'uProbe2'].forEach((u, t) => {
-    const tex = new THREE.Data3DTexture(d[t], nx, ny, nz); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true;
+    const tex = new THREE.Data3DTexture(d[t], nx, ny, nz); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true; tex.onUpdate = () => { tex.image.data = null; tex.onUpdate = null; }; // 3 MB of light, now on the graphics side
     shared[u].value.dispose(); shared[u].value = tex;
   });
   shared.uProbeMin.value.set(...min); shared.uProbeStep.value.set(...step);

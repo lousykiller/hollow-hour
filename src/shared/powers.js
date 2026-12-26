@@ -16,7 +16,6 @@ export const POWER = {
   wake: 1.2, wakeAll: 3, brace: 2, solo: 8, shoulder: 1.7,      // Dex wakes a friend, holds a door like two, holds it longer alone, and shoulders a jammed one open this much faster
   glint: 9,                                                     // Sage: metres
 };
-export const isChar = (s, pid, c) => s.players[pid]?.char === c;
 export const inParty = (s, c) => Object.entries(s.players).filter(([, p]) => p.char === c && p.st !== 'away').map(([pid]) => pid);
 /** A chase with a fixed route, c1 to c4. */
 export const authored = s => !!CHASES[s.chase?.id];

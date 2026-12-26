@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 
 export function createParts(matlib) {
-  const byMat = new Map(), nodes = [], _m = new THREE.Matrix4(), _w = new THREE.Color(1, 1, 1), _s = new THREE.Sphere();
+  const byMat = new Map(), nodes = [], _m = new THREE.Matrix4(), _w = new THREE.Color(1, 1, 1), _s = new THREE.Sphere(), _p = new THREE.Vector3();
+  const at = (e, f) => _p.set(e[0] * f.x + e[4] * f.y + e[8] * f.z + e[12], e[1] * f.x + e[5] * f.y + e[9] * f.z + e[13], e[2] * f.x + e[6] * f.y + e[10] * f.z + e[14]);
   let meshes = [];
   return {
     nodes,
@@ -32,8 +33,7 @@ export function createParts(matlib) {
         const e = n.matrixWorld.elements, door = n.room2 ? null : openings?.get(n.room); let draw = true;
         if (door) { _s.center.set(e[12], e[13], e[14]); _s.radius = n.reach * n.matrixWorld.getMaxScaleOnAxis() + 0.5; draw = door.intersectsSphere(_s); }
         if (draw !== n.drawn) { n.drawn = draw; for (const s of n.slots) s.mesh.setVisibleAt(s.id, draw); }
-        const at = (f, fn) => fn(e[0] * f.x + e[4] * f.y + e[8] * f.z + e[12], e[1] * f.x + e[5] * f.y + e[9] * f.z + e[13], e[2] * f.x + e[6] * f.y + e[10] * f.z + e[14]);
-        for (const f of n.flames) at(f, (x, y, z) => sprites.flame(x, y, z, f.size)); for (const f of n.halos) at(f, (x, y, z) => sprites.add(x, y, z, f.size, ...f.c));
+        for (const f of n.flames) { at(e, f); sprites.flame(_p.x, _p.y, _p.z, f.size); } for (const f of n.halos) { at(e, f); sprites.add(_p.x, _p.y, _p.z, f.size, f.c[0], f.c[1], f.c[2]); }
       }
       for (const b of meshes) { let any = false; for (const s of byMat.get(b.name.slice(6))) if (s.node.drawn) { any = true; break; } b.visible = any; }
     },
