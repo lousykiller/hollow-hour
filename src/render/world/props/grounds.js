@@ -5,4 +5,5 @@ import glass from './grounds_glass.js';
 import maze from './grounds_maze.js';
 import giants from './grounds_giants.js';
 import door from './grounds_door.js';
-export default { ...yard, ...life, ...glass, ...maze, ...giants, ...door };
+import welcome from './grounds_welcome.js';
+export default { ...yard, ...life, ...welcome, ...glass, ...maze, ...giants, ...door };

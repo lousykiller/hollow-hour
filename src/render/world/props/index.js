@@ -45,6 +45,8 @@ export function buildProps(C, list, { parts, paint, only }) {
       lamp(x, y, z, c, i, r, ch = 0, o = {}) { if (node) return; const [X, Y, Z] = wp(x, y, z); C.lamp(X, Y, Z, c, i, r, ch, keep ? { ...o, keep } : o); },
       flame(x, y, z, size = 0.11, channel = 'base') { if (node) { node.flames.push({ x, y, z, size }); return; } const [X, Y, Z] = wp(x, y, z); C.flame(X, Y, Z, size, keep && channel === 'base' ? 'moon' : channel); },
       halo(x, y, z, size = 1, channel = 'base', k = 0.5) { if (node) { node.halos.push({ x, y, z, size, c: channel === 'electric' ? [k * 0.5, k * 0.33, k * 0.17] : [k * 0.52, k * 0.27, k * 0.09] }); return; } const [X, Y, Z] = wp(x, y, z); C.halo(X, Y, Z, size, keep && channel === 'base' ? 'moon' : channel, k); },
+      /** Your own mesh, drawn while the room is in view (world metres). */
+      stage(mesh, fn = () => {}) { C.animate(mesh, fn); return mesh; },
       ember(p) { if (!node) C.ember(wp(...p)); }, solid() {}, solidWall() {}, cold() {},
       /** A lit candle standing at (x,y,z): wax h tall, r thick. lamp = light strength, 0 for none. */
       candle(x, y, z, { h = 0.16, r = 0.024, lamp = 0.5, reach = 4, halo = 0.7 } = {}) { P.B.lathe('porcelain', x, y, z, [[r * 1.5, 0], [r, r * 0.6], [r * 0.95, h], [0, h - r * 0.3]], 6, { color: [1, 0.93, 0.78] }); P.flame(x, y + h + 0.05, z, 0.1); if (halo) P.halo(x, y + h + 0.06, z, halo, 'base', 0.45); if (lamp) P.lamp(x, y + h + 0.25, z, WARM, lamp, reach, 0, { flick: true }); },

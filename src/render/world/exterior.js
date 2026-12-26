@@ -1,6 +1,7 @@
 // The Drive (mansion facade, porch, gates, van, dead trees, snow) and the Clock Tower interior.
 import { bend } from '../style.js';
 import { stillFlakes } from './storm.js';
+import { shared } from './materials.js';
 import { crookPine } from './props/grounds_kit.js';
 import * as THREE from 'three';
 import { Wall, Builder } from './geo.js';
@@ -9,7 +10,7 @@ import { ELEC, MOON, WARM, newel } from './fixtures.js';
 import { icicles, lump, live, snowHeight } from './props/grounds_kit.js';
 
 const TAU = Math.PI * 2;
-export const YARD_MOON = [-0.38, 0.40, -0.83];
+export const YARD_MOON = [-0.385, 0.49, -0.785];
 export const TOWER_MOON = [0.07, 0.29, -0.955];
 
 function box(C, mat, x0, y0, z0, x1, y1, z1, color, cell = 1.2, skip) { C.B.box(mat, x0, y0, z0, x1, y1, z1, { color, cell, skip }); }
@@ -19,15 +20,39 @@ function extWindow(C, F, s, y, w, h, lit, arch = true) {
   const B = C.B, r = w / 2, spring = arch ? y + h - r : y + h;
   const col = lit >= 2 ? [2.1, 1.15, 0.42] : lit === 1 ? [0.85, 0.42, 0.13] : [0.035, 0.07, 0.16];
   const glass = lit === 3 ? 'glowN' : lit ? 'glowW' : 'glowA'; // 3: the one window that is awake before the power is back
-  B.surf(glass, (u, v) => { const x = s - r + w * u, top = arch ? spring + Math.sqrt(Math.max(0, r * r - (x - s) ** 2)) : y + h; return F.p(x, y + (top - y) * v, 0.04); }, arch ? 8 : 1, 3,
-    { color: p => { const k = 0.55 + 0.6 * (1 - Math.min(1, (p[1] - F.o[1] - y) / h)); return col.map(c => c * k); } });
+  B.surf(glass, (u, v) => { const x = s - r + w * u, top = arch ? spring + Math.sqrt(Math.max(0, r * r - (x - s) ** 2)) : y + h; return F.p(x, y + (top - y) * v, 0.04); }, lit === 3 ? 26 : arch ? 8 : 1, lit === 3 ? 14 : 3,
+    { color: p => { const v = (p[1] - F.o[1] - y) / h, x = p[0] - F.o[0] - s, k = lit === 3 ? (0.16 + 0.95 * Math.exp(-((x - 0.06) ** 2) * 5 - (v - 0.34) ** 2 * 5)) * (0.88 + 0.12 * Math.sin(p[0] * 62)) : 0.55 + 0.6 * (1 - Math.min(1, v)); return col.map(c => c * k); } });
   if (lit) for (const e of [-1, 1]) B.surf(glass, (u, v) => { const x = s + e * (r * (0.995 - (e > 0 ? 1 - u : u) * (0.36 + 0.24 * (1 - v) ** 2 * (v > 0.3 ? 1 : 0.55)))), top = arch ? spring + Math.sqrt(Math.max(0, r * r - (x - s) ** 2)) : y + h; return F.p(x, y + (top - y) * v, 0.046); }, 5, 4, { color: p => { const k = 0.5 + 0.35 * Math.sin((p[0] - s) * 55); return [col[0] * 0.3 * k, col[1] * 0.14 * k, col[2] * 0.16 * k]; } });
-  F.box(B, 'soot', s - 0.035, s + 0.035, y, y + h - 0.04, 0.04, 0.075); for (const yy of [y + h * 0.36, y + h * 0.68]) F.box(B, 'soot', s - r, s + r, yy - 0.03, yy + 0.03, 0.04, 0.075);
+  if (lit !== 3) F.box(B, 'soot', s - 0.035, s + 0.035, y, y + h - 0.04, 0.04, 0.075); if (lit !== 3) for (const yy of [y + h * 0.36, y + h * 0.68]) F.box(B, 'soot', s - r, s + r, yy - 0.03, yy + 0.03, 0.04, 0.075);
   const st = [0.75, 0.76, 0.85];
   F.box(B, 'stone', s - r - 0.16, s - r, y, spring, 0, 0.14, { color: st }); F.box(B, 'stone', s + r, s + r + 0.16, y, spring, 0, 0.14, { color: st });
   F.box(B, 'stone', s - r - 0.28, s + r + 0.28, y - 0.17, y, 0, 0.28, { color: st }); F.box(B, 'snow', s - r - 0.26, s + r + 0.26, y, y + 0.07, 0.1, 0.27);
   if (arch) B.tube('stone', Array.from({ length: 11 }, (_, i) => { const a = i / 10 * Math.PI; return [...F.p(s - Math.cos(a) * (r + 0.08), spring + Math.sin(a) * (r + 0.08), 0.08), 0.1]; }), 5, { color: st });
   else F.box(B, 'stone', s - r - 0.22, s + r + 0.22, y + h, y + h + 0.24, 0, 0.2, { color: st });
+}
+
+/** The window that is awake: the opening film pushes in until it fills the screen, so it is made like a thing to hold. Old sashes with a fan on top, frost in the corners, shutters, a sad stone face over it, cracked brick. */
+function heroWindow(C, F, s, y, w, h) {
+  const B = C.B, r = w / 2, spring = y + h - r, at = (x, yy, d, fn, rz = 0) => { const p = F.p(x, yy, d); B.at({ x: p[0], y: p[1], z: p[2], rz }, fn); }, wood = { color: [0.5, 0.52, 0.6] }, stone = [0.72, 0.74, 0.86];
+  const arc = (rad, d, t, mat, o, n = 14) => B.tube(mat, Array.from({ length: n + 1 }, (_, i) => { const a = i / n * Math.PI; return [...F.p(s - Math.cos(a) * rad, spring + Math.sin(a) * rad, d), t]; }), 6, o);
+  // sashes: a frame round the pane, a fan in the arch, two bars that sag a little
+  arc(r - 0.03, 0.07, 0.034, 'panel', wood); arc(r * 0.42, 0.075, 0.018, 'panel', wood, 8);
+  for (const e of [-1, 1]) at(s + e * (r - 0.03), y, 0.05, () => B.bevel('panel', -0.034, 0, 0, 0.034, h - r, 0.055, 0.01, wood));
+  for (const a of [0.52, 1.05, 2.09, 2.62]) B.tube('panel', [[...F.p(s - Math.cos(a) * r * 0.42, spring + Math.sin(a) * r * 0.42, 0.075), 0.016], [...F.p(s - Math.cos(a) * (r - 0.03), spring + Math.sin(a) * (r - 0.03), 0.075), 0.016]], 4, wood);
+  for (const [yy, t, z] of [[y + 0.03, 0.045, 0], [y + h * 0.36, 0.034, 0.5], [spring, 0.042, -0.3]]) at(s, yy, 0.05, () => B.bevel('panel', -r + 0.02, -t, 0, r - 0.02, t, 0.06, 0.01, wood), z); at(s, y, 0.052, () => B.bevel('panel', -0.026, 0, 0, 0.026, h - r + 0.24, 0.052, 0.008, wood));
+  // frost creeping in from the corners of the panes
+  for (const [cx, cy, sx, sy, k] of [[-r + 0.06, 0.08, 1, 1, 1], [r - 0.06, 0.08, -1, 1, 0.8], [-0.03, 0.08, -1, 1, 0.5], [0.03, 0.08, 1, 1, 0.45], [r - 0.06, h * 0.36 + 0.04, -1, 1, 0.7], [-r + 0.06, h * 0.36 + 0.04, 1, 1, 0.45], [-r + 0.06, h - r - 0.05, 1, -1, 0.5]]) B.surf('snow', (u, v) => { const a = (sx * sy > 0 ? 1 - u : u) * Math.PI / 2, q = v * 0.27 * k * (0.62 + 0.38 * Math.abs(Math.sin(a * 5 + cx * 9))) * (0.75 + 0.5 * Math.abs(Math.cos(a * 1.0 - 0.78) - 0.7)); return F.p(s + cx + sx * Math.cos(a) * q, y + cy + sy * Math.sin(a) * q, 0.07); }, 12, 2, { color: [0.75, 0.88, 1.1] });
+  { const p = F.p(s, y + 1.1, 0.75); C.lamp(p[0], p[1], p[2], [1, 0.56, 0.24], 1.5, 3.2, 0, { keep: 1 }); } // its light on the brick, the shutters and the snow of the sill
+  // snow on the sill, icicles under it
+  B.surf('snow', (u, v) => { const x = (u - 0.5) * (w + 0.5), a = v * Math.PI, e = Math.min(1, 9 * u, 9 * (1 - u)); return F.p(s + x, y - 0.005 + Math.sin(a) * e * (0.075 + 0.05 * lump(x * 4, 1, 2)), 0.29 - 0.22 * (0.5 - 0.5 * Math.cos(a))); }, 18, 5);
+  icicles(B, F.p(s - r - 0.24, y - 0.17, 0.25), F.p(s + r + 0.24, y - 0.17, 0.25), 13, 0.34, 9);
+  // over it a keystone with a face that has been crying for a hundred years
+  at(s, y + h + 0.05, 0.02, () => { B.cut('stone', [[-0.13, -0.2], [0.13, -0.2], [0.2, 0.36], [-0.2, 0.36]], 0, 0.2, { color: stone }); const f = { color: [0.82, 0.84, 0.96], nu: 9, nv: 6, e: 0.9 }; B.pillow('stone', 0, 0.09, 0.2, 0.25, 0.36, 0.14, f); B.pillow('stone', 0, 0.09, 0.28, 0.05, 0.13, 0.08, f); B.pillow('stone', 0, 0.19, 0.265, 0.21, 0.045, 0.06, f); for (const e of [-1, 1]) { B.pillow('soot', e * 0.058, 0.142, 0.268, 0.06, 0.04, 0.02, { color: [0.2, 0.2, 0.25], nu: 7, nv: 4 }); B.tube('soot', [[e * 0.06, 0.13, 0.276, 0.007], [e * 0.066, 0.04, 0.272, 0.009], [e * 0.06, -0.06, 0.245, 0.004]], 4, { color: [0.3, 0.32, 0.4] }); } B.pillow('soot', 0, -0.012, 0.262, 0.07, 0.03, 0.02, { color: [0.15, 0.15, 0.2], nu: 7, nv: 4 }); B.pillow('snow', 0, 0.37, 0.1, 0.42, 0.09, 0.24, { e: 0.8, nu: 8, nv: 4 }); });
+  // shutters: the left one still holds, the right one has let go of its top hinge
+  for (const [e, rz, dy] of [[-1, 0, 0], [1, -6, -0.06]]) at(s + e * (r + 0.47), y + 0.02 + dy, 0.03, () => { const c = { color: [0.34, 0.46, 0.48] }; for (const x of [-0.24, 0.17]) B.bevel('panel', x, 0, 0, x + 0.07, 1.98, 0.06, 0.012, c); for (const yy of [0, 0.95, 1.9]) B.bevel('panel', -0.24, yy, 0, 0.24, yy + 0.09, 0.058, 0.012, c); for (let i = 0; i < 18; i++) { if (e > 0 && (i === 5 || i === 12)) continue; const yy = 0.13 + i * 0.1 + (i > 8 ? 0.06 : 0); B.at({ x: 0, y: yy, z: 0.032, rx: -32, rz: e > 0 && i === 11 ? 9 : 0 }, () => B.box('panel', -0.175, -0.045, -0.006, 0.175, 0.045, 0.006, { color: [0.3, 0.42, 0.44] })); } B.box('soot', -0.18, 0.05, 0.0, 0.18, 1.92, 0.006, { color: [0.3, 0.3, 0.35] }); }, rz);
+  // bricks that have moved, and a crack that found its way down from the corner
+  for (const [x, yy, d] of [[-1.62, 0.4, 0.03], [-1.5, 2.2, 0.045], [1.62, 1.1, 0.04], [1.55, 2.75, 0.03], [-0.4, -0.52, 0.04], [0.55, -0.36, 0.03], [0.2, 3.25, 0.035], [-1.2, 2.95, 0.03]]) at(s + x, y + yy, 0, () => B.bevel('brick', -0.115, -0.04, -0.02, 0.115, 0.04, d, 0.008, { color: [0.62, 0.5, 0.56] }), x * 1.5);
+  for (const [x, yy, q] of [[r + 0.12, -0.2, 1], [-r - 0.1, h - 0.1, -1]]) B.tube('soot', Array.from({ length: 10 }, (_, i) => [...F.p(s + x + q * (i * 0.075 + 0.05 * Math.sin(i * 2.4)), y + yy - q * (i * 0.125 + 0.03 * Math.cos(i * 3.1)), 0.004), 0.012 * (1 - i / 10) + 0.001]), 4, { color: [0.1, 0.1, 0.12] });
 }
 
 /** Gabled roof over [x0,x1]x[z0,z1], ridge along x or z. */
@@ -53,7 +78,7 @@ function roof(C, x0, x1, z0, z1, y, rise, along = 'x') {
 function facade(C) {
   const B = C.B, z = 16 + T + 0.02, stone = [0.62, 0.64, 0.76];
   const wall = (x0, x1, h, zz, door) => {
-    const F = new Wall([x0, 0, zz], [1, 0, 0], x1 - x0), col = [0.62, 0.52, 0.58];
+    const F = new Wall([x0, 0, zz], [1, 0, 0], x1 - x0), col = p => { const y = p[1], g = lump(p[0] * 0.55, y * 0.7, 3), k = (0.52 + 0.75 * g) * (0.55 + 0.45 * Math.min(1, y / 2.2)) * (1 - 0.45 * Math.max(0, 1 - (h - y) / 1.8)); return [0.58 * k, 0.47 * k * (1 - 0.1 * g), 0.56 * k]; };
     if (door) { F.patch(B, 'brick', 0, -1.3 - x0, 0, h, 0, { color: col, nu: 10, nv: 14 }); F.patch(B, 'brick', 1.3 - x0, x1 - x0, 0, h, 0, { color: col, nu: 10, nv: 14 }); F.patch(B, 'brick', -1.3 - x0, 1.3 - x0, 3.4, h, 0, { color: col, nu: 3, nv: 9 }); }
     else F.patch(B, 'brick', 0, x1 - x0, 0, h, 0, { color: col, nu: 14, nv: 12 });
     for (const [y, t, d] of [[0, 0.6, 0.16], [4.5, 0.26, 0.16], [h - 0.45, 0.45, 0.34]]) { if (door && y < 3.4) { F.box(B, 'stone', 0, -1.6 - x0, y, y + t, 0, d, { color: stone }); F.box(B, 'stone', 1.6 - x0, x1 - x0, y, y + t, 0, d, { color: stone }); } else F.box(B, 'stone', 0, x1 - x0, y, y + t, 0, d, { color: stone }); }
@@ -66,7 +91,7 @@ function facade(C) {
   const sx = x => x + 8.6;
   for (const x of [-4.4, 4.4]) extWindow(C, c, sx(x), 0.9, 1.3, 2.8, 2, true);
   for (const x of [-6.9, -4.2, 4.2, 6.9]) extWindow(C, c, sx(x), 6.0, 1.35, 2.7, x === 4.2 ? 3 : x === -4.2 ? 1 : 0);
-  extWindow(C, c, sx(0), 6.0, 2.2, 3.2, 2);
+  extWindow(C, c, sx(0), 6.0, 2.2, 3.2, 2); heroWindow(C, c, sx(4.2), 6.0, 1.35, 2.7);
   roof(C, -8.6, 8.6, 6, z, 11, 3.6, 'z');
   { const F = new Wall([-1.2, 0, z + 0.05], [1, 0, 0], 2.4); disc(B, 'glowA', F, 1.2, 12.4, 0, 0.62, [0.035, 0.07, 0.16], 0); B.tube('stone', Array.from({ length: 17 }, (_, i) => { const a = i / 16 * TAU; return [Math.cos(a) * 0.72, 12.4 + Math.sin(a) * 0.72, z + 0.1, 0.13]; }), 6, { color: stone }); F.box(B, 'soot', 1.17, 1.23, 11.8, 13.0, 0, 0.09); F.box(B, 'soot', 0.6, 1.8, 12.37, 12.43, 0, 0.09); }
   // wings
@@ -118,6 +143,19 @@ function dormer(C, x, y, z, lit) {
 /** Snow that has stopped falling (storm.js): it hangs in the air round the porch and swirls aside when somebody walks through it. */
 function stillSnow(C) { const f = stillFlakes(); C.animate(f.mesh, t => f.tick(t, live.S?.players, live.S?.state?.lights?.yard === 'dawn')); }
 
+/** Mist lying on the snow in long low banks between you and the house. Cards that turn to face you, thin near your eyes, so nothing close is ever veiled. */
+function mist(C) {
+  const at = [], R = (s => () => (s = (s * 16807) % 2147483647) / 2147483647)(23);
+  for (let i = 0; i < 18; i++) { const out = i > 12; at.push((R() - 0.5) * (out ? 44 : 25), 0.15 + R() * 0.35, out ? 40 + R() * 12 : 19 + (i + R()) * 1.35, R()); }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -0.35, 0, 1, -0.35, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('at', new THREE.InstancedBufferAttribute(new Float32Array(at), 4)); g.instanceCount = 18;
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: { uT: shared.uTime, uDawn: { value: 0 } }, transparent: true, depthWrite: false,
+    vertexShader: `attribute vec4 at; uniform float uT; varying vec2 vQ; varying float vA, vS; void main(){ vQ = position.xy; vS = at.w; vec3 c = at.xyz; c.x += sin(uT * 0.05 + at.w * 40.0) * 2.5; vec3 r = normalize(vec3(viewMatrix[0][0], 0.0, viewMatrix[2][0])); float w = 4.5 + 3.5 * at.w, d = distance(c.xz, cameraPosition.xz);
+      vA = smoothstep(4.0, 11.0, d); vec3 p = c + r * position.x * w + vec3(0.0, position.y * (0.75 + 0.6 * at.w), 0.0); gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.0); }`,
+    fragmentShader: `uniform float uT, uDawn; varying vec2 vQ; varying float vA, vS; void main(){ float x = vQ.x, e = (1.0 - x * x); float n = 0.62 + 0.24 * sin(x * 4.3 + vS * 30.0 + uT * 0.16) + 0.14 * sin(x * 9.7 - uT * 0.23 + vS * 11.0), top = 0.25 + 0.55 * n; float a = e * e * smoothstep(-0.35, 0.02, vQ.y) * smoothstep(top, top - 0.55, vQ.y) * vA * 0.42;
+      if (a < 0.004) discard; gl_FragColor = vec4(mix(vec3(0.105, 0.170, 0.335), vec3(0.75, 0.52, 0.42), uDawn), a); }` }));
+  m.frustumCulled = false; m.renderOrder = 7; m.name = 'mist'; C.animate(m, () => { m.material.uniforms.uDawn.value = live.S?.state?.lights?.yard === 'dawn' ? 1 : 0; });
+}
+
 function porch(C, F) {
   const B = C.B, stone = [0.8, 0.8, 0.9];
   B.quad('flag', [-4, 0.012, 19], [8, 0, 0], [0, 0, -(19 - 16 - T)]);
@@ -125,7 +163,7 @@ function porch(C, F) {
   for (const x of [-3.7, -1.95, 1.95, 3.7]) {
     box(C, 'stone', x - 0.26, 0, 18.4, x + 0.26, 0.4, 18.92, stone);
     B.lathe('stone', x, 0.4, 18.66, [[0.2, 0], [0.16, 0.15], [0.15, 1.6], [0.125, 3.3], [0.2, 3.45], [0.25, 3.62]], 12, { color: stone });
-    C.solid(x - 0.2, 0, 18.46, x + 0.2, 4, 18.86);
+    C.solid(x - 0.2, 0, 18.46, x + 0.2, 4, 18.86, 1); // see-through for the light, or a pillar would stand in its own shadow
   }
   box(C, 'stone', -4.15, 4.02, 16.2, 4.15, 4.45, 19.05, stone, 0.9);
   box(C, 'stone', -4.3, 4.45, 16.2, 4.3, 4.62, 19.2, stone, 0.9);
@@ -223,15 +261,17 @@ export function buildYard(C, r, mapdata) {
   van(C, 3.6, 41.6);
   // The near headlight was knocked out of its socket: it hangs by its wire and points up the drive, so the fallen tree is lit from behind you.
   B.tube('iron', [[1.36, 0.8, 41.02, 0.012], [1.2, 0.7, 40.8, 0.012], [1.16, 0.62, 40.62, 0.012]], 4); B.at({ x: 1.16, y: 0.55, z: 40.62, rx: -86, rz: 6 }, () => { B.lathe('brass', 0, -0.1, 0, [[0.05, 0], [0.13, 0.05], [0.17, 0.1], [0.15, 0.13]], 14, { color: [0.95, 1, 1.1] }); B.lathe('glowA', 0, 0, 0, [[0.145, 0.0], [0.08, 0.03], [0, 0.035]], 14, { color: [2.6, 2.1, 1.3] }); });
-  for (const [lx, ly, lz, i, r] of [[1.1, 0.5, 40.3, 1.5, 7], [0.8, 0.34, 37.4, 1.3, 6], [0.5, 0.42, 35.1, 4, 8]]) C.lamp(lx, ly, lz, [1, 0.6, 0.27], i, r, 0, { dir: [-0.1, 0.02, -0.995], keep: 1 }); // low, so the beam rakes: bark and branches catch it, the snow hardly
+  for (const [lx, ly, lz, i, r] of [[1.1, 0.5, 40.3, 1.5, 7], [0.8, 0.34, 37.4, 1.2, 6], [0.5, 0.42, 35.1, 3.0, 8]]) C.lamp(lx, ly, lz, [1, 0.84, 0.62], i, r, 0, { dir: [-0.1, 0.02, -0.995], keep: 1 }); // low, so the beam rakes: bark and branches catch it, the snow hardly
   // drifts against the house and lamp posts along the drive
   for (const [x, z, rx] of [[-7, 17, 2.4], [7.5, 17.2, 2.8], [-14, 17, 3], [15, 17.3, 3.4], [-5.4, 36.8, 1.4], [6.8, 36.6, 1.6]]) B.surf('snow', (u, v) => { const a = u * TAU, k = 1 - v; return [x + Math.cos(a) * rx * k, -0.05 + Math.sin(v * Math.PI / 2) * 0.55, z - Math.sin(a) * rx * 0.42 * k]; }, 16, 4);
   for (const [x, z, e] of [[-3.8, 27, 1], [3.8, 31, -1]]) { // lamp posts: too thin, bent over the drive like someone listening
     const pt = t => [x + e * (0.16 * Math.sin(t * 5) - 0.1 * t + 0.75 * Math.max(0, t - 0.72) ** 1.5 * 6), 3.9 * t - 1.9 * Math.max(0, t - 0.86), z + 0.07 * Math.sin(t * 7)]; B.tube('iron', Array.from({ length: 15 }, (_, i) => [...pt(i / 14), 0.055 - 0.03 * i / 14]), 6, { color: iron }); for (let k = 0; k < 3; k++) { const a = k * 2.1; B.tube('iron', [[x, 0.42, z, 0.03], [x + Math.sin(a) * 0.17, 0.16, z + Math.cos(a) * 0.17, 0.024], [x + Math.sin(a) * 0.32, 0, z + Math.cos(a) * 0.32, 0.01]], 4, { color: iron }); }
     const [lx, ly, lz] = pt(1), y = ly - 0.62; B.tube('iron', [[lx, ly, lz, 0.012], [lx, y + 0.52, lz, 0.012]], 4); B.lathe('glowE', lx, y, lz, [[0.07, 0], [0.17, 0.36]], 6, { color: [2.2, 1.3, 0.5] }); B.lathe('brass', lx, y + 0.35, lz, [[0.23, 0], [0.07, 0.1], [0, 0.26]], 6); B.lathe('iron', lx, y - 0.1, lz, [[0, 0], [0.05, 0.05], [0.1, 0.11]], 6); C.halo(lx, y + 0.2, lz, 2, 'base', 0.45); C.lamp(lx, y + 0.1, lz, WARM, 2.1, 9, 0, { flick: true }); }
-  stillSnow(C);
+  stillSnow(C); mist(C);
   // moonlight, sky ambient
-  C.lamp(0, 0, 0, MOON, 0.55, 0, 0, { sun: [0.42, 0.62, 0.66] });
+  // the moon stands behind the house: roofs, branches and the open snow are silver, the front and its long shadow are ink. A second, thinner light rakes the front from the left, so every sill, quoin and pillar has a bright edge
+  C.lamp(0, 0, 0, [0.42, 0.58, 1.0], 0.95, 0, 0, { sun: [-0.42, 0.62, -0.66] });
+  C.lamp(0, 0, 0, [0.38, 0.55, 1.0], 1.9, 0, 0, { sun: [-0.85, 0.42, 0.32], zone: [-30, 0.3, -5, 30, 60, 19.7] });
   C.cold('yard');
 }
 

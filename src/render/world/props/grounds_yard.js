@@ -52,7 +52,7 @@ export default {
     // Bare 'wood', not 'bark': bark takes snow on every upper side, and in the dark a white trunk is only a drift you are stuck behind.
     const { B, w } = P, x0 = -w / 2, x1 = w / 2, rad = x => mix(0.17, 0.35, (x - x0) / w), mid = x => 0.34 + 0.05 * Math.sin(x * 0.9), pine = frondRect(P, 'pine'), PALE = [1.9, 1.5, 0.98];
     const RIB = 18, rib = i => i & 1 ? 1.07 : 0.88, rubbed = x => ease(clamp(1.3 - Math.abs(x + 0.05) / 0.5)); // bark in long plates; everybody before you climbed over in the same place
-    const BARKC = p => { const q = Math.hypot(p[1] - mid(p[0]), p[2]) / rad(p[0]), up = clamp((p[1] - mid(p[0])) / rad(p[0]) * 1.5 + 0.1), k = (0.22 + 0.9 * clamp((q - 0.86) / 0.2)) * (0.75 + 0.5 * lump(p[0] * 5, p[1] * 3, p[2] * 6)), r = rubbed(p[0]) * up * clamp((q - 0.8) / 0.2) * 0.9; return [mix(0.85 * k, PALE[0], r), mix(0.56 * k, PALE[1], r), mix(0.42 * k, PALE[2], r)]; };
+    const BARKC = p => { const q = Math.hypot(p[1] - mid(p[0]), p[2]) / rad(p[0]), up = clamp((p[1] - mid(p[0])) / rad(p[0]) * 1.5 + 0.1), k = (0.22 + 0.9 * clamp((q - 0.86) / 0.2)) * (0.75 + 0.5 * lump(p[0] * 5, p[1] * 3, p[2] * 6)), r = rubbed(p[0]) * up * clamp((q - 0.8) / 0.2) * 0.9; return [mix(0.52 * k, PALE[0], r), mix(0.44 * k, PALE[1], r), mix(0.42 * k, PALE[2], r)]; };
     B.surf('wood', (u, v) => { const x = mix(x0 + 0.1, x1 - 0.02, u), i = Math.round(v * RIB), a = -v * TAU + 0.05 * Math.sin(x * 5 + i * 2), r = rad(x) * rib(i + (lump(x * 1.7, i, 0) > 0.72 ? 1 : 0)) * (1 + 0.12 * (lump(x * 2, Math.sin(a) * 2, Math.cos(a) * 2) - 0.5)); return [x, mid(x) + Math.cos(a) * r, Math.sin(a) * r]; }, 40, RIB, { color: BARKC });
     for (let i = 0; i < 30; i++) { const x = -2.6 + i * 0.19 + P.rnd(-0.1, 0.1), a = [0.5, 1.0, 1.5, 0.15][i & 3] + P.rnd(-0.2, 0.2), l = P.rnd(0.3, 0.75); B.tube('soot', [0, 0.33, 0.66, 1].map((t, j) => { const X = x + l * t, A = a + 0.12 * Math.sin(j * 2.6 + i), r = rad(X) * 1.03; return [X, mid(X) + Math.cos(A) * r, Math.sin(A) * r, j % 3 ? 0.016 : 0.002]; }), 4, { color: [0.2, 0.13, 0.1] }); } // cracks in the bark, drawn in ink
     // what is left of the snow: a thin line along the top, broken where branches and boots went through it
@@ -60,7 +60,7 @@ export default {
     // branches snapped off when it came down: dark stubs with torn, pale ends
     for (const [x, a, l, t] of [[-1.55, 0.75, 0.42, 0.06], [-1.0, -0.3, 0.8, 0.06], [0.95, 0.95, 0.42, 0.07], [1.3, -0.25, 0.34, 0.08], [1.95, 0.7, 0.45, 0.08], [2.6, -0.5, 0.3, 0.075], [2.75, 1.0, 0.36, 0.075]]) {
       const lean = -0.35 * l, at = s => [x + lean * s * s, mid(x) + Math.cos(a) * (rad(x) * 0.8 + l * s) , Math.sin(a) * (rad(x) * 0.8 + l * s)], e = at(1), d = Math.hypot(lean, l);
-      B.tube('wood', [[...at(0), t * 1.5], [...at(0.35), t], [...at(1), t * 0.85]], 7, { color: [0.72, 0.42, 0.28] });
+      B.tube('wood', [[...at(0), t * 1.5], [...at(0.35), t], [...at(1), t * 0.85]], 7, { color: [0.46, 0.38, 0.35] });
       for (let i = 0; i < 5; i++) { const b = i / 5 * TAU, o = [Math.cos(b) * t * 0.5, 0, Math.sin(b) * t * 0.5], q = P.rnd(0.08, 0.2); B.tube('wood', [[e[0] + o[0], e[1] - 0.02, e[2] + o[2], t * 0.42], [e[0] + o[0] + lean / d * q, e[1] + Math.cos(a) * q, e[2] + o[2] + Math.sin(a) * q, 0.002]], 4, { color: PALE }); }
     }
     // torn out by the roots: a plate of earth as tall as a child, standing on its edge at the thick end
