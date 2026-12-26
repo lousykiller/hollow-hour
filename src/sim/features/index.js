@@ -22,8 +22,9 @@ import { scenes } from './scenes.js';
 import { host } from './host.js';
 import { ears } from './ears.js';
 import { clocktry } from './clocktry.js';
+import { pip } from './pip.js';
 export const FEATURES = [deal, crew, items, notes, locks, places, piano, kdoor, fuses, hatch, bells, soup, pipbell, dollhouse, musicbox, wren, frontdoor, panes, lamps, watering, grave, library, gallery, goodnight, wind, cylinders, film, gift, greatbells, letgo,
-  pets, gerald, phone, tubes, ducks, kindness, faces, rhymes, stairs, duck, bigduck, seat, mama, guestcard, toilet, armour, dance, squeaky, awards, cases, bowl, coat, guestbook, scenes, jars, plan, guest, powers, gains, host, ears, clocktry];
+  pets, gerald, phone, tubes, ducks, kindness, faces, rhymes, stairs, duck, bigduck, seat, mama, guestcard, toilet, armour, dance, squeaky, awards, cases, bowl, coat, guestbook, scenes, jars, plan, guest, powers, gains, host, ears, clocktry, pip];
 // The quest's own hooks, as a feature, so the core can deliver hint taps and scene ends to it.
 import * as QUEST from '../quest.js';
 FEATURES.push({ id: 'quest', hint: (api, pid) => QUEST.hint(api, pid), event: (api, ev) => { if (ev.t === 'sceneEnd') QUEST.sceneEnd(api, ev.k); else if (ev.t === 'hint') QUEST.hint(api, ev.pid); } });
