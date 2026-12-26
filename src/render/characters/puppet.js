@@ -1,12 +1,13 @@
 // Hand-made puppets for the living: carved and painted heads with glass eyes and real eyelids, thin necks and wrists, big hands and shoes,
 // clothes sewn a size too large. Same bones, same animations and same interface as humans.js; moved in stop motion, twelve poses a second.
 import * as THREE from 'three';
-import { clamp, lerp, halo, Rig, Builder, Poser, skinned, cached, bodyMaterial } from './core.js';
+import { clamp, lerp, halo, Rig, Builder, Poser, skinned, skinnedShare, cached, bodyMaterial } from './core.js';
 import { Face, facePatch } from './face.js';
 import { Character } from './base.js';
 import { PI, TAU, HC, RX, RY, RZ, EX, EY, ER, frontZ, head, flashlight } from './carve.js';
 import { LOOK, WARDROBE, PUPPETS } from './wardrobe.js';
 import { attachHats } from './hats.js';
+import { pipPics, PIP, pipGeo, pipMaterials } from './pip_cloth.js';
 import { go, strideOf, legOf, FLOW } from './kids/acting.js';
 
 export { PUPPETS };
@@ -20,7 +21,7 @@ const DEFS = (() => {
   d.push(['torch', 'haR', 0.214, 0.575, -0.02], ['key', 'chest', 0, 1.03, 0.09], ['heel', 'ftR', 0.092, 0.034, 0.1], ['phonesNeck', 'chest', 0, 1.13, 0], ['phonesEars', 'head', 0, HC, 0], ['cordNeck', 'hips', -0.1, 0.8, -0.1], ['cordEars', 'hips', -0.1, 0.8, -0.1]);
   return d;
 })();
-const defsFor = h => DEFS.map(d => (/^(eye|lid)/.test(d[0]) ? [d[0], d[1], d[2], d[3], frontZ(EX, EY, h) + ER * 0.6, d[5]] : d)); // eyes turn about their own middle
+const defsFor = h => [...DEFS.map(d => (/^(eye|lid)/.test(d[0]) ? (h.eyeAt ? [d[0], d[1], Math.sign(d[2]) * h.eyeAt[0], HC + h.eyeAt[1], h.eyeAt[2], d[5]] : [d[0], d[1], d[2], d[3], frontZ(EX, EY, h) + ER * 0.6, d[5]]) : d)), ...(h.bones || [])]; // eyes turn about their own middle
 // ------------------------------------------------------------ painted parts of the face: brows, mouth, seam, freckles
 const FACE_W = 0.27, FY0 = -0.185, FY1 = 0.115;
 function drawFace(g, { expr, open }, st) {
@@ -51,10 +52,11 @@ const HEM = { front: -0.13, lift: -0.03, tuck: -0.05, drop: -0.03, w: -0.015 }; 
 const LEGS = ['hips', 'thL', 'thR', 'knL', 'knR', 'ftL', 'ftR'];
 /** pose(c, P, anim, t, at, s) and autoFace come from humans.js, so every animation there works here. */
 export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 'neck' } = {}, { pose, autoFace, armPose, clearArm, sleepers }) {
-  const h = { ...LOOK[kind] }; if (variant) h.top = '#' + new THREE.Color(h.top).offsetHSL([0, 0.52, 0.3, 0.74][variant % 4], 0, 0).getHexString();
+  const pics = kind === 'pip' && pipPics(), h = { ...LOOK[kind], ...(pics ? PIP : null) }; if (variant) h.top = '#' + new THREE.Color(h.top).offsetHSL([0, 0.52, 0.3, 0.74][variant % 4], 0, 0).getHexString();
   const q = [0.6, 0.78, 1][quality] ?? 1, scale = h.height / 1.66, defs = defsFor(h), rig = new Rig(defs), c = new Character(h.height); c.kind = kind; c.variant = variant; c.phase = 0;
-  const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, rim: h.rim, rimAmt: h.rimAmt ?? 0.5, softSkin: 1 })); c.body.add(skinned(cached(`p:${kind}:${variant}:${quality}`, () => { const b = new Builder(defs); head(b, h, q); WARDROBE[kind](b, h, q); flashlight(b); return b.build(); }), rig, mat));
-  const hb = rig.by.head, dy = HC - rig.rest.head.y, face = new Face({ h, lid: h.skin, drawFn: h.draw || drawFace }, cached('pface' + kind, () => facePatch((x, y) => frontZ(x, y, h), FACE_W, FY0, FY1, 0.0065)), { rough: h.china ? 0.35 : 0.7 });
+  if (pics) { const [cloth, hair] = pipMaterials(h).map(m => c.use(m)), [G, H] = cached('pippic:' + quality, () => pipGeo(defs, q)), lead = skinned(G, rig, cloth), wig = skinnedShare(H, lead, hair); wig.castShadow = true; c.body.add(lead, wig); }
+  else { const mat = c.use(bodyMaterial({ side: THREE.DoubleSide, rim: h.rim, rimAmt: h.rimAmt ?? 0.5, softSkin: 1 })); c.body.add(skinned(cached(`p:${kind}:${variant}:${quality}`, () => { const b = new Builder(defs); head(b, h, q); WARDROBE[kind](b, h, q); flashlight(b); return b.build(); }), rig, mat)); }
+  const hb = rig.by.head, dy = HC - rig.rest.head.y, face = new Face({ h, lid: h.skin, drawFn: h.draw || drawFace }, cached('pface' + kind + (pics ? 'pic' : ''), () => facePatch(h.front || ((x, y) => frontZ(x, y, h)), FACE_W, FY0, FY1, 0.0065)), { rough: h.china ? 0.35 : 0.7 });
   face.mesh.position.set(0, dy, 0); hb.add(face.mesh); c.faces.push(face); c.use(face.material); c.body.scale.setScalar(scale);
   c.anchor('head', hb, 0, dy, 0); c.anchor('face', hb, 0, dy, -RZ); c.anchor('ankle', rig.by.ftR, 0, 0.03, 0); c.anchor('ankleL', rig.by.ftL, 0, 0.03, 0); c.anchor('torch', rig.by.torch, 0, -0.14, 0); c.anchor('hand', rig.by.haR, 0, -0.06, -0.01); c.anchor('chest', rig.by.chest);
   if (h.glow) { const g = halo(...h.glow); g.position.y = 0.95; c.body.add(g); c.own.push(g.material); }
@@ -77,9 +79,10 @@ export function createPuppet(kind, { variant = 0, quality = 2, headphones: at = 
     if (s.emoteHead) P.rot('head', ...s.emoteHead);
     // face: painted mouth and brows, glass eyes, leather lids
     const expr = autoFace[anim] || (s.scared ? 'scared' : 'neutral'), talk = anim === 'scream' || anim === 'dragged' ? 1 : anim === 'wakeGasp' && c.animT > 0.3 && c.animT < 2.2 ? 0.8 : s.talk || 0; face.update(d, expr, talk, ex, ey); if (face.forced === 'scare') face.forced = 'scared';
-    const now = face.forced || expr, shut = h.china ? LIDS[now] ?? 0.1 : face.blink > 0 ? 1 : LIDS[now] ?? 0.1; lid += (Math.min(1, shut + (now === 'asleep' || !h.china && face.blink > 0 ? 0 : h.lid ?? 0)) - lid) * (1 - Math.exp(-d * (face.blink > 0 ? 60 : 22)));
+    const now = face.forced || expr, rest = h.lids?.[now] ?? LIDS[now] ?? 0.1, shut = h.china ? rest : face.blink > 0 ? 1 : rest; lid += (Math.min(1, shut + (now === 'asleep' || !h.china && face.blink > 0 ? 0 : h.lid ?? 0)) - lid) * (1 - Math.exp(-d * (face.blink > 0 ? 60 : 22)));
     for (const [S, k] of [['L', -1], ['R', 1]]) { P.rot('eye' + S, face.ly * 0.42, -face.lx * 0.5 + k * 0.03, 0); P.rot('lid' + S, -lid * 1.05 + (now === 'neutral' ? k * 0.05 : 0), 0, now === 'sad' || now === 'scared' || now === 'brave' ? k * -0.12 : now === 'grit' ? k * 0.2 : 0); }
-    const turn = Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)); lastYaw = c.yaw; sv += (-sway * 60 - sv * 7) * d + turn * 2; sway = clamp(sway + sv * d, -0.4, 0.4); P.rot('cloth', -0.05 * sp * (anim === 'run' ? 1 : 0.4) + 0.12 * Math.abs(Math.sin(c.phase)) * (sp > 0.5 ? 1 : 0), 0, sway * 0.6);
+    const turn = Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)); lastYaw = c.yaw; sv += (-sway * 60 - sv * 7) * d + turn * 2; sway = clamp(sway + sv * d, -0.4, 0.4); if (pics) { const i = P.i('head'), j = P.i('neck'), px = P.t[i] + P.t[j], pz = P.t[i + 2] + P.t[j + 2], run = sp * (anim === 'run' ? 0.07 : 0.05); P.rot('hairA', clamp(-px * 0.75 - run, -0.7, 0.25), -sway * 0.5, -pz * 0.75 + sway * 0.3 + 0.03 * Math.sin(c.time * 0.9)); P.rot('hairB', clamp(-px * 0.15 - run * 0.8, -0.4, 0.2) + 0.03 * Math.sin(c.time * 1.1 + 1), -sway * 0.7, sway * 0.35 + 0.04 * Math.sin(c.time * 0.7 + 2)); } // it hangs, whatever her head does, and follows late
+    P.rot('cloth', -0.05 * sp * (anim === 'run' ? 1 : 0.4) + 0.12 * Math.abs(Math.sin(c.phase)) * (sp > 0.5 ? 1 : 0), 0, sway * 0.6);
     P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim) + (up ? '+t' : ''));
   };
   c.update(0, {}); return c;

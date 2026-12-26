@@ -4,7 +4,7 @@ import { createUI } from './ui/index.js';
 import { createAudio } from './audio/index.js';
 import { createRender } from './render/index.js';
 import { createActors } from './render/actors.js';
-import { loadKids } from './render/characters/kids/index.js'; import { loadHush } from './render/characters/hush_cloth.js'; import { loadSuet } from './render/characters/suet_cloth.js'; import { loadNettle } from './render/characters/nettle_cloth.js';
+import { loadKids } from './render/characters/kids/index.js'; import { loadHush } from './render/characters/hush_cloth.js'; import { loadSuet } from './render/characters/suet_cloth.js'; import { loadNettle } from './render/characters/nettle_cloth.js'; import { loadPip } from './render/characters/pip_cloth.js';
 import { createMenuScene } from './front/scene.js';
 import { createCinema } from './render/cine/index.js';
 import { thrifty } from './audio/score.js';
@@ -41,7 +41,7 @@ function build() {
     await new Promise(r => setTimeout(r, 30)); // let the screen paint first
     const { getWorld } = await import('./sim/index.js');
     guard.busy(true); guard.say('building the house'); render = createRender(canvas, { light: guard.light, idle: idle(), quality: q.has('q') ? +q.get('q') : guard.light ? 'auto' : QUALITY[ui.settings.quality] ?? 'auto', world: getWorld() });
-    loadKids({ small: render.quality < 2, none: guard.light > 2 }); loadHush({ small: render.quality < 2, none: guard.light > 2 || q.get('hush') === 'old' }); loadSuet({ small: render.quality < 2, none: guard.light > 2 || q.get('suet') === 'old' }); loadNettle({ small: render.quality < 2, none: guard.light > 2 || q.get('nettle') === 'old' }); // the four, the Hush's clothes, the cook's and the nanny's, fetched while the house is being built. ?hush=old, ?suet=old, ?nettle=old: their earlier look, to compare
+    loadKids({ small: render.quality < 2, none: guard.light > 2 }); loadHush({ small: render.quality < 2, none: guard.light > 2 || q.get('hush') === 'old' }); loadSuet({ small: render.quality < 2, none: guard.light > 2 || q.get('suet') === 'old' }); loadNettle({ small: render.quality < 2, none: guard.light > 2 || q.get('nettle') === 'old' }); loadPip({ small: render.quality < 2, none: guard.light > 2 || q.get('pip') === 'old' }); // the four, the Hush's clothes, the cook's, the nanny's and Pip's, fetched while the house is being built. ?hush=old, ?suet=old, ?nettle=old: their earlier look, to compare
     canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (document.visibilityState === 'hidden') { lostHidden = true; return; } if (performance.now() - backAt > 10000) guard.lost(); again(); }); // phones take the picture from a page that is away, and often only say so once it is back: that is no crash
     canvas.addEventListener('webglcontextrestored', () => { if (lostHidden) again(); });
     render.onProgress(p => { progress = p; if (ui.screen === 'loading') ui.show('loading', { progress: p * 0.98 }); });
