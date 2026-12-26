@@ -200,6 +200,6 @@ export const ACTORS = { milo: MILO, sage: SAGE, dex: DEX, ivy: IVY };
 // the shared poses put a hand near a face; these four have four different faces to reach. [shoulder x y out, elbow, wrist, side, how closed the hand is]
 export const REACH = {
   milo: { radio: [0.7, 0.19, -0.14, 2.15, 0.25, -0.17, 0.95], phone: [0.41, 0.11, -0.15, 1.16, 0.48, -0.58, 0.8] }, sage: { radio: [0.52, 0.27, -0.15, 2.32, 0.27, -0.11, 0.95], phone: [0.11, 0.16, -0.16, 1.28, 0.61, -0.66, 0.8] },
-  dex: { radio: [0.64, 0.87, -0.15, 1.95, 0.09, 0.5, 0.95], phone: [0.17, 0.78, -0.16, 0.7, 0.88, -0.42, 0.8] }, ivy: { radio: [0.25, 0.54, -0.15, 2.3, 0.26, -0.02, 0.95], phone: [0.01, 0.48, -0.15, 0.94, 1, -0.7, 0.8] },
+  dex: { radio: [0.45, 0.6, -0.15, 2.1, 0.09, 0.5, 0.95], phone: [0.17, 0.78, -0.16, 0.7, 0.88, -0.42, 0.8] }, ivy: { radio: [0.25, 0.54, -0.15, 2.3, 0.26, -0.02, 0.95], phone: [0.01, 0.48, -0.15, 0.94, 1, -0.7, 0.8] },
 };
 export const UPRIGHT = new Set(['idle', 'walk', 'run', 'scared', 'interact', 'hold', 'wave', 'point', 'come', 'radio', 'phone', 'cold', 'dance', 'sneak']); // their posture shows in these
