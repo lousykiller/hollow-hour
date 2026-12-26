@@ -5,6 +5,7 @@ export const PUZZLE_ANCHORS = [
   { id: 'yd_flyer', room: 'yard', x: 2.6, y: 0, z: 40.4, ry: 0, type: 'flyer', h: 1.1 },
   { id: 'yd_out', room: 'yard', x: 0, y: 0, z: 24, ry: 180, type: 'zone' },
   { id: 'ki_board', room: 'kitchen', x: -12.25, y: 0, z: -8.3, ry: 0, type: 'clue', h: 1.6 },
+  { id: 'ce_notice', room: 'cellar', x: -21.6, y: -5, z: 0.35, ry: 270, type: 'clue', h: 1.5 },
   { id: 'ce_post', room: 'cellar', x: -8.6, y: -5, z: -2.2, ry: 90, type: 'clue', h: 1.2 },
   { id: 'ga_note', room: 'gallery', x: 10.6, y: 0, z: -2.2, ry: 90, type: 'clue', h: 1.5 },
   { id: 'pr_stars', room: 'piproom', x: -20.4, y: 5, z: -2.4, ry: 0, type: 'clue', h: 2 },
@@ -39,10 +40,6 @@ export const PUZZLE_ANCHORS = [
   { id: 'ki_duck', room: 'kitchen', x: -14.6, y: 0, z: -16.6, ry: 40, type: 'duck', h: 0.05 },
   { id: 'ki_bones', room: 'kitchen', x: -15.95, y: 0, z: -19.7, ry: 180, type: 'dog_food', h: 0.88 },
   { id: 'fo_giant_duck', room: 'foyer', x: 2.6, y: 0, z: 9, ry: 200, type: 'giant_duck', h: 1.2 },
-  { id: 'ar_2', room: 'parlor', x: -18, y: 0, z: 7.4, ry: 270, type: 'armour_curtain', h: 1.2 },
-  { id: 'ar_3', room: 'westhall', x: -7.6, y: 5, z: 15.2, ry: 0, type: 'armour_plant', h: 1.2 },
-  { id: 'ar_4', room: 'library', x: 17.6, y: 0, z: 15.4, ry: 0, type: 'armour_coats', h: 1.2 },
-  { id: 'ar_5', room: 'ballroom', x: 14.4, y: 0, z: -16, ry: 200, type: 'armour_dancing', h: 1.2 },
   { id: 'ba_chair', room: 'ballroom', x: 27.7, y: 0, z: -10, ry: 90, type: 'gilt_chair', h: 0.6 },
   // Hidden ducks: eight of these fourteen are used each run
   ...[['cellar', -8.32, -5, -3.4, 0.58], ['foyer', 0.3, 5, 15.45, 0.01], ['parlor', -17.9, 0, 14.9, 1.8], ['dining', -13, 0, -1.2, 0.79], ['cellar', -20.8, -5, 4.68, 1.4], ['westhall', -7.3, 5, -7.8, 1.2], ['nursery', -20.35, 5, 2.4, 1.42],

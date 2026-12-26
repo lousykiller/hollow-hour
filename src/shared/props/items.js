@@ -1,5 +1,5 @@
 // Small things. The default export adds the little stands and papers that never move (same format as the other files here).
-// ITEMS_PLACED lists everything that comes and goes: pickups, hats, ducks, disguises. render/world/props/items.js shows each one where the state says it is.
+// ITEMS_PLACED lists everything that comes and goes: pickups, hats, ducks. render/world/props/items.js shows each one where the state says it is.
 import { ANCHORS } from '../anchors.js';
 export default {
   yard({ put }) { put('flyer', 2.6, 40.62, 0, { id: 'it_flyer', y: 0.92 }); },
@@ -19,7 +19,6 @@ export default {
 
 // The spots each thing may lie at, first one = where it shows when there is no game yet (title screen, dev pages). Mirrors HIDDEN in sim/features/deal.js.
 const spots = (n, ids) => ids.map(i => n + i), to = n => Array.from({ length: n }, (_, i) => i + 1), PC = spots('pc_', to(14)), CE = spots('ce_fuse_', to(9)), LI = spots('li_book_', to(9)), DO = ['nu_doll_1', 'nu_doll_2', 'nu_doll_3', 'pr_doll_4', 'pr_doll_5', 'wh_doll_6', 'nu_doll_7', 'pr_doll_8', 'pr_doll_9', 'wh_doll_10'];
-export const HIDES = ['fo_armour', 'ar_2', 'ar_3', 'ar_4', 'ar_5'];
 // One copy per room it can turn up in, so each is lit by the lamps of the room it lies in; the copy with the default spot has the plain id.
 const out = [], add = (id, type, at, size, o = {}) => {
   const first = ANCHORS[at[o.start || 0]].room, rooms = [...new Set([first, ...at.map(a => a === 'bench' ? 'foyer' : ANCHORS[a].room)])];
@@ -41,7 +40,6 @@ for (const [k, s] of Object.entries({ welly: [0.16, 0.32, 0.3], fork: [0.12, 0.2
 for (const [h, s] of [['lampshade', [0.6, 0.4, 0.6]], ['colander', [0.62, 0.3, 0.5]], ['stockpot', [0.7, 0.42, 0.54]], ['wig', [0.44, 0.5, 0.44]], ['bucket', [0.36, 0.34, 0.36]]]) add('it_w_' + h, 'w_' + h, ['w_' + h], s, { wear: h });
 for (let i = 1; i <= 14; i++) add('it_dk_' + i, 'it_hidduck', ['dk_' + i, 'bench'], [0.2, 0.24, 0.24], { duck: 'dk_' + i, n: i });
 add('it_giant_duck', 'giantduck', ['fo_giant_duck'], [1.9, 2.3, 2.3], { big: 1 }); add('it_cushion', 'whoopee', ['di_seat_3', 'di_seat_1', 'di_seat_2', 'di_seat_4', 'ba_chair'], [0.4, 0.1, 0.4], { cushion: 1 });
-HIDES.forEach((a, i) => { if (!i) return; add('it_armour_' + i, 'armour', [a], [0.75, 2.0, 0.6], { armour: i }); add('it_disguise_' + i, 'disguise', [a], [1.0, 2.1, 0.8], { armour: i, kind: ['', 'curtain', 'plant', 'coats', 'dancing'][i] }); });
 // What each resident could not let go of. Gone once somebody has taken it.
 for (const [who, at, s] of [['suet', 'ki_tray', [0.5, 0.24, 0.36]], ['nettle', 'nu_rocker', [0.22, 0.06, 0.28]], ['thorne', 'mz_bag', [0.44, 0.34, 0.24]], ['latch', 'ba_list', [0.3, 0.5, 0.04]]]) add('it_truth_' + who, 'truth_' + who, [at], s, { truth: who });
 export const ITEMS_PLACED = out;

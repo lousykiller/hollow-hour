@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import './rooms.js';
 import { shared } from '../world/materials.js';
 import { ITEMS_PLACED } from '../../shared/props/items.js';
-const ids = [...new Map(ITEMS_PLACED.filter(f => f.w < 0.9 && !f.o.armour).map(f => [JSON.stringify([f.type, { ...f.o, home: 0 }]), f.id])).values()];
+const ids = [...new Map(ITEMS_PLACED.filter(f => f.w < 0.9).map(f => [JSON.stringify([f.type, { ...f.o, home: 0 }]), f.id])).values()];
 let top = null;
 window.all = () => ids;
 window.table = (row = 0, o = {}) => {

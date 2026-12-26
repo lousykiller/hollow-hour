@@ -30,12 +30,6 @@
 "g_cushion.0": "[mortified dignity] I beg your pardon. That was the CHAIR.",
 "g_dance.0": "[appalled, polite] Oh. Dancing. [stiffly] I shall wait. Do say when it is over.",
 "g_petboss.0": "[shouting] NO dogs in the kitchen! [suddenly concerned] Has he eaten?",
-"g_armour.0": [
-"[terrified scream] AAAAAAH!",
-0
-],
-"g_armour_4.0": "[stiff, fooling nobody] I am a coat stand.",
-"g_armour_5.0": "[deeply moved] They asked me to dance. [voice cracking] ME.",
 "g_tube_party.0": "[amused] TWO of you? This is a private line. [dry] It is also the only line.",
 "ph_none.0": "[bright, nasal] The number you have dialled... has been dead since nineteen thirty-one.",
 "ph_843.0": "[bored, fast] Tony's. Thirty minutes or it's free. What time is it there? [realizing] Oh. [dread] Oh no.",
@@ -53,9 +47,5 @@
 "kind_pip.0": "[delighted] YELLOW! I can do the sun now. [quieter] I nearly forgot which one it was.",
 "kind_latch.0": "[quiet satisfaction] A pair again. [sighs] One does feel dressed.",
 "kind_odette.0": "[tender, remembering] Honey. He used to bring it up himself, you know. [sad] Before.",
-"kind_thorne.0": "[surprised] You watered her. Nobody waters her but me. [softening] Well. Nobody but us.",
-"g_armour_dog.0": [
-"[pure panic, shouting] NOT THE BEAST!",
-0
-]
+"kind_thorne.0": "[surprised] You watered her. Nobody waters her but me. [softening] Well. Nobody but us."
 }
