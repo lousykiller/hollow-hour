@@ -103,21 +103,21 @@ export const castOf = players => Object.values(players).filter(p => p.st !== 'aw
 const OPEN = {
   rec: 0.6, self: 3.0, walk: 5.1, round: 8.6, ajar: 11.3, tall: 13.75, tear: 14.2, // her phone: them, herself, off she goes, round to the house, the door, somebody in the hall
   van: 15.2, dark: [17.0, 17.9, 18.8, 19.9], signal: 20.7, // the windows
-  faces: 23.4, radio: 24.2, pretty: 27.2, bit: 31.9, slam: 34.3, // along the friends
-  shut: 35.2, ivy: 39.7, shape: 41.9, gone: 44.5, // in on the window
-  sister: 46.2, going: 48.0, torch: 50.0, go: 50.4, gate: 53.6, turn: 55.1, title: 58.6, down: 61.6, end: 64.2, // one take, to the end
+  faces: 23.4, radio: 24.2, pretty: 27.45, bit: 32.1, slam: 34.4, // along the friends
+  shut: 35.25, ivy: 39.75, shape: 41.9, gone: 44.5, // in on the window
+  sister: 46.2, going: 48.0, torch: 50.0, go: 50.4, gate: 53.6, turn: 55.0, title: 58.2, down: 61.3, end: 63.8, // one take, to the end
 };
 export const SCENES = {
   // The dare, the friends, and why they go in. Starts from black; ends as the players get control inside the gate.
   // Five long shots, and each one builds to something: the doorway, the last lit window, the slam, the shape behind the glass, the gate.
-  intro: { skip: true, wait: true, at: OPEN, dur: OPEN.end, again: OPEN.sister - 1.2, /* everybody has watched it to the end before: begin on Dex */ // wait: hold on black until every phone has loaded
+  intro: { skip: true, wait: true, at: OPEN, dur: OPEN.end, again: OPEN.gone + 0.7, /* everybody has watched it to the end before: begin on Dex */ // wait: hold on black until every phone has loaded
     cues: (at => [
       // Wren's phone, a few minutes ago, in one take. No music, only what the phone heard
       [0, 'music', ''], [at.rec, 'sfx', 'phone_rec'], [at.rec, 'sfx', 'wind_gust'], [at.rec + 0.35, 'say', 'title_dare_1'], [at.self + 0.35, 'say', 'title_dare_2'], [at.walk + 0.5, 'say', 'title_dare_3'],
-      [at.round + 1.0, 'say', 'title_dare_4', { over: 1.4 }], [at.ajar - 0.2, 'sfx', 'lights_buzz', { at: [0, 3, 18] }], [at.ajar, 'sfx', 'door_creak', { at: [0, 1, 16] }], [at.tear - 0.55, 'cue', 'inhale', { at: [0, 1.6, 13] }], [at.tear, 'sfx', 'phone_glitch'],
+      [at.walk + 0.6, 'cue', 'snow_steps', { vol: 0.7, rate: 1.1 }], [at.round + 0.5, 'cue', 'snow_steps', { vol: 0.9, rate: 1.35 }], [at.round + 1.0, 'say', 'title_dare_4', { over: 1.4 }], [at.ajar - 0.2, 'sfx', 'lights_buzz', { at: [0, 3, 18] }], [at.ajar, 'sfx', 'door_creak', { at: [0, 1, 16] }], [at.tear - 0.55, 'cue', 'inhale', { at: [0, 1.6, 13] }], [at.tear, 'sfx', 'phone_glitch'],
       // now. The headlamps die, and then the house, one row of windows after another, until there is one
       [at.van + 0.2, 'sfx', 'wind_gust'], [at.van + 0.5, 'sfx', 'engine_die', { at: [2, 1, 41.6], vol: 0.8 }], [at.van + 0.9, 'music', 'dread', { fade: 1.5, g: 0.8 }],
-      ...at.dark.flatMap((t, i) => [[t, 'sfx', 'clunk', { at: [[-9, 5, 18], [9, 5, 18], [0, 2, 18], [0, 8, 18]][i], vol: 1 + i * 0.25, rate: 1 - i * 0.07 }], [t + 0.03, 'sfx', 'lights_pop', { at: [[-9, 5, 18], [9, 5, 18], [0, 2, 18], [0, 8, 18]][i], vol: 0.35 }]]), [at.dark[3], 'shake', 0.25],
+      ...at.dark.flatMap((t, i) => [[t, 'sfx', 'clunk', { at: [[-8, 5, 36], [8, 5, 36], [0, 2, 36], [0, 8, 36]][i], vol: 2 + i * 0.5, rate: 0.9 - i * 0.09 }], [t + 0.03, 'sfx', 'lights_pop', { at: [[-8, 5, 36], [8, 5, 36], [0, 2, 36], [0, 8, 36]][i], vol: 0.7 }]]), [at.dark[3] + 0.1, 'sfx', 'house_groan', { at: [0, 6, 36], vol: 1.4 }], [at.dark[3], 'shake', 0.3], // each one lower and closer than the last
       [at.signal, 'say', 'in_van_1'],
       // along their faces, while she talks. Dex finds it funny; Ivy is looking at something else
       [at.radio, 'sfx', 'radio_on'], [at.radio + 0.3, 'say', 'a0_wren_in_1', { radio: 1 }], [at.pretty - 0.4, 'music', 'theme-box', { fade: 1.6, g: 0.32 }], [at.pretty, 'say', 'a0_wren_in_2', { radio: 1 }], [at.bit, 'say', 'in_dex_laugh'], [at.slam - 0.7, 'music', '', { fade: 0.6 }],
@@ -126,8 +126,8 @@ export const SCENES = {
       [at.ivy, 'say', 'in_ivy_window'], [at.shape, 'sfx', 'sting_soft'],
       // why they go in; the lights; the gate; and round behind them to the house, without a cut, into the players' own hands
       [at.sister - 1.0, 'music', 'theme-hum', { fade: 0.8, g: 0.6 }], [at.sister, 'say', 'in_dex_sister'], [at.going, 'say', 'a0_dex_going'], ...[0, 0.32, 0.64].map(d => [at.torch + d, 'sfx', 'torch_on']),
-      [at.gate - 1.6, 'music', '', { fade: 0.8 }], [at.gate - 0.85, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [at.gate, 'sfx', 'gate_slam', { at: [0, 1, 36], vol: 2.4 }], [at.gate, 'cue', 'iron_gate', { at: [0, 1, 36], vol: 0.8 }], [at.gate, 'shake', 0.8], [at.gate + 0.45, 'say', 'in_gate', { if: 'shut', tight: 1 }],
-      [at.title, 'cue', 'clock_lock'], [at.title, 'sfx', 'sting_mid'], [at.title, 'shake', 0.4], [at.title + 0.25, 'music', 'theme-house', { fade: 0.2 }],
+      [at.go + 0.3, 'cue', 'snow_steps', { at: [0, 0.3, 35], vol: 1.6, rate: 1.1 }], [at.gate - 1.6, 'music', '', { fade: 0.8 }], [at.gate - 0.85, 'sfx', 'gate_creak', { at: [0, 1, 36] }], [at.gate, 'sfx', 'gate_slam', { at: [0, 1, 36], vol: 2.4 }], [at.gate, 'cue', 'iron_gate', { at: [0, 1, 36], vol: 0.8 }], [at.gate, 'shake', 0.8], [at.gate + 0.45, 'say', 'in_gate', { if: 'shut', tight: 1 }],
+      [at.turn + 0.7, 'sfx', 'wind_gust', { vol: 1.3 }], [at.title, 'cue', 'clock_lock'], [at.title, 'sfx', 'sting_mid'], [at.title, 'shake', 0.4], [at.title + 0.25, 'music', 'theme-house', { fade: 0.2 }],
     ].map(([t, ...q]) => [S2(t), ...q]).sort((a, b) => a[0] - b[0]))(OPEN),
   },
   // Everyone is in. The front door slams, the lamps go out, and the great clock says what time it is. Then the friends, one laugh too many, and her.
