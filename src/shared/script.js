@@ -85,8 +85,8 @@ export const SCRIPT = {
   // The host: the Voice as a kind ghost, for as long as he can keep it up. When each line plays is in docs/STORY.md.
   host_name: { who: 'voice', text: 'I am your host. I keep the time here.' },
   host_plan: { who: 'voice', text: 'Do take the plan. The house is larger than it looks.' },
-  host_pip_1: { who: 'voice', text: 'A hundred years ago, a little girl in this house fell very ill.' },
-  host_pip_2: { who: 'voice', text: 'Everyone who loved her made her a promise. We are keeping them still.' },
+  host_pip_1: { who: 'voice', text: 'A hundred years ago, a little girl lived in this house. Her name was Pip. She was eight.' },
+  host_pip_2: { who: 'voice', text: 'One winter she fell very ill. Everyone who loved her made her a promise. We are keeping them still.' },
   // The first sight of the Hush, in the foyer. She cannot catch anyone here.
   host_coming: { who: 'voice', text: 'She has seen you. Hide! The cupboard, the curtain, wherever it glows. Quickly!' }, // whispered, the moment players have their hands back. About 6 s before she comes in
   host_hurry: { who: 'voice', text: 'Out of sight, please. Now.' }, // somebody is still standing in the open
@@ -116,8 +116,19 @@ export const SCRIPT = {
   a1_voice_table_done: { who: 'voice', text: 'There. Everyone in their place. That is all I have ever wanted.' },
   a1_voice_balcony_1: { who: 'voice', text: "Ah. You saw her. We call her the Hush. She takes children, I'm afraid." }, // now after her first pass through the foyer. The balcony keeps only _2
   a1_voice_balcony_2: { who: 'voice', text: 'Are you all quite awake?' },
-  a1_wren_kid: { who: 'wren', text: "There's a kid up here. She doesn't talk, she draws. She drew all of you. Creepy and correct." },
-  a1_wren_hush: { who: 'wren', text: 'She drew one called the Hush. She used up the whole black crayon.' }, // a while after a1_wren_kid
+  // Pip, over Wren's walkie, while they look for the place cards and the song. When each talk plays is in sim/features/pip.js. docs/STORY.md, "Meeting Pip"
+  a1_wren_girl: { who: 'wren', text: "Hey. I'm not alone up here. There's a little girl in the wardrobe. She won't say who she is." },
+  a1_window: { who: 'party', text: "The window! That's who we saw in the window!" }, // in_ivy_window, answered. Ivy if she is here
+  a1_wren_name: { who: 'wren', text: 'I can hear that voice up here too. It keeps saying Pip. Hey. Is that you? Are you Pip?' },
+  a1_pip_yes: { who: 'pip', text: "Yes. I'm eight. Are you ill too?" }, // her first words in the game
+  a1_hundred: { who: 'party', text: 'But that was a hundred YEARS ago.' }, // Sage if she is here
+  a1_pip_night: { who: 'pip', text: "No it wasn't. It was tonight. It's always tonight." },
+  a1_wren_what: { who: 'wren', text: 'Pip? What happened here?' },
+  a1_pip_promise: { who: 'pip', text: "I was ill, so everybody promised me something. Cook, and Nanny, and everybody. Now they can't stop." },
+  a1_wren_too: { who: 'wren', text: "Okay. New plan. You're coming home with us." },
+  a1_pip_home: { who: 'pip', text: 'I am home.' }, // nobody has an answer to that
+  a1_wren_hush: { who: 'wren', text: "She's drawing you now. Creepy AND correct. This one's the Hush. She used up the whole black crayon." },
+  a1_pip_song: { who: 'pip', text: "That was Mama's song. She sang it every night. Then she stopped." }, // straight after the host says that they do not play it here
   a1_piano_done: { who: 'song', text: "Hush now, moon, you've had your say.", dur: 6 },
   a1_voice_song: { who: 'voice', text: 'We do not play that song in this house.', dur: 4 },
   c1_voice_run: { who: 'voice', text: 'Run, children! Not the front door. Never the front door.' },
@@ -163,7 +174,7 @@ export const SCRIPT = {
   a3_cylinder: { who: 'song', text: 'Little bird, tuck in your head.', dur: 6 },
   a3_wren_found_1: { who: 'wren', text: 'Took you long enough. No hugging.' },
   a3_wren_found_2: { who: 'wren', text: 'Okay. One.', dur: 4 },
-  a3_wren_pip: { who: 'wren', text: "This is Pip. She's eight. She's been eight for a while." },
+  a3_wren_pip: { who: 'wren', text: "Everybody, this is Pip. Pip, everybody. She's been eight for a while." },
   a3_dex_sorry: { who: 'party', text: 'I should have gone in with you.' }, // Dex if he is in the party, otherwise any friend
   a3_wren_sorry: { who: 'wren', text: 'Yeah. You should have. Help me up, my ankle is wrecked.' },
   a3_wren_stay: { who: 'wren', text: "I'm not leaving without her. Not up for a vote." },
@@ -371,7 +382,7 @@ export const SCRIPT = {
   case_suet_wrong_feast: { who: 'suet', text: 'You LIKE it! There is more. There is always MORE.' },
   case_suet_wrong_empty: { who: 'suet', text: 'You have not TOUCHED it. She never touched it.' },
   case_suet_read: { who: 'party', text: 'It says, not hungry, Cook. It isn\'t your cooking.', dur: 6 }, // read aloud to him: he cannot see it
-  case_suet_pip: { who: 'pip', tag: 'chalk', text: 'IT WAS NEVER YOUR COOKING' }, // writes itself on the kitchen board: Pip does not speak until act 3
+  case_suet_pip: { who: 'pip', tag: 'chalk', text: 'IT WAS NEVER YOUR COOKING' }, // writes itself on the kitchen board: he cannot hear her on the walkie, and she is not in the room yet
   case_suet_turn: { who: 'suet', text: 'There was a note? I never turned it over.', dur: 6 },
   // Nettle
   case_nettle_beds: { who: 'nettle', text: 'Stand by your beds.', dur: 3 },
@@ -441,6 +452,11 @@ export const SCRIPT = {
   won_machine: { who: 'house', tag: 'card', text: 'Three pieces of one voice, back together.' }, // the cylinders are in the great clock
   won_voice: { who: 'house', tag: 'card', text: 'Her first word in a hundred years was a name.' }, // the Hush speaks
   won_gerald: { who: 'house', tag: 'card', text: 'Forty years in the walls, and he still thinks he can win the bet.' },
+  // The quiet cellar (sim/foes/cellar.js): stacks of bottles in the aisles, and the cook upstairs
+  cellar_in: { who: 'house', tag: 'card', text: 'Bottles, stacked in the dark. He would hear one fall.' },
+  cellar_once: { who: 'house', tag: 'card', text: 'He heard that. Once more, and he comes down to look.' },
+  cellar_comes: { who: 'house', tag: 'card', text: 'The cook is coming down. Creep, or hide.' },
+  cellar_gone: { who: 'house', tag: 'card', text: 'He has gone back up. He is still listening.' },
   // first_: the first time a small thing turns up, once a night
   first_coats: { who: 'house', tag: 'card', text: 'Coats. All of them small. Nobody ever came back for one.' }, // the early small scare: they fall out of the cupboard
   first_count: { who: 'house', tag: 'card', text: 'Numbers, all over the wall. Not one of them is a hundred.' }, // act 2 cellar, where the child was standing

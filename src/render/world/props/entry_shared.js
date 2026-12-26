@@ -1,4 +1,4 @@
-// Consoles, plant stands, palms, busts, folding screens and the suit of armour that is as scared of you as you are of it.
+// Consoles, plant stands, palms, busts, folding screens and the like.
 import { TAU, WALNUT, MAHOG, EBONY, GOLD, mul, mix, clamp, arc, turn, looks, bearing, twist, ribbon, books, vase, stems, stick, photo, cup, plate, patch, seeded, crooked } from './entry_kit.js';
 import { write } from '../paint.js';
 import { WORLD_TEXT } from '../../../shared/text/world.js';

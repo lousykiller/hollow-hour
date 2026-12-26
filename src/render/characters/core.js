@@ -1,5 +1,6 @@
 // Shared kit for every character: geometry primitives, merge-to-skinned builder,
 // material hooks (uLit / uTint / rim), painted fabric atlas, rigs and pose blending.
+import { finished } from '../world/pack.js';
 import * as THREE from 'three';
 
 export const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -15,7 +16,7 @@ export function makeCanvas(w, h) {
   c.width = w; c.height = h; return c;
 }
 /** For a picture painted once and kept for the whole night (never redrawn, never disposed): the canvas goes as soon as the graphics side has its copy. 50 MB on a phone. */
-export function kept(t) { t.onUpdate = () => { t.onUpdate = null; const c = t.image; t.image = { width: c.width, height: c.height }; c.width = c.height = 0; }; return t; }
+export function kept(t) { t.onUpdate = () => { t.onUpdate = null; const c = t.image; t.image = { width: c.width, height: c.height }; c.width = c.height = 0; finished(t); }; return t; }
 // 4x4 atlas of near-white painted detail; multiplies the vertex colour.
 export const TILE = { plain: 0, knit: 1, weave: 2, rib: 3, denim: 4, leather: 5, skin: 6, hair: 7, rubber: 8, brushed: 9, lace: 10, stripe: 11, glaze: 12, wool: 13, fur: 14, quilt: 15 };
 let atlasTex = null;
