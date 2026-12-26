@@ -45,6 +45,8 @@ export const lid = s => Object.entries(dealt(s).fuses).map(([k, m]) => `${METAL[
 export const riddle = s => { const [a, b, c, d] = dealt(s).books.map(k => BOOK[k]); return [`${a[0]} goes first.`, `${b[0]} stands right after ${a[1]}.`, `${d[0]} stands last.`, `${c[0]} stands just before ${d[1]}.`]; };
 const table = s => { const { n, s: f, e, w } = dealt(s).places, [N, him] = PEOPLE[n], F = PEOPLE[f][0]; return { N, F, him, E: PEOPLE[e][0], W: PEOPLE[w][0] }; };
 
+/** With friends the words are on the cellar wall and not on the lid (sim/features/act2.js). */
+const onWall = s => !!s.puz?.fuses?.wall;
 // Clues that change, by line id. `back` is true when somebody on the host's phone has seen a whole night: the house remembers that.
 const TOLD = {
   note_portrait: (s, back) => { const t = table(s); return `Brass plaque: "Supper. ${t.N} at the head, beneath the mantel clock. ${t.F} facing ${t.him}. ${t.E} at ${t.F}'s right hand. ${t.W} across from ${t.E}."${back ? ' The paint is still wet.' : ''}`; },
@@ -59,7 +61,7 @@ const tune = (b, a = '') => s => ({ 2: b + songOf(s).join(', ') + '.' + a });
 const HINT = {
   a1_piano: tune('The pages are in the parlor and the dining room. Tune the piano, then play '), a3_nettle: tune('Someone stares at Nanny. Everyone else winds. Then '), case_nettle_again: tune('Wind the stopped key, then play '),
   a1_cards: (s, back) => { const t = table(s); return { ...(back ? { 0: 'This family had their picture painted. It has changed.', 1: 'The parlor painting shows who sits next to whom tonight.' } : {}), 2: `${t.N} sits under the clock. ${t.F} faces ${t.him}. ${t.E} is on ${t.F}'s right, the side nearest the foyer. ${t.W} is across from ${t.E}.` }; },
-  a2_fuses: (s, back) => { const f = dealt(s).fuses; return { ...(back ? { 1: 'Read the lid again. It has changed.' } : {}), 2: `${METAL[f.K]} in K, ${f.G} in G, ${f.U} in U.` }; },
+  a2_fuses: (s, back) => { const f = dealt(s).fuses; return { ...(onWall(s) ? { 1: 'The notice hangs on another wall of the cellar. One of you reads it out, one of you fits the fuses.' } : back ? { 1: 'Read the lid again. It has changed.' } : {}), 2: `${METAL[f.K]} in K, ${f.G} in G, ${f.U} in U.` }; },
   a2_boss: s => { const [a, b] = ordersOf(s); return { 2: `Ring the ${a}, the ${b}, then the cold room, and get clear each time. If he breaks out, put him back.` }; },
   a5_books: s => ({ 2: `One book is at Mama's bedside, upstairs. The order is ${dealt(s).books.map(k => BOOK[k][2]).join(', ')}.` }),
   a3_dolls: s => { const d = dollsOf(s), R = { nursery: 'in the Nursery', westhall: 'in the West Hall', odette: 'in her own room upstairs', library: 'in the Library', parlor: 'in the Parlor' }; return { 2: `Pip in Pip's Room, Nanny ${R[d.nettle]}, Mother ${R[d.odette]}. The little clock face opens. Papa goes inside. Candle in a window? One of you looks, one of you goes there alone.` }; },

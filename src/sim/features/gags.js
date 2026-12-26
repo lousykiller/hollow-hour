@@ -10,7 +10,6 @@ const onStairs = p => p.room === 'foyer' && p.y < 5.6 && RAMPS.some(b => p.x > b
 const name = (api, pid) => api.state.players[pid]?.name || api.state.players[pid]?.char || '';
 const MIRRORS = ['od_mirror', 'ba_mirror_1', 'ba_mirror_2'];
 // The last one is in the ballroom, so it waits until that is open.
-const HIDES = [['fo_armour', 1], ['ar_2', 1], ['ar_3', 3], ['ar_4', 5], ['ar_5', 5]];
 
 export const stairs = { // Sprint and jump on the grand stairs and the stairs win.
   id: 'stairs',
@@ -87,18 +86,6 @@ export const toilet = {
   flush(api, pid) { const q = api.anchors.wh_toilet; api.state.puz.toilet.flushes++; api.sfx('flush', q.x, q.y + 0.5, q.z); api.noise(q.x, q.y, q.z, 12, pid); },
   step(api) { // while somebody is hiding upstairs and she is right outside
     const h = Object.entries(api.state.players).find(([, p]) => p.st === 'hidden' && p.room === 'westhall'); if (h && foeNear(api, 'hush', h[1], 9) && cool(api, 'toilet', 90)) { toilet.flush(api, h[0]); api.say('g_flush'); gag(api, 'toilet', h[0]); }
-  },
-};
-
-export const armour = { // As scared of you as you are of it. Shine a light on it and it moves somewhere sillier.
-  id: 'armour',
-  init(api) { api.state.puz.armour = { i: 0, st: 'stand', seenT: 0 }; },
-  scare(api, pid, line) { const z = api.state.puz.armour, q = api.anchors[HIDES[z.i][0]]; z.st = 'flee'; z.seenT = api.t; api.say(line); api.sfx('armour_clatter', q.x, q.y + 1, q.z); if (z.i === 0) api.noise(q.x, q.y, q.z, 16, pid); api.stat(pid, 'gags', 1); },
-  step(api) {
-    const z = api.state.puz.armour; if (act(api) === 0 || act(api) > 6 || api.state.chase) return; const q = api.anchors[HIDES[z.i][0]];
-    if (z.st === 'flee') { if (api.t - z.seenT < 2.5) return; let n = z.i; do n = (n + 1) % HIDES.length; while (HIDES[n][1] > act(api) || (HIDES[n][0] === 'ar_5' && !api.state.flags.gallery_done)); z.i = n; z.st = n === 0 ? 'stand' : 'hide'; z.seenT = api.t; return; }
-    if (z.st === 'hide' && api.t - z.seenT < 8) return;
-    for (const [pid, p] of Object.entries(api.state.players)) if (p.st === 'ok' && p.torch && p.room === q.room && dist(p, q) < 5) { const d = Math.hypot(q.x - p.x, q.z - p.z) || 1, f = (-Math.sin(p.yaw) * (q.x - p.x) - Math.cos(p.yaw) * (q.z - p.z)) / d; if (f > 0.93) { flag(api, 'armour_met'); armour.scare(api, pid, z.i ? 'g_armour_' + (z.i + 1) : 'g_armour'); return; } }
   },
 };
 

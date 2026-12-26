@@ -33,7 +33,6 @@ const list = [
   {id:'fo_hide_2',room:'foyer',x:-4.2,y:0,z:15.68,ry:0,type:'hide',look:[0,8]},
   {id:'fo_hide_3',room:'foyer',x:4.95,y:0,z:11.95,ry:90,type:'hide',look:[0,8]},
   {id:'fo_hide_4',room:'foyer',x:-4.02,y:0,z:6.5,ry:248,type:'hide',look:[0,8]},
-  {id:'fo_armour',room:'foyer',x:5.5,y:0,z:0.6,ry:180,type:'use'},
   {id:'pc_1',room:'foyer',x:-3.1,y:0,z:0.5,ry:180,type:'pickup',h:0.82},
   {id:'pc_2',room:'foyer',x:4.1,y:0,z:5.6,ry:90,type:'pickup',h:0.68},
   {id:'pc_3',room:'parlor',x:-13.1,y:0,z:15.6,ry:0,type:'pickup',h:0.82},

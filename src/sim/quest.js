@@ -3,7 +3,7 @@
 import { ROOMS } from '../shared/mapdata.js';
 import { OBJECTIVES, HINTS } from '../shared/text/puzzles.js';
 import { places, piano, kdoor } from './features/act1.js';
-import { fuses, bells } from './features/act2.js';
+import { fuses, bells, wallOf, readerOf } from './features/act2.js';
 import { herCatches } from './features/scenes.js';
 import { dollhouse, musicbox, wren } from './features/act3.js';
 import { frontdoor, panes, lamps } from './features/act4.js';
@@ -127,7 +127,7 @@ const JOBS = {
   a1_cards: api => (!api.state.puz.plan.rooms.dining ? ['a1_cards_go', 'di_table'] : seek(api, 'a1_cards_find', ['card_alistair', 'card_odette', 'card_nettle', 'card_pip']) ?? ['a1_cards', 'di_table']),
   a1_piano: api => (seek(api, 'a1_piano_find', ['sheet_a', 'sheet_b']) ?? ['a1_piano', 'pa_piano', { find: 1 }]),
   a1_hunt: api => (kdoor.ready(api) && !F(api).kitchen_open ? ['a1_hunt_door', doorPos('d_kitchen')] : null),
-  a2_fuses: api => seek(api, 'a2_fuses', ['fuse_copper', 'fuse_glass', 'fuse_iron']) ?? ['a2_fuses_set', 'ce_fusebox'],
+  a2_fuses: api => seek(api, 'a2_fuses', ['fuse_copper', 'fuse_glass', 'fuse_iron']) ?? [!wallOf(api.state) ? 'a2_fuses_set' : readerOf(api.state) ? 'a2_fuses_read' : 'a2_fuses_wall', 'ce_fusebox'],
   a2_valve: api => (api.state.puz.fuses.steam > 0 && linkedN(api) < 2 ? ['a2_valve_up', 'ce_fusebox'] : null),
   // The big fights (Rama's rule): the idea is said plainly at the start, what stops this one, and then how far they have got. What to use, and where it is, they find themselves.
   a2_boss(api) {

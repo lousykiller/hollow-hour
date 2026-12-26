@@ -32,7 +32,7 @@ export default {
   },
   parlor({ put, N, S, W, E }) {
     W('_hearth', 10, { id: 'pa_hearth' }); put('_candelabra', -18.4, 4.8); put('tubes', -7.24, 12.6, 90, { id: 'pa_tubes', y: 0.2 }); put('familyportrait', -18.4, 10, 270, { id: 'pa_family', y: 1.98 });
-    put('piano', -16.9, 6.5, 270, { id: 'pa_piano' }); put('stool', -15.3, 6.5, 90, { id: 'pa_stool', spin: true }); put('armour', -18.2, 7.4, 270, { id: 'ar_2' });
+    put('piano', -16.9, 6.5, 270, { id: 'pa_piano' }); put('stool', -15.3, 6.5, 90, { id: 'pa_stool', spin: true });
     put('wingchair', -15.6, 8.75, 205, { worn: true, tint: [0.3, 0.12, 0.07], turns: [0, 0, 31] }); put('wingchair', -15.6, 11.35, 335, { worn: false, tint: [0.1, 0.15, 0.27], turns: [-42, -85, -85], sat: true }); put('teatable', -16.1, 10.05, 0, { id: 'pa_tea' });
     put('sofa', -10.4, 10.6, 324, { id: 'va_sofa' });
     E('cabinet', 9.2, { id: 'pa_music' }); E('gramophone', 6.6, { id: 'pa_gramophone' }); N('console', -9.3, { id: 'pa_curio', w: 1.1 }); S('console', -13.1, { id: 'pa_console', w: 1.1 });
