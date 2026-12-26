@@ -1,6 +1,6 @@
 # The four of them, for the sculptor. Every asset named here is CC0 (public domain) from the MakeHuman community packs.
 import sys
-KID=sys.argv[-1] if sys.argv[-1] in('milo','sage','dex','ivy') else 'dex'
+KID=sys.argv[-1] if sys.argv[-1] in('milo','sage','dex','ivy','wren') else 'dex'
 CAST=dict(
  dex=dict( # sixteen, a strong football player: shoulders like a wardrobe, a jaw, and a neck you can see
   macro=dict(gender=1,age=.235,muscle=.97,weight=.66,height=.72,proportions=.55,race=dict(asian=0,caucasian=1,african=0)),
@@ -22,10 +22,16 @@ CAST=dict(
   macro=dict(gender=0,age=.255,muscle=.40,weight=.41,height=.665,proportions=.66,cupsize=.25,firmness=.6,race=dict(asian=1,caucasian=0,african=0)),
   face={'eyes/eye-scale|decr|incr':.75,'eyes/eye-height2|decr|incr':.85,'cheek/cheek-volume|decr|incr':.1,'chin/chin-width|decr|incr':-.15,'nose/nose-scale-vert|decr|incr':-.15,'nose/nose-point|down|up':.05,'mouth/mouth-scale-horiz|decr|incr':-.15,'mouth/mouth-lowerlip-volume|decr|incr':-.1,'mouth/mouth-upperlip-volume|decr|incr':-.15,'head/head-round':.3,'eyebrows/eyebrows-trans|down|up':.35,'eyebrows/eyebrows-angle|down|up':-.5},
   toon=dict(eye=1.56,head=1.36,hand=1.12,foot=1.12,nose=.84,iris=1.2,brow=1.3,lash=.55),iris=(70,48,36.),blush=(1.08,.70,.68),
-  skin='young_asian_female',eye='brown',brow='eyebrow001',shoes='toigo_ankle_boots_female',legs='toigo_wool_pants',tee='toigo_basic_tucked_t-shirt'))
+  skin='young_asian_female',eye='brown',brow='eyebrow001',shoes='toigo_ankle_boots_female',legs='toigo_wool_pants',tee='toigo_basic_tucked_t-shirt'),
+ wren=dict( # thirteen, slim and quick, all cheek and freckles
+  macro=dict(gender=0,age=.24,muscle=.42,weight=.40,height=.655,proportions=.66,cupsize=.2,firmness=.6,race=dict(asian=0,caucasian=1,african=0)),
+  face={'eyes/eye-scale|decr|incr':.7,'eyes/eye-height2|decr|incr':.6,'cheek/cheek-volume|decr|incr':.2,'chin/chin-width|decr|incr':-.15,'nose/nose-scale-vert|decr|incr':-.2,'nose/nose-point|down|up':.35,'mouth/mouth-scale-horiz|decr|incr':.2,'mouth/mouth-angles|down|up':.25,'neck/neck-scale-vert|decr|incr':.3,'head/head-round':.2,'eyebrows/eyebrows-trans|down|up':.3},
+  toon=dict(eye=1.54,head=1.36,hand=1.12,foot=1.14,nose=.86,iris=1.18,brow=1.3,lash=.32),iris=(74,132,82.),blush=(1.14,.76,.68),
+  skin='young_caucasian_female',eye='green',brow='eyebrow001',shoes='toigo_ankle_boots_female',legs='toigo_wool_pants',tee='toigo_basic_tucked_t-shirt'))
 # The top: open = open at the front, hem = where the body cut ends below the hips, skirt = how much more hangs below that, cuff = extra sleeve, grow = how loose
 TOP=dict(dex=dict(open=1,hem=.045,skirt=0,cuff=0,grow=.028,pull=.012,shrink=-.06,ribh=.062,ribw=.058),
  milo=dict(open=0,hem=.075,skirt=.0,cuff=.022,grow=.043,pull=.018,shrink=-.07,ribh=.055,ribw=.055),
  sage=dict(open=1,hem=.05,skirt=.36,cuff=.012,grow=.026,pull=.006,shrink=-.03,ribh=.045,ribw=.05),
- ivy=dict(open=0,hem=.05,skirt=.20,cuff=.058,grow=.056,pull=.022,shrink=-.08,ribh=.05,ribw=.05))
+ ivy=dict(open=0,hem=.05,skirt=.20,cuff=.058,grow=.056,pull=.022,shrink=-.08,ribh=.05,ribw=.05),
+ wren=dict(open=0,hem=.05,skirt=.20,cuff=.0,grow=.040,pull=-.004,shrink=-.02,ribh=.04,ribw=.05))
 C=CAST[KID]; K=TOP[KID]; HS=(C.get('toon') or {}).get('head',1) # how much bigger than life the head is

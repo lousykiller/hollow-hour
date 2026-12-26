@@ -4,10 +4,10 @@ import * as THREE from 'three';
 import { clamp, lerp, smooth, Rig, Builder, Poser, skinned, cached, bodyMaterial, tess } from '../core.js';
 import { Character } from '../base.js';
 import { attachHats } from '../hats.js';
-import { KIDS, KID_KINDS } from './look.js';
+import { KIDS, KID_KINDS, WREN } from './look.js';
 import { AX, TA, defs, sculpt, mouthPatch } from './bench.js';
 import { KidFace } from './face.js';
-import { realKid, loadKid, loadKids, realDefs, realM, realBody, RealFace } from './real.js';
+import { createPlaits } from './plaits.js'; import { realKid, loadKid, loadKids, realDefs, realM, realBody, RealFace } from './real.js';
 import { ACTORS, REACH, UPRIGHT, arm, fist, lug, strideOf, legOf, FLOW, SET_OFF, go, leap, stand } from './acting.js';
 import { HELD, grabbed, breakfree, ram, downing, downed, haul, hauled } from './grab.js';
 import { laugh } from './laugh.js';
@@ -20,7 +20,7 @@ import ivy from './ivy.js';
 export { KIDS, KID_KINDS, loadKid, loadKids, realKid };
 const BUILD = { milo, sage, dex, ivy }, PI = Math.PI, TAU = PI * 2;
 const SHAPES = {}, shapeOf = kind => (SHAPES[kind] ||= (() => { const K = { kind, ...KIDS[kind] }, S = sculpt(K), D = defs(K, S); if (kind === 'milo') D.push(['phonesNeck', 'chest', 0, K.M.neck, 0], ['phonesEars', 'head', 0, K.M.hc, 0]); return { K, S, D }; })());
-const REAL = {}, realShape = (kind, R) => (REAL[kind] ||= (() => { const K = { kind, ...KIDS[kind], M: realM(R), real: 1 }; return { K, S: null, D: realDefs(R, kind) }; })());
+const REAL = {}, realShape = (kind, R) => (REAL[kind] ||= (() => { const K = { kind, ...(KIDS[kind] || WREN), M: realM(R), real: 1 }; return { K, S: null, D: realDefs(R, kind) }; })());
 const SCREAM = new Set(['scream', 'dragged', 'thrown', 'fall']), NOLOOK = new Set(['asleep', 'ragdoll', 'dragged', 'wakeGasp', 'brace']), TORCH = new Set(['idle', 'walk', 'run', 'sneak', 'jump', 'fall', 'land']), CLAW = new Set(['scream', 'dragged', 'thrown', 'fall', 'ragdoll', 'stumble', 'held']);
 
 /** kit = { pose, autoFace, clearArm, sleepers } from humans.js: every shared animation still works here */
@@ -54,7 +54,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
   }
 
   c.update = (dt, s = {}) => {
-    dt = Math.min(dt, 0.1); c.age += dt; travel(dt, s); let anim = s.emote || s.anim || 'idle'; const up = s.anim === 'jump' || s.anim === 'fall'; if (s.mode === 'asleep') anim = 'asleep'; c.tick(anim, dt);
+    dt = Math.min(dt, 0.1); c.age += dt; travel(dt, s); let anim = s.emote || s.anim || 'idle'; const up = s.anim === 'jump' || s.anim === 'fall'; if (s.mode === 'asleep') anim = 'asleep'; const film = anim === 'selfie'; if (film) anim = (s.speed || 0) > 0.35 ? 'walk' : 'idle'; /* one arm out to the lens, the rest stands or walks */ c.tick(anim, dt);
     FLOW.slope = slope; FLOW.lean = lean; FLOW.push = push; P.omega = up || anim === 'grabbed' || anim === 'breakfree' || anim === 'ram' ? 22 : 14 + 4 * bend; bend = anim === 'sneak' ? 1 : Math.max(0, bend - dt * 2.5); /* no kick on the way down or up */ const held = HELD.has(anim), loose = anim === 'breakfree'; if (up) aloft += dt; else if (aloft) { dipV = Math.min(1.7, 0.7 + aloft); aloft = 0; } dipV += (-dip * 170 - dipV * 20) * dt; dip = Math.max(0, dip + dipV * dt); FLOW.dip = dip; /* knees give when they land */ const sp = s.speed ?? (anim === 'run' ? 4.2 : anim === 'walk' ? 2.2 : anim === 'sneak' ? 1 : 0), going = anim === 'walk' || anim === 'run' || anim === 'sneak' || loose; gv += (sp - gv) * (1 - Math.exp(-(sp > gv ? 9 - 3 * bend : 6) * dt)); // the legs hear about a change of speed a moment after the body
     const stride = going || anim === 'carry' ? strideOf(loose ? 'run' : anim, gv, legs, A.gait) : 1.5 * M.hip / 0.74;
     if (going && !went) c.phase = SET_OFF + PI * (foot = still && Math.abs(STAND.ahead) > 0.03 ? STAND.ahead > 0 ? 0 : 1 : foot ^ 1); /* the foot that is further back goes first, or else the other one than last time */ went = going || anim === 'carry' || anim === 'carried';
@@ -74,6 +74,7 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
     heave = s.heavy ? (heaveT = 9, 0) : heaveT < 1.1 ? (heaveT += d) / 0.62 : 0; const lugs = (s.heavy || heave) && (going || anim === 'idle' || anim === 'scared' || anim === 'jump'); // s.heavy: something big in both arms. c.heave() when it is thrown
     if (lugs) { for (const S_ of ['L', 'R']) { clearArm(P, S_); clearHand(P, S_); } for (const n of going ? ['spine', 'head'] : ['spine', 'head', 'chest', 'neck', 'thL', 'thR', 'knL', 'knR', 'ftL', 'ftR']) { const i = P.i(n); P.t[i] = P.t[i + 1] = P.t[i + 2] = 0; } lug(P, t, c.phase, going, heave); }
     if (torch && !lugs) { clearArm(P, 'R'); clearHand(P, 'R'); const p = s.pitch || 0, sn = frightened ? 0 : smooth(0, 1.2, sat), T = sn * (-P.t[hips] - P.t[P.i('spine')] - P.t[P.i('chest')]), run = Math.sin(c.phase) * (anim === 'run' ? 0.2 : anim === 'sneak' ? 0.08 : 0), jit = frightened || s.scared ? Math.sin(t * 43) * 0.035 : 0, a = 0.34 + p * 0.7 + T * 0.7 + run, e = 1.12; arm(P, 'R', a + jit, 0.06 - (sn * 0.7 || (going ? 0.7 : 0)) * P.t[P.i('chest') + 1], 0.1, e, PI / 2 - (PI / 2 - TA) + p - a - e + run * 0.5 + T * 0.75, jit); fist(P, 'R', 1.12, 1.2, 1.2); P.rot('tmR', -0.42, 0.8, 0); }
+    if (film && !lugs) { clearArm(P, 'R'); clearHand(P, 'R'); arm(P, 'R', 1.55 + Math.sin(t * 1.7) * 0.03, 0.1, 0.42, 0.22, -0.2, 0.1); fist(P, 'R', 0.75, 0.9, 0.8); P.rot('chest', 0, 0.12, 0); P.rot('neck', 0, -0.06, 0); }
     if (!going && UPRIGHT.has(anim)) { P.rot('spine', -push * 0.5, 0, 0); P.rot('head', push * 0.3); if (dip > 0.001) for (const S_ of ['L', 'R']) { const a = dip * 5; P.rot('th' + S_, a); P.rot('kn' + S_, -a * 2); P.rot('ft' + S_, a); } }
     P.scale('torch', s.torch && anim !== 'asleep' && (!held || loose) ? 1 : 0.001); if (B.phonesNeck) { const ears = (s.headphones ?? phonesAt) === 'ears'; P.scale('phonesEars', ears ? 1 : 0.001); P.scale('phonesNeck', ears ? 0.001 : 1); }
     if (still && anim === 'idle') P.mov('hips', 0, 0, mid * 0.65); // his weight is over his feet, wherever they came down
@@ -98,11 +99,12 @@ export function createKid(kind, { variant = 0, quality = 2, headphones: phonesAt
     const turn = Math.atan2(Math.sin(c.yaw - lastYaw), Math.cos(c.yaw - lastYaw)); lastYaw = c.yaw; sv += (-sway * 60 - sv * 7) * d + turn * 2; sway = clamp(sway + sv * d, -0.4, 0.4);
     const kick = sp - lastSp; lastSp = sp; bv += (-bob * 70 - bv * 6) * d + kick * 0.35 + (going ? Math.cos(c.phase * 2) * sp * 0.05 : 0); bob = clamp(bob + bv * d, -0.35, 0.35); const drag = Math.min(1, sp / 4.2);
     P.rot('hairA', 0.1 * drag + bob * 0.7, 0, sway * 0.55); P.rot('hairB', 0.55 * drag + bob, 0, sway * 0.9); P.rot('cloth', -0.1 * drag + bob * 0.5, 0, sway * 0.6); if (going) P.rot('coat', bob * 0.5, 0, sway * 0.4);
-    P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim === 'carry' && sp > 0.35 ? 'carry+w' : anim) + (lugs ? '+h' : torch ? '+t' : '') + (frightened ? '!' : ''));
+    P.apply(d, (anim === 'dance' ? 'dance' + c.danceVariant : anim === 'carry' && sp > 0.35 ? 'carry+w' : anim) + (lugs ? '+h' : torch ? '+t' : film ? '+s' : '') + (frightened ? '!' : ''));
     const feet = A.stand && anim === 'idle' && !frightened && !lugs && sat <= 0 && dip < 0.001;
     air += ((going || held || (anim === 'carry' && sp > 0.35) || AIRY.has(anim) ? 1 : 0) - air) * ease(14);
     { stood += ((OFF.has(anim) ? 0 : 1) - stood) * ease(14); if (!R) stood = air * (OFF.has(anim) ? 0 : 1); if (feet) { adj *= Math.exp(-9 * d); B.hips.position.y += adj; P.out[hips + 4] += adj; AT.vx = d > 0 ? (c.root.position.x - AT.x) / d : 0; AT.vz = d > 0 ? (c.root.position.z - AT.z) / d : 0; AT.x = c.root.position.x; AT.y = c.root.position.y; AT.z = c.root.position.z; AT.yaw = c.yaw; mid += (stand(P, STAND, d, AT, A.stand, !still) - mid) * ease(5); STAND.ahead = STAND.L.fore - STAND.R.fore; } else if (stood > 0.01) { const g = -soles(B, M.ank, FLOW.slope); B.hips.position.y += adj = clamp(g, -0.14 * (1 - air), 0.3) * stood; } still = feet; if (!feet) { mid *= Math.exp(-8 * d); AT.x = c.root.position.x; AT.z = c.root.position.z; } }
   };
+  if (R?.H.plait) { const plaits = createPlaits(rig, R.H.plait), up = c.update; c.update = (d, s) => { up(d, s); plaits(Math.min(d, 0.1), c.root.getWorldPosition(v1).y); }; }
   if (body) { const top = [body.meshes.skin, body.meshes.hair, body.meshes.brow].filter(Boolean), up = c.update; c.throat = R.H.marks.throat[1]; c.headless = () => { for (const m of top) m.visible = false; }; c.update = (d, s) => { for (const m of top) m.visible = true; up(d, s); }; } // through their own eyes there is no head and no neck; every update puts them back
   c.heave = () => { heaveT = 0; }; c.update(0, {}); return c;
 }

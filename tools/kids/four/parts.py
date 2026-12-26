@@ -10,7 +10,7 @@ for v in B.data.vertices:
     if any(q.group==gi['body'] for q in v.groups): body[v.index]=True
 NECK=J['neck_01'][2]+.012; wr=J['hand_l']; el=J['lowerarm_l']; ax=(wr-el)/np.linalg.norm(wr-el); cut=wr-ax*.005
 sgn=np.where(P0[:,0]>0,1,-1); side=np.c_[sgn,np.ones(n),np.ones(n)]; dw=((P0-cut*side)*(ax*side)).sum(1)
-hk0=body&(P0[:,2]>NECK-.085-.05*(P0[:,1]<-.01))&(np.abs(P0[:,0])<.12); hk=body&(P0[:,2]>NECK-.085-.05*(P0[:,1]<-.01))&(np.abs(P0[:,0])<np.where(P0[:,2]>NECK+.035,.20,.12)); handk=body&(np.abs(P0[:,0])>.25)&(dw>dict(ivy=.006,milo=-.006,sage=-.02,dex=-.035)[KID])
+hk0=body&(P0[:,2]>NECK-.085-.05*(P0[:,1]<-.01))&(np.abs(P0[:,0])<.12); hk=body&(P0[:,2]>NECK-.085-.05*(P0[:,1]<-.01))&(np.abs(P0[:,0])<np.where(P0[:,2]>NECK+.035,.20,.12)); handk=body&(np.abs(P0[:,0])>.25)&(dw>dict(wren=.0,ivy=.006,milo=-.006,sage=-.02,dex=-.035)[KID])
 Tb=T0[body[T0].all(1)]
 # ---- morphs, on the full body first
 ex={'blinkL':['eyeBlinkLeft'],'blinkR':['eyeBlinkRight'],'wide':['eyeWideLeft','eyeWideRight'],'squint':['eyeSquintLeft','eyeSquintRight','cheekSquintLeft','cheekSquintRight'],'browIn':['browInnerUp'],'browUpL':['browOuterUpLeft'],'browUpR':['browOuterUpRight'],'browDown':['browDownLeft','browDownRight'],'jaw':['jawOpen'],'smileL':['mouthSmileLeft'],'smileR':['mouthSmileRight'],'frown':['mouthFrownLeft','mouthFrownRight'],'stretch':['mouthStretchLeft','mouthStretchRight'],'funnel':['mouthFunnel'],'pucker':['mouthPucker'],'upper':['mouthUpperUpLeft','mouthUpperUpRight'],'lower':['mouthLowerDownLeft','mouthLowerDownRight'],'sneer':['noseSneerLeft','noseSneerRight'],'press':['mouthPressLeft','mouthPressRight'],'bite':['mouthRollLower']}
@@ -131,7 +131,7 @@ for e in bmj.edges:
 bmj.to_mesh(hi.data); 
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED',margin=.0); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
 PH,UH,TH,LH=arrays(hi); isl=islands(TH,LH,UH); print('jacket hi tris',len(TH),'islands',len(set(isl)))
-jl=decimate(PH,TH,UH,LH,{'dex':2300,'milo':2300,'sage':2900,'ivy':2700}[KID]/len(TH)); jl=list(jl); jl[0]=hems(jl[0],jl[2])
+jl=decimate(PH,TH,UH,LH,{'dex':2300,'milo':2300,'sage':2900,'ivy':2700,'wren':2700}[KID]/len(TH)); jl=list(jl); jl[0]=hems(jl[0],jl[2])
 def cuffs(P_,T_): # the end of a sleeve is a ring, not a star
     E_=np.sort(np.concatenate([T_[:,[0,1]],T_[:,[1,2]],T_[:,[2,0]]]),1); u,c=np.unique(E_,axis=0,return_counts=True); e=np.unique(u[c==1]); P_=P_.copy()
     for s in(1,-1):

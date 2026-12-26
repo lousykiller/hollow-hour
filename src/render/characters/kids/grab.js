@@ -9,6 +9,7 @@ const sin = Math.sin, cos = Math.cos, max = Math.max, min = Math.min, PI = Math.
 export const HELD = new Set(['grabbed', 'breakfree', 'downing', 'downed', 'haul', 'hauled', 'ram']);
 /** How each of them fights: tw twist, el elbows thrown back, claw hands at her fingers, kick feet, low how deep they sink, out how far they lean out of her hands, hz how quick, wide the stance */
 const WAY = {
+  wren: { tw: 0.3, el: 0.4, claw: 0.6, kick: 0.9, low: 0.12, out: 0.35, hz: 1.2, wide: 0.08 },
   milo: { tw: 0.42, el: 0.75, claw: 0.35, kick: 1.3, low: 0.06, out: 0.34, hz: 1.35, wide: 0.12 }, // all of him at once, in no order
   sage: { tw: 0.26, el: 0.25, claw: 1, kick: 0.55, low: 0.05, out: 0.3, hz: 1, wide: 0.09 }, // finger by finger
   dex: { tw: 0.34, el: 1, claw: 0.1, kick: 0.5, low: 0.14, out: 0.52, hz: 0.85, wide: 0.2 }, // drives, like at the sled in practice
