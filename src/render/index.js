@@ -30,7 +30,7 @@ export function createRender(canvas, opts = {}) {
   const post = createPost(renderer);
   const rig = createRig(mapdata, { solids: world.solids, doors: world.doors });
 
-  const slim = createSlimmer(renderer); // null unless the trial is on
+  const slim = createSlimmer(renderer); // null where such pictures are not possible
   const extras = [], hooks = [];
   const powers = createPowers({ scene, rig, fx, renderer }); hooks.push((view, dt, ctx) => powers.update(view, dt, ctx));
   const pace = createPace({ tier, top: mobile ? tier : 2, idle: opts.idle }); let scale = 1, stale = false, due = false, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
