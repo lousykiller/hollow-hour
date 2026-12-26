@@ -21,7 +21,7 @@ const WREN = [[0, 0, 35.1], [A.walk + 0.1, 0, 35.1], [A.walk + 0.8, 0.05, 34.7],
 const SPIN = 0.62; // seconds a swing of the phone takes
 function take(T) {
   const w = pathAt(WREN, T), y = spun(T - 0.1), f = [-Math.sin(y), -Math.cos(y)], step = Math.sin(T * 9.5) * 0.018 * smooth(A.walk + 0.4, A.walk + 1.1, T);
-  const face = [w.x, 1.29, w.z], arm = [w.x + f[0] * 0.72 + f[1] * -0.1, 1.52 + step, w.z + f[1] * 0.72 + f[0] * 0.1];
+  const face = [w.x, 1.345, w.z], arm = [w.x + f[0] * 0.72 + f[1] * -0.1, 1.55 + step, w.z + f[1] * 0.72 + f[0] * 0.1];
   const a = go(A.self - 0.1, A.self - 0.1 + SPIN, T), b = go(A.round, A.round + SPIN, T), run = smooth(A.round + 0.25, A.ajar + 1.3, T), late = go(A.ajar + 0.6, A.tear, T);
   const them = [mix(0.05, arm[0], a), mix(1.45, arm[1], a), mix(36.5 - 0.1 * Math.min(T, 3), arm[2], a)], jog = Math.sin(Math.PI * clamp((T - A.round - 0.4) / (A.ajar + 0.9 - A.round - 0.4))), t = T - A.round;
   const pos = b ? mix3(arm, [0.02, 1.5, mix(mix(arm[2], 19.6, run), 17.5, late)], b) : them; if (b) { pos[1] += jog * (0.055 * Math.sin(t * 7.4) ** 2 + 0.28 * Math.exp(-(((pos[2] - 30.6) / 0.8) ** 2))); pos[0] += jog * 0.05 * Math.sin(t * 7.4); } // over the snow, and over a fallen branch
