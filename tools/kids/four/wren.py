@@ -8,9 +8,9 @@ PIC=os.environ.get('KIDS_PICS','/tmp/w/pics')+'/wren/'; rng=np.random.default_rn
 ss=lambda a,b,x:(lambda t:t*t*(3-2*t))(np.clip((np.asarray(x,float)-a)/(b-a),0,1))
 # ---- picture space: X to her left from the middle, Y from front to back, V down. All in pixels of the 1536 pictures
 CX,CY=771,757; q=LK['q']; px=lambda p:np.stack([(p[...,0]-q[2])/q[0]-CX,(p[...,1]+prof['sh'])/q[0]-CY,(-p[...,2]-q[3])/q[0]],-1)
-HK,BZ,BX=.000835,.00112,.00098; V0,VS=1447,436 # a head like her friends', and the body of a girl of thirteen under it, not a doll's
+HK,BZ,BX=.000800,.00119,.00098; V0,VS,NK=1447,436,.012; EYE=.10 # she is thirteen: the picture's head on a longer neck and longer legs, its eyes a tenth smaller. a head like her friends', and the body of a girl of thirteen under it, not a doll's
 def world(p,head=None): # picture space to metres (blender axes: she looks to -Y, up is Z)
-    X,Y,V=p[...,0],p[...,1],p[...,2]; zs=(V0-VS)*BZ; h=np.stack([X*HK,Y*HK,zs+(VS-V)*HK],-1); fy=1-.12*ss(1290,1340,V); b=np.stack([X*BX,Y*BX*fy,(V0-V)*BZ],-1); k=(1-ss(395,VS+12,V) if head is None else np.full(X.shape,float(head)))[...,None]; return h*k+b*(1-k)
+    X,Y,V=p[...,0],p[...,1],p[...,2]; zs=(V0-VS)*BZ; h=np.stack([X*HK,Y*HK,zs+NK+(VS-V)*HK],-1); fy=1-.12*ss(1290,1340,V); b=np.stack([X*BX,Y*BX*fy,(V0-V)*BZ],-1); k=(1-ss(395,VS+12,V) if head is None else np.full(X.shape,float(head)))[...,None]; return h*k+b*(1-k)
 rowf=lambda R:(lambda a:lambda v:[np.interp(v,a[:,0],a[:,i]) for i in range(1,a.shape[1])])(np.array(R,float))
 CL=[] # cloth: dict(name,P (nv,nu,3), W, tile size, surf)
 def grid(name,P,Wt,dens=1.,surf=(0,.42,0,0),flip=False,lod=(2,4),sheet=None): (CL if sheet is None else sheet).append(dict(name=name,P=np.array(P,float),W=Wt,dens=dens,surf=surf,flip=flip,lod=lod))
@@ -96,8 +96,12 @@ for p in CL:
 Hd=[p for p in parts if p['name']=='head'][0]; hdpx=px(Hd['P']); neck_=ss(385,436,hdpx[:,2]); hdpx[:,1]-=42*neck_
 # the finder gives her too narrow a jaw: out to where the cheeks end in the picture, measured row by row
 def cheeks(P):
-    X,Y,V=P[:,0],P[:,1],P[:,2]; m=np.interp(V,[240,280,300,320,340,360,375,387,396],[120,114,104,90,78,60,50,28,20]); d=np.interp(V,[262,285,300,320,340,360,375,387,397],[0,0,5,13,17,17,10,5,0]); w=1-ss(0,26,V-(386-(Y+101)*.557)-5); Q=P.copy(); Q[:,0]+=np.sign(X)*d*ss(.30,1.,np.abs(X)/m)*w; return Q
+    X,Y,V=P[:,0],P[:,1],P[:,2]; m=np.interp(V,[240,280,300,320,340,360,375,387,396],[120,114,104,90,78,60,50,28,20]); d=np.interp(V,[262,285,300,320,340,360,375,387,397],[0,0,3,8,10,9,5,2,0]); w=1-ss(0,26,V-(386-(Y+101)*.557)-5); Q=P.copy(); Q[:,0]+=np.sign(X)*d*ss(.30,1.,np.abs(X)/m)*w; return Q
 hdpx=cheeks(hdpx)
+ec_=[px(EC*np.array([k,1,1])) for k in(1,-1)]
+def eyw(P): return [1-ss(44,84,np.hypot(P[:,0]-c[0],P[:,2]-c[2])) for c in ec_]
+def eyes(P): return P-sum((P-c)*(EYE*w)[:,None] for c,w in zip(ec_,eyw(P)))
+Hd['morph']={k:np.array(v,float)*(1-EYE*sum(eyw(hdpx)))[:,None] for k,v in Hd['morph'].items()}; hdpx=eyes(hdpx)
 import scipy.sparse as sp
 E_=np.unique(np.sort(np.concatenate([Hd['T'][:,[0,1]],Hd['T'][:,[1,2]],Hd['T'][:,[2,0]]]),1),axis=0); n_=len(hdpx); A_=sp.coo_matrix((np.ones(2*len(E_)),(np.r_[E_[:,0],E_[:,1]],np.r_[E_[:,1],E_[:,0]])),shape=(n_,n_)).tocsr(); dg_=np.maximum(np.asarray(A_.sum(1)),1); relax=lambda P,w,it:[P:=P+(np.asarray(A_@P)/dg_-P)*.6*w[:,None] for _ in range(it)][-1]
 w_=ss(180,194,hdpx[:,2])*(1-ss(213,221,hdpx[:,2]))*(hdpx[:,1]<0); hdpx=relax(hdpx,w_,14) # no grown-up ridge under the brows
@@ -174,7 +178,7 @@ src=open('/tmp/w/k/finish.py').read(); exec(src[src.index('def pieces('):src.ind
 A={k:[] for k in 'PNUTWCS'}; M={k:[] for k in M0}; o=0
 for p in parts:
     if p['name'] not in('head','eye','teeth','mouth'): continue
-    P=headG if p['name']=='head' else world(px(p['P']),1); T=p['T']; tri=np.arange(len(T)*3).reshape(-1,3); UV=p['V'].reshape(-1,2)/S
+    P=headG if p['name']=='head' else world(eyes(px(p['P'])) if p['name']=='eye' else px(p['P']),1); T=p['T']; tri=np.arange(len(T)*3).reshape(-1,3); UV=p['V'].reshape(-1,2)/S
     if p['name']=='head': # what the hood covers is not there
         X=hdpx; k=~((X[:,1]>40)&(X[:,2]<360)&~((np.abs(X[:,0])>92)&(X[:,1]<96)&(X[:,2]>225))); k&=(X[:,2]<452)&~((X[:,2]>398)&(np.abs(X[:,0])>66))&~((X[:,2]>380)&(X[:,1]>58)); keep=k[T].all(1); T=T[keep]; tri=tri[keep]; print('head tris',len(T))
     N=wn(P,p['T']); a_=np.ones(len(P))*(.8 if p['name']=='eye' else .69 if p['name'] in('teeth','mouth') else 1)
@@ -209,11 +213,11 @@ for p in parts:
 A={k:np.concatenate(v) for k,v in A.items()}; O.mesh('hand',A['P'],A['N'],A['U'],A['T'],A['W'],A['C'],A['S'],None); O.lod('hand',[fewer('hand',{'*':.30}),fewer('hand',{'*':.12})])
 # lashes: they move with the face
 HB=json.load(open(W+KID+'-hairbox.json')); Tn=C['toon']; F=fr['lash']; P_,U_,T_,L_=F['a']; lo_,hi_=U_[L_].reshape(-1,2).min(0),U_[L_].reshape(-1,2).max(0); tree=BVHTree.FromPolygons([Vector(p) for p in Pbody],[tuple(t) for t in Tb]); P_=np.array([(lambda l:l+(p-l)*Tn['lash'])(np.array(tree.find_nearest(Vector(p))[0])) for p in P_]); k=P_[T_][:,:,2].mean(1)>EC[2]-.004; T_,L_=T_[k],L_[k]
-v,u,t=split(P_,U_,T_,L_); u=(u-lo_)/(hi_-lo_); b=HB['lash']; u=np.stack([(512+b[0]+u[:,0]*(b[2]-b[0]))/1024,(424+b[1]+(1-u[:,1])*(b[3]-b[1]))/1024],-1); PL=world(px(P_[v]+np.array([0,-.0006,0])),1); qn=P_[v]-hc; qn[:,2]*=.3; qn/=np.linalg.norm(qn,axis=1,keepdims=True)
+v,u,t=split(P_,U_,T_,L_); u=(u-lo_)/(hi_-lo_); b=HB['lash']; u=np.stack([(512+b[0]+u[:,0]*(b[2]-b[0]))/1024,(424+b[1]+(1-u[:,1])*(b[3]-b[1]))/1024],-1); PL=world(eyes(px(P_[v]+np.array([0,-.0006,0]))),1); qn=P_[v]-hc; qn[:,2]*=.3; qn/=np.linalg.norm(qn,axis=1,keepdims=True)
 O.mesh('brow',c3(PL),c3(qn),u,t,one('head',len(v)),np.ones((len(v),3)),np.tile([0,.7,0,1.],(len(v),1)),{k:c3(D[v]*Rf) for k,D in F['m'].items()})
 O.h['bones']=[[b,rest[b].round(5).tolist(),rest[b].round(5).tolist(),np.eye(3).reshape(-1).tolist()] for b in BONES]
 top=float(world(np.array([0,0,44.]),1)[2]); fz=lambda v:round(float(g(0,0,v)[1]),4); th_=[[0,round(float(rest['neck'][1]-rest['chest'][1]+d),4),.0,.06,.06] for d in(-.05,-.03,-.01,.01)]
-O.h['marks']=dict(top=round(top-.02,4),eye=[round(float(v),4) for v in rest['eyeR']],eyeR=round(float(ER*Rf),4),height=round(top,4),front=round(float(world(np.array([0,-155.,300]),1)[1]),4),ear=[round(float(v),4) for v in hd(-143,-30,280)],neckY=fz(440),clip=[.08,fz(640),round(float(-world(np.array([0,113.,640]))[1]),4)],neckZ=0,hem=fz(1016),bun=round(top,4),throat=th_)
+O.h['marks']=dict(top=round(top-.02,4),eye=[round(float(v),4) for v in rest['eyeR']],eyeR=round(float(ER*Rf*(1-EYE)),4),height=round(top,4),front=round(float(world(np.array([0,-155.,300]),1)[1]),4),ear=[round(float(v),4) for v in hd(-143,-30,280)],neckY=fz(440),clip=[.08,fz(640),round(float(-world(np.array([0,113.,640]))[1]),4)],neckZ=0,hem=fz(1016),bun=round(top,4),throat=th_)
 O.save(W+KID+'.kid'); import shutil; D=os.environ.get('KIDS_OUT',W+'out')+'/'; os.makedirs(D,exist_ok=True); shutil.copy(W+KID+'.kid',D+KID+'.kid')
 sk_=np.asarray(Image.open(W+KID+'-skin.png').convert('RGBA')).copy(); 
 for y0_,y1_ in((225,435),(595,805)): # the lids: no pale or black spot where the picture had a shine or an eyeball
