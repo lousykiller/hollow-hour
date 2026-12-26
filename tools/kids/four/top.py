@@ -120,6 +120,6 @@ for g in jk.vertex_groups: hi.vertex_groups.new(name=g.name)
 for p in hi.data.polygons: p.use_smooth=True
 jk.hide_render=col.hide_render=B.hide_render=True; jk.hide_viewport=True
 if os.environ.get('LOOK'):
-    mt=bpy.data.materials.new('red'); mt.use_nodes=True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value={'milo':(.6,.32,.03,1),'sage':(.06,.17,.08,1),'ivy':(.16,.07,.35,1),'dex':(.35,.02,.02,1)}[KID]; hi.data.materials.clear(); hi.data.materials.append(mt)
+    mt=bpy.data.materials.new('red'); mt.use_nodes=True; mt.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value={'milo':(.6,.32,.03,1),'sage':(.06,.17,.08,1),'ivy':(.16,.07,.35,1),'wren':(.7,.45,.03,1),'dex':(.35,.02,.02,1)}[KID]; hi.data.materials.clear(); hi.data.materials.append(mt)
     so=hi.modifiers.new('s','SOLIDIFY'); so.thickness=.006; so.offset=-1; stage((560,760),14); shot(W+KID+'j0.png',(0,0,.95),3.1,.4,.1); shot(W+KID+'j1.png',(0,0,.95),3.1,3.5,.1); hi.modifiers.clear()
 bpy.ops.wm.save_as_mainfile(filepath=W+KID+'2.blend'); print(time.time()-t0)

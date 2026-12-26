@@ -4,7 +4,7 @@ from cast import *; from ex import *
 from scipy.interpolate import RBFInterpolator
 import scipy.sparse as sp
 def ss(a,b,x): t=np.clip((x-a)/(b-a),0,1); return t*t*(3-2*t)
-MOOD=dict(milo=dict(smileL=.56,smileR=.56),dex=dict(smileL=.46,smileR=.46),sage={},ivy=dict(smileL=.25,smileR=.25))[KID] # the look in the picture; what the sculpt has to add to rest to wear it
+MOOD=dict(milo=dict(smileL=.56,smileR=.56),dex=dict(smileL=.46,smileR=.46),sage={},ivy=dict(smileL=.25,smileR=.25),wren=dict(smileL=.5,smileR=.5))[KID] # the look in the picture; what the sculpt has to add to rest to wear it
 PIC=os.environ.get('KIDS_PICS','/mnt/project-files/tripo/views')+'/'+KID+'/'
 class Like:
     def __init__(s,P0,T,body,M0,EC,ER,HC):
@@ -66,8 +66,11 @@ class Like:
         im=np.asarray(Image.open(PIC+'left.jpg').convert('RGB'),float); bg=im[:200,:200].reshape(-1,3).mean(0); far=np.abs(im-bg).sum(-1)>70; k=np.hypot(s.q[0],s.q[1]); zc=(s.t[152][1],s.t[10][1]); z=np.linspace(zc[0]-.004,s.EC2[2]+.045*HS,90); yc=[]
         mu=s.a[:,0].mean(); rows=lambda z:(-z-s.q[3]+s.q[1]*mu)/s.q[0]
         for q in z: r=int(round(rows(q))); on=np.nonzero(np.convolve(far[r-1:r+2].all(0),np.ones(4),'valid')>3.5)[0]; yc.append(on[0]*k)
+        if KID=='wren': # pale skin on pale grey: read off the picture by eye, [row, column]
+            h_=np.array([(170,612),(195,619.5),(210,620.5),(220,622),(230,624),(240,625.5),(250,625.5),(260,624),(265,621.5),(270,619),(275,614),(280,608),(285,601.5),(290,597.5),(295,596),(300,597),(305,599.5),(310,603),(317,613),(325,613.4),(333,613.2),(337,615.6),(339.5,619.5),(343,618.8),(347,619.4),(352,623),(357,627),(362,628.7),(370,630.6),(378,633.7),(385,640),(389,650)]); yc=[np.interp(rows(q),h_[:,0],h_[:,1])*k for q in z]
         yc=np.array(yc); R=s.jaw(s.front(P0+s.dE)); mid=body&(np.abs(P0[:,0])<.0045*HS); Rm=R[mid]; ym=np.array([Rm[np.abs(Rm[:,2]-q)<.0035][:,1].min() if (np.abs(Rm[:,2]-q)<.0035).any() else np.nan for q in z]); ok=np.isfinite(ym); ym=np.interp(z,z[ok],ym[ok])
         use=(z>zc[0]+.0035)&((z<s.EC2[2]-(.004 if KID!='sage' else .014)*HS)|((z>s.EC2[2]+.030*HS)&(z<s.EC2[2]+.040*HS)&(KID!='ivy'))) # not the brow hairs, not the glasses, not the fringe
+        use=use if KID!='wren' else (rows(z)>192)&(rows(z)<384)
         d=yc-ym; d-=np.median(d[use]); d=np.interp(z,z[use],d[use]); from scipy.ndimage import gaussian_filter1d as gf
         d=gf(d,1.6)*dict(ivy=.62).get(KID,1.); lim=.022*HS; d=np.clip(d,-lim,lim); b=gf(d,9); n=d-b; nose=np.exp(-((z-s.t[1][1])/(.011*HS))**2); nw=.036-.017*nose; e=.02*HS; z2=np.r_[z[0]-e*1.6,z,z[-1]+e*2]; pad=lambda a:np.r_[0,a,0]; s.pr=(z2,pad(b)*.9,pad(n)*.9,np.r_[nw[0],nw,nw[-1]]); sh=np.median((yc-ym)[use]); s.dbg=(z,yc-sh,ym,use); import pickle; pickle.dump(dict(z=z,yc=yc,ym=ym,use=use,rows=np.array([rows(q) for q in z]),k=k,sh=sh,d=d),open(W+KID+'prof.pkl','wb')); print('profile moves (mm)',(d*1000).round(1)[::8])
 AMT=float(os.environ.get('LIKE','.92')); SM=1e-7

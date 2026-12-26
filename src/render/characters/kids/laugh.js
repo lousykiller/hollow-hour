@@ -14,7 +14,7 @@ const GASP = { dex: [0.85, 1.36], milo: [2.0, 2.4], sage: [0.24, 0.62], ivy: [0.
 const MOUTH = [-0.05, -0.062, -0.17]; // where her wrist goes for her knuckles to be over her mouth, from the base of her head
 const kick = q => (q < -0.03 ? 0 : q < 0.06 ? smooth(-0.03, 0.06, q) : (q -= 0.06, (1 + q * 14) * exp(-q * 14))); // a burst: at once, and gone in a quarter of a second
 /** sets the body; returns { open the mouth, squeeze the eyes, 0..1 }. lamp(a, out, el, pitch) puts the right arm down with the light in it, if there is one */
-export function laugh(P, kind, at, t, talk, lamp) {
+export function laugh(P, kind, at, t, talk, lamp) { if (kind === 'wren') kind = 'ivy';
   const q = at % 3.4, B = BEATS[kind]; let b = 0, late = 0, head = 0; for (const [s, k] of B) { b = max(b, k * kick(q - s)); late = max(late, k * kick(q - s - 0.045)); head = max(head, k * kick(q - s - 0.09)); } // the belly first, then the shoulders, then the head
   const [g0, g1] = GASP[kind], air = smooth(g0, g1, q) * smooth(g1 + 0.12, g1, q), end = B.at(-1)[0], m = smooth(0, 0.16, q) * lerp(1, 0.35, smooth(end + 0.05, end + 0.5, q)), jit = sin(t * 31) * 0.006 * m; // m: how far gone they are
   let out = { open: max(talk, b * 0.95, air * 0.4), squeeze: clamp(late * 0.9 * m, 0, 1) };

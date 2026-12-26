@@ -1,6 +1,6 @@
 # 4. Paint: one skin map, one cloth map and one map of folds, ribs and stitching, 1024 each.
 from cast import *; from ex import *
-import pickle, time; t0=time.time(); globals().update(pickle.load(open(W+KID+'.pkl','rb'))); fr=pickle.load(open(W+KID+'fr.pkl','rb')); rng=np.random.default_rng(7); LIPZ=EC[2]-.063*HS; Tn=C.get('toon'); HAIRSKIN=dict(dex=(92,44,22.),milo=(44,28,19.),sage=(30,20,17.),ivy=(24,21,30.))[KID]
+import pickle, time; t0=time.time(); globals().update(pickle.load(open(W+KID+'.pkl','rb'))); fr=pickle.load(open(W+KID+'fr.pkl','rb')); rng=np.random.default_rng(7); LIPZ=EC[2]-.063*HS; Tn=C.get('toon'); HAIRSKIN=dict(dex=(92,44,22.),milo=(44,28,19.),sage=(30,20,17.),ivy=(24,21,30.),wren=(96,40,18.))[KID]
 S=1024
 HAIRBOX=(512,424) # the corner of the skin sheet kept for hair
 from scipy.interpolate import PchipInterpolator
@@ -169,9 +169,9 @@ for p in parts:
     if p['name'] in('legs','shoes','tee'):
         mm=Image.new('L',(S,S),0); dr=ImageDraw.Draw(mm); [dr.polygon([tuple(a) for a in t],fill=255,outline=255) for t in p['V']]; mm=np.asarray(mm)>0
         if p['name']=='legs':
-            l=cimg.mean(-1,keepdims=True); LC=dict(dex=(.60,.62,.70),milo=(.40,.43,.56),sage=(1.15,.92,.78),ivy=(.62,.58,.74))[KID]; c=(l*.45+cimg*.55)*np.array(LC)*(1+.05*fine)[...,None]
+            l=cimg.mean(-1,keepdims=True); LC=dict(dex=(.60,.62,.70),milo=(.40,.43,.56),sage=(1.15,.92,.78),ivy=(.62,.58,.74),wren=(.6,.6,.7))[KID]; c=(l*.45+cimg*.55)*np.array(LC)*(1+.05*fine)[...,None]
             if Tn: f_=np.stack([median_filter(c[...,q],size=15) for q in range(3)],-1); c=(f_.reshape(-1,3)[mm.reshape(-1)].mean(0)+(f_-f_.reshape(-1,3)[mm.reshape(-1)].mean(0))*.75)*(.72+.28*np.clip(c.mean(-1)/np.maximum(f_.mean(-1),6),.4,1.3))[...,None]*(1+.03*fine)[...,None] # denim in broad washes
-            A3,_=raster(p['V'].reshape(-1,2),np.arange(len(p['T'])*3).reshape(-1,3),p['P'][p['T']].reshape(-1,3),S,S); want=np.array(dict(dex=(56,74,96.),milo=(48,60,82.),sage=(98,80,70.),ivy=(40,36,48.))[KID]); c=c*(want/np.maximum(c.reshape(-1,3)[mm.reshape(-1)].mean(0),1)) # the colour of the picture
+            A3,_=raster(p['V'].reshape(-1,2),np.arange(len(p['T'])*3).reshape(-1,3),p['P'][p['T']].reshape(-1,3),S,S); want=np.array(dict(dex=(56,74,96.),milo=(48,60,82.),sage=(98,80,70.),ivy=(40,36,48.),wren=(56,74,96.))[KID]); c=c*(want/np.maximum(c.reshape(-1,3)[mm.reshape(-1)].mean(0),1)) # the colour of the picture
             if KID in('dex','milo'): # worn denim: pale down the front of the thighs and the knees, a stitched seam down the side
                 ax_=np.abs(A3[...,0]); th,kn_,ft=J['thigh_l'],J['calf_l'],J['foot_l']; cx=np.interp(A3[...,2],[ft[2],kn_[2],th[2]],[ft[0],kn_[0],th[0]]); cy=np.interp(A3[...,2],[ft[2],kn_[2],th[2]],[ft[1],kn_[1],th[1]]); an_=np.arctan2(ax_-cx,-(A3[...,1]-cy)); zt=A3[...,2]; w1=np.exp(-(an_/.75)**2)*np.clip((zt-(kn_[2]-.10))/.12,0,1)*np.clip((th[2]+.0-zt)/.12,0,1)*(1+.18*nz(60,31,2)); w2=np.exp(-((np.abs(an_)-np.pi)/.6)**2)*.35; c=c*(1+.30*np.clip(w1+w2,0,1.2))[...,None]+np.array([8,8,6.])*np.clip(w1,0,1)[...,None]; q_=np.exp(-((an_-1.55)/.045)**2)*(zt<th[2]+.04); c=c*(1-.38*q_)[...,None]; st_=np.exp(-((np.abs(an_-1.55)-.11)/.018)**2)*(np.sin(zt/.0024*np.pi)>-.2)*(zt<th[2]+.04); c=c*(1+.35*st_)[...,None]; hz_=np.exp(-((zt-(p['P'][:,2].min()+.022))/.0028)**2); c=c*(1-.35*hz_)[...,None]
             if KID=='ivy': A3,_=raster(p['V'].reshape(-1,2),np.arange(len(p['T'])*3).reshape(-1,3),p['P'][p['T']].reshape(-1,3),S,S); b=(np.sin(A3[...,2]/.052*2*np.pi)>.1)[...,None]; c=np.where(b,c*np.array([1.9,1.65,2.1])+np.array([14,8,22]),c)
@@ -179,7 +179,7 @@ for p in parts:
         if p['name']=='shoes':
             l=cimg.mean(-1,keepdims=True)
             if KID=='dex': c=(cimg*.5+l*.5)*np.array([1.0,.95,.85])*.92
-            else: k=np.array(dict(milo=(150,46,38.),sage=(98,64,48.),ivy=(40,38,44.))[KID]); q=l/max(1,np.percentile(l[mm],75)); c=k*np.clip(q,.25,1.7) if KID!='milo' else np.where(l>150,np.clip(l*1.0,0,225)*np.array([1,.96,.88]),k*np.clip(l/70,.3,1.6))
+            else: k=np.array(dict(milo=(150,46,38.),sage=(98,64,48.),ivy=(40,38,44.),wren=(120,30,30.))[KID]); q=l/max(1,np.percentile(l[mm],75)); c=k*np.clip(q,.25,1.7) if KID!='milo' else np.where(l>150,np.clip(l*1.0,0,225)*np.array([1,.96,.88]),k*np.clip(l/70,.3,1.6))
             if KID=='milo': # red canvas, white rubber round the edge and over the toes, white laces
                 A3,_=raster(p['V'].reshape(-1,2),np.arange(len(p['T'])*3).reshape(-1,3),p['P'][p['T']].reshape(-1,3),S,S); y0,y1=p['P'][:,1].min(),p['P'][:,1].max(); zt,yt=A3[...,2]-p['P'][:,2].min(),(A3[...,1]-y0)/(y1-y0); xc=np.abs(p['P'][:,0]).mean(); xt=np.abs(A3[...,0])-xc; rub=np.array([216,206,190.])*(1+.03*fine)[...,None]; can=np.array([158,60,54.])*(1+.05*fine+.05*nz(40,8,2))[...,None]; sole=ss(.0275,.0255,zt); toe=ss(.235,.215,yt+.9*np.abs(xt)); lace=(np.abs(xt)<.020)&(yt>.27)&(yt<.58)&(np.sin(yt/.030*np.pi*2)>.15)&(zt>.045); w_=np.maximum(sole,toe)[...,None]; c=can*(1-w_)+rub*w_; c=np.where(lace[...,None],np.array([222,214,200.]),c); ln=np.exp(-((zt-.0265)/.0016)**2)+np.exp(-((zt-.013)/.0013)**2)*.8+np.exp(-((yt+.9*np.abs(xt)-.225)/.008)**2)*(zt>.027); c=c*(1-.45*np.clip(ln,0,1))[...,None]; red_=np.exp(-((zt-.0085)/.0015)**2); c=c*(1-red_[...,None])+np.array([150,56,50.])*red_[...,None]
             cimg=np.where(mm[...,None],np.clip(c,0,255),cimg); H=np.where(mm,0,H)
