@@ -10,6 +10,7 @@ import { createPost } from './post.js';
 import { createRig } from './camera.js';
 import { createPowers } from './powers.js';
 import { createPace, sharpness } from './pace.js';
+import { createSlimmer } from './world/pack.js';
 
 export { makeLit, shared, LAMPS, CLOCK_SOCKETS };
 
@@ -29,6 +30,7 @@ export function createRender(canvas, opts = {}) {
   const post = createPost(renderer);
   const rig = createRig(mapdata, { solids: world.solids, doors: world.doors });
 
+  const slim = createSlimmer(renderer); // null unless the trial is on
   const extras = [], hooks = [];
   const powers = createPowers({ scene, rig, fx, renderer }); hooks.push((view, dt, ctx) => powers.update(view, dt, ctx));
   const pace = createPace({ tier, top: mobile ? tier : 2, idle: opts.idle }); let scale = 1, stale = false, due = false, firstFrame = true, fear = 0, flashFear = 0, info = { draws: 0, triangles: 0 };
@@ -65,7 +67,7 @@ export function createRender(canvas, opts = {}) {
     post.uniforms.uFade.value = view.fade || 0; post.glow = view.glow ?? 1; post.uniforms.uExposure.value = (view.exposure ?? 1.35) * (view.menu ? 1 : 0.7 + 0.6 * (view.brightness ?? 0.5));
 
     renderer.info.reset();
-    post.render(scene, camera);
+    post.render(scene, camera); slim?.step();
     info = { draws: renderer.info.render.calls, triangles: renderer.info.render.triangles };
     firstFrame = false;
     if (auto && !view.snap && !document.hidden && !due && pace.step(dt)) due = true;
@@ -100,7 +102,7 @@ export function createRender(canvas, opts = {}) {
       rig.shake(0.7 * strength); flashFear = Math.max(flashFear, 0.9 * strength);
       if (k === 'window' || k === 'lightning' || k === 'face') world.lightning();
     },
-    get quality() { return tier; }, light,
+    get quality() { return tier; }, light, slim,
     setQuality(q) { auto = false; tier = q; scale = 1; stale = true; },
     stats() {
       return { draws: info.draws, triangles: info.triangles, memory: { ...world.stats(), targetMB: +(post.bytes() / 1048576).toFixed(1), geometries: renderer.info.memory.geometries, textures: renderer.info.memory.textures }, tier, visible: [...world.visible] };

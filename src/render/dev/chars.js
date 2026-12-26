@@ -7,7 +7,7 @@ import { loadKid } from '../characters/kids/real.js';
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(innerWidth, innerHeight); renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
-document.body.appendChild(renderer.domElement);
+document.body.appendChild(renderer.domElement); window.renderer = renderer; window.createHeight = k => { const c = createCharacter(k, { quality: 1 }), h = c.height; c.dispose(); return h; };
 const labels = document.createElement('div'); labels.style.cssText = 'position:fixed;inset:0;pointer-events:none;font:11px sans-serif;color:#9ab'; document.body.appendChild(labels);
 
 function makeScene(bright) {
