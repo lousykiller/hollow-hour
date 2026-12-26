@@ -7,6 +7,13 @@ export const HUSH = {
 export const SUET = { breath: 10, hatch: { x: -16.9, y: 0, z: -9.9 }, walk: 1.6, home: 3.2, wary: 0.75 /* of certain: how sure he stays of somebody he has just run at */, tell: 0.8, fury: [0, 2, 3, 2], furyTell: 0.75, furyCharge: 7, charge: 8, lane: 0.6, reach: 1.25, stun: 4, puff: 6, listen: [8, 7, 6, 6], listenT: 2, bellLag: [1.2, 1, 1, 1], still: 0.5, stir: 0.35, bellTell: 0.6, bellCharge: 9, first: 3, throwCd: 9, throwT: 1.1, cleaver: 11, seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
 /** What a crash in the kitchen leaves on the floor (sim/foes/mess.js). n: pieces a crash. far: how wide they go. r: how near a foot has to come. noise: metres it carries. clear: free floor round the bells. */
 export const MESS = { n: 6, max: 24, far: 2.6, r: 0.38, noise: 8, clear: 1.1 };
+/** THE QUIET CELLAR (sim/foes/cellar.js): things stacked in the aisles that come down when somebody walks into them. at: [what, one place or the other], metres; which of the two is dealt with the night, and there is always a way past.
+ *  They keep 1.6 m from every fuse, the box, the valve, the barrel and the wall with the fuse list. r: how near a body has to come. noise: metres it carries. same: crashes closer together than this are one.
+ *  hark: seconds he listens at the top of the stairs after the first. walk, hurry, up: metres a second. pause: how long he stands and listens. stay: seconds of quiet before he goes back up. touch: he is blind, so whoever stands still has to be this near. */
+export const CLUTTER = { r: 0.5, noise: 12, same: 2.5, hark: 4, walk: 1.5, hurry: 2.9, up: 2.2, pause: 2.2, stay: [30, 32, 36, 38], touch: 0.6, bang: 20,
+  at: [['bottles', [-16.2, -4.45], [-16.2, -5.55]], ['pans', [-14.3, -5.55], [-14.3, -4.45]], ['jars', [-10.6, -4.45], [-10.8, -5.0]], ['bottles', [-11.4, -0.75], [-11.4, -2.2]], ['pans', [-12.9, -2.3], [-12.9, -0.7]], ['jars', [-17.6, -0.7], [-17.6, -2.2]],
+    ['bottles', [-17.6, 1.5], [-17.6, 2.3]], ['bottles', [-17.4, 3.55], [-17.0, 3.7]], ['jars', [-13.95, 1.2], [-13.95, 3.85]], ['pans', [-10.7, 1.7], [-10.7, 3.3]], ['bottles', [-11.6, 5.5], [-11.6, 6.4]], ['jars', [-18.8, 5.5], [-18.8, 6.5]]],
+  look: [[-10.2, -5.4], [-18.6, -5.4], [-10.1, -1.5], [-18, -1.5], [-20.4, 1.6], [-14.6, 2.9], [-10.2, 2.6], [-10.4, 6.1], [-16, 6.2]] };
 /** The kitchen lamps, crash by crash: how many steps down from whole, and where they stop (render/world/lights.js, modes fail1 to fail5). */
 export const LAMPS = { first: 1, last: 4 };
 export const BELL_TARGET = { stove: 'ki_stove', dresser: 'ki_dresser', cold: 'ki_cold' };

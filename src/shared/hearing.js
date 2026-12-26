@@ -27,13 +27,14 @@ export function rate(kind, f, n, r, dull = 1) {
 export function creepRate(kind, f, p) { const C = EARS[kind]?.creep; return C && spare(f, p, C.r) > 0 ? 1 / C.T : 0; }
 
 const DEAF = { hush: ['chase', 'reach', 'grab', 'hold', 'reel', 'peer', 'count', 'carry', 'sing', 'flinch', 'fly'], suet: ['charge', 'sit', 'unmasked', 'grab', 'hold', 'reel', 'stunned', 'shrug', 'throw', 'chase', 'bash'], thorne: ['chase', 'lunge', 'grab', 'rest', 'puzzled'] };
+const inCellar = o => o.y < -0.4 && o.x > -22.2 && o.x < -7.8 && o.z > -20 && o.z < 8.2; // and its stairs, while the cook is down there (sim/foes/cellar.js)
 const inKitchen = o => o.x > -19.5 && o.x < -9 && o.z > -20.5 && o.z < -7 && o.y > -1.5 && o.y < 3;
 /** Is this foe listening for this player at all right now? How dull its ears are (1 = as sharp as they get), or 0. */
 export function listens(s, f, p) {
   const kind = f?.kind; if (!EARS[kind] || !p || f.vis === 0 || s.scene || f.ghost || DEAF[kind].includes(f.mode)) return 0;
   if (f.wall) return 1; // the lesson: she is only a sound behind a wall (sim/features/ears.js)
   if (kind === 'hush') return f._roam && !f._bye && !s.chase && p.room && !BARRED.includes(p.room) && !freed(s, p.room) ? 1 : 0;
-  if (kind === 'suet') return f._k && !s.flags.suet_calm && inKitchen(p) && !f.seat ? ((s.puz?.hatch?.until ?? 0) > s.t && !s.boss ? HATCH : 1) : 0;
+  if (kind === 'suet') return f._k && !s.flags.suet_calm && (f.low ? inCellar : inKitchen)(p) && !f.seat ? ((s.puz?.hatch?.until ?? 0) > s.t && !s.boss ? HATCH : 1) : 0;
   return s.boss?.id === 'thorne' && s.chase?.id !== 'c5' ? 1 : 0;
 }
 /** For the screen: how suspicious the most suspicious listener is of this player (sus), and whether one is near enough to hear what they are doing now (near). */

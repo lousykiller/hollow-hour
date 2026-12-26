@@ -452,6 +452,11 @@ export const SCRIPT = {
   won_machine: { who: 'house', tag: 'card', text: 'Three pieces of one voice, back together.' }, // the cylinders are in the great clock
   won_voice: { who: 'house', tag: 'card', text: 'Her first word in a hundred years was a name.' }, // the Hush speaks
   won_gerald: { who: 'house', tag: 'card', text: 'Forty years in the walls, and he still thinks he can win the bet.' },
+  // The quiet cellar (sim/foes/cellar.js): stacks of bottles in the aisles, and the cook upstairs
+  cellar_in: { who: 'house', tag: 'card', text: 'Bottles, stacked in the dark. He would hear one fall.' },
+  cellar_once: { who: 'house', tag: 'card', text: 'He heard that. Once more, and he comes down to look.' },
+  cellar_comes: { who: 'house', tag: 'card', text: 'The cook is coming down. Creep, or hide.' },
+  cellar_gone: { who: 'house', tag: 'card', text: 'He has gone back up. He is still listening.' },
   // first_: the first time a small thing turns up, once a night
   first_coats: { who: 'house', tag: 'card', text: 'Coats. All of them small. Nobody ever came back for one.' }, // the early small scare: they fall out of the cupboard
   first_count: { who: 'house', tag: 'card', text: 'Numbers, all over the wall. Not one of them is a hundred.' }, // act 2 cellar, where the child was standing

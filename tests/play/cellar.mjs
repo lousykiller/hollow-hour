@@ -1,0 +1,21 @@
+// node tests/play/cellar.mjs [WxH] : the quiet cellar in the built game. Stacks in the aisles, one comes down, and after the second the cook is on his way. Pictures in .shots/cellar-*.png
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { mkdirSync } from 'node:fs'; import { serveDist } from '../../tools/serve.mjs';
+const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const [w, h] = (process.argv[2] || '844x390').split('x').map(Number); mkdirSync('.shots', { recursive: true }); const s = await serveDist(), b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--autoplay-policy=no-user-gesture-required'] }), errs = [];
+const c = await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.DPR || 1, hasTouch: true, isMobile: true }), p = await c.newPage(); p.setDefaultTimeout(60000); p.on('pageerror', e => errs.push(e.stack.slice(0, 400))); p.on('console', m => { if (/actors:/.test(m.text())) errs.push(m.text()); });
+const run = js => p.evaluate(`(() => { const g = __hh.game, api = g.sim.api, S = g.sim.state, id = g.session.pid, P = S.players[id]; ${js} })()`), need = (ok, what) => { if (!ok) throw new Error(what); console.log('ok', what); };
+let bad = 0; try {
+  await p.goto(s.url + '?q=1&explore'); await p.getByText('Play solo').tap(); await p.locator('.char').first().tap({ timeout: 90000 }); await p.locator('.start').tap({ timeout: 90000 }); await p.waitForFunction('__hh.mode==="play"', null, { timeout: 90000 });
+  await p.waitForFunction('__hh.game.state.scene && !__hh.game.state.scene.data.wait', null, { timeout: 30000 }).then(() => p.evaluate('__hh.game.sim.api.endScene()')).catch(() => {});
+  await run(`S.scene = null; S.lesson = S.visit = S.chase = null; for (const d of Object.values(S.doors)) d.locked = 0; Object.assign(S.flags, { hunt1_done: 1, kitchen_open: 1, lesson_suet: 1, suet_met: 1 }); S.act = 2; S.step = 'a2_fuses'; S.stepT = 0; S.taught = { cellar_in: 1 };`);
+  const shot = n => p.screenshot({ path: `.shots/cellar-${n}.png` }), look = async (x, z, tx, tz) => { await run(`api.tp(id, ${x}, -5, ${z}, Math.atan2(${x} - ${tx}, ${z} - ${tz}));`); await p.waitForTimeout(process.env.WAIT | 0 || 5000); };
+  await look(-19.6, 6.2, -14, 6.2); await p.waitForTimeout(8000); await run('P.torch = true;'); need(await run('return S.clutter?.length === 12'), 'twelve stacks'); await shot('aisle-box');
+  await look(-19.9, 2.6, -14, 2.5); await shot('aisle-middle'); await look(-19, -5, -13, -5); await shot('aisle-first'); await look(-9.4, -1.5, -15, -1.5); await shot('aisle-second');
+  const q = await run(`const q = S.clutter[10]; return [q.x, q.z];`); await look(q[0] - 1.7, q[1] - 0.1, q[0], q[1]); await shot('close');
+  await run(`api.tp(id, ${q[0] - 0.42}, -5, ${q[1]}, -Math.PI / 2);`); await p.waitForFunction('__hh.game.sim.state.clutter[10].d > 0', null, { timeout: 20000 }); await p.waitForTimeout(350); await shot('falling'); await p.waitForTimeout(4000); await shot('fallen');
+  need(await run('return S.flags.clatter === 1 && S.foes.suet._go?.ph === "hark" || S.flags.clatter === 1'), 'he heard it'); await p.waitForTimeout(6000); const r = await run(`const q = S.clutter[2]; api.tp(id, q.x + 0.3, -5, q.z, 0); return 1`); await p.waitForFunction('__hh.game.sim.state.foes.suet?._go?.ph === "down"', null, { timeout: 20000 }); need(1, 'the second time he comes');
+  await run(`api.tp(id, -17.4, -5, -5.9, Math.atan2(3.1, 2.1));`); await p.waitForTimeout(3000); await shot('coming'); await p.waitForFunction('__hh.game.sim.state.foes.suet.low && __hh.game.sim.state.foes.suet.y < -4.6', null, { timeout: 90000 }); await shot('down'); await p.waitForTimeout(1500); await shot('down-2'); await p.waitForTimeout(2000); await shot('down-3');
+  need(await run('return S.foes.suet.kind === "suet"'), 'and is there');
+  need(!errs.length, 'no errors ' + (errs[0] || ''));
+} catch (e) { bad = 1; console.log('failed:', String(e.message).split('\n')[0], errs[0] || ''); await p.screenshot({ path: '.shots/cellar-bad.png' }).catch(() => {}); }
+await b.close(); s.close?.(); console.log(bad ? 'cellar failed' : 'cellar ok'); process.exit(bad);
