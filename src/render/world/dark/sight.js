@@ -87,7 +87,7 @@ export function createSight(rooms, ids, { plain = false } = {}) {
       shared.uSee.value.set(cur.near, cur.far, cur.level, cloud); shared.uPatch.value = mix(0.5, gentle ? 0.95 : 0.75 + 0.2 * Math.max(0, lift), cur.out); // indoors a shaft from a window stays bright on the floor; outside, sills, roofs and pines catch the moon at a distance too
 
       // how much of the dark each room takes
-      const all = view.dark ?? (view.menu ? 0 : view.cine || view.shot ? 0.4 : 1); dark = snap ? all : dark + (all - dark) * Math.min(1, dt * 3);
+      const all = view.dark ?? (view.menu ? 0 : view.cine || view.shot ? 0.4 : 1); dark = snap ? all : dark + (all - dark) * Math.min(1, dt * (all > dark && cur.out > 0.5 ? 1.1 : 3)); // a film outside ends in your own hands: the night closes in slowly
       const hunter = foes.filter(f => HUNTS.test(f.kind || ''));
       ids.forEach((id, i) => { const m = lights?.[id];
         // a freed resident's room: half the dark, no dead lamps to speak of, no cold pool. If she comes through on a chase the warmth goes with her there, because warm means safe
