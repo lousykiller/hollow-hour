@@ -32,9 +32,9 @@ export function createStorm(scene, uWind) {
         vec2 sa = a.xy / a.w * uPx, sb = b.xy / b.w * uPx, d = sb - sa; float len = length(d); d = len > 0.01 ? d / len : vec2(0.0, 1.0);
         bool blur = seed.z < 0.035 && !far; float r0 = (blur ? 0.030 : 0.0055 + pow(seed.y, 3.0) * 0.011) * (far ? 1.9 : 1.0) * projectionMatrix[1][1] * uPx.y / a.w, r = clamp(r0, 0.75 * uPx.y / 195.0, blur ? uPx.y * 0.065 : uPx.y * 0.012); // never thinner than a pen can draw. A few are so close they are only a soft round blur
         vec2 at = mix(sa - d * r, sb + d * r, position.y) + vec2(-d.y, d.x) * position.x * r;
-        vQ = vec3(position.x, mix(-1.0, len / r + 1.0, position.y), len / r); vA = ring * min(1.0, r0 / r + 0.25) * smoothstep(0.5, 1.6, a.w) * (blur ? 0.16 : 0.62 + 0.38 * seed.y); vB = blur ? 1.0 : 0.0;
+        vQ = vec3(position.x, mix(-1.0, len / r + 1.0, position.y), len / r); vA = ring * min(1.0, r0 / r + 0.25) * smoothstep(0.5, 1.6, a.w) * (blur ? 0.13 : 0.62 + 0.38 * seed.y); vB = blur ? 1.0 : 0.0;
         gl_Position = vec4(at / uPx * a.w, a.z, a.w); }`,
-    fragmentShader: `varying vec3 vQ; varying float vA, vB; void main(){ float y = vQ.y - clamp(vQ.y, 0.0, vQ.z), d = length(vec2(vQ.x, y)), a = smoothstep(1.0, mix(0.45, 0.80, vB), d) * vA * (1.0 - 0.75 * clamp(vQ.y / (vQ.z + 1.0), 0.0, 1.0)); if (a < 0.01) discard; gl_FragColor = vec4(0.74, 0.84, 1.0, a); }` }));
+    fragmentShader: `varying vec3 vQ; varying float vA, vB; void main(){ float y = vQ.y - clamp(vQ.y, 0.0, vQ.z), d = length(vec2(vQ.x, y)), a = smoothstep(1.0, mix(0.45, 0.30, vB), d) * vA * (1.0 - 0.75 * clamp(vQ.y / (vQ.z + 1.0), 0.0, 1.0)); if (a < 0.01) discard; gl_FragColor = vec4(0.74, 0.84, 1.0, a); }` }));
   mesh.frustumCulled = false; mesh.renderOrder = 10; mesh.name = 'storm'; scene.add(mesh);
   return { mesh, update(outdoor, quality, viewW, viewH, vx, vz, calm) { mesh.visible = outdoor; if (!outdoor) return; uVel.value.set(vx, vz); uPx.value.set(viewW / 2, viewH / 2); mesh.geometry.instanceCount = Math.round((quality > 1 ? N : quality > 0 ? 1600 : 1100) * (1 - 0.65 * calm)); } };
 }
