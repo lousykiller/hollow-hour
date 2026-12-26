@@ -14,6 +14,8 @@ export function hunted(s, pid) {
   if (c) return c.ph !== 'armed' && c.ph !== 'safe' && !c.out?.[pid]; if (s.boss) return false;
   return p.freeT > s.t - 4 || Object.values(s.foes || {}).some(f => f.vis !== 0 && f.tgt && f.mode !== 'charge' && AFTER[f.kind]?.includes(f.mode)); // she has seen somebody and comes
 }
+/** Nobody after anybody, no fight on, nothing about to run at you: then people walk, the way they would through a house at night, and only jog when it is a long way. */
+export const calm = (s, pid) => !!s && !s.boss && !hunted(s, pid) && !(s.chase && s.chase.ph === 'run') && !Object.values(s.foes || {}).some(f => f.vis !== 0 && (f.tgt === pid || f.ear === pid || f.tell > 0 || f.mode === 'charge'));
 export function peril(s, pid, at) {
   const p = s.players?.[pid]; if (!p || s.scene || p.st !== 'ok' && p.st !== 'hidden') return 0; const q = at || p, c = s.chase, C = c && CHASES[c.id]; let v = 0;
   if (C && c.ph === 'run' && !c.out?.[pid]) { if (C.foe === 'arms') v = of((c.pr?.[pid] ?? 99) - c.h); else { const f = s.foes[C.foe]; if (f && f.vis !== 0 && !(c.fool > 0) && !['listen', 'glide', 'count', 'peer', 'walk', 'reel'].includes(f.mode)) v = of(dist(f, q)); } }
