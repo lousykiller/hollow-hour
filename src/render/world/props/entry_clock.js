@@ -58,7 +58,7 @@ function grandclock(P) {
   let swing = 0;
   const wax = [1.05, 1.5, 1.95].map((y, i) => P.part('wax' + i, [-1.39, y, back - 0.5], b => { b.at({ rx: -90 }, () => { b.lathe('lacquer', 0, 0, 0, [[0.1, 0], [0.1, 0.17], [0.085, 0.18], [0.085, 0.16], [0, 0.16]], 16, { color: [[0.5, 0.2, 0.09], [0.12, 0.28, 0.34], [0.36, 0.12, 0.26]][i] }); for (let k = 0; k < 5; k++) b.lathe('lacquer', 0, 0.02 + k * 0.03, 0, [[0.102, 0], [0.102, 0.006]], 14, { color: [0.14, 0.06, 0.04] }); b.lathe('brass', 0, 0.16, 0, [[0.06, 0], [0.05, 0.014], [0, 0.02]], 10, { color: G2 }); }); }, { hidden: true }));
   // before the lamps come back the clock has a little old gold of its own: on the face, and in the case behind the stopped pendulum
-  P.lamp(-1.3, 8.0, back - 1.9, [1.0, 0.78, 0.5], 0.9, 3.4, 0, { keep: 1 }); P.lamp(0.3, 4.9, back - 0.62, [1.0, 0.6, 0.3], 0.9, 2.0, 0, { keep: 1 });
+  P.lamp(-0.9, 7.9, back - 2.4, [1.0, 0.72, 0.4], 1.5, 3.7, 0, { keep: 1 }); P.lamp(0.3, 4.9, back - 0.62, [1.0, 0.6, 0.3], 0.9, 2.0, 0, { keep: 1 });
   P.halo(0, DIAL_Y, back - 0.2, 5.2, 'base', 0.13); P.halo(0, 8.95, back - 0.8, 1.7, 'base', 0.12);
   P.lamp(0, 7.7, back - 2.9, [1.0, 0.74, 0.46], 2.0, 6.2, 0); P.lamp(0, 4.6, back - 1.7, [1.0, 0.62, 0.34], 1.7, 4.6, 0); P.lamp(0, 9.2, back - 1.5, [0.55, 0.7, 1.0], 1.0, 3, 0);
   // 3:07 until the children let go; then it runs, and in the morning it tells the right time
