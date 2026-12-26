@@ -7,7 +7,7 @@ const src = `import '/${process.cwd().slice(1)}/src/render/dev/chars.js'; import
 const r = await build({ stdin: { contents: src, resolveDir: process.cwd() }, bundle: true, format: 'iife', write: false, define: { __BUILD__: '"dev"' }, logLevel: 'error' }), b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage({ viewport: { width: 520, height: 520 }, deviceScaleFactor: 1 }); p.on('pageerror', e => console.log('[pageerror]', e.message)); p.setDefaultTimeout(60000);
 await p.route('http://models.local/**', q => q.fulfill({ path: 'public/models/' + new URL(q.request().url()).pathname.slice(1), headers: { 'access-control-allow-origin': '*' } }));
 await p.setContent('<!doctype html><meta charset=utf8><style>html,body{margin:0;background:#000;height:100%;overflow:hidden}canvas{display:block}</style><body></body>'); await p.evaluate("globalThis.HH_MODELS = 'http://models.local/'; globalThis.HH_PACK = true; Math.random = () => 0.37;"); await p.addScriptTag({ content: r.outputFiles[0].text }); await p.waitForFunction('window.READY===true');
-await p.evaluate("Promise.all([real('milo', 'sage', 'dex', 'ivy'), hush()])");
+await p.evaluate("Promise.all([real('milo', 'sage', 'dex', 'ivy', 'wren'), hush()])");
 const view = (k, cy, fh) => `(() => { const h = createHeight('${k}'); show('${k}', 'idle', 1, 0.2, { quality: 1, bright: 1, fh: h * ${fh}, cy: h * ${cy} }); })()`;
 for (const k of KINDS) {
   const res = await p.evaluate(async views => {
