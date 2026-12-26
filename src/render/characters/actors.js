@@ -6,7 +6,7 @@ import { createScares, SOFT } from '../scares/index.js';
 import { hushTurn } from '../scares/hush4.js';
 import { createTaken, TAKERS, EYES } from '../scares/taken.js';
 import { createPuffs, createBits } from '../scares/fx.js';
-import { createBlows } from '../scares/blows.js';
+import { createBlows } from '../scares/blows.js'; import { createMess } from '../scares/mess.js';
 import { levels, lodStep, simplify, shadowBefore, shadowAfter } from '../scares/lod.js';
 import { createEyes } from './eyes.js';
 import { loadKids } from './kids/index.js';
@@ -19,7 +19,7 @@ import { KEEPER, LATCH, SUET, THORNE } from '../../shared/foes.js';
 import { heavyOf } from '../../shared/powers.js';
 
 const PI = Math.PI, TAU = PI * 2, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), human = new Set(HUMANS);
-const LIGHT = { off: 0.2, film: 0.14, dim: 0.62, on: 1, flicker: 0.6, red: 0.7, dawn: 1.15 }, TINT = { off: 0x8fa4dc, film: 0x9fb0e0, dim: 0xc8cbe8, on: 0xfff0dc, flicker: 0xdfe4ff, red: 0xff5a48, dawn: 0xffe2c4 };
+const LIGHT = { off: 0.2, film: 0.14, dim: 0.62, on: 1, flicker: 0.6, red: 0.7, dawn: 1.15, fail1: 0.92, fail2: 0.84, fail3: 0.76, fail4: 0.68, fail5: 0.68 }, TINT = { off: 0x8fa4dc, film: 0x9fb0e0, dim: 0xc8cbe8, on: 0xfff0dc, flicker: 0xdfe4ff, fail1: 0xfaeede, fail2: 0xf0e6de, fail3: 0xe2dade, fail4: 0xd4d2e4, fail5: 0xd4d2e4, red: 0xff5a48, dawn: 0xffe2c4 };
 // names the simulation uses -> names the models know
 const MODE = {
   hush: { glide: 'patrol', walk: 'patrol', fly: 'lunge' }, suet: { sleep: 'sit', bash: 'lunge' }, latch: { pinned: 'pinned' }, thorne: { reach: 'lunge', bash: 'lunge' }, nettle: { chase: 'scuttle' },
@@ -36,7 +36,7 @@ export function createActors(scene, opts = {}) {
   const render = opts.render || null, renderer = opts.renderer || render?.renderer || null, q0 = () => clamp(render?.quality ?? opts.quality ?? 2, 0, 2);
   const live = new Map(), pool = new Map(), born = {}, bad = new Set(), marks = {}, talk = {}, wakeT = {}; let view = null, T = 0, frame = 0, cost = 0, act = -1, waltzHold = false, warmQ = [], warmAt = 0, seenCtx = null, cine = false, auto = !!render?.onFrame;
   const eyes = createEyes(); scene.add(eyes.quad, eyes.collar); let own = false; const strings = createStrings(scene), ts = [];
-  const puffs = createPuffs(scene, 260), bits = createBits(scene, 200), blows = createBlows({ puffs, bits, scene }), eye = new THREE.Vector3(), v = new THREE.Vector3(), sph = new THREE.Sphere(), fr = new THREE.Frustum(), pm = new THREE.Matrix4();
+  const puffs = createPuffs(scene, 260), bits = createBits(scene, 200), blows = createBlows({ puffs, bits, scene }), mess = createMess(scene), eye = new THREE.Vector3(), v = new THREE.Vector3(), sph = new THREE.Sphere(), fr = new THREE.Frustum(), pm = new THREE.Matrix4();
 
   // ---------------------------------------------------------------- making and keeping bodies
   function make(kind, { variant = 0 } = {}) {
@@ -212,7 +212,7 @@ export function createActors(scene, opts = {}) {
     // Wren rides on a back and Roadie in somebody's arms
     for (const e of list) e.ride = (e.kind === 'wren' || e.kind === 'roadie') && e.r.on && live.get('p:' + e.r.on) || null; list.sort((a, b) => (a.ride ? 1 : 0) - (b.ride ? 1 : 0));
     for (const e of list) try { step(e, s, dt, camera, ctx, pid0, fade); } catch (err) { oops(e.kind + ':' + (e.r.mode || e.r.anim || e.r.st), err); e.c.root.position.set(e.r.x, e.r.y || 0, e.r.z); }
-    safe('strings', () => stepStrings(s, dt, camera, me, vw)); safe('prints', () => stepPrints(s)); safe('waltz', () => stepWaltz(s, dt, visible)); safe('boss', () => stepBoss(s, dt, camera)); safe('tells', () => stepTells(s, dt, camera)); safe('blows', () => blows.step(dt, s.foes?.thorne, { camera, own: own ? vw.me : null, players: s.players })); bits.update(dt);
+    safe('strings', () => stepStrings(s, dt, camera, me, vw)); safe('prints', () => stepPrints(s)); safe('waltz', () => stepWaltz(s, dt, visible)); safe('boss', () => stepBoss(s, dt, camera)); safe('tells', () => stepTells(s, dt, camera)); safe('mess', () => mess.step(s, dt, roomLit('kitchen', s, ctx), _c.set(TINT[s.lights?.kitchen] ?? TINT.dim)));  safe('blows', () => blows.step(dt, s.foes?.thorne, { camera, own: own ? vw.me : null, players: s.players })); bits.update(dt);
     if (me) scares.setSnag(me.st === 'ok' ? me.snag || 0 : 0, settings()); scares.setMe(me ? { ...me } : null);
     if (lodStep()) { /* one level set a frame */ } else if (dt < 0.04) idle(s); cost += (now() - t0 - cost) * 0.05;
   }
@@ -399,8 +399,8 @@ export function createActors(scene, opts = {}) {
     /** the live body for a player, npc or foe: 'p:<pid>', 'n:<id>', 'f:<id>' */
     body: id => live.get(id)?.c || null,
     stats() { let draws = 0, n = 0, full = 0; const t = o => { o.traverseVisible(m => { if (m.isMesh || m.isSprite || m.isPoints) { draws++; const g = m.geometry, k = m.isPoints || !g ? 0 : (g.index ? Math.min(g.index.count, g.drawRange.count) : g.attributes.position.count) / 3; n += k * (m.isInstancedMesh ? m.count : 1); } }); }; for (const e of live.values()) if (e.c.root.visible) { t(e.c.root); if (e.lvl <= 0) full++; if (e.c.taken?.partner) t(e.c.taken.partner.root); } for (const m of [puffs.points, ...extras()]) if (m?.visible) t(m); return { actors: live.size, shown: [...live.values()].filter(e => e.show).length, full, draws, triangles: Math.round(n), ms: +cost.toFixed(2), createMs: { ...born }, pooled: [...pool.values()].reduce((a, b) => a + b.length, 0) }; },
-    clear() { for (const id of [...live.keys()]) gone(id); for (const k in flares) { flares[k].m.removeFromParent(); flares[k].m.material.dispose(); delete flares[k]; } scares.clear(); bits.clear(); blows.clear(); for (const m of extras()) if (m) m.visible = false; strings.clear(); tugOf = null; puffs.begin(); puffs.end(); for (const o of [marks, talk, wakeT]) for (const k in o) delete o[k]; act = -1; view = null; waltzHold = false; turns.clear(); lastC = null; for (const k in nth) delete nth[k]; },
-    dispose() { auto = false; api.clear(); for (const f of pool.values()) for (const c of f) c.kill(); pool.clear(); scares.dispose(); puffs.dispose(); bits.dispose(); blows.dispose(); eyes.dispose(); strings.dispose(); rt?.dispose(); for (const m of extras()) if (m) scene.remove(m); },
+    clear() { for (const id of [...live.keys()]) gone(id); for (const k in flares) { flares[k].m.removeFromParent(); flares[k].m.material.dispose(); delete flares[k]; } scares.clear(); bits.clear(); blows.clear(); mess.clear(); for (const m of extras()) if (m) m.visible = false; strings.clear(); tugOf = null; puffs.begin(); puffs.end(); for (const o of [marks, talk, wakeT]) for (const k in o) delete o[k]; act = -1; view = null; waltzHold = false; turns.clear(); lastC = null; for (const k in nth) delete nth[k]; },
+    dispose() { auto = false; api.clear(); for (const f of pool.values()) for (const c of f) c.kill(); pool.clear(); scares.dispose(); puffs.dispose(); bits.dispose(); blows.dispose(); mess.dispose(); eyes.dispose(); strings.dispose(); rt?.dispose(); for (const m of extras()) if (m) scene.remove(m); },
   };
   return api;
 }

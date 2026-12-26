@@ -1,6 +1,6 @@
-// The Hollow Hour audio engine. Everything is synthesized; no files.
+// The Hollow Hour audio engine: recorded voices, music and effects, and a bank of sounds made beforehand.
 import { decode } from './decode.js';
-import { render, release, cached, noiseBuffer, rng, shaperCurve, stats as synthStats } from './synth.js';
+import { render, release, cached, loadBank, noiseBuffer, rng, shaperCurve, stats as synthStats } from './synth.js';
 import { SFX as BASE } from './sfx.js';
 import { INTENSE } from './sfx_intense.js';
 import { COMEDY } from './sfx_comedy.js';
@@ -9,6 +9,7 @@ import { INST, instBuffer } from './inst.js';
 import { TRACKS } from './music.js';
 import { ROOM_AMB, AMB_SFX } from './ambience.js';
 import { createScore } from './score.js';
+import { BANK } from './bank.js';
 
 export const SFX = { ...COMEDY, ...CINE, ...BASE, ...INTENSE };
 SFX.sting_big = { ...SFX.sting_big, scare: true };
@@ -237,7 +238,7 @@ export function createAudio(opts = {}) {
   const PAN = { piano: -0.15, musicbox: 0.25, bell: -0.3, strings: 0.1, pizz: -0.25, brass: 0.2, snare: 0.15, clank: -0.4, tick: 0.35 };
 
   // the recorded score (score.js) decides what plays; setMusic above is its stand-in
-  const score = createScore({ ctx: () => unlocked ? ac : null, graph: () => G, play: playBuf, synth: setMusic, rand, ear: () => L, base: opts.musicBase, wait: p => { pend.add(p); p.finally(() => pend.delete(p)); } });
+  const score = createScore({ ctx: () => unlocked ? ac : null, graph: () => G, play: playBuf, synth: setMusic, rand, ear: () => L, base: opts.musicBase, recorded: opts.score !== false, wait: p => { pend.add(p); p.finally(() => pend.delete(p)); } });
   if (!offline && opts.score !== false) score.load();
   function closeness(v) {
     close = clamp(v || 0, 0, 1); score.closeness(close); if (!ac) return;
@@ -301,8 +302,8 @@ export function createAudio(opts = {}) {
   // Recorded lines: public/vo/index.json is { v, lines: { '<id>.<variant>' or '<id>.<variant>.<char>': [file, seconds] }, fx: { key: [file, seconds, volume] } }.
   let lvBuf = null;
   const vo = { index: null, base: opts.voBase ?? 'vo/', bufs: new Map(), now: new Map() };
-  async function loadVoices(url = vo.base + 'index.json') { try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); } catch { /* no recordings: captions only */ } vo.none = !vo.index; if (vo.waiting && ac) { vo.waiting = 0; warmUp(); } }
-  async function warmUp() { if (offline) return; await opts.after; if (disposed) return; preload(); if (vo.index) preloadFx(); } // opts.after: the house is being built, and two hundred sounds unpacked on top of that is what a phone has no room for. A sound that is wanted sooner is fetched when it is wanted
+  async function loadVoices(url = vo.base + 'index.json') { if (!offline) loadBank(BANK, 0, vo.base); try { const r = await fetch(url); if (r.ok) vo.index = await r.json(); } catch { /* no recordings: captions only */ } vo.none = !vo.index; if (vo.waiting && ac) { vo.waiting = 0; warmUp(); } }
+  async function warmUp() { if (offline) return; await opts.after; if (disposed) return; await loadBank(BANK, 1, vo.base); preload(); if (vo.index) preloadFx(); } // opts.after: the house is being built, and two hundred sounds unpacked on top of that is what a phone has no room for. A sound that is wanted sooner is fetched when it is wanted
   const voKey = l => { const t = vo.index?.lines; if (!t || !l?.id) return null; const k = `${l.id}.${l.v || 0}`; return t[`${k}.${l.char}`] ? `${k}.${l.char}` : t[k] ? k : null; };
   function voBuf(file) {
     let p = vo.bufs.get(file); if (p) { vo.bufs.delete(file); vo.bufs.set(file, p); return p; }
@@ -377,11 +378,11 @@ export function createAudio(opts = {}) {
     for (const [id, e] of loops) startLoop(e, id);
     if (vo.index || vo.none) warmUp(); else vo.waiting = 1;
   }
-  // background warm-up, one buffer per slice, commonest first. What has been recorded is not made as well (preloadFx fetches it).
+  // The commonest and the scares are unpacked beforehand, the rest the first time they are heard. What has been recorded is fetched by preloadFx.
   function preload() {
     const first = ['ui_tap', 'ui_open', 'ui_back', 'step_wood', 'step_snow', 'step_stone', 'step_carpet', 'torch_on', 'torch_off', 'door_open', 'door_slam', 'heartbeat', 'jump', 'land'];
     first.push(...SFX_KEYS.filter(k => SFX[k].scare)); // a scare must never be late
-    const all = [...first, ...SFX_KEYS.filter(k => !first.includes(k))].filter(k => offline || !vo.index?.fx?.[k]);
+    const all = (offline ? [...first, ...SFX_KEYS.filter(k => !first.includes(k))] : first).filter(k => offline || !vo.index?.fx?.[k]);
     return Promise.all(all.flatMap(k => Array.from({ length: SFX[k].v }, (_, i) => getSfx(k, i).ready)));
   }
 

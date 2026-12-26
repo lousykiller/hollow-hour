@@ -1,10 +1,12 @@
 // Quiet authored scares between set pieces. Each fires once, never two within 50 s, never during a chase, fight or scene.
 // Personal ones (to = pid) are seen by one player only, so they shout and nobody believes them.
 import { ROOMS } from '../../shared/mapdata.js';
-import { upright, dist, near, spawn, drop, setMode, sees, roomOf, clear, size, scare, version, later, yawTo, relief } from './util.js';
+import { upright as up, dist, near, spawn, drop, setMode, sees, roomOf, clear, size, scare, version, later, yawTo, relief } from './util.js';
 import { startled } from './habits.js';
 import { SCRIPT } from '../../shared/script.js';
 import { filmAt } from '../../shared/film.js';
+import { freed } from '../../shared/wings.js'; // no scare finds anybody in a room that has been won back
+const upright = s => up(s).filter(p => !freed(s, p.room));
 const act = s => +(/^a(\d)/.exec(s.step || '')?.[1] ?? -1);
 const alone = (s, p) => upright(s).every(q => q.pid === p.pid || dist(q, p) > 7 || Math.abs(q.y - p.y) > 2);
 // The panes as they are built (WIN in render/world/mansion.js), pulled in to the glass.
@@ -55,5 +57,5 @@ export default {
     D.soft = 45 + api.rng() * 50; const a = p.yaw + Math.PI + (api.rng() - 0.5) * 1.2; api.emit({ t: 'scare', k: SOFT[Math.floor(api.rng() * SOFT.length)], to: p.pid, soft: 1, x: +(p.x - Math.sin(a) * 2).toFixed(2), y: p.y, z: +(p.z - Math.cos(a) * 2).toFixed(2) });
   },
   // Hiding places upstairs: the third time, somebody is already in there. It is Pip.
-  event(api, ev) { const s = api.state; if (ev.t !== 'hide') return; const U = s.players[ev.pid]?.hide; if (U && s.visit) (s.dir.used ||= {})[U] = 1; if (act(s) === 3 && s.players[ev.pid]?.y > 3) { const D = s.dir; D.up = (D.up || 0) + 1; if (D.up >= 3 && !D.done.wardrobe) { D.done.wardrobe = 1; const p = s.players[ev.pid]; scare(api, { k: 'wardrobe_pip', to: ev.pid, x: p.x, y: p.y + 1.2, z: p.z }); } } },
+  event(api, ev) { const s = api.state; if (ev.t !== 'hide') return; const U = s.players[ev.pid]?.hide; if (U && s.visit) (s.dir.used ||= {})[U] = 1; if (act(s) === 3 && s.players[ev.pid]?.y > 3 && !freed(s, s.players[ev.pid].room)) { const D = s.dir; D.up = (D.up || 0) + 1; if (D.up >= 3 && !D.done.wardrobe) { D.done.wardrobe = 1; const p = s.players[ev.pid]; scare(api, { k: 'wardrobe_pip', to: ev.pid, x: p.x, y: p.y + 1.2, z: p.z }); } } },
 };

@@ -1,7 +1,8 @@
 // NEVER QUITE ALONE. In acts 2 to 6 the house is not allowed to go quiet for long: when nothing has been near anybody for a minute or so, something
 // far off lets them know it is still there. Only ever a sound, only from out of sight, never on top of somebody speaking, and never a sound of
 // somebody who is at rest. It costs nobody anything. A new act opens with one early, so that it does not open on nothing.
-import { awake, dist, relief } from './util.js';
+import { awake as up, dist, relief } from './util.js'; import { freed } from '../../shared/wings.js';
+const awake = s => up(s).filter(p => !freed(s, p.room)); // not to somebody in a room that has been won back
 export const OMEN = { gap: [50, 30], open: [10, 6], far: [9, 13], near: 14 };
 const HUSH = [['hush_hum', 0], ['hush_step', 4.5]];
 const SAY = { 2: s => s.flags.suet_rest ? HUSH : [['pot_clang', 0], ['suet_sniff', 0], ...HUSH], 3: s => s.flags.nettle_rest ? HUSH : [['nettle_creak', 0], ['ratchet_stop', 0], ['hush_step', 4.5]], 4: s => s.flags.thorne_rest ? [['hush_hum', 0]] : [['shears_snip', 0, 3], ['hedge_rustle', 0], ['shears_snip', 0, 2]], 5: s => s.flags.latch_rest ? HUSH : [['latch_ahem', 0], ['hush_step', 4.5], ['glass_tap', 0, 3]], 6: () => [['clock_turn', 4.5], ['keeper_windup', 9]] };

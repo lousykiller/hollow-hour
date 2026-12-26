@@ -3,6 +3,7 @@
 //            Length 0.6 to 1 in the sneak band, 1 when walking.
 //   yaw, pitch, zoom   main may write these (teleports); zoom 0 is first person.
 //   aim      null, or { k, id, own } while you aim a throw. own: { yaw, pitch } when the aim is not simply where you look: your feet keep going the way they were
+//   The button by the thumb is SNEAK while the house is quiet and SPRINT while something hunts (hunted() says which).
 //   jump     true for exactly one update() after a press.   sprint, torch, sneak   booleans.
 import { clamp } from './dom.js';
 
@@ -14,6 +15,7 @@ export const FEEL = {
   decay: 11, maxSpin: 7, pitchMax: 1.2,
   zoomMax: 6.5, zoomFP: 0.8, zoomDefault: 3.2,
   tapMs: 260,
+  calm: 3.5,           // seconds without a hunter before SPRINT turns back into SNEAK
 };
 const KEYS = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'l', KeyD: 'r', ArrowLeft: 'tl', ArrowRight: 'tr', ShiftLeft: 'run', ShiftRight: 'run', ControlLeft: 'sneak', ControlRight: 'sneak', KeyC: 'sneak' };
 
@@ -30,7 +32,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
   const input = { mx: 0, mz: 0, yaw: 0, pitch: -0.12, zoom: opts().view === 'first' ? 0 : FEEL.zoomDefault, back: false, aim: null, jump: false, sprint: false, torch: false, sneak: false };
   const ptr = new Map();        // pointerId -> {kind, ...}
   const keys = new Set();
-  let enabled = false, lookOnly = false, jumpQ = false, latch = false, walking = false, vx = 0, vy = 0, pinch = null, wantZoom = null, locked = false, kbm = false;
+  let enabled = false, lookOnly = false, jumpQ = false, latch = false, soft = false, job = 'sneak', calm = 9, still = true, walking = false, vx = 0, vy = 0, pinch = null, wantZoom = null, locked = false, kbm = false;
   const stick = { on: false, x: 0, y: 0, dx: 0, dy: 0 };
   const size = () => ({ w: root.clientWidth || innerWidth, h: root.clientHeight || innerHeight });
   const mode = k => { if (k !== kbm) { kbm = k; onMode?.(k); } };
@@ -112,7 +114,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
   function drop(id, cancelled) {
     const p = ptr.get(id); if (!p) return; ptr.delete(id);
     if (p.tap && !cancelled && performance.now() - p.t < 300 && Math.hypot(p.x - p.x0, p.y - p.y0) < 10) setTimeout(p.tap);
-    if (p.kind === 'stick') { stick.on = false; stick.dx = stick.dy = 0; walking = false; latch = api.sprint.held; }
+    if (p.kind === 'stick') { stick.on = false; stick.dx = stick.dy = 0; walking = false; latch = job === 'run' && api.sprint.held; }
     else if (p.kind === 'btn') p.up?.(cancelled, performance.now() - p.t);
     if (pinch && (p === pinch.a || p === pinch.b)) { pinch = null; for (const q of looks()) q.hist = []; return; }
     if (p.kind === 'look' && !cancelled && !looks().length) {
@@ -126,7 +128,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
       }
     }
   }
-  function releaseAll() { for (const id of [...ptr.keys()]) drop(id, true); keys.clear(); vx = vy = 0; pinch = null; latch = false; jumpQ = false; }
+  function releaseAll() { for (const id of [...ptr.keys()]) drop(id, true); keys.clear(); vx = vy = 0; pinch = null; latch = soft = false; jumpQ = false; }
 
   /** Bind an on-screen round button. press() on touch, release(cancelled, ms) after. */
   function button(el, { press, release, move: drag, steer = false }) {
@@ -183,10 +185,14 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
     input, stick, button, through, jump, releaseAll, setView,
     get kbm() { return kbm; }, get enabled() { return enabled; }, get pointers() { return ptr.size; },
     toggleTorch() { input.torch = !input.torch; },
-    sprint: { // hold to run, or tap once to keep running until you stop
-      press() { latch = !latch || !input.sprint; this.held = true; },
-      release(cancelled, ms) { this.held = false; if (cancelled || ms > FEEL.tapMs) latch = false; }, held: false,
+    // One button, two jobs: SNEAK while the house is quiet, SPRINT while something is after you. Hold it, or tap once: a tapped sprint lasts until you stop,
+    // a tapped sneak until you tap again. The job never changes under a thumb that is on it, and never changes how you are moving by itself.
+    sprint: {
+      press() { this.held = true; if (job === 'run') { soft = false; latch = !latch || !input.sprint; } else soft = !soft; },
+      release(cancelled, ms) { this.held = false; if (cancelled || ms > FEEL.tapMs) latch = soft = false; }, held: false, get mode() { return job; },
     },
+    /** Every frame from the game: is anything hunting? */
+    hunted(on) { still = !on; },
     enable(on, look = false) {
       lookOnly = look; if (look && stick.on) for (const [id, p] of ptr) if (p.kind === 'stick') drop(id, true);
       if (on === enabled) return; enabled = on;
@@ -205,7 +211,10 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
       const t = held('tl') - held('tr'); if (t) input.yaw += t * 2.4 * dt;
       input.mx = mx; input.mz = mz; const going = mx || mz;
       if (winded) latch = false;
-      input.sprint = !!(going && !winded && (latch || held('run')));
+      const thumb = api.sprint.held || held('run'); if (still) calm += dt; else calm = 0;
+      if (!thumb && !(latch && going)) { if (!still) job = 'run'; else if (calm > FEEL.calm) { job = 'sneak'; latch = false; } }
+      input.sprint = !!(going && !winded && job === 'run' && (latch || held('run')));
+      if (soft || job === 'sneak' && held('run')) sneak = true;
       if (input.sprint) sneak = false;
       input.sneak = !!sneak;
       if (vx || vy) {
@@ -213,7 +222,7 @@ export function createInput({ pad, root, opts, onKey, onMode, radius = () => 54 
         const k = Math.exp(-FEEL.decay * dt); vx *= k; vy *= k; if (Math.abs(vx) + Math.abs(vy) < 0.02) vx = vy = 0;
       }
     },
-    get latched() { return latch; },
+    get latched() { return latch; }, get soft() { return soft; },
     dispose() {
       releaseAll(); removeEventListener('pointermove', onMove); removeEventListener('pointerup', onUp); removeEventListener('pointercancel', onCancel); removeEventListener('mousemove', onMouse);
       document.removeEventListener('pointerlockchange', onLock); removeEventListener('keydown', onKeyDown); removeEventListener('keyup', onKeyUp); removeEventListener('blur', releaseAll); document.removeEventListener('visibilitychange', onHide);

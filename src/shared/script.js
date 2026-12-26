@@ -97,6 +97,8 @@ export const SCRIPT = {
   host_found: { who: 'voice', text: 'When you hear the Hush humming, hide. When the humming stops, do not breathe.' }, // THE rule, for everybody, last thing before his welcome. Her humming fades as she leaves, and stops dead when she is listening
   host_gone: { who: 'voice', text: 'The Hush has gone to look somewhere else. She always comes back.' }, // once, the first time she gives up after a hunt
   // The table puzzle, straight after a1_voice_table
+  host_ears: { who: 'voice', text: 'Listen. Just behind that wall. The Hush hears your feet long before she sees your face.' }, // act 1, after the plan: she hums behind the wall, and it stops dead when anybody walks. Nobody can be caught here
+  host_ears_done: { who: 'voice', text: 'Much better. She has gone to listen somewhere else.' }, // only if they did creep. If the time ran out, he says nothing: he never lies
   host_cards: { who: 'voice', text: 'They each had their own chair. The place cards have wandered off. Do find them.' },
   host_cards_mother: { who: 'voice', text: 'Pip knew never to sit in her mother\'s. Her mother was very particular about her space.' }, // when the first card is picked up
   host_cards_wrong: { who: 'voice', text: 'Oh dear, no. Nobody sits there but her mother.' }, // any other card set at Mother's chair, once
@@ -133,6 +135,8 @@ export const SCRIPT = {
   a2_power_wren: { who: 'wren', text: 'The lights came on! Was that you? Pip is clapping.' },
   c2_suet_start: { who: 'suet', text: "Who's in my cellar? WASH YOUR HANDS.", dur: 3 },
   c2_suet_stuck: { who: 'suet', text: 'This door was BIGGER.' },
+  a2_back_key: { who: 'wren', text: "Pip drew the cook. There's a key in his apron. It's the key to ME." }, // just after the run ends in the guest room: why anybody would go back in there
+  a2_still: { who: 'voice', text: 'Do not move. Not until HE does.' }, // the first time somebody moves while he is listening for whoever rang. It costs nothing that once
   a2_suet_stove: { who: 'suet', text: 'HOT! Hot, hot, hot.' },
   a2_suet_dresser: { who: 'suet', text: 'Not the good plates!' },
   a2_suet_cold: { who: 'suet', text: 'Who left this open? Everything will spoil.' },

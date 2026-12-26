@@ -94,6 +94,11 @@ def trim(x): i = np.flatnonzero(np.abs(x) > .012 * np.abs(x).max()); return x[ma
 def role(who): return ALIAS[who] if who in ALIAS else (who, *C[who][1:])
 ACT = {**json.load(open(f'{HERE}/acting.json')), **json.load(open(f'{HERE}/acting_gags.json'))}
 BORROW = {'c4_odette_shh': 'hush', 'a7_odette_laugh': 'odette_laugh', 'hush_laugh': 'hush_laugh', 'om_hundred': 'onemore_free', 'om_ready': 'onemore_free', 'om_found': 'onemore_found', 'ph_1926': 'latch', 'ph_843': 'tony', 'ph_843b': 'tony', 'a4_hedge_mimic': 'wren', 'a4_wren_mimic': 'wren'} # lines spoken in somebody else's voice
+SNAP = {'a2_still': .16, 'a2_back_key': .4, 'host_ears': .45, 'host_ears_done': .5} # lines that have to land at once: no pause in them longer than this many seconds
+def snap(x, most):
+    e = np.sqrt(band(x * x, None, 30, 2).clip(1e-12)); quiet = e < .05 * np.percentile(e, 99); n = int(most * SR); run = np.zeros(len(x), int); c = 0
+    for i, q in enumerate(quiet): c = c + 1 if q else 0; run[i] = c
+    return x[run <= n]
 def take(ids, who, text, seed=7, act=None, fx=None):
     whose, tag, stab, f0 = role(who); said = f'{tag} {text}'.strip()
     if act: said, stab = act if isinstance(act, list) else (act, .5)
@@ -152,7 +157,7 @@ def main():
         def one(j):
             id, v, w, who, t, tag = j; k = f'{id}.{v}' + (f'.{w}' if w else ''); act = ACT.get(k) or ACT.get(f'{id}.{v}'); song = 'sing' in str(act); best = None
             for seed in (7, 21, 99): # a take that a stranger cannot follow is done again, at most twice
-                x, f = take(ids, who, t, seed, act, light(.6, .1) if tag == 'memory' else None); tmp = f'{RAW}/{k}.{seed}.m4a'; write(x, tmp); r = match(t, heard(tmp)); 
+                x, f = take(ids, who, t, seed, act, light(.6, .1) if tag == 'memory' else (lambda y: role(who)[3](snap(y, SNAP[id]))) if id in SNAP else None); tmp = f'{RAW}/{k}.{seed}.m4a'; write(x, tmp); r = match(t, heard(tmp)); 
                 if not best or r > best[0]: best = (r, x, seed, heard(tmp))
                 if r > .84 or song: break
             r, x, seed, h = best; x = phone(x); name = k.replace('.', '-') + '.m4a'; write(x, f'{out}/{name}')

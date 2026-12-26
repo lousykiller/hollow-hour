@@ -21,12 +21,14 @@ import morning from './stage/morning.js';
 import minute from './stage/minute.js';
 import van from './stage/van.js';
 import { overFirst, overCookRun, overCook, overNettle, overCarry, overThorne, overLatch } from './stage/over.js';
+import { cookAgain } from './stage/kitchen.js';
 import { meetNettle, meetThorne, meetLatch } from './stage/meet.js';
 
 const when = (w, c) => holds(w, { shut: c.out.length > 0, ger: c.state.flags?.gerald_found, cast: c.party.map(p => p.char) });
 const SOON = { suet: ['suet'], nettle: ['nettle', 'pip'], thorne: ['thorne'], latch: ['latch', 'pip'], wren: ['wren'] };
-export const STAGES = { meet_nettle: meetNettle, meet_thorne: meetThorne, meet_latch: meetLatch, over_first: overFirst, over_nettle: overNettle, over_carry: overCarry, over_thorne: overThorne, over_latch: overLatch, over_cook_run: overCookRun, over_cook: overCook, intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, home: van, van, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
+export const STAGES = { cook_again: cookAgain, meet_nettle: meetNettle, meet_thorne: meetThorne, meet_latch: meetLatch, over_first: overFirst, over_nettle: overNettle, over_carry: overCarry, over_thorne: overThorne, over_latch: overLatch, over_cook_run: overCookRun, over_cook: overCook, intro, title, power, truth, truth_free: truth, odette, odette_ger: odette, lift, wren_found: found, years, morning, minute, home: van, van, replay_suet: memory, replay_nettle: memory, replay_thorne: memory, replay_latch: memory };
 const SEEN = 'hh.scenes', seenIt = k => { try { return (localStorage.getItem(SEEN) || '').split(',').includes(k); } catch { return false; } }, markSeen = k => { try { if (!seenIt(k)) localStorage.setItem(SEEN, [localStorage.getItem(SEEN), k].filter(Boolean).join(',')); } catch { /* private mode */ } };
+const SETTLE = 0.35; // seconds of black after a scene: the players have just been put where it leaves them, and their own camera gets there behind it, unseen
 const FRIENDS = ['dex', 'milo', 'sage', 'ivy']; // the first of them who was shut out speaks for the rest. It is Dex's sister in there
 
 export function createCinema({ render, actors, audio, ui, line, send, host }) {
@@ -88,8 +90,8 @@ export function createCinema({ render, actors, audio, ui, line, send, host }) {
 
   function update(view, dt) {
     const sc = view.state?.scene;
-    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.T > 3) markSeen(k); if (on.T > on.c.dur - 2.5 && !on.cut) markSeen(k + ':whole'); const soft = on.stage.handover && !on.cut; if (on.stage.free) { close(); audio.music(view.state.flags.music || 'explore1'); return view; } if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } if (soft) render.rig.release(render.camera, on.stage.handover); close(); audio.music(view.state.flags.music || 'explore1'); after = soft ? 0 : 1; screen.end(k === 'intro' ? line('in_goal').text : '', soft); return { ...view, snap: true }; }
-    if (!sc || !STAGES[sc.k]) { if (after > 0) { after -= dt; screen.fade(clamp(after)); } screen.idle(dt); if (view.state && !sc) ahead(view.state, dt); return view; }
+    if (on && (!sc || sc.k !== on.k)) { const k = on.k; if (on.T > 3) markSeen(k); if (on.T > on.c.dur - 2.5 && !on.cut) markSeen(k + ':whole'); const soft = on.stage.handover && !on.cut; if (on.stage.free) { close(); audio.music(view.state.flags.music || 'explore1'); return view; } if (on.cut) { ui.hush?.(); audio.hushVoices?.(); } if (soft) render.rig.release(render.camera, on.stage.handover); close(); audio.music(view.state.flags.music || 'explore1'); after = soft ? 0 : 1 + SETTLE; screen.end(k === 'intro' ? line('in_goal').text : '', soft); return { ...view, snap: true }; }
+    if (!sc || !STAGES[sc.k]) { if (after > 0) { const set = after > 1; after -= dt; screen.fade(clamp(after)); if (set && !sc && view.state) { screen.idle(dt); return { ...view, snap: true }; } } screen.idle(dt); if (view.state && !sc) ahead(view.state, dt); return view; }
     const s = on || open(view), D = sc.data || {}, first = s.wait && !D.wait; if (s.stage.free) return room(s, view, dt);
     if (D.wait) { s.T = s.stage.shots[s.pre]?.t + 0.3 || 0; if (s.pre < s.stage.shots.length) s.pre++; /* behind the black, draw every shot once, so nothing has to be built when it is time to look */ else if ((hereT -= dt) < 0) { hereT = 1; send({ t: 'here', seen: seenIt(sc.k) ? 1 : 0, whole: seenIt(sc.k + ':whole') ? 1 : 0 }); } }
     else { // ride our own clock, eased toward the host's

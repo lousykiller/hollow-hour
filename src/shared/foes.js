@@ -4,15 +4,19 @@ export const HUSH = {
   lose: 9, chaseMax: 34, near: 7, eyed: 4, rest: [130, 115, 105, 95], stall: 2, stallCd: 10, hurryT: 4, searchT: 10, elsewhere: 7, lightCone: 0.26, lightR: 9,
   stay: [38, 24], loiter: 15, idle: 9, leave: 2.6, gone: 11, leaveMax: 16, cueAfter: 28, cueIn: 7, loud: 12, // she never camps: how long a visit lasts [least, plus up to], how long near one player with nothing seen or heard, and what brings her back early
 };
-export const SUET = { breath: 10, hatch: { x: -16.9, y: 0, z: -9.9 }, walk: 1.6, home: 3.2, hear: 1, tell: 1.2, fury: [0, 2, 3, 2], furyTell: 0.95, charge: 7.0, lane: 0.6, reach: 1.25, stun: 4, puff: 6, listen: [8, 7, 6, 6], listenT: 2, bellLag: [2.5, 1.2, 1.2, 1.2], throwCd: 9, throwT: 1.1, cleaver: 11, seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
+export const SUET = { breath: 10, hatch: { x: -16.9, y: 0, z: -9.9 }, walk: 1.6, home: 3.2, wary: 0.75 /* of certain: how sure he stays of somebody he has just run at */, tell: 0.8, fury: [0, 2, 3, 2], furyTell: 0.75, furyCharge: 7, charge: 8, lane: 0.6, reach: 1.25, stun: 4, puff: 6, listen: [8, 7, 6, 6], listenT: 2, bellLag: [1.2, 1, 1, 1], still: 0.5, stir: 0.35, bellTell: 0.6, bellCharge: 9, first: 3, throwCd: 9, throwT: 1.1, cleaver: 11, seat: { x: -11.4, y: 0, z: -9.9 }, behind: { x: -12.7, y: 0, z: -10.4 }, meal: [8, 14, 14, 14] };
+/** What a crash in the kitchen leaves on the floor (sim/foes/mess.js). n: pieces a crash. far: how wide they go. r: how near a foot has to come. noise: metres it carries. clear: free floor round the bells. */
+export const MESS = { n: 6, max: 24, far: 2.6, r: 0.38, noise: 8, clear: 1.1 };
+/** The kitchen lamps, crash by crash: how many steps down from whole, and where they stop (render/world/lights.js, modes fail1 to fail5). */
+export const LAMPS = { first: 1, last: 4 };
 export const BELL_TARGET = { stove: 'ki_stove', dresser: 'ki_dresser', cold: 'ki_cold' };
 export const NETTLE = { breath: 8.5, speed: [2.2, 2.8, 3.2, 3.6], view: 0.52, viewR: 16, reach: 0.9, creak: 0.4, petOn: 6, petOff: 4, pet: [-15, 5, 11], blinkMin: [11, 12, 6.5, 5], blinkT: 0.32, keyBlink: [0.32, 0.42, 0.7, 0.7], thief: { away: 2, undo: 0.24, least: 0.3, t: 4 },
   beds: [[-19.4, 11.7], [-17.6, 11.7], [-15.8, 11.7], [-14, 11.7], [-12.4, 11.7]], bedY: 5, lineZ: 10.45, look: 2.8, eyes: 3 }; // five little cots in a row; she inspects from lineZ
 export const LATCH = { waltz: 2.4, lunge: 6.6, tell: 1.2, reach: 1.0, tapEvery: [5, 3.4, 2.6, 2.2], decoys: [5, 7, 9, 11], beams: [1, 2, 2, 2], pinT: [3.4, 3.6, 3.8, 4], swap: [12, 10, 9, 8], pins: 4, again: [6, 11], duel: 3, duelTap: [4.2, 3.2, 2.8, 2.6], still: 2.6, slips: [[], [0.5], [0.35, 0.7], [0.6]], cone: 0.17, beamR: 16, shy: 5 };
 // Hitting back (sim/foes/hit.js): seconds, metres, and how much harder Dex does it. snow: [in the maze, in the last run]
 export const HIT = { dex: 1.6, reach: 2.4, stun: 1.5, spin: 3.6, spinCd: 14, snowR: 8.5, snow: [2.6, 1.5], snowCd: [14, 20], snowMiss: 3, bowFrom: 0.2, bow: 2.4, light: 0.15, ow: 2, jam: 3, kickCd: 8, down: 8, pushR: 2.1, fist: 1.5 };
-export const THORNE = { breath: 10, track: 2.7, walk: 2.0, chase: 4.3, see: 6, reach: 1.1, reachT: 0.6, mazeT: 0.7, life: 40, stepLen: 1, confuse: 2.6, confuseCd: 9, lampR: 3.4, lampSlow: 0.55, lose: 3.5, c5: [[3.05, 3.5, 4.3], [3.4, 3.8, 4.8], [3.8, 4.2, 5.2], [3.9, 4.3, 5.2]], dazzle: [9, 7.5, 9, 7], head: [3, 3, 4, 6.5], help: [18, 20, 22, 20], home: { wait: [4, 3, 4, 4], past: 9, r: 4.5, late: 8, max: 40 }, // head start, how often Wren lights one, and the last run to the sundial
-  ease: 0.9, easeMin: 0.7, easeSolo: [0.82, 0.5], beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
+export const THORNE = { breath: 10, track: 2.7, walk: 2.0, chase: 4.3, see: 6, reach: 1.1, reachT: 0.6, mazeT: 0.7, life: 40, stepLen: 1, confuse: 2.6, confuseCd: 9, lampR: 3.4, lampSlow: 0.55, lose: 3.5, c5: [[3.05, 3.5, 4.3], [3.4, 3.8, 4.8], [3.8, 4.2, 5.2], [3.9, 4.3, 5.2]], dazzle: [11, 7.5, 9, 7], head: [3, 3, 4, 6.5], help: [14, 17, 22, 20], home: { wait: [4, 3, 4, 4], past: 9, r: 4.5, late: 8, max: 40 }, // head start, how often Wren lights one, and the last run to the sundial
+  beast: 3.4, beastR: 13, trim: { still: 7, every: 34, tell: 2.2 } }; // trim: stand still this long by a hedge and his shears come through it
 // At a hiding place (sim/foes/listen.js): seconds of held breath before it gives up, how near it stops to listen, how near a breath carries, one step closer at a time
 // (metres a second while it lasts), how near is the door and how long that takes to open, and what each earlier use of the place, or each time it was fooled there, adds.
 // Pulling the strings, the end of every boss (sim/foes/pull.js): seconds before they come down, seconds for one with friends and alone, the fewest there are, one heave, and the quiet after the last.
@@ -34,7 +38,10 @@ export const KEEPER = { breath: 8.5,
 //   down: seconds you lie there before she carries you off to bed. beats: heaves to get somebody up (shared/hands.js, BEAT).
 export const GRAB = { afk: 15 /* a friend who has not moved for this long can help nobody */, who: ['hush', 'suet'], first: 3.3, tap: 0.135, drain: 0.12, gone: 2.4, off: 11, second: [2.6, 4.5], alone: 1.7, full: 6, land: 0.15, behind: 0.55, stun: 2, thrown: [2, 3], reach: 2, hitCd: 7, after: 8, turn: 14, down: 30, sink: 0.5, beats: 4, beatsDex: 3 };
 // fumble: seconds, at each door that has to be forced, in which it only stands there and watches from `arm` metres away, by party size: alone you have nobody to look behind you while your hands are full. fumbleEnd: the same at the kitchen key, which is short enough by itself now.
-export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, fumble: [4, 2.5, 1.5, 1.5], fumbleEnd: [1.5, 0, 0, 0], arm: 2.4, deathSlow: [0.78, 0.86, 0.88, 0.88], floor: 3.2, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
+// The guest room door at the end of c2: seconds after it is shut at which he throws himself at it, how long he winds up, how far it gives (1 = he is in) with enough shoulders
+// against it (two of them for three or four players), with one too few and with nobody, what a held door comes back in a second and at a tap, the silence after the last, how long he is in before it is lost, and how near the door you have to be.
+export const BRACE = { at: [3.2, 5.7, 8.2, 9.1], wind: 0.8, held: 0.21, half: 0.27, none: 0.5, back: 0.03, mash: 0.035, quiet: 1.4, in: 1.5, r: 1.9 };
+export const CHASE = { stung: 1.12, far: 7.5, mid: 4.6, close: 4.0, farGap: 12, closeGap: 3, bend: 1.2, rush: 2.5, savour: 0.6, fumble: [4, 2.5, 1.5, 1.5], fumbleEnd: [1.5, 0, 0, 0], arm: 2.4, maxT: 100, away: [1, 1, 0.92, 0.82], awayT: 7 };
 
 // Rooms the Hush patrols once the first hunt is over, with a flag that must be set for the room to count. She never enters `barred`.
 export const PATROL = [
@@ -48,7 +55,7 @@ export const BARRED = ['yard', 'odette', 'workshop', 'tower', 'cellar', 'cellars
 // pace = speed factor by party size. head = metres a front starts behind. bars = {door: seconds to shoulder it open, by party size}: jammed until someone holds; friends holding too make it quicker.
 // pause = [route index, seconds, effect]: things that cost the hunter time. beats fire once by clock t (seconds after `run`) or progress p.
 // first = the shape of a first sight: heard for `hear` seconds, there for `seen` seconds once somebody looks (or until `wait`), then the lights go, and `gone` seconds later she is coming.
-// safe = the door of the room where it ends. It stands open during the run; with everybody inside it is thrown shut, the hunter tries it, and goes (`shutIn` in chase.js).
+// safe = the door of the room where it ends. It stands open during the run. brace = with everybody inside it is thrown shut and they have to hold it (`brace` in chase.js).
 // signs = where to run, in the words at the top of the screen, by the next point of the route each player still has ahead (state.chase.nx[pid]). Only while players are learning (acts 1 and 2). Running away is the one thing the game always says plainly.
 // On another try there is nothing left to show: the lights go almost at once.
 export const CHASES = {
@@ -58,7 +65,7 @@ export const CHASES = {
     lock: [['d_dining', 0, 99]], vault: 'va_sofa', atEnd: 'c1_door', endFlag: 'kitchen_open', done: 'hunt1_done',
     beats: [{ d: 0, sfx: 'lullaby_groan', at: 1 }, { d: 0.1, sfx: 'door_creak', at: 1 }, { d: 0.8, sfx: 'hush_step', at: 1 }, { d: 1.3, sfx: 'hush_step', at: 1 }, { dark: 1, scene: 'lights_die', lights: 'off', sfx: 'hush_glide', at: 1 }, { t: 0, say: 'c1_voice_run', who: 'voice' }, { end: 1, scare: 'fingers_door' }] },
   c2: { step: 'a2_chase', foe: 'suet', hs: { x: -20.6, y: -5, z: 6.2, ry: 270 }, dread: 3.2, pace: [0.93, 1.18, 1.22, 1.22], start: 'c2_s', startR: 5,
-    route: ['c2_s', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'c2_6', 'c2_7', 'c2_8', 'c2_9', 'c2_10', 'c2_11', 'c2_12', 'c2_13', 'c2_14', 'c2_15', 'c2_16', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'gu_way', 'c2_end'], keep: 1, safe: 'd_guest', over: 1 /* the scene over_cook_run tells the rest */,
+    route: ['c2_s', 'c2_1', 'c2_2', 'c2_3', 'c2_4', 'c2_5', 'c2_6', 'c2_7', 'c2_8', 'c2_9', 'c2_10', 'c2_11', 'c2_12', 'c2_13', 'c2_14', 'c2_15', 'c2_16', 'c1_1', 'c1_2', 'c1_3', 'c1_4', 'gu_way', 'c2_end'], keep: 1, safe: 'd_guest', over: 1 /* the scene over_cook_run tells the rest */, brace: 1,
     signs: [[1, 'RUN. Between the wine racks!'], [7, 'RUN. The stairs up!'], [10, 'Shoulder the door open!'], [11, 'RUN. Straight through the kitchen!'], [14, 'RUN. Round the long table!'], [17, 'RUN. Through the parlor!'], [19, 'Shoulder the door open!'], [20, 'RUN. Into the guest room, to the light!']],
     pause: [[1, 1.8, 'crash'], [4, 0.8, 'crash'], [6, 0.6, 'crash'], [10, 0.8, 'wedge']], vault: 'va_crate', lock: [['d_dining', 0, 99]], bars: { d_cstair: [2.2, 2.8, 3.4, 4], d_parlor: [1.5, 2.4, 3, 3.6] }, done: 'cook_done',
     beats: [{ d: 0, scare: 'cook_there' }, { d: 0.9, say: 'c2_suet_start', who: 'suet' }, { p: 0.84, lights: 'off', rooms: ['foyer'], sfx: 'lamp_gutter' }] }, // the hall goes dark, and there is one warm door in it
@@ -71,7 +78,7 @@ export const CHASES = {
     gaps: [[5.75, 5, 13.2], [-9, 5, 6], [-9, 5, -1]], beats: [{ d: 0, scare: 'brass_hand' }, { t: 0, say: 'c4_voice_count', who: 'voice' }] },
 };
 /** Where this player should run right now, in words, or null. */
-export const signOf = (chase, pid) => { if (chase?.ph === 'safe') return 'Safe. The door holds.'; if (chase?.home !== undefined) return 'RUN. To the sundial!'; const S = CHASES[chase?.id]?.signs, n = chase?.nx?.[pid] ?? 1; return S ? S.filter(q => q[0] <= n).pop()?.[1] || null : null; };
+export const signOf = (chase, pid) => { if (chase?.brace) return 'HOLD THE DOOR!'; if (chase?.home !== undefined) return 'RUN. To the sundial!'; const S = CHASES[chase?.id]?.signs, n = chase?.nx?.[pid] ?? 1; return S ? S.filter(q => q[0] <= n).pop()?.[1] || null : null; };
 
 // THE GUESTS: coats nobody came back for. Dance music plays, they get up and waltz in pairs, and one of them has nobody. Stand still until it stops.
 export const GUESTS = { wind: 3.2, rise: 2.2, dance: [20, 24, 26, 26], fall: 7, couples: 3, spin: 1.9, orbit: 0.42, wander: 1.15, ask: 3.3, askTurn: 2.6, still: 0.35, warm: [0.75, 0.6, 0.55, 0.5], cool: 0.9, look: 2.4, reach: 0.85, after: 95, first: 55, max: 1,

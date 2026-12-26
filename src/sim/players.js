@@ -73,7 +73,7 @@ export function stepPlayers(api, dt) {
   const { state } = api;
   for (const [pid, p] of Object.entries(state.players)) {
     if (p.emote && state.t - p.emoteT > 4) p.emote = null;
-    if ((p.st === 'ok' || p.st === 'hidden') && p.noise > 0) { api.noise(p.x, p.y, p.z, p.noise, pid); if (p.noise >= 14) p.stats.loud += dt; }
+    if ((p.st === 'ok' || p.st === 'hidden') && p.noise > 0) { api.noise(p.x, p.y, p.z, p.noise, pid, 1); if (p.noise >= 14) p.stats.loud += dt; }
     // Holding your breath in a hiding place: hunters listen for p.quiet. Seven seconds, then you gasp.
     if (p.st === 'hidden' && p.quiet && p.noise > 3) { p.quiet = 0; api.sfx('gasp', p.x, p.y + 1, p.z); }   // you cannot hold your breath and talk
     if (p.st === 'hidden' && p.quiet) { p.breath = (p.breath ?? 1) - dt / 7; if (p.breath <= 0) { p.breath = 0; p.quiet = 0; api.noise(p.x, p.y, p.z, 7, pid); api.sfx('gasp', p.x, p.y + 1, p.z); } }

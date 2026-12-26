@@ -3,7 +3,7 @@
 // Only friends who cannot see the real one see it: foe.only = [pids]. Friends notice, or the real one comes back, and it is drawn up into the dark.
 // Rare: at most three a night, act 3 on, never at a puzzle gate, in a fight, a chase, a release, the Den or by the grave.
 import { list, upright, dist, spawn, drop, setMode, stepTo, turn, yawTo, roomOf, clear, wrap, size, go, near, relief } from './util.js';
-import { habit, startled } from './habits.js';
+import { habit, startled } from './habits.js'; import { freed } from '../../shared/wings.js';
 
 const KIDS = ['milo', 'sage', 'dex', 'ivy'];
 export const US = { alone: 2, gate: 9, max: 3, first: 70, gap: 260, apart: 12, after: 7, life: 45, touch: 1.15, stare: 2.6, stareR: 4.2 };
@@ -20,7 +20,7 @@ function listen(api) {
   api.emit = e => { if (e.t === 'chat' && e.pid && !e.us) { const h = habit(api.state, e.pid); (h.words ||= []).push(e.k); if (h.words.length > 5) h.words.shift(); } return emit(e); };
 }
 function spot(api, lost, W) { // near the group, in their room, where nobody is looking
-  const s = api.state, a = W[0], room = roomOf(api, a); if (!room || NOT.has(room)) return null;
+  const s = api.state, a = W[0], room = roomOf(api, a); if (!room || NOT.has(room) || freed(s, room)) return null;
   for (let i = 0; i < 14; i++) { const t = a.yaw + Math.PI + (api.rng() - 0.5) * 2.4, r = 3 + api.rng() * 3, o = { x: a.x - Math.sin(t) * r, y: a.y, z: a.z - Math.cos(t) * r }; if (roomOf(api, o) !== room) continue; const g = api.world.groundAt(o.x, o.y + 0.6, o.z); if (!Number.isFinite(g) || Math.abs(g - a.y) > 0.2) continue; o.y = g;
     if (!clear(api, a, o, 0.4, 0.4) || upright(s).some(q => seen(api, q, o, 1.15))) continue; const w = api.world.path(o, a, s, {}); if (!w || !w.length) continue; return o; }
   return null;
