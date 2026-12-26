@@ -54,6 +54,9 @@ Before you hand over: `node tests/world/props.mjs`, `node tests/shared/map.mjs`,
 ## Walls the Hush can use
 `wasdoor` marks where a door used to be: `fo_wall` and `eh_wall` are two sides of the same one (anchor `fo_brick`), `fo_wall_w` and `wh_wall` of the other. She may pass through a wall only there. `state.flags.wall_gone` stains the pair with `cold: 1` in her shape. Put any new one on both sides of its wall.
 
+## Torn walls
+`WOUNDS` in `src/render/world/ruin.js` lists, by room and wall, where the paper has come off, plaster has fallen to the laths and damp runs down. They are set by hand at eye height on walls people pass closely, one big one with whole paper round it, never on or behind a picture, clue, board, candle or hiding place. After hanging or moving anything on a wall in those rooms run `node tests/world/ruin.mjs` (it does not know about the candles).
+
 ## Mother's chair
 Once `places_done` is set, the chair where Mother's card belongs squares itself to the table, and straightens whenever it was bumped and nobody is looking. `seatOf(S, k)` in `props/entry_dining.js` says whose seat is whose tonight; any of the four can be hers, and in the morning Pip has it.
 
