@@ -9,7 +9,7 @@ import { createSim, getWorld, getPrompts } from './sim/index.js'; import { withB
 import { createMover } from './shared/mover.js';
 import { ANCHORS } from './shared/anchors.js';
 import { MACHINE } from './shared/film.js';
-import { peril, hunted } from './shared/peril.js';
+import { peril, hunted, calm } from './shared/peril.js';
 import { SCRIPT, SPEAKERS } from './shared/script.js';
 import * as TEXT from './shared/text/index.js';
 import { keepNight } from './nights.js';
@@ -73,7 +73,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
     if (p.snag > 0) inp.jump = false;
     if (p.st === 'grabbed') { inp.yaw = p.face; inp.pitch = 0; mover.face = p.face; mover.stam = Math.max(mover.stam, 0.6); mover.winded = 0; } // it has you from behind: when you get loose, straight ahead is away from it
     const loose = p.st === 'ok' && p.freeT > 0 && state.t < p.freeT + 0.45 && Math.hypot(inp.mx, inp.mz) < 0.35; // the first steps are your legs, not your thumb
-    const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { mover.update({ mx: loose ? 0 : inp.mx, mz: loose ? 1 : -inp.mz, yaw: inp.yaw, pitch: inp.pitch, jump: inp.jump, sprint: loose || inp.sprint && !leads(p.hold?.id), sneak: inp.sneak, brisk: !hunted(state, session.pid), torch: inp.torch }, dt / n, world, state, { frozen, tucked: p.st === 'hidden', carrying: !!p.carry, arena: !!state.boss, slow: p.snag > 0 ? 0 : (state.flags.slow?.[session.pid] ?? 1) * (inp.back || inp.aim?.own ? 0.72 : 1) }); if (mover.jumped) audio.sfx('jump'); if (mover.landed > 3) audio.sfx('land', { vol: Math.min(1, mover.landed / 8) }); inp.jump = false; stuckT = !frozen && !p.snag && mover.ground && Math.hypot(inp.mx, inp.mz) > 0.6 && mover.speed < 0.5 ? stuckT + dt / n : 0; }
+    const n = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < n; i++) { mover.update({ mx: loose ? 0 : inp.mx, mz: loose ? 1 : -inp.mz, yaw: inp.yaw, pitch: inp.pitch, jump: inp.jump, sprint: loose || inp.sprint && !leads(p.hold?.id), sneak: inp.sneak, brisk: !hunted(state, session.pid), calm: calm(state, session.pid), torch: inp.torch }, dt / n, world, state, { frozen, tucked: p.st === 'hidden', carrying: !!p.carry, arena: !!state.boss, slow: p.snag > 0 ? 0 : (state.flags.slow?.[session.pid] ?? 1) * (inp.back || inp.aim?.own ? 0.72 : 1) }); if (mover.jumped) audio.sfx('jump'); if (mover.landed > 3) audio.sfx('land', { vol: Math.min(1, mover.landed / 8) }); inp.jump = false; stuckT = !frozen && !p.snag && mover.ground && Math.hypot(inp.mx, inp.mz) > 0.6 && mover.speed < 0.5 ? stuckT + dt / n : 0; }
     if (!state.lobby) { const q = mover.pose(); const said = voice.step(dt, micNoise, micOn, state, p, mover, ANCHORS.ws_jars); if (said > q.noise) q.noise = Math.round(said * 100) / 100; if (micOn && !told && p.st === 'hidden') { told = true; ui.toast({ text: 'Real voice is on. When she stops to listen, do not make a sound.', icon: 'ear' }); } if (inp.aim?.own) { q.yaw = Math.round(inp.aim.own.yaw * 100) / 100; q.pitch = Math.round(inp.aim.own.pitch * 100) / 100; } else if (inp.back) q.yaw = Math.round((q.yaw + Math.PI) * 100) / 100; if (Number.isFinite(inp.hand)) q.hand = Math.round(inp.hand * 1000) / 1000; myNoise = q.noise; session.sendPose(q); } // what you look at behind you counts as looked at, and your light goes there
     // things only this phone can judge fairly (sweeping hands, steam): foes expose them as pure functions of synced time
     for (const h of actors.hazards?.(state, mover) || []) if (!(hitT[h.k] > now)) { hitT[h.k] = now + 1200; send({ t: 'hit', k: h.k }); }
@@ -102,8 +102,8 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
   function sounds(V, p, dt) {
     audio.listener(mover.x, mover.y + 1.5, mover.z, mover.yaw);
     for (const [id, q] of Object.entries(V.players)) {
-      const o = others[id] || (others[id] = { x: q.x, z: q.z, d: 0 }), d = Math.hypot(q.x - o.x, q.z - o.z); o.x = q.x; o.z = q.z; if (d > 2 || q.st !== 'ok') continue;
-      o.d += d; const stride = q.anim === 'run' ? 1.5 : q.anim === 'sneak' ? 0.9 : 1.15; if (o.d > stride && q.anim !== 'jump' && q.anim !== 'fall') { o.d = 0; audio.sfx(foot(world.roomAt(q.x, q.y + 0.2, q.z)), { x: q.x, y: q.y, z: q.z, vol: (q.anim === 'run' ? 0.62 : q.anim === 'sneak' ? 0.13 : 0.4) * (id === session.pid ? 1 : 1.3) }); }
+      const o = others[id] || (others[id] = { x: q.x, z: q.z, d: 0, v: 0 }), d = Math.hypot(q.x - o.x, q.z - o.z); o.v += ((dt > 0 ? d / dt : 0) - o.v) * Math.min(1, dt * 8); o.x = q.x; o.z = q.z; if (d > 2 || q.st !== 'ok') continue;
+      o.d += d; const stride = q.anim === 'run' ? 1.5 : q.anim === 'sneak' ? 0.9 : o.v > 3.45 ? 1.2 : 0.97; /* half of what strideOf says in kids/acting.js */ if (o.d > stride && q.anim !== 'jump' && q.anim !== 'fall') { o.d = 0; audio.sfx(foot(world.roomAt(q.x, q.y + 0.2, q.z)), { x: q.x, y: q.y, z: q.z, vol: (q.anim === 'run' ? 0.62 : q.anim === 'sneak' ? 0.13 : 0.4) * (id === session.pid ? 1 : 1.3) }); }
     }
     const reel = V.puz?.film; if (reel?.turn && V.step === 'a6_film' && !V.scene) audio.loop('projector', 'film', { x: MACHINE.x, y: 1.3, z: MACHINE.z, vol: reel.run ? 0.55 : 0.4 }); else audio.stopLoop('film');
     presence.update(V, session.pid, dt); presence.house(dt, mover, p.st === 'ok' && !state.chase && !state.boss && !state.scene && !Object.values(V.foes).some(f => f.vis !== 0 && f.vis !== false && Math.hypot(f.x - mover.x, f.z - mover.z) < 12) && world.roomAt(mover.x, mover.y + 0.2, mover.z) !== 'yard');
