@@ -94,7 +94,7 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
     if (!now) return; const n = now, t = ctx().currentTime; now = null;
     const p = n.out.gain; p.cancelScheduledValues(t); p.setValueAtTime(p.value, t); p.linearRampToValueAtTime(0, t + secs);
     for (const s of n.src) try { s.stop(t + secs + 0.05); } catch { /* already over */ }
-    if (n.src.length) n.src.at(-1).onended = () => n.out.disconnect(); else n.out.disconnect();
+    const apart = () => { for (const q of [n.out, n.lp, ...n.gains.map(g => g[1]), ...n.src]) q.disconnect(); }; if (n.src.length) n.src.at(-1).onended = apart; else apart();
   }
   const chasing = c => !!c && (c.k.startsWith('chase') || c.k === 'thorne'), dealt = [];
   const same = (a, b) => a === b || !!a && !!b && a.k === b.k && !a.visit === !b.visit;
@@ -135,7 +135,7 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
       if (q.at < ac.currentTime) q.at = ac.currentTime + 0.03; // the phone was away for a while
       q.i = n.k === 'hunt' ? rise(q, count) : next(q, count, n.k); const rate = 2 ** (q.key / 12), src = ac.createBufferSource(), g = ac.createGain(), d = len / rate, t = q.at; src.buffer = q.b; src.playbackRate.value = rate; src.connect(g); g.connect(n.lp);
       g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 0.006); g.gain.setValueAtTime(1, t + d - 0.004); g.gain.linearRampToValueAtTime(0, t + d + 0.012); src.start(t, a - q.b.from + q.i * len); src.stop(t + d + 0.02);
-      n.src = n.src.filter(x => x.till > ac.currentTime); src.till = t + d + 0.02; n.src.push(src); q.at = t + d; dealt.push(q.i); if (dealt.length > 40) dealt.shift();
+      src.onended = () => { src.disconnect(); g.disconnect(); }; n.src = n.src.filter(x => x.till > ac.currentTime); src.till = t + d + 0.02; n.src.push(src); q.at = t + d; dealt.push(q.i); if (dealt.length > 40) dealt.shift();
     }
   }
   function next(q, count, k) {
@@ -189,7 +189,7 @@ export function createScore({ ctx, graph, play, synth, rand = Math.random, ear =
   function hush() {
     const h = state?.foes?.hush || state?.visit?.far || state?.ears?.she, e = ear(), g = graph(), ac = ctx(), on = h && h.vis !== 0 && h.vis !== false && e && (!h.mode || HUMS.includes(h.mode)) && !state.chase && !state.scene && !state.flags?.hush_voice && has('hush-hum');
     const t = ac.currentTime;
-    if (!on) { if (hum?.src) { const gone = !h || h.vis === 0 || h.vis === false, x = hum; x.out.gain.cancelScheduledValues(t); x.out.gain.setTargetAtTime(0, t, gone ? AWAY / 4 : 0.03); if (gone) { x.lp.frequency.setTargetAtTime(260, t, AWAY / 4); x.wet.gain.setTargetAtTime(1, t, 0.8); } try { x.src.stop(t + (gone ? AWAY : 0.4)); } catch { /* over */ } x.src.onended = () => x.out.disconnect(); } hum = null; return; }
+    if (!on) { if (hum?.src) { const gone = !h || h.vis === 0 || h.vis === false, x = hum; x.out.gain.cancelScheduledValues(t); x.out.gain.setTargetAtTime(0, t, gone ? AWAY / 4 : 0.03); if (gone) { x.lp.frequency.setTargetAtTime(260, t, AWAY / 4); x.wet.gain.setTargetAtTime(1, t, 0.8); } try { x.src.stop(t + (gone ? AWAY : 0.4)); } catch { /* over */ } x.src.onended = () => { for (const q of [x.src, x.lp, x.out, x.pan, x.wet]) q.disconnect(); }; } hum = null; return; }
     if (!hum) { const me = hum = {}; buffer('hush-hum').then(b => { if (!b || hum !== me) { if (hum === me) hum = null; return; } const [, a, z] = index.tracks['hush-hum'], s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.loopStart = a; s.loopEnd = Math.min(z, b.duration); const lp = ac.createBiquadFilter(), out = ac.createGain(), pan = ac.createStereoPanner(), wet = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 500; out.gain.value = 0; wet.gain.value = 0.7; s.connect(lp); lp.connect(out); out.connect(pan); pan.connect(g.amb); if (g.large) { pan.connect(wet); wet.connect(g.large); } s.start(ac.currentTime, a); Object.assign(me, { src: s, lp, out, pan, wet }); }); return; }
     if (!hum.src) return;
     const dx = h.x - e.x, dz = h.z - e.z, dy = Math.abs(h.y + 1.5 - e.y), flat = Math.hypot(dx, dz), d = flat + dy, near = clamp(1 - (d - 2) / 24, 0, 1), floor = dy > 2.5;

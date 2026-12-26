@@ -245,6 +245,9 @@ export function createAudio(opts = {}) {
     music?.layers?.forEach((g, i) => g.gain.setTargetAtTime(layerGain(close, i), ac.currentTime, offline ? 0.001 : 0.25));
   }
 
+  /** Take a finished sound apart. What stays wired together waits for the browser to clear it away, and over an evening that was hundreds of parts. */
+  const unplug = parts => { for (const n of parts) try { n.disconnect(); } catch { /* already apart */ } };
+
   // ---- ambience ---------------------------------------------------------
   function ambience(room, state) {
     const light = typeof state === 'string' ? state : state?.light;
@@ -254,24 +257,24 @@ export function createAudio(opts = {}) {
     const key = wantAmb ? room + (dawn ? ':dawn' : light === 'red' ? ':red' : '') : null;
     if (amb?.key === key) return;
     const t = ac.currentTime;
-    if (amb) { const old = amb; old.gain.gain.setTargetAtTime(0, t, 0.5); old.src.forEach(s => s.stop(t + 3)); if (!offline) setTimeout(() => old.gain.disconnect(), 3500); amb = null; }
+    if (amb) { const old = amb; old.gain.gain.setTargetAtTime(0, t, 0.5); old.src.forEach(s => s.stop(t + 3)); if (!offline) setTimeout(() => unplug(old.parts), 3500); amb = null; }
     if (!key) return;
     const spec = ROOM_AMB[room]; G.room = spec.wet;
     const gain = ac.createGain(); gain.gain.setValueAtTime(0, t); gain.gain.setTargetAtTime(1, t, 0.6); gain.connect(G.amb);
-    const src = [];
-    const osc = (f, type = 'sine') => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.start(t); src.push(o); return o; };
+    const src = [], parts = [gain]; // parts: all of it, to be taken apart when you have left the room
+    const osc = (f, type = 'sine') => { const o = ac.createOscillator(); o.type = type; o.frequency.value = f; o.start(t); src.push(o); parts.push(o); return o; };
     spec.beds.forEach(([type, f, q, g, lfo, depth], i) => {
       const n = ac.createBufferSource(); n.buffer = G.noise; n.loop = true; n.start(t, i * 0.7); src.push(n);
       const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = dawn ? f * 0.7 : f; fl.Q.value = q;
       const a = ac.createGain(); a.gain.value = g * (dawn ? 0.3 : 1);
       const l = osc(lfo * (1 + i * 0.37)), lf = ac.createGain(), la = ac.createGain(); lf.gain.value = depth; la.gain.value = a.gain.value * 0.45; l.connect(lf); lf.connect(fl.frequency); l.connect(la); la.connect(a.gain);
       const pan = ac.createStereoPanner ? ac.createStereoPanner() : ac.createGain(); if (pan.pan) pan.pan.value = [-0.35, 0.4, 0][i % 3];
-      n.connect(fl); fl.connect(a); a.connect(pan); pan.connect(gain);
+      n.connect(fl); fl.connect(a); a.connect(pan); pan.connect(gain); parts.push(n, fl, a, lf, la, pan);
     });
-    if (!dawn) for (const [f, g] of spec.hum || []) { const a = ac.createGain(); a.gain.value = g; osc(f).connect(a); a.connect(gain); }
-    if (light === 'red') { const a = ac.createGain(); a.gain.value = 0.035; osc(43.6).connect(a); osc(46.2).connect(a); a.connect(gain); }
+    if (!dawn) for (const [f, g] of spec.hum || []) { const a = ac.createGain(); a.gain.value = g; osc(f).connect(a); a.connect(gain); parts.push(a); }
+    if (light === 'red') { const a = ac.createGain(); a.gain.value = 0.035; osc(43.6).connect(a); osc(46.2).connect(a); a.connect(gain); parts.push(a); }
     const list = dawn ? [['dawn_birds', 2, 6, 0.8], ...(room === 'yard' ? [] : [['groan', 30, 60, 0.2]])] : spec.ev;
-    amb = { key, gain, src, ev: list.map(([k, a, b, v]) => ({ k, a, b, v, at: t + (k === 'gear' || k === 'cog' ? 0.3 : a * (0.2 + rand() * 0.8)) })) };
+    amb = { key, gain, src, parts, ev: list.map(([k, a, b, v]) => ({ k, a, b, v, at: t + (k === 'gear' || k === 'cog' ? 0.3 : a * (0.2 + rand() * 0.8)) })) };
     for (const e of amb.ev) { const s = recipe(e.k); for (let i = 0; i < s.v; i++) getSfx(e.k, i); }
   }
   function scheduleAmb(until) {
