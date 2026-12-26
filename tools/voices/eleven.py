@@ -31,6 +31,7 @@ def e_latch(x): return room(mix((x, 1, 0), (whisper(x), .14, 0), (body(x, 1.04),
 def e_thorne(x): n = len(x) + SR // 2; wind = band(np.random.default_rng(1).standard_normal(n) * .012, 250, 900, 2); return room(mix((x, 1, 0), (body(x, .92), .25, 0), (whisper(x), .15, 0), (wind, 1, 0)), 1.1, .1, 4000)
 def e_ghost(x): # Pip, as Rama chose her: weak, wispy, higher, an echo that arrives just before she speaks
     y = body(x, 1.08, 3.2); d = band(mix((y, .72, 0), (whisper(y), .32, 0), (band(body(y, 1, 12), 2500), .05, .02)), 190); return swell(room(d, 2.4, .2, 8000), .5, .12)
+def e_walkie(x): y = band(drive(x, 3), 620, 3600); return e_ghost(mix((x, .7, 0), (y / (np.abs(y).max() + 1e-9) * np.abs(x).max(), .85, 0))) # Pip over Wren's walkie. The game's radio cuts everything under 480 Hz, and that is most of her
 def e_wax(x, wear=1.0): # One More: Pip's voice as an old recording on an old radio. Thin, boxy, pushed too hard and wavering. Rama: an old radio feel, and no crackle, so nothing plays behind it
     x = body(x, 1.07, 2.8); n = len(x); t = np.arange(n) / SR; at = np.arange(n) + SR * .0026 * wear * np.sin(2 * np.pi * .8 * t) + SR * .00024 * wear * np.sin(2 * np.pi * 6.3 * t) # the turning is not quite even
     x = np.interp(at, np.arange(n), x); lo, hi = 180 + 300 * wear, 7000 - 4300 * min(wear, 1) # a small speaker: no chest, no air
@@ -73,7 +74,7 @@ C = {
 }
 hedge = lambda x: swell(mix((x, .7, 0), (whisper(x), .6, 0), (whisper(body(x, .85)), .25, .12), (whisper(body(x, 1.15)), .2, .22)), 1, .35)
 # a role that borrows somebody else's voice: (whose, tag, stability, effects)
-ALIAS = {'onemore': ('pip', '[whispers, a child counting, patient]', .5, e_wax), 'onemore_free': ('pip', '[softly]', .5, lambda x: e_wax(x, .55)), 'onemore_found': ('pip', '[softly]', .5, lambda x: e_wax(x, .05)), 'hush': ('odette', '[whispers]', .5, e_shush), 'odette_laugh': ('nettle', '[creepy giggle]', .5, lambda x: room(np.interp(np.arange(0, len(x) - 1, .84), np.arange(len(x)), x), .5, .07, 6000)), 'hush_laugh': ('nettle', '[creepy giggle]', .5, e_laugh), 'song': ('odette', '[singing softly, unaccompanied lullaby]', .5, e_far), 'hedge': ('nettle', '[whispers]', .5, hedge), 'walls': ('odette', '[whispers]', .5, lambda x: swell(mix((x, .8, 0), (whisper(x), .5, .02), (whisper(body(x, .85)), .25, .16)), 1, .35)),
+ALIAS = {'pip_walkie': ('pip', C['pip'][1], .5, e_walkie), 'onemore': ('pip', '[whispers, a child counting, patient]', .5, e_wax), 'onemore_free': ('pip', '[softly]', .5, lambda x: e_wax(x, .55)), 'onemore_found': ('pip', '[softly]', .5, lambda x: e_wax(x, .05)), 'hush': ('odette', '[whispers]', .5, e_shush), 'odette_laugh': ('nettle', '[creepy giggle]', .5, lambda x: room(np.interp(np.arange(0, len(x) - 1, .84), np.arange(len(x)), x), .5, .07, 6000)), 'hush_laugh': ('nettle', '[creepy giggle]', .5, e_laugh), 'song': ('odette', '[singing softly, unaccompanied lullaby]', .5, e_far), 'hedge': ('nettle', '[whispers]', .5, hedge), 'walls': ('odette', '[whispers]', .5, lambda x: swell(mix((x, .8, 0), (whisper(x), .5, .02), (whisper(body(x, .85)), .25, .16)), 1, .35)),
  'stranger': ('gerald', '[whispers, unsure]', .5, light()), 'keeper_soft': ('voice', '[broken, very quiet]', .5, e_far), 'suet_free': ('suet', '[tired, gentle]', .5, light(.6, .1))}
 AUDITION = "Do come in. It has been such a very long night, and I had almost given up on company. Stand where I can see you. No, a little closer. There. Now tell me, are you quite awake?"
 KIDSAY = "Okay, so, nobody panic, but the door we came in through? It's not there anymore. I'm serious. Look at it. That's a wall. That is just a wall now. Why is nobody else freaking out about this?"
@@ -93,8 +94,8 @@ def decode(f): return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i
 def trim(x): i = np.flatnonzero(np.abs(x) > .012 * np.abs(x).max()); return x[max(0, i[0] - 600):i[-1] + 1800] if len(i) else x
 def role(who): return ALIAS[who] if who in ALIAS else (who, *C[who][1:])
 ACT = {**json.load(open(f'{HERE}/acting.json')), **json.load(open(f'{HERE}/acting_gags.json'))}
-BORROW = {'c4_odette_shh': 'hush', 'a7_odette_laugh': 'odette_laugh', 'hush_laugh': 'hush_laugh', 'om_hundred': 'onemore_free', 'om_ready': 'onemore_free', 'om_found': 'onemore_found', 'ph_1926': 'latch', 'ph_843': 'tony', 'ph_843b': 'tony', 'a4_hedge_mimic': 'wren', 'a4_wren_mimic': 'wren'} # lines spoken in somebody else's voice
-SNAP = {'a2_still': .16, 'a2_back_key': .4, 'host_ears': .45, 'host_ears_done': .5} # lines that have to land at once: no pause in them longer than this many seconds
+BORROW = {**{k: 'pip_walkie' for k in ('a1_pip_yes', 'a1_pip_night', 'a1_pip_promise', 'a1_pip_home', 'a1_pip_song')}, 'c4_odette_shh': 'hush', 'a7_odette_laugh': 'odette_laugh', 'hush_laugh': 'hush_laugh', 'om_hundred': 'onemore_free', 'om_ready': 'onemore_free', 'om_found': 'onemore_found', 'ph_1926': 'latch', 'ph_843': 'tony', 'ph_843b': 'tony', 'a4_hedge_mimic': 'wren', 'a4_wren_mimic': 'wren'} # lines spoken in somebody else's voice
+SNAP = {'a2_still': .16, 'a2_back_key': .4, 'host_ears': .45, 'host_ears_done': .5, 'a1_wren_girl': .5, 'a1_wren_name': .5, 'a1_wren_hush': .5, 'a1_pip_yes': .6, 'a1_pip_night': .6, 'a1_pip_promise': .6, 'a1_pip_song': .7} # lines that have to land at once: no pause in them longer than this many seconds
 def snap(x, most):
     e = np.sqrt(band(x * x, None, 30, 2).clip(1e-12)); quiet = e < .05 * np.percentile(e, 99); n = int(most * SR); run = np.zeros(len(x), int); c = 0
     for i, q in enumerate(quiet): c = c + 1 if q else 0; run[i] = c
@@ -102,7 +103,7 @@ def snap(x, most):
 def take(ids, who, text, seed=7, act=None, fx=None):
     whose, tag, stab, f0 = role(who); said = f'{tag} {text}'.strip()
     if act: said, stab = act if isinstance(act, list) else (act, .5)
-    if act and who == 'pip': said, stab = f'{tag} {said}', .5
+    if act and who in ('pip', 'pip_walkie'): said, stab = f'{tag} {said}', .5
     body = {'text': said, 'model_id': 'eleven_v3', 'seed': seed, 'voice_settings': {'stability': stab, 'similarity_boost': .8, 'use_speaker_boost': True}}
     f = f'{RAW}/{hashlib.sha1(json.dumps([ids[whose], body], sort_keys=True).encode()).hexdigest()[:16]}.mp3'
     if not os.path.exists(f): d = call(f'text-to-speech/{ids[whose]}?output_format=mp3_44100_128', body); open(f, 'wb').write(d)

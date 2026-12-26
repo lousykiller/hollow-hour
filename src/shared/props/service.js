@@ -39,6 +39,7 @@ export default {
   cellar({ put, N, S, W, E }) {
     put('winerack', -16.2, 4.5, 0, { id: 'ce_rack_1', gap: [-4.6, 1.4], candle: 3.9 }); put('winerack', -13.8, 0.5, 0, { id: 'ce_rack_2', candle: 1.3 }); put('winerack', -14.75, -3.5, 0, { id: 'ce_rack_3', w: 8.6, candle: 1.2 }); // the furnace stands where its last two bays were
     put('furnace', -20.45, -3.5, 0, { id: 'ce_furnace', col: [[0, 0, 2.8, 1.1]] }); /* square in front of the stairs: its face is the first thing you see */ N('coalheap', -12.6, { w: 2.9, h: 1.25, d: 1.15 }); S('fusebox', -14, { id: 'ce_fusebox' }); E('valve', 2.5, { id: 'ce_valve' }); put('steampipe', -8.35, 5.35, 90);
+    W('notice', 0.35, { id: 'ce_notice', y: -3.45 }); // which fuse goes where, when there is a friend to read it to: the far end from the box
     put('hidebarrel', -21.35, 2.2, 270, { id: 'ce_hide', w: 0.95, d: 0.95 }); put('crate', -15, -1.5, 90, { id: 'va_crate' }); S('preserves', -17.4); S('barrel', -19.4);
     E('heightpost', -2.2, { id: 'ce_heights' }); put('nook', -8.3, -3.4, 90, { y: -4.42 }); put('_candelabra', -18.9, -7.55); S('_candelabra', -10.4);
     put('tinytable', -21.35, 6.1, 270, { sign: true }); put('tinytable', -11.2, 0.5, 200, { y: -2.9 }); // the end of the maze, and the top of a wine rack

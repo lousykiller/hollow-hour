@@ -11,6 +11,7 @@ import { ANCHORS } from '../../shared/anchors.js';
 import { told, riddle } from '../../shared/deal.js';
 import { SEATS, KEYS, reads } from '../../sim/features/act1.js';
 import { linesFor } from '../../sim/features/act5.js';
+import { wallOf, readerOf } from '../../sim/features/act2.js';
 import { crewOf, part, patient } from '../../sim/features/crew.js';
 import { DOLL_ROOMS, windows, CANDLE_S } from '../../sim/features/act3.js';
 import { planPanel } from './plan.js';
@@ -105,10 +106,11 @@ function fuses(ctx) {
   for (const k of ['K', 'G', 'U']) slots[k] = h('button.hp-slot', { 'data-spot': k, 'aria-label': 'Slot ' + k, onclick: () => c.spot(k, slots[k]._full) });
   const side = h('div.hp-side'), p = { title: 'The fuse box', hero: 1, at: 'ce_fusebox', el: h('div.hp-fuses', ...Object.values(slots)), side, sig: s => [s.puz.fuses, s.satchel, crewOf(s)],
     draw(s) {
+      const wall = wallOf(s), r = readerOf(s), lid = wall ? h('p.hp-clue', h('b', 'Painted on the lid'), 'Notice moved. One to read it, one to fit. Never both.') : h('p.hp-clue', h('b', 'Painted on the lid'), words('note_fusebox').replace(/"/g, ''), margin(ctx, s, 'note_fusebox'));
       const z = s.puz.fuses; c.draw(s, k => h('button.hp-chip', h(`i.hp-fuse.${k}`), k[0].toUpperCase() + k.slice(1)));
       for (const k in slots) { const b = slots[k]; b._full = !!z[k]; b.replaceChildren(h('b', k), z[k] ? h(`i.hp-fuse.${z[k]}`) : h('span', 'empty')); setCls(b, 'want', !z[k] && !!c.sel); }
       setVar(g, '--p', Math.min(1, z.steam / 14).toFixed(2)); const n = [z.K, z.G, z.U].filter(Boolean).length;
-      side.replaceChildren(h('p.hp-clue', h('b', 'Painted on the lid'), words('note_fusebox').replace(/"/g, ''), margin(ctx, s, 'note_fusebox')), h('h3', 'Fuses'), c.tray, (n < 3 && rota(s, 'fuses', z.by, 'Still to fit a fuse')) || '', h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', crewOf(s).length > 1 ? 'All three are in. Somebody hold the valve, somebody throw the lever.' : 'All three are in. The lever needs steam. Turn the valve, let go, and run back here.')] : [])); if (s.flags.power_on) ctx.closeSoon();
+      side.replaceChildren(lid, h('h3', 'Fuses'), c.tray, (n < 3 && r === ctx.me() && !patient(s, 'fuses') && h('p.hp-tip', 'You have read the notice. Say what goes where, and somebody else fits it.')) || (n < 3 && rota(s, 'fuses', { ...z.by, read: r }, r || !wall ? 'Still to fit a fuse' : 'Still to read or to fit')) || '', h('h3', z.steam > 0 ? 'Steam: rising' : 'Steam: none'), g, ...(n === 3 ? [h('p.hp-tip', crewOf(s).length > 1 ? 'All three are in. Somebody hold the valve, somebody throw the lever.' : 'All three are in. The lever needs steam. Turn the valve, let go, and run back here.')] : [])); if (s.flags.power_on) ctx.closeSoon();
     } }; c.redraw = () => p.draw(ctx.state()); return p;
 }
 
@@ -233,7 +235,7 @@ function guestbook(ctx) {
   const list = h('div.hp-list', { 'data-scroll': true }); return { title: 'The guest book', at: 'fo_book', el: list, w: '600px', sig: s => [s.puz.case, s.flags, s.puz.book, s.act], draw(s) { list.replaceChildren(...guestPages(s)); } };
 }
 const sheet = (ctx, s, id) => (id === 'note_sheet' ? h('div.hp-scraps.hp-loose', ...pages(ctx, s)) : null);
-function note(ctx, d) { const el = h('div', h('p.hp-note', words(d.id)), margin(ctx, ctx.state(), d.id)); return { title: titleOf(d.id), at: null, el, w: '560px', sig: s => [d.id === 'note_sheet' && reads(s, ctx.me()), d.id === 'note_riddle' && linesFor(s, ctx.me()), crewOf(s)], draw(s) { if (d.id === 'note_riddle') el.replaceChildren(h('p.hp-note', ...say(ctx, s, d.id)), margin(ctx, s, d.id) ?? ''); if (d.id === 'note_sheet') el.replaceChildren(sheet(ctx, s, d.id), h('p.hp-note', words(d.id)), margin(ctx, s, d.id)); } }; }
+function note(ctx, d) { const el = h('div', h('p.hp-note', words(d.id)), margin(ctx, ctx.state(), d.id)); return { title: titleOf(d.id), at: null, el, w: '560px', sig: s => [d.id === 'note_sheet' && reads(s, ctx.me()), d.id === 'note_riddle' && linesFor(s, ctx.me()), crewOf(s)], draw(s) { if (d.id === 'note_fusebox') el.replaceChildren(h('p.hp-note', words(d.id)), margin(ctx, s, d.id) ?? '', h('p.hp-tip', 'Read it out loud to whoever is at the fuse box.')); if (d.id === 'note_riddle') el.replaceChildren(h('p.hp-note', ...say(ctx, s, d.id)), margin(ctx, s, d.id) ?? ''); if (d.id === 'note_sheet') el.replaceChildren(sheet(ctx, s, d.id), h('p.hp-note', words(d.id)), margin(ctx, s, d.id)); } }; }
 function casebook(ctx, d) {
   let tab = d.tab ?? 'notes'; const list = h('div.hp-list', { 'data-scroll': true }), tabs = h('div.hp-tabs', { role: 'tablist' });
   const T = { notes: 'Notes', guests: 'Guests', keeps: 'Finds', pets: 'Pets', hints: 'Hints', badges: 'Badges' };

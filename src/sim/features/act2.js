@@ -11,36 +11,49 @@ export const LATCH = 14, ALONE = 30; // seconds of steam left after everybody le
 const RUSH = 10, PATIENCE = 70;
 const full = api => (linkedN(api) > 1 ? LATCH : ALONE);
 export const OPEN_TURNS = HANDS['fuses:valve'].open;
+// Which fuse goes where. Alone it is painted on the lid of the box. With friends it hangs on a wall at the far end of the cellar (z.wall), so one of you reads it
+// out and somebody else fits the fuses. Whoever read it first is the reader and has done a part: they cannot fit as well, until the house has been patient.
+export const wallOf = s => !!s.puz?.fuses?.wall;
+export const readerOf = s => { const z = s.puz.fuses; return z?.wall && z.reader && crewOf(s).includes(z.reader) ? z.reader : null; };
+const did = s => ({ ...s.puz.fuses.by, read: readerOf(s) });
 export const fuses = {
   id: 'fuses',
-  init(api) { api.state.puz.fuses = { K: null, G: null, U: null, steam: 0, pops: 0, by: {} }; },
-  /** Everybody fits a fuse. When there are four of you, the wheel is for the one without. */
-  valve: (s, pid) => { const z = s.puz.fuses; return !(z.K && z.G && z.U) || fresh(s, 'valve', z.by, pid); },
+  init(api) { api.state.puz.fuses = { K: null, G: null, U: null, steam: 0, pops: 0, by: {}, wall: 0, reader: null }; },
+  /** Everybody has a part: one reads, the others fit. The wheel is for anybody who has had none yet, or else for whoever is there. */
+  valve: (s, pid) => { const z = s.puz.fuses; return !(z.K && z.G && z.U) || fresh(s, 'valve', did(s), pid); },
   prompts(api, pid, out) {
     if (api.state.flags.power_on) return; const z = api.state.puz.fuses;
     P(api, pid, out, 'fuses', 'box', 'ce_fusebox', 'Open the fuse box', { icon: 'fuse', pri: 2 });
-    if (!fuses.valve(api.state, pid)) P(api, pid, out, 'fuses', 'valve', 'ce_valve', turnOf(api.state, z.by, pid), { icon: 'wheel' });
+    if (z.wall) P(api, pid, out, 'fuses', 'read', 'ce_notice', 'Read the notice', { icon: 'eye' });
+    if (!fuses.valve(api.state, pid)) P(api, pid, out, 'fuses', 'valve', 'ce_valve', turnOf(api.state, did(api.state), pid), { icon: 'wheel' });
     else P(api, pid, out, 'fuses', 'valve', 'ce_valve', api.state.players[pid].hold?.free ? 'It is open. Let go and run!' : 'Turn the valve', { hold: 99, icon: 'wheel', p: Math.min(1, z.steam / full(api)) });
     if (z.K && z.G && z.U) P(api, pid, out, 'fuses', 'lever', 'ce_fusebox', 'Throw the lever', { hold: 0.6, icon: 'bolt', pri: 5, h: 1.6 });
   },
   use(api, pid, pr) {
     const k = key('fuses', pr), z = api.state.puz.fuses, q = api.anchors.ce_fusebox; if (!k || api.state.flags.power_on) return;
-    if (k === 'box') panel(api, pid, 'fuses'); if (k === 'valve' && !fuses.valve(api.state, pid)) return refuse(api, 'valve', z.by, pid);
+    if (k === 'box') panel(api, pid, 'fuses'); if (k === 'valve' && !fuses.valve(api.state, pid)) return refuse(api, 'valve', did(api.state), pid);
+    if (k === 'read' && z.wall) fuses.read(api, pid);
     if (k === 'lever' && z.K && z.G && z.U) {
       if (z.steam <= 0) { api.say('need_steam', { to: pid }); api.sfx('clunk', q.x, q.y + 1, q.z); return; }
       if (Object.keys(FUSES).every(s => z[s] === fusesOf(api.state)[s])) { flag(api, 'power_on'); api.lightsAll('on'); api.sfx('power', q.x, q.y + 1, q.z); api.stat(pid, 'solves', 1); return; }
       for (const s in FUSES) { api.give('fuse_' + z[s]); z[s] = null; } z.by = {}; z.pops++; api.say('fuse_wrong'); api.sfx('bang', q.x, q.y + 1, q.z); api.shake(0.5); api.noise(q.x, q.y, q.z, 25, pid); api.stat(pid, 'wrong', 1); fling(api, pid, 0, 4, -5, 1.2, 'blast');
     }
   },
+  /** Only on the phone of the one who stands there, and never in the casebook, or everybody could read it at the box. */
+  read(api, pid) {
+    const s = api.state, z = s.puz.fuses; api.emit({ t: 'note', id: 'note_fusebox', to: pid }); if (readerOf(s)) return; z.reader = pid;
+    for (const p of crewOf(s)) if (p !== pid) api.say('notice_read', { to: p, vars: { name: s.players[pid].name || s.players[pid].char || '' } });
+  },
   puz(api, pid, a) { // {slot, fuse|null}
     const z = api.state.puz.fuses; if (api.state.flags.power_on || !(a?.slot in FUSES) || !nearP(api, pid, 'ce_fusebox', 4)) return;
     if (a.fuse !== null && !(Object.values(FUSES).includes(a.fuse) && api.has('fuse_' + a.fuse))) return; const by = { ...z.by, [a.slot]: null };
-    if (a.fuse && !part(api.state, 'fuses', by, 3, pid)) return refuse(api, 'fuses', by, pid); z.by = by; if (a.fuse) by[a.slot] = pid;
+    const r = readerOf(api.state); if (a.fuse && (r === pid ? !patient(api.state, 'fuses') : !part(api.state, 'fuses', by, 3, pid, r ? 1 : 0))) return refuse(api, 'fuses', { ...by, read: r }, pid); z.by = by; if (a.fuse) by[a.slot] = pid;
     if (z[a.slot]) { api.give('fuse_' + z[a.slot]); z[a.slot] = null; }
     if (a.fuse) { api.take('fuse_' + a.fuse); z[a.slot] = a.fuse; const q = api.anchors.ce_fusebox; api.sfx('click', q.x, q.y + 1, q.z); }
   },
   step(api, dt) {
     if (api.state.flags.power_on) return; const z = api.state.puz.fuses;
+    const many = crewOf(api.state).length > 1; if (!many) z.wall = 0; else if (!z.wall && !Object.keys(api.state.players).some(p => nearP(api, p, 'ce_fusebox', 5))) z.wall = 1;   // never under somebody's nose
     const on = holding(api, 'fuses:valve').filter(p => (api.state.players[p].hold.n ?? 0) >= OPEN_TURNS);   // it has to be turned open, and then held. The tapping is only for the one at the boiler
     for (const p of on) if (linkedN(api) < 2) api.state.players[p].hold.free = 1; else delete api.state.players[p].hold.free;   // alone: the screen says let go
     if (on.length) { const v = api.anchors.ce_valve; z.held = (z.held ?? 0) + dt; if (z.held > 2.5 && !z.tap && api.present().length > 1) { z.tap = 1; api.sfx('glass_tap', v.x, v.y + 1.2, v.z, { to: on[0] }); api.say('valve_tap', { to: on[0] }); } if (z.steam <= 0) api.sfx('steam', v.x, v.y + 1, v.z); z.steam = full(api); }
@@ -50,7 +63,13 @@ export const fuses = {
     const FUSES = fusesOf(api.state), it = api.state.puz.items, z = api.state.puz.fuses, out = [];
     for (const s in FUSES) { const f = 'fuse_' + FUSES[s]; if (it[f]) out.push({ go: it[f], use: 'items:' + f }); else if (api.has(f)) out.push({ part: s, go: 'ce_fusebox', puz: 'fuses', a: { slot: s, fuse: FUSES[s] } }); }
     for (const s in FUSES) if (z[s] && z[s] !== FUSES[s]) out.push({ go: 'ce_fusebox', puz: 'fuses', a: { slot: s, fuse: null } });
-    if (out.length) return handOut(api, 'fuses', z.by ?? {}, 3, out); const ps = api.present();
+    const ps = api.present(), r = readerOf(api.state);
+    if (out.length && z.wall && ps.length > 1) {
+      if (!r) { const [me, ...rest] = [...ps].reverse(); return [{ pid: me, share: 1, go: 'ce_notice', use: 'fuses:read' }, ...handOut(api, 'fuses', z.by ?? {}, 3, out, 0, rest.reverse())]; }
+      const find = handOut(api, 'fuses', {}, 3, out.filter(j => !j.part), 0, [...ps].sort((a, b) => (b === r) - (a === r))), busy = find.map(j => j.pid), hands = ps.filter(p => p !== r && !busy.includes(p));
+      return [...find, ...(hands.length ? handOut(api, 'fuses', z.by ?? {}, 3, out.filter(j => j.part), 1, hands) : [])];
+    }
+    if (out.length) return handOut(api, 'fuses', z.by ?? {}, 3, out);
     if (ps.length > 1) { const v = ps.find(p => api.state.players[p].hold?.id === 'fuses:valve') ?? ps.find(p => fuses.valve(api.state, p)) ?? ps[0], l = ps.find(p => p !== v); return [{ pid: v, share: 1, go: 'ce_valve', hold: 'fuses:valve', secs: 99 }, ...(z.steam > 0 ? [{ pid: l, go: 'ce_fusebox', hold: 'fuses:lever', secs: 0.6 }] : [])]; }
     return z.steam > 2 ? [{ go: 'ce_fusebox', hold: 'fuses:lever', secs: 0.6 }] : [{ go: 'ce_valve', hold: 'fuses:valve', secs: 3 }];
   },

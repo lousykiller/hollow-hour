@@ -24,7 +24,6 @@ export const WORLD_TEXT = {
     supper: 'SUPPER, 1926',
     supper2: 'Father. Mother. Pip. Nanny.',
     palm: 'FERNANDO\n1919 - 1926\nmy fault. T.',
-    backSoon: 'Back soon.\nDo not look.',
     plates: { edith: 'EDITH. BRUSHES.', sister: 'HER SISTER, LOOKING.', lost: 'STILL LOST, 1971' }, cupboard: 'nobody\nin here', cupboard2: 'still nobody. G.',
     milk: 'No milk\ntomorrow,\nthank you.', milkSign: 'Latch',
   },
@@ -39,7 +38,7 @@ export const WORLD_TEXT = {
     flour: ['FLOUR', 'MORE FLOUR', 'BONES'], thanks: 'more please. G.',
     lift: 'NO CHILDREN IN THE LIFT', liftAdd: 'who says',
     feed: 'FEED ME', pantry: 'PANTRY',
-    fuse: 'Steam before spark.', slots: ['K', 'G', 'U'],
+    fuse: 'Steam before spark.', notice: ['FUSES', 'By order, Latch'], moved: ['NOTICE MOVED', 'One to read it.', 'One to fit.', 'Never both.'], slots: ['K', 'G', 'U'],
     pip8: 'Pip, 8', crate: ['THIS WAY UP', 'VANE & CO. CLOCKS'], vintage: ['1926', '1926', '1926', 'STILL 1926'], valve: 'HOLD ON', nothere: 'NOT THIS WAY EITHER',
     butler: 'I did not see this.', kids: ['Tom', 'Bea', 'Wilf', 'Ada', 'Pip'], mouse: 'M. OUSE', tube: 'SPEAK UP',
     flight: { // the two back stairs
@@ -101,6 +100,6 @@ export const WORLD_TEXT = {
     flyer: ["TONY'S", 'PIZZA', "30 minutes or it's free", '8-4-3'], diary: ['Seven past. Pip is in her own bed at last.', 'I sit in the nursery doorway and I will not blink.'],
     slip: 'Tray for the Mistress, her own room. Honey for the throat.', watch: 'Stopped 3:07.\nBehind the face.', photo: 'A.V. at his bench',
     notebook: ['She only opens for the moon.', 'Red looks at gold. Gold looks at blue. Blue looks at her.'], wallnote: 'Papa stopped the clocks. I remember when things were. P.',
-    morning: 'MORNING', tin: ['ROADIE', 'biscuits'], honey: 'HONEY', dance: ['DANCES', 'Pip'], phone: 'VANE 8', willow: 'WILLOW', roadie: 'ROADIE', beware: ['BEWARE', 'of the', 'DOG'], tonight: ['Tonight', 'DANCING', 'until morning'], coat: 'I AM A\nCOAT STAND', tray: "Not hungry, Cook.\nIt isn't your\ncooking. P.", list: ['GUESTS', 'Miss Pip'], doctor: 'Home safe.',
+    morning: 'MORNING', tin: ['ROADIE', 'biscuits'], honey: 'HONEY', dance: ['DANCES', 'Pip'], phone: 'VANE 8', willow: 'WILLOW', roadie: 'ROADIE', beware: ['BEWARE', 'of the', 'DOG'], tonight: ['Tonight', 'DANCING', 'until morning'], tray: "Not hungry, Cook.\nIt isn't your\ncooking. P.", list: ['GUESTS', 'Miss Pip'], doctor: 'Home safe.',
   },
 };

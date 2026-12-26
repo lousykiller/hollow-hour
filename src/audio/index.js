@@ -1,6 +1,6 @@
 // The Hollow Hour audio engine: recorded voices, music and effects, and a bank of sounds made beforehand.
 import { decode } from './decode.js';
-import { render, release, cached, loadBank, noiseBuffer, rng, shaperCurve, stats as synthStats } from './synth.js';
+import { render, release, cached, held, loadBank, noiseBuffer, rng, shaperCurve, stats as synthStats } from './synth.js';
 import { SFX as BASE } from './sfx.js';
 import { INTENSE } from './sfx_intense.js';
 import { COMEDY } from './sfx_comedy.js';
@@ -146,10 +146,10 @@ export function createAudio(opts = {}) {
     const pr = fxBuf(file).then(buf => { pend.delete(pr); if (!buf || disposed || ac.currentTime - asked > 0.6 + lead) return; playBuf(buf, { ...o, t: Math.max(ac.currentTime, asked + wait), rate: (o.rate || 1) * (1 + (rand() * 2 - 1) * s.j), prio: s.p, wet: s.w, ...near, ...soft, vol: (soft.vol ?? o.vol ?? 1) * level * 1.1 }); }); pend.add(pr);
     return lead;
   }
-  const fxBufs = new Map();
+  const fxBufs = new Map(); let fxBytes = 0;
   function fxBuf(file) {
     let p = fxBufs.get(file); if (p) return p;
-    p = fetch(vo.base + file + '?v=' + (vo.index.v || 0)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => decode(ac, b)).catch(() => { fxBufs.delete(file); return null; });
+    p = fetch(vo.base + file + '?v=' + (vo.index.v || 0)).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).then(b => decode(ac, b)).then(b => { fxBytes += b.length * b.numberOfChannels * 4; return b; }).catch(() => { fxBufs.delete(file); return null; });
     fxBufs.set(file, p); return p;
   }
   async function preloadFx() { const f = Object.entries(vo.index?.fx || {}).sort(([a], [b]) => b.startsWith('scare_') - a.startsWith('scare_')); let i = 0; await Promise.all([0, 1, 2, 3].map(async () => { while (i < f.length && !disposed) await fxBuf(f[i++][1][0]); })); } // four at a time: each waits for a picture to be drawn, and one by one that took minutes on a slow phone
@@ -397,6 +397,8 @@ export function createAudio(opts = {}) {
       if (G) { G.master.gain.setTargetAtTime(vol.master, ac.currentTime, offline ? 0.001 : 0.05); G.scare.gain.setTargetAtTime(vol.master, ac.currentTime, offline ? 0.001 : 0.05); G.music.gain.setTargetAtTime(vol.music, ac.currentTime, offline ? 0.001 : 0.05); }
     },
     setGentle(b) { gentle = !!b; score.gentle(b); },
+    /** bytes of unpacked sounds and effects */
+    held: () => held() + fxBytes,
     stats() { return { state: ac ? ac.state : 'none', unlocked, voices: ac ? voices.filter(v => v.start <= ac.currentTime && v.end > ac.currentTime).length : 0, maxVoices: MAX_VOICES, dropped, plays, loops: loops.size, music: music?.k || null, ambience: amb?.key || null, ...synthStats }; },
     dispose() { disposed = true; clearInterval(timer); if (!offline) { for (const e of ['touchend', 'pointerdown', 'keydown']) window.removeEventListener(e, revive, { capture: true }); window.removeEventListener('pageshow', revive); window.removeEventListener('focus', revive); document.removeEventListener('visibilitychange', onHide); ac?.close?.(); } },
   };

@@ -10,7 +10,7 @@ export function createReport(render, boot = {}, guard = {}) {
     text() {
       const r = render(); if (!r || n < 10) return 'Still loading.' + died();
       const s = r.stats(), k = Math.min(n, N), a = [...ms.subarray(0, k)].sort((x, y) => x - y), mean = L => L.subarray(0, k).reduce((x, y) => x + y, 0) / k, cv = r.renderer.domElement, sec = (i, j) => ((boot[i] - (boot[j] || 0)) / 1000).toFixed(1);
-      return `Version ${guard.build || '?'}. ${(1000 / mean(ms)).toFixed(0)} fps, slow frame ${a[Math.floor(k * 0.95)].toFixed(0)} ms, worst ${worst.toFixed(0)} ms${where && ` (${where})`}, work ${mean(work).toFixed(1)} ms. ${['Low', 'Medium', 'High'][s.tier]} picture ${cv.width}x${cv.height}, ${s.draws} draws, ${(s.triangles / 1000).toFixed(0)}k triangles. Loaded in ${sec('first')} s (${sec('house')}+${sec('light', 'house')}+${sec('shaders', 'light')}+${sec('people', 'shaders')}+${sec('first', 'people')}), longest stall ${froze.toFixed(0)} ms.` + died();
+      return `Version ${guard.build || '?'}. ${(1000 / mean(ms)).toFixed(0)} fps, slow frame ${a[Math.floor(k * 0.95)].toFixed(0)} ms, worst ${worst.toFixed(0)} ms${where && ` (${where})`}, work ${mean(work).toFixed(1)} ms. ${['Low', 'Medium', 'High'][s.tier]} picture ${cv.width}x${cv.height}, ${s.draws} draws, ${(s.triangles / 1000).toFixed(0)}k triangles. Loaded in ${sec('first')} s (${sec('house')}+${sec('light', 'house')}+${sec('shaders', 'light')}+${sec('people', 'shaders')}+${sec('first', 'people')}), longest stall ${froze.toFixed(0)} ms.${r.slim ? ` Compressed pictures on: ${r.slim.stats.n} done, ${r.slim.left} to go.` : ''}` + died();
     },
   };
 }

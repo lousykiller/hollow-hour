@@ -213,7 +213,7 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     for (const list of Object.values(pieces)) for (const m of list) { for (const a of Object.values(m.geometry.attributes)) drop(a); if (m.geometry.index?.array) drop(m.geometry.index); }
     group.traverse(m => { if (m.isBatchedMesh && m.name.startsWith('parts:')) { for (const a of Object.values(m.geometry.attributes)) drop(a); drop(m.geometry.index); } });
     paint.seal(renderer); paint.fine.seal(renderer);
-    say(1, 'ready');
+    await tx.packing; say(1, 'ready');
     return { bakeMs: b.ms, vertices: b.vertices, worstTextureSlice: tx.worstSlice, missing: mansion.missing, paint: +paint.used.toFixed(2), fine: +paint.fine.used.toFixed(2), filled: +paint.filled.toFixed(2) };
   })();
 

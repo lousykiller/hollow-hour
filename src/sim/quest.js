@@ -3,7 +3,7 @@
 import { ROOMS } from '../shared/mapdata.js';
 import { OBJECTIVES, HINTS } from '../shared/text/puzzles.js';
 import { places, piano, kdoor } from './features/act1.js';
-import { fuses, bells } from './features/act2.js';
+import { fuses, bells, wallOf, readerOf } from './features/act2.js';
 import { herCatches } from './features/scenes.js';
 import { dollhouse, musicbox, wren } from './features/act3.js';
 import { frontdoor, panes, lamps } from './features/act4.js';
@@ -46,7 +46,7 @@ export const STEPS = [
   { id: 'a1_cards', enter(api) { sayLater(api, [4, 'a1_voice_wren'], [8.5, 'a1_sage_children']); },
     during(api) { if (!F(api).cards_told && anyIn(api, 'dining')) { flag(api, 'cards_told'); const w = Math.max(1, ...api.state.puz.later.map(l => l.at - api.t + 3.5)); sayLater(api, [w, 'a1_voice_table', null, 'a1_cards'], [w + 5, 'host_cards', null, 'a1_cards']); } },
     done: api => F(api).places_done, solve: places.solve, exit: api => { api.give('tuning_key'); api.toast('tuning_key'); sayLater(api, [2, 'a1_voice_table_done']); } },
-  { id: 'a1_piano', enter(api) { const it = api.state.puz.items; if (it.k_welly === 'k_welly') { it.k_welly = 'k_welly_in'; sayLater(api, [40, 'boot_in']); } }, lines: [[14, 'a1_wren_kid'], [34, 'a1_wren_hush']], done: api => F(api).piano_done, solve: piano.solve },
+  { id: 'a1_piano', enter(api) { const it = api.state.puz.items; if (it.k_welly === 'k_welly') { it.k_welly = 'k_welly_in'; sayLater(api, [40, 'boot_in']); } }, done: api => F(api).piano_done, solve: piano.solve },
   { id: 'a1_door', done: api => F(api).key_jam, solve: kdoor.solve },
   { id: 'a1_hunt', done: api => F(api).kitchen_open && (F(api).hunt1_done || !api.state.chase), solve: kdoor.solve, exit(api) { api.checkpoint('n_kitchen'); if (!P(api).some(p => p.stats.naps)) api.badge('stayed_in_the_light'); if (F(api).hunt1_done) api.scene('over_first'); else sayLater(api, [3, 'c1_safe']); /* the scene says it */ } },
 
@@ -127,7 +127,7 @@ const JOBS = {
   a1_cards: api => (!api.state.puz.plan.rooms.dining ? ['a1_cards_go', 'di_table'] : seek(api, 'a1_cards_find', ['card_alistair', 'card_odette', 'card_nettle', 'card_pip']) ?? ['a1_cards', 'di_table']),
   a1_piano: api => (seek(api, 'a1_piano_find', ['sheet_a', 'sheet_b']) ?? ['a1_piano', 'pa_piano', { find: 1 }]),
   a1_hunt: api => (kdoor.ready(api) && !F(api).kitchen_open ? ['a1_hunt_door', doorPos('d_kitchen')] : null),
-  a2_fuses: api => seek(api, 'a2_fuses', ['fuse_copper', 'fuse_glass', 'fuse_iron']) ?? ['a2_fuses_set', 'ce_fusebox'],
+  a2_fuses: api => seek(api, 'a2_fuses', ['fuse_copper', 'fuse_glass', 'fuse_iron']) ?? [!wallOf(api.state) ? 'a2_fuses_set' : readerOf(api.state) ? 'a2_fuses_read' : 'a2_fuses_wall', 'ce_fusebox'],
   a2_valve: api => (api.state.puz.fuses.steam > 0 && linkedN(api) < 2 ? ['a2_valve_up', 'ce_fusebox'] : null),
   // The big fights (Rama's rule): the idea is said plainly at the start, what stops this one, and then how far they have got. What to use, and where it is, they find themselves.
   a2_boss(api) {

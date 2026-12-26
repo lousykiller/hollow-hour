@@ -1,6 +1,6 @@
 // Do two versions of the code draw the same pictures? For clean-ups that must change nothing.
 // Chance is a fixed number here: one more object made anywhere would otherwise shift every blink and sway after it.
-// node tools/same.mjs <folder of the other checkout> [--out .shots/same] [--only foyer,kids] : draws the same views with both and compares them point by point. Exit 1 when anything differs by more than --allow (default 2 of 255).
+// node tools/same.mjs <folder of the other checkout> [--out .shots/same] [--only foyer,kids] [--w 1280 --h 720] [--pack: this side with packed pictures] : draws the same views with both and compares them point by point. Exit 1 when anything differs by more than --allow (default 2 of 255).
 import { build } from 'esbuild'; import { mkdirSync, writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import { execSync } from 'node:child_process';
 const pw = createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright'), arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
 const other = process.argv[2], out = arg('out', '.shots/same'), only = arg('only', '')?.split(',').filter(Boolean), allow = +arg('allow', 2); mkdirSync(out, { recursive: true });
@@ -9,9 +9,9 @@ const VIEWS = [R('foyer', 0, { lights: 'moon' }), R('foyer', 2.4, { torch: false
   ['kids', `real().then(() => { const P = (c, x, st = {}) => ({ x, y: 0, z: 4, yaw: Math.PI, pitch: 0, room: 'foyer', st: 'ok', torch: false, char: c, ...st }); return setView('foyer', 0, -0.08, { x: 0, z: 6.4, lights: 'on', torch: true, players: { a: P('milo', -1.2), b: P('sage', -0.4), c: P('dex', 0.4), d: P('ivy', 1.2) } }); })`]].filter(v => !only.length || only.some(o => v[0].startsWith(o)));
 const b = await pw.chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
 async function shoot(dir) {
-  const r = await build({ entryPoints: [dir + '/src/render/dev/rooms.js'], bundle: true, format: 'iife', write: false, define: { __BUILD__: '"dev"' }, logLevel: 'error' }), p = await b.newPage({ viewport: { width: 640, height: 360 } }), got = {}; p.on('pageerror', e => console.log(dir, '[pageerror]', e.message)); p.setDefaultTimeout(120000);
+  const r = await build({ entryPoints: [dir + '/src/render/dev/rooms.js'], bundle: true, format: 'iife', write: false, define: { __BUILD__: '"dev"' }, logLevel: 'error' }), p = await b.newPage({ viewport: { width: +arg('w', 640), height: +arg('h', 360) } }), got = {}; p.on('pageerror', e => console.log(dir, '[pageerror]', e.message)); p.setDefaultTimeout(120000);
   await p.route('http://models.local/**', q => q.fulfill({ path: dir + '/public/models/' + new URL(q.request().url()).pathname.slice(1), headers: { 'access-control-allow-origin': '*' } }));
-  await p.setContent('<!doctype html><meta charset=utf8><style>html,body{margin:0;background:#000;height:100%;overflow:hidden}canvas{display:block}</style><body></body>'); await p.evaluate("globalThis.HH_MODELS = 'http://models.local/'; window.QUALITY = 1; Math.random = () => 0.37;");
+  await p.setContent('<!doctype html><meta charset=utf8><style>html,body{margin:0;background:#000;height:100%;overflow:hidden}canvas{display:block}</style><body></body>'); await p.evaluate("globalThis.HH_MODELS = 'http://models.local/'; window.QUALITY = 1; window.HH_PACK = " + (dir === '.' && process.argv.includes('--pack')) + "; Math.random = () => 0.37;");
   await p.addScriptTag({ content: r.outputFiles[0].text }); await p.waitForFunction('window.READY===true');
   for (const [name, js] of VIEWS) { await p.evaluate(js); const url = await p.evaluate(() => { const cv = document.querySelector('canvas'); step(null, 1, 0.05); return cv.toDataURL('image/png'); }); got[name] = url; } // read in the same turn it was drawn in
   await p.close(); return got;

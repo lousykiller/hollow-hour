@@ -33,7 +33,7 @@ Each resident has a page that fills in by itself: **The promise. What went wrong
 5. **The release.** He stands at the little table, waiting. Three things can be put in front of him.
    - *The enormous new supper he has just made.* You eat, he sobs with joy, he refills it. And refills it. "MORE." One more charge.
    - *An empty plate.* "You haven't TOUCHED it." One more charge.
-   - ***Pip's own tray.*** Right. Someone sits down and finishes it, and somebody reads him the note, because he cannot see it. Then chalk writes itself on the kitchen board: IT WAS NEVER YOUR COOKING. (Pip does not speak aloud until act 3.)
+   - ***Pip's own tray.*** Right. Someone sits down and finishes it, and somebody reads him the note, because he cannot see it. Then chalk writes itself on the kitchen board: IT WAS NEVER YOUR COOKING. (She is upstairs with Wren, and he could not hear a walkie. She is in the room from act 3.)
 **Taken by Suet:** tied into a bib at a tiny table. Friends hold EXCUSE FROM TABLE.
 **Pays you back:** in the tower's bell phase, he rings one bell for you.
 

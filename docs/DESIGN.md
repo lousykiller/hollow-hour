@@ -30,7 +30,7 @@ Playable (each has one power nobody else has, never the only way to finish; rule
 Each also keeps a small edge: Milo's battery lasts longer, Sage sees glints from further away, Dex sprints longer, Ivy makes less noise.
 They bark contextual one-liners, reacting to each other (who is present is taken into account).
 - WREN CALLOWAY, 13. The fifth friend, Dex's step-sister, yellow raincoat, one red welly. Went in on a dare the other four made. Guilt drives the group. Talks on the walkie-talkie from minute one. Rescued in act 3, follows and helps, taken in act 5, saved at the end.
-- PIP VANE, 8, a small warm glowing ghost in a nightgown. Speaks through chalk drawings, then in person. She is not a prisoner's bait. She is tired. She wants it to be morning.
+- PIP VANE, 8, a small warm glowing ghost in a nightgown. Speaks over the walkie in act 1, through chalk, then in person. She is not a prisoner's bait. She is tired. She wants it to be morning.
 - BISCUIT, ghost corgi. Pettable by everyone at any time. He is the hint system: leads you to the current objective, growls before danger, wakes sleeping players in solo.
 
 ## Controls (Roblox feel)
@@ -102,7 +102,7 @@ At least four authored chases of 40 to 90 seconds with a hunter visibly gaining,
 ### Dying
 Caught in normal play: you go down, a friend has 20 s to wake you. Not woken, caught in a chase alone, or everybody down: black, a held breath, and you WAKE at the last checkpoint, in bed sheets, gasping, back in the same situation (as in Hello Neighbor). The world keeps solved puzzles. Checkpoints are few: the six night-lights, about one an act. The house notices: small changes after each death (a chair moved, a tally on the wall, a new line).
 ### Laugh out loud
-Horror and comedy alternate; a laugh resets the nerves for the next scare. Needed: at least 12 real jokes, most of them physical and player-caused. Seeds: Suet's kitchen has a terrible inspection certificate and he is hurt by it; a haunted toilet that flushes at tense moments; you can wear the stockpot, a lampshade, a colander, a wig, and foes comment; Biscuit steals the key and wants to be chased; a suit of armour that is just as scared of you; the speaking tube politely puts you on hold with hold music mid-chase; a rubber duck that squeaks when stepped on during a stealth section; a portrait that heckles your puzzle guesses; ragdoll tumbles down stairs with bowling-pin sounds; fart cushion on the dining chairs, set by Pip a century ago, that Mr. Latch sits on; dance emote makes the waltzing ghosts copy you, and if all players dance the boss is briefly too embarrassed to attack; awards at the end that roast everyone.
+Horror and comedy alternate; a laugh resets the nerves for the next scare. Needed: at least 12 real jokes, most of them physical and player-caused. Seeds: Suet's kitchen has a terrible inspection certificate and he is hurt by it; a haunted toilet that flushes at tense moments; you can wear the stockpot, a lampshade, a colander, a wig, and foes comment; Biscuit steals the key and wants to be chased; the speaking tube politely puts you on hold with hold music mid-chase; a rubber duck that squeaks when stepped on during a stealth section; a portrait that heckles your puzzle guesses; ragdoll tumbles down stairs with bowling-pin sounds; fart cushion on the dining chairs, set by Pip a century ago, that Mr. Latch sits on; dance emote makes the waltzing ghosts copy you, and if all players dance the boss is briefly too embarrassed to attack; awards at the end that roast everyone.
 
 ### Intensity (Rama, 2026-12-23)
 PG-14. Every act needs one moment that makes a group scream out loud, and a slow stretch of dread before it. Catches are violent and fast: a face fills the screen, a hand drags you backwards down the hall by the ankle, the phone view hits the floor, black. The tucked-in wake-up is eerie because of that contrast. Suet slams through doors and throws cleavers that stick in the wall; Nettle's face splits wider each time you look back; Latch pulls people into the floor by their shadow; the Keeper hits hard enough to throw players across the room. Blood: dried stains, drag marks to the cellar door, a handprint that is fresh the second time you pass. Gentle mode stays for anyone who wants it.
@@ -132,7 +132,7 @@ Every puzzle is set for the friends who are playing: with four, all four play a 
 | --- | --- | --- |
 | Act 1, the place cards | Four cards, shared out | All four |
 | Act 1, the piano | Each reads another piece of the page, and tells the one who plays | The whole page |
-| Act 2, the fuse box | A fuse each; the fourth turns the valve | All of it, and the valve stays where it was turned |
+| Act 2, the fuse box | One reads the notice on the far wall of the cellar, the others fit the fuses. Whoever read it cannot fit as well, and it never goes in the casebook | All of it: the notice is painted on the lid of the box, and the valve stays where it was turned |
 | Act 2, Pip's supper | Everybody at the table eats a share, 4 s in all | 4 s |
 | Act 3, the dollhouse | One watches, the others light candles in different rooms | The candles are answered alone |
 | Act 3, Nanny's keys | A key each; whoever is left over looks at her | All three |
@@ -165,7 +165,7 @@ The host's game deals these from its seed, so a whole party has the same house a
 |---|---|
 | Who sat where at supper, with the painting, the plates note, the hints and Mother's chair to match | 24 |
 | Where the four place cards lie | 14 places; every one of the three rooms always has at least one |
-| Which fuse goes where, with the fuse box lid | 6 |
+| Which fuse goes where, with the fuse box lid or the notice on the wall | 6 |
 | Where the fuses, dolls and library books lie | 9, 10 and 9 places |
 | The order of the four books, with the riddle | 24 |
 | Which hour hangs over which gallery clock | 24 |

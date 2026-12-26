@@ -1,5 +1,6 @@
 // Procedural tileable texture sets (colour, normal from height, roughness). No asset files.
 import * as THREE from 'three';
+import { canPack, createPacker, layerIn } from './pack.js';
 
 const TAB = new Float32Array(65536);
 { let s = 1234567; for (let i = 0; i < 65536; i++) { s = (Math.imul(s, 1664525) + 1013904223) | 0; TAB[i] = (s >>> 8 & 0xffffff) / 16777216; } }
@@ -259,12 +260,16 @@ export const SETS = {
 /** Every surface pattern, drawn into two texture arrays: colour + roughness, and bumps. One layer per name.
     Each layer goes to the graphics chip as soon as it is drawn, over the same sheet of paper, so a phone never holds all 26 at once (it used to need 160 MB for this). */
 export function createTextures({ renderer, scale = 1, anisotropy = 4 }) {
+  const packed = canPack(renderer), packer = packed && createPacker(2), sent = []; let waiting = 0;
   const names = Object.keys(SETS), N = Math.max(128, 512 * scale) | 0, L = names.length, sets = {};
   let A = new Uint8Array(N * N * 4), B = new Uint8Array(N * N * 2), H = new Float32Array(N * N), PX = new Float32Array(N * N * 5);
   names.forEach((name, layer) => { const [px, tile, ns] = SETS[name]; sets[name] = { layer, tile, ns, n: Math.min(N, Math.max(128, px * scale) | 0) }; });
-  const arr = (format, srgb) => { const t = new THREE.DataArrayTexture(null, N, N, L); t.format = format; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = anisotropy; t.unpackAlignment = 1; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
-  const colour = arr(THREE.RGBAFormat, true), normal = arr(THREE.RGFormat, false), spot = new THREE.Vector3();
-  const send = (to, data, layer) => { const from = new THREE.DataTexture(data, N, N, to.format); to.mipmapsAutoUpdate = layer === L - 1; renderer.copyTextureToTexture(from, to, null, spot.set(0, 0, layer)); }; // the smaller copies are made once, with the last layer
+  const sizes = []; for (let n = N; ; n >>= 1) { sizes.push({ data: null, width: n, height: n }); if (n === 1) break; }
+  const arr = (format, srgb) => { const t = packed ? new THREE.CompressedArrayTexture(sizes, N, N, L, format === THREE.RGFormat ? THREE.RG11_EAC_Format : THREE.RGBA_ETC2_EAC_Format, THREE.UnsignedByteType) : new THREE.DataArrayTexture(null, N, N, L); if (!packed) t.format = format; t.type = THREE.UnsignedByteType; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = !packed; t.anisotropy = anisotropy; t.unpackAlignment = 1; if (srgb) t.colorSpace = THREE.SRGBColorSpace; return t; };
+  const colour = arr(THREE.RGBAFormat, true), normal = arr(THREE.RGFormat, false); normal.isBump = true; const spot = new THREE.Vector3();
+  const send = (to, data, layer) => {
+    if (packed) { waiting++; sent.push(packer.pack(data, N, N, to === colour ? 4 : 2).then(M => { waiting--; layerIn(renderer, to, layer, M, sizes); })); return; }
+    const from = new THREE.DataTexture(data, N, N, to.format); to.mipmapsAutoUpdate = layer === L - 1; renderer.copyTextureToTexture(from, to, null, spot.set(0, 0, layer)); }; // the smaller copies are made once, with the last layer
   function* gen(name) {
     const s = sets[name], n = s.n, mm = name.startsWith('damask') ? damaskMask() : name === 'stars' ? starMask() : name === 'leaf' ? leafMask() : name === 'carpet' ? rugMask(false) : name === 'runner' ? rugMask(true) : null;
     const f = GEN[name](mm, mm); yield;
@@ -290,13 +295,14 @@ export function createTextures({ renderer, scale = 1, anisotropy = 4 }) {
     send(colour, A, s.layer); send(normal, B, s.layer);
   }
   async function generate(onProgress) {
+    if (packer) await packer.ready;
     let t0 = performance.now(), worst = 0;
     for (const t of [colour, normal]) { t.source.dataReady = false; t.needsUpdate = true; renderer.initTexture(t); } // room for every layer, nothing in it yet
     for (let i = 0; i < L; i++) {
       for (const _ of gen(names[i])) { const dt = performance.now() - t0; if (dt > 14) { worst = Math.max(worst, dt); await new Promise(r => setTimeout(r, 0)); t0 = performance.now(); } }
-      onProgress?.((i + 1) / L);
+      onProgress?.((i + 1) / L); if (waiting > 8) await sent[sent.length - 8]; // never more than a few drawings waiting in memory
     }
-    A = B = H = PX = null; return { worstSlice: worst };
+    const packing = Promise.all(sent).then(() => packer && packer.close()); A = B = H = PX = null; return { worstSlice: worst, packing };
   }
-  return { sets, colour, normal, generate, bytes: () => N * N * L * 6 * 1.33, dispose() { colour.dispose(); normal.dispose(); } };
+  return { sets, colour, normal, generate, bytes: () => N * N * L * (packed ? 2 : 6) * 1.33, dispose() { colour.dispose(); normal.dispose(); } };
 }
