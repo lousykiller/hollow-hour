@@ -67,7 +67,7 @@ export function hookMaterial(mat, o = {}) {
     uGlow: { value: new THREE.Color(o.glow ?? 0x000000) }, uSuck: { value: 0 }, uCrawl: { value: 0 }, uStop: { value: 0 }, uClock: { value: 0 }, uLook: { value: new THREE.Vector3() }, uAtlas: { value: o.atlas ? atlas() : null },
   };
   mat.userData.u = u; mat.userData.opts = o;
-  const F = { atlas: !!o.atlas, flow: !!o.flow, ghost: !!o.ghost, suck: !!o.suck, waltz: !!o.waltz, ink: !o.ghost && o.ink !== false, soft: +(o.softSkin || 0), all: !!o.softAll, lined: !!o.lined, real: !!o.real, hair: !!o.hair };
+  const F = { atlas: !!o.atlas, flow: !!o.flow, ghost: !!o.ghost, suck: !!o.suck, waltz: !!o.waltz, ink: !o.ghost && o.ink !== false, soft: +(o.softSkin || 0), all: !!o.softAll, lined: !!o.lined, real: !!o.real, hair: !!o.hair, ...(o.shine ? { shine: true } : null) }; // shine: painted metal answers the room, as metal in the atlas does
   mat.customProgramCacheKey = () => 'hh-char' + JSON.stringify(F) + mat.type;
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u, F.ink ? INK_UNIFORMS : null);
@@ -132,7 +132,7 @@ export function hookMaterial(mat, o = {}) {
         vec3 room = mix(vec3(0.10,0.10,0.17), vec3(0.50,0.46,0.42), wn.y*0.5+0.5)
                   + vec3(0.42,0.31,0.20) * max(dot(wn, normalize(vec3(0.5,0.6,-0.62))), 0.0);
         outgoingLight += diffuseColor.rgb * room * uTint * uLit;
-        ${F.atlas ? `if (vSurf.z > 0.05) { vec3 wr = inverseTransformDirection(reflect(-V_, normal), viewMatrix);
+        ${F.atlas || F.shine ? `if (vSurf.z > 0.05) { vec3 wr = inverseTransformDirection(reflect(-V_, normal), viewMatrix);
           float env = smoothstep(-0.4,0.9,wr.y)*0.7 + pow(max(dot(wr, normalize(vec3(0.6,0.5,-0.6))),0.0), 8.0)*1.6 + pow(max(dot(wr, normalize(vec3(-0.7,0.2,0.6))),0.0), 16.0)*1.0;
           outgoingLight += diffuseColor.rgb * env * vSurf.z * (0.25 + 0.75*uLit) * uTint; }` : ''}
         float fr = pow(1.0 - ndv, 3.0);

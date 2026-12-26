@@ -9,6 +9,7 @@ import { buildWorkshop } from './props/works_shop.js';
 import { buildDoor } from './doors.js';
 import { shelfRow } from './books.js';
 import { kitchenSoil, glazeSoil, tileFloor, baldWall } from './wear.js';
+import { ruin, damp, WOUNDS } from './ruin.js';
 import { stairVault, brokenCeiling, galleryArches, cellarStep } from './halls.js';
 import { buildGlasshouse } from './glasshouse.js';
 import { buildMaze } from './maze.js';
@@ -184,11 +185,11 @@ export function shellRoom(C, id, r, st, doors) {
     const sh = makeShell(C, F, ops); shells[side] = { F, sh, ops };
     const split = st.wains, pc = st.paperTint;
     // wallpaper with grime near the floor and a darker top
-    const tint = p => { const h = p[1] - walls.y, g = 0.74 + 0.26 * Math.min(1, Math.max(0, (h - split) / 0.9)) - (h > walls.H - 0.8 ? (h - walls.H + 0.8) * 0.18 : 0); const c = pc || [1, 1, 1], w = st.soil ? st.soil(p) : [1, 1, 1]; return [c[0] * g * w[0], c[1] * g * 0.99 * w[1], c[2] * g * 0.97 * w[2]]; };
+    const tint = p => { const h = p[1] - walls.y, g = 0.74 + 0.26 * Math.min(1, Math.max(0, (h - split) / 0.9)) - (h > walls.H - 0.8 ? (h - walls.H + 0.8) * 0.18 : 0); const c = pc || [1, 1, 1], w = st.soil ? st.soil(p) : WOUNDS[id] ? damp(id, side, sOf(F, p[0], p[2]), h) : [1, 1, 1]; return [c[0] * g * w[0], c[1] * g * 0.99 * w[1], c[2] * g * 0.97 * w[2]]; };
     const tile = C.B.uvScale[st.paper]; if (st.paperTile) C.B.uvScale[st.paper] = st.paperTile; // metres one repeat covers, for a room that wants its bricks brick-sized
-    sh.band(st.paper, split, walls.H, 0, { color: tint, cell: st.soil ? 0.26 : undefined }); C.B.uvScale[st.paper] = tile;
+    sh.band(st.paper, split, walls.H, 0, { color: tint, cell: st.soil ? 0.26 : WOUNDS[id] ? 0.3 : undefined }); C.B.uvScale[st.paper] = tile;
     if (split) sh.band('panel', 0, split, -0.001, { color: [0.4, 0.35, 0.3], cell: 1.5 });
-    wainscot(C, sh, F, st);
+    wainscot(C, sh, F, st); ruin(C, F, id, side, st, walls.H);
     if (id !== 'cellar') { baseboard(sh, st.wainsMat || 'panel', 0, st.trim); cornice(sh, walls.H, [0.85, 0.8, 0.72], r.h > 6 ? 1.5 : 1); }
     for (const op of ops) {
       if (op.hole) continue;

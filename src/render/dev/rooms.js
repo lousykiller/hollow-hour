@@ -1,7 +1,7 @@
 // Room viewer, driven by tools/look.mjs or tools/page.mjs. window.near(propId, {dist, side, up, ...}) looks at one piece.
 // window.setView(roomId, yaw, pitch, {lights, torch, x, y, z, zoom, open, quality}), window.stats()
 import { createRender } from '../index.js';
-import { KID_KINDS, loadKid } from '../characters/kids/index.js'; import { loadHush } from '../characters/hush_cloth.js';
+import { KID_KINDS, loadKid } from '../characters/kids/index.js'; import { loadHush } from '../characters/hush_cloth.js'; import { loadSuet } from '../characters/suet_cloth.js';
 import { createActors } from '../actors.js';
 import { ROOMS, DOORS, RAMPS } from '../../shared/mapdata.js';
 import { getWorld } from '../../sim/index.js';
@@ -11,7 +11,7 @@ const q = new URLSearchParams(location.search).get('q');
 const render = createRender(canvas, { quality: q === null ? (window.QUALITY ?? 2) : +q, only: window.ONLY });
 let view = null, actors = null;
 
-window.real = () => Promise.all([...KID_KINDS.map(loadKid), loadHush({ none: window.OLDHUSH, small: window.QUALITY < 2 })]); // the sculpted kids, when public/models has them
+window.real = () => Promise.all([...KID_KINDS.map(loadKid), loadHush({ none: window.OLDHUSH, small: window.QUALITY < 2 }), loadSuet({ none: window.OLDSUET, small: window.QUALITY < 2 })]); // the sculpted kids, when public/models has them
 window.setView = (room = 'foyer', yaw = 0, pitch = 0, o = {}) => {
   const r = ROOMS[room], [x0, z0, x1, z1] = r.b, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), back = o.back ?? 0.78;

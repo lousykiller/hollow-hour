@@ -1,0 +1,6 @@
+// node tools/paint/pose.mjs suet idle out.json 15.16     first step of painting a character from its pictures; suet.py is the second. The last number is his own clock, the moment the picture was made from
+import { build } from 'esbuild'; import { writeFileSync } from 'node:fs'; import { createRequire } from 'node:module'; import { execSync } from 'node:child_process';
+const require = createRequire(import.meta.url); let pw; try { pw = require('playwright'); } catch { pw = require(execSync('npm root -g').toString().trim() + '/playwright'); }
+const [kind, mode, out, time] = process.argv.slice(2), r = await build({ entryPoints: ['tools/paint/pose.js'], bundle: true, format: 'iife', write: false, define: { __BUILD__: '"dev"' }, logLevel: 'error' });
+const b = await pw.chromium.launch(), p = await b.newPage(); p.on('pageerror', e => console.log('[pageerror]', e.stack?.slice(0, 900))); await p.setContent('<!doctype html><body></body>'); await p.addScriptTag({ content: r.outputFiles[0].text }); await p.waitForFunction('window.READY===true', null, { timeout: 20000 });
+const q = await p.evaluate(([k, m, t]) => pose(k, m, t), [kind, mode, +time || 0]); writeFileSync(out, JSON.stringify(q)); console.log(kind, 'height', q.height, q.meshes.map(m => (m.paint ? 'painted ' : 'plain ') + m.idx.length / 3).join(', ')); await b.close();
