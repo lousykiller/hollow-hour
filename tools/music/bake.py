@@ -35,7 +35,7 @@ def add(k, y, inst, start_bar, bar, gap, up, vel, lead=1., **o):
     bpm = songs.S[k]['bpm']; b = start_bar * bar; return lay(y, part(call(b, gap, up, vel), inst, bpm, len(y), **o), b * 60 / bpm, (b + gap * 6.5) * 60 / bpm, lead)
 def bed(k, xf=4.0, start=0): # words-only takes: long crossfade into itself
     x = load(raw(k)); a = np.abs(x).max(1); on = np.flatnonzero(a > .004); x = x[on[0] + int(start * SR):on[-1]]; F = int(xf * SR); B = len(x) - F; r = np.linspace(0, 1, F)[:, None]; y = x[:B].copy(); y[:F] = y[:F] * np.sqrt(r) + x[B:] * np.sqrt(1 - r); return y
-PARTS = {**{k: 5 for k in ('chase-hush', 'chase-suet', 'chase-wren', 'chase-arms', 'hunt', 'hunt-strike')}, **{k: 3 for k in ('suet', 'nettle', 'thorne', 'keeper')}}   # sections of equal length that score.js may deal out in any order
+PARTS = {**{k: 5 for k in ('chase-hush', 'chase-suet', 'chase-wren', 'chase-arms', 'hunt', 'hunt-strike')}, **{k: 4 for k in ('suet', 'nettle', 'thorne', 'keeper')}}   # sections of equal length that score.js may deal out in any order
 # pieces a phone speaker would lose, and how many dB it should gain (speaker.py). The loudness stays what it was
 SPEAKER = {'tense-kitchen': 8, 'tense-house': 3, 'dread': 5, 'kitchen': 3, 'sig-suet': 8, 'build-3': 4, 'yard': 5, 'nursery': 3}
 # The Hush's two themes are long, and the game pulls portions out of them: file: {name: (from, to, loops, sections, volume)}. All of them start and end on a bar
@@ -75,6 +75,7 @@ def build(i, end): # climbs, and is cut off before it arrives. Slowed down, whic
     x = load(raw(f'build-{i}')); a = np.flatnonzero(np.abs(x).max(1) > .003)[0]; x = x[a:int(end * SR)]; p = np.arange(0, len(x) - 1, .6); y = np.stack([np.interp(p, np.arange(len(x)), x[:, c]) for c in (0, 1)], 1); n = len(y); y = y * (np.linspace(.12, 1, n) ** 1.4)[:, None]; y[-300:] *= np.linspace(1, 0, 300)[:, None]; return y
 def clocktry(k): import clock; return getattr(clock, k)()   # the title scene: the great clock. Made by clock.py
 def chase(k): import reel; return reel.reel(k, sections=5)   # one family, a member for each hunter (reel.py)
+def boss(k): import fights; return fights.fight(k)   # the boss fights (fights.py)
 def hers(k): import hush; return hush.theme(k) if k[0] == 't' else hush.chase(k)   # the Hush's themes and chases (hush.py)
 def storm(k): import storm as s; return getattr(s, k)()   # the lightning on the balcony. Made by storm.py
 def hushhum(): # the Hush, before you see her: the lullaby's five notes, over and over, and never the line that would finish it
@@ -84,7 +85,7 @@ SONGS = {'clock': (lambda: clocktry('clock'), -17, 0, 80), 'rise': (lambda: stor
  'hush-hum': (hushhum, -20, 1, 56), 'title': (lambda: hers('t1'), -19), 'waltz': (lambda: hers('t2'), -17.5), 'chase-hush': (lambda: hers('a'), -16.5), 'hunt': (lambda: hers('c'), -17.5), 'hunt-strike': (lambda: hers('b'), -17), 'dread': (dread, -25), 'yard': (lambda: bed('yard', 5), -30),
  **{f'chase-{w}': ((lambda w=w: chase(w)), -16.5, 1, 72) for w in ('suet', 'wren', 'arms')},
  'host': (lambda: gram(add('host', L('host'), 'muted', 4, 4, 1.5, 0, .7, g=.5)) , -25), 'kitchen': (lambda: L('kitchen'), -24), 'nursery': (lambda: L('nursery'), -26), 'garden': (lambda: add('garden', L('garden'), 'whistle', 0, 3, 1.5, 12, .5, g=.35), -25), 'library': (lambda: add('library', L('library'), 'celesta', 16, 3, 1.5, 24, .5, g=.6), -26), 'odette': (lambda: add('odette', L('odette'), 'oohs', 12, 3, 1.5, 0, .5, g=.7, wet=.6), -25), 'workshop': (lambda: L('workshop'), -25), 'den': (lambda: L('den'), -22),
- 'suet': (lambda: L('suet'), -17), 'nettle': (lambda: L('nettle'), -18), 'thorne': (lambda: add('thorne', L('thorne'), 'horn', 16, 3, 1.5, 0, .9, g=.7), -16.5), 'keeper': (lambda: L('keeper'), -16),
+ 'suet': (lambda: boss('suet'), -17), 'nettle': (lambda: boss('nettle'), -17), 'thorne': (lambda: boss('thorne'), -16.5), 'keeper': (lambda: boss('keeper'), -16),
  'lullaby': (lambda: add('lullaby', L('lullaby'), 'bells', 0, 3, 1.5, 0, .45, g=.35), -20), 'letgo': (lambda: add('letgo', L('letgo'), 'celesta', 0, 3, 1.5, 12, .5, g=.6), -19), 'dawn': (lambda: L('dawn'), -20), 'credits': (lambda: add('credits', L('credits'), 'glock', 0, 4, 1, 24, .6, g=.4), -17),
  'safe': (lambda: lay(score_loop('safe', (0, 2, 3, 4)), part(call(9, 1, 12, .6, last=3), 'celesta', 66, int(songs.S['safe']['body'] * SR)), 8, 14.5), -26, 1, 64), 'years': (years, -16.5, 0), 'minute': (minute, -19, 0, 56), **{f'sig-{w}': ((lambda w=w: sig(w)), -24, 0, 44) for w in WHO}}
 if __name__ == '__main__':

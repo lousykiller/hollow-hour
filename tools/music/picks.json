@@ -1,16 +1,12 @@
 {
  "host": "host-9cacdd55fe.mp3",
  "kitchen": "kitchen-48f60d2a05.mp3",
- "suet": "suet-bc36448d5c.mp3",
  "nursery": "nursery-e3d867bf73.mp3",
- "nettle": "nettle-76ddfd2f56.mp3",
  "garden": "garden-6824aadcf3.mp3",
- "thorne": "thorne-66179b1ac0.mp3",
  "library": "library-da46a3b0e6.mp3",
  "waltz": "waltz-a00ce57ae8.mp3",
  "odette": "odette-11fce34abe.mp3",
  "workshop": "workshop-41b425eb08.mp3",
- "keeper": "keeper-a7b74a334f.mp3",
  "den": "den-d9fc68ca04.mp3",
  "dawn": "dawn-3da5d16b50.mp3",
  "credits": "credits-4ef59da4c5.mp3",
@@ -43,5 +39,9 @@
  "hush-t2": "hush-t2-13c2b5c67e.mp3",
  "hush-a": "hush-a-c8b13a7256.mp3",
  "hush-b": "hush-b-79c10fb999.mp3",
- "hush-c": "hush-c-b0fa148a22.mp3"
+ "hush-c": "hush-c-b0fa148a22.mp3",
+ "f-suet": "f-suet-f45daea759.mp3",
+ "f-nettle": "f-nettle-cd066781ef.mp3",
+ "f-thorne": "f-thorne-b65be29037.mp3",
+ "f-keeper": "f-keeper-24262a2842.mp3"
 }
