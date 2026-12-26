@@ -56,7 +56,7 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | **Her first visit**, below. He is only a whisper | `host_coming`, `host_hurry`, `host_still` | Hiding, before anything hunts you |
 | She has gone. He lights up for the first time, by the left stairs, and bows as if nothing had happened | `host_wall`, `a1_voice_hello_1`, `a1_voice_balcony_1`, then `host_missed` if somebody did not hide, then `host_found` | Her name, and humming means hide |
 | Straight after | `host_name`, `host_plan` | The action button and the map |
-| The plan is taken, or 45 s have passed | `host_pip_1`, `host_pip_2` | The story |
+| The plan is taken, or 45 s have passed | `host_pip_1`, `host_pip_2` | The story, and her name: Pip, eight, who fell ill |
 | Then the dining room | `a1_voice_wren`, `a1_sage_children`, `a1_voice_table`, and `a1_voice_table_done` when it is set | The first puzzle, see Mother's chair, below. "She is upstairs, with the children" lands harder now |
 | Early, but never while she is coming: the cupboard bursts open and an armful of children's coats falls on whoever opened it, sleeves round their neck | `first_coats`, on screen. He says nothing, which is worse | The small early scare. First sign of the lost children |
 | Act 2, just inside the kitchen, right after the first hunt | `new_benny` | Benny |
@@ -71,6 +71,23 @@ The owner's idea after the first playtest: whoever talks to you at the start sho
 | Act 6 | The gold goes out and his right hand comes round | |
 
 **If the party is stuck** at the table he speaks once: `host_stuck_cards`. He stays quiet at the piano. From act 2 it is Benny who helps, if he is with you (see below), and the written hints are only for players who ask.
+
+### Meeting Pip
+The owner's ask: the first area is where the stage is set, and players have to know who Pip is before they go upstairs. So the first act answers one question, a piece at a time, while hands are busy with the place cards and the song. Everything upstairs comes over Wren's walkie, so it is one set of recordings for any party.
+
+| When | Who says what | What players now know |
+|---|---|---|
+| The welcome | The host: a little girl called Pip lived here. She was eight, she fell ill, and everyone who loved her promised her something | A name, and a sad old story |
+| On the way to the place cards, after the hearing lesson | Wren has found a girl in the wardrobe who will not say who she is. A friend: "That's who we saw in the window!" (Ivy, if she is here) | The shape in the intro was real |
+| Once the host has spoken of Pip and her mother's chair | Wren hears him in the pipes and asks. **"Are you Pip?" "Yes. I'm eight. Are you ill too?"** A friend: "But that was a hundred YEARS ago." (Sage, if she is here) "No it wasn't. It was tonight. It's always tonight." | It is the same girl, and time has stopped for her |
+| At the piano | "Everybody promised me something. Now they can't stop." Wren: "You're coming home with us." Pip: "I am home." | Why the house is full of people like this, and somebody else to save |
+| A little later | She draws them, and the Hush (`a1_wren_hush`) | |
+| The song is played, and the host says they do not play it here | "That was Mama's song. She sang it every night. Then she stopped." | A question nobody asks out loud yet |
+
+- **What she may know.** Pip says only what happened to her. She never says who the host is, who the Hush is, what morning would do, or that she is dead. She calls the host nothing at all in act 1. She first says "Papa" out loud in act 4.
+- **"I am home"** is never answered. It is the first hint that taking her along is not how this ends.
+- **Her voice** is heard before she is seen. She is plain and curious, never spooky. Over the walkie from act 1, in the room from act 3.
+- **It never gets in the way.** One talk at a time, never while anybody is hunted, and nothing waits for it. A party that is very quick hears less. The order and the pauses are in `src/sim/features/pip.js`.
 
 ### The clock that tries
 The owner's idea: the first room inside must make it plain that time has stopped. A thing that is already still reads as furniture, so what players see is something **trying to move and not being allowed to**. It is the great clock, facing the front door, and it now has a second hand.
@@ -122,7 +139,7 @@ The owner likes this name, and wants players to know it and be afraid of it. So 
 2. **He says it like something he would rather not say.** "Ah. You saw her." His lamp sinks. "We call her the Hush." On her name the card `name_hush` comes up, THE HUSH, in the lettering of 3:07, over dead silence, and the lamp comes back with "She takes children, I'm afraid."
 3. **The name comes with its rule.** `host_found`: "When you hear the Hush humming, hide. When the humming stops, do not breathe." So her sound must keep to it: when she leaves, the humming *fades away* into the distance. When she is listening for somebody, it *stops dead*. Never the other way round. They get to try it once in safety, on the way to the place cards (`host_ears`): she hums behind a wall, stops dead when anybody walks, and goes on when they creep. If they never creep she still leaves, and he says nothing, because `host_ears_done` would be a lie.
 4. **The friends shout it.** `bark_hush_<who>`, when she starts to hunt. `hush_near`, whispered, when her humming comes near. `bark_chase_*` stays for everybody else who chases them.
-5. **The house is afraid of her too.** Suet lowers his voice. Nanny uses her to frighten children into behaving. Wren reports that the little girl upstairs drew her, and used up the whole black crayon (`a1_wren_hush`). Mr. Latch, who knows perfectly well who she is, says: "We do not use her name, sir. We say the Hush." That is a clue: she has one.
+5. **The house is afraid of her too.** Suet lowers his voice. Nanny uses her to frighten children into behaving. Wren reports that Pip drew her, and used up the whole black crayon (`a1_wren_hush`). Mr. Latch, who knows perfectly well who she is, says: "We do not use her name, sir. We say the Hush." That is a clue: she has one.
 6. **The lost children made up a rhyme.** Scratched inside hiding places, half in one and half in another, in different hands, and only after her first visit: HUSH IS HUMMING, RUN AND HIDE. HUSH IS QUIET, SHE'S OUTSIDE. Once somebody has read both halves: `hide_rhyme_say`.
 7. **And then it is taken back.** In act 6, when she has said "Pip?", the same card comes up in the same lettering: ODETTE. From there on nobody calls her the Hush. In the epilogue Pip has written her answer beside it, bigger, in chalk: MAMA IS HUMMING, SLEEP TIGHT. MAMA IS QUIET, GOODNIGHT.
 
@@ -195,7 +212,7 @@ Thorne does not hunt light. Lit lanterns slow and calm him, because they mean no
 - **Milo Reyes, 15.** Jokes as a shield. Laughed when she went in.
 - **Sage Okafor, 16.** Notices the logic is off before anyone else. Had a speech ready and did not give it.
 - **Ivy Chen, 15.** Notices people. First to see that the Hush's hands are gentle.
-- **Pip Vane, 8.** Speaks in chalk, then aloud from act 3. Not bait and not creepy. She is tired, she is curious, and she wants it to be morning.
+- **Pip Vane, 8.** Speaks over Wren's walkie in act 1, in chalk where nobody is with her, and in person from act 3. Not bait and not creepy. She is tired, she is curious, and she wants it to be morning.
 - **Willow, Roadie and Benny.** Pip's animals. See below.
 - **Gerald, 14, and Donna, his little sister, now 50.** See below.
 

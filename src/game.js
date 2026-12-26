@@ -42,7 +42,7 @@ export function createGame({ render, actors, ui, panels, audio, me, room = null,
   function onEvent(e) {
     note(e.t === 'say' || e.t === 'toast' || e.t === 'text' ? e.id : e.k ? `${e.t}:${e.k}` : e.t);
     switch (e.t) {
-      case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; if (l.who === 'wren' && state && !state.flags.wren_found && state.act < 4 && !/mimic/.test(e.id)) l.radio = 1; if (e.now) l.now = 1; if (e.us) l.at = { x: e.x, y: e.y, z: e.z }; ui.say(l); break; }
+      case 'say': { const sp = state?.players[e.who]; const l = line(e.id, sp ? { ...e, who: sp.char, char: sp.char } : e); if (sp) l.name = (sp.name || '').trim() || SPEAKERS[sp.char]; if ((l.who === 'wren' && state && !state.flags.wren_found && state.act < 4 && !/mimic/.test(e.id)) || (l.who === 'pip' && state?.act === 1)) l.radio = 1; /* over the walkie: nobody has met them yet */ if (e.now) l.now = 1; if (e.us) l.at = { x: e.x, y: e.y, z: e.z }; ui.say(l); break; }
       case 'sfx': audio.sfx(e.k, { x: e.x, y: e.y, z: e.z, vol: e.vol, rate: e.rate, occluded: behind(e) }); break;
       case 'shake': render.shake(e.a); break;
       case 'scare': { if (!e.soft) voice.scare(); const soft = e.soft || actors.isSoft?.(e.k), own = actors.ownsSound?.(e.k), lead = gentle() || soft ? 0 : e.lead; // the house goes quiet, then the picture and the hit land together

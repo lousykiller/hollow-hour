@@ -30,7 +30,7 @@ Playable (each has one power nobody else has, never the only way to finish; rule
 Each also keeps a small edge: Milo's battery lasts longer, Sage sees glints from further away, Dex sprints longer, Ivy makes less noise.
 They bark contextual one-liners, reacting to each other (who is present is taken into account).
 - WREN CALLOWAY, 13. The fifth friend, Dex's step-sister, yellow raincoat, one red welly. Went in on a dare the other four made. Guilt drives the group. Talks on the walkie-talkie from minute one. Rescued in act 3, follows and helps, taken in act 5, saved at the end.
-- PIP VANE, 8, a small warm glowing ghost in a nightgown. Speaks through chalk drawings, then in person. She is not a prisoner's bait. She is tired. She wants it to be morning.
+- PIP VANE, 8, a small warm glowing ghost in a nightgown. Speaks over the walkie in act 1, through chalk, then in person. She is not a prisoner's bait. She is tired. She wants it to be morning.
 - BISCUIT, ghost corgi. Pettable by everyone at any time. He is the hint system: leads you to the current objective, growls before danger, wakes sleeping players in solo.
 
 ## Controls (Roblox feel)

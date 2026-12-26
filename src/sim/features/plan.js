@@ -1,6 +1,6 @@
 // The old floor plan: found at the foot of the stairs, then a map on every phone. Also how much help the house still gives.
 // state.puz.plan = { got, go, rooms: {roomId: 1} }. rooms = where any of them has set foot. go = when the welcome is over.
-import { sayLater, is, hunted } from './lib.js';
+import { sayLater, is, hunted } from './lib.js'; import { LINE_S } from '../../shared/line_s.js';
 
 /** How much help: 3 at the start, 0 near the end. The lead's state.guide wins when it is there. */
 export const guideOf = s => s.guide ?? (s.act <= 1 ? 3 : s.act === 2 ? 2 : s.act <= 5 ? 1 : 0);
@@ -11,7 +11,7 @@ export const plan = {
   /** She has gone and he has bowed. Now his name, and the plan, or straight on to the story if somebody has it already. */
   welcome(api) { sayLater(api, [0.4, 'host_name', null, 'a1_plan'], ...(api.state.puz.plan.got ? [] : [[4.4, 'host_plan', null, 'a1_plan']])); if (api.state.puz.plan.got) plan.story(api); },
   story(api) {
-    const S = api.state, z = S.puz.plan; S.puz.later = S.puz.later.filter(l => l.id !== 'host_plan'); const w = Math.max(1, ...S.puz.later.filter(l => l.st === 'a1_plan').map(l => l.at - api.t + 4)); sayLater(api, [w, 'host_pip_1', null, 'a1_plan'], [w + 5.5, 'host_pip_2', null, 'a1_plan']); z.go = api.t + w + 11;
+    const S = api.state, z = S.puz.plan; S.puz.later = S.puz.later.filter(l => l.id !== 'host_plan'); const w = Math.max(1, ...S.puz.later.filter(l => l.st === 'a1_plan').map(l => l.at - api.t + 4)); sayLater(api, [w, 'host_pip_1', null, 'a1_plan'], [w + LINE_S.host_pip_1 + 0.5, 'host_pip_2', null, 'a1_plan']); z.go = api.t + w + LINE_S.host_pip_1 + LINE_S.host_pip_2 + 0.5;
   },
   // Taken. The host tells them why the house is the way it is while they look at it.
   give(api, pid) {
