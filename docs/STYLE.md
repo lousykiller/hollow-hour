@@ -26,7 +26,8 @@ The house is a puppet stage, and four real kids have walked onto it. Everyone th
 2. **Warm light means safe, or look here.** Only night-lights and things players are meant to find burn before the power: the night-lights, the dollhouse, Pip's fort. Outside, one upstairs window.
 3. **The power coming back is a transformation.** Fires, gas and chandeliers wake, rolling out from where the switch was thrown. The front windows light up too.
 4. **Time and memories** turn a room to old gold and let go. **Dawn** is the only light that comes in level through the windows.
-5. Nothing strobes: at most two dips a second, three gentle swings a second, one slow sweep with reduced flashing.
+5. **Outside, the moon stands behind the house** (`YARD_MOON`, `sky.js`). The open snow, the roofs and the branches are silver; the front and its long shadow on the drive are ink, with a thin light from the left that gives every sill and pillar one bright edge (two `sun` lamps at the end of `buildYard`, one with a `zone`). The only warm things are the porch lantern, one window, and the lanterns on the drive, which light themselves a pair at a time just ahead of the first player (`props/grounds_welcome.js`). A cutscene sets them with `view.lanterns`, 0 to 1; without it they stay dark in a scene.
+6. Nothing strobes: at most two dips a second, three gentle swings a second, one slow sweep with reduced flashing.
 
 ### The dark (src/render/world/dark)
 
