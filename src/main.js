@@ -20,7 +20,6 @@ import { loadNights, loadCrash, endNight } from './nights.js';
 import { canResume, resumeState } from './sim/resume.js';
 import { genRoomCode, normalizeRoomCode } from './net/code.js';
 import { OnlineTransport } from './net/transport.js';
-import { tidy, tidied } from './tidy.js';
 
 const q = new URLSearchParams(location.search), canvas = document.getElementById('view');
 let walls; const audio = createAudio({ after: Promise.race([new Promise(r => { walls = r; }), new Promise(r => setTimeout(r, 25000))]) }), ui = createUI(document.getElementById('ui'), { audio, chapters: CHAPTERS });
@@ -49,7 +48,7 @@ function build() {
     boot.house = performance.now(); guard.say('pictures and light'); await render.ready; boot.light = performance.now(); walls(); guard.say('first drawing'); await render.warm(); boot.shaders = performance.now(); guard.say('building the people');
     actors = createActors(render, { onSfx: (k, o) => audio.sfx(k, { x: o?.x, y: o?.y, z: o?.z, lead: 0 }) }); render.world.onSfx = (k, o) => audio.sfx(k, o); await actors.ready; boot.people = performance.now();
     cinema = createCinema({ render, actors, audio, ui, line, send: i => game?.send(i), host: document.querySelector('.hh') || document.body }); createMenuScene(render); await breath(); render.update({ snap: true, state: {} }, 0.016); boot.first = performance.now();
-    ready = true; progress = 1; tidy(); ui.front.ready(await photos); if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData());
+    ready = true; progress = 1; ui.front.ready(await photos); if (mode === 'lobby' && ui.screen === 'lobby') ui.show('lobby', lobbyData());
   })().catch(e => { console.error(e); building = null; ui.show('closed', { title: 'The house would not open', text: 'This phone could not draw the 3D world. Close other tabs, then try again.' }); throw e; });
 }
 
@@ -154,7 +153,7 @@ function frame(t) {
         const s = view.state, p = s.players[view.me];
         view.project = (x, y, z) => project(x, y, z); view.snap = snap; snap = false; view.chase = s.chase?.ph === 'run' ? s.chase : null;
         ui.block(!!panels.isOpen()); panels.update(view); view.focus = panels.focus?.() || null;
-        if (s.act !== lastAct) { if (lastAct !== null) { ui.show('card', { act: s.act }); tidy(); } lastAct = s.act; }
+        if (s.act !== lastAct) { if (lastAct !== null) ui.show('card', { act: s.act }); lastAct = s.act; }
         if (p.st !== wasSt && !(p.st === 'waking' && actors.wakeHeld?.(view))) { if (p.st === 'waking') { ui.show('wake', { deaths: p.deaths }); audio.sfx('blanket'); } wasSt = p.st; }
         if ((s.scene?.k === 'credits' || s.step === 'credits') && !credits) { credits = true; if (!s.settings.chapter) endNight(s); ui.show('credits', { minutes: s.t / 60, deaths: Object.values(s.players).reduce((n, q) => n + (q.deaths || 0), 0), keepsakes: s.flags.keepsakes?.length || 0, awards: s.flags.awards || [] }); }
       }
@@ -167,7 +166,7 @@ function frame(t) {
   ui.update(view && !view.menu ? view : {}, dt); pic += (Math.min(1000, t - lastPic) - pic) * 0.05; report.frame((t - lastPic) / 1000, performance.now() - began); lastPic = t;
 }
 // Nothing about speed is ever drawn over the game. The numbers wait in Settings, behind "Copy phone report".
-guard.holds = () => { if (!render || !ready) return ''; const m = render.renderer.info, q = render.stats(); return `held ${m.memory.textures} pictures ${m.memory.geometries} shapes ${m.programs.length} programs ${Math.round(audio.held() / 1e6)} MB sound, ${q.draws} draws${render.slim ? ', packed' : ''}, ${pic.toFixed(0)} ms a picture${tidied.asked ? `, tidied ${tidied.came} of ${tidied.asked} (${tidied.pieces})` : ''}`; };
+guard.holds = () => { if (!render || !ready) return ''; const m = render.renderer.info, q = render.stats(); return `held ${m.memory.textures} pictures ${m.memory.geometries} shapes ${m.programs.length} programs ${Math.round(audio.held() / 1e6)} MB sound, ${q.draws} draws${render.slim ? ', packed' : ''}, ${pic.toFixed(0)} ms a picture`; };
 const report = createReport(() => ready ? render : null, boot, guard); let lastPic = 0, pic = 16; ui.setReport(report.text);
 let wasSt = 'ok', menu = false, wide = 0, tall = 0;
 document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && mode === 'play') { audio.unlock?.(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* fine */ } } });
