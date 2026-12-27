@@ -1,0 +1,17 @@
+// The page's memory in Safari's own engine: the highest while loading, and what stays in play. Chrome (peak.mjs) cleans up at once and shows about half of what an iPhone has to carry.
+// Needs WebKit for Playwright: PLAYWRIGHT_BROWSERS_PATH=<folder> npx playwright install webkit, then install-deps webkit. Linux only (it reads /proc).
+// PLAYWRIGHT_BROWSERS_PATH=<folder> node tools/safari.mjs [--dist dist] [--runs 2] [--act 2] [--max 1150: fail above it]. About 45 seconds a run. The software graphics count in part, so compare two versions side by side instead of reading the number as an iPhone's.
+import { createRequire } from 'node:module'; import { execSync } from 'node:child_process'; import { readFileSync, readdirSync } from 'node:fs'; import { serveDist } from './serve.mjs';
+const { webkit } = createRequire(import.meta.url)(execSync('npm root -g').toString().trim() + '/playwright'), arg = (k, d) => { const i = process.argv.indexOf('--' + k); return i < 0 ? d : process.argv[i + 1]; };
+const s = await serveDist(arg('dist', 'dist')), max = +arg('max', 0); let worst = 0;
+/** the engine's page process, below the browser we started */
+const find = root => { const kids = {}, stat = {}; for (const d of readdirSync('/proc')) if (/^\d+$/.test(d)) try { const t = stat[d] = readFileSync(`/proc/${d}/stat`, 'utf8'); (kids[t.slice(t.lastIndexOf(')') + 2).split(' ')[1]] ||= []).push(d); } catch { /* gone */ } const walk = d => /WebProc/.test(stat[d]) ? d : (kids[d] || []).map(walk).find(Boolean); return walk(String(root)); };
+/** what the page asked for itself: memory without a name. The heap of the software graphics is left out. */
+const mb = d => { let mine = false, sum = 0; for (const l of readFileSync(`/proc/${d}/smaps`, 'utf8').split('\n')) { const h = /^[0-9a-f]+-[0-9a-f]+ \S+ \S+ \S+ \S+\s*(.*)$/.exec(l); if (h) mine = h[1] === ''; else if (mine) { const m = /^Pss:\s+(\d+)/.exec(l); if (m) sum += +m[1] / 1024; } } return Math.round(sum); };
+for (let run = 1; run <= +arg('runs', 2); run++) {
+  const srv = await webkit.launchServer(), b = await webkit.connect(srv.wsEndpoint()), p = await (await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true, isMobile: true })).newPage(); p.setDefaultTimeout(90000); p.on('crash', () => { console.log('safari failed: the page crashed'); process.exit(1); });
+  let top = 0, on = true, web = null; const watch = (async () => { while (on) { try { web ||= find(srv.process().pid); top = Math.max(top, mb(web)); } catch { /* not there yet */ } await new Promise(r => setTimeout(r, 250)); } })();
+  await p.goto(s.url + '?q=1'); await p.waitForFunction('window.__hh'); await p.locator('.fr-test').tap(); await p.locator('.chapter').nth(+arg('act', 2)).tap(); await p.locator('.char').first().dispatchEvent('click'); await p.locator('.start:enabled').waitFor(); await p.locator('.start').dispatchEvent('click'); await p.waitForFunction('__hh.mode==="play" && !__hh.game.state.lobby');
+  await p.waitForTimeout(15000); const stays = mb(web); await p.requestGC(); await p.waitForTimeout(2000); on = false; await watch; console.log(`run ${run}  highest ${top} MB, 15 s into play ${stays} MB, really needed ${mb(web)} MB`); worst = Math.max(worst, top); await b.close(); await srv.close();
+}
+s.close(); console.log(max && worst > max ? `safari failed: over ${max} MB` : 'safari ok'); process.exit(max && worst > max ? 1 : 0);

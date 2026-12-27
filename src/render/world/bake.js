@@ -40,11 +40,12 @@ function roomData(mansion, mapdata) {
   return out;
 }
 
+const from = [0, 0, 0]; // where the rays start; one list for every point of the house
 const res = new Float32Array(12); // base, electric and dawn light, then the direction most of it comes from
 /** light arriving at p with normal n (n may be null for probes); writes [base, electric, dawn] into res */
 function shade(R, px, py, pz, nx, ny, nz, probe) {
   let br = 0, bg = 0, bb = 0, er = 0, eg = 0, eb = 0, dr = 0, dg = 0, db = 0, lx = 0, ly = 0, lz = 0, ls = 0;
-  const o = [px + nx * 0.06, py + ny * 0.06, pz + nz * 0.06];
+  const o = from; o[0] = px + nx * 0.06; o[1] = py + ny * 0.06; o[2] = pz + nz * 0.06;
   // ambient occlusion: darken toward creases with other room planes and near solids
   let ao = 1;
   if (!R.outdoor && !probe) {
