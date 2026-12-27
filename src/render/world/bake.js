@@ -138,12 +138,13 @@ async function bakeProbes(rooms, mapdata, tick) {
   }
   // dilate into empty cells so filtering never pulls in black
   for (let pass = 0; pass < 2; pass++) {
-    const add = [];
+    const add = []; // where, from where, one after the other. Whole numbers only: small lists made for every cell left 200 MB behind in Safari's engine
     for (let k = 0; k < nz; k++) for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
       const c = i + nx * (j + ny * k); if (filled[c]) continue;
-      for (const [o, ok] of [[-1, i > 0], [1, i < nx - 1], [-nx, j > 0], [nx, j < ny - 1], [-nx * ny, k > 0], [nx * ny, k < nz - 1]]) if (ok && filled[c + o]) { add.push([c, c + o]); break; }
+      const o = i > 0 && filled[c - 1] ? -1 : i < nx - 1 && filled[c + 1] ? 1 : j > 0 && filled[c - nx] ? -nx : j < ny - 1 && filled[c + nx] ? nx : k > 0 && filled[c - nx * ny] ? -nx * ny : k < nz - 1 && filled[c + nx * ny] ? nx * ny : 0;
+      if (o) add.push(c, c + o);
     }
-    for (const [c, s] of add) { for (let t = 0; t < 3; t++) d[t].copyWithin(c * 4, s * 4, s * 4 + 4); filled[c] = 1; }
+    for (let q = 0; q < add.length; q += 2) { const c = add[q], s = add[q + 1]; for (let t = 0; t < 3; t++) for (let w = 0; w < 4; w++) d[t][c * 4 + w] = d[t][s * 4 + w]; filled[c] = 1; }
   }
   ['uProbe0', 'uProbe1', 'uProbe2'].forEach((u, t) => {
     const tex = new THREE.Data3DTexture(d[t], nx, ny, nz); tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.unpackAlignment = 1; tex.needsUpdate = true; tex.onUpdate = () => { tex.image.data = null; tex.onUpdate = null; }; // 3 MB of light, now on the graphics side

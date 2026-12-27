@@ -201,7 +201,9 @@ export function createWorldView({ renderer, scene, quality = 2, small = false, m
     const tx = await textures.generate(f => say(f * 0.6, 'textures'));
     const b = await bake(mansion, map, f => say(0.6 + f * 0.4, 'light'), { sync: syncBake });
     // cut the merged rooms into pieces now that every vertex knows its light
+    let cutAt = performance.now();
     for (const m of [...mansion.meshes]) {
+      if (!syncBake && performance.now() - cutAt > 14) { await new Promise(r => setTimeout(r, 0)); cutAt = performance.now(); }
       const r = ROOMS[m.userData.room], home = mansion.rooms[m.userData.room]; if (m.parent !== home || m.isBatchedMesh) continue;
       home.remove(m); const low = r.low ?? r.y, pad = 0.15 + (BENDS[m.userData.room] ?? 0.17) * 1.2 + (r.outdoor ? 0.8 : 0);
       for (const c of chunkMesh(m, pad, m.name === 'foyer:solid:props' ? 6800 : undefined)) { if (c.castShadow) thriftyShadow(c, r); c.casts = c.castShadow; home.add(c); (pieces[m.userData.room] ||= []).push(c); }

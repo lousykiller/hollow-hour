@@ -5,7 +5,12 @@ import { groupOf, idOf, bothSides } from './matnames.js';
 /** A list of numbers that grows. A plain array of the same numbers takes two to four times the room, and the house has millions of them. Read and write through .a */
 class Tape {
   constructor(T, n = 96) { this.a = new T(n); this.length = 0; }
-  room(n) { const a = this.a; if (this.length + n > a.length) (this.a = new a.constructor(Math.max(this.length + n, Math.ceil(a.length * 1.6)))).set(a); return this.a; }
+  room(n) {
+    const a = this.a; if (this.length + n <= a.length) return a; const T = a.constructor, more = Math.max(this.length + n, Math.ceil(a.length * 1.6));
+    if (a.buffer.transfer) return this.a = new T(a.buffer.transfer(more * T.BYTES_PER_ELEMENT)); // the shorter list goes at once; without this it waits for the browser's clean-up, and Safari takes its time
+    (this.a = new T(more)).set(a); return this.a;
+  }
+  free() { this.a.buffer.transfer?.(0); this.a = new this.a.constructor(0); this.length = 0; }
   push(...v) { const a = this.room(v.length); for (let i = 0; i < v.length; i++) a[this.length++] = v[i]; return this.length; }
   add(x) { this.room(1)[this.length++] = x; }
   add2(x, y) { const a = this.room(2), n = this.length; a[n] = x; a[n + 1] = y; this.length = n + 2; }
@@ -37,6 +42,8 @@ export class Builder {
       const a = q[0] * i + q[3] * j + q[6] * k, h = q[1] * i + q[4] * j + q[7] * k, d = q[2] * i + q[5] * j + q[8] * k, l = Math.sqrt(a * a + h * h + d * d); if (l >= 1e-7) { i = a / l; j = h / l; k = d / l; }
     }
     b.own.add(this.own); b.pos.add3(x, y, z); b.nrm.add3(i, j, k); b.uv.add2(u, v); b.col.add3(c[0], c[1], c[2]); b.ri.add(this.ri); return b.ri.length - 1; }
+  /** Give the loose lists back, once they are packed. */
+  empty() { for (const b of this.buckets.values()) for (const k of ['pos', 'nrm', 'uv', 'col', 'ri', 'own', 'idx']) b[k].free(); this.buckets.clear(); }
   tileOf(mat) { return this.uvScale[mat] || 1; }
   worldUV(mat, p, n) {
     const s = 1 / this.tileOf(mat), ax = Math.abs(n[0]), ay = Math.abs(n[1]), az = Math.abs(n[2]);
