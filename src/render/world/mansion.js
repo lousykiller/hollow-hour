@@ -608,7 +608,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   const PB = new Builder(1.2), parts = createParts(matlib); PB.uvScale = B.uvScale; C.B = PB;
   const built = buildProps(C, FURNITURE, { parts, paint, only }), loose = buildProps(C, ITEMS_PLACED, { parts, paint, only }); C.B = B;
   Object.assign(built.props, loose.props); built.missing.push(...loose.missing); built.updaters.push(...loose.updaters, ...runItems(loose.props, ids, Object.fromEntries(ids.map((id, i) => [id, i])))); out.props = built.props; out.updaters = built.updaters; out.missing = built.missing; out.parts = parts;
-  for (const g of PB.geometries()) addMesh(g.room, g.mat, g.geometry, true); PB.buckets.clear();
+  for (const g of PB.geometries()) addMesh(g.room, g.mat, g.geometry, true); PB.empty();
   // fake reflections: mirrored copies of the bright things below polished floors and behind the ballroom mirrors
   const reflect = (room, mats, axis, plane, slot) => {
     const whole = !mats && out.meshes.filter(m => m.userData.room === room && !m.name.endsWith(':props') && !['mirror', 'shaft'].includes(m.userData.mat) && !m.userData.bakeFrom).map(m => ({ mat: m.userData.mat, geometry: m.geometry }));
@@ -630,7 +630,7 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
   if (!only || only.includes('ballroom')) { out.past = { plane: -0.02 - T, group: new THREE.Group() }; out.past.group.name = 'past'; group.add(out.past.group); reflect('ballroom', null, 'z', out.past.plane, PAST_ROOM); reflect('ballroom', ['window', 'glowE', 'glowB'], 'y', 0); }
   // doors
   for (const d of DOORS) out.doors[d.id] = d.kind === 'arch' ? { def: d, open: 1, leaf: false } : buildDoor(d, ROOMS, matlib, parts, index);
-  parts.finish(group); B.buckets.clear(); // the loose lists are packed now; keeping them would cost a phone 85 MB
+  parts.finish(group); B.empty(); // the loose lists are packed now; keeping them would cost a phone 85 MB
   out.group = group;
   return out;
 }
@@ -638,14 +638,15 @@ export function buildMansion(mapdata, matlib, paint, { only = null } = {}) {
 /** A flashlight shadow does not need every triangle: floors, snow, crumbs under 3 cm and anything far overhead stay out of it. Casting triangles go to the front of the index. */
 export function thriftyShadow(m, r) {
   const g = m.geometry, ix = g.index?.array, p = g.attributes.position.array; if (!ix) return;
-  const base = r.low ?? r.y, tall = r.outdoor ? base + 4.6 : base + 9, tiny = r.style === 'ballroom' ? 0.13 : 0.06, cast = [], rest = [];
+  const base = r.low ?? r.y, tall = r.outdoor ? base + 4.6 : base + 9, tiny = r.style === 'ballroom' ? 0.13 : 0.06, rest = new ix.constructor(ix.length); let cast = 0, left = 0;
   for (let i = 0; i < ix.length; i += 3) {
-    const a = ix[i] * 3, b = ix[i + 1] * 3, c = ix[i + 2] * 3, low = Math.min(p[a + 1], p[b + 1], p[c + 1]), high = Math.max(p[a + 1], p[b + 1], p[c + 1]);
-    const e = (u, v) => Math.max(Math.abs(p[u] - p[v]), Math.abs(p[u + 1] - p[v + 1]), Math.abs(p[u + 2] - p[v + 2])), flat = high - base < 0.06 || r.outdoor && high < 0.6 && high - low < 0.12 && e(a, b) > 0.6;
-    (low > tall || flat || Math.max(e(a, b), e(b, c), e(a, c)) < tiny ? rest : cast).push(ix[i], ix[i + 1], ix[i + 2]);
+    const A = ix[i], B = ix[i + 1], C = ix[i + 2], a = A * 3, b = B * 3, c = C * 3, low = Math.min(p[a + 1], p[b + 1], p[c + 1]), high = Math.max(p[a + 1], p[b + 1], p[c + 1]);
+    const ab = edge(p, a, b), flat = high - base < 0.06 || r.outdoor && high < 0.6 && high - low < 0.12 && ab > 0.6;
+    if (low > tall || flat || Math.max(ab, edge(p, b, c), edge(p, a, c)) < tiny) { rest[left++] = A; rest[left++] = B; rest[left++] = C; } else { ix[cast++] = A; ix[cast++] = B; ix[cast++] = C; }
   }
-  ix.set(cast); ix.set(rest, cast.length); if (!cast.length) { m.castShadow = false; return; }
-  shadowRange(m, g, cast.length);
+  ix.set(rest.subarray(0, left), cast); if (!cast) { m.castShadow = false; return; }
+  shadowRange(m, g, cast);
 }
+const edge = (p, u, v) => Math.max(Math.abs(p[u] - p[v]), Math.abs(p[u + 1] - p[v + 1]), Math.abs(p[u + 2] - p[v + 2]));
 // Its own function on purpose: a small function made inside thriftyShadow would keep every point and index of the room in memory for as long as the house stands.
 function shadowRange(m, g, n) { m.onBeforeShadow = () => g.setDrawRange(0, n); m.onAfterShadow = () => g.setDrawRange(0, Infinity); }
