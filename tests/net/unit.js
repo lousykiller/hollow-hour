@@ -14,7 +14,7 @@ function player(hub, id, opts = {}) {
   c.s = createSession({
     transport: c.transport, me: { name: id, char: 'milo', key: opts.key ?? 'key-' + id, tab: opts.tab ?? 'tab-' + id }, create: opts.create,
     createHostSim: createFakeSim, onEvent: e => c.events.push(e), onStatus: s => c.statuses.push(s),
-    now: () => performance.now() + c.skew,
+    now: () => performance.now() + c.skew, ...(opts.silence ? { silence: () => opts.silence } : {}),
   });
   return c;
 }
@@ -200,6 +200,15 @@ export async function runUnit() {
     }
     ok(all[0].s.roster.length === 3, 'no ghosts: ' + all[0].s.roster.length); const fourth = player(hub, 'fourth'); await until(() => seated(fourth), 4000, 'a friend still fits');
     left.concat(last, fourth).forEach(x => x.s.leave()); done();
+  });
+
+  await test('the host page dies and comes back: nobody waits for the dead one', async () => {
+    const hub = createHub({ latency: 20, jitter: 5, loss: 0 }), all = [0, 1, 2].map(i => player(hub, 'h' + i, { create: i === 0, silence: 12000 }));
+    await until(() => all.every(seated) && all.every(c => Object.keys(c.s.state.players).length === 3), 8000, 'party'); const pid = all[0].s.pid; await carry(all, 'k');
+    const twin = player(hub, 'twin', { key: 'other', tab: 'tab-h0' }); await sleep(2500); ok(all[0].s.isHost && all[0].s.term === 1, 'a second tab like the host\'s, while the host is alive, changes nothing'); twin.s.leave(); await sleep(300);
+    all[0].transport.kill(); all[0].s.leave(); await sleep(1500); const t = performance.now(), back = player(hub, 'again', { key: pid, tab: 'tab-h0' });
+    await until(() => seated(back) && [all[1], all[2], back].every(c => c.s.term === 2 && c.s.state.satchel.includes('k')), 5000, 'one new host at once'); ok(back.s.pid === pid, 'in the same seat'); ok(performance.now() - t < 4000, 'fast');
+    [...all, back].forEach(c => c.s.leave()); hub.closeAll();
   });
 
   await test('client timed out, comes back', async () => {

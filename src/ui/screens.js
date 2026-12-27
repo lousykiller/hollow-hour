@@ -39,7 +39,9 @@ export function createScreens({ root, emit, act, audio, settings, setSetting, to
   const V = {
     notice(d) {
       const n = NOTICES[d.kind] || NOTICES.closed;
-      return h('div.hh-page.notice', paper('.slip', h('div.mark', n.busy ? spin() : wax()), h('h2', d.title || n.title), h('p', d.text || n.text), h('div.stack', ...n.acts.map(([k, l], i) => btn(l, () => k === 'join' ? go('join', { code: d.code }) : k === 'title' ? emit('title') : emit(k), { cls: i ? '' : 'primary' })))));
+      const page = h('div.hh-page.notice', paper('.slip', h('div.mark', n.busy ? spin() : wax()), h('h2', d.title || n.title), h('p', d.text || n.text), h('div.stack', ...n.acts.map(([k, l], i) => btn(l, () => k === 'join' ? go('join', { code: d.code }) : k === 'title' ? emit('title') : emit(k), { cls: i ? '' : 'primary' })))));
+      if (n.late) { const s = page.querySelector('.stack'); s.style.visibility = 'hidden'; setTimeout(() => { s.style.visibility = ''; }, n.late * 1000); } // a way out only once waiting has not helped: as the only button on the page it was pressed at once
+      return page;
     },
     credits(d) {
       const aw = (d.awards || []).slice(0, 12), mins = d.minutes ? `${Math.round(d.minutes)} minutes in the house` : null, meta = [mins, d.deaths !== undefined && `${d.deaths | 0} wake-ups`, d.keepsakes !== undefined && `${d.keepsakes | 0} of 12 keepsakes`].filter(Boolean);

@@ -6,7 +6,7 @@ export { MAX_PLAYERS };
 
 const STEP = 0.05, MAX_CATCHUP = 0.25;
 const SEND_MS = 1000 / 12, SLOW_MS = 200, FULL_MS = 2000;
-const HOST_SILENCE = 4000, STAGGER = 1000, STALL = 3000, DOUBT = 1500, NO_ROOM = 20000, NO_ANSWER = 45000, QUIET = 3500, FULL_WAIT = 13000; // the last is longer than a ghost can live
+const HOST_SILENCE = 4000, STAGGER = 1000, STALL = 3000, DOUBT = 1500, NO_ROOM = 20000, NO_ANSWER = 45000, QUIET = 3500, BACK = 1200, FULL_WAIT = 13000; // the last is longer than a ghost can live
 const FAST = ['players', 'foes', 'npcs', 't'];
 
 function storedKey() {
@@ -196,7 +196,8 @@ export function createSession({ transport = null, me, create = false, gives = fa
   function receive(msg, from) {
     if (left || !msg?.m) return;
     if (msg.m in handlers) { if (follow(msg, from)) handlers[msg.m](msg); return; }
-    if (!sim) return;
+    // The page of the phone that ran the house has died and is back in the same tab, asking who is there: the old one will never speak again, so nobody has to wait for it.
+    if (!sim) { const old = msg.m === 'hello' && from !== auth.id && msg.tab && list.find(e => e.id === auth.id); if (old && old.tab === msg.tab && now() - hostHeard > BACK) hostLeft = true; return; }
     if (msg.m === 'hello') return admit(from, msg);
     const e = list.find(x => x.id === from && x.on);
     if (!e) return;

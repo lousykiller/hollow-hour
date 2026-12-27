@@ -64,7 +64,7 @@ export const NOTICES = {
   offline: { title: 'No internet', text: 'Your phone is offline. You can still play on your own, or try again when you are back.', acts: [['retry', 'Try again'], ['solo', 'Play solo'], ['title', 'Back']] },
   closed: { title: 'The party has ended', text: 'The door has closed. Thank you for coming. Mind the step.', acts: [['title', 'Back to the start']] },
   lost: { title: 'The picture went dark', text: 'Your phone ran out of room for the graphics. Tap to light it again. You will not lose anything.', acts: [['retry', 'Light it again']] },
-  reconnecting: { title: 'Hold on', text: 'The line went quiet. Finding your friends again. The house will wait for a moment.', busy: true, acts: [['leave', 'Leave the party']] },
+  reconnecting: { title: 'Hold on', text: 'Somebody\'s phone dropped out. Give it a few seconds: the game goes on, and you keep your place.', busy: true, late: 15, acts: [['leave', 'Leave the party']] },
   hostchanged: { title: 'Carry on', text: 'Someone left, so another phone is running the house now. Nothing is lost.', busy: true, acts: [] },
 };
 

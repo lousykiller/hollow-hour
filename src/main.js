@@ -92,17 +92,17 @@ function carryOn(code = null) {
   const s = guard.left && guard.n < 4 && !carried && loadCrash(); if (!s || code && s.room !== code) return false;
   carried = true; start({ create: true, isSolo: !!s.solo, code: s.room, resume: s, jump: s.state.settings?.chapter || null }); setTimeout(() => ui.toast('This phone had to close the game. You are back where you were.', 'candle'), 1500); return true;
 }
-let was = null, snap = false, caught = false;
+let was = null, ranBy = null, snap = false, caught = false;
 const v3 = new Vector3();
 function project(x, y, z) { const c = render.camera; v3.set(x, y, z).applyMatrix4(c.matrixWorldInverse); const behind = v3.z > -0.05; v3.applyMatrix4(c.projectionMatrix); return { x: (v3.x + 1) / 2 * (wide || canvas.clientWidth), y: (1 - v3.y) / 2 * (tall || canvas.clientHeight), behind }; }
 function status(s) {
   if (s === 'noroom' && carryOn(room)) return;
   if (s === 'noroom') { ui.show('noroom', { code: room }); game?.leave(); game = null; mode = 'title'; }
   else if (s === 'full') { ui.show('full', { code: room }); game = null; mode = 'title'; }
-  else if (s === 'migrating') { if (mode === 'play') ui.show('reconnecting'); }
+  else if (s === 'migrating') { ranBy = game?.session.hostId; if (mode === 'play') ui.show('reconnecting'); }
   else if (s === 'client' || s === 'host') {
     build().catch(() => {});
-    if (was === 'migrating' && mode === 'play') { const h = game?.session.roster.find(e => e.id === game.session.hostId); ui.show('hostchanged', h && h.pid !== game.session.pid ? { name: h.name } : {}); }
+    if (was === 'migrating' && mode === 'play') { const h = game?.session.roster.find(e => e.id === game.session.hostId); ui.show('hostchanged', h?.id === ranBy ? { same: 1 } : h && h.pid !== game.session.pid ? { name: h.name } : {}); }
     if (mode === 'lobby' && s === 'client') ui.show('lobby', lobbyData());
   }
   was = s;
@@ -175,6 +175,6 @@ document.addEventListener('pointerdown', () => { if (mode === 'play' && game?.st
 for (const e of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(e, x => x.preventDefault());
 
 const invited = normalizeRoomCode(location.hash.slice(1));
-if (invited) start({ code: invited }); else if (!carryOn()) { title(); warm(); }
+if (invited) { start({ code: invited }); if (guard.left) setTimeout(() => ui.toast('This phone had to close the game. Taking you back to your friends.', 'candle'), 1500); } else if (!carryOn()) { title(); warm(); }
 requestAnimationFrame(frame);
 window.__hh = { build: BUILD, guard, get game() { return game; }, get render() { return render; }, get cinema() { return cinema; }, get mode() { return mode; }, get ready() { return ready; }, boot, ui, audio, start };
