@@ -18,4 +18,5 @@ for (const k of use ? [use] : ALL) {
   for (const s of [180, 192, 512]) await save(png, s, s);
   await save(await shot(k, '.shots/icon/round.png', ROUND[k]), 'round', 512); await save(await shot(k, '.shots/icon/tab.png', TAB[k]), 'tab', 64);
 }
+if (use) execSync('python3 tools/icon/flat.py', { stdio: 'inherit' }); // no see-through layer, and a small one for the page itself
 await b.close(); process.exit(errs ? 1 : 0);

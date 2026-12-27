@@ -10,6 +10,8 @@ renameSync('dist/models', 'dist/_m'); mkdirSync('dist/models'); renameSync('dist
 const id = Date.now().toString(36);
 await build({ entryPoints: ['src/main.js'], bundle: true, format: 'esm', target: ['safari15', 'chrome100'], outfile: 'dist/game.js', minify: !dev, sourcemap: dev, define: { __BUILD__: JSON.stringify(id), __MODELS__: JSON.stringify(models) }, logLevel: 'warning', plugins: [lean] });
 writeFileSync('dist/style.css', ['src/style.css', 'src/front/front.css'].map(f => readFileSync(f, 'utf8')).join('\n'));
-writeFileSync('dist/index.html', readFileSync('src/index.html', 'utf8').replaceAll('__BUILD__', id));
+// the iPhone's home screen icon sits inside the page: iOS 27.2 betas do not fetch it from its own address and show a plain letter instead
+const icon = 'data:image/png;base64,' + readFileSync('public/icon-180.png').toString('base64');
+writeFileSync('dist/index.html', readFileSync('src/index.html', 'utf8').replaceAll('__BUILD__', id).replace('__ICON__', icon));
 writeFileSync('dist/.nojekyll', '');
 console.log('built', id, 'game.js', (statSync('dist/game.js').size / 1024).toFixed(0) + ' KB');
